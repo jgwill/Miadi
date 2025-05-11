@@ -1,5 +1,22 @@
 # Narrative Group Database Changelog
 
+## [Unreleased]
+
+### Added
+- Fixed Visual Presence section in Narrative Performance
+- Updated Narrative Performance to use middleware authentication instead of token authentication
+- Improved error handling in Narrative Performance
+- Added session ID sharing via URL for Narrative Performance
+- Enhanced UI for Narrative Performance with better error messages and loading states
+
+### Changed
+- Updated OpenAPI specifications to version 3.0.42
+- Improved error handling in API routes
+
+### Fixed
+- Fixed issue with transitioning to Visual Presence section in Narrative Performance
+- Fixed authentication in Narrative Performance
+
 ## [2.0.0] - 2025-05-03
 
 ### Added

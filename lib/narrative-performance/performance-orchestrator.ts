@@ -162,8 +162,18 @@ export class PerformanceOrchestrator {
       const firstSegmentId = this.getFirstSegmentIdInSection(session.narrativeStructure, section)
 
       if (!firstSegmentId) {
-        console.error(`No segments found in section ${section}`)
-        return null
+        console.error(`No segments found in section ${section} for session ${sessionId}`)
+
+        // Instead of returning null, let's update the session with an error
+        const updatedSession: PerformanceSession = {
+          ...session,
+          status: "error",
+          error: `No segments found in section ${section}`,
+          updatedAt: new Date().toISOString(),
+        }
+
+        await redis.set(`performance:session:${sessionId}`, updatedSession)
+        return updatedSession
       }
 
       // Update session
@@ -289,6 +299,14 @@ export class PerformanceOrchestrator {
    * Gets the first segment ID in a specific section
    */
   private getFirstSegmentIdInSection(structure: NarrativeStructure, section: AVENSection): string | null {
+    console.log(`Getting first segment ID in section ${section}`, structure.sections)
+
+    // Check if the section exists in the structure
+    if (!structure.sections[section]) {
+      console.error(`Section ${section} not found in narrative structure`)
+      return null
+    }
+
     if (structure.sections[section].length > 0) {
       return structure.sections[section][0].id
     }

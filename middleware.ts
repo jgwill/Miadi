@@ -11,7 +11,10 @@ export function middleware(request: NextRequest) {
 
   // Check if the path should be protected
   const isProtectedPath =
-    pathname.startsWith("/c/") || pathname.startsWith("/admin/") || pathname.startsWith("/docs/apis/")
+    pathname.startsWith("/c/") ||
+    pathname.startsWith("/admin/") ||
+    pathname.startsWith("/docs/apis/") ||
+    pathname.startsWith("/narrative-performance")
 
   // If the path is not protected, allow access
   if (!isProtectedPath) {

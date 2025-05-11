@@ -5,6 +5,7 @@ import { AVENSection, type PerformanceMode } from "@/app/api/narrative-performan
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
 import { Play, Pause, SkipForward, Volume2, Music, Wind } from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 
 interface PerformanceControlsProps {
   sessionId: string
@@ -48,11 +49,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       setLoading(true)
       setError(null)
 
-      const response = await fetch(`/api/narrative-performance?sessionId=${sessionId}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
-        },
-      })
+      const response = await fetch(`/api/narrative-performance?sessionId=${sessionId}`)
 
       if (!response.ok) {
         throw new Error(`Error fetching session: ${response.statusText}`)
@@ -119,7 +116,6 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
         },
         body: JSON.stringify({
           sessionId,
@@ -141,11 +137,11 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
   // Update custom settings
   const updateCustomSettings = async () => {
     try {
+      setLoading(true)
       const response = await fetch(`/api/narrative-performance/update-settings`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
         },
         body: JSON.stringify({
           sessionId,
@@ -165,6 +161,8 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       fetchSession()
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -182,15 +180,16 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
         nextSection = AVENSection.VISUAL_PRESENCE
         break
       default:
+        setError("Already at the last section")
         return // Already at the last section
     }
 
     try {
+      setLoading(true)
       const response = await fetch(`/api/narrative-performance/transition`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
         },
         body: JSON.stringify({
           sessionId,
@@ -199,33 +198,36 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       })
 
       if (!response.ok) {
-        throw new Error(`Error transitioning to section: ${response.statusText}`)
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Error transitioning to section: ${response.statusText}`)
       }
 
       // Refresh session data
       fetchSession()
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
+    } finally {
+      setLoading(false)
     }
   }
 
   if (loading && !session) {
-    return <div className="p-4 text-center">Loading performance controls...</div>
+    return <div className="p-4 text-center text-gray-400">Loading performance controls...</div>
   }
 
-  if (error) {
+  if (error && !session) {
     return <div className="p-4 text-center text-red-500">Error: {error}</div>
   }
 
   if (!session) {
-    return <div className="p-4 text-center">No performance session found</div>
+    return <div className="p-4 text-center text-gray-400">No performance session found</div>
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 space-y-4">
+    <div className="bg-gray-800 rounded-lg shadow-md p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-medium dark:text-white">Narrative Performance</h3>
-        <div className="text-sm text-gray-500 dark:text-gray-400">
+        <h3 className="text-lg font-medium text-white">Narrative Performance</h3>
+        <div className="text-sm text-gray-400">
           {session.status === "initializing"
             ? "Initializing..."
             : session.status === "ready"
@@ -244,18 +246,14 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       <div className="grid grid-cols-3 gap-1 mb-2">
         <div
           className={`text-center text-xs py-1 rounded ${
-            session.currentSection === AVENSection.BREATH
-              ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-              : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400"
+            session.currentSection === AVENSection.BREATH ? "bg-blue-900/30 text-blue-300" : "bg-gray-700 text-gray-400"
           }`}
         >
           Breath
         </div>
         <div
           className={`text-center text-xs py-1 rounded ${
-            session.currentSection === AVENSection.VOICE
-              ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-              : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400"
+            session.currentSection === AVENSection.VOICE ? "bg-blue-900/30 text-blue-300" : "bg-gray-700 text-gray-400"
           }`}
         >
           Voice
@@ -263,8 +261,8 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
         <div
           className={`text-center text-xs py-1 rounded ${
             session.currentSection === AVENSection.VISUAL_PRESENCE
-              ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-              : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400"
+              ? "bg-blue-900/30 text-blue-300"
+              : "bg-gray-700 text-gray-400"
           }`}
         >
           Visual Presence
@@ -272,11 +270,8 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       </div>
 
       {/* Progress bar */}
-      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-        <div
-          className="bg-blue-600 dark:bg-blue-500 h-2.5 rounded-full"
-          style={{ width: `${session.progress}%` }}
-        ></div>
+      <div className="w-full bg-gray-700 rounded-full h-2.5">
+        <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${session.progress}%` }}></div>
       </div>
 
       {/* Playback controls */}
@@ -285,7 +280,8 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
           variant="outline"
           size="icon"
           onClick={togglePlayPause}
-          disabled={!session.audioUrl || session.status === "initializing" || session.status === "error"}
+          disabled={!session.audioUrl || session.status === "initializing" || session.status === "error" || loading}
+          className="bg-transparent border-gray-600 text-gray-300 hover:bg-gray-700"
         >
           {session.status === "playing" ? <Pause size={18} /> : <Play size={18} />}
         </Button>
@@ -296,8 +292,10 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
           disabled={
             session.currentSection === AVENSection.VISUAL_PRESENCE ||
             session.status === "initializing" ||
-            session.status === "error"
+            session.status === "error" ||
+            loading
           }
+          className="bg-transparent border-gray-600 text-gray-300 hover:bg-gray-700"
         >
           <SkipForward size={18} />
         </Button>
@@ -307,10 +305,10 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       <div className="space-y-4 pt-2">
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-sm flex items-center dark:text-gray-300">
+            <label className="text-sm flex items-center text-gray-300">
               <Volume2 size={16} className="mr-1" /> Voice Intensity
             </label>
-            <span className="text-xs text-gray-500 dark:text-gray-400">{voiceIntensity}%</span>
+            <span className="text-xs text-gray-400">{voiceIntensity}%</span>
           </div>
           <Slider
             value={[voiceIntensity]}
@@ -319,15 +317,17 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
             step={1}
             onValueChange={(value) => setVoiceIntensity(value[0])}
             onValueCommit={updateCustomSettings}
+            disabled={loading}
+            className="[&>span]:bg-gray-600 [&>span>span]:bg-blue-500"
           />
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-sm flex items-center dark:text-gray-300">
+            <label className="text-sm flex items-center text-gray-300">
               <Music size={16} className="mr-1" /> Musical Presence
             </label>
-            <span className="text-xs text-gray-500 dark:text-gray-400">{musicalPresence}%</span>
+            <span className="text-xs text-gray-400">{musicalPresence}%</span>
           </div>
           <Slider
             value={[musicalPresence]}
@@ -336,15 +336,17 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
             step={1}
             onValueChange={(value) => setMusicalPresence(value[0])}
             onValueCommit={updateCustomSettings}
+            disabled={loading}
+            className="[&>span]:bg-gray-600 [&>span>span]:bg-blue-500"
           />
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-sm flex items-center dark:text-gray-300">
+            <label className="text-sm flex items-center text-gray-300">
               <Wind size={16} className="mr-1" /> Breathing Cadence
             </label>
-            <span className="text-xs text-gray-500 dark:text-gray-400">{breathingCadence}%</span>
+            <span className="text-xs text-gray-400">{breathingCadence}%</span>
           </div>
           <Slider
             value={[breathingCadence]}
@@ -353,14 +355,23 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
             step={1}
             onValueChange={(value) => setBreathingCadence(value[0])}
             onValueCommit={updateCustomSettings}
+            disabled={loading}
+            className="[&>span]:bg-gray-600 [&>span>span]:bg-blue-500"
           />
         </div>
       </div>
 
       {/* Error message */}
       {session.error && (
-        <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm rounded">
-          {session.error}
+        <Alert variant="destructive" className="mt-2 p-2 bg-red-900/20 border-red-800 text-red-400 text-sm rounded">
+          <AlertDescription>{session.error}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* Loading indicator */}
+      {loading && (
+        <div className="text-center text-sm text-gray-400 mt-2">
+          <span className="inline-block animate-spin mr-2">⟳</span> Updating...
         </div>
       )}
     </div>

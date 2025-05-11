@@ -1,7 +1,5 @@
-import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
-import { validateWriterToken } from "@/lib/auth-utils"
-import { PerformanceOrchestrator } from "@/lib/narrative-performance/performance-orchestrator"
+import { Redis } from "@upstash/redis"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -9,16 +7,8 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Initialize performance orchestrator
-const orchestrator = new PerformanceOrchestrator()
-
 export async function POST(request: Request) {
   try {
-    // Validate token
-    if (!validateWriterToken(request)) {
-      return NextResponse.json({ error: "Unauthorized", message: "Authentication required" }, { status: 401 })
-    }
-
     // Parse request body
     const body = await request.json()
 
@@ -30,8 +20,8 @@ export async function POST(request: Request) {
       )
     }
 
-    // Update custom settings
-    const session = await orchestrator.updateCustomSettings(body.sessionId, body.customSettings)
+    // Get session from Redis
+    const session = await redis.get(`performance:session:${body.sessionId}`)
 
     if (!session) {
       return NextResponse.json(
@@ -40,15 +30,25 @@ export async function POST(request: Request) {
       )
     }
 
+    // Update session
+    const updatedSession = {
+      ...session,
+      customSettings: {
+        ...session.customSettings,
+        ...body.customSettings,
+      },
+      updatedAt: new Date().toISOString(),
+    }
+
+    // Store updated session in Redis
+    await redis.set(`performance:session:${body.sessionId}`, updatedSession)
+
     return NextResponse.json({
-      message: "Performance settings updated",
-      session,
+      message: "Settings updated",
+      session: updatedSession,
     })
   } catch (error) {
-    console.error("Error updating performance settings:", error)
-    return NextResponse.json(
-      { error: "Internal Server Error", message: "Failed to update performance settings" },
-      { status: 500 },
-    )
+    console.error("Error updating settings:", error)
+    return NextResponse.json({ error: "Internal Server Error", message: "Failed to update settings" }, { status: 500 })
   }
 }

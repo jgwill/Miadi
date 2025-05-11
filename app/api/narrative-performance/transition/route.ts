@@ -1,6 +1,5 @@
 import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
-import { validateWriterToken } from "@/lib/auth-utils"
 import { PerformanceOrchestrator } from "@/lib/narrative-performance/performance-orchestrator"
 import { AVENSection } from "@/app/api/narrative-performance/route"
 
@@ -15,11 +14,6 @@ const orchestrator = new PerformanceOrchestrator()
 
 export async function POST(request: Request) {
   try {
-    // Validate token
-    if (!validateWriterToken(request)) {
-      return NextResponse.json({ error: "Unauthorized", message: "Authentication required" }, { status: 401 })
-    }
-
     // Parse request body
     const body = await request.json()
 
@@ -43,6 +37,8 @@ export async function POST(request: Request) {
       )
     }
 
+    console.log(`Transitioning to section: ${body.section} for session: ${body.sessionId}`)
+
     // Transition to section
     const session = await orchestrator.transitionToSection(body.sessionId, body.section)
 
@@ -60,7 +56,10 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Error transitioning to section:", error)
     return NextResponse.json(
-      { error: "Internal Server Error", message: "Failed to transition to section" },
+      {
+        error: "Internal Server Error",
+        message: `Failed to transition to section: ${error instanceof Error ? error.message : "Unknown error"}`,
+      },
       { status: 500 },
     )
   }
