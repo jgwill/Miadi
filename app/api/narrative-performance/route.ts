@@ -1,12 +1,22 @@
-import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
+import { NextResponse } from "next/server"
 import { v4 as uuidv4 } from "uuid"
 
-// Initialize Redis client
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-})
+// Initialize Redis client with error handling
+let redis: Redis
+try {
+  redis = new Redis({
+    url: process.env.KV_REST_API_URL || "",
+    token: process.env.KV_REST_API_TOKEN || "",
+  })
+} catch (error) {
+  console.error("Failed to initialize Redis client:", error)
+  // Create a dummy Redis client for fallback
+  redis = {
+    get: async () => null,
+    set: async () => null,
+  } as unknown as Redis
+}
 
 // Define performance modes
 export enum PerformanceMode {
@@ -24,6 +34,7 @@ export enum AVENSection {
 
 export async function GET(request: Request) {
   try {
+    // Get session ID from query parameters
     const { searchParams } = new URL(request.url)
     const sessionId = searchParams.get("sessionId")
 
@@ -34,17 +45,41 @@ export async function GET(request: Request) {
       )
     }
 
-    // Get session from Redis
-    const session = await redis.get(`performance:session:${sessionId}`)
-
-    if (!session) {
+    // Validate environment variables
+    if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
       return NextResponse.json(
-        { error: "Not Found", message: `Performance session ${sessionId} not found` },
-        { status: 404 },
+        {
+          error: "Server Configuration Error",
+          message: "Redis configuration is missing. Please check environment variables.",
+        },
+        { status: 500 },
       )
     }
 
-    return NextResponse.json(session)
+    // Retrieve session from Redis
+    try {
+      const session = await redis.get(`performance:session:${sessionId}`)
+
+      if (!session) {
+        return NextResponse.json(
+          { error: "Not Found", message: `Performance session ${sessionId} not found` },
+          { status: 404 },
+        )
+      }
+
+      return NextResponse.json({
+        session,
+      })
+    } catch (redisError) {
+      console.error(`Redis error retrieving session ${sessionId}:`, redisError)
+      return NextResponse.json(
+        {
+          error: "Database Error",
+          message: `Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`,
+        },
+        { status: 500 },
+      )
+    }
   } catch (error) {
     console.error("Error retrieving performance session:", error)
     return NextResponse.json(
@@ -56,6 +91,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    // Parse request body
     const body = await request.json()
 
     // Validate required fields
@@ -66,20 +102,21 @@ export async function POST(request: Request) {
       )
     }
 
-    // Check if narrative exists
-    const narrativeExists = await redis.exists(body.narrativeKey)
-
-    if (!narrativeExists) {
+    // Validate environment variables
+    if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
       return NextResponse.json(
-        { error: "Not Found", message: `Narrative key ${body.narrativeKey} not found` },
-        { status: 404 },
+        {
+          error: "Server Configuration Error",
+          message: "Redis configuration is missing. Please check environment variables.",
+        },
+        { status: 500 },
       )
     }
 
-    // Generate session ID
+    // Generate a unique session ID
     const sessionId = `performance:${uuidv4().replace(/-/g, "")}`
 
-    // Create session
+    // Create a new performance session
     const session = {
       sessionId,
       narrativeKey: body.narrativeKey,
@@ -98,7 +135,18 @@ export async function POST(request: Request) {
     }
 
     // Store session in Redis
-    await redis.set(`performance:session:${sessionId}`, session)
+    try {
+      await redis.set(sessionId, session)
+    } catch (redisError) {
+      console.error(`Redis error storing session ${sessionId}:`, redisError)
+      return NextResponse.json(
+        {
+          error: "Database Error",
+          message: `Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`,
+        },
+        { status: 500 },
+      )
+    }
 
     return NextResponse.json({
       message: "Performance session created",

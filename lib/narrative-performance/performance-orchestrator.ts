@@ -3,11 +3,21 @@ import { AVENSection, type PerformanceMode } from "@/app/api/narrative-performan
 import { TextProcessor, type NarrativeStructure } from "./text-processor"
 import { triggerWorkflow } from "@/lib/workflow-client"
 
-// Initialize Redis client
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-})
+// Initialize Redis client with error handling
+let redis: Redis
+try {
+  redis = new Redis({
+    url: process.env.KV_REST_API_URL || "",
+    token: process.env.KV_REST_API_TOKEN || "",
+  })
+} catch (error) {
+  console.error("Failed to initialize Redis client:", error)
+  // Create a dummy Redis client for fallback
+  redis = {
+    get: async () => null,
+    set: async () => null,
+  } as unknown as Redis
+}
 
 // Interface for performance session
 interface PerformanceSession {
@@ -45,8 +55,21 @@ export class PerformanceOrchestrator {
    */
   public async initializePerformance(sessionId: string): Promise<PerformanceSession | null> {
     try {
+      // Validate environment variables
+      if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+        throw new Error(
+          "Redis configuration is missing. Please check KV_REST_API_URL and KV_REST_API_TOKEN environment variables.",
+        )
+      }
+
       // Retrieve session from Redis
-      const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      let session: PerformanceSession | null = null
+      try {
+        session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      } catch (redisError) {
+        console.error(`Redis error retrieving session ${sessionId}:`, redisError)
+        throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
+      }
 
       if (!session) {
         console.error(`Session ${sessionId} not found`)
@@ -54,7 +77,13 @@ export class PerformanceOrchestrator {
       }
 
       // Retrieve narrative content
-      const narrativeContent = (await redis.get(session.narrativeKey)) as string | null
+      let narrativeContent: string | null = null
+      try {
+        narrativeContent = (await redis.get(session.narrativeKey)) as string | null
+      } catch (redisError) {
+        console.error(`Redis error retrieving narrative content for key ${session.narrativeKey}:`, redisError)
+        throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
+      }
 
       if (!narrativeContent) {
         console.error(`Narrative content for key ${session.narrativeKey} not found`)
@@ -67,7 +96,12 @@ export class PerformanceOrchestrator {
           updatedAt: new Date().toISOString(),
         }
 
-        await redis.set(`performance:session:${sessionId}`, updatedSession)
+        try {
+          await redis.set(`performance:session:${sessionId}`, updatedSession)
+        } catch (redisError) {
+          console.error(`Redis error updating session ${sessionId}:`, redisError)
+        }
+
         return updatedSession
       }
 
@@ -83,7 +117,12 @@ export class PerformanceOrchestrator {
         updatedAt: new Date().toISOString(),
       }
 
-      await redis.set(`performance:session:${sessionId}`, updatedSession)
+      try {
+        await redis.set(`performance:session:${sessionId}`, updatedSession)
+      } catch (redisError) {
+        console.error(`Redis error updating session ${sessionId}:`, redisError)
+        throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
+      }
 
       // Trigger audio generation workflow
       await this.triggerAudioGeneration(updatedSession)
@@ -93,18 +132,22 @@ export class PerformanceOrchestrator {
       console.error(`Error initializing performance for session ${sessionId}:`, error)
 
       // Update session with error
-      const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      try {
+        const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
 
-      if (session) {
-        const updatedSession: PerformanceSession = {
-          ...session,
-          status: "error",
-          error: `Initialization error: ${error instanceof Error ? error.message : "Unknown error"}`,
-          updatedAt: new Date().toISOString(),
+        if (session) {
+          const updatedSession: PerformanceSession = {
+            ...session,
+            status: "error",
+            error: `Initialization error: ${error instanceof Error ? error.message : "Unknown error"}`,
+            updatedAt: new Date().toISOString(),
+          }
+
+          await redis.set(`performance:session:${sessionId}`, updatedSession)
+          return updatedSession
         }
-
-        await redis.set(`performance:session:${sessionId}`, updatedSession)
-        return updatedSession
+      } catch (redisError) {
+        console.error(`Redis error updating error state for session ${sessionId}:`, redisError)
       }
 
       return null

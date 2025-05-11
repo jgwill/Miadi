@@ -1,249 +1,200 @@
+// Import the AVENSection enum from the route file
 import { AVENSection } from "@/app/api/narrative-performance/route"
 
-// Interface for processed text segment
-export interface TextSegment {
+export interface NarrativeSegment {
   id: string
-  text: string
+  content: string
   section: AVENSection
-  emotionalMarkers: string[]
-  isGlyphicMoment: boolean
-  timing: {
-    duration: number // Estimated duration in ms
-    pauseBefore: number // Pause before segment in ms
-    pauseAfter: number // Pause after segment in ms
-  }
-  metadata: Record<string, any>
+  type: "regular" | "glyphic"
 }
 
-// Interface for narrative structure
 export interface NarrativeStructure {
-  title: string
   sections: {
-    [AVENSection.BREATH]: TextSegment[]
-    [AVENSection.VOICE]: TextSegment[]
-    [AVENSection.VISUAL_PRESENCE]: TextSegment[]
+    [key in AVENSection]: NarrativeSegment[]
   }
-  glyphicMoments: TextSegment[]
+  glyphicMoments: NarrativeSegment[]
   totalSegments: number
-  estimatedDuration: number // In ms
 }
 
 /**
- * Processes narrative text into structured segments for performance
+ * Processes text for narrative performance
  */
 export class TextProcessor {
   /**
-   * Analyzes narrative text to identify AVEN sections and segment content
+   * Analyzes the structure of a narrative text
    */
-  public analyzeNarrativeStructure(content: string): NarrativeStructure {
-    // Initialize structure
-    const structure: NarrativeStructure = {
-      title: this.extractTitle(content),
-      sections: {
-        [AVENSection.BREATH]: [],
-        [AVENSection.VOICE]: [],
-        [AVENSection.VISUAL_PRESENCE]: [],
-      },
-      glyphicMoments: [],
-      totalSegments: 0,
-      estimatedDuration: 0,
-    }
-
-    // Split content into sections
-    const sections = this.splitIntoSections(content)
-
-    // Process each section
-    let totalDuration = 0
-    let segmentCount = 0
-
-    for (const [sectionType, sectionContent] of Object.entries(sections)) {
-      const segments = this.segmentText(sectionContent, sectionType as AVENSection)
-
-      structure.sections[sectionType as AVENSection] = segments
-
-      // Identify glyphic moments
-      const glyphicMoments = segments.filter((segment) => segment.isGlyphicMoment)
-      structure.glyphicMoments.push(...glyphicMoments)
-
-      // Update totals
-      segmentCount += segments.length
-      totalDuration += segments.reduce((sum, segment) => sum + segment.timing.duration, 0)
-    }
-
-    structure.totalSegments = segmentCount
-    structure.estimatedDuration = totalDuration
-
-    return structure
-  }
-
-  /**
-   * Extracts the title from the narrative content
-   */
-  private extractTitle(content: string): string {
-    // Look for a title in the first few lines
-    const lines = content.split("\n").slice(0, 5)
-
-    for (const line of lines) {
-      // Check for markdown title format
-      if (line.startsWith("# ")) {
-        return line.substring(2).trim()
-      }
-    }
-
-    // Default title if none found
-    return "Untitled Narrative"
-  }
-
-  /**
-   * Splits narrative content into AVEN sections
-   */
-  private splitIntoSections(content: string): Record<AVENSection, string> {
-    const sections: Record<AVENSection, string> = {
-      [AVENSection.BREATH]: "",
-      [AVENSection.VOICE]: "",
-      [AVENSection.VISUAL_PRESENCE]: "",
-    }
-
-    // Look for section headers
-    const breathMatch = content.match(/## Breath[\s\S]*?(?=## Voice|## Visual Presence|$)/)
-    const voiceMatch = content.match(/## Voice[\s\S]*?(?=## Visual Presence|$)/)
-    const visualMatch = content.match(/## Visual Presence[\s\S]*?$/)
-
-    if (breathMatch) sections[AVENSection.BREATH] = breathMatch[0].trim()
-    if (voiceMatch) sections[AVENSection.VOICE] = voiceMatch[0].trim()
-    if (visualMatch) sections[AVENSection.VISUAL_PRESENCE] = visualMatch[0].trim()
-
-    // If no sections found, treat entire content as Voice section
-    if (!breathMatch && !voiceMatch && !visualMatch) {
-      sections[AVENSection.VOICE] = content
-    }
-
-    return sections
-  }
-
-  /**
-   * Segments text into performable units
-   */
-  private segmentText(text: string, section: AVENSection): TextSegment[] {
-    const segments: TextSegment[] = []
-
-    // Remove section header
-    const contentWithoutHeader = text.replace(/^## [^\n]+\n/, "")
-
-    // Split into paragraphs
-    const paragraphs = contentWithoutHeader.split(/\n\s*\n/)
-
-    for (let i = 0; i < paragraphs.length; i++) {
-      const paragraph = paragraphs[i].trim()
-      if (!paragraph) continue
-
-      // Create segment
-      const segment: TextSegment = {
-        id: `${section}-${i}`,
-        text: paragraph,
-        section,
-        emotionalMarkers: this.detectEmotionalMarkers(paragraph),
-        isGlyphicMoment: this.isGlyphicMoment(paragraph),
-        timing: this.calculateTiming(paragraph, section),
-        metadata: {},
+  public analyzeNarrativeStructure(text: string): NarrativeStructure {
+    try {
+      // Initialize structure
+      const structure: NarrativeStructure = {
+        sections: {
+          [AVENSection.BREATH]: [],
+          [AVENSection.VOICE]: [],
+          [AVENSection.VISUAL_PRESENCE]: [],
+        },
+        glyphicMoments: [],
+        totalSegments: 0,
       }
 
-      segments.push(segment)
-    }
+      // Check if text is a string
+      if (typeof text !== "string") {
+        console.error("Text is not a string:", text)
+        // Return empty structure with placeholders
+        structure.sections[AVENSection.BREATH].push({
+          id: "placeholder-breath",
+          content: "Placeholder for Breath section",
+          section: AVENSection.BREATH,
+          type: "regular",
+        })
+        structure.totalSegments = 1
+        return structure
+      }
 
-    return segments
+      // Split text into sections based on markers
+      const sections = this.splitIntoSections(text)
+
+      // Process each section
+      Object.entries(sections).forEach(([sectionName, content]) => {
+        const section = sectionName as AVENSection
+
+        // Split section content into segments
+        const segments = this.splitIntoSegments(content, section)
+
+        // Add segments to structure
+        structure.sections[section] = segments
+
+        // Identify glyphic moments
+        const glyphicMoments = segments.filter((segment) => segment.type === "glyphic")
+        structure.glyphicMoments.push(...glyphicMoments)
+
+        // Update total segments count
+        structure.totalSegments += segments.length
+      })
+
+      return structure
+    } catch (error) {
+      console.error("Error analyzing narrative structure:", error)
+
+      // Return a basic structure with an error message
+      const errorStructure: NarrativeStructure = {
+        sections: {
+          [AVENSection.BREATH]: [
+            {
+              id: "error-breath",
+              content: "Error processing narrative structure",
+              section: AVENSection.BREATH,
+              type: "regular",
+            },
+          ],
+          [AVENSection.VOICE]: [],
+          [AVENSection.VISUAL_PRESENCE]: [],
+        },
+        glyphicMoments: [],
+        totalSegments: 1,
+      }
+
+      return errorStructure
+    }
   }
 
   /**
-   * Detects emotional markers in text
+   * Splits text into AVEN sections
    */
-  private detectEmotionalMarkers(text: string): string[] {
-    const markers: string[] = []
+  private splitIntoSections(text: string): Record<AVENSection, string> {
+    try {
+      // Initialize with empty sections
+      const sections: Record<AVENSection, string> = {
+        [AVENSection.BREATH]: "",
+        [AVENSection.VOICE]: "",
+        [AVENSection.VISUAL_PRESENCE]: "",
+      }
 
-    // Simple emotion word detection
-    const emotionWords = [
-      "joy",
-      "happy",
-      "sad",
-      "angry",
-      "fear",
-      "surprise",
-      "disgust",
-      "love",
-      "hate",
-      "excitement",
-      "calm",
-      "peace",
-      "tension",
-      "anxiety",
-    ]
+      // Look for section markers
+      const breathMatch = text.match(/## Breath\s*\n([\s\S]*?)(?=## Voice|## Visual Presence|$)/i)
+      const voiceMatch = text.match(/## Voice\s*\n([\s\S]*?)(?=## Breath|## Visual Presence|$)/i)
+      const visualMatch = text.match(/## Visual Presence\s*\n([\s\S]*?)(?=## Breath|## Voice|$)/i)
 
-    for (const emotion of emotionWords) {
-      if (text.toLowerCase().includes(emotion)) {
-        markers.push(emotion)
+      // Extract content for each section
+      if (breathMatch && breathMatch[1]) {
+        sections[AVENSection.BREATH] = breathMatch[1].trim()
+      }
+
+      if (voiceMatch && voiceMatch[1]) {
+        sections[AVENSection.VOICE] = voiceMatch[1].trim()
+      }
+
+      if (visualMatch && visualMatch[1]) {
+        sections[AVENSection.VISUAL_PRESENCE] = visualMatch[1].trim()
+      }
+
+      // If no sections found, put all content in BREATH section
+      if (!breathMatch && !voiceMatch && !visualMatch) {
+        sections[AVENSection.BREATH] = text.trim()
+      }
+
+      return sections
+    } catch (error) {
+      console.error("Error splitting into sections:", error)
+
+      // Return empty sections
+      return {
+        [AVENSection.BREATH]: "Error processing text",
+        [AVENSection.VOICE]: "",
+        [AVENSection.VISUAL_PRESENCE]: "",
       }
     }
-
-    // Detect emphasis
-    if (text.includes("**") || text.includes("__")) {
-      markers.push("emphasis")
-    }
-
-    // Detect questions
-    if (text.includes("?")) {
-      markers.push("question")
-    }
-
-    return markers
   }
 
   /**
-   * Determines if a text segment is a glyphic moment
+   * Splits section content into segments
    */
-  private isGlyphicMoment(text: string): boolean {
-    // Check for code blocks
-    if (text.includes("```")) return true
+  private splitIntoSegments(content: string, section: AVENSection): NarrativeSegment[] {
+    try {
+      if (!content) {
+        return []
+      }
 
-    // Check for special formatting patterns
-    if (text.match(/\[\[.*?\]\]/)) return true
+      // Split by paragraphs or other meaningful units
+      const paragraphs = content.split(/\n\s*\n/).filter((p) => p.trim().length > 0)
 
-    // Check for symbolic language
-    if (text.match(/[^\w\s]{3,}/)) return true
+      return paragraphs.map((paragraph, index) => {
+        // Check if this is a glyphic moment (contains special markers or formatting)
+        const isGlyphic = this.isGlyphicMoment(paragraph)
 
-    return false
+        return {
+          id: `${section.toLowerCase()}-${index}`,
+          content: paragraph.trim(),
+          section,
+          type: isGlyphic ? "glyphic" : "regular",
+        }
+      })
+    } catch (error) {
+      console.error(`Error splitting section ${section} into segments:`, error)
+
+      // Return a single error segment
+      return [
+        {
+          id: `${section.toLowerCase()}-error`,
+          content: "Error processing section",
+          section,
+          type: "regular",
+        },
+      ]
+    }
   }
 
   /**
-   * Calculates timing parameters for a text segment
+   * Determines if a paragraph represents a glyphic moment
    */
-  private calculateTiming(text: string, section: AVENSection): TextSegment["timing"] {
-    // Calculate reading time (average reading speed: 200 words per minute)
-    const wordCount = text.split(/\s+/).length
-    const readingTimeMs = (wordCount / 200) * 60 * 1000
-
-    // Adjust timing based on section
-    let pauseBefore = 300
-    let pauseAfter = 500
-
-    switch (section) {
-      case AVENSection.BREATH:
-        pauseBefore = 800
-        pauseAfter = 1200
-        break
-      case AVENSection.VOICE:
-        pauseBefore = 500
-        pauseAfter = 800
-        break
-      case AVENSection.VISUAL_PRESENCE:
-        pauseBefore = 600
-        pauseAfter = 1000
-        break
-    }
-
-    return {
-      duration: readingTimeMs,
-      pauseBefore,
-      pauseAfter,
-    }
+  private isGlyphicMoment(paragraph: string): boolean {
+    // Look for indicators of glyphic moments
+    // This could be special formatting, symbols, or keywords
+    return (
+      paragraph.includes("**") || // Bold text
+      paragraph.includes("*") || // Italic text
+      paragraph.includes("_") || // Underlined text
+      paragraph.includes(">") || // Blockquote
+      /!\[.*?\]/.test(paragraph) // Image reference
+    )
   }
 }
