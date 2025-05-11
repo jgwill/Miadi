@@ -1,0 +1,121 @@
+# Narrative Group Database
+
+A powerful narrative computing hub for distributed systems, enabling advanced data management, workflow orchestration, and narrative performance capabilities.
+
+![Narrative Group Database](https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-SdZ4mejPkkZxIRYJGrUwJSBX2DLzye.png)
+
+## 🌟 Overview
+
+Narrative Group Database (formerly EdgeHub) is a comprehensive platform for managing narrative-driven data structures and workflows. It provides a robust set of APIs and interfaces for working with various data types including memory keys, redstones, and lattices, while offering advanced features like workflow management, agent communication, and narrative performance.
+
+## ✨ Key Features
+
+- **Memory Management**: Store and retrieve data with TTL support
+- **Redstones & Lattices**: Specialized data structures for complex relationships
+- **Workflow System**: Create, manage, and monitor workflows with webhook integration
+- **Agent Workflow**: Enable agent-to-agent communication and notification
+- **Narrative Performance**: Transform text into rich audio experiences with customizable parameters
+- **Advanced Visualization**: Cluster view for key relationships and content overlays
+- **Dark/Light Mode**: Full theme support with toggle functionality
+- **Auto-refresh**: Real-time updates with visual indicators
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- Vercel account (for deployment)
+- Upstash Redis account (for database)
+
+### Environment Variables
+
+The following environment variables are required:
+
+\`\`\`
+KV_REST_API_URL=your_upstash_redis_url
+KV_REST_API_TOKEN=your_upstash_redis_token
+PORTAL_USER=your_admin_username
+PORTAL_PASSWORD=your_admin_password
+\`\`\`
+
+Optional environment variables:
+
+\`\`\`
+OPENAI_API_KEY=your_openai_api_key
+GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
+QSTASH_TOKEN=your_qstash_token
+ITERAX_TOKEN=your_iterax_token
+ITERAX_TOKEN_WRITER=your_iterax_writer_token
+\`\`\`
+
+### Installation
+
+1. Clone the repository:
+   \`\`\`bash
+   git clone https://github.com/your-org/narrative-group-database.git
+   cd narrative-group-database
+   \`\`\`
+
+2. Install dependencies:
+   \`\`\`bash
+   npm install
+   \`\`\`
+
+3. Run the development server:
+   \`\`\`bash
+   npm run dev
+   \`\`\`
+
+4. Open [http://localhost:3000](http://localhost:3000) in your browser
+
+## 📚 Documentation
+
+Comprehensive documentation is available in the `/docs` directory:
+
+- **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
+- **Usage Guides**: Step-by-step tutorials at `/docs/usage`
+- **Kids Documentation**: Simplified explanations at `/docs/kids`
+
+## 🏗️ Architecture
+
+Narrative Group Database is built on Next.js with the App Router, using Upstash Redis for data storage. The architecture consists of several key components:
+
+- **API Layer**: RESTful endpoints for data operations
+- **UI Components**: React components for visualization and interaction
+- **Workflow Engine**: System for managing complex workflows
+- **Performance Orchestrator**: Engine for narrative performance processing
+
+## 🧩 Core Components
+
+### Memory System
+
+The foundation of the database, providing key-value storage with metadata and TTL support.
+
+### Workflow System
+
+Enables the creation and management of workflows with webhook integration and agent notification.
+
+### Narrative Performance
+
+Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📜 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🙏 Acknowledgements
+
+- [Next.js](https://nextjs.org/)
+- [Upstash Redis](https://upstash.com/)
+- [Vercel](https://vercel.com/)
+- [Tailwind CSS](https://tailwindcss.com/)

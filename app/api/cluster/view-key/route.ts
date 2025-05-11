@@ -1,0 +1,75 @@
+import { Redis } from "@upstash/redis"
+
+// Initialize Redis client using environment variables
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL!,
+  token: process.env.KV_REST_API_TOKEN!,
+})
+
+// GET endpoint to retrieve key content for cluster view
+export async function GET(request: Request) {
+  try {
+    // Get the URL object to extract query parameters
+    const { searchParams } = new URL(request.url)
+
+    // Get the key from the query parameters
+    const key = searchParams.get("key")
+
+    // If no key is provided, return an error
+    if (!key) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing key parameter",
+          message: "Please provide a key parameter in the URL",
+        }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        },
+      )
+    }
+
+    // Fetch the value from Redis
+    const value = await redis.get(key)
+
+    // If the key doesn't exist, return a 404
+    if (value === null) {
+      return new Response(
+        JSON.stringify({
+          error: "Key not found",
+          message: `No value found for key: ${key}`,
+        }),
+        {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        },
+      )
+    }
+
+    // Return the value as JSON
+    return new Response(
+      JSON.stringify({
+        key,
+        value,
+        timestamp: new Date().toISOString(),
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      },
+    )
+  } catch (error) {
+    console.error("Error accessing Redis:", error)
+
+    return new Response(
+      JSON.stringify({
+        error: "Internal server error",
+        message: "An error occurred while accessing Redis",
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      },
+    )
+  }
+}

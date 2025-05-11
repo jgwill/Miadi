@@ -1,0 +1,12 @@
+{
+  "models": [
+    {
+      "id": "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF",
+      "name": "CoAiA mini",
+      "provider": "OpenAI",
+      "providerId": "openai",
+      "enabled": true,
+      "toolCallType": "native"
+    }
+  ]
+}
