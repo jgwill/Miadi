@@ -1,0 +1,70 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { Loader2, Save, X } from "lucide-react"
+
+interface MarkdownEditorProps {
+  content: string
+  onSave: (content: string) => Promise<void>
+  onCancel: () => void
+  isLoading?: boolean
+}
+
+export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }: MarkdownEditorProps) {
+  const [value, setValue] = useState(content)
+  const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    setValue(content)
+  }, [content])
+
+  const handleSave = async () => {
+    setIsSaving(true)
+    try {
+      await onSave(value)
+    } catch (error) {
+      console.error("Error saving content:", error)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-lg font-medium">Edit Content</h3>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onCancel}
+            disabled={isSaving}
+            className="flex items-center gap-1"
+          >
+            <X size={16} />
+            <span>Cancel</span>
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handleSave}
+            disabled={isSaving || isLoading}
+            className="flex items-center gap-1"
+          >
+            {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+            <span>{isSaving ? "Saving..." : "Save"}</span>
+          </Button>
+        </div>
+      </div>
+      <textarea
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="flex-1 p-3 font-mono text-sm border rounded-md resize-none dark:bg-gray-800 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        disabled={isSaving || isLoading}
+        spellCheck={false}
+        autoComplete="off"
+      />
+    </div>
+  )
+}
