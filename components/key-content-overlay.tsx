@@ -186,10 +186,13 @@ export function KeyContentOverlay({
   const handleSaveContent = async () => {
     try {
       setIsSaving(true)
-      const response = await fetch("/api/cluster/update-key", {
+
+      // Use the existing /api/memory endpoint instead of creating a new one
+      const response = await fetch("/api/memory", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.ITERAX_TOKEN_WRITER || ""}`,
         },
         body: JSON.stringify({
           key: keyName,
@@ -207,9 +210,17 @@ export function KeyContentOverlay({
       setIsEditing(false)
       toast({
         title: "Content saved successfully",
-        description: data.message,
+        description: "Key content has been updated",
         duration: 3000,
       })
+
+      // Refresh the content to ensure we have the latest version
+      const refreshResponse = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
+      if (refreshResponse.ok) {
+        const refreshData = await refreshResponse.json()
+        setContent(refreshData.value)
+        setOriginalContent(refreshData.value)
+      }
     } catch (err) {
       console.error("Error saving key content:", err)
       toast({
