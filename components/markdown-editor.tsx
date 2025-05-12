@@ -10,9 +10,16 @@ interface MarkdownEditorProps {
   onSave: (content: string, keepEditing: boolean) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
+  showKeyboardHints?: boolean
 }
 
-export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  content,
+  onSave,
+  onCancel,
+  isLoading = false,
+  showKeyboardHints = false,
+}: MarkdownEditorProps) {
   const [value, setValue] = useState(content)
   const [isSaving, setIsSaving] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -35,9 +42,11 @@ export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }:
   const handleSave = async (keepEditing: boolean) => {
     setIsSaving(true)
     try {
+      console.log(`[MarkdownEditor] Saving content, keepEditing: ${keepEditing}`)
       await onSave(value, keepEditing)
+      console.log(`[MarkdownEditor] Save completed`)
     } catch (error) {
-      console.error("Error saving content:", error)
+      console.error("[MarkdownEditor] Error saving content:", error)
     } finally {
       setIsSaving(false)
     }
@@ -109,10 +118,13 @@ export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }:
         spellCheck={false}
         autoComplete="off"
       />
-      <div className="mt-2 text-xs text-gray-500">
-        Press <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-xs">Ctrl+S</kbd> to save,{" "}
-        <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-xs">Esc</kbd> to cancel
-      </div>
+
+      {showKeyboardHints && (
+        <div className="mt-2 text-xs text-gray-500">
+          Press <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-xs">Ctrl+S</kbd> to save,{" "}
+          <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-700 rounded text-xs">Esc</kbd> to cancel
+        </div>
+      )}
     </div>
   )
 }

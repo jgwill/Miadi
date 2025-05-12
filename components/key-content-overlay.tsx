@@ -32,6 +32,7 @@ export function KeyContentOverlay({
   const [copied, setCopied] = useState<"key" | "content" | null>(null)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const modalRef = useRef<HTMLDivElement>(null)
 
   // Function to fetch content
@@ -114,7 +115,7 @@ export function KeyContentOverlay({
         event.preventDefault()
       } else if (event.key === "s" && event.ctrlKey && isEditing) {
         // Ctrl+S to save and continue editing
-        handleSaveContent(true)
+        handleSaveContent(content, true)
         event.preventDefault()
       }
     }
@@ -192,18 +193,23 @@ export function KeyContentOverlay({
     fetchContent() // Reload original content
   }
 
-  const handleSaveContent = async (keepEditing = false) => {
+  const handleSaveContent = async (newContent: string, keepEditing = false) => {
     try {
+      setIsSaving(true)
       console.log(`[Client] Saving content for key: ${keyName}`)
-      console.log(`[Client] Content type: ${typeof content}`)
+      console.log(`[Client] Content type: ${typeof newContent}`)
+      console.log(`[Client] Keep editing: ${keepEditing}`)
 
       // Use the server action to update the key content
-      const result = await updateKeyContent(keyName, content)
+      const result = await updateKeyContent(keyName, newContent)
       console.log(`[Client] Save result:`, result)
 
       if (!result.success) {
         throw new Error(result.message)
       }
+
+      // Update the local content state
+      setContent(newContent)
 
       // Only exit edit mode if keepEditing is false
       if (!keepEditing) {
@@ -217,7 +223,9 @@ export function KeyContentOverlay({
       })
 
       // Refresh the content to ensure we have the latest version
-      await fetchContent()
+      if (!keepEditing) {
+        await fetchContent()
+      }
     } catch (err) {
       console.error("[Client] Error saving key content:", err)
       toast({
@@ -226,6 +234,8 @@ export function KeyContentOverlay({
         variant: "destructive",
         duration: 5000,
       })
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -378,9 +388,10 @@ export function KeyContentOverlay({
           ) : isEditing ? (
             <MarkdownEditor
               content={content}
-              onSave={handleSaveContent}
+              onSave={(newContent, keepEditing) => handleSaveContent(newContent, keepEditing)}
               onCancel={handleCancelEdit}
-              isLoading={isLoading}
+              isLoading={isSaving}
+              showKeyboardHints={false}
             />
           ) : (
             <div className="min-h-[60vh]">

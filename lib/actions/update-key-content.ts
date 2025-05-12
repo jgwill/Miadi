@@ -12,6 +12,7 @@ export async function updateKeyContent(key: string, content: string) {
   try {
     console.log(`[Server Action] Updating key: ${key}`)
     console.log(`[Server Action] Content type: ${typeof content}`)
+    console.log(`[Server Action] Content length: ${content.length}`)
 
     // Validate the input
     if (!key) {
@@ -32,17 +33,31 @@ export async function updateKeyContent(key: string, content: string) {
     const currentValue = await redis.get(key)
     console.log(`[Server Action] Current value type: ${typeof currentValue}`)
 
-    // Store the value directly - we'll always receive content as a string from the editor
-    await redis.set(key, content)
-    console.log(`[Server Action] Key updated: ${key}`)
+    // Try to parse the content as JSON if the current value is an object
+    let processedContent = content
+    if (typeof currentValue === "object" && currentValue !== null) {
+      try {
+        // If the content looks like JSON, parse it
+        if (content.trim().startsWith("{") || content.trim().startsWith("[")) {
+          processedContent = JSON.parse(content)
+          console.log(`[Server Action] Parsed content as JSON object`)
+        }
+      } catch (e) {
+        console.log(`[Server Action] Failed to parse as JSON, keeping as string: ${e}`)
+      }
+    }
+
+    // Update the key in Redis
+    console.log(`[Server Action] Setting value for key: ${key}`, { processedContentType: typeof processedContent })
+    await redis.set(key, processedContent)
 
     // Verify the update
     const updatedValue = await redis.get(key)
+    console.log(`[Server Action] Verification - Updated value type: ${typeof updatedValue}`)
+
     if (updatedValue === null) {
       throw new Error("Failed to verify update - value is null after update")
     }
-
-    console.log(`[Server Action] Update verified. New value type: ${typeof updatedValue}`)
 
     // Return success response
     return {
