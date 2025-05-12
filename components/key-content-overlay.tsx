@@ -26,17 +26,15 @@ export function KeyContentOverlay({
   totalKeys = 0,
   currentIndex = -1,
 }: KeyContentOverlayProps) {
-  const [content, setContent] = useState<any>(null)
+  const [content, setContent] = useState<string>("")
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState<"key" | "content" | null>(null)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [originalContent, setOriginalContent] = useState<any>(null)
-  const [contentType, setContentType] = useState<"string" | "object">("string")
   const modalRef = useRef<HTMLDivElement>(null)
 
+  // Function to fetch content
   const fetchContent = async () => {
     try {
       setIsLoading(true)
@@ -51,11 +49,15 @@ export function KeyContentOverlay({
       }
 
       const data = await response.json()
-      console.log(`[Client] Received content type: ${typeof data.value}`, data.value)
+      console.log(`[Client] Received content type: ${typeof data.value}`)
 
-      setContent(data.value)
-      setOriginalContent(data.value)
-      setContentType(typeof data.value === "object" ? "object" : "string")
+      // Convert to string if it's an object
+      let contentStr = data.value
+      if (typeof data.value === "object") {
+        contentStr = JSON.stringify(data.value, null, 2)
+      }
+
+      setContent(contentStr)
     } catch (err) {
       console.error("[Client] Error fetching key content:", err)
       setError(err instanceof Error ? err.message : "Failed to load content")
@@ -64,10 +66,13 @@ export function KeyContentOverlay({
     }
   }
 
+  // Fetch content on mount and when key changes
   useEffect(() => {
     fetchContent()
+  }, [keyName])
 
-    // Add event listener for keyboard shortcuts
+  // Set up keyboard shortcuts
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // Only process if no input elements are focused
       if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) {
@@ -78,7 +83,7 @@ export function KeyContentOverlay({
       if (event.key === "Escape") {
         if (isEditing) {
           setIsEditing(false)
-          setContent(originalContent)
+          fetchContent() // Reload original content
         } else {
           onClose()
         }
@@ -121,7 +126,6 @@ export function KeyContentOverlay({
           // If editing, ask for confirmation before closing
           if (window.confirm("You have unsaved changes. Are you sure you want to close?")) {
             setIsEditing(false)
-            setContent(originalContent)
             onClose()
           }
         } else {
@@ -138,7 +142,7 @@ export function KeyContentOverlay({
       document.removeEventListener("keydown", handleKeyDown)
       document.removeEventListener("mousedown", handleClickOutside)
     }
-  }, [keyName, onClose, onNavigate, hasPrevious, hasNext, isEditing, originalContent])
+  }, [keyName, onClose, onNavigate, hasPrevious, hasNext, isEditing, content])
 
   const copyKeyToClipboard = () => {
     if (isLoading || error) return
@@ -153,8 +157,8 @@ export function KeyContentOverlay({
   }
 
   const copyContentToClipboard = () => {
-    if (isLoading || error || content === null) return
-    navigator.clipboard.writeText(JSON.stringify(content, null, 2))
+    if (isLoading || error || !content) return
+    navigator.clipboard.writeText(content)
     setCopied("content")
     toast({
       title: "Content copied to clipboard",
@@ -185,13 +189,13 @@ export function KeyContentOverlay({
 
   const handleCancelEdit = () => {
     setIsEditing(false)
-    setContent(originalContent)
+    fetchContent() // Reload original content
   }
 
   const handleSaveContent = async () => {
     try {
-      setIsSaving(true)
-      console.log(`[Client] Saving content for key: ${keyName}`, { contentType, content })
+      console.log(`[Client] Saving content for key: ${keyName}`)
+      console.log(`[Client] Content type: ${typeof content}`)
 
       // Use the server action to update the key content
       const result = await updateKeyContent(keyName, content)
@@ -201,7 +205,6 @@ export function KeyContentOverlay({
         throw new Error(result.message)
       }
 
-      setOriginalContent(content)
       setIsEditing(false)
       toast({
         title: "Content saved successfully",
@@ -219,60 +222,14 @@ export function KeyContentOverlay({
         variant: "destructive",
         duration: 5000,
       })
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  // Convert content to string for the editor
-  const getContentString = () => {
-    if (typeof content === "string") {
-      return content
-    }
-    try {
-      return JSON.stringify(content, null, 2)
-    } catch (e) {
-      return String(content)
-    }
-  }
-
-  // Handle content update in the editor
-  const handleContentChange = (newContent: string) => {
-    console.log(`[Client] Content changed, original type: ${contentType}`)
-
-    try {
-      // If the original content was an object, try to parse the new content as JSON
-      if (contentType === "object") {
-        try {
-          const parsedContent = JSON.parse(newContent)
-          console.log(`[Client] Parsed content as object:`, parsedContent)
-          setContent(parsedContent)
-        } catch (e) {
-          console.log(`[Client] Failed to parse as JSON, keeping as string:`, newContent)
-          // If parsing fails, just set as string
-          setContent(newContent)
-        }
-      } else {
-        // If the original content was a string, keep it as a string
-        console.log(`[Client] Setting content as string:`, newContent)
-        setContent(newContent)
-      }
-    } catch (err) {
-      console.error("[Client] Error updating content:", err)
-      toast({
-        title: "Error updating content",
-        description: err instanceof Error ? err.message : "An error occurred while updating content",
-        variant: "destructive",
-        duration: 5000,
-      })
     }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 flex items-center justify-center p-4 overflow-hidden">
       <div
         ref={modalRef}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col"
+        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()} // Prevent clicks inside from closing
       >
         {/* Header */}
@@ -402,7 +359,7 @@ export function KeyContentOverlay({
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-4 min-h-[50vh]">
+        <div className="flex-1 overflow-auto p-4 min-h-[60vh]">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-gray-100"></div>
@@ -412,20 +369,19 @@ export function KeyContentOverlay({
               <p className="font-medium">Error loading content</p>
               <p className="text-sm mt-2">{error}</p>
             </div>
-          ) : content === null ? (
+          ) : !content ? (
             <div className="text-gray-500 dark:text-gray-400 italic">No content available</div>
           ) : isEditing ? (
-            <div className="h-full">
-              <MarkdownEditor
-                content={getContentString()}
-                onSave={handleSaveContent}
-                onCancel={handleCancelEdit}
-                onChange={handleContentChange}
-                isLoading={isSaving}
-              />
-            </div>
+            <MarkdownEditor
+              content={content}
+              onSave={handleSaveContent}
+              onCancel={handleCancelEdit}
+              isLoading={isLoading}
+            />
           ) : (
-            <ContentRenderer content={content} />
+            <div className="min-h-[60vh]">
+              <ContentRenderer content={content} />
+            </div>
           )}
         </div>
 

@@ -8,17 +8,18 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-export async function updateKeyContent(key: string, value: any) {
+export async function updateKeyContent(key: string, content: string) {
   try {
-    console.log(`[Server Action] Updating key: ${key}`, { valueType: typeof value })
+    console.log(`[Server Action] Updating key: ${key}`)
+    console.log(`[Server Action] Content type: ${typeof content}`)
 
     // Validate the input
     if (!key) {
       throw new Error("Key is required")
     }
 
-    if (value === undefined) {
-      throw new Error("Value is required")
+    if (content === undefined) {
+      throw new Error("Content is required")
     }
 
     // Check if the key exists
@@ -27,40 +28,21 @@ export async function updateKeyContent(key: string, value: any) {
       throw new Error(`No key found with name: ${key}`)
     }
 
-    // Get the current value to compare
+    // Get the current value to determine its type
     const currentValue = await redis.get(key)
     console.log(`[Server Action] Current value type: ${typeof currentValue}`)
 
-    // Ensure we're using the right format for the value
-    // If the current value is a string and the new value is an object, stringify it
-    let processedValue = value
-    if (typeof currentValue === "string" && typeof value === "object") {
-      processedValue = JSON.stringify(value)
-      console.log(`[Server Action] Converting object to string for key: ${key}`)
-    }
-
-    // If the current value is an object and the new value is a string, try to parse it
-    if (typeof currentValue === "object" && typeof value === "string") {
-      try {
-        processedValue = JSON.parse(value)
-        console.log(`[Server Action] Converting string to object for key: ${key}`)
-      } catch (e) {
-        console.log(`[Server Action] Failed to parse string as JSON, keeping as string`)
-        // Keep as string if parsing fails
-      }
-    }
-
-    // Update the key in Redis
-    console.log(`[Server Action] Setting value for key: ${key}`, { processedValueType: typeof processedValue })
-    await redis.set(key, processedValue)
+    // Store the value directly - we'll always receive content as a string from the editor
+    await redis.set(key, content)
+    console.log(`[Server Action] Key updated: ${key}`)
 
     // Verify the update
     const updatedValue = await redis.get(key)
-    console.log(`[Server Action] Verification - Updated value type: ${typeof updatedValue}`)
-
     if (updatedValue === null) {
       throw new Error("Failed to verify update - value is null after update")
     }
+
+    console.log(`[Server Action] Update verified. New value type: ${typeof updatedValue}`)
 
     // Return success response
     return {
