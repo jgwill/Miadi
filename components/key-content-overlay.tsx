@@ -34,33 +34,37 @@ export function KeyContentOverlay({
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [originalContent, setOriginalContent] = useState<any>(null)
+  const [contentType, setContentType] = useState<"string" | "object">("string")
   const modalRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        setIsLoading(true)
-        setError(null)
+  const fetchContent = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
 
-        // Use the new API route that handles authentication server-side
-        const response = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
+      console.log(`[Client] Fetching content for key: ${keyName}`)
+      const response = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}))
-          throw new Error(errorData.message || `Failed to fetch content: ${response.status}`)
-        }
-
-        const data = await response.json()
-        setContent(data.value)
-        setOriginalContent(data.value)
-      } catch (err) {
-        console.error("Error fetching key content:", err)
-        setError(err instanceof Error ? err.message : "Failed to load content")
-      } finally {
-        setIsLoading(false)
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || `Failed to fetch content: ${response.status}`)
       }
-    }
 
+      const data = await response.json()
+      console.log(`[Client] Received content type: ${typeof data.value}`, data.value)
+
+      setContent(data.value)
+      setOriginalContent(data.value)
+      setContentType(typeof data.value === "object" ? "object" : "string")
+    } catch (err) {
+      console.error("[Client] Error fetching key content:", err)
+      setError(err instanceof Error ? err.message : "Failed to load content")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
     fetchContent()
 
     // Add event listener for keyboard shortcuts
@@ -187,9 +191,11 @@ export function KeyContentOverlay({
   const handleSaveContent = async () => {
     try {
       setIsSaving(true)
+      console.log(`[Client] Saving content for key: ${keyName}`, { contentType, content })
 
       // Use the server action to update the key content
       const result = await updateKeyContent(keyName, content)
+      console.log(`[Client] Save result:`, result)
 
       if (!result.success) {
         throw new Error(result.message)
@@ -202,8 +208,11 @@ export function KeyContentOverlay({
         description: result.message,
         duration: 3000,
       })
+
+      // Refresh the content to ensure we have the latest version
+      await fetchContent()
     } catch (err) {
-      console.error("Error saving key content:", err)
+      console.error("[Client] Error saving key content:", err)
       toast({
         title: "Error saving content",
         description: err instanceof Error ? err.message : "An error occurred while saving content",
@@ -228,25 +237,28 @@ export function KeyContentOverlay({
   }
 
   // Handle content update in the editor
-  const handleContentChange = async (newContent: string) => {
+  const handleContentChange = (newContent: string) => {
+    console.log(`[Client] Content changed, original type: ${contentType}`)
+
     try {
-      // Try to parse as JSON if it looks like JSON
-      if (newContent.trim().startsWith("{") || newContent.trim().startsWith("[")) {
+      // If the original content was an object, try to parse the new content as JSON
+      if (contentType === "object") {
         try {
           const parsedContent = JSON.parse(newContent)
+          console.log(`[Client] Parsed content as object:`, parsedContent)
           setContent(parsedContent)
         } catch (e) {
+          console.log(`[Client] Failed to parse as JSON, keeping as string:`, newContent)
           // If parsing fails, just set as string
           setContent(newContent)
         }
       } else {
-        // Set as string
+        // If the original content was a string, keep it as a string
+        console.log(`[Client] Setting content as string:`, newContent)
         setContent(newContent)
       }
-
-      await handleSaveContent()
     } catch (err) {
-      console.error("Error updating content:", err)
+      console.error("[Client] Error updating content:", err)
       toast({
         title: "Error updating content",
         description: err instanceof Error ? err.message : "An error occurred while updating content",
@@ -406,8 +418,9 @@ export function KeyContentOverlay({
             <div className="h-full">
               <MarkdownEditor
                 content={getContentString()}
-                onSave={handleContentChange}
+                onSave={handleSaveContent}
                 onCancel={handleCancelEdit}
+                onChange={handleContentChange}
                 isLoading={isSaving}
               />
             </div>
