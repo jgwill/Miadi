@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { Loader2, Save, X } from "lucide-react"
+import { Loader2, X, CheckCircle, Edit2 } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface MarkdownEditorProps {
   content: string
-  onSave: (content: string) => Promise<void>
+  onSave: (content: string, keepEditing: boolean) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
 }
@@ -31,10 +32,10 @@ export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }:
     }
   }, [])
 
-  const handleSave = async () => {
+  const handleSave = async (keepEditing: boolean) => {
     setIsSaving(true)
     try {
-      await onSave(value)
+      await onSave(value, keepEditing)
     } catch (error) {
       console.error("Error saving content:", error)
     } finally {
@@ -57,16 +58,46 @@ export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }:
             <X size={16} />
             <span>Cancel</span>
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleSave}
-            disabled={isSaving || isLoading}
-            className="flex items-center gap-1"
-          >
-            {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-            <span>{isSaving ? "Saving..." : "Save"}</span>
-          </Button>
+
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleSave(true)}
+                  disabled={isSaving || isLoading}
+                  className="flex items-center gap-1"
+                >
+                  {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Edit2 size={16} />}
+                  <span>Save</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Save and continue editing</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => handleSave(false)}
+                  disabled={isSaving || isLoading}
+                  className="flex items-center gap-1"
+                >
+                  {isSaving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
+                  <span>Done</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Save and close editor</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
       <textarea

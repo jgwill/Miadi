@@ -113,8 +113,8 @@ export function KeyContentOverlay({
         setIsEditing(true)
         event.preventDefault()
       } else if (event.key === "s" && event.ctrlKey && isEditing) {
-        // Ctrl+S to save
-        handleSaveContent()
+        // Ctrl+S to save and continue editing
+        handleSaveContent(true)
         event.preventDefault()
       }
     }
@@ -192,7 +192,7 @@ export function KeyContentOverlay({
     fetchContent() // Reload original content
   }
 
-  const handleSaveContent = async () => {
+  const handleSaveContent = async (keepEditing = false) => {
     try {
       console.log(`[Client] Saving content for key: ${keyName}`)
       console.log(`[Client] Content type: ${typeof content}`)
@@ -205,10 +205,14 @@ export function KeyContentOverlay({
         throw new Error(result.message)
       }
 
-      setIsEditing(false)
+      // Only exit edit mode if keepEditing is false
+      if (!keepEditing) {
+        setIsEditing(false)
+      }
+
       toast({
         title: "Content saved successfully",
-        description: result.message,
+        description: keepEditing ? "Changes saved. You can continue editing." : "Changes saved and editor closed.",
         duration: 3000,
       })
 
