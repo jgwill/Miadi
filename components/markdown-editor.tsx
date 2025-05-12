@@ -60,7 +60,7 @@ export function MarkdownEditor({ content, onSave, onCancel, isLoading = false }:
       <textarea
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="flex-1 p-3 font-mono text-sm border rounded-md resize-none dark:bg-gray-800 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="flex-1 p-3 font-mono text-sm border rounded-md resize-none dark:bg-gray-800 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[50vh] h-full"
         disabled={isSaving || isLoading}
         spellCheck={false}
         autoComplete="off"

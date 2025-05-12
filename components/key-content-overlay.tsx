@@ -398,7 +398,7 @@ export function KeyContentOverlay({
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto p-4 min-h-[50vh]">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-gray-100"></div>
@@ -411,12 +411,14 @@ export function KeyContentOverlay({
           ) : content === null ? (
             <div className="text-gray-500 dark:text-gray-400 italic">No content available</div>
           ) : isEditing ? (
-            <MarkdownEditor
-              content={getContentString()}
-              onSave={handleContentChange}
-              onCancel={handleCancelEdit}
-              isLoading={isSaving}
-            />
+            <div className="h-full">
+              <MarkdownEditor
+                content={getContentString()}
+                onSave={handleContentChange}
+                onCancel={handleCancelEdit}
+                isLoading={isSaving}
+              />
+            </div>
           ) : (
             <ContentRenderer content={content} />
           )}
