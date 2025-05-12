@@ -5,6 +5,7 @@ import { X, Check, Key, FileText, Keyboard, ChevronLeft, ChevronRight, ArrowUp, 
 import { ContentRenderer } from "@/components/content-renderer"
 import { MarkdownEditor } from "@/components/markdown-editor"
 import { toast } from "@/hooks/use-toast"
+import { updateKeyContent } from "@/lib/actions/update-key-content"
 
 interface KeyContentOverlayProps {
   keyName: string
@@ -187,40 +188,20 @@ export function KeyContentOverlay({
     try {
       setIsSaving(true)
 
-      // Use the existing /api/memory endpoint instead of creating a new one
-      const response = await fetch("/api/memory", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.ITERAX_TOKEN_WRITER || ""}`,
-        },
-        body: JSON.stringify({
-          key: keyName,
-          value: content,
-        }),
-      })
+      // Use the server action to update the key content
+      const result = await updateKeyContent(keyName, content)
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.message || `Failed to save content: ${response.status}`)
+      if (!result.success) {
+        throw new Error(result.message)
       }
 
-      const data = await response.json()
       setOriginalContent(content)
       setIsEditing(false)
       toast({
         title: "Content saved successfully",
-        description: "Key content has been updated",
+        description: result.message,
         duration: 3000,
       })
-
-      // Refresh the content to ensure we have the latest version
-      const refreshResponse = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
-      if (refreshResponse.ok) {
-        const refreshData = await refreshResponse.json()
-        setContent(refreshData.value)
-        setOriginalContent(refreshData.value)
-      }
     } catch (err) {
       console.error("Error saving key content:", err)
       toast({
