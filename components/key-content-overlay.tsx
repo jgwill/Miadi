@@ -425,15 +425,10 @@ export function KeyContentOverlay({
         {/* Footer with keyboard shortcut hint and navigation buttons */}
         <div className="border-t border-gray-200 dark:border-gray-700 p-2 flex justify-between items-center">
           <div className="text-xs text-gray-500 dark:text-gray-400">
-            {isEditing ? (
+            {isEditing && (
               <span>
                 Press <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-800 rounded text-xs">Ctrl+S</kbd> to save,{" "}
                 <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-800 rounded text-xs">Esc</kbd> to cancel
-              </span>
-            ) : (
-              <span>
-                Press <kbd className="px-1 py-0.5 bg-gray-200 dark:bg-gray-800 rounded text-xs">?</kbd> to show keyboard
-                shortcuts
               </span>
             )}
           </div>
