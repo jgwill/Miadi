@@ -42,7 +42,6 @@
     "@upstash/redis": "latest",
     "@upstash/workflow": "latest",
     "@vercel/kv": "latest",
-    "@vercel/mcp-adapter": "latest",
     "autoprefixer": "^10.4.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
