@@ -706,7 +706,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScanValuesResponse'
-      x-cli-example: node scripts/memory-cli.js scan-values pattern=redstones:* limit=5
+      x-cli-example: node scripts/miadi-cli.js scan-values pattern=redstones:* limit=5
         '400':
           description: Bad request
           content:

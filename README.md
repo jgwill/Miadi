@@ -112,20 +112,17 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 
 ## 🧰 CLI Testing Tools
 
-Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+A unified `miadi-cli.js` script in the `scripts` directory now wraps all functionality. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
 
 ```bash
 # store a value with a 60 second TTL
-./scripts/memory-cli.sh store demo-key "hello" 60
+node ./scripts/miadi-cli.js store demo-key "hello" 60
 
 # update TTL for a key
-python3 ./scripts/memory_cli.py ttl demo-key 120
-
-# Node variant
-node ./scripts/memory-cli.js store demo-key "world" 30
+node ./scripts/miadi-cli.js ttl demo-key 120
 
 # scan keys and values
-node ./scripts/memory-cli.js scan-values pattern=redstones:* limit=10
+node ./scripts/miadi-cli.js scan-values pattern=redstones:* limit=10
 ```
 
 ## 🤝 Contributing

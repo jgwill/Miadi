@@ -1,0 +1,26 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Unified CLI functionality into miadi-cli.js and converted the existing Bash and Python tools into thin wrappers. Documentation and OpenAPI specs now reference the new script.",
+  "routing": {
+    "files_modified": [
+      "scripts/miadi-cli.js",
+      "scripts/memory-cli.js",
+      "scripts/memory-cli.sh",
+      "scripts/memory_cli.py",
+      "README.md",
+      "app/docs/usage/page.tsx",
+      "app/docs/apis/miadi-250509-narrativegroup-agent.yml",
+      "app/docs/apis/miadi-250509-narrativegroup-complete.yml"
+    ],
+    "branch": "work",
+    "issue": "jgwill/Miadi#5"
+  },
+  "timestamp": "2506141929",
+  "session": "work-session",
+  "user_input": "keep working on it, think also to wrap into a single cli all the various script you made",
+  "scene": "Before, multiple scripts existed across languages. Now developers invoke a single CLI for all memory actions."
+}
