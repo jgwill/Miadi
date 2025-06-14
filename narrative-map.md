@@ -12,4 +12,6 @@
 - **8c5c48f**: add editable key content in cluster view.
 - **373526a**: implement TTL support and TTL update endpoint.
 - **6584528**: add CLI scripts for memory TTL testing.
+- **db835de**: introduce TTL support and testing CLI tools.
+- **ab16709**: add INSTALL guide and env variable template.
 - **Current**: pending further changes.

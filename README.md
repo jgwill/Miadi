@@ -28,8 +28,7 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - Upstash Redis account (for database)
 
 ### Environment Variables
-
-The following environment variables are required:
+Copy `.env.example` to `.env` and fill in the values. The following environment variables are required:
 
 \`\`\`
 KV_REST_API_URL=your_upstash_redis_url
@@ -49,6 +48,7 @@ ITERAX_TOKEN_WRITER=your_iterax_writer_token
 \`\`\`
 
 ### Installation
+See `INSTALL.md` for a detailed setup guide.
 
 1. Clone the repository:
    \`\`\`bash
@@ -56,17 +56,23 @@ ITERAX_TOKEN_WRITER=your_iterax_writer_token
    cd narrative-group-database
    \`\`\`
 
-2. Install dependencies:
+2. Copy `.env.example` to `.env` and update the values:
+   ```bash
+   cp .env.example .env
+   # edit .env
+   ```
+
+3. Install dependencies:
    \`\`\`bash
    npm install
    \`\`\`
 
-3. Run the development server:
+4. Run the development server:
    \`\`\`bash
    npm run dev
    \`\`\`
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 ## 📚 Documentation
 
