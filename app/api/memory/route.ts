@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
     // Parse the request body
     const body = await request.json()
-    const { key, value, type = "string" } = body
+    const { key, value, type = "string", ttl = -1 } = body
 
     // Check if key and value are provided
     if (!key || typeof value === "undefined") {
@@ -66,14 +66,19 @@ export async function POST(request: Request) {
       )
     }
 
-    // Store the value in Redis
-    await redis.set(key, value)
+    // Store the value in Redis with optional TTL
+    if (ttl === -1) {
+      await redis.set(key, value)
+    } else {
+      await redis.set(key, value, { ex: ttl })
+    }
 
     // Return success response
     return new Response(
       JSON.stringify({
         key,
         value,
+        ttl,
         timestamp: new Date().toISOString(),
         message: "Value stored successfully",
       }),

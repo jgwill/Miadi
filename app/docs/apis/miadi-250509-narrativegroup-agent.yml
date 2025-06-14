@@ -116,6 +116,9 @@ paths:
                   type: string
                 value:
                   type: string
+                ttl:
+                  type: integer
+                  description: Time to live in seconds (-1 for no expiration)
                 type:
                   type: string
                   enum:
@@ -137,6 +140,9 @@ paths:
                     type: string
                   value:
                     type: string
+                  ttl:
+                    type: integer
+                    description: Time to live in seconds (-1 for no expiration)
                   timestamp:
                     type: string
                     format: date-time
@@ -210,6 +216,63 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/memory/ttl:
+    post:
+      summary: Update TTL for a memory key
+      description: Change the expiration time for an existing key
+      operationId: updateMemoryTTL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key:
+                  type: string
+                ttl:
+                  type: integer
+                  description: Time to live in seconds (-1 for no expiration)
+              required:
+                - key
+      responses:
+        '200':
+          description: TTL updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  ttl:
+                    type: integer
+                  result:
+                    type: integer
+                  timestamp:
+                    type: string
+                    format: date-time
+                  message:
+                    type: string
+        '400':
+          description: Missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:

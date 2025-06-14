@@ -27,7 +27,8 @@ export default function ApiUsage() {
             <p className="mt-2 text-sm dark:text-gray-300">Request body:</p>
             <pre className="mt-1 text-sm dark:text-gray-300">{`{
 "key": "your-key",
-"value": "your-value"
+"value": "your-value",
+"ttl": -1
 }`}</pre>
           </div>
 
@@ -244,6 +245,7 @@ export default function ApiUsage() {
           {`{
 "key": "your-key",
 "value": "your-value",
+"ttl": -1,
 "timestamp": "2023-04-01T12:34:56.789Z",
 "message": "Value stored successfully"
 }`}

@@ -1,0 +1,13 @@
+# Commit Narrative Map
+
+- **7253dd6**: update CHANGELOG with complete history.
+- **609742c**: fix markdown editor save issues.
+- **ca52dbb**: add save and close buttons to MarkdownEditor.
+- **480d355**: fix save issue and UI inconsistencies in Redis key editor.
+- **60db251**: fix data update issue on save operation.
+- **cc56bbf**: remove duplicate memory endpoint.
+- **f1fce4b**: enable edit feature and remove duplicate endpoint.
+- **183d55f**: adjust markdown-editor height for mobile.
+- **9a6b944**: remove keyboard shortcut hint text.
+- **8c5c48f**: add editable key content in cluster view.
+- **Current**: implement TTL support and TTL update endpoint.
