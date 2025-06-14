@@ -12,6 +12,8 @@ info:
 servers:
   - url: https://miadi.vercel.app
     description: Production server
+  - url: https://beagle-emerging-gnu.ngrok-free.app
+    description: Development server
 paths:
   /api/memory:
     get:

@@ -17,3 +17,5 @@
 - **1cda35e**: allow cross-origin dev requests and fix cluster params bug.
 - **724cef8**: add TTL docs and CLI tools.
 - **1f4304f**: add production launch script.
+- **f0ecabd**: applying previous commit.
+- **e1dc1b4**: add dev server url.
