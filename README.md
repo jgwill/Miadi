@@ -99,6 +99,21 @@ Enables the creation and management of workflows with webhook integration and ag
 
 Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
 
+## 🧰 CLI Testing Tools
+
+Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+
+```bash
+# store a value with a 60 second TTL
+./scripts/memory-cli.sh store demo-key "hello" 60
+
+# update TTL for a key
+python3 ./scripts/memory_cli.py ttl demo-key 120
+
+# Node variant
+node ./scripts/memory-cli.js store demo-key "world" 30
+```
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.

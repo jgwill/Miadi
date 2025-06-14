@@ -10,4 +10,6 @@
 - **183d55f**: adjust markdown-editor height for mobile.
 - **9a6b944**: remove keyboard shortcut hint text.
 - **8c5c48f**: add editable key content in cluster view.
-- **Current**: implement TTL support and TTL update endpoint.
+- **373526a**: implement TTL support and TTL update endpoint.
+- **6584528**: add CLI scripts for memory TTL testing.
+- **Current**: pending further changes.
