@@ -26,12 +26,17 @@ def update_ttl(key, ttl):
     r = requests.post(f'{BASE_URL}/api/memory/ttl', headers=headers, json=payload)
     print(r.text)
 
+def scan_values(**params):
+    r = requests.get(f'{BASE_URL}/api/scan-values', headers={'Authorization': f'Bearer {TOKEN}'}, params=params)
+    print(r.text)
+
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         print('Usage: memory_cli.py <command>')
         print('Commands:')
         print('  store <key> <value> [ttl]  Store value with optional TTL')
         print('  ttl <key> <ttl>            Update TTL for existing key')
+        print('  scan-values [pattern=*] [limit=100] [scanLimit=3000] [regex=...]')
         sys.exit(1)
 
     command = sys.argv[1]
@@ -46,6 +51,13 @@ if __name__ == '__main__':
             print('Usage: memory_cli.py ttl <key> <ttl>')
             sys.exit(1)
         update_ttl(sys.argv[2], sys.argv[3])
+    elif command == 'scan-values':
+        params = {}
+        for arg in sys.argv[2:]:
+            if '=' in arg:
+                k, v = arg.split('=', 1)
+                params[k] = v
+        scan_values(**params)
     else:
         print('Unknown command')
 

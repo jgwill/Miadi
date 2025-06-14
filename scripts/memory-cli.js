@@ -35,6 +35,22 @@ async function updateTTL(key, ttl) {
   console.log(text);
 }
 
+async function scanValues(params = {}) {
+  const url = new URL(`${BASE_URL}/api/scan-values`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined) {
+      url.searchParams.append(key, String(value));
+    }
+  });
+  const res = await fetch(url.toString(), {
+    headers: {
+      'Authorization': `Bearer ${TOKEN}`,
+    }
+  });
+  const text = await res.text();
+  console.log(text);
+}
+
 (async () => {
   switch (command) {
     case 'store':
@@ -51,10 +67,19 @@ async function updateTTL(key, ttl) {
       }
       await updateTTL(args[0], args[1]);
       break;
+    case 'scan-values':
+      const params = {};
+      for (let i = 0; i < args.length; i++) {
+        const [key, value] = args[i].split('=');
+        params[key] = value;
+      }
+      await scanValues(params);
+      break;
     default:
       console.log('Usage: memory-cli.js <command>');
       console.log('Commands:');
       console.log('  store <key> <value> [ttl]  Store value with optional TTL');
       console.log('  ttl <key> <ttl>            Update TTL for existing key');
+      console.log('  scan-values [pattern=*] [limit=100] [scanLimit=3000] [regex=...]');
   }
 })();

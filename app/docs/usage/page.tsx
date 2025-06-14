@@ -88,6 +88,7 @@ export default function ApiUsage() {
           <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md mb-6">
             <code className="text-sm dark:text-gray-300">GET /api/scan-values?pattern=*</code>
             <p className="mt-2 text-sm dark:text-gray-300">Retrieve matching keys and their stored values. Use <code>limit</code> to cap items and <code>scanLimit</code> to control scanning depth.</p>
+            <p className="mt-2 text-sm dark:text-gray-300">CLI: <code>node scripts/memory-cli.js scan-values pattern=redstones:* limit=10</code></p>
           </div>
 
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded-md mb-6">

@@ -123,6 +123,9 @@ python3 ./scripts/memory_cli.py ttl demo-key 120
 
 # Node variant
 node ./scripts/memory-cli.js store demo-key "world" 30
+
+# scan keys and values
+node ./scripts/memory-cli.js scan-values pattern=redstones:* limit=10
 ```
 
 ## 🤝 Contributing

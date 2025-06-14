@@ -28,8 +28,17 @@ case "$cmd" in
       -H "Content-Type: application/json" \
       -d "{\"key\":\"$key\",\"ttl\":$ttl}"
     ;;
+  scan-values)
+    shift
+    params=""
+    while [ $# -gt 0 ]; do
+      params+="&$1"
+      shift
+    done
+    curl -s -H "Authorization: Bearer $TOKEN" "$BASE_URL/api/scan-values?${params#&}"
+    ;;
   *)
-    echo "Usage: $0 store <key> <value> [ttl] | ttl <key> <ttl>" >&2
+    echo "Usage: $0 store <key> <value> [ttl] | ttl <key> <ttl> | scan-values [pattern=*] [limit=100] [scanLimit=3000] [regex=...]" >&2
     exit 1
     ;;
 esac
