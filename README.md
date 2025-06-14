@@ -73,6 +73,11 @@ See `INSTALL.md` for a detailed setup guide.
    \`\`\`
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
+6. Build and start in production on port 6666:
+   ```bash
+   ./scripts/launch-prod.sh
+   ```
+
 
 ## 📚 Documentation
 

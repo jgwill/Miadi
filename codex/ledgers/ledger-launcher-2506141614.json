@@ -1,0 +1,21 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Added a launch script to build and run the app in production on port 6666, updating docs so contributors can easily test optimized builds.",
+  "routing": {
+    "files_modified": [
+      "scripts/launch-prod.sh",
+      "README.md",
+      "INSTALL.md"
+    ],
+    "branch": "work",
+    "issue": "jgwill/Miadi#2"
+  },
+  "timestamp": "2506141614",
+  "session": "work-session",
+  "user_input": "Create some launcher bash script that would make a production build and would serve it  on port 6666",
+  "scene": "Before, running a production build required manual commands. Now a single script and docs enable quick launch on a custom port."
+}

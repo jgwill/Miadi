@@ -39,5 +39,8 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+### Production build
+Run `./scripts/launch-prod.sh` to build and serve on port 6666.
+
 
 Refer to the `README.md` for CLI examples and more details.
