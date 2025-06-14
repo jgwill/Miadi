@@ -9,6 +9,8 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Allow any origin during development so CLI tools can connect
+  allowedDevOrigins: ['*'],
 }
 
 export default nextConfig

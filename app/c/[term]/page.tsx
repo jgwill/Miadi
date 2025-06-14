@@ -10,9 +10,8 @@ const redis = new Redis({
 })
 
 // Generate metadata for the page
-export async function generateMetadata({ params }: { params: { term: string } }): Promise<Metadata> {
-  const { term } = params
-  const decodedTerm = decodeURIComponent(term)
+export async function generateMetadata(props: { params: { term: string } }): Promise<Metadata> {
+  const decodedTerm = decodeURIComponent(props.params.term)
 
   return {
     title: `Key Cluster: ${decodedTerm}`,
@@ -20,9 +19,8 @@ export async function generateMetadata({ params }: { params: { term: string } })
   }
 }
 
-export default async function ClusterPage({ params }: { params: { term: string } }) {
-  const { term } = params
-  const decodedTerm = decodeURIComponent(term)
+export default async function ClusterPage(props: { params: { term: string } }) {
+  const decodedTerm = decodeURIComponent(props.params.term)
 
   try {
     // Create a pattern to search for keys containing the term

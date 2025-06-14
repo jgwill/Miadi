@@ -14,4 +14,4 @@
 - **6584528**: add CLI scripts for memory TTL testing.
 - **db835de**: introduce TTL support and testing CLI tools.
 - **ab16709**: add INSTALL guide and env variable template.
-- **Current**: pending further changes.
+- **1cda35e**: allow cross-origin dev requests and fix cluster params bug.
