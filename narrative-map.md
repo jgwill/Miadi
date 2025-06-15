@@ -23,3 +23,13 @@
 - **0ed0065**: enhance gather-memory CLI docs
 - **d2a7277**: unify CLI scripts into single wrapper
 - **a75d32c**: add collect-memory endpoint and docs
+- **531a3ff**: scan Redis keys incrementally using SCAN.
+- **cd3d304**: add gather-memory and collect-memory entries.
+- **059ff12**: feat(memory): add TTL support and endpoint.
+- **ce5a97e**: Update narrative map with CLI entry.
+- **e87421e**: docs: update narrative map.
+- **20b90dc**: update narrative map.
+- **772c4c9**: docs: update narrative map.
+- **ad1e397**: chore: update narrative map.
+- **3fc4cf0**: add MIT license and update README link.
+

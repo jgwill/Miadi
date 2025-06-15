@@ -6,6 +6,19 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
+
+async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
+  const keys: string[] = []
+  for await (const key of redis.scanIterator({ match: pattern })) {
+    keys.push(key as string)
+    if (keys.length >= limit) {
+      break
+    }
+  }
+  return keys
+}
+
 // Validate the token (require writer token)
 function validateWriterToken(request: Request): boolean {
   // Get the Authorization header
@@ -52,7 +65,7 @@ export async function GET(request: Request) {
     const offset = Number.parseInt(searchParams.get("offset") || "0", 10)
 
     // Fetch workflow run keys from Redis
-    const keys = await redis.keys("workflow:run:*")
+    const keys = await scanKeys("workflow:run:*")
 
     // Fetch all workflow runs
     const runs = []
