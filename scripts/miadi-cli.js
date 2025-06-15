@@ -49,6 +49,21 @@ async function gatherMemory(params = {}) {
   console.log(text);
 }
 
+async function collectMemory(keys = [], limit) {
+  const body = { keys };
+  if (limit !== undefined) body.limit = limit;
+  const res = await fetch(`${BASE_URL}/api/collect-memory`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${TOKEN}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  const text = await res.text();
+  console.log(text);
+}
+
 function parseParams(list) {
   const params = {};
   for (const arg of list) {
@@ -77,11 +92,29 @@ function parseParams(list) {
     case 'gather-memory':
       await gatherMemory(parseParams(args));
       break;
+    case 'collect-memory': {
+      let limit;
+      const keys = [];
+      for (const arg of args) {
+        if (arg.startsWith('limit=')) {
+          limit = Number(arg.split('=')[1]);
+        } else {
+          keys.push(arg);
+        }
+      }
+      if (keys.length === 0) {
+        console.log('Usage: miadi-cli.js collect-memory <key1> [key2 ...] [limit=N]');
+        process.exit(1);
+      }
+      await collectMemory(keys, limit);
+      break;
+    }
     default:
       console.log('Usage: miadi-cli.js <command>');
       console.log('Commands:');
       console.log('  store <key> <value> [ttl]  Store value with optional TTL');
       console.log('  ttl <key> <ttl>            Update TTL for existing key');
       console.log('  gather-memory [pattern=*] [limit=100] [scanLimit=3000] [regex=...]');
+      console.log('  collect-memory <key1> [key2 ...] [limit=N]  Fetch listed keys');
   }
 })();

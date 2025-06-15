@@ -91,6 +91,13 @@ export default function ApiUsage() {
             <p className="mt-2 text-sm dark:text-gray-300">CLI: <code>node scripts/miadi-cli.js gather-memory pattern=redstones:* limit=10</code></p>
           </div>
 
+          <h3 className="text-xl font-medium mb-2 dark:text-gray-200">Collect Specific Keys</h3>
+          <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md mb-6">
+            <code className="text-sm dark:text-gray-300">POST /api/collect-memory</code>
+            <p className="mt-2 text-sm dark:text-gray-300">Send a list of keys and optional <code>limit</code> in the body.</p>
+            <p className="mt-2 text-sm dark:text-gray-300">CLI: <code>node scripts/miadi-cli.js collect-memory redstones:one redstones:two limit=2</code></p>
+          </div>
+
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded-md mb-6">
             <h4 className="font-medium mb-2 text-blue-700 dark:text-blue-300">Permission Levels</h4>
             <ul className="text-sm text-blue-700 dark:text-blue-300 list-disc list-inside">

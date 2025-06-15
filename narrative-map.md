@@ -22,3 +22,4 @@
 - **ba5e8eb**: add gather-memory endpoint and docs
 - **0ed0065**: enhance gather-memory CLI docs
 - **d2a7277**: unify CLI scripts into single wrapper
+- **a75d32c**: add collect-memory endpoint and docs

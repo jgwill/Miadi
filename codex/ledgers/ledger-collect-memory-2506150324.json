@@ -1,0 +1,24 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Added a collect-memory endpoint for fetching specific keys with values. CLI, documentation, and OpenAPI specs now reflect this new ability allowing agents to request multiple keys directly.",
+  "routing": {
+    "files_modified": [
+      "app/api/collect-memory/route.ts",
+      "scripts/miadi-cli.js",
+      "README.md",
+      "app/docs/usage/page.tsx",
+      "app/docs/apis/miadi-250509-narrativegroup-agent.yml",
+      "app/docs/apis/miadi-250509-narrativegroup-complete.yml"
+    ],
+    "branch": "work",
+    "issue": "jgwill/Miadi#5"
+  },
+  "timestamp": "2506150324",
+  "session": "work-session",
+  "user_input": "That is great, I like the 'gather-memory', great choices.  Go over the whole work and make sure it works great.  THat would also be a good time to see if a way to request a set of keys to gather (similar as 'gather-memory' (which will scan then get) we would 'select many' or something.... I let you choose something really meaningful and obvious for our agents",
+  "scene": "Before, gathering values required scanning patterns. Now agents can directly collect specified keys in bulk via API or CLI."
+}

@@ -732,6 +732,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
+  /api/collect-memory:
+    post:
+      summary: Collect specific memory values
+      description: Retrieve listed Redis keys and their stored values in one request.
+      operationId: collectMemory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectMemoryRequest'
+      responses:
+        '200':
+          description: Items retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectMemoryResponse'
+      x-cli-example: node scripts/miadi-cli.js collect-memory redstones:one redstones:two limit=2
+      x-openai-isConsequential: false
   /api/cluster/view-key:
     get:
       summary: View key content
@@ -2094,6 +2114,44 @@ components:
         scanLimit:
           type: integer
           description: Maximum number of keys scanned
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+    CollectMemoryRequest:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+          description: Keys to retrieve
+        limit:
+          type: integer
+          description: Maximum number of items to return
+    CollectMemoryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              value:
+                nullable: true
+                type: object
+          description: Returned keys with values
+        count:
+          type: integer
+          description: Number of returned items
+        total:
+          type: integer
+          description: Total keys requested
+        limit:
+          type: integer
+          description: Maximum number of items requested
         timestamp:
           type: string
           format: date-time

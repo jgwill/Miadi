@@ -1,0 +1,64 @@
+import { Redis } from "@upstash/redis"
+
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL!,
+  token: process.env.KV_REST_API_TOKEN!,
+})
+
+function validateToken(request: Request): boolean {
+  const authHeader = request.headers.get("Authorization")
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return false
+  }
+  const token = authHeader.substring(7)
+  return (
+    token === process.env.ITERAX_TOKEN_WRITER || token === process.env.ITERAX_TOKEN
+  )
+}
+
+export async function POST(request: Request) {
+  try {
+    if (!validateToken(request)) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
+        { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
+      )
+    }
+
+    const body = await request.json()
+    const keys: string[] = Array.isArray(body.keys) ? body.keys : []
+    const limit = typeof body.limit === "number" ? body.limit : keys.length
+
+    if (keys.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "Missing keys", message: "Provide an array of keys in the request body" }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
+      )
+    }
+
+    const selected = keys.slice(0, limit)
+    const items = await Promise.all(
+      selected.map(async (key) => {
+        const value = await redis.get(key)
+        return { key, value }
+      })
+    )
+
+    return new Response(
+      JSON.stringify({
+        items,
+        count: items.length,
+        total: keys.length,
+        limit,
+        timestamp: new Date().toISOString(),
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    )
+  } catch (error) {
+    console.error("Error collecting Redis keys with values:", error)
+    return new Response(
+      JSON.stringify({ error: "Internal server error", message: "An error occurred while collecting Redis keys" }),
+      { status: 500, headers: { "Content-Type": "application/json" } },
+    )
+  }
+}

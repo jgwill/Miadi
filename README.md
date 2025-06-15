@@ -123,6 +123,9 @@ node ./scripts/miadi-cli.js ttl demo-key 120
 
 # gather memory keys and values
 node ./scripts/miadi-cli.js gather-memory pattern=redstones:* limit=10
+
+# collect multiple keys
+node ./scripts/miadi-cli.js collect-memory redstones:one redstones:two limit=2
 ```
 
 ## 🤝 Contributing
