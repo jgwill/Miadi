@@ -6,6 +6,19 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
+
+async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
+  const keys: string[] = []
+  for await (const key of redis.scanIterator({ match: pattern })) {
+    keys.push(key as string)
+    if (keys.length >= limit) {
+      break
+    }
+  }
+  return keys
+}
+
 // Validate token function that checks for both reader and writer tokens
 function validateToken(request: Request, requireWriter = false): boolean {
   // Get the Authorization header
@@ -136,8 +149,8 @@ export async function GET(request: Request) {
       // Get pattern if provided, otherwise use wildcard
       const pattern = searchParams.get("pattern") || "*"
 
-      // Fetch all keys from Redis matching the pattern
-      const keys = await redis.keys(pattern)
+      // Fetch keys from Redis using incremental scan
+      const keys = await scanKeys(pattern)
 
       // Return the keys as JSON
       return new Response(
