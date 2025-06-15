@@ -9,6 +9,19 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
+
+async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
+  const keys: string[] = []
+  for await (const key of redis.scanIterator({ match: pattern })) {
+    keys.push(key as string)
+    if (keys.length >= limit) {
+      break
+    }
+  }
+  return keys
+}
+
 // Generate metadata for the page
 export async function generateMetadata(props: { params: { term: string } }): Promise<Metadata> {
   const decodedTerm = decodeURIComponent(props.params.term)
@@ -26,8 +39,8 @@ export default async function ClusterPage(props: { params: { term: string } }) {
     // Create a pattern to search for keys containing the term
     const pattern = `*${decodedTerm}*`
 
-    // Fetch keys from Redis
-    const keys = await redis.keys(pattern)
+    // Fetch keys from Redis using incremental scan
+    const keys = await scanKeys(pattern)
 
     // Sort keys alphabetically
     keys.sort()
