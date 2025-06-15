@@ -15,6 +15,7 @@
 - Fixed duplicate keyboard shortcut hints on mobile devices
 - Fixed inconsistent sizing between view and edit modes
 - Fixed UI flashing when opening keys in the viewer
+- Unified OpenAPI spec version across YAML files (3.0.43)
 
 ## [2.1.0] - 2025-05-10
 
