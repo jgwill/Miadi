@@ -19,16 +19,20 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
       }
 
       return !inline ? (
-        <pre className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
-          <code className={`language-${language}`} {...props}>
+        <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto my-4">
+          <code className={`language-${language} block whitespace-pre`} {...props}>
             {String(children).replace(/\n$/, "")}
           </code>
-        </pre>
+        </div>
       ) : (
         <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm" {...props}>
           {children}
         </code>
       )
+    },
+    pre({ children, ...props }: any) {
+      // Override the default pre element to prevent nesting issues
+      return <div {...props}>{children}</div>
     },
   }
 
