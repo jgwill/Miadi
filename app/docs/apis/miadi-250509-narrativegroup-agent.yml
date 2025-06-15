@@ -4,7 +4,7 @@ info:
   description: |
     Complete API specification for the Narrative Group Database system providing Redis memory operations, 
     workflow management, GitHub webhook integration, and narrative performance features.
-  version: 3.0.41
+  version: 3.0.43
   contact:
     name: Narrative Group Support
     email: support@jgwill.com
