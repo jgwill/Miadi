@@ -405,11 +405,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
-  /api/scan-values:
+  /api/gather-memory:
     get:
-      summary: Scan keys with values
-      description: Scan Redis keys and retrieve each value. Useful for quickly reviewing multiple memory entries.
-      operationId: scanKeysWithValues
+      summary: Gather memory values
+      description: Collect Redis keys and their stored values. Useful for quickly reviewing multiple memory entries.
+      operationId: gatherMemoryValues
       parameters:
         - name: pattern
           in: query
@@ -444,8 +444,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ScanValuesResponse'
-      x-cli-example: node scripts/miadi-cli.js scan-values pattern=redstones:* limit=5
+                $ref: '#/components/schemas/GatherMemoryResponse'
+      x-cli-example: node scripts/miadi-cli.js gather-memory pattern=redstones:* limit=5
         '400':
           description: Bad request
           content:
@@ -1716,7 +1716,7 @@ components:
         count: 3
         limit: 100
         timestamp: "2023-04-01T12:34:56.789Z"
-    ScanValuesResponse:
+    GatherMemoryResponse:
       type: object
       properties:
         pattern:

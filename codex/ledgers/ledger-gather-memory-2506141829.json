@@ -4,10 +4,10 @@
     "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
     "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
   },
-  "narrative": "Created a scan-values endpoint to fetch keys and their contents with limits, updating docs and specs for API clarity.",
+  "narrative": "Created a gather-memory endpoint to fetch keys and their contents with limits, updating docs and specs for API clarity.",
   "routing": {
     "files_modified": [
-      "app/api/scan-values/route.ts",
+      "app/api/gather-memory/route.ts",
       "app/docs/apis/miadi-250509-narrativegroup-agent.yml",
       "app/docs/apis/miadi-250509-narrativegroup-complete.yml",
       "app/docs/usage/page.tsx"

@@ -35,8 +35,8 @@ async function updateTTL(key, ttl) {
   console.log(text);
 }
 
-async function scanValues(params = {}) {
-  const url = new URL(`${BASE_URL}/api/scan-values`);
+async function gatherMemory(params = {}) {
+  const url = new URL(`${BASE_URL}/api/gather-memory`);
   Object.entries(params).forEach(([k, v]) => {
     if (v !== undefined) url.searchParams.append(k, String(v));
   });
@@ -74,14 +74,14 @@ function parseParams(list) {
       }
       await updateTTL(args[0], args[1]);
       break;
-    case 'scan-values':
-      await scanValues(parseParams(args));
+    case 'gather-memory':
+      await gatherMemory(parseParams(args));
       break;
     default:
       console.log('Usage: miadi-cli.js <command>');
       console.log('Commands:');
       console.log('  store <key> <value> [ttl]  Store value with optional TTL');
       console.log('  ttl <key> <ttl>            Update TTL for existing key');
-      console.log('  scan-values [pattern=*] [limit=100] [scanLimit=3000] [regex=...]');
+      console.log('  gather-memory [pattern=*] [limit=100] [scanLimit=3000] [regex=...]');
   }
 })();

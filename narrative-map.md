@@ -19,6 +19,6 @@
 - **1f4304f**: add production launch script.
 - **f0ecabd**: applying previous commit.
 - **e1dc1b4**: add dev server url.
-- **ba5e8eb**: add scan-values endpoint and docs
-- **0ed0065**: enhance scan-values CLI docs
+- **ba5e8eb**: add gather-memory endpoint and docs
+- **0ed0065**: enhance gather-memory CLI docs
 - **d2a7277**: unify CLI scripts into single wrapper

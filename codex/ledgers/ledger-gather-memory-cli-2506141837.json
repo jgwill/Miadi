@@ -4,7 +4,7 @@
     "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
     "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
   },
-  "narrative": "Extended scan-values functionality with CLI support and updated OpenAPI specs for example usage.",
+  "narrative": "Extended gather-memory functionality with CLI support and updated OpenAPI specs for example usage.",
   "routing": {
     "files_modified": [
       "scripts/memory-cli.js",
@@ -21,5 +21,5 @@
   "timestamp": "2506141837",
   "session": "work-session",
   "user_input": "keep working on it and make sure to upgrade the OpenAPI specifications to support that new endpoint along with all other related tools and cli and tests based on that",
-  "scene": "Before, docs lacked CLI integration for the scan-values endpoint. Now developers can query values directly from the command line and see usage hints in the OpenAPI specs."
+  "scene": "Before, docs lacked CLI integration for the gather-memory endpoint. Now developers can query values directly from the command line and see usage hints in the OpenAPI specs."
 }

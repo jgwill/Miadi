@@ -97,9 +97,9 @@ export async function GET(request: Request) {
       { status: 200, headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {
-    console.error("Error scanning Redis keys with values:", error)
+    console.error("Error gathering Redis keys with values:", error)
     return new Response(
-      JSON.stringify({ error: "Internal server error", message: "An error occurred while scanning Redis keys" }),
+      JSON.stringify({ error: "Internal server error", message: "An error occurred while gathering Redis keys" }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     )
   }

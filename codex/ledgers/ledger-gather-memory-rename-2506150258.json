@@ -1,0 +1,27 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Renamed scan-values to gather-memory for clarity across API, CLI, and docs. Updated OpenAPI specs and ledger paths.",
+  "routing": {
+    "files_modified": [
+      "app/api/gather-memory/route.ts",
+      "app/docs/apis/miadi-250509-narrativegroup-agent.yml",
+      "app/docs/apis/miadi-250509-narrativegroup-complete.yml",
+      "app/docs/usage/page.tsx",
+      "README.md",
+      "scripts/miadi-cli.js",
+      "codex/ledgers/ledger-gather-memory-2506141829.json",
+      "codex/ledgers/ledger-gather-memory-cli-2506141837.json",
+      "narrative-map.md"
+    ],
+    "branch": "work",
+    "issue": "jgwill/Miadi#5"
+  },
+  "timestamp": "2506150258",
+  "session": "work-session",
+  "user_input": "scan-values that could be confusing, I would think of what that is and find a meaniful name that is different and change it everywhere. Contribute to that by asking the question: Would I, as LLM, be confused by \"scan\" or \"scan-values\" ? Then What we are creating in this branch, how would I call that to be the most meaningfully possible ?? That has to fit into something great, semantically speaking in natural language for agents to know that this is the command we want to run",
+  "scene": "Before, the feature was called scan-values which felt ambiguous. Now the API, CLI, and docs consistently use gather-memory, guiding agents toward the intended command."
+}

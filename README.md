@@ -121,8 +121,8 @@ node ./scripts/miadi-cli.js store demo-key "hello" 60
 # update TTL for a key
 node ./scripts/miadi-cli.js ttl demo-key 120
 
-# scan keys and values
-node ./scripts/miadi-cli.js scan-values pattern=redstones:* limit=10
+# gather memory keys and values
+node ./scripts/miadi-cli.js gather-memory pattern=redstones:* limit=10
 ```
 
 ## 🤝 Contributing
