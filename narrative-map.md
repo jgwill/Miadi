@@ -19,3 +19,4 @@
 - **1f4304f**: add production launch script.
 - **f0ecabd**: applying previous commit.
 - **e1dc1b4**: add dev server url.
+- **cd3d304**: add gather-memory and collect-memory entries.

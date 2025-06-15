@@ -8,6 +8,10 @@
   - "Done" button to save and close the editor
 - Improved mobile experience with optimized UI and fixed duplicate keyboard hints
 - Added tooltips to editor buttons for better usability
+- Added `gather-memory` endpoint to retrieve multiple values at once
+- Added `collect-memory` endpoint for exporting keys and values
+- Updated CLI scripts to support bulk memory operations
+- Improved documentation with usage examples for new endpoints and CLI
 
 ### Fixed
 - Fixed save functionality in the key content editor
