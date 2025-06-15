@@ -23,3 +23,5 @@
 - **0ed0065**: enhance scan-values CLI docs
 - **d2a7277**: unify CLI scripts into single wrapper
 - **022ed43**: add neural bridge implementation plan
+- **f09053a**: applied previous commit
+- **b67c550**: add foundational Neural Bridge modules

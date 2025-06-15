@@ -1,0 +1,1 @@
+WHat is above might help you keep going developping that neural bridge, observe conceptually how you can make this work within what we have.  Complete the plan and start working on it.  Publish the few most relevant markdown document along with the narrative-map using tushell

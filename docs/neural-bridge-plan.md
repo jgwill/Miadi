@@ -55,3 +55,6 @@ This document outlines the steps to bring the Neural Bridge protocol to life wit
 ---
 
 By following this plan, the Miadi platform will gain robust cross-instance collaboration, enabling agents to share capabilities and work together across the broader network.
+
+## Progress
+Initial core modules implemented in `lib/neural-bridge` (event bus, capability registry, execution engine, and agent handoff).
