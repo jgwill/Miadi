@@ -22,3 +22,4 @@
 - **ba5e8eb**: add scan-values endpoint and docs
 - **0ed0065**: enhance scan-values CLI docs
 - **d2a7277**: unify CLI scripts into single wrapper
+- **022ed43**: add neural bridge implementation plan

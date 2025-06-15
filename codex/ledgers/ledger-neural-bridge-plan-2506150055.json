@@ -1,0 +1,17 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Drafted an implementation plan for the Neural Bridge, outlining steps for capability registries, event bus communication, execution handlers, and agent handoff protocols.",
+  "routing": {
+    "files_modified": ["docs/neural-bridge-plan.md", "narrative-map.md"],
+    "branch": "work",
+    "issue": "neural-bridge-planning"
+  },
+  "timestamp": "2506150055",
+  "session": "work-session",
+  "user_input_file": "codex/ledgers/user-input-neural-bridge-250615.txt",
+  "scene": "Before, the project lacked a clear roadmap for cross-instance collaboration. Now a structured plan guides development of the Neural Bridge."
+}
