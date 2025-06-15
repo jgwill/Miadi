@@ -1,8 +1,6 @@
 "use client"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter"
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
 
 interface MarkdownContentProps {
@@ -21,11 +19,13 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
       }
 
       return !inline ? (
-        <SyntaxHighlighter language={language || "text"} style={vscDarkPlus} PreTag="div" {...props}>
-          {String(children).replace(/\n$/, "")}
-        </SyntaxHighlighter>
+        <pre className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+          <code className={`language-${language}`} {...props}>
+            {String(children).replace(/\n$/, "")}
+          </code>
+        </pre>
       ) : (
-        <code className={className} {...props}>
+        <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm" {...props}>
           {children}
         </code>
       )
