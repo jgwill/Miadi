@@ -19,3 +19,4 @@
 - **1f4304f**: add production launch script.
 - **f0ecabd**: applying previous commit.
 - **e1dc1b4**: add dev server url.
+- **3fc4cf0**: add MIT license and update README link.
