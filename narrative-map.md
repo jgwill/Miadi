@@ -1,21 +1,23 @@
 # Commit Narrative Map
 
-- **7253dd6**: update CHANGELOG with complete history.
-- **609742c**: fix markdown editor save issues.
-- **ca52dbb**: add save and close buttons to MarkdownEditor.
-- **480d355**: fix save issue and UI inconsistencies in Redis key editor.
-- **60db251**: fix data update issue on save operation.
-- **cc56bbf**: remove duplicate memory endpoint.
-- **f1fce4b**: enable edit feature and remove duplicate endpoint.
-- **183d55f**: adjust markdown-editor height for mobile.
-- **9a6b944**: remove keyboard shortcut hint text.
+- **a42f92d**: Initialized repository for project MiaDi.
+- **cda7170**: resolve Visual Presence section load issue.
+- **b2da3bb**: fix Redis config errors in narrative performance.
 - **8c5c48f**: add editable key content in cluster view.
-- **373526a**: implement TTL support and TTL update endpoint.
-- **6584528**: add CLI scripts for memory TTL testing.
-- **db835de**: introduce TTL support and testing CLI tools.
-- **ab16709**: add INSTALL guide and env variable template.
-- **1cda35e**: allow cross-origin dev requests and fix cluster params bug.
-- **724cef8**: add TTL docs and CLI tools.
-- **1f4304f**: add production launch script.
-- **f0ecabd**: applying previous commit.
-- **e1dc1b4**: add dev server url.
+- **9a6b944**: remove keyboard shortcut hint text.
+- **183d55f**: adjust markdown-editor height for mobile view.
+- **f1fce4b**: enable edit feature and remove duplicate API endpoint.
+- **cc56bbf**: remove duplicate memory endpoint.
+- **60db251**: resolve save operation data update issue.
+- **480d355**: fix save issue and UI inconsistencies in Redis key editor.
+- **ca52dbb**: add save and close buttons to MarkdownEditor.
+- **609742c**: resolve save issues in MarkdownEditor and KeyContentOverlay.
+- **7253dd6**: update CHANGELOG with complete history.
+- **059ff12**: add TTL support and TTL update endpoint.
+- **ce5a97e**: update narrative map with CLI entry.
+- **e87421e**: docs update to narrative map.
+- **20b90dc**: update narrative map.
+- **772c4c9**: docs: update narrative map.
+- **ad1e397**: chore: update narrative map.
+- **c8251ef**: resolve react-syntax-highlighter import issue.
+- **5a09843**: resolve HTML nesting issue in code blocks.

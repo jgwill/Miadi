@@ -36,7 +36,8 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { key, ttl = -1 } = body
+    const { key } = body
+    const ttl = body.ttl !== undefined ? Number(body.ttl) : -1
 
     if (!key) {
       return new Response(
