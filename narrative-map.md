@@ -32,3 +32,4 @@
 - **c9f7855**: fix: replace scanIterator with scan loops
 - **fd8ff39**: revert redis scan loops to restore stable behavior.
 - **d8a2c95**: fix term page to await params
+- **0a2a1c9**: document changelog updates and ledger entries
