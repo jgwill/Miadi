@@ -4,6 +4,22 @@ import sys
 import json
 import requests
 
+
+def load_env_file(path):
+    if os.path.exists(path):
+        with open(path) as f:
+            for line in f:
+                if '=' in line and not line.strip().startswith('#'):
+                    key, val = line.strip().split('=', 1)
+                    if key not in os.environ:
+                        os.environ[key] = val.strip().strip('"').strip("'")
+        return True
+    return False
+
+load_env_file(os.path.join(os.getcwd(), '.env'))
+if 'ITERAX_TOKEN_WRITER' not in os.environ and 'TOKEN' not in os.environ:
+    load_env_file(os.path.join(os.path.expanduser('~'), '.env'))
+
 BASE_URL = os.getenv('BASE_URL', 'http://localhost:3000')
 TOKEN = os.getenv('ITERAX_TOKEN_WRITER') or os.getenv('TOKEN')
 

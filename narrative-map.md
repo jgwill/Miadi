@@ -28,4 +28,5 @@
 - **772c4c9**: docs: update narrative map.
 - **ad1e397**: chore: update narrative map.
 - **3fc4cf0**: add MIT license and update README link.
+- **270bd24**: fix(cli): load env files automatically.
 

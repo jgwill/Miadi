@@ -1,5 +1,30 @@
 #!/usr/bin/env node
 
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+function loadEnvFile(envPath) {
+  if (fs.existsSync(envPath)) {
+    const content = fs.readFileSync(envPath, 'utf8');
+    content.split(/\n/).forEach(line => {
+      const match = line.match(/^\s*([^#=]+?)\s*=\s*(.*)\s*$/);
+      if (match) {
+        const key = match[1].trim();
+        const val = match[2].trim().replace(/^['"]|['"]$/g, '');
+        if (!process.env[key]) {
+          process.env[key] = val;
+        }
+      }
+    });
+  }
+}
+
+loadEnvFile(path.join(process.cwd(), '.env'));
+if (!process.env.ITERAX_TOKEN_WRITER && !process.env.TOKEN) {
+  loadEnvFile(path.join(os.homedir(), '.env'));
+}
+
 const [,, command, ...args] = process.argv;
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 const TOKEN = process.env.ITERAX_TOKEN_WRITER || process.env.TOKEN;
