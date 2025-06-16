@@ -7,24 +7,6 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
-
-async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
-  const keys: string[] = []
-  let cursor: number | string = 0
-  do {
-    const res = await redis.scan(cursor, { match: pattern, count: limit })
-    cursor = res[0]
-    const batch = res.slice(1) as string[]
-    for (const key of batch) {
-      keys.push(key)
-      if (keys.length >= limit) {
-        return keys
-      }
-    }
-  } while (cursor !== 0 && cursor !== "0")
-  return keys
-}
 
 // Initialize Workflow client
 const workflowClient = new Client({
@@ -197,8 +179,8 @@ export async function GET(request: Request) {
     // Construct the Redis key pattern to search for events
     const pattern = eventName ? `workflow:event:${workflowRunId}:${eventName}:*` : `workflow:event:${workflowRunId}:*`
 
-    // Fetch the events from Redis using incremental scan
-    const keys = await scanKeys(pattern)
+    // Fetch the events from Redis
+    const keys = await redis.keys(pattern)
 
     // If no events are found, return an empty array
     if (keys.length === 0) {

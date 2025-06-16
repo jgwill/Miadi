@@ -1,0 +1,25 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Reverted scan loops to redis.keys to restore client compatibility while keeping TTL features intact.",
+  "routing": {
+    "files_modified": [
+      "app/api/memory/route.ts",
+      "app/api/scan/route.ts",
+      "app/api/workflow/delete/route.ts",
+      "app/api/workflow/list/route.ts",
+      "app/api/workflow/notify/route.ts",
+      "app/c/[term]/page.tsx",
+      "lib/openai-config.ts"
+    ],
+    "branch": "work"
+  },
+  "timestamp": "2506161825",
+  "session": "work-session",
+  "user_input": "Regression after scanIterator removal; revert to stable keys approach.",
+  "scene": "Before, incremental scanning broke clients. Restored original redis.keys usage so frontends parse responses again.",
+  "glyphs": "↩️🔑"
+}

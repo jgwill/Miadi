@@ -30,3 +30,4 @@
 - **3fc4cf0**: add MIT license and update README link.
 
 - **c9f7855**: fix: replace scanIterator with scan loops
+- **fd8ff39**: revert redis scan loops to restore stable behavior.

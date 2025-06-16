@@ -9,28 +9,10 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
-
-async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
-  const keys: string[] = []
-  let cursor: number | string = 0
-  do {
-    const res = await redis.scan(cursor, { match: pattern, count: limit })
-    cursor = res[0]
-    const batch = res.slice(1) as string[]
-    for (const key of batch) {
-      keys.push(key)
-      if (keys.length >= limit) {
-        return keys
-      }
-    }
-  } while (cursor !== 0 && cursor !== "0")
-  return keys
-}
-
 // Generate metadata for the page
-export async function generateMetadata(props: { params: { term: string } }): Promise<Metadata> {
-  const decodedTerm = decodeURIComponent(props.params.term)
+export async function generateMetadata({ params }: { params: { term: string } }): Promise<Metadata> {
+  const { term } = params
+  const decodedTerm = decodeURIComponent(term)
 
   return {
     title: `Key Cluster: ${decodedTerm}`,
@@ -38,15 +20,16 @@ export async function generateMetadata(props: { params: { term: string } }): Pro
   }
 }
 
-export default async function ClusterPage(props: { params: { term: string } }) {
-  const decodedTerm = decodeURIComponent(props.params.term)
+export default async function ClusterPage({ params }: { params: { term: string } }) {
+  const { term } = params
+  const decodedTerm = decodeURIComponent(term)
 
   try {
     // Create a pattern to search for keys containing the term
     const pattern = `*${decodedTerm}*`
 
-    // Fetch keys from Redis using incremental scan
-    const keys = await scanKeys(pattern)
+    // Fetch keys from Redis
+    const keys = await redis.keys(pattern)
 
     // Sort keys alphabetically
     keys.sort()
