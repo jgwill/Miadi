@@ -12,6 +12,7 @@
 - Added `collect-memory` endpoint for exporting keys and values
 - Updated CLI scripts to support bulk memory operations
 - Improved documentation with usage examples for new endpoints and CLI
+- TTL support for memory entries via optional expiration times
 
 ### Fixed
 - Fixed save functionality in the key content editor
@@ -20,6 +21,8 @@
 - Fixed inconsistent sizing between view and edit modes
 - Fixed UI flashing when opening keys in the viewer
 - Unified OpenAPI spec version across YAML files (3.0.43)
+- Restored Redis key scanning with `redis.keys` for better client compatibility
+- Fixed dynamic route param handling in cluster view
 
 ## [2.1.0] - 2025-05-10
 

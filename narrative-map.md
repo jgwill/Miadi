@@ -30,3 +30,7 @@
 - **3fc4cf0**: add MIT license and update README link.
 - **270bd24**: fix(cli): load env files automatically.
 
+- **c9f7855**: fix: replace scanIterator with scan loops
+- **fd8ff39**: revert redis scan loops to restore stable behavior.
+- **d8a2c95**: fix term page to await params
+- **0a2a1c9**: document changelog updates and ledger entries

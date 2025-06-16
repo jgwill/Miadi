@@ -7,18 +7,6 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
-
-async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
-  const keys: string[] = []
-  for await (const key of redis.scanIterator({ match: pattern })) {
-    keys.push(key as string)
-    if (keys.length >= limit) {
-      break
-    }
-  }
-  return keys
-}
 
 // Redis key prefix for OpenAI configurations
 const OPENAI_CONFIG_PREFIX = "openai:config:"
@@ -26,8 +14,8 @@ const OPENAI_CONFIG_PREFIX = "openai:config:"
 // Get all OpenAI model configurations
 export async function getAllModelConfigs(): Promise<OpenAIModelConfig[]> {
   try {
-    // Get all keys with the OpenAI config prefix using incremental scan
-    const keys = await scanKeys(`${OPENAI_CONFIG_PREFIX}*`)
+    // Get all keys with the OpenAI config prefix
+    const keys = await redis.keys(`${OPENAI_CONFIG_PREFIX}*`)
 
     if (!keys || keys.length === 0) {
       return []

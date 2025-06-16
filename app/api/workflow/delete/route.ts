@@ -6,18 +6,6 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
-
-async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
-  const keys: string[] = []
-  for await (const key of redis.scanIterator({ match: pattern })) {
-    keys.push(key as string)
-    if (keys.length >= limit) {
-      break
-    }
-  }
-  return keys
-}
 
 // Validate the token (require writer token)
 function validateWriterToken(request: Request): boolean {
@@ -96,7 +84,7 @@ export async function DELETE(request: Request) {
     await redis.del(`workflow:run:${workflowRunId}`)
 
     // Delete all events associated with this workflow run
-    const eventKeys = await scanKeys(`workflow:event:${workflowRunId}:*`)
+    const eventKeys = await redis.keys(`workflow:event:${workflowRunId}:*`)
     for (const key of eventKeys) {
       await redis.del(key)
     }

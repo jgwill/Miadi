@@ -6,18 +6,6 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
-
-async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
-  const results: string[] = []
-  for await (const key of redis.scanIterator({ match: pattern })) {
-    results.push(key as string)
-    if (results.length >= limit) {
-      break
-    }
-  }
-  return results
-}
 
 // Validate the token and determine permission level
 function validateToken(request: Request): { isValid: boolean; isWriter: boolean } {
@@ -114,18 +102,19 @@ export async function GET(request: Request) {
     let keys: string[]
 
     if (regexPattern && isWriter) {
-      // Incrementally scan all keys for regex pattern matching (writers only)
+      // Use KEYS for regex pattern matching (only for writers)
+      // First get all keys
+      const allKeys = await redis.keys("*")
+
       try {
+        // Create a RegExp object from the provided pattern
         const regex = new RegExp(regexPattern)
-        keys = []
-        for await (const key of redis.scanIterator({ match: "*" })) {
-          if (regex.test(key as string)) {
-            keys.push(key as string)
-            if (keys.length >= limit) {
-              break
-            }
-          }
-        }
+
+        // Filter keys using the regex
+        keys = allKeys.filter((key) => regex.test(key))
+
+        // Apply limit
+        keys = keys.slice(0, limit)
       } catch (regexError) {
         return new Response(
           JSON.stringify({
@@ -140,8 +129,11 @@ export async function GET(request: Request) {
         )
       }
     } else {
-      // Use pattern matching with incremental scan
-      keys = await scanKeys(pattern, limit)
+      // Use pattern matching
+      keys = await redis.keys(pattern)
+
+      // Apply limit
+      keys = keys.slice(0, limit)
     }
 
     // Return the keys as JSON
