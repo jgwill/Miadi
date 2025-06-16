@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -e
 
+if [[ -f ".env" ]]; then
+  set -a
+  source .env
+  set +a
+elif [[ -f "$HOME/.env" ]]; then
+  set -a
+  source "$HOME/.env"
+  set +a
+fi
+
 BASE_URL="${BASE_URL:-http://localhost:3000}"
 TOKEN="${ITERAX_TOKEN_WRITER:-$TOKEN}"
 

@@ -113,6 +113,7 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 ## 🧰 CLI Testing Tools
 
 Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
 ```bash
 # store a value with a 60 second TTL
