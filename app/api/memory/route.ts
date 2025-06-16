@@ -50,7 +50,8 @@ export async function POST(request: Request) {
 
     // Parse the request body
     const body = await request.json()
-    const { key, value, type = "string", ttl = -1 } = body
+    const { key, value, type = "string" } = body
+    const ttl = body.ttl !== undefined ? Number(body.ttl) : -1
 
     // Check if key and value are provided
     if (!key || typeof value === "undefined") {
