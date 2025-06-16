@@ -10,12 +10,18 @@ const SCAN_LIMIT = parseInt(process.env.SCAN_LIMIT || "1000", 10)
 
 async function scanKeys(pattern: string, limit = SCAN_LIMIT): Promise<string[]> {
   const results: string[] = []
-  for await (const key of redis.scanIterator({ match: pattern })) {
-    results.push(key as string)
-    if (results.length >= limit) {
-      break
+  let cursor: number | string = 0
+  do {
+    const res = await redis.scan(cursor, { match: pattern, count: limit })
+    cursor = res[0]
+    const keys = res.slice(1) as string[]
+    for (const key of keys) {
+      results.push(key)
+      if (results.length >= limit) {
+        return results
+      }
     }
-  }
+  } while (cursor !== 0 && cursor !== "0")
   return results
 }
 
@@ -118,14 +124,21 @@ export async function GET(request: Request) {
       try {
         const regex = new RegExp(regexPattern)
         keys = []
-        for await (const key of redis.scanIterator({ match: "*" })) {
-          if (regex.test(key as string)) {
-            keys.push(key as string)
-            if (keys.length >= limit) {
-              break
+        let cursor: number | string = 0
+        do {
+          const res = await redis.scan(cursor, { match: "*", count: limit })
+          cursor = res[0]
+          const batch = res.slice(1) as string[]
+          for (const key of batch) {
+            if (regex.test(key)) {
+              keys.push(key)
+              if (keys.length >= limit) {
+                cursor = 0
+                break
+              }
             }
           }
-        }
+        } while (cursor !== 0 && cursor !== "0")
       } catch (regexError) {
         return new Response(
           JSON.stringify({
