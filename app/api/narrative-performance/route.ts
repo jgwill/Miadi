@@ -97,7 +97,11 @@ export async function POST(request: Request) {
     // Validate required fields
     if (!body.narrativeKey) {
       return NextResponse.json(
-        { error: "Bad Request", message: "Missing required field: narrativeKey" },
+        {
+          error: "Bad Request",
+          message:
+            "Missing required field: narrativeKey. See /docs/narrative-performance#narrative-keys for usage.",
+        },
         { status: 400 },
       )
     }

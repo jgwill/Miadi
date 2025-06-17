@@ -1,0 +1,15 @@
+{
+  "timestamp": "2506171720",
+  "agents": ["🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+  "narrative": "Documented narrativeKey usage in docs and improved API error message to guide users in creating narrative performance sessions.",
+  "routing": {
+    "files": [
+      "app/docs/narrative-performance/page.tsx",
+      "app/docs/usage/page.tsx",
+      "app/api/narrative-performance/route.ts",
+      "FEATURE_16_NARRATIVE_PERF.md"
+    ],
+    "branch": "work"
+  },
+  "scene": "Developers can now reference clear instructions for narrativeKey and receive actionable errors if omitted, enabling smoother narrative synthesis workflows."
+}

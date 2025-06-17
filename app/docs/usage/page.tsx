@@ -181,6 +181,11 @@ export default function ApiUsage() {
   "narrativeKey": "redstones:narrative:123",
   "mode": "emotional_storytelling"
 }`}</pre>
+            <p className="text-sm text-gray-600 dark:text-gray-400 italic mt-2">
+              <code className="mx-1">narrativeKey</code> links your text to a
+              reusable context. Generate keys from your project path or a unique
+              identifier to thread sessions together.
+            </p>
           </div>
 
           <h3 className="text-xl font-medium mb-2 dark:text-gray-200">Initialize Performance</h3>

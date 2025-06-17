@@ -150,6 +150,35 @@ export default function NarrativePerformanceDocumentation() {
           </Card>
         </section>
 
+        {/* Narrative Keys */}
+        <section className="mb-12">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl">Narrative Keys</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-700 mb-4">
+                Each performance session requires a
+                <code className="mx-1">narrativeKey</code> to bind your text to a
+                persistent context. Generate keys using your project structure
+                or a session-specific identifier.
+              </p>
+              <p className="text-gray-700 mb-4">
+                Example key:
+                <code className="mx-1">Workspace.owner.repo:FILE.narrative</code>
+              </p>
+              <pre className="bg-gray-100 p-3 rounded-md text-sm">{`{
+  "narrativeKey": "Workspace.jgwill.jgtml:PRODUCTION_TRADING_GUIDE.narrative",
+  "text": "<raw document text>"
+}`}</pre>
+              <p className="text-gray-700">
+                Omitting <code className="mx-1">narrativeKey</code> will result in
+                a <code>400</code> error.
+              </p>
+            </CardContent>
+          </Card>
+        </section>
+
         {/* API Reference */}
         <section className="mb-12">
           <Card>
