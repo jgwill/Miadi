@@ -42,3 +42,5 @@
 - **16c1f8f**: chore: record agent communication ledger
 - **1d94435**: style: restore agent-system colors
 - **9eabbe6**: sync roadmaps and styles for agent system.
+
+- **1ef7d8e**: add chat placeholder for unselected agent.
