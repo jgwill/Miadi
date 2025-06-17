@@ -110,6 +110,11 @@ Enables the creation and management of workflows with webhook integration and ag
 
 Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
 
+### Agent Communication System
+
+This module provides a chat interface under `/agents` with editable voice profiles, capability management, and direct or broadcast channels. See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
+
+
 ## 🧰 CLI Testing Tools
 
 Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).

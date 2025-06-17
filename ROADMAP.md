@@ -29,6 +29,19 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **API Versioning**: Introduce formal API versioning
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
 
+
+### Agent Communication System Integration
+- [ ] **Group Chat Channels**
+- [ ] **Persistent State**: store agent and conversation data
+- [ ] **Advanced Search/Filter**
+- [ ] **Message Editing/Deletion**
+- [ ] **User Authentication** (conceptual)
+- [ ] **Theme Customization**
+- [ ] **Internationalization (i18n)**
+- [ ] **Enhanced Recursive Reflection UI**
+- [ ] **Accessibility (A11y) Audit**
+- [ ] **Unit & Integration Tests**
+
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
 
 ### Advanced Features

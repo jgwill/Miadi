@@ -36,3 +36,4 @@
 - **0a2a1c9**: document changelog updates and ledger entries
 - **c4877d3**: integrate agent system prototype
 - **b846cfc**: add ledger for integration
+- **778e09d**: docs: restore agent system README and roadmap
