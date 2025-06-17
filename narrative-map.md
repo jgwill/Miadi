@@ -9,3 +9,9 @@
 ## Commit 0665ed9
 - Added cross-persona workflow docs and usage note.
 - Completed Feature 16 checklist.
+
+## Commit 76e76f3
+- Applied prior work documenting narrativeKey usage and error messaging.
+
+## Commit 14f1e31
+- Expanded OpenAPI specs with required `narrativeKey` field and documented update in CHANGELOG.

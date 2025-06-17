@@ -8,6 +8,7 @@
   - "Done" button to save and close the editor
 - Improved mobile experience with optimized UI and fixed duplicate keyboard hints
 - Added tooltips to editor buttons for better usability
+- Updated OpenAPI specs to require `narrativeKey` in narrative performance endpoints (OpenAPI 3.1.0)
 
 ### Fixed
 - Fixed save functionality in the key content editor

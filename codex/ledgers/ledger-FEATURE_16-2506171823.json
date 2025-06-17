@@ -1,0 +1,15 @@
+{
+  "timestamp": "2506171823",
+  "agents": ["🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+  "narrative": "Expanded OpenAPI specs with required narrativeKey for narrative performance requests and noted spec update in CHANGELOG.",
+  "routing": {
+    "files": [
+      "app/docs/apis/miadi-250509-narrativegroup-agent.yml",
+      "app/docs/apis/miadi-250509-narrativegroup-complete.yml",
+      "CHANGELOG.md"
+    ],
+    "branch": "work"
+  },
+  "scene": "API clients can now rely on updated schema for consistent narrativeKey usage across personas.",
+  "glyphs": "📜🔑"
+}

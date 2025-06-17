@@ -2403,10 +2403,14 @@ components:
       type: object
       required:
         - text
+        - narrativeKey
       properties:
         text:
           type: string
           description: Text to process
+        narrativeKey:
+          type: string
+          description: Identifier for session context binding
         sessionId:
           type: string
           description: Session identifier
@@ -2424,6 +2428,7 @@ components:
               description: Coherence level (0-1)
       example:
         text: "Once upon a time in a digital realm..."
+        narrativeKey: "Workspace.owner.repo:example.narrative"
         sessionId: "session_123456"
         options: {
           "intensity": 0.7,
