@@ -37,3 +37,6 @@
 - **c4877d3**: integrate agent system prototype
 - **b846cfc**: add ledger for integration
 - **778e09d**: docs: restore agent system README and roadmap
+- **a92a8b1**: applying previous commit
+- **e958eaf**: docs: add kids agent communication guide
+- **16c1f8f**: chore: record agent communication ledger
