@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
+import Link from "next/link"
 import { Sparkles, Github, Bell, Brain, Database, Users } from "lucide-react"
 
 export default function AgentPowersPage() {
@@ -107,6 +108,10 @@ export default function AgentPowersPage() {
             <p className="text-gray-700 dark:text-gray-300 mb-4">
               Welcome to the Magical Agent Academy! Here, you'll meet five special robot friends who each have amazing
               powers. Click on each agent to learn about their magical abilities!
+            </p>
+            <p className="text-gray-700 dark:text-gray-300 mb-4">
+              In the bigger robot system, these powers are called <strong>capabilities</strong>. You can see them in action on the
+              <Link href="/agents" className="text-indigo-600 dark:text-indigo-400 underline">Agent Communication Garden</Link>.
             </p>
 
             <div className="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-lg border border-indigo-200 dark:border-indigo-800">

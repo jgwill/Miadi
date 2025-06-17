@@ -31,15 +31,18 @@ The current version includes Narrative Performance features, advanced visualizat
 
 
 ### Agent Communication System Integration
+- [x] **Voice Profile Editing UI**
+- [x] **Typing Indicators & Read Receipts**
+- [*] **Capability Negotiation Prototype**
 - [ ] **Group Chat Channels**
 - [ ] **Persistent State**: store agent and conversation data
 - [ ] **Advanced Search/Filter**
 - [ ] **Message Editing/Deletion**
 - [ ] **User Authentication** (conceptual)
-- [ ] **Theme Customization**
-- [ ] **Internationalization (i18n)**
+- [ ] **Theme Customization**: Allow users to switch between light/dark themes or accent colors
+- [ ] **Internationalization (i18n)**: Support for multiple UI languages, as hinted by Scene 13.
 - [ ] **Enhanced Recursive Reflection UI**
-- [ ] **Accessibility (A11y) Audit**
+- [ ] **Accessibility (A11y) Audit & Improvements**
 - [ ] **Unit & Integration Tests**
 
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
