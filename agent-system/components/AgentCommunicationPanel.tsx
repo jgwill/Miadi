@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgentId, MessageType, ExpressiveMetadata, Agent } from '../types';

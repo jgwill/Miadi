@@ -1,3 +1,4 @@
+"use client";
 
 import React from 'react';
 import { Message, AgentId } from '../types';

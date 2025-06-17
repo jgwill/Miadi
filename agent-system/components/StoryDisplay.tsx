@@ -1,3 +1,4 @@
+"use client";
 import React from 'react';
 import { Story } from '../types';
 import { IMPORTED_STORIES } from '../constants';

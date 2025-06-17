@@ -1,3 +1,4 @@
+"use client";
 
 import React from 'react';
 import { useAgents } from '../contexts/AgentContext';
