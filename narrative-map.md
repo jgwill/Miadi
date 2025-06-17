@@ -40,3 +40,4 @@
 - **a92a8b1**: applying previous commit
 - **e958eaf**: docs: add kids agent communication guide
 - **16c1f8f**: chore: record agent communication ledger
+- **1d94435**: style: restore agent-system colors
