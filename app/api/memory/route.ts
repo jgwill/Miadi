@@ -110,6 +110,12 @@ export async function GET(request: Request) {
     // Get the URL object to extract query parameters
     const { searchParams } = new URL(request.url)
 
+    // Optional retry parameters to wait for eventual consistency
+    const retries = parseInt(searchParams.get("retries") || "2", 10)
+    const retryDelay = parseInt(searchParams.get("retryDelay") || "100", 10)
+
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
     // Check if the request is to list all keys
     const listKeys = searchParams.get("list") === "true"
 
@@ -193,52 +199,59 @@ export async function GET(request: Request) {
         redisType = await redis.type(key)
       }
 
-      let value = null
+      let value: any = null
 
-      // Fetch the value based on the Redis data type
-      switch (redisType.toLowerCase()) {
-        case "string":
-          value = await redis.get(key)
-          break
-        case "hash":
-          value = await redis.hgetall(key)
-          break
-        case "list":
-          value = await redis.lrange(key, 0, -1)
-          break
-        case "set":
-          value = await redis.smembers(key)
-          break
-        case "zset":
-          value = await redis.zrange(key, 0, -1, { withScores: true })
-          break
-        case "none":
-        case "auto":
-        default:
-          // Try to get as string first
-          value = await redis.get(key)
-          if (value === null) {
-            // Try as hash
-            const hashValue = await redis.hgetall(key)
-            if (Object.keys(hashValue).length > 0) {
-              value = hashValue
-              redisType = "hash"
-            } else {
-              // Try as list
-              const listValue = await redis.lrange(key, 0, -1)
-              if (listValue.length > 0) {
-                value = listValue
-                redisType = "list"
-              }
-            }
-          } else {
-            redisType = "string"
-          }
-          break
+      const hasContent = (v: any) => {
+        if (v === null) return false
+        if (Array.isArray(v)) return v.length > 0
+        if (typeof v === "object") return Object.keys(v).length > 0
+        return true
       }
 
+      const fetchOnce = async () => {
+        switch (redisType.toLowerCase()) {
+          case "string":
+            return await redis.get(key)
+          case "hash":
+            return await redis.hgetall(key)
+          case "list":
+            return await redis.lrange(key, 0, -1)
+          case "set":
+            return await redis.smembers(key)
+          case "zset":
+            return await redis.zrange(key, 0, -1, { withScores: true })
+          case "none":
+          case "auto":
+          default:
+            const strVal = await redis.get(key)
+            if (strVal !== null) {
+              redisType = "string"
+              return strVal
+            }
+            const hashVal = await redis.hgetall(key)
+            if (hashVal && Object.keys(hashVal).length > 0) {
+              redisType = "hash"
+              return hashVal
+            }
+            const listVal = await redis.lrange(key, 0, -1)
+            if (listVal.length > 0) {
+              redisType = "list"
+              return listVal
+            }
+            return null
+        }
+      }
+
+      let attempts = 0
+      do {
+        value = await fetchOnce()
+        if (hasContent(value)) break
+        if (attempts < retries) await sleep(retryDelay)
+        attempts++
+      } while (attempts <= retries)
+
       // If the key doesn't exist, return a 404
-      if (value === null) {
+      if (!hasContent(value)) {
         return new Response(
           JSON.stringify({
             error: "Key not found",
