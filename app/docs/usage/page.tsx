@@ -186,6 +186,7 @@ export default function ApiUsage() {
               reusable context. Generate keys from your project path or a unique
               identifier to thread sessions together.
             </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 italic">Reuse the same <code className="mx-1">narrativeKey</code> across personas to collaborate on a shared narrative.</p>
           </div>
 
           <h3 className="text-xl font-medium mb-2 dark:text-gray-200">Initialize Performance</h3>

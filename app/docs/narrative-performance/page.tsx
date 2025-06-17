@@ -178,6 +178,19 @@ export default function NarrativePerformanceDocumentation() {
             </CardContent>
           </Card>
         </section>
+        {/* Cross-Persona Workflows */}
+        <section className="mb-12">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-2xl">Cross-Persona Workflow</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-700 mb-4">Reuse the same <code className="mx-1">narrativeKey</code> across personas to share context.</p>
+              <p className="text-gray-700 mb-4">Example: Mia synthesizes a document and Seraphine references the same key to weave poetry.</p>
+            </CardContent>
+          </Card>
+        </section>
+
 
         {/* API Reference */}
         <section className="mb-12">
