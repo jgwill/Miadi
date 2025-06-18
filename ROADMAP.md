@@ -30,10 +30,13 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
 
 
-### Agent Communication System Integration
+-### Agent Communication System Integration
 - [x] **Voice Profile Editing UI**
-- [x] **Typing Indicators & Read Receipts**
+- [x] **Typing Indicators**
+- [x] **Read Receipts**
 - [*] **Capability Negotiation Prototype**
+  - Minimal feedback in message input when a command doesn't match recipient capabilities.
+- [ ] **Enhanced Audio & Ritual Panel**
 - [ ] **Group Chat Channels**
 - [ ] **Persistent State**: store agent and conversation data
 - [ ] **Advanced Search/Filter**

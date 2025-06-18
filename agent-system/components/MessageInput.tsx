@@ -5,6 +5,7 @@ import { TONES, EMOTIONS, CREATIVE_INTENTS, COMMAND_CAPABILITY_MAP } from '../co
 import SendIcon from './icons/SendIcon';
 import SparklesIcon from './icons/SparklesIcon';
 import WarningIcon from './icons/WarningIcon';
+import MicrophoneIcon from './icons/MicrophoneIcon';
 import { useMessages } from '../contexts/MessageContext';
 import { useAgents } from '../contexts/AgentContext';
 
@@ -22,6 +23,8 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSendMessage, currentAgent
   const [tone, setTone] = useState<string>('');
   const [emotion, setEmotion] = useState<string>('');
   const [creativeIntent, setCreativeIntent] = useState<string>('');
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
   const { setTypingStatus } = useMessages();
   const { getAgentById } = useAgents();
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,6 +34,28 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSendMessage, currentAgent
   const targetAgent: Agent | undefined = useMemo(() => {
     return targetAgentId ? getAgentById(targetAgentId) : undefined;
   }, [targetAgentId, getAgentById]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    recognition.onresult = (e: any) => {
+      const transcript = Array.from(e.results)
+        .map((r: any) => r[0].transcript)
+        .join(' ')
+        .replace(/\bperiod\b/gi, '.')
+        .replace(/\bcomma\b/gi, ',')
+        .replace(/\bquestion mark\b/gi, '?')
+        .replace(/\bexclamation (?:mark|point)\b/gi, '!');
+      setContent((prev) => prev + (prev && !prev.endsWith(' ') ? ' ' : '') + transcript.trim());
+    };
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+  }, []);
 
   useEffect(() => {
     if (!activeConversationId || !currentAgentId) return;
@@ -102,6 +127,17 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSendMessage, currentAgent
     setCapabilityWarning(null);
   };
 
+  const toggleListening = () => {
+    if (!recognitionRef.current) return;
+    if (isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    } else {
+      recognitionRef.current.start();
+      setIsListening(true);
+    }
+  };
+
   const placeholderText = isBroadcast
     ? `Broadcast as ${currentAgentId}...`
     : targetAgentId
@@ -161,6 +197,15 @@ const MessageInput: React.FC<MessageInputProps> = ({ onSendMessage, currentAgent
             title="Toggle Expressive Metadata"
         >
             <SparklesIcon className="w-5 h-5" />
+        </button>
+        <button
+            type="button"
+            onClick={toggleListening}
+            className={`p-2 rounded-full hover:bg-neutral-700 ${isListening ? 'bg-red-500 text-white' : 'text-neutral-400'}`}
+            title="Voice Input"
+            disabled={!recognitionRef.current}
+        >
+            <MicrophoneIcon className="w-5 h-5" />
         </button>
         <div className="flex-grow">
             <textarea

@@ -86,6 +86,7 @@ Comprehensive documentation is available in the `/docs` directory:
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
 - **Kids Documentation**: Simplified explanations at `/docs/kids`
+- **Agent Capabilities**: Detailed list of abilities in [agent-system/capabilities.md](agent-system/capabilities.md)
 
 ## 🏗️ Architecture
 

@@ -44,3 +44,4 @@
 - **9eabbe6**: sync roadmaps and styles for agent system.
 
 - **1ef7d8e**: add chat placeholder for unselected agent.
+- **a26d3ad**: add microphone input and capabilities docs.
