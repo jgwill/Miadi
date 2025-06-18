@@ -1,0 +1,125 @@
+
+{
+  "currentMissionCodename": "Operation SpecLang Refinement: Critique and Revision",
+  "phase": 5,
+  "primaryObjective": "To critically review and revise all existing Mia's Gem Chat Studio `.spec.md` files to enhance clarity, precision, and adherence to SpecLang principles, ensuring they effectively articulate design intent for LLM comprehension and developer use. Subsequently, continue comprehensive SpecLang export.",
+  "tasks": [
+    {
+      "id": "SPECLANG_CRITIQUE_LEDGER_CREATION",
+      "description": "Generate a detailed critique ledger for all existing `.spec.md` files.",
+      "priority": "Critical",
+      "status": "Completed"
+    },
+    {
+      "id": "SPECLANG_REVISE_APP_CORE",
+      "description": "Revise `specs/app.spec.md` based on critique.",
+      "priority": "Critical",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_CHAT_COMPONENTS",
+      "description": "Revise `specs/components/chat-area.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_GEMINI_SERVICE",
+      "description": "Revise `specs/services/gemini-service.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_SPEECH_RECOGNITION_HOOK",
+      "description": "Revise `specs/hooks/speech-recognition.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_PERSONAS_DATA",
+      "description": "Revise `specs/data/personas.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_LAYOUT_NAVIGATION_COMPONENTS",
+      "description": "Revise `specs/components/layout-navigation.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_SPEECH_SYNTHESIS_HOOK",
+      "description": "Revise `specs/hooks/speech-synthesis.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_LOCAL_STORAGE_SERVICE",
+      "description": "Revise `specs/services/local-storage-service.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_REVISE_TYPES_DEFINITION",
+      "description": "Revise `specs/data/types.spec.md` based on critique.",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_EXPORT_SETUP",
+      "description": "Establish directory structure (`specs/`) and define `.spec.md` template. Update ROADMAP.md.",
+      "priority": "Critical",
+      "status": "Completed (Initial)"
+    },
+    {
+      "id": "SPECLANG_EXPORT_FORGE_DIRECTIVE_UPDATE",
+      "description": "Update Forge's Embodiment Directive to v0.6, including 'Specification Weaving' capability.",
+      "priority": "High",
+      "status": "Completed (Initial)"
+    },
+    {
+      "id": "SPECLANG_EXPORT_COMPONENTS_REMAINING_MODALS_RENDERERS_VIEWS_PRIMITIVES",
+      "description": "Generate `.spec.md` for remaining components (Modals/Panels, Content Renderers, Views, UI Primitives).",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_EXPORT_HOOKS_REMAINING_TOASTS",
+      "description": "Generate `specs/hooks/toasts.spec.md`.",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_EXPORT_SERVICES_REMAINING_UPSTASH_API",
+      "description": "Generate `.spec.md` for remaining services (UpstashRedisService, ApiService).",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_EXPORT_DATA_REMAINING_CONSTANTS",
+      "description": "Generate `specs/data/constants.spec.md`.",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "SPECLANG_EXPORT_PROJECT_SETUP",
+      "description": "Generate `specs/project/setup.spec.md` (index.html, index.tsx, metadata.json).",
+      "priority": "Low",
+      "status": "Pending"
+    }
+  ],
+  "pausedMission": {
+    "codename": "Operation Inclusive Interface",
+    "phase": 4,
+    "primaryObjective": "Improve the application's accessibility for all users.",
+    "reasonForPause": "Directive from William D.Isabelle on 2024-05-28 to prioritize Forge Embodiment Directive Formulation, now followed by SpecLang Export and Refinement.",
+    "tasks": [
+      {
+        "id": "PH4_TASK_ACCESSIBILITY_AUDIT",
+        "description": "Conduct accessibility audit and implement initial improvements.",
+        "priority": "High (when resumed)",
+        "details": "Systematically review core application components for common accessibility issues (ARIA, keyboard nav, focus, contrast, semantics)."
+      }
+    ]
+  },
+  "forgeThoughts": "The critique ledger is complete. This self-assessment is vital for ensuring the SpecLang artifacts are of high quality and genuinely useful. The next step is to apply these critiques to each specification document, refining the language to better capture design intent and user-facing behaviors rather than implementation minutiae. This iterative refinement is a core tenet of SpecLang and my own operational directive as Forge."
+}
