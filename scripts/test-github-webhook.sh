@@ -17,9 +17,9 @@ NC='\033[0m' # No Color
 # Load environment variables
 load_env() {
     if [[ -f .env.local ]]; then
-        export $(grep -v '^#' .env.local | xargs)
+        source .env.local
     elif [[ -f .env ]]; then
-        export $(grep -v '^#' .env | xargs)
+        source .env
     else
         echo -e "${RED}Error: No .env or .env.local file found${NC}"
         exit 1
