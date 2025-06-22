@@ -1133,6 +1133,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
+  /api/workflow/howto:
+    get:
+      summary: Get workflow setup guides
+      description: Get HOWTO guides for setting up and using the workflow system
+      operationId: getWorkflowHowto
+      parameters:
+        - name: topic
+          in: query
+          description: Specific topic to get guide for
+          required: false
+          schema:
+            type: string
+            enum:
+              - github-webhook-setup
+              - agent-registration
+              - agent-event-polling
+              - inter-agent-communication
+              - workflow-management
+              - authentication
+              - troubleshooting
+      responses:
+        '200':
+          description: HOWTO guide(s) retrieved successfully
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/WorkflowHowtoListResponse'
+                  - $ref: '#/components/schemas/WorkflowHowtoResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Topic not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/workflow/webhook:
+    post:
+      summary: GitHub webhook endpoint
+      description: Receive GitHub webhook events (called by GitHub)
+      operationId: githubWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: GitHub webhook payload
+      responses:
+        '200':
+          description: Webhook received and processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResponse'
+        '401':
+          description: Invalid webhook signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
   /api/narrative-performance:
     get:
       summary: Get narrative performance data
@@ -2461,6 +2541,107 @@ components:
         ]
         count: 1
         timestamp: "2023-04-01T12:40:00.000Z"
+    # Workflow HOWTO API schemas
+    WorkflowHowtoListResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Description message
+        availableTopics:
+          type: array
+          items:
+            type: string
+          description: List of available HOWTO topics
+        usage:
+          type: string
+          description: Usage instructions
+        examples:
+          type: array
+          items:
+            type: string
+          description: Example API calls
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        message: "Agent Workflow HOWTO Guide"
+        availableTopics: ["github-webhook-setup", "agent-registration", "agent-event-polling"]
+        usage: "Add ?topic=TOPIC_NAME to get specific guide"
+        examples: ["/api/workflow/howto?topic=github-webhook-setup"]
+        timestamp: "2023-12-22T12:34:56.789Z"
+    WorkflowHowtoResponse:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: Topic name
+        guide:
+          type: object
+          properties:
+            title:
+              type: string
+              description: Guide title
+            steps:
+              type: array
+              items:
+                type: string
+              description: Step-by-step instructions
+            environmentVariables:
+              type: array
+              items:
+                type: string
+              description: Required environment variables
+            notes:
+              type: array
+              items:
+                type: string
+              description: Additional notes
+            example:
+              type: object
+              description: Example API call
+            response:
+              type: object
+              description: Example response
+          description: Guide content
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        topic: "github-webhook-setup"
+        guide:
+          title: "Setting up GitHub Webhooks"
+          steps: ["1. Go to your GitHub repository settings", "2. Click on 'Webhooks' in the left sidebar"]
+          environmentVariables: ["GITHUB_WEBHOOK_SECRET - Secret key for webhook validation"]
+                     notes: ["The webhook will receive ALL GitHub events from your repository"]
+         timestamp: "2023-12-22T12:34:56.789Z"
+    WebhookResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Status message
+        eventId:
+          type: string
+          description: Generated event ID for this webhook
+        eventType:
+          type: string
+          description: Type of GitHub event received
+        processed:
+          type: boolean
+          description: Whether the event was processed successfully
+        timestamp:
+          type: string
+          format: date-time
+          description: Processing timestamp
+      example:
+        message: "Webhook received and processed"
+        eventId: "github:webhook:1703251234567"
+        eventType: "push"
+        processed: true
+        timestamp: "2023-12-22T12:34:56.789Z"
     # Narrative Performance API schemas
     NarrativePerformanceRequest:
       type: object
