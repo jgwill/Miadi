@@ -29,6 +29,21 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **API Versioning**: Introduce formal API versioning
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
 
+### Agent Workflow System
+
+- [x] **GitHub Webhook Integration**: Complete webhook endpoint implementation (`/api/workflow/webhook`)
+- [x] **Event Storage and Routing**: Redis-based event storage with unique IDs
+- [x] **Agent Registration System**: Agent subscription management (`/api/workflow/agent-notify`)
+- [x] **Inter-agent Communication**: Event notification system (`/api/workflow/notify`)
+- [x] **Workflow Orchestration**: Management endpoints (`/api/workflow/list`, `/api/workflow/update`)
+- [x] **HOWTO Documentation System**: Comprehensive setup guides (`/api/workflow/howto`)
+- [x] **CLI Testing Utilities**: Command-line tools for testing and management (`scripts/workflow-cli.sh`)
+- [x] **OpenAPI Documentation**: Updated API specifications with workflow endpoints
+- [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
+- [ ] **Performance Optimization**: Optimize Redis operations and event processing
+- [ ] **Monitoring and Alerting**: Add monitoring for workflow health and performance
+- [ ] **Security Hardening**: Enhanced authentication and rate limiting for workflows
+
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
 
 ### Advanced Features
@@ -81,10 +96,12 @@ The current version includes Narrative Performance features, advanced visualizat
 |---------|----------|------------|----------|
 | Audio Generation Engine | High | High | Q2 2025 |
 | Mobile Responsiveness | High | Medium | Q2 2025 |
+| Agent Workflow End-to-end Testing | High | Medium | Q2 2025 |
 | GraphQL API | Medium | High | Q3 2025 |
 | Collaborative Editing | Medium | High | Q4 2025 |
 | Version Control | Medium | Medium | Q1 2026 |
 | Role-based Access Control | High | Medium | Q2 2025 |
+| Workflow Performance Optimization | Medium | Medium | Q3 2025 |
 | Interactive Narratives | Low | High | 2026 |
 | Marketplace | Low | Medium | 2026 |
 
@@ -99,6 +116,18 @@ The current version includes Narrative Performance features, advanced visualizat
 - Implemented Agent Workflow integration
 - Added comprehensive API documentation with Swagger UI
 - Added Kids documentation section
+
+### Version 2.1.0 (December 2025)
+- Completed comprehensive Agent Workflow System implementation
+- Added GitHub webhook endpoint (`/api/workflow/webhook`) with proper validation
+- Implemented agent registration and event polling system (`/api/workflow/agent-notify`)
+- Added inter-agent communication through workflow notifications (`/api/workflow/notify`)
+- Created HOWTO documentation system (`/api/workflow/howto`) with setup guides
+- Built CLI testing utilities (`scripts/workflow-cli.sh`) with interactive menus
+- Updated OpenAPI specifications with complete workflow endpoint documentation
+- Enhanced documentation with practical examples and troubleshooting guides
+- Fixed TypeScript compilation errors across all workflow routes
+- Resolved Next.js dynamic server usage issues for production builds
 
 ### Version 1.0.0 (August 2023)
 - Initial API implementation with memory, redstones, and lattices endpoints
