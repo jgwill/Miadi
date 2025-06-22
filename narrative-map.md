@@ -36,3 +36,5 @@
 - **0a2a1c9**: document changelog updates and ledger entries
 - **7527ae3**: fix(api): handle null from hgetall
 - **bced726**: add retries when fetching memory
+- **3196296**: fix: enable node-modules linker to resolve build-time module issues.
+- **6f9bbbb**: docs: record node-modules ledger entry.
