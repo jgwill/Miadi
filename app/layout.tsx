@@ -8,6 +8,9 @@ import { Redis } from "@upstash/redis"
 // Import the ThemeProvider
 import { ThemeProvider } from "@/components/theme-provider"
 
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {

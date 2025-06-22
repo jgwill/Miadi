@@ -4,6 +4,9 @@ import AutoRefreshIndicator from "@/components/auto-refresh-indicator"
 import { extractTitle } from "@/lib/extract-title"
 import type { Metadata } from "next"
 
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 // Initialize Redis client using environment variables
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
