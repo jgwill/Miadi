@@ -34,3 +34,5 @@
 - **fd8ff39**: revert redis scan loops to restore stable behavior.
 - **d8a2c95**: fix term page to await params
 - **0a2a1c9**: document changelog updates and ledger entries
+- **7527ae3**: fix(api): handle null from hgetall
+- **bced726**: add retries when fetching memory
