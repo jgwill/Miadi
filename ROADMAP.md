@@ -148,4 +148,4 @@ The current version includes Narrative Performance features, advanced visualizat
 
 This roadmap is a living document and will be updated based on user feedback, technological advancements, and strategic priorities. We welcome community input on feature priorities and development direction.
 
-Last updated: May 8, 2025
+Last updated: June 22, 2025
