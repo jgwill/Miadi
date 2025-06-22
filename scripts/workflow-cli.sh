@@ -14,25 +14,39 @@ PURPLE='\033[0;35m'
 CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-. .env || . .env.local
-#API_BASE_URL = EH_API_URL # should be in the .env file
-
-# Configuration - use the API_BASE_URL from the .env file
-API_BASE_URL="${API_BASE_URL:-${EH_API_URL}}"
-WRITER_TOKEN="${ITERAX_TOKEN_WRITER}"
-READER_TOKEN="${ITERAX_TOKEN:-$ITERAX_TOKEN_WRITER}"
-
-# Check if tokens are configured
-check_tokens() {
-    if [[ -z "$WRITER_TOKEN" ]]; then
-        echo -e "${RED}Error: ITERAX_TOKEN_WRITER not set${NC}"
-        echo "Please set your writer token: export ITERAX_TOKEN_WRITER=your_token"
+# Load environment variables from .env files
+load_env() {
+    if [[ -f .env.local ]]; then
+        echo -e "${BLUE}Loading .env.local${NC}"
+        export $(grep -v '^#' .env.local | xargs)
+    elif [[ -f .env ]]; then
+        echo -e "${BLUE}Loading .env${NC}"
+        export $(grep -v '^#' .env | xargs)
+    else
+        echo -e "${RED}Error: No .env or .env.local file found${NC}"
         exit 1
     fi
-    if [[ -z "$READER_TOKEN" ]]; then
-        echo -e "${YELLOW}Warning: ITERAX_TOKEN not set, using writer token for read operations${NC}"
-        READER_TOKEN="$WRITER_TOKEN"
+}
+
+# Configuration - use EH_API_URL and EH_TOKEN from .env files
+configure_api() {
+    API_BASE_URL="${EH_API_URL}"
+    AUTH_TOKEN="${EH_TOKEN}"
+    
+    if [[ -z "$API_BASE_URL" ]]; then
+        echo -e "${RED}Error: EH_API_URL not set in environment${NC}"
+        echo "Please set EH_API_URL in your .env file"
+        exit 1
     fi
+    
+    if [[ -z "$AUTH_TOKEN" ]]; then
+        echo -e "${RED}Error: EH_TOKEN not set in environment${NC}"
+        echo "Please set EH_TOKEN in your .env file"
+        exit 1
+    fi
+    
+    echo -e "${GREEN}Using API: $API_BASE_URL${NC}"
+    echo -e "${GREEN}Token configured: ${AUTH_TOKEN:0:10}...${NC}"
 }
 
 # Print header
@@ -144,7 +158,7 @@ register_agent() {
     echo -e "${YELLOW}Registering agent...${NC}"
     
     response=$(curl -s -X POST \
-        -H "Authorization: Bearer $WRITER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         -H "Content-Type: application/json" \
         -d "$payload" \
         "$API_BASE_URL/api/workflow/agent-notify")
@@ -165,7 +179,7 @@ check_agent_events() {
     echo -e "${YELLOW}Checking for events...${NC}"
     
     response=$(curl -s -X GET \
-        -H "Authorization: Bearer $READER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         "$API_BASE_URL/api/workflow/agent-notify?agentId=$agent_id")
 
     echo -e "${GREEN}Response:${NC}"
@@ -181,7 +195,7 @@ list_agents() {
     echo -e "${YELLOW}Scanning for agent subscriptions...${NC}"
     
     response=$(curl -s -X GET \
-        -H "Authorization: Bearer $READER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         "$API_BASE_URL/api/scan?pattern=agent:subscription:*")
 
     echo -e "${GREEN}Registered agents:${NC}"
@@ -204,7 +218,7 @@ test_agent_workflow() {
     payload="{\"agentId\":\"$test_agent_id\",\"eventTypes\":[\"push\",\"issues\"]}"
     
     response=$(curl -s -X POST \
-        -H "Authorization: Bearer $WRITER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         -H "Content-Type: application/json" \
         -d "$payload" \
         "$API_BASE_URL/api/workflow/agent-notify")
@@ -220,7 +234,7 @@ test_agent_workflow() {
     echo -e "${YELLOW}Step 3: Checking for events...${NC}"
     
     response=$(curl -s -X GET \
-        -H "Authorization: Bearer $READER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         "$API_BASE_URL/api/workflow/agent-notify?agentId=$test_agent_id")
 
     echo "$response" | jq . 2>/dev/null || echo "$response"
@@ -237,7 +251,7 @@ view_howto_guides() {
     echo -e "${YELLOW}Fetching available guides...${NC}"
     
     response=$(curl -s -X GET \
-        -H "Authorization: Bearer $READER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         "$API_BASE_URL/api/workflow/howto")
 
     echo -e "${GREEN}Available guides:${NC}"
@@ -251,7 +265,7 @@ view_howto_guides() {
         echo -e "${YELLOW}Fetching guide: $guide_name${NC}"
         
         response=$(curl -s -X GET \
-            -H "Authorization: Bearer $READER_TOKEN" \
+            -H "Authorization: Bearer $AUTH_TOKEN" \
             "$API_BASE_URL/api/workflow/howto?topic=$guide_name")
 
         echo -e "${GREEN}Guide content:${NC}"
@@ -268,7 +282,7 @@ system_status() {
     
     echo -e "${BLUE}1. API Connectivity${NC}"
     response=$(curl -s -o /dev/null -w "%{http_code}" "$API_BASE_URL/api/workflow/howto" \
-        -H "Authorization: Bearer $READER_TOKEN")
+        -H "Authorization: Bearer $AUTH_TOKEN")
     if [[ "$response" == "200" ]]; then
         echo -e "   ${GREEN}✓ API accessible${NC}"
     else
@@ -276,21 +290,15 @@ system_status() {
     fi
     
     echo -e "${BLUE}2. Authentication${NC}"
-    if [[ -n "$WRITER_TOKEN" ]]; then
-        echo -e "   ${GREEN}✓ Writer token configured${NC}"
+    if [[ -n "$AUTH_TOKEN" ]]; then
+        echo -e "   ${GREEN}✓ Auth token configured${NC}"
     else
-        echo -e "   ${RED}✗ Writer token not configured${NC}"
-    fi
-    
-    if [[ -n "$READER_TOKEN" ]]; then
-        echo -e "   ${GREEN}✓ Reader token configured${NC}"
-    else
-        echo -e "   ${RED}✗ Reader token not configured${NC}"
+        echo -e "   ${RED}✗ Auth token not configured${NC}"
     fi
     
     echo -e "${BLUE}3. Agent Registrations${NC}"
     response=$(curl -s -X GET \
-        -H "Authorization: Bearer $READER_TOKEN" \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
         "$API_BASE_URL/api/scan?pattern=agent:subscription:*")
     
     count=$(echo "$response" | jq -r '.count // 0' 2>/dev/null)
@@ -302,7 +310,8 @@ system_status() {
 # Main execution
 main() {
     print_header
-    check_tokens
+    load_env
+    configure_api
     
     while true; do
         show_main_menu
