@@ -1,0 +1,330 @@
+#!/bin/bash
+
+# Agent Workflow CLI Utility
+# Comprehensive testing and demonstration tool for the agent workflow system
+
+set -e
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+PURPLE='\033[0;35m'
+CYAN='\033[0;36m'
+NC='\033[0m' # No Color
+
+# Configuration
+API_BASE_URL="${API_BASE_URL:-https://beagle-emerging-gnu.ngrok-free.app}"
+WRITER_TOKEN="${ITERAX_TOKEN_WRITER}"
+READER_TOKEN="${ITERAX_TOKEN:-$ITERAX_TOKEN_WRITER}"
+
+# Check if tokens are configured
+check_tokens() {
+    if [[ -z "$WRITER_TOKEN" ]]; then
+        echo -e "${RED}Error: ITERAX_TOKEN_WRITER not set${NC}"
+        echo "Please set your writer token: export ITERAX_TOKEN_WRITER=your_token"
+        exit 1
+    fi
+    if [[ -z "$READER_TOKEN" ]]; then
+        echo -e "${YELLOW}Warning: ITERAX_TOKEN not set, using writer token for read operations${NC}"
+        READER_TOKEN="$WRITER_TOKEN"
+    fi
+}
+
+# Print header
+print_header() {
+    echo -e "${CYAN}"
+    echo "╔══════════════════════════════════════════════════════════════════════╗"
+    echo "║                    Agent Workflow CLI Utility                       ║"
+    echo "║                  Testing & Demonstration Tool                       ║"
+    echo "╚══════════════════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+}
+
+# Main menu
+show_main_menu() {
+    echo -e "${BLUE}Main Menu:${NC}"
+    echo "1) GitHub Webhook Setup Guide"
+    echo "2) Agent Management"
+    echo "3) Workflow Management"
+    echo "4) Test GitHub Webhook"
+    echo "5) Test Agent Communication"
+    echo "6) View HOWTO Guides"
+    echo "7) System Status"
+    echo "8) Exit"
+    echo
+    echo -n "Choose an option (1-8): "
+}
+
+# GitHub Webhook Setup Guide
+github_webhook_guide() {
+    echo -e "${PURPLE}GitHub Webhook Setup Guide${NC}"
+    echo "================================"
+    echo
+    echo "1. Go to your GitHub repository"
+    echo "2. Navigate to Settings → Webhooks"
+    echo "3. Click 'Add webhook'"
+    echo "4. Configure:"
+    echo "   - Payload URL: ${API_BASE_URL}/api/workflow/webhook"
+    echo "   - Content type: application/json"
+    echo "   - Secret: [Your GITHUB_WEBHOOK_SECRET]"
+    echo "   - Events: Send me everything (or select specific events)"
+    echo "5. Click 'Add webhook'"
+    echo
+    echo -e "${GREEN}Your webhook endpoint: ${API_BASE_URL}/api/workflow/webhook${NC}"
+    echo
+    echo "Press Enter to continue..."
+    read
+}
+
+# Agent Management submenu
+agent_management_menu() {
+    while true; do
+        echo -e "${BLUE}Agent Management:${NC}"
+        echo "1) Register Agent for Events"
+        echo "2) Check Agent Events"
+        echo "3) List Registered Agents"
+        echo "4) Test Agent Workflow"
+        echo "5) Back to Main Menu"
+        echo
+        echo -n "Choose an option (1-5): "
+        read choice
+
+        case $choice in
+            1) register_agent ;;
+            2) check_agent_events ;;
+            3) list_agents ;;
+            4) test_agent_workflow ;;
+            5) break ;;
+            *) echo -e "${RED}Invalid option${NC}" ;;
+        esac
+        echo
+    done
+}
+
+# Register agent
+register_agent() {
+    echo -e "${PURPLE}Register Agent for Events${NC}"
+    echo "=============================="
+    echo
+    echo -n "Agent ID: "
+    read agent_id
+    
+    echo "Available event types:"
+    echo "- push (code pushes)"
+    echo "- issues (issue creation/updates)"
+    echo "- pull_request (PR creation/updates)"
+    echo "- * (all events)"
+    echo
+    echo -n "Event types (comma-separated, e.g., push,issues): "
+    read event_types_input
+    
+    echo -n "Callback URL (optional): "
+    read callback_url
+
+    # Convert comma-separated string to JSON array
+    IFS=',' read -ra event_types_array <<< "$event_types_input"
+    event_types_json=""
+    for event in "${event_types_array[@]}"; do
+        event=$(echo "$event" | xargs) # trim whitespace
+        if [[ -z "$event_types_json" ]]; then
+            event_types_json="\"$event\""
+        else
+            event_types_json="$event_types_json,\"$event\""
+        fi
+    done
+
+    payload="{\"agentId\":\"$agent_id\",\"eventTypes\":[$event_types_json]"
+    if [[ -n "$callback_url" ]]; then
+        payload="$payload,\"callbackUrl\":\"$callback_url\""
+    fi
+    payload="$payload}"
+
+    echo -e "${YELLOW}Registering agent...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $WRITER_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/agent-notify")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Check agent events
+check_agent_events() {
+    echo -e "${PURPLE}Check Agent Events${NC}"
+    echo "==================="
+    echo
+    echo -n "Agent ID: "
+    read agent_id
+    
+    echo -e "${YELLOW}Checking for events...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $READER_TOKEN" \
+        "$API_BASE_URL/api/workflow/agent-notify?agentId=$agent_id")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# List agents (by scanning Redis keys)
+list_agents() {
+    echo -e "${PURPLE}List Registered Agents${NC}"
+    echo "======================"
+    echo
+    echo -e "${YELLOW}Scanning for agent subscriptions...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $READER_TOKEN" \
+        "$API_BASE_URL/api/scan?pattern=agent:subscription:*")
+
+    echo -e "${GREEN}Registered agents:${NC}"
+    echo "$response" | jq -r '.keys[]? | sub("agent:subscription:"; "")' 2>/dev/null || echo "No agents found or parsing error"
+    echo
+}
+
+# Test agent workflow
+test_agent_workflow() {
+    echo -e "${PURPLE}Test Agent Workflow${NC}"
+    echo "==================="
+    echo
+    echo "This will:"
+    echo "1. Register a test agent"
+    echo "2. Show how to trigger events manually"
+    echo "3. Check for events"
+    echo
+    
+    test_agent_id="test-agent-$(date +%s)"
+    
+    echo -e "${YELLOW}Step 1: Registering test agent '$test_agent_id'...${NC}"
+    
+    payload="{\"agentId\":\"$test_agent_id\",\"eventTypes\":[\"push\",\"issues\"]}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $WRITER_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/agent-notify")
+
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+    
+    echo -e "${YELLOW}Step 2: To test, create events in your GitHub repository:${NC}"
+    echo "- Make a commit and push to trigger 'push' event"
+    echo "- Create an issue to trigger 'issues' event"
+    echo
+    
+    echo -e "${YELLOW}Step 3: Checking for events...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $READER_TOKEN" \
+        "$API_BASE_URL/api/workflow/agent-notify?agentId=$test_agent_id")
+
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+    
+    echo "Test agent '$test_agent_id' is now registered and ready to receive events."
+}
+
+# View HOWTO guides
+view_howto_guides() {
+    echo -e "${PURPLE}HOWTO Guides${NC}"
+    echo "============"
+    echo
+    echo -e "${YELLOW}Fetching available guides...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $READER_TOKEN" \
+        "$API_BASE_URL/api/workflow/howto")
+
+    echo -e "${GREEN}Available guides:${NC}"
+    echo "$response" | jq -r '.availableTopics[]? // "No guides found"' 2>/dev/null
+    echo
+    
+    echo -n "Enter guide name (or press Enter for list): "
+    read guide_name
+    
+    if [[ -n "$guide_name" ]]; then
+        echo -e "${YELLOW}Fetching guide: $guide_name${NC}"
+        
+        response=$(curl -s -X GET \
+            -H "Authorization: Bearer $READER_TOKEN" \
+            "$API_BASE_URL/api/workflow/howto?topic=$guide_name")
+
+        echo -e "${GREEN}Guide content:${NC}"
+        echo "$response" | jq . 2>/dev/null || echo "$response"
+    fi
+    echo
+}
+
+# System status
+system_status() {
+    echo -e "${PURPLE}System Status${NC}"
+    echo "============="
+    echo
+    
+    echo -e "${BLUE}1. API Connectivity${NC}"
+    response=$(curl -s -o /dev/null -w "%{http_code}" "$API_BASE_URL/api/workflow/howto" \
+        -H "Authorization: Bearer $READER_TOKEN")
+    if [[ "$response" == "200" ]]; then
+        echo -e "   ${GREEN}✓ API accessible${NC}"
+    else
+        echo -e "   ${RED}✗ API not accessible (HTTP $response)${NC}"
+    fi
+    
+    echo -e "${BLUE}2. Authentication${NC}"
+    if [[ -n "$WRITER_TOKEN" ]]; then
+        echo -e "   ${GREEN}✓ Writer token configured${NC}"
+    else
+        echo -e "   ${RED}✗ Writer token not configured${NC}"
+    fi
+    
+    if [[ -n "$READER_TOKEN" ]]; then
+        echo -e "   ${GREEN}✓ Reader token configured${NC}"
+    else
+        echo -e "   ${RED}✗ Reader token not configured${NC}"
+    fi
+    
+    echo -e "${BLUE}3. Agent Registrations${NC}"
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $READER_TOKEN" \
+        "$API_BASE_URL/api/scan?pattern=agent:subscription:*")
+    
+    count=$(echo "$response" | jq -r '.count // 0' 2>/dev/null)
+    echo -e "   ${GREEN}$count agents registered${NC}"
+    
+    echo
+}
+
+# Main execution
+main() {
+    print_header
+    check_tokens
+    
+    while true; do
+        show_main_menu
+        read choice
+        echo
+        
+        case $choice in
+            1) github_webhook_guide ;;
+            2) agent_management_menu ;;
+            3) view_howto_guides ;;
+            4) system_status ;;
+            5) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
+            *) echo -e "${RED}Invalid option. Please choose 1-5.${NC}" ;;
+        esac
+        echo
+    done
+}
+
+# Run if executed directly
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi 
