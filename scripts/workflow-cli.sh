@@ -46,15 +46,12 @@ print_header() {
 show_main_menu() {
     echo -e "${BLUE}Main Menu:${NC}"
     echo "1) GitHub Webhook Setup Guide"
-    echo "2) Agent Management"
-    echo "3) Workflow Management"
-    echo "4) Test GitHub Webhook"
-    echo "5) Test Agent Communication"
-    echo "6) View HOWTO Guides"
-    echo "7) System Status"
-    echo "8) Exit"
+    echo "2) Agent Management"  
+    echo "3) View HOWTO Guides"
+    echo "4) System Status"
+    echo "5) Exit"
     echo
-    echo -n "Choose an option (1-8): "
+    echo -n "Choose an option (1-5): "
 }
 
 # GitHub Webhook Setup Guide
@@ -173,7 +170,7 @@ check_agent_events() {
     echo
 }
 
-# List agents (by scanning Redis keys)
+# List agents
 list_agents() {
     echo -e "${PURPLE}List Registered Agents${NC}"
     echo "======================"
@@ -185,7 +182,7 @@ list_agents() {
         "$API_BASE_URL/api/scan?pattern=agent:subscription:*")
 
     echo -e "${GREEN}Registered agents:${NC}"
-    echo "$response" | jq -r '.keys[]? | sub("agent:subscription:"; "")' 2>/dev/null || echo "No agents found or parsing error"
+    echo "$response" | jq -r '.keys[]? | sub("agent:subscription:"; "")' 2>/dev/null || echo "No agents found"
     echo
 }
 
@@ -194,10 +191,7 @@ test_agent_workflow() {
     echo -e "${PURPLE}Test Agent Workflow${NC}"
     echo "==================="
     echo
-    echo "This will:"
-    echo "1. Register a test agent"
-    echo "2. Show how to trigger events manually"
-    echo "3. Check for events"
+    echo "This will register a test agent and show how it works"
     echo
     
     test_agent_id="test-agent-$(date +%s)"
@@ -327,4 +321,4 @@ main() {
 # Run if executed directly
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     main "$@"
-fi 
+fi
