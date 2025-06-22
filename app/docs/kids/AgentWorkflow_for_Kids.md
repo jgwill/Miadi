@@ -30,28 +30,79 @@
 
 ## Try It Out!
 
-1. **Register Your Robot Friend**:
-   \`\`\`bash
-   tushell register-agent my-cool-robot --events push,issues
-   \`\`\`
-   This tells your robot friend to listen for "push" and "issues" events!
+### 🚀 Quick Start Guide
 
-2. **Check for New Messages**:
-   \`\`\`bash
-   tushell check-agent-events my-cool-robot
-   \`\`\`
-   Your robot friend will look in the treasure chest for new messages!
+1. **Set Up Your Environment**:
+   ```bash
+   export ITERAX_TOKEN_WRITER=your_writer_token
+   export ITERAX_TOKEN=your_reader_token
+   export API_BASE_URL=https://your-api-domain.com
+   ```
 
-3. **Create a Robot Team**:
-   - One robot could watch for new code (push events)
-   - Another robot could watch for questions (issue events)
-   - A third robot could help answer the questions!
+2. **Use the CLI Tool**:
+   ```bash
+   ./scripts/workflow-cli.sh
+   ```
 
-4. **Make Your Robot Do Something Cool**:
-   \`\`\`bash
-   tushell process-event my-cool-robot --event-id github:webhook:12345
-   \`\`\`
-   This tells your robot to work on a specific message!
+3. **Or Use Direct API Calls**:
+
+#### Register Your Robot Friend:
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agentId": "my-cool-robot",
+    "eventTypes": ["push", "issues"],
+    "callbackUrl": "https://my-robot.com/webhook"
+  }' \
+  "$API_BASE_URL/api/workflow/agent-notify"
+```
+
+This tells your robot friend to listen for "push" and "issues" events!
+
+#### Check for New Messages:
+```bash
+curl -X GET \
+  -H "Authorization: Bearer $ITERAX_TOKEN" \
+  "$API_BASE_URL/api/workflow/agent-notify?agentId=my-cool-robot"
+```
+
+Your robot friend will look in the treasure chest for new messages!
+
+#### Make Your Robot Do Something Cool:
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workflowRunId": "my-workflow-123",
+    "eventName": "task_complete",
+    "eventData": {
+      "result": "success",
+      "message": "I finished my task!"
+    }
+  }' \
+  "$API_BASE_URL/api/workflow/notify"
+```
+
+This tells your robot to send a message to other robots!
+
+#### Create a Robot Team:
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://my-workflow.com/endpoint",
+    "body": {"task": "team_mission"},
+    "workflowRunId": "team-mission-42",
+    "metadata": {"agents": ["robot1", "robot2", "robot3"]}
+  }' \
+  "$API_BASE_URL/api/workflow"
+```
+
+This creates a team of robots that work together on a mission!
 
 ---
 
@@ -59,10 +110,25 @@
 
 Imagine you have a special mailbox outside your house. GitHub knows where this mailbox is, and whenever something exciting happens (like new code or a question), GitHub sends a letter to your mailbox!
 
-1. You tell GitHub where your mailbox is (your webhook URL).
-2. You give GitHub a secret password so only GitHub can use your mailbox.
-3. GitHub sends all kinds of messages to this ONE mailbox.
-4. Your robot friends check the mailbox to find messages they care about!
+### Setting Up Your Mailbox:
+
+1. **Go to your GitHub repository**
+2. **Click Settings → Webhooks**
+3. **Add webhook with these settings**:
+   - Payload URL: `https://your-domain.com/api/workflow/webhook`
+   - Content type: `application/json`
+   - Secret: Your `GITHUB_WEBHOOK_SECRET`
+   - Events: "Send me everything" or select specific events
+4. **Save the webhook**
+
+### Environment Variables You Need:
+```bash
+export GITHUB_WEBHOOK_SECRET=your_secret_key
+export KV_REST_API_URL=your_redis_url
+export KV_REST_API_TOKEN=your_redis_token
+export ITERAX_TOKEN_WRITER=your_writer_token
+export ITERAX_TOKEN=your_reader_token
+```
 
 ---
 
@@ -92,6 +158,92 @@ With this magical system, your robot friends can:
 
 ---
 
+## 🧪 Testing Your Setup
+
+### Test 1: Register a Test Agent
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agentId": "test-agent-'$(date +%s)'",
+    "eventTypes": ["push", "issues"]
+  }' \
+  "$API_BASE_URL/api/workflow/agent-notify"
+```
+
+### Test 2: Check Available Guides
+```bash
+curl -X GET \
+  -H "Authorization: Bearer $ITERAX_TOKEN" \
+  "$API_BASE_URL/api/workflow/howto"
+```
+
+### Test 3: Get Setup Instructions
+```bash
+curl -X GET \
+  -H "Authorization: Bearer $ITERAX_TOKEN" \
+  "$API_BASE_URL/api/workflow/howto?topic=github-webhook-setup"
+```
+
+---
+
+## 🔧 Troubleshooting
+
+### My webhook isn't working!
+- Check your GitHub webhook settings
+- Verify your `GITHUB_WEBHOOK_SECRET` matches
+- Make sure your endpoint is publicly accessible
+- Check the webhook delivery logs in GitHub
+
+### My agent isn't getting events!
+- Make sure the agent is registered correctly
+- Events only arrive AFTER registration
+- Check your authentication tokens
+- Verify Redis connectivity
+
+### Authentication errors!
+- Use the correct token format: `Bearer YOUR_TOKEN`
+- Writer token needed for registration and notifications
+- Reader token sufficient for checking events
+
+---
+
+## 🎓 Advanced Examples
+
+### Agent Communication Pattern:
+```bash
+# Agent A analyzes code and stores results
+curl -X POST \
+  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key": "agent:results:analysis:'$(date +%s)'",
+    "value": {
+      "agentId": "analyzer-agent",
+      "analysis": "Code looks good",
+      "recommendations": ["Add tests", "Update docs"]
+    }
+  }' \
+  "$API_BASE_URL/api/memory"
+
+# Agent A notifies Agent B
+curl -X POST \
+  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workflowRunId": "collaboration-workflow",
+    "eventName": "analysis_complete",
+    "eventData": {
+      "fromAgent": "analyzer-agent",
+      "forAgent": "documentation-agent"
+    }
+  }' \
+  "$API_BASE_URL/api/workflow/notify"
+```
+
+---
+
 ## Remember
 
 🌟 Agent Workflows are like having a team of magical robot friends who work together to make exciting things happen! Each robot has special talents, and they all help each other to complete amazing missions!
@@ -100,6 +252,8 @@ With this magical system, your robot friends can:
 
 ## Want to Learn More?
 
-- [Meet Mia, Your AI Guide](./MiaStatus_for_Kids.md)
+- [Meet Your AI Guides](./MiaStatus_for_Kids.md)
 - [Magic Treasure Chests: Environment Files!](./EnvironmentMagic_for_Kids.md)
 - [ScanKeys: The Magical Keyring](./ScanKeys_for_Kids.md)
+- [Agent Playground: See Them in Action!](../agent-playground/)
+- [API Documentation](../../apis/)
