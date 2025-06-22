@@ -14,8 +14,11 @@ PURPLE='\033[0;35m'
 CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-# Configuration
-API_BASE_URL="${API_BASE_URL:-https://beagle-emerging-gnu.ngrok-free.app}"
+. .env || . .env.local
+#API_BASE_URL = EH_API_URL # should be in the .env file
+
+# Configuration - use the API_BASE_URL from the .env file
+API_BASE_URL="${API_BASE_URL:-${EH_API_URL}}"
 WRITER_TOKEN="${ITERAX_TOKEN_WRITER}"
 READER_TOKEN="${ITERAX_TOKEN:-$ITERAX_TOKEN_WRITER}"
 
