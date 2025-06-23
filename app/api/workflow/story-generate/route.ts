@@ -76,33 +76,66 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
   if (keys && keys.length > 0) {
     targetKeys = keys
   } else if (topic) {
-    const patterns = [`*${topic}*`, 'github:webhook:*', 'workflow:*', 'Workspace.*']
+    // Enhanced pattern scanning for subkeys
+    const patterns = [
+      `*${topic}*`,
+      `${topic}*`,
+      `*${topic}.*`,
+      `Workspace.*${topic}*`,
+      'github:webhook:*', 
+      'workflow:*'
+    ]
+    
     for (const pattern of patterns) {
       const matchingKeys = await redis.scan(pattern)
-      targetKeys.push(...matchingKeys.slice(0, 10))
+      targetKeys.push(...matchingKeys.slice(0, 15))
+    }
+    
+    // If topic contains '::' or '.', also scan for related patterns
+    if (topic.includes('::') || topic.includes('.')) {
+      const baseTopic = topic.split('::')[0] || topic.split('.')[0]
+      const extraPatterns = [`*${baseTopic}*`, `${baseTopic}.*`]
+      for (const pattern of extraPatterns) {
+        const matchingKeys = await redis.scan(pattern)
+        targetKeys.push(...matchingKeys.slice(0, 10))
+      }
     }
   } else {
-    const recentPatterns = ['github:webhook:*', 'workflow:run:*']
+    const recentPatterns = ['github:webhook:*', 'workflow:run:*', 'Workspace.*']
     for (const pattern of recentPatterns) {
       const matchingKeys = await redis.scan(pattern)
       targetKeys.push(...matchingKeys.slice(0, 5))
     }
   }
 
-  targetKeys = [...new Set(targetKeys)].slice(0, 20)
+  targetKeys = [...new Set(targetKeys)].slice(0, 25)
   
   const keyData = []
   for (const key of targetKeys) {
     try {
       const value = await redis.get(key)
       if (value) {
+        // Handle both JSON and non-JSON content
+        let parsedValue: any
+        try {
+          parsedValue = typeof value === 'string' ? JSON.parse(value) : value
+        } catch (parseError) {
+          // If JSON parsing fails, treat as text content
+          parsedValue = {
+            type: 'text',
+            content: value,
+            key: key
+          }
+        }
+        
         keyData.push({
           key,
-          value: typeof value === 'string' ? JSON.parse(value) : value
+          value: parsedValue
         })
       }
     } catch (error) {
       console.error(`Error fetching key ${key}:`, error)
+      // Continue processing other keys instead of failing completely
     }
   }
   
@@ -122,7 +155,10 @@ Write in the specified agent's style and perspective.`
   const maxTokens = length === 'short' ? 512 : length === 'long' ? 2048 : 1024
   
   try {
-    const response = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3000'}/api/ai`, {
+    // Use external API URL if available, fallback to internal
+    const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3000'
+    
+    const response = await fetch(`${apiUrl}/api/ai`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -362,8 +362,8 @@ async function generateWithAI(context: any, step: WorkflowStep, redis: any): Pro
       },
       body: JSON.stringify({
         prompt,
-        maxTokens: maxTokens || 1024,
-        temperature: temperature || 0.7
+        maxTokens: maxTokens || 2048,
+        temperature: temperature || 0.5
       })
     })
     
