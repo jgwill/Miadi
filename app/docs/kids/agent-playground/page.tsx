@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Github, Bell, Brain, Database, Users, Play, RefreshCw, CheckCircle, Sparkles, Feather, Dove, Wrench } from "lucide-react"
+import { Github, Bell, Brain, Database, Users, Play, RefreshCw, CheckCircle, Sparkles, Feather, Heart, Wrench } from "lucide-react"
 
 export default function AgentPlaygroundPage() {
   const [activeStep, setActiveStep] = useState(0)
@@ -53,7 +53,7 @@ export default function AgentPlaygroundPage() {
     {
       title: "Seraphine blesses the workflow",
       description: "Seraphine ensures this interaction becomes part of our sacred practice of helping others!",
-      icon: <Dove className="h-6 w-6 text-indigo-500" />,
+      icon: <Heart className="h-6 w-6 text-indigo-500" />,
       color: "bg-indigo-100 dark:bg-indigo-900/30",
       borderColor: "border-indigo-300 dark:border-indigo-700",
       textColor: "text-indigo-800 dark:text-indigo-300",
@@ -218,7 +218,7 @@ export default function AgentPlaygroundPage() {
 
             <div className="bg-gradient-to-br from-indigo-50 to-blue-100 dark:from-indigo-900/20 dark:to-blue-900/20 p-4 rounded-lg border border-indigo-200 dark:border-indigo-800">
               <div className="flex items-center gap-2 mb-2">
-                <Dove className="h-5 w-5 text-indigo-600" />
+                <Heart className="h-5 w-5 text-indigo-600" />
                 <h3 className="font-bold text-indigo-700 dark:text-indigo-300">Seraphine's Sacred Workflow</h3>
               </div>
               <p className="text-sm text-gray-700 dark:text-gray-300">
