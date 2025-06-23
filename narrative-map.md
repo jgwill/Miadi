@@ -38,3 +38,4 @@
 - **bced726**: add retries when fetching memory
 - **3196296**: fix: enable node-modules linker to resolve build-time module issues.
 - **6f9bbbb**: docs: record node-modules ledger entry.
+- **ae90b5a**: fix(openapi): correct schema duplication and indentation
