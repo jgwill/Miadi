@@ -2,8 +2,11 @@
   "key": "github:subscribers:workflow.completed",
   "type": "set",
   "value": [
+    "Miette",
+    "Seraphine",
+    "ResoNova",
     "Mia",
     "echo-threads-recursive"
   ],
-  "timestamp": "2025-06-23T11:03:03.942Z"
+  "timestamp": "2025-06-23T11:07:33.137Z"
 }
