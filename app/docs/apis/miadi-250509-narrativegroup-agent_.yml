@@ -16,7 +16,10 @@ paths:
   /api/memory:
     get:
       summary: Retrieve memory data
-      description: Get data from memory storage or list all keys
+      description: >-
+        Get data from memory storage or list all keys. The server automatically
+        detects the Redis data type of the key to prevent WRONGTYPE errors when
+        a different type is stored.
       operationId: getMemory
       parameters:
         - name: key
@@ -170,7 +173,9 @@ paths:
   /api/memory/meta:
     get:
       summary: Retrieve memory metadata
-      description: Get metadata for memory storage
+      description: >-
+        Get metadata for memory storage. Includes the actual Redis data type
+        to aid clients in selecting the correct command.
       operationId: getMemoryMeta
       parameters:
         - name: key
@@ -196,6 +201,9 @@ paths:
                     nullable: true
                   type:
                     type: string
+                  dataType:
+                    type: string
+                    description: Actual Redis data type
                   preview:
                     type: string
                     nullable: true
@@ -1462,6 +1470,10 @@ components:
           type: string
           description: Inferred type from key pattern
           enum: [redstone, lattice, forge, current, unknown]
+        dataType:
+          type: string
+          description: Actual Redis data type
+          enum: [string, hash, list, set, zset, none]
         preview:
           type: string
           description: Preview of the value (first 120 characters)
@@ -1475,6 +1487,7 @@ components:
         exists: true
         ttl: 3600
         type: "redstone"
+        dataType: "string"
         preview: "This is a preview of the content..."
         lastModified: "2023-04-01T12:34:56.789Z"
     # RedStone API schemas
@@ -1660,6 +1673,9 @@ components:
         key:
           type: string
           description: Redis key
+        type:
+          type: string
+          description: Actual Redis data type
         value:
           type: object
           description: Key content
@@ -1670,6 +1686,7 @@ components:
           description: Timestamp of the operation
       example:
         key: "redstones:example"
+        type: "string"
         value: "# Example RedStone\n\nThis is a sample RedStone content with markdown."
         timestamp: "2023-04-01T12:34:56.789Z"
     # OpenAI API schemas

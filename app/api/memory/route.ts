@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { smartGet, RedisDataType } from "@/lib/redis-smart"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -200,6 +201,7 @@ export async function GET(request: Request) {
       }
 
       let value: any = null
+      let actualType: RedisDataType = "none"
 
       const hasContent = (v: any) => {
         if (v === null) return false
@@ -209,37 +211,10 @@ export async function GET(request: Request) {
       }
 
       const fetchOnce = async () => {
-        switch (redisType.toLowerCase()) {
-          case "string":
-            return await redis.get(key)
-          case "hash":
-            return await redis.hgetall(key)
-          case "list":
-            return await redis.lrange(key, 0, -1)
-          case "set":
-            return await redis.smembers(key)
-          case "zset":
-            return await redis.zrange(key, 0, -1, { withScores: true })
-          case "none":
-          case "auto":
-          default:
-            const strVal = await redis.get(key)
-            if (strVal !== null) {
-              redisType = "string"
-              return strVal
-            }
-            const hashVal = await redis.hgetall(key)
-            if (hashVal && Object.keys(hashVal).length > 0) {
-              redisType = "hash"
-              return hashVal
-            }
-            const listVal = await redis.lrange(key, 0, -1)
-            if (listVal.length > 0) {
-              redisType = "list"
-              return listVal
-            }
-            return null
-        }
+        const res = await smartGet(redis, key, redisType as RedisDataType | "auto")
+        actualType = res.type
+        redisType = res.type
+        return res.value
       }
 
       let attempts = 0

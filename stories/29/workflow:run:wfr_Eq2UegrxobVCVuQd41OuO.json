@@ -1,0 +1,12 @@
+{
+  "key": "workflow:run:wfr_Eq2UegrxobVCVuQd41OuO",
+  "type": "string",
+  "value": {
+    "status": "completed",
+    "url": "https://miadi.vercel.app/api/workflows/echo-threads-recursive",
+    "timestamp": "2025-06-23T11:06:02.902Z",
+    "metadata": {},
+    "updatedAt": "2025-06-23T11:08:51.236Z"
+  },
+  "timestamp": "2025-06-23T11:18:24.983Z"
+}
