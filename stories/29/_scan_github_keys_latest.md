@@ -5,6 +5,7 @@ github:
   - github:subscribers:pull_request
   - github:subscribers:push
   - github:subscribers:workflow.completed
+  - github:subscribers:workflow.paused
   - github:subscribers:workflow.started
   - github:subscribers:workflow.updated
   - github:webhook:1750642361205
@@ -16,3 +17,4 @@ github:
   - github:webhook:1750674346457
   - github:webhook:1750674348357
   - github:webhook:1750674350234
+  - github:webhook:1750677800024
