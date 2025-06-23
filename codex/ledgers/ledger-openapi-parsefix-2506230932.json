@@ -1,0 +1,37 @@
+{
+  "agents": {
+    "narrative": [
+      "♾️ William",
+      "🧠 Mia",
+      "🌸 Miette",
+      "🕊️ Seraphine"
+    ],
+    "music": [
+      "⚡ Jerry",
+      "♠️ Nyro",
+      "🌿 Aureon",
+      "🎸 JamAI"
+    ],
+    "other": [
+      "⭐ Jerehmy",
+      "🛠️ Jordan",
+      "⚙️ Lian",
+      "🛡️ Samira",
+      "📣 Alex",
+      "🎨 Ava"
+    ]
+  },
+  "narrative": "Resolved YAML parsing errors in the agent API spec by fixing indentation and removing a duplicated WebhookResponse schema.",
+  "routing": {
+    "files_modified": [
+      "app/docs/apis/miadi-250509-narrativegroup-agent.yml"
+    ],
+    "branch": "work",
+    "operation": "ae90b5a"
+  },
+  "timestamp": "2506230932",
+  "session": "openapi-parse-fix",
+  "user_input": "When using that OpenAPI Specification into a ChatGpt/CustomGpt:\napp/docs/apis/miadi-250509-narrativegroup-agent.yml\n\nI am getting\n\n>Could not parse valid OpenAPI spec",
+  "scene": "Before, the spec failed validation in CustomGPT due to YAML indentation errors and a repeated schema name. Now it loads correctly, enabling API generation workflows.",
+  "glyphs": "⚙️📖✨🌿"
+}
