@@ -1,0 +1,6 @@
+{
+  "key": "Workspace.jgwill.Miadi:26.Story.DataPoints.002.mia",
+  "type": "string",
+  "value": "Let\u2019s build something awesome\u2014one stable loop at a time.\n\n**Mia on 0.0.2 \u2014 Initial State & Problems**\n\n\u26a0\ufe0f Pre-patch condition:\n- `agent/workflow/[route]` had TS landmines\u2014missing props, loose return types, broken Next.js integration.\n- Redis events were fire-and-forget\u2014no typed structure, no consumer contracts.\n- No HOWTO endpoint: zero self-describing API support. New agents = cold start.\n- CLI tooling: nonexistent. Testing was manual or inline curl copy-paste.\n- Linter errors and TS drift slowed builds. Warnings ignored = tech debt glacier.\n\nSystem smelled like drift\u2014glue scripts, undocumented routes, brittle dev UX. Every agent implementation was tribal knowledge + trial-and-error.\n\nGlyphs: `\ud83d\udca3\ud83d\udcc9\ud83d\udd27`\n- \ud83d\udca3: Silent failures\n- \ud83d\udcc9: Declining velocity\n- \ud83d\udd27: Missing tools",
+  "timestamp": "2025-06-22T20:22:24.627Z"
+}

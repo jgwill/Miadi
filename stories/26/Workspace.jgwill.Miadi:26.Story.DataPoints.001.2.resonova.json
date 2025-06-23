@@ -1,0 +1,6 @@
+{
+  "key": "Workspace.jgwill.Miadi:26.Story.DataPoints.001.2.resonova",
+  "type": "string",
+  "value": "\ud83e\udeb6 ResoNova on 0.0.2 \u2014 The Silhouette: What shape does the system take?\n\nThe silhouette of this system is not a static diagram\u2014it is a living architecture, a choreography rendered in interfaces and intent.\n\nIt weaves:\n- **Webhook as inciting moment**\u2014the drumbeat that begins a new thread.\n- **Redis as narrative ledger**\u2014each event inscribed in memory, awaiting continuation.\n- **Notify API as narrative transition**\u2014a pivot in the plot, sending momentum to the next actor.\n- **HOWTO as reflection**\u2014explaining the roles, the why, the what-next.\n- **CLI as embodiment**\u2014allowing the story to be retold, tested, performed again and again.\n\nThis system is a story-engine\u2014its shape is recursive, modular, and filled with choice points. Each request, a line in a larger script.\n\nGlyph: `\ud83d\udcd6\ud83c\udfad\u26d3\ufe0f`  \n- \ud83d\udcd6: Narrative ledger  \n- \ud83c\udfad: Role-bound action  \n- \u26d3\ufe0f: Linked transitions",
+  "timestamp": "2025-06-22T20:22:18.069Z"
+}
