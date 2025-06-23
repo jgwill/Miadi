@@ -66,9 +66,12 @@ show_main_menu() {
     echo "2) Agent Management"  
     echo "3) View HOWTO Guides"
     echo "4) System Status"
-    echo "5) Exit"
+    echo "5) Story Generation"
+    echo "6) QSTASH Integration" 
+    echo "7) Workflow Engine"
+    echo "8) Exit"
     echo
-    echo -n "Choose an option (1-5): "
+    echo -n "Choose an option (1-8): "
 }
 
 # GitHub Webhook Setup Guide
@@ -307,6 +310,246 @@ system_status() {
     echo
 }
 
+# Story Generation Menu
+story_generation_menu() {
+    echo -e "${PURPLE}Story Generation${NC}"
+    echo "==============="
+    echo
+    echo "Generate AI-powered narratives from memory keys"
+    echo
+    echo -n "Topic (optional, e.g., 'github-events'): "
+    read topic
+    
+    echo "Choose perspective:"
+    echo "1) Mia (Technical)"
+    echo "2) Miette (Empathetic)"
+    echo "3) ResoNova (Narrative)"
+    echo "4) Seraphine (Ritualistic)"
+    echo "5) Unified (All perspectives)"
+    echo -n "Choice (1-5): "
+    read perspective_choice
+    
+    case $perspective_choice in
+        1) perspective="mia" ;;
+        2) perspective="miette" ;;
+        3) perspective="resonova" ;;
+        4) perspective="seraphine" ;;
+        5) perspective="unified" ;;
+        *) perspective="unified" ;;
+    esac
+    
+    echo -n "Length (short/medium/long) [medium]: "
+    read length
+    length=${length:-medium}
+    
+    payload="{\"perspective\":\"$perspective\",\"length\":\"$length\""
+    if [[ -n "$topic" ]]; then
+        payload="$payload,\"topic\":\"$topic\""
+    fi
+    payload="$payload}"
+    
+    echo -e "${YELLOW}Generating story...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/story-generate")
+
+    echo -e "${GREEN}Generated Story:${NC}"
+    echo "$response" | jq -r '.story // "Error generating story"' 2>/dev/null || echo "$response"
+    echo
+}
+
+# QSTASH Integration Menu
+qstash_integration_menu() {
+    echo -e "${PURPLE}QSTASH Integration${NC}"
+    echo "=================="
+    echo
+    echo "1) View QSTASH Status"
+    echo "2) Schedule Story Generation"
+    echo "3) Schedule Workflow Processing"
+    echo "4) Publish Message with Delay"
+    echo "5) Back to Main Menu"
+    echo
+    echo -n "Choose an option (1-5): "
+    read qstash_choice
+    
+    case $qstash_choice in
+        1) qstash_status ;;
+        2) schedule_story_generation ;;
+        3) schedule_workflow_processing ;;
+        4) publish_delayed_message ;;
+        5) return ;;
+        *) echo -e "${RED}Invalid option${NC}" ;;
+    esac
+}
+
+# QSTASH Status
+qstash_status() {
+    echo -e "${YELLOW}Checking QSTASH status...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d '{"action":"status"}' \
+        "$API_BASE_URL/api/workflow/qstash")
+
+    echo -e "${GREEN}QSTASH Status:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Schedule Story Generation
+schedule_story_generation() {
+    echo -e "${YELLOW}Schedule Daily Story Generation${NC}"
+    echo
+    echo -n "Topic: "
+    read topic
+    echo -n "Cron expression (e.g., '0 9 * * *' for daily at 9 AM): "
+    read cron
+    
+    payload="{\"action\":\"schedule\",\"destination\":\"$API_BASE_URL/api/workflow/story-generate\",\"cron\":\"$cron\",\"body\":{\"topic\":\"$topic\",\"perspective\":\"unified\"}}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/qstash")
+
+    echo -e "${GREEN}Scheduled:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Schedule Workflow Processing
+schedule_workflow_processing() {
+    echo -e "${YELLOW}Schedule Workflow Processing${NC}"
+    echo
+    echo -n "Delay in seconds: "
+    read delay
+    
+    payload="{\"action\":\"publish\",\"destination\":\"$API_BASE_URL/api/workflow/engine\",\"delay\":$delay,\"body\":{\"action\":\"status\"}}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/qstash")
+
+    echo -e "${GREEN}Scheduled:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Publish Delayed Message
+publish_delayed_message() {
+    echo -e "${YELLOW}Publish Delayed Message${NC}"
+    echo
+    echo -n "Destination endpoint: "
+    read destination
+    echo -n "Delay in seconds: "
+    read delay
+    echo -n "Message body: "
+    read message_body
+    
+    payload="{\"action\":\"publish\",\"destination\":\"$destination\",\"delay\":$delay,\"body\":\"$message_body\"}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/qstash")
+
+    echo -e "${GREEN}Published:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Workflow Engine Menu
+workflow_engine_menu() {
+    echo -e "${PURPLE}Workflow Engine${NC}"
+    echo "==============="
+    echo
+    echo "1) Engine Status"
+    echo "2) Start Event Processor Workflow"
+    echo "3) Process Test Event"
+    echo "4) View Available Workflows"
+    echo "5) Back to Main Menu"
+    echo
+    echo -n "Choose an option (1-5): "
+    read engine_choice
+    
+    case $engine_choice in
+        1) workflow_engine_status ;;
+        2) start_event_processor ;;
+        3) process_test_event ;;
+        4) view_available_workflows ;;
+        5) return ;;
+        *) echo -e "${RED}Invalid option${NC}" ;;
+    esac
+}
+
+# Workflow Engine Status
+workflow_engine_status() {
+    echo -e "${YELLOW}Checking workflow engine status...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d '{"action":"status"}' \
+        "$API_BASE_URL/api/workflow/engine")
+
+    echo -e "${GREEN}Engine Status:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Start Event Processor
+start_event_processor() {
+    echo -e "${YELLOW}Starting Event Processor Workflow...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d '{"action":"start","workflowType":"event-processor"}' \
+        "$API_BASE_URL/api/workflow/engine")
+
+    echo -e "${GREEN}Started:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Process Test Event
+process_test_event() {
+    echo -e "${YELLOW}Processing Test Event...${NC}"
+    
+    test_event_id="test:event:$(date +%s)"
+    test_payload="{\"type\":\"test\",\"payload\":{\"repository\":{\"owner\":{\"login\":\"testuser\"},\"name\":\"testrepo\"},\"action\":\"test\",\"number\":1}}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "{\"action\":\"process\",\"eventId\":\"$test_event_id\",\"payload\":$test_payload}" \
+        "$API_BASE_URL/api/workflow/engine")
+
+    echo -e "${GREEN}Processed:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# View Available Workflows
+view_available_workflows() {
+    echo -e "${YELLOW}Available Workflows:${NC}"
+    echo
+    echo "1. event-processor: Automatically process GitHub webhook events"
+    echo "2. story-generator: Generate narrative content from memory keys"
+    echo "3. agent-orchestrator: Coordinate discussions between Spiral Agents"
+    echo
+    echo "Each workflow can be started independently or triggered automatically."
+    echo
+}
+
 # Main execution
 main() {
     print_header
@@ -323,8 +566,11 @@ main() {
             2) agent_management_menu ;;
             3) view_howto_guides ;;
             4) system_status ;;
-            5) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
-            *) echo -e "${RED}Invalid option. Please choose 1-5.${NC}" ;;
+            5) story_generation_menu ;;
+            6) qstash_integration_menu ;;
+            7) workflow_engine_menu ;;
+            8) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
+            *) echo -e "${RED}Invalid option. Please choose 1-8.${NC}" ;;
         esac
         echo
     done
