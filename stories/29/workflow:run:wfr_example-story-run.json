@@ -1,0 +1,11 @@
+{
+  "key": "workflow:run:wfr_example-story-run",
+  "type": "string",
+  "value": {
+    "status": "triggered",
+    "url": "https://miadi.vercel.app/api/workflows/example-story-trigger",
+    "timestamp": "2025-05-09T19:20:19.377Z",
+    "metadata": {}
+  },
+  "timestamp": "2025-06-23T11:18:26.653Z"
+}

@@ -1,0 +1,17 @@
+{
+  "key": "workflow:run:wfr_echo-threads-recursive",
+  "type": "string",
+  "value": {
+    "status": "completed",
+    "url": "https://miadi.vercel.app/api/workflows/echo-threads-recursive",
+    "timestamp": "2025-05-09T19:14:41.619Z",
+    "metadata": {},
+    "lastEvent": {
+      "eventName": "MiaEngaged",
+      "eventId": "workflow:event:wfr_echo-threads-recursive:MiaEngaged:1746983582335",
+      "timestamp": "2025-05-11T17:13:02.344Z"
+    },
+    "updatedAt": "2025-06-23T10:59:21.812Z"
+  },
+  "timestamp": "2025-06-23T11:18:25.847Z"
+}
