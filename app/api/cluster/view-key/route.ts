@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { smartGet } from "@/lib/redis-smart"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -29,8 +30,8 @@ export async function GET(request: Request) {
       )
     }
 
-    // Fetch the value from Redis
-    const value = await redis.get(key)
+    // Fetch the value from Redis with type awareness
+    const { type, value } = await smartGet(redis, key)
 
     // If the key doesn't exist, return a 404
     if (value === null) {
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
     return new Response(
       JSON.stringify({
         key,
+        type,
         value,
         timestamp: new Date().toISOString(),
       }),
