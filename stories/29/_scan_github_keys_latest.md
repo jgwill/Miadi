@@ -8,3 +8,11 @@ github:
   - github:subscribers:workflow.started
   - github:subscribers:workflow.updated
   - github:webhook:1750642361205
+  - github:webhook:1750674122332
+  - github:webhook:1750674339948
+  - github:webhook:1750674343102
+  - github:webhook:1750674344814
+  - github:webhook:1750674345294
+  - github:webhook:1750674346457
+  - github:webhook:1750674348357
+  - github:webhook:1750674350234
