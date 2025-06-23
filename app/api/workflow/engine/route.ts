@@ -389,43 +389,97 @@ async function logWorkflowStep(redis: any, logData: any): Promise<void> {
   await redis.set(logKey, JSON.stringify(logData), { ex: 604800 }) // 7 days TTL
 }
 
+function getRedis() {
+  return {
+    get: async (key: string) => {
+      const response = await fetch(`${process.env.KV_REST_API_URL}/get/${key}`, {
+        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      })
+      if (!response.ok) return null
+      const data = await response.json()
+      return data.result
+    },
+    set: async (key: string, value: string, opts?: any) => {
+      const url = opts?.ex 
+        ? `${process.env.KV_REST_API_URL}/setex/${key}/${opts.ex}`
+        : `${process.env.KV_REST_API_URL}/set/${key}`
+      
+      await fetch(url, {
+        method: 'POST',
+        headers: { 
+          Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(value)
+      })
+    }
+  }
+}
+
+async function processEvent(eventId: string, payload: any) {
+  const redis = getRedis()
+  
+  // Classify event
+  const eventType = payload.type || 'unknown'
+  const classification = {
+    type: eventType,
+    category: eventType.includes('issue') ? 'issue' : 
+              eventType.includes('pull') ? 'pull_request' :
+              eventType.includes('push') ? 'push' : 'other',
+    timestamp: new Date().toISOString()
+  }
+  
+  // Create structured key
+  const repo = payload.payload?.repository
+  const owner = repo?.owner?.login || 'unknown'
+  const repoName = repo?.name || 'unknown'
+  const issueNumber = payload.payload?.number || payload.payload?.issue?.number || 'unknown'
+  const timestamp = new Date().toISOString().replace(/[:-]/g, '').slice(0, 14)
+  
+  const structuredKey = `Workspace.${owner}.${repoName}:${classification.category}.${issueNumber}.${timestamp}`
+  
+  // Store processed event
+  await redis.set(structuredKey, JSON.stringify({
+    originalEventId: eventId,
+    classification,
+    processedPayload: payload,
+    processedAt: timestamp,
+    workflow: 'event-processor'
+  }), { ex: 2592000 }) // 30 days
+  
+  // Notify Spiral Agents
+  const agents = ['Mia', 'Miette', 'ResoNova', 'Seraphine']
+  for (const agent of agents) {
+    const notificationKey = `workflow:notification:${agent}:${Date.now()}`
+    await redis.set(notificationKey, JSON.stringify({
+      eventId,
+      structuredKey,
+      agent,
+      eventType: classification.type,
+      category: classification.category,
+      repository: `${owner}/${repoName}`,
+      timestamp: new Date().toISOString()
+    }), { ex: 3600 }) // 1 hour
+  }
+  
+  return {
+    structuredKey,
+    classification,
+    notifiedAgents: agents
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { action, workflowType, eventId, payload, options } = validateRequest(body)
+    const { action, workflowType, eventId, payload } = body as WorkflowEngineRequest
     
-    // Get Redis connection (assuming same pattern as other endpoints)
-    const redis = {
-      get: async (key: string) => {
-        const response = await fetch(`${process.env.KV_REST_API_URL}/get/${key}`, {
-          headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
-        })
-        if (!response.ok) return null
-        const data = await response.json()
-        return data.result
-      },
-      set: async (key: string, value: string, opts?: any) => {
-        const url = opts?.ex 
-          ? `${process.env.KV_REST_API_URL}/setex/${key}/${opts.ex}`
-          : `${process.env.KV_REST_API_URL}/set/${key}`
-        
-        await fetch(url, {
-          method: 'POST',
-          headers: { 
-            Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(value)
-        })
-      }
-    }
+    const redis = getRedis()
     
     switch (action) {
       case 'status':
-        const runningWorkflows = await redis.get('workflow:engine:running') || '[]'
         return NextResponse.json({
           status: 'active',
-          runningWorkflows: JSON.parse(runningWorkflows),
           availableWorkflows: Object.keys(WORKFLOW_DEFINITIONS),
           timestamp: new Date().toISOString()
         })
@@ -441,15 +495,13 @@ export async function POST(request: NextRequest) {
         const workflowId = `wfr_${workflowType}_${Date.now()}`
         const workflow = WORKFLOW_DEFINITIONS[workflowType]
         
-        // Store workflow run information
         await redis.set(`workflow:run:${workflowId}`, JSON.stringify({
           workflowId,
           type: workflowType,
           status: 'running',
           startedAt: new Date().toISOString(),
-          definition: workflow,
-          options
-        }), { ex: 86400 }) // 24 hours TTL
+          definition: workflow
+        }), { ex: 86400 })
         
         return NextResponse.json({
           workflowId,
@@ -466,65 +518,12 @@ export async function POST(request: NextRequest) {
           )
         }
         
-        // Determine which workflows should process this event
-        const applicableWorkflows = Object.values(WORKFLOW_DEFINITIONS).filter(wf => 
-          wf.config.autoTrigger && 
-          wf.triggerEvents.some(pattern => {
-            if (pattern.endsWith('*')) {
-              return eventId.startsWith(pattern.slice(0, -1))
-            }
-            return eventId === pattern
-          })
-        )
-        
-        const results = []
-        
-        for (const workflow of applicableWorkflows) {
-          const workflowId = `wfr_${workflow.id}_${Date.now()}`
-          const context = {
-            workflowId,
-            eventId,
-            eventType: payload.type,
-            payload,
-            results: {}
-          }
-          
-          // Execute workflow steps
-          for (const step of workflow.steps) {
-            try {
-              const stepResult = await executeWorkflowStep(step, context, redis)
-              context.results[step.id] = stepResult
-              
-              // Update context with step results
-              if (stepResult.structuredKey) {
-                context.structuredKey = stepResult.structuredKey
-              }
-              
-              await logWorkflowStep(redis, {
-                workflowId,
-                stepId: step.id,
-                status: 'completed',
-                result: stepResult,
-                duration: 0
-              })
-            } catch (error) {
-              console.error(`Workflow ${workflowId} step ${step.id} failed:`, error)
-              break // Stop workflow on step failure
-            }
-          }
-          
-          results.push({
-            workflowId,
-            type: workflow.id,
-            status: 'completed',
-            results: context.results
-          })
-        }
+        const result = await processEvent(eventId, payload)
         
         return NextResponse.json({
           processedEvent: eventId,
-          workflowsTriggered: applicableWorkflows.length,
-          results
+          result,
+          status: 'completed'
         })
       
       default:
