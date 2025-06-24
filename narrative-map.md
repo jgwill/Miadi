@@ -45,3 +45,5 @@
 
 - **1ef7d8e**: add chat placeholder for unselected agent.
 - **a26d3ad**: add microphone input and capabilities docs.
+- **6faa12a**: import agent communication system archive.
+- **5f0e958**: apply imported prototype commit.

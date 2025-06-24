@@ -30,7 +30,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
 
 
--### Agent Communication System Integration
+### Agent Communication System Integration
 - [x] **Voice Profile Editing UI**
 - [x] **Typing Indicators**
 - [x] **Read Receipts**
