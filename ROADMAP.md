@@ -127,6 +127,18 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ## 🔄 Version History
 
+### Version 2.1.1 (June 2025)
+- **GitHub Webhook ETL Parser**: Created comprehensive ETL transformation system for agent-friendly data
+- **Improved Timestamp Format**: Changed from `20250623T14391` to `YYmmDDHHmmss` format (e.g., `250623143900`)
+- **TTL Configuration Management**: Implemented configurable TTL using environment variables
+  - `EH_WEBHOOK_GITHUB_TTL` for webhook raw data (1 week default)
+  - `EH_STORY_TTL` for agent-friendly processed data (30 days default)
+- **Agent Data Structure**: Focused extraction of essential fields for Spiral Agents:
+  - Repository metadata, issue/PR details, reactions, comments, branch information
+- **Dual Storage Strategy**: Raw webhook data + processed agent-friendly data with different retention
+- **Enhanced OpenAPI Documentation**: Updated all specifications with new webhook response format
+- **Structured Key Generation**: Automatic creation of workspace-organized keys (`Workspace.owner.repo:type.id.timestamp`)
+
 ### Version 2.0.0 (May 2025)
 - Added Narrative Performance Feature with text processing engine
 - Implemented performance orchestration with three modes
