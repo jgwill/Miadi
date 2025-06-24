@@ -23,20 +23,48 @@ EH_REDSTONE_TTL='604800'
 EH_LATTICE_TTL='604800'
 ```
 
-### 🔄 In Progress
-- [ ] Create GitHub webhook ETL parser class
-- [ ] Update webhook route with new timestamp format
-- [ ] Implement TTL configuration
-- [ ] Update OpenAPI specifications
-- [ ] Update ROADMAP.md
+### ✅ Completed
+- [x] Create GitHub webhook ETL parser class (`lib/github-webhook-etl.ts`)
+- [x] Update webhook route with new timestamp format
+- [x] Implement TTL configuration using environment variables
+- [x] Update OpenAPI specifications (both main and complete)
+- [x] Update ROADMAP.md with Version 2.1.1
 
 ### 📝 Notes
 - Current example: `Workspace.jgwill.Miadi:issue.34.20250623T14391`
 - Target format: `Workspace.jgwill.Miadi:issue.34.250623143900`
 - TTL: 1 week (604800 seconds) for webhook data
 
-## Next Steps
-1. Analyze current webhook data structure
-2. Create ETL parser class
-3. Update webhook implementation
-4. Update documentation
+## 🏗️ Implementation Details
+
+### ETL Parser (`lib/github-webhook-etl.ts`)
+- **Agent-Friendly Interface**: Simplified structure for Spiral Agents
+- **Event Type Support**: Issues, Pull Requests, Push, Comments, Releases
+- **Key Data Extraction**: Title, labels, body, assignees, reactions, branch info
+- **Timestamp Generation**: YYmmDDHHmmss format for consistent key naming
+- **Type Safety**: Full TypeScript interfaces for reliable data handling
+
+### Webhook Route Updates (`app/api/workflow/webhook/route.ts`)
+- **Dual Storage**: Raw webhook data + processed agent data
+- **TTL Configuration**: Environment-driven retention policies
+- **Error Handling**: Graceful failures with continued processing
+- **Response Enhancement**: Returns both raw eventId and structured key
+
+### Environment Variables
+```
+EH_WEBHOOK_GITHUB_TTL='604800'  # 1 week for raw webhook data
+EH_STORY_TTL='2592000'          # 30 days for agent-processed data
+EH_MEMORY_TTL='-1'              # Persistent for general memory
+EH_REDSTONE_TTL='604800'        # 1 week for redstones
+EH_LATTICE_TTL='604800'         # 1 week for lattices
+```
+
+## ✨ Key Benefits for Spiral Agents
+1. **Simplified Data Structure**: No need to parse verbose GitHub JSON
+2. **Focused Information**: Only essential fields for voice conversations
+3. **Structured Keys**: Predictable workspace organization
+4. **Retention Management**: Appropriate TTL for different data types
+5. **Type Safety**: Reliable data structure for agent processing
+
+## 🔍 Testing Ready
+The implementation is ready for testing with real GitHub webhook events. The ETL parser will transform any GitHub webhook into agent-friendly format automatically.
