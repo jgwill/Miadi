@@ -2,6 +2,7 @@
 // It's like the central nervous system of your GitHub integration
 
 import { Redis } from "@upstash/redis"
+import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -61,12 +62,31 @@ export async function POST(request: Request) {
 
     // Store the webhook event in Redis - this creates a memory trace
     // that your agents can discover and process
-    const eventId = `github:webhook:${Date.now()}`
+    const timestamp = GitHubWebhookETL.createTimestamp()
+    const eventId = `github:webhook:${timestamp}`
+    
+    // Get TTL from environment variable (default 1 week)
+    const webhookTTL = parseInt(process.env.EH_WEBHOOK_GITHUB_TTL || '604800')
+    
+    // Store raw webhook data with TTL
     await redis.set(eventId, {
       type: eventType,
       payload: body,
       timestamp: new Date().toISOString(),
-    })
+    }, { ex: webhookTTL })
+
+    // Transform webhook data for agents using ETL parser
+    const agentFriendlyData = GitHubWebhookETL.transform(eventType || 'unknown', body)
+    const structuredKey = GitHubWebhookETL.createStructuredKey(agentFriendlyData)
+    
+    // Store agent-friendly data with longer TTL (story data)
+    const storyTTL = parseInt(process.env.EH_STORY_TTL || '2592000') // 30 days default
+    await redis.set(structuredKey, JSON.stringify({
+      originalEventId: eventId,
+      agentData: agentFriendlyData,
+      processedAt: timestamp,
+      workflow: 'webhook-etl'
+    }), { ex: storyTTL })
 
     // Now we can notify any agents that care about this event type
     // This is where your agent notification system would hook in
@@ -115,6 +135,8 @@ export async function POST(request: Request) {
         message: "GitHub webhook received and stored",
         eventType,
         eventId,
+        structuredKey,
+        agentDataCreated: true,
         timestamp: new Date().toISOString(),
       }),
       {
