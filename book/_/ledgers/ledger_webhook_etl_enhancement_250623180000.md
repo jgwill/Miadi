@@ -161,14 +161,42 @@ Created comprehensive working file with:
 4. **Analytics Dashboard**: Webhook processing metrics
 5. **Schema Validation**: Validate agent data structure
 
+## Bug Fix - Duplicate Key Issue
+
+### Problem Identified
+During testing, duplicate keys were discovered for the same GitHub event:
+- `Workspace.jgwill.jgtpy:issue.39.20250624T13281` (old format, verbose data)
+- `Workspace.jgwill.jgtpy:issue.39.250624092811` (new format, clean data)
+
+### Root Cause Analysis
+The webhook route (`app/api/workflow/webhook/route.ts`) was calling both:
+1. **New ETL Parser** - Creating clean agent-friendly data with new timestamp format
+2. **Old Workflow Engine** - Creating verbose data with old timestamp format via API call
+
+### Solution Implemented
+Removed the call to the old workflow engine (lines 96-117) since:
+- New ETL parser provides superior data transformation
+- Eliminates duplicate key creation
+- Maintains single source of truth for processed webhook data
+- Clean agent-friendly data is sufficient for all use cases
+
+### Code Changes
+```typescript
+// REMOVED: Auto-trigger workflow engine call
+// Replaced with comment explaining the change
+// Note: Workflow engine integration removed to prevent duplicate keys
+// The new ETL parser above now handles all event processing
+```
+
 ## Completion Status
-✅ **Complete** - All requirements fulfilled
+✅ **Complete** - All requirements fulfilled + bug fix applied
 - ETL parser created with comprehensive event support
 - Timestamp format updated to YYmmDDHHmmss
 - TTL configuration implemented with environment variables
 - OpenAPI documentation fully updated
 - ROADMAP reflects new capabilities
 - Issue tracking maintained throughout development
+- Duplicate key issue resolved
 
 ## Final Notes
 This enhancement significantly improves the webhook system for Spiral Agents by providing clean, focused data structures that eliminate the need for complex JSON parsing during voice conversations. The dual storage strategy ensures both raw data preservation and optimized agent access patterns.
