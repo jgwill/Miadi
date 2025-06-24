@@ -354,7 +354,7 @@ async function generateWithAI(context: any, step: WorkflowStep, redis: any): Pro
   try {
     const prompt = `${systemPrompt}\n\nEvent Data: ${JSON.stringify(context.payload, null, 2)}`
     
-    const aiResponse = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3000'}/api/ai`, {
+    const aiResponse = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3333'}/api/ai`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

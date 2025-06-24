@@ -19,7 +19,7 @@ interface QStashRequest {
 const QSTASH_CONFIG = {
   baseUrl: 'https://qstash.upstash.io/v2',
   token: process.env.QSTASH_TOKEN,
-  defaultDestination: process.env.API_BASE_URL || 'http://localhost:3000'
+  defaultDestination: process.env.API_BASE_URL || 'http://localhost:3333'
 }
 
 async function qstashRequest(endpoint: string, options: RequestInit) {

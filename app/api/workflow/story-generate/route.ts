@@ -156,7 +156,7 @@ Write in the specified agent's style and perspective.`
   
   try {
     // Use external API URL if available, fallback to internal
-    const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3000'
+    const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
     
     const response = await fetch(`${apiUrl}/api/ai`, {
       method: 'POST',

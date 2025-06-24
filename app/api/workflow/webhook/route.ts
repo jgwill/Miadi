@@ -83,7 +83,7 @@ export async function POST(request: Request) {
 
     // Auto-trigger workflow engine to process this event
     try {
-      const workflowResponse = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3000'}/api/workflow/engine`, {
+      const workflowResponse = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3333'}/api/workflow/engine`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
