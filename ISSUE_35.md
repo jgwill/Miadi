@@ -68,3 +68,14 @@ EH_LATTICE_TTL='604800'         # 1 week for lattices
 
 ## 🔍 Testing Ready
 The implementation is ready for testing with real GitHub webhook events. The ETL parser will transform any GitHub webhook into agent-friendly format automatically.
+
+## 🐛 Bug Fix Applied
+**Issue**: Duplicate keys were being created for the same GitHub event
+- `Workspace.jgwill.jgtpy:issue.39.20250624T13281` (old workflow engine)
+- `Workspace.jgwill.jgtpy:issue.39.250624092811` (new ETL parser)
+
+**Root Cause**: Webhook route was calling both the old workflow engine AND the new ETL parser
+
+**Solution**: Removed the call to the old workflow engine since the new ETL parser now handles all event processing and creates clean agent-friendly data
+
+**Files Updated**: `app/api/workflow/webhook/route.ts` - Removed lines 96-117 that triggered the old workflow engine
