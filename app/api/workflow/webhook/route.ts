@@ -101,33 +101,9 @@ export async function POST(request: Request) {
     // Or you might store it in a queue for agents to process
     await redis.lpush("github:events:queue", eventId)
 
-    // Auto-trigger workflow engine to process this event
-    try {
-      const workflowResponse = await fetch(`${process.env.API_BASE_URL || 'http://localhost:3333'}/api/workflow/engine`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
-        },
-        body: JSON.stringify({
-          action: 'process',
-          eventId,
-          payload: {
-            type: eventType,
-            payload: body,
-            timestamp: new Date().toISOString()
-          }
-        })
-      })
-      
-      if (workflowResponse.ok) {
-        const workflowResult = await workflowResponse.json()
-        console.log('Workflow engine processed event:', workflowResult)
-      }
-    } catch (error) {
-      console.error('Error triggering workflow engine:', error)
-      // Continue processing even if workflow fails
-    }
+    // Note: Workflow engine integration removed to prevent duplicate keys
+    // The new ETL parser above now handles all event processing and creates
+    // clean agent-friendly data in the structured key format
 
     // Return success response
     return new Response(
