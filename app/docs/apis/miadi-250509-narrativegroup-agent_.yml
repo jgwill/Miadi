@@ -4,7 +4,7 @@ info:
   description: |
     Complete API specification for the Narrative Group Database system providing Redis memory operations, 
     workflow management, GitHub webhook integration, and narrative performance features.
-  version: 3.0.44
+  version: 3.0.45
   contact:
     name: Narrative Group Support
     email: support@jgwill.com
@@ -410,6 +410,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/gather-memory:
+    get:
+      summary: Gather memory values
+      description: Collect Redis keys and their stored values. Useful for quickly reviewing multiple memory entries.
+      operationId: gatherMemoryValues
+      parameters:
+        - name: pattern
+          in: query
+          description: Redis glob pattern for key matching
+          required: false
+          schema:
+            type: string
+            default: "*"
+        - name: regex
+          in: query
+          description: Regular expression for key matching (writer token only)
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of items to return
+          required: false
+          schema:
+            type: integer
+            default: 100
+        - name: scanLimit
+          in: query
+          description: Maximum number of keys to scan for counting
+          required: false
+          schema:
+            type: integer
+            default: 3000
+      responses:
+        '200':
+          description: Items retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatherMemoryResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/collect-memory:
+    post:
+      summary: Collect specific memory values
+      description: Retrieve listed Redis keys and their stored values in one request.
+      operationId: collectMemory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectMemoryRequest'
+      responses:
+        '200':
+          description: Items retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectMemoryResponse'
+      x-cli-example: node scripts/miadi-cli.js collect-memory redstones:one redstones:two limit=2
       x-openai-isConsequential: false
   /api/cluster/view-key:
     get:
