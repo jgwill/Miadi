@@ -170,6 +170,21 @@ miadi-cli memory store demo-key "hello" --ttl 60
 miadi-cli memory ttl demo-key 120
 ```
 
+### Packaging with Makefile
+
+Use the provided `Makefile` for common packaging tasks:
+
+```bash
+# increment patch version
+make bump
+
+# build wheel and source distribution
+make dist
+
+# publish to TestPyPI (requires `TWINE_USERNAME` and `TWINE_PASSWORD`)
+make publish
+```
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.

@@ -45,3 +45,4 @@
 - **e0ca941**: add initial FastAPI server and roadmap.
 - **212711f**: expand FastAPI implementation with multiple routes and helpers.
 - **f314608**: refine FastAPI packaging and instructions.
+- **7bf0edc**: add CLI utilities, examples, and packaging scripts for Python API.

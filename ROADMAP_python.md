@@ -10,5 +10,6 @@
 - [x] implement openai model config management
 - [x] implement forge state management
 - [x] create packaging via pyproject
-- [ ] develop CLI utilities for client usage
-- [ ] add example scripts under examples/miadi_py
+- [x] develop CLI utilities for client usage
+- [x] add example scripts under examples/miadi_py
+- [x] provide Makefile for packaging tasks
