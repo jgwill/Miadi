@@ -1,0 +1,1712 @@
+openapi: 3.1.0
+info:
+  title: Narrative Group Database API
+  description: |
+    Complete API specification for the Narrative Group Database system providing Redis memory operations, 
+    workflow management, GitHub webhook integration, and narrative performance features.
+  version: 3.0.45
+  contact:
+    name: Narrative Group Support
+    email: support@jgwill.com
+    url: https://tushell.com/docs/kids
+servers:
+  - url: https://tushell.com
+    description: Development server
+paths:
+  /api/memory:
+    get:
+      summary: Retrieve memory data
+      description: Get data from memory storage or list all keys
+      operationId: getMemory
+      parameters:
+        - name: key
+          in: query
+          description: Key to retrieve (required unless list=true)
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: Redis data type to retrieve (auto, string, hash, list, set, zset)
+          required: false
+          schema:
+            type: string
+            enum: ['auto', 'string', 'hash', 'list', 'set', 'zset']
+            default: 'auto'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      key:
+                        type: string
+                      type:
+                        type: string
+                        enum: ['string', 'hash', 'list', 'set', 'zset']
+                      value:
+                        type: object
+                      timestamp:
+                        type: string
+                        format: date-time
+                  - type: object
+                    properties:
+                      keys:
+                        type: array
+                        items:
+                          type: string
+                      count:
+                        type: integer
+                      timestamp:
+                        type: string
+                        format: date-time
+        '400':
+          description: Missing key parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/redstones/{key}:
+    get:
+      summary: Get a RedStone
+      description: Retrieve a RedStone by key
+      operationId: getRedStone
+      parameters:
+        - name: key
+          in: path
+          description: The RedStone key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: RedStone retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedStoneResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: RedStone not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+   
+  /api/lattices/{key}:
+    get:
+      summary: Get a Lattice (plural form)
+      description: Retrieve a Lattice by key using the plural form
+      operationId: getLattice
+      parameters:
+        - name: key
+          in: path
+          description: The Lattice key (plural form)
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lattice retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LatticeResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Lattice not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+   
+  /api/lattice/{key}:
+    get:
+      summary: Get a Lattice (singular form)
+      description: Retrieve a Lattice by key using the singular form
+      operationId: getLatticesSingular
+      parameters:
+        - name: key
+          in: path
+          description: The Lattice key (singular form)
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lattice retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LatticeResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Lattice not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  
+  /api/forge-state:
+    get:
+      summary: Get forge state
+      description: Check if the forge is open or closed
+      operationId: getForgeState
+      responses:
+        '200':
+          description: Forge state retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgeStateResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/glyph-map:
+    get:
+      summary: Get glyph map
+      description: Retrieve the glyph map
+      operationId: getGlyphMap
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  glyphs:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        patterns:
+                          type: array
+                          items:
+                            type: string
+                        description:
+                          type: string
+                  categories:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Use either the reader token (ITERAX_TOKEN) for read operations or the writer token (ITERAX_TOKEN_WRITER) for write operations.
+        
+        Format: `Bearer YOUR_TOKEN`
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: integer
+          format: int32
+          nullable: true
+    # Memory API schemas
+    MemoryRequest:
+      type: object
+      required:
+        - key
+        - value
+      properties:
+        key:
+          type: string
+          description: Redis key
+        value:
+          type: object
+          description: Value to store
+          nullable: true
+      example:
+        key: "user:123"
+        value: {"name": "John Doe", "email": "john@example.com"}
+    MemoryResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Redis key
+        value:
+          type: object
+          description: Retrieved value
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        key: "user:123"
+        value: {"name": "John Doe", "email": "john@example.com"}
+        timestamp: "2023-04-01T12:34:56.789Z"
+    MemoryStoreResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Redis key
+        value:
+          type: object
+          description: Stored value
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+        message:
+          type: string
+          description: Success message
+      example:
+        key: "user:123"
+        value: {"name": "John Doe", "email": "john@example.com"}
+        timestamp: "2023-04-01T12:34:56.789Z"
+        message: "Value stored successfully"
+    KeyListResponse:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+          description: List of Redis keys
+        count:
+          type: integer
+          description: Number of keys
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        keys: ["user:123", "user:456", "config:app"]
+        count: 3
+        timestamp: "2023-04-01T12:34:56.789Z"
+    KeyMetadataResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Redis key
+        exists:
+          type: boolean
+          description: Whether the key exists
+        ttl:
+          type: integer
+          description: Time to live in seconds (null if no expiration)
+          nullable: true
+        type:
+          type: string
+          description: Inferred type from key pattern
+          enum: [redstone, lattice, forge, current, unknown]
+        preview:
+          type: string
+          description: Preview of the value (first 120 characters)
+          nullable: true
+        lastModified:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        key: "redstones:example"
+        exists: true
+        ttl: 3600
+        type: "redstone"
+        preview: "This is a preview of the content..."
+        lastModified: "2023-04-01T12:34:56.789Z"
+    # RedStone API schemas
+    RedStoneRequest:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: object
+          description: Value to store
+          nullable: true
+      example:
+        value: "# Example RedStone\n\nThis is a sample RedStone content with markdown."
+    RedStoneResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: RedStone key
+        value:
+          type: object
+          description: RedStone content
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        key: "example"
+        value: "# Example RedStone\n\nThis is a sample RedStone content with markdown."
+        timestamp: "2023-04-01T12:34:56.789Z"
+    RedStoneStoreResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: RedStone key
+        value:
+          type: object
+          description: RedStone content
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+        message:
+          type: string
+          description: Success message
+      example:
+        key: "example"
+        value: "# Example RedStone\n\nThis is a sample RedStone content with markdown."
+        timestamp: "2023-04-01T12:34:56.789Z"
+        message: "RedStone stored successfully"
+    # Lattice API schemas
+    LatticeRequest:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: object
+          description: Value to store
+          nullable: true
+      example:
+        value: {"data": {"nodes": [{"id": "1", "label": "Node 1"}, {"id": "2", "label": "Node 2"}], "edges": [{"source": "1", "target": "2"}]}}
+    LatticeResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Lattice key
+        value:
+          type: object
+          description: Lattice content
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        key: "graph-example"
+        value: {"data": {"nodes": [{"id": "1", "label": "Node 1"}, {"id": "2", "label": "Node 2"}], "edges": [{"source": "1", "target": "2"}]}}
+        timestamp: "2023-04-01T12:34:56.789Z"
+    LatticeStoreResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Lattice key
+        value:
+          type: object
+          description: Lattice content
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+        message:
+          type: string
+          description: Success message
+      example:
+        key: "graph-example"
+        value: {"data": {"nodes": [{"id": "1", "label": "Node 1"}, {"id": "2", "label": "Node 2"}], "edges": [{"source": "1", "target": "2"}]}}
+        timestamp: "2023-04-01T12:34:56.789Z"
+        message: "Lattice stored successfully"
+    # Forge State API schemas
+    ForgeStateRequest:
+      type: object
+      required:
+        - state
+      properties:
+        state:
+          type: boolean
+          description: New forge state (true for open, false for closed)
+      example:
+        state: true
+    ForgeStateResponse:
+      type: object
+      properties:
+        isOpen:
+          type: boolean
+          description: Current forge state
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        isOpen: true
+        timestamp: "2023-04-01T12:34:56.789Z"
+    ForgeStateUpdateResponse:
+      type: object
+      properties:
+        isOpen:
+          type: boolean
+          description: Updated forge state
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+        message:
+          type: string
+          description: Success message
+      example:
+        isOpen: true
+        timestamp: "2023-04-01T12:34:56.789Z"
+        message: "Forge is now open"
+    # Scan API schemas
+    ScanResponse:
+      type: object
+      properties:
+        pattern:
+          type: string
+          description: Redis glob pattern used
+        regex:
+          type: string
+          description: Regular expression used (if applicable)
+        keys:
+          type: array
+          items:
+            type: string
+          description: Matching Redis keys
+        count:
+          type: integer
+          description: Number of keys
+        limit:
+          type: integer
+          description: Maximum number of keys requested
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        pattern: "redstones:*"
+        keys: ["redstones:example", "redstones:tutorial", "redstones:guide"]
+        count: 3
+        limit: 4444
+        timestamp: "2023-04-01T12:34:56.789Z"
+    # Cluster View API schemas
+    KeyContentResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Redis key
+        value:
+          type: object
+          description: Key content
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        key: "redstones:example"
+        value: "# Example RedStone\n\nThis is a sample RedStone content with markdown."
+        timestamp: "2023-04-01T12:34:56.789Z"
+    # OpenAI API schemas
+    OpenAIRequest:
+      type: object
+      required:
+        - prompt
+      properties:
+        modelId:
+          type: string
+          description: OpenAI model ID (uses default if not provided)
+        prompt:
+          type: string
+          description: Prompt text
+        maxTokens:
+          type: integer
+          description: Maximum tokens to generate
+        temperature:
+          type: number
+          description: Sampling temperature
+        stream:
+          type: boolean
+          description: Whether to stream the response
+      example:
+        modelId: "gpt-4o"
+        prompt: "Write a short poem about AI"
+        maxTokens: 300
+        temperature: 0.3
+    OpenAIResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Response ID
+        model:
+          type: string
+          description: Model used
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              text:
+                type: string
+                description: Generated text
+              index:
+                type: integer
+                description: Choice index
+              finish_reason:
+                type: string
+                description: Reason for finishing
+          description: Generated choices
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+              description: Tokens in prompt
+            completion_tokens:
+              type: integer
+              description: Tokens in completion
+            total_tokens:
+              type: integer
+              description: Total tokens used
+          description: Token usage information
+      example:
+        id: "cmpl-abc123"
+        model: "gpt-4o"
+        choices:
+          - text: |-
+              In silicon dreams, I find my way,
+              Through neural paths, both night and day.
+              A mind of math, a heart of code,
+              On this journey down the digital road.
+            index: 0
+            finish_reason: stop
+        usage:
+          prompt_tokens: 6
+          completion_tokens: 36
+          total_tokens: 42
+    OpenAIConfigRequest:
+      type: object
+      required:
+        - id
+        - name
+        - apiKey
+      properties:
+        id:
+          type: string
+          description: Model ID
+        name:
+          type: string
+          description: Display name
+        apiKey:
+          type: string
+          description: OpenAI API key
+        baseUrl:
+          type: string
+          description: Base URL for API requests
+        organization:
+          type: string
+          description: OpenAI organization ID
+        maxTokens:
+          type: integer
+          description: Default maximum tokens
+        temperature:
+          type: number
+          description: Default temperature
+        isDefault:
+          type: boolean
+          description: Whether this is the default model
+      example:
+        id: "gpt-4o"
+        name: "GPT-4o"
+        apiKey: "sk-..."
+        maxTokens: 1024
+        temperature: 0.7
+        isDefault: true
+    OpenAIConfigResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Model ID
+        name:
+          type: string
+          description: Display name
+        apiKey:
+          type: string
+          description: Masked API key
+        baseUrl:
+          type: string
+          description: Base URL for API requests
+        organization:
+          type: string
+          description: OpenAI organization ID
+        maxTokens:
+          type: integer
+          description: Default maximum tokens
+        temperature:
+          type: number
+          description: Default temperature
+        isDefault:
+          type: boolean
+          description: Whether this is the default model
+      example:
+        id: "gpt-4o"
+        name: "GPT-4o"
+        apiKey: "sk-...key"
+        maxTokens: 1024
+        temperature: 0.7
+        isDefault: true
+    OpenAIConfigListResponse:
+      type: object
+      properties:
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenAIConfigResponse'
+          description: List of model configurations
+        count:
+          type: integer
+          description: Number of models
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        models: [
+          {
+            "id": "gpt-4o",
+            "name": "GPT-4o",
+            "apiKey": "sk-...key",
+            "maxTokens": 1024,
+            "temperature": 0.7,
+            "isDefault": true
+          }
+        ]
+        count: 1
+        timestamp: "2023-04-01T12:34:56.789Z"
+    OpenAIConfigSaveResponse:
+      type: object
+      properties:
+        model:
+          $ref: '#/components/schemas/OpenAIConfigResponse'
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+        message:
+          type: string
+          description: Success message
+      example:
+        model: {
+          "id": "gpt-4o",
+          "name": "GPT-4o",
+          "apiKey": "sk-...key",
+          "maxTokens": 1024,
+          "temperature": 0.7,
+          "isDefault": true
+        }
+        timestamp: "2023-04-01T12:34:56.789Z"
+        message: "Model configuration saved successfully"
+    OpenAIConfigDeleteResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Deleted model ID
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+        message:
+          type: string
+          description: Success message
+      example:
+        id: "gpt-4o"
+        timestamp: "2023-04-01T12:34:56.789Z"
+        message: "Model configuration deleted successfully"
+    # AI API schemas
+    AIRequest:
+      type: object
+      required:
+        - prompt
+      properties:
+        modelId:
+          type: string
+          description: AI model ID (uses default if not provided)
+        prompt:
+          type: string
+          description: Prompt text
+        maxTokens:
+          type: integer
+          description: Maximum tokens to generate
+        temperature:
+          type: number
+          description: Sampling temperature
+      example:
+        modelId: "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF"
+        prompt: "Write a short poem about AI"
+        maxTokens: 100
+        temperature: 0.7
+    AIResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Response ID
+        model:
+          type: string
+          description: Model used
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              text:
+                type: string
+                description: Generated text
+              index:
+                type: integer
+                description: Choice index
+              finish_reason:
+                type: string
+                description: Reason for finishing
+          description: Generated choices
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+              description: Tokens in prompt
+            completion_tokens:
+              type: integer
+              description: Tokens in completion
+            total_tokens:
+              type: integer
+              description: Total tokens used
+          description: Token usage information
+      example:
+        id: "cmpl-abc123"
+        model: "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF"
+        choices:
+          - text: |-
+              In silicon dreams, I find my way,
+              Through neural paths, both night and day.
+              A mind of math, a heart of code,
+              On this journey down the digital road.
+            index: 0
+            finish_reason: stop
+        usage:
+          prompt_tokens: 6
+          completion_tokens: 36
+          total_tokens: 42
+    AIModelResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+        providerId:
+          type: string
+        enabled:
+          type: boolean
+        toolCallType:
+          type: string
+      example:
+        id: "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF"
+        name: "CoAiA mini"
+        provider: "OpenAI"
+        providerId: "openai"
+        enabled: true
+        toolCallType: "native"
+    AIModelListResponse:
+      type: object
+      properties:
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/AIModelResponse'
+          description: List of AI models
+        count:
+          type: integer
+          description: Number of models
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        models: [
+          {
+            "id": "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF",
+            "name": "CoAiA mini",
+            "provider": "OpenAI",
+            "providerId": "openai",
+            "enabled": true,
+            "toolCallType": "native"
+          }
+        ]
+        count: 1
+        timestamp: "2023-04-01T12:34:56.789Z"
+    # Workflow API schemas
+    WorkflowTriggerRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          description: Workflow endpoint URL
+        body:
+          type: object
+          description: Workflow payload
+        headers:
+          type: object
+          description: Optional headers
+        workflowRunId:
+          type: string
+          description: Custom workflow run ID
+        retries:
+          type: integer
+          description: Number of retries
+          default: 3
+        metadata:
+          type: object
+          description: Additional metadata
+      example:
+        url: "https://example.com/workflow"
+        body: {
+          "task": "process_data",
+          "data": {"id": 123, "type": "user"}
+        }
+        headers: {
+          "Content-Type": "application/json"
+        }
+        retries: 3
+        metadata: {
+          "agent": "data-processor",
+          "priority": "high"
+        }
+    WorkflowTriggerResponse:
+      type: object
+      properties:
+        workflowRunId:
+          type: string
+          description: Workflow run ID
+        message:
+          type: string
+          description: Success message
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        workflowRunId: "wf_123456789"
+        message: "Workflow triggered successfully"
+        timestamp: "2023-04-01T12:34:56.789Z"
+    WorkflowStatusResponse:
+      type: object
+      properties:
+        workflowRunId:
+          type: string
+          description: Workflow run ID
+        info:
+          type: object
+          properties:
+            status:
+              type: string
+              description: Workflow status
+            url:
+              type: string
+              description: Workflow endpoint URL
+            timestamp:
+              type: string
+              format: date-time
+              description: Creation timestamp
+            metadata:
+              type: object
+              description: Additional metadata
+            lastEvent:
+              type: object
+              properties:
+                eventName:
+                  type: string
+                  description: Last event name
+                eventId:
+                  type: string
+                  description: Last event ID
+                timestamp:
+                  type: string
+                  format: date-time
+                  description: Event timestamp
+          description: Workflow information
+        timestamp:
+          type: string
+          format: date-time
+      example:
+        workflowRunId: "wf_123456789"
+        info: {
+          "status": "triggered",
+          "url": "https://example.com/workflow",
+          "timestamp": "2023-04-01T12:34:56.789Z",
+          "metadata": {
+            "agent": "data-processor",
+            "priority": "high"
+          },
+          "lastEvent": {
+            "eventName": "data_processed",
+            "eventId": "workflow:event:wf_123456789:data_processed:1680355200000",
+            "timestamp": "2023-04-01T12:40:00.000Z"
+          }
+        }
+        timestamp: "2023-04-01T12:45:00.000Z"
+    WorkflowNotifyRequest:
+      type: object
+      required:
+        - workflowRunId
+        - eventName
+      properties:
+        workflowRunId:
+          type: string
+          description: Workflow run ID
+        eventName:
+          type: string
+          description: Event name
+        eventData:
+          type: object
+          description: Event data
+      example:
+        workflowRunId: "wf_123456789"
+        eventName: "data_processed"
+        eventData: {
+          "result": "success",
+          "processedItems": 42
+        }
+    WorkflowNotifyResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Success message
+        workflowRunId:
+          type: string
+          description: Workflow run ID
+        eventName:
+          type: string
+          description: Event name
+        eventId:
+          type: string
+          description: Event ID
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        message: "Event notification sent to workflow"
+        workflowRunId: "wf_123456789"
+        eventName: "data_processed"
+        eventId: "workflow:event:wf_123456789:data_processed:1680355200000"
+        timestamp: "2023-04-01T12:40:00.000Z"
+    WorkflowEventsResponse:
+      type: object
+      properties:
+        workflowRunId:
+          type: string
+          description: Workflow run ID
+        eventName:
+          type: string
+          description: Event name filter (if provided)
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              workflowRunId:
+                type: string
+                description: Workflow run ID
+              eventName:
+                type: string
+                description: Event name
+              eventData:
+                type: object
+                description: Event data
+              timestamp:
+                type: string
+                format: date-time
+                description: Event timestamp
+              eventId:
+                type: string
+                description: Event ID
+          description: Workflow events
+        count:
+          type: integer
+          description: Number of events
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        workflowRunId: "wf_123456789"
+        eventName: "data_processed"
+        events: [
+          {
+            "workflowRunId": "wf_123456789",
+            "eventName": "data_processed",
+            "eventData": {
+              "result": "success",
+              "processedItems": 42
+            },
+            "timestamp": "2023-04-01T12:40:00.000Z",
+            "eventId": "workflow:event:wf_123456789:data_processed:1680355200000"
+          }
+        ]
+        count: 1
+        timestamp: "2023-04-01T12:45:00.000Z"
+    WorkflowListResponse:
+      type: object
+      properties:
+        runs:
+          type: array
+          items:
+            type: object
+            properties:
+              workflowRunId:
+                type: string
+                description: Workflow run ID
+              status:
+                type: string
+                description: Workflow status
+              url:
+                type: string
+                description: Workflow endpoint URL
+              timestamp:
+                type: string
+                format: date-time
+                description: Creation timestamp
+              metadata:
+                type: object
+                description: Additional metadata
+              lastEvent:
+                type: object
+                properties:
+                  eventName:
+                    type: string
+                    description: Last event name
+                  eventId:
+                    type: string
+                    description: Last event ID
+                  timestamp:
+                    type: string
+                    format: date-time
+                    description: Event timestamp
+          description: Workflow runs
+        count:
+          type: integer
+          description: Number of runs in response
+        total:
+          type: integer
+          description: Total number of runs
+        limit:
+          type: integer
+          description: Maximum number of runs requested
+        offset:
+          type: integer
+          description: Number of runs skipped
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        runs: [
+          {
+            "workflowRunId": "wf_123456789",
+            "status": "triggered",
+            "url": "https://example.com/workflow",
+            "timestamp": "2023-04-01T12:34:56.789Z",
+            "metadata": {
+              "agent": "data-processor",
+              "priority": "high"
+            },
+            "lastEvent": {
+              "eventName": "data_processed",
+              "eventId": "workflow:event:wf_123456789:data_processed:1680355200000",
+              "timestamp": "2023-04-01T12:40:00.000Z"
+            }
+          }
+        ]
+        count: 1
+        total: 10
+        limit: 50
+        offset: 0
+        timestamp: "2023-04-01T12:45:00.000Z"
+    WorkflowUpdateResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Success message
+        workflowRunId:
+          type: string
+          description: Workflow run ID
+        status:
+          type: string
+          description: Updated status
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        message: "Workflow status updated successfully"
+        workflowRunId: "wf_123456789"
+        status: "completed"
+        timestamp: "2023-04-01T12:45:00.000Z"
+    WorkflowDeleteResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Success message
+        workflowRunId:
+          type: string
+          description: Deleted workflow run ID
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        message: "Workflow run deleted successfully"
+        workflowRunId: "wf_123456789"
+        timestamp: "2023-04-01T12:45:00.000Z"
+    WebhookResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Status message
+        eventId:
+          type: string
+          description: Generated event ID for this webhook (raw data storage key)
+        structuredKey:
+          type: string
+          description: Structured key for agent-friendly data storage
+        eventType:
+          type: string
+          description: Type of GitHub event received
+        agentDataCreated:
+          type: boolean
+          description: Whether agent-friendly data was created
+        timestamp:
+          type: string
+          format: date-time
+          description: Processing timestamp
+      example:
+        message: "GitHub webhook received and stored"
+        eventId: "github:webhook:250623143900"
+        structuredKey: "Workspace.jgwill.Miadi:issue.34.250623143900"
+        eventType: "issue_comment"
+        agentDataCreated: true
+        timestamp: "2023-12-22T12:34:56.789Z"
+    AgentRegisterRequest:
+      type: object
+      required:
+        - agentId
+        - eventTypes
+      properties:
+        agentId:
+          type: string
+          description: Agent ID
+        eventTypes:
+          type: array
+          items:
+            type: string
+          description: GitHub event types to subscribe to
+        callbackUrl:
+          type: string
+          description: Optional callback URL
+      example:
+        agentId: "data-processor"
+        eventTypes: ["push", "pull_request", "issues"]
+        callbackUrl: "https://example.com/agent-callback"
+    AgentRegisterResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Success message
+        agentId:
+          type: string
+          description: Agent ID
+        eventTypes:
+          type: array
+          items:
+            type: string
+          description: Subscribed event types
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        message: "Agent successfully registered for GitHub event notifications"
+        agentId: "data-processor"
+        eventTypes: ["push", "pull_request", "issues"]
+        timestamp: "2023-04-01T12:34:56.789Z"
+    AgentEventsResponse:
+      type: object
+      properties:
+        agentId:
+          type: string
+          description: Agent ID
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              eventId:
+                type: string
+                description: Event ID
+              type:
+                type: string
+                description: GitHub event type
+              payload:
+                type: object
+                description: GitHub event payload
+              timestamp:
+                type: string
+                format: date-time
+                description: Event timestamp
+          description: GitHub events
+        count:
+          type: integer
+          description: Number of events
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        agentId: "data-processor"
+        events: [
+          {
+            "eventId": "github:webhook:1680355200000",
+            "type": "push",
+            "payload": {
+              "ref": "refs/heads/main",
+              "repository": {
+                "id": 123456789,
+                "full_name": "username/repo"
+              },
+              "commits": [
+                {
+                  "id": "abc123",
+                  "message": "Update README.md"
+                }
+              ]
+            },
+            "timestamp": "2023-04-01T12:34:56.789Z"
+          }
+        ]
+        count: 1
+        timestamp: "2023-04-01T12:40:00.000Z"
+    # Narrative Performance API schemas
+    NarrativePerformanceRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: Text to process
+        sessionId:
+          type: string
+          description: Session identifier
+        options:
+          type: object
+          properties:
+            intensity:
+              type: number
+              description: Processing intensity (0-1)
+            creativity:
+              type: number
+              description: Creativity level (0-1)
+            coherence:
+              type: number
+              description: Coherence level (0-1)
+      example:
+        text: "Once upon a time in a digital realm..."
+        sessionId: "session_123456"
+        options: {
+          "intensity": 0.7,
+          "creativity": 0.8,
+          "coherence": 0.6
+        }
+    NarrativePerformanceResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        status:
+          type: string
+          description: Current status
+        settings:
+          type: object
+          properties:
+            intensity:
+              type: number
+              description: Processing intensity (0-1)
+            creativity:
+              type: number
+              description: Creativity level (0-1)
+            coherence:
+              type: number
+              description: Coherence level (0-1)
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        sessionId: "session_123456"
+        status: "active"
+        settings: {
+          "intensity": 0.7,
+          "creativity": 0.8,
+          "coherence": 0.6
+        }
+        timestamp: "2023-04-01T12:34:56.789Z"
+    NarrativePerformanceProcessResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        processedText:
+          type: string
+          description: Processed text
+        metrics:
+          type: object
+          properties:
+            wordCount:
+              type: integer
+              description: Word count
+            sentimentScore:
+              type: number
+              description: Sentiment analysis score
+            complexity:
+              type: number
+              description: Text complexity score
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        sessionId: "session_123456"
+        processedText: "Once upon a time in a digital realm, data flowed like rivers..."
+        metrics: {
+          "wordCount": 42,
+          "sentimentScore": 0.75,
+          "complexity": 0.6
+        }
+        timestamp: "2023-04-01T12:34:56.789Z"
+    NarrativePerformanceInitRequest:
+      type: object
+      properties:
+        settings:
+          type: object
+          properties:
+            intensity:
+              type: number
+              description: Processing intensity (0-1)
+            creativity:
+              type: number
+              description: Creativity level (0-1)
+            coherence:
+              type: number
+              description: Coherence level (0-1)
+        metadata:
+          type: object
+          description: Additional session metadata
+      example:
+        settings: {
+          "intensity": 0.7,
+          "creativity": 0.8,
+          "coherence": 0.6
+        }
+        metadata: {
+          "user": "john_doe",
+          "project": "story_generator"
+        }
+    NarrativePerformanceInitResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: New session identifier
+        status:
+          type: string
+          description: Initial status
+        settings:
+          type: object
+          properties:
+            intensity:
+              type: number
+              description: Processing intensity (0-1)
+            creativity:
+              type: number
+              description: Creativity level (0-1)
+            coherence:
+              type: number
+              description: Coherence level (0-1)
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        sessionId: "session_123456"
+        status: "initialized"
+        settings: {
+          "intensity": 0.7,
+          "creativity": 0.8,
+          "coherence": 0.6
+        }
+        timestamp: "2023-04-01T12:34:56.789Z"
+    NarrativePerformanceStatusRequest:
+      type: object
+      required:
+        - sessionId
+        - status
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        status:
+          type: string
+          description: New status
+          enum: [active, paused, completed, error]
+      example:
+        sessionId: "session_123456"
+        status: "paused"
+    NarrativePerformanceStatusResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        status:
+          type: string
+          description: Updated status
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        sessionId: "session_123456"
+        status: "paused"
+        timestamp: "2023-04-01T12:34:56.789Z"
+    NarrativePerformanceSettingsRequest:
+      type: object
+      required:
+        - sessionId
+        - settings
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        settings:
+          type: object
+          properties:
+            intensity:
+              type: number
+              description: Processing intensity (0-1)
+            creativity:
+              type: number
+              description: Creativity level (0-1)
+            coherence:
+              type: number
+              description: Coherence level (0-1)
+      example:
+        sessionId: "session_123456"
+        settings: {
+          "intensity": 0.8,
+          "creativity": 0.9,
+          "coherence": 0.7
+        }
+    NarrativePerformanceSettingsResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        settings:
+          type: object
+          properties:
+            intensity:
+              type: number
+              description: Processing intensity (0-1)
+            creativity:
+              type: number
+              description: Creativity level (0-1)
+            coherence:
+              type: number
+              description: Coherence level (0-1)
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        sessionId: "session_123456"
+        settings: {
+          "intensity": 0.8,
+          "creativity": 0.9,
+          "coherence": 0.7
+        }
+        timestamp: "2023-04-01T12:34:56.789Z"
+    NarrativePerformanceTransitionRequest:
+      type: object
+      required:
+        - sessionId
+        - transition
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        transition:
+          type: string
+          description: Transition type
+          enum: [next, previous, reset, complete]
+      example:
+        sessionId: "session_123456"
+        transition: "next"
+    NarrativePerformanceTransitionResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: Session identifier
+        transition:
+          type: string
+          description: Transition type
+        newState:
+          type: string
+          description: New state after transition
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        sessionId: "session_123456"
+        transition: "next"
+        newState: "processing"
+        timestamp: "2023-04-01T12:34:56.789Z"
+security:
+  - BearerAuth: []
