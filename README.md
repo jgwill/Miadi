@@ -91,6 +91,9 @@ miadi-server
 ```
 This starts the server on `http://localhost:8000`.
 
+Run `miadi-server --help` to see available options such as `--port` and
+`--reload` for development mode.
+
 
 
 ## 📚 Documentation

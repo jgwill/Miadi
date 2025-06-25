@@ -13,3 +13,4 @@
 - [x] develop CLI utilities for client usage
 - [x] add example scripts under examples/miadi_py
 - [x] provide Makefile for packaging tasks
+- [x] add help options for `miadi-server`
