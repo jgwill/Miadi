@@ -103,7 +103,7 @@ export async function GET(request: Request) {
 
     if (regexPattern && isWriter) {
       // Get all keys and then filter using the provided regex
-      const allKeys = await redis.keys("*")
+      const allKeys = await redis.scan("0", { match: "*", count: 10000 })
 
       try {
         // Create a RegExp object from the provided pattern
@@ -125,8 +125,8 @@ export async function GET(request: Request) {
         )
       }
     } else {
-      // Get keys using the provided pattern
-      keys = await redis.keys(pattern)
+      // Scan for keys using the provided pattern with proper cursor
+      keys = await redis.scan("0", { match: pattern, count: 10000 })
     }
 
     // Apply limit
