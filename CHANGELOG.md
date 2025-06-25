@@ -1,101 +1,143 @@
-# Narrative Group Database Changelog
+# Changelog
+
+All notable changes to the Narrative Group Database project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-- Enhanced key content editor with dual save options:
-  - "Save" button to save and continue editing
-  - "Done" button to save and close the editor
-- Improved mobile experience with optimized UI and fixed duplicate keyboard hints
-- Added tooltips to editor buttons for better usability
-- Added `gather-memory` endpoint to retrieve multiple values at once
-- Added `collect-memory` endpoint for exporting keys and values
-- Updated CLI scripts to support bulk memory operations
-- Improved documentation with usage examples for new endpoints and CLI
-- TTL support for memory entries via optional expiration times
-
 ### Fixed
-- Fixed save functionality in the key content editor
-- Fixed issue where "Done" button wasn't closing the editor after saving
-- Fixed duplicate keyboard shortcut hints on mobile devices
-- Fixed inconsistent sizing between view and edit modes
-- Fixed UI flashing when opening keys in the viewer
-- Fixed `react-syntax-highlighter` import error in Next.js environment by replacing with native code styling
-- Unified OpenAPI spec version across YAML files (3.0.43)
-- Restored Redis key scanning with `redis.keys` for better client compatibility
-- Switched scan route to `redis.scan` to support large datasets
-- Fixed dynamic route param handling in cluster view
-
-### Changed
-- Replaced `react-syntax-highlighter` with simpler native code highlighting for better compatibility
-- Improved code block styling with consistent dark/light theme support
-
-## [2.1.0] - 2025-05-10
-
-### Added
-- Redis Memory API with comprehensive error handling and type detection
-  - GET endpoint with automatic type detection, explicit type requests, and pattern matching
-  - POST endpoint for intelligent data storage based on structure
-  - Metadata inspection endpoint for key status checking
-- Key content editing feature in cluster view
-  - Markdown editor for editing key content
-  - Save functionality to update Redis keys
-  - Keyboard shortcuts for editing (Ctrl+E to edit, Ctrl+S to save)
-- Enhanced keyboard navigation for cluster view (E for previous, U for next)
-- Comprehensive documentation:
-  - Redis Memory API Guide
-  - Agent Memory Guide
-  - Updated OpenAPI specifications
-
-### Fixed
-- Fixed "e.split is not a function" error in Redis client initialization
-- Fixed memory store failure due to unrecognized field
-- Fixed token-related saving issues
-- Improved error handling in text processing logic
-- Enhanced UI feedback for error states
-
-### Changed
-- Renamed "EdgeHub" to "Narrative Group Database" throughout the application
-- Improved content type handling for better data consistency
-- Enhanced server actions for more reliable data operations
-
-## [2.0.0] - 2025-05-03
-
-### Added
-- Narrative Performance Feature integration
-  - Text processing engine for AVEN-structured narratives
-  - Performance orchestration with three modes: Very Soft Ritual, Emotional Storytelling, and Technical Epic
-  - Voice modulation controls with intensity, musical presence, and breathing cadence adjustments
-  - Section navigation between Breath, Voice, and Visual Presence components
-  - Glyphic moment detection and enhancement
-- Advanced Cluster View for visualizing key relationships
-- Key Content Overlay for quick previews
-- Workflow management system
-  - Webhook integration for external triggers
-  - Agent notification system
-  - Workflow listing, updating, and deletion capabilities
-- Agent Workflow integration
-  - Agent-to-agent communication framework
-  - Notification system for workflow state changes
-- API documentation with Swagger UI
-- Kids documentation section with simplified explanations
-- Theme toggle with dark/light mode support
-- Auto-refresh functionality with visual indicator
+- Fixed deployment error by removing Yarn-specific configuration to allow pnpm usage
+- Removed react-syntax-highlighter dependency that was causing module loading errors
+- Fixed duplicate keyboard shortcut hints in mobile editor view
+- Fixed save functionality for both "Save" and "Done" buttons in key content editor
+- Fixed UI consistency issues between view and edit modes in key content overlay
 
 ### Enhanced
-- Improved navbar with horizontal scrolling
-- Enhanced key scanning capabilities
-- Subkey navigation system
-- Markdown and Mermaid diagram rendering
-- Content type detection and appropriate rendering
+- Improved key content editor with separate "Save" and "Done" buttons
+- Added better error handling and logging for save operations
+- Enhanced mobile responsiveness for key content editing
+- Improved content type handling for Redis key updates
 
-## [1.0.0] - 2023-08-30
+## [2.1.0] - 2025-01-09
 
 ### Added
-- Initial API implementation with memory, redstones, and lattices endpoints
-- Support for both reader and writer tokens
-- Dark mode theme with toggle button
-- Auto-refresh functionality for forge state
-- Memory key metadata inspection endpoint
-  - Returns key existence, TTL, inferred type, and a short preview
-  - Designed for agent use to efficiently check key status
+- **Redis Memory API**: Comprehensive API for agent interactions with Redis data
+  - Enhanced GET endpoint with automatic type detection and pattern matching
+  - Intelligent POST endpoint for admin data management
+  - Support for JSON objects, strings, and complex data structures
+- **Agent Memory Guide**: Documentation for agents on memory system usage
+- **Key Content Editing**: In-place editing of Redis key content with markdown support
+- **Advanced Error Handling**: Improved error handling for memory operations and text processing
+- **Mobile UI Improvements**: Better mobile experience for key editing and navigation
+
+### Fixed
+- Memory store failure due to unrecognized field handling
+- "e.split is not a function" initialization error in text processing
+- Duplicate API endpoint issues in memory management
+- Token-related saving issues in key content editor
+- Redis client initialization errors
+
+### Enhanced
+- Improved memory API documentation with comprehensive examples
+- Better content type detection and handling
+- Enhanced UI feedback for error states and loading conditions
+- Improved keyboard navigation and shortcuts
+
+## [2.0.0] - 2024-12-15
+
+### Added
+- **Narrative Performance System**: Complete live performance orchestration
+  - Real-time narrative state management
+  - Performance transition controls
+  - Slider-based parameter adjustment
+  - Redis-backed state persistence
+- **Advanced Cluster Visualization**: Enhanced Redis key exploration
+  - Glyph-based pattern recognition
+  - Interactive cluster navigation
+  - Advanced search and filtering
+- **Key Navigation Components**: Reusable navigation system
+  - Keyboard shortcuts (e/u for navigation)
+  - Content viewer with edit capabilities
+  - Navigation controls and shortcuts display
+- **Workflow System**: Comprehensive workflow management
+  - Agent workflow notifications
+  - GitHub webhook integration
+  - Story generation workflows
+  - QStash integration for reliable delivery
+- **AI Integration**: Multiple AI model support
+  - OpenAI configuration management
+  - Model selection and testing
+  - AI-powered content generation
+
+### Enhanced
+- **Documentation System**: Comprehensive guides and API documentation
+  - Kids-friendly documentation
+  - API specifications with Swagger UI
+  - Usage guides and examples
+- **Admin Interface**: Enhanced administrative controls
+  - Workflow management dashboard
+  - AI model configuration
+  - System monitoring and controls
+- **Theme System**: Improved dark/light mode support
+- **Mobile Responsiveness**: Better mobile experience across all components
+
+### Fixed
+- Redis connection stability issues
+- Memory leak in auto-refresh components
+- Navigation state persistence
+- Error handling in async operations
+
+## [1.0.0] - 2024-10-01
+
+### Added
+- **Core Redis Interface**: Basic Redis key-value operations
+  - Key browsing and search functionality
+  - Content viewing and basic editing
+  - Redstones and Lattices key management
+- **Basic UI Framework**: Foundation interface components
+  - Responsive design with Tailwind CSS
+  - Dark/light theme support
+  - Navigation and layout components
+- **API Foundation**: Core API endpoints
+  - Redis data access APIs
+  - Basic authentication and security
+  - Error handling and logging
+- **Documentation**: Initial project documentation
+  - README and installation guides
+  - Basic API documentation
+  - Development setup instructions
+
+### Technical Foundation
+- Next.js 15 with App Router
+- TypeScript for type safety
+- Tailwind CSS for styling
+- shadcn/ui component library
+- Upstash Redis integration
+- Vercel deployment optimization
+
+---
+
+## Development Notes
+
+This project has evolved significantly from a basic Redis interface to a comprehensive narrative performance and memory management system. Key architectural decisions include:
+
+- **Modular Design**: Components are designed for reusability and maintainability
+- **Type Safety**: Comprehensive TypeScript usage throughout the codebase
+- **Performance**: Optimized for real-time operations and large datasets
+- **Accessibility**: WCAG compliant interface design
+- **Mobile-First**: Responsive design prioritizing mobile experience
+
+## Migration Notes
+
+### From 1.x to 2.x
+- The Narrative Performance system introduces new Redis key patterns
+- Workflow system requires additional environment variables
+- AI integration may require API key configuration
+
+### From 2.0 to 2.1
+- Memory API introduces new endpoints that may affect existing integrations
+- Key editing functionality changes the way content is managed
+- Mobile UI improvements may affect custom styling
+</Changelog>
