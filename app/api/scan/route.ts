@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     const regexPattern = searchParams.get("regex")
 
     // Get the limit parameter (default to 100 if not provided)
-    const limit = Number.parseInt(searchParams.get("limit") || "100", 10)
+    const limit = Number.parseInt(searchParams.get("limit") || "3500", 10)
 
     // If not a writer, restrict to allowed patterns
     if (!isWriter) {
