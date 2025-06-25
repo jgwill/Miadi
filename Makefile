@@ -9,7 +9,8 @@ bump:
 	python scripts/bump_version.py $(VERSION_PART)
 
 generate_dist: clean
-	python -m build
+        python -m pip install --upgrade build twine
+        python -m build
 
 dist: generate_dist
 

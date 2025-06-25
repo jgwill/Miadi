@@ -46,3 +46,5 @@
 - **212711f**: expand FastAPI implementation with multiple routes and helpers.
 - **f314608**: refine FastAPI packaging and instructions.
 - **7bf0edc**: add CLI utilities, examples, and packaging scripts for Python API.
+- **32f107d**: applying previous commit.
+- **ac8b496**: install build and twine automatically for packaging.

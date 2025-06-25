@@ -23,3 +23,9 @@ packages = ["miadi_py", "miadi_py.routes"]
 [project.scripts]
 miadi-server = "miadi_py.main:run"
 miadi-cli = "miadi_py.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "build",
+    "twine"
+]

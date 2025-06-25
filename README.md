@@ -175,6 +175,9 @@ miadi-cli memory ttl demo-key 120
 Use the provided `Makefile` for common packaging tasks:
 
 ```bash
+# install build and twine tools
+pip install -e .[dev]
+
 # increment patch version
 make bump
 
