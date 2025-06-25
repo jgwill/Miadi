@@ -102,8 +102,8 @@ export async function GET(request: Request) {
     let keys: string[]
 
     if (regexPattern && isWriter) {
-      // Scan all keys and then filter using the provided regex
-      const allKeys = await redis.scan("*")
+      // Get all keys and then filter using the provided regex
+      const allKeys = await redis.keys("*")
 
       try {
         // Create a RegExp object from the provided pattern
@@ -125,8 +125,8 @@ export async function GET(request: Request) {
         )
       }
     } else {
-      // Scan for keys using the provided pattern
-      keys = await redis.scan(pattern)
+      // Get keys using the provided pattern
+      keys = await redis.keys(pattern)
     }
 
     // Apply limit
