@@ -40,3 +40,5 @@
 - **6f9bbbb**: docs: record node-modules ledger entry.
 - **ae90b5a**: fix(openapi): correct schema duplication and indentation
 - **f346ac1**: add type-aware Redis helper and update API docs to prevent WRONGTYPE errors.
+
+- **74c7889**: restore redis.scan usage to handle large key scans

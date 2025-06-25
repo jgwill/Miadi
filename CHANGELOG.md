@@ -22,6 +22,7 @@
 - Fixed UI flashing when opening keys in the viewer
 - Unified OpenAPI spec version across YAML files (3.0.43)
 - Restored Redis key scanning with `redis.keys` for better client compatibility
+- Switched scan route to `redis.scan` to support large datasets
 - Fixed dynamic route param handling in cluster view
 
 ## [2.1.0] - 2025-05-10
