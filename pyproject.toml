@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "miadi-server"
+version = "0.1.0"
+description = "Python API server for Narrative Group Database"
+authors = [{name="Narrative Group"}]
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text="MIT"}
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "upstash-redis",
+    "httpx",
+]
+
+[project.scripts]
+miadi-server = "miadi_py.main:run"

@@ -42,3 +42,4 @@
 - **f346ac1**: add type-aware Redis helper and update API docs to prevent WRONGTYPE errors.
 
 - **74c7889**: restore redis.scan usage to handle large key scans
+- **e0ca941**: add initial FastAPI server and roadmap.
