@@ -102,9 +102,8 @@ export async function GET(request: Request) {
     let keys: string[]
 
     if (regexPattern && isWriter) {
-      // Use KEYS for regex pattern matching (only for writers)
-      // First get all keys
-      const allKeys = await redis.keys("*")
+      // Scan all keys and then filter using the provided regex
+      const allKeys = await redis.scan("*")
 
       try {
         // Create a RegExp object from the provided pattern
@@ -112,9 +111,6 @@ export async function GET(request: Request) {
 
         // Filter keys using the regex
         keys = allKeys.filter((key) => regex.test(key))
-
-        // Apply limit
-        keys = keys.slice(0, limit)
       } catch (regexError) {
         return new Response(
           JSON.stringify({
@@ -129,12 +125,12 @@ export async function GET(request: Request) {
         )
       }
     } else {
-      // Use pattern matching
-      keys = await redis.keys(pattern)
-
-      // Apply limit
-      keys = keys.slice(0, limit)
+      // Scan for keys using the provided pattern
+      keys = await redis.scan(pattern)
     }
+
+    // Apply limit
+    keys = keys.slice(0, limit)
 
     // Return the keys as JSON
     return new Response(
