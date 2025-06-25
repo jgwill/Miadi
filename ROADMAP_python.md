@@ -9,4 +9,6 @@
 - [x] implement openai proxy endpoints
 - [x] implement openai model config management
 - [x] implement forge state management
-- [*] create packaging via pyproject
+- [x] create packaging via pyproject
+- [ ] develop CLI utilities for client usage
+- [ ] add example scripts under examples/miadi_py

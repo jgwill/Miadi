@@ -160,6 +160,16 @@ python3 ./scripts/memory_cli.py ttl demo-key 120
 node ./scripts/memory-cli.js store demo-key "world" 30
 ```
 
+### miadi-cli
+
+Installing the package exposes a `miadi-cli` tool that performs the same
+operations using Python and `httpx`:
+
+```bash
+miadi-cli memory store demo-key "hello" --ttl 60
+miadi-cli memory ttl demo-key 120
+```
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.

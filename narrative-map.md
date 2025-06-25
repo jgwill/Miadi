@@ -44,3 +44,4 @@
 - **74c7889**: restore redis.scan usage to handle large key scans
 - **e0ca941**: add initial FastAPI server and roadmap.
 - **212711f**: expand FastAPI implementation with multiple routes and helpers.
+- **f314608**: refine FastAPI packaging and instructions.
