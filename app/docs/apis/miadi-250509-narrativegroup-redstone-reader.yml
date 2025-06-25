@@ -3,7 +3,7 @@ info:
   title: Narrative Group Database API RedStone Reader
   description: |
     Complete API specification for the Narrative Group Database system providing Redis memory reading operations for redstones and lattices.
-  version: 3.0.46
+  version: 3.0.47
   contact:
     name: Narrative Group Support
     email: support@jgwill.com

@@ -66,6 +66,28 @@ POST /api/redstones
 - ✅ Updated all three OpenAPI specifications
 - ✅ Added proper schemas and examples
 - ✅ TypeScript compilation verified
+- ✅ **Fixed routing issue**: Created proper dynamic route for individual key access
 
-## Status: Completed
-The redstones API now supports full gather/collect/scan operations consistent with the memory API while maintaining all existing functionality. Readers can access redstones through multiple methods, and the OpenAPI specs are updated for documentation and AI agent usage. 
+## Routing Fix
+**Issue Found**: The `getRedStone` operation wasn't working because Next.js routing was incorrectly handled.
+
+**Root Cause**: Individual key access like `GET /api/redstones/{key}` requires a dynamic route file at `/api/redstones/[key]/route.ts`, not logic in the base `/api/redstones/route.ts`.
+
+**Solution**:
+1. **Created `/api/redstones/[key]/route.ts`**: Handles individual GET/POST operations for specific keys
+2. **Updated `/api/redstones/route.ts`**: Now only handles bulk operations (gather/collect)
+3. **Separated concerns**:
+   - `/api/redstones?pattern=*` → gather/list operations
+   - `/api/redstones` POST with `{keys: []}` → collect operations  
+   - `/api/redstones/{key}` → individual get/post operations
+
+## Current API Structure
+```
+/api/redstones/
+├── route.ts          # Bulk operations (gather/collect)
+└── [key]/
+    └── route.ts      # Individual operations (get/post)
+```
+
+## Status: Completed and Fixed
+The redstones API now works correctly for both individual key access and bulk operations. The `getRedStone` operation should now work properly via `/api/redstones/{key}`. 
