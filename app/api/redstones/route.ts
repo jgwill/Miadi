@@ -60,12 +60,22 @@ export async function GET(request: Request) {
       )
     }
 
-    // Get the URL and extract the RedStone key from the path
     const url = new URL(request.url)
+    const { searchParams } = url
     const path = url.pathname
     const pathParts = path.split("/")
 
-    // The key should be the last part of the path
+    // Check if this is a query-based operation (gather/scan redstones)
+    const pattern = searchParams.get("pattern")
+    const list = searchParams.get("list")
+    const gather = searchParams.get("gather")
+    
+    if (pattern || list === "true" || gather === "true") {
+      // Handle gather/scan/list operations
+      return handleRedstoneGather(request, searchParams)
+    }
+
+    // Original single key retrieval logic
     const key = pathParts[pathParts.length - 1]
 
     // If no key is provided, return an error
@@ -73,7 +83,7 @@ export async function GET(request: Request) {
       return new Response(
         JSON.stringify({
           error: "Missing key parameter",
-          message: "Please provide a RedStone key in the URL path",
+          message: "Please provide a RedStone key in the URL path or use query parameters for listing",
         }),
         {
           status: 400,
@@ -133,15 +143,106 @@ export async function GET(request: Request) {
   }
 }
 
-// POST endpoint to create/update RedStone content
+// Helper function to handle RedStone gathering/scanning operations
+async function handleRedstoneGather(request: Request, searchParams: URLSearchParams) {
+  const pattern = searchParams.get("pattern") || "redstones:*"
+  const limit = Number.parseInt(searchParams.get("limit") || "100", 10)
+  const scanLimit = Number.parseInt(searchParams.get("scanLimit") || "3000", 10)
+  const list = searchParams.get("list")
+  
+  try {
+    // Always prefix with redstones: if not already present
+    const redstonePattern = pattern.startsWith("redstones:") ? pattern : `redstones:${pattern}`
+    
+    // Get keys matching the pattern
+    const keys = await redis.keys(redstonePattern)
+    const totalKeys = keys.length
+    const scannedKeys = keys.slice(0, scanLimit)
+    const limitedKeys = scannedKeys.slice(0, limit)
+
+    // If list=true, just return keys
+    if (list === "true") {
+      return new Response(
+        JSON.stringify({
+          pattern: redstonePattern,
+          keys: limitedKeys.map(key => key.replace(/^redstones:/, "")), // Remove prefix for cleaner display
+          count: limitedKeys.length,
+          total: totalKeys,
+          limit,
+          timestamp: new Date().toISOString(),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )
+    }
+
+    // Gather values for each key
+    const items = await Promise.all(
+      limitedKeys.map(async (redisKey) => {
+        const value = await redis.get(redisKey)
+        const displayKey = redisKey.replace(/^redstones:/, "") // Remove prefix for display
+        return { key: displayKey, value }
+      }),
+    )
+
+    return new Response(
+      JSON.stringify({
+        pattern: redstonePattern,
+        items,
+        count: items.length,
+        scanned: scannedKeys.length,
+        total: totalKeys,
+        limit,
+        scanLimit,
+        timestamp: new Date().toISOString(),
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    )
+  } catch (error) {
+    console.error("Error gathering RedStones:", error)
+    return new Response(
+      JSON.stringify({ 
+        error: "Internal server error", 
+        message: "An error occurred while gathering RedStones" 
+      }),
+      { status: 500, headers: { "Content-Type": "application/json" } },
+    )
+  }
+}
+
+// POST endpoint to create/update RedStone content OR collect multiple RedStones
 export async function POST(request: Request) {
   try {
-    // Validate the token with writer permission required
-    if (!validateToken(request, true)) {
+    // Validate the token (readers can collect, writers can create/update)
+    if (!validateToken(request)) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
-          message: "Invalid or missing writer authentication token",
+          message: "Invalid or missing authentication token",
+        }),
+        {
+          status: 401,
+          headers: {
+            "Content-Type": "application/json",
+            "WWW-Authenticate": "Bearer",
+          },
+        },
+      )
+    }
+
+    // Parse the request body
+    const body = await request.json()
+
+    // Check if this is a collect operation (has keys array)
+    if (body.keys && Array.isArray(body.keys)) {
+      return handleRedstoneCollect(body)
+    }
+
+    // Original store operation - requires writer token
+    if (!validateToken(request, true)) {
+      return new Response(
+        JSON.stringify({
+          error: "Unauthorized", 
+          message: "Writer token required for storing RedStones",
         }),
         {
           status: 401,
@@ -174,9 +275,6 @@ export async function POST(request: Request) {
         },
       )
     }
-
-    // Parse the request body to get the value
-    const body = await request.json()
 
     // Check if value is provided
     if (body.value === undefined) {
@@ -212,17 +310,64 @@ export async function POST(request: Request) {
       },
     )
   } catch (error) {
-    console.error("Error storing RedStone:", error)
+    console.error("Error in RedStone operation:", error)
 
     return new Response(
       JSON.stringify({
         error: "Internal server error",
-        message: "An error occurred while storing the RedStone",
+        message: "An error occurred while processing the RedStone operation",
       }),
       {
         status: 500,
         headers: { "Content-Type": "application/json" },
       },
+    )
+  }
+}
+
+// Helper function to handle RedStone collection operations
+async function handleRedstoneCollect(body: any) {
+  const keys: string[] = Array.isArray(body.keys) ? body.keys : []
+  const limit = typeof body.limit === "number" ? body.limit : keys.length
+
+  if (keys.length === 0) {
+    return new Response(
+      JSON.stringify({ 
+        error: "Missing keys", 
+        message: "Provide an array of RedStone keys in the request body" 
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
+    )
+  }
+
+  try {
+    const selected = keys.slice(0, limit)
+    const items = await Promise.all(
+      selected.map(async (key) => {
+        const redisKey = formatRedstoneKey(key)
+        const value = await redis.get(redisKey)
+        return { key, value }
+      })
+    )
+
+    return new Response(
+      JSON.stringify({
+        items,
+        count: items.length,
+        total: keys.length,
+        limit,
+        timestamp: new Date().toISOString(),
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    )
+  } catch (error) {
+    console.error("Error collecting RedStones:", error)
+    return new Response(
+      JSON.stringify({ 
+        error: "Internal server error", 
+        message: "An error occurred while collecting RedStones" 
+      }),
+      { status: 500, headers: { "Content-Type": "application/json" } },
     )
   }
 }

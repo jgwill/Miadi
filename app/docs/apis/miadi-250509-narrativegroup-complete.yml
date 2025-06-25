@@ -371,6 +371,105 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
+  /api/redstones:
+    get:
+      summary: Gather or list RedStones
+      description: Retrieve multiple RedStones using pattern matching or list all RedStone keys
+      operationId: gatherRedStones
+      parameters:
+        - name: pattern
+          in: query
+          description: Pattern to match RedStone keys (automatically prefixed with 'redstones:')
+          required: false
+          schema:
+            type: string
+            default: "*"
+        - name: list
+          in: query
+          description: Set to 'true' to list keys only without values
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: gather
+          in: query
+          description: Set to 'true' to gather RedStones with values
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: limit
+          in: query
+          description: Maximum number of RedStones to return
+          required: false
+          schema:
+            type: integer
+            default: 100
+        - name: scanLimit
+          in: query
+          description: Maximum number of keys to scan
+          required: false
+          schema:
+            type: integer
+            default: 3000
+      responses:
+        '200':
+          description: RedStones retrieved successfully
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/RedStoneGatherResponse'
+                  - $ref: '#/components/schemas/RedStoneListResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+    post:
+      summary: Collect specific RedStones
+      description: Retrieve multiple RedStones by providing a list of keys
+      operationId: collectRedStones
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedStoneCollectRequest'
+      responses:
+        '200':
+          description: RedStones collected successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedStoneCollectResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
   /api/lattices/{key}:
     get:
       summary: Get a Lattice (plural form)
@@ -3101,6 +3200,145 @@ components:
         sessionId: "session_123456"
         transition: "next"
         newState: "processing"
+        timestamp: "2023-04-01T12:34:56.789Z"
+    RedStoneGatherResponse:
+      type: object
+      properties:
+        pattern:
+          type: string
+          description: Pattern used for matching
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                description: RedStone key (without prefix)
+              value:
+                type: object
+                description: RedStone content
+                nullable: true
+          description: RedStones with their values
+        count:
+          type: integer
+          description: Number of returned items
+        scanned:
+          type: integer
+          description: Number of keys scanned
+        total:
+          type: integer
+          description: Total matching keys found
+        limit:
+          type: integer
+          description: Maximum number of items requested
+        scanLimit:
+          type: integer
+          description: Maximum number of keys scanned
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        pattern: "redstones:*"
+        items: [
+          {
+            "key": "example",
+            "value": "# Example RedStone\n\nThis is a sample RedStone content."
+          }
+        ]
+        count: 1
+        scanned: 1
+        total: 1
+        limit: 100
+        scanLimit: 3000
+        timestamp: "2023-04-01T12:34:56.789Z"
+    RedStoneListResponse:
+      type: object
+      properties:
+        pattern:
+          type: string
+          description: Pattern used for matching
+        keys:
+          type: array
+          items:
+            type: string
+          description: List of RedStone keys (without prefix)
+        count:
+          type: integer
+          description: Number of keys returned
+        total:
+          type: integer
+          description: Total matching keys found
+        limit:
+          type: integer
+          description: Maximum number of keys requested
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        pattern: "redstones:*"
+        keys: ["example", "tutorial", "guide"]
+        count: 3
+        total: 3
+        limit: 100
+        timestamp: "2023-04-01T12:34:56.789Z"
+    RedStoneCollectRequest:
+      type: object
+      required:
+        - keys
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+          description: List of RedStone keys to collect (without 'redstones:' prefix)
+        limit:
+          type: integer
+          description: Maximum number of RedStones to return
+      example:
+        keys: ["example", "tutorial", "guide"]
+        limit: 10
+    RedStoneCollectResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                description: RedStone key (without prefix)
+              value:
+                type: object
+                description: RedStone content
+                nullable: true
+          description: Collected RedStones with their values
+        count:
+          type: integer
+          description: Number of returned items
+        total:
+          type: integer
+          description: Total keys requested
+        limit:
+          type: integer
+          description: Maximum number of items requested
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        items: [
+          {
+            "key": "example",
+            "value": "# Example RedStone\n\nThis is a sample RedStone content."
+          }
+        ]
+        count: 1
+        total: 3
+        limit: 10
         timestamp: "2023-04-01T12:34:56.789Z"
 security:
   - BearerAuth: []
