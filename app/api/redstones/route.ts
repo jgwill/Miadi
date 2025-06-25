@@ -40,7 +40,7 @@ function formatRedstoneKey(key: string): string {
   return `redstones:${cleanKey}`
 }
 
-// GET endpoint to retrieve RedStone content
+// GET endpoint to retrieve RedStone content via gather/list operations
 export async function GET(request: Request) {
   try {
     // Validate the token (either reader or writer)
@@ -62,71 +62,10 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url)
     const { searchParams } = url
-    const path = url.pathname
-    const pathParts = path.split("/")
 
-    // Check if this is a query-based operation (gather/scan redstones)
-    const pattern = searchParams.get("pattern")
-    const list = searchParams.get("list")
-    const gather = searchParams.get("gather")
-    
-    if (pattern || list === "true" || gather === "true") {
-      // Handle gather/scan/list operations
-      return handleRedstoneGather(request, searchParams)
-    }
-
-    // Original single key retrieval logic
-    const key = pathParts[pathParts.length - 1]
-
-    // If no key is provided, return an error
-    if (!key || key === "redstones") {
-      return new Response(
-        JSON.stringify({
-          error: "Missing key parameter",
-          message: "Please provide a RedStone key in the URL path or use query parameters for listing",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
-
-    // Format the key with the proper prefix
-    const redisKey = formatRedstoneKey(key)
-
-    console.log("API fetching Redis key:", redisKey) // Debug log
-
-    // Fetch the value from Redis
-    const value = await redis.get(redisKey)
-
-    // If the key doesn't exist, return a 404
-    if (value === null) {
-      console.log("API key not found in Redis:", redisKey) // Debug log
-      return new Response(
-        JSON.stringify({
-          error: "RedStone not found",
-          message: `No RedStone found for key: ${key}`,
-        }),
-        {
-          status: 404,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
-
-    // Return the value as JSON
-    return new Response(
-      JSON.stringify({
-        key,
-        value,
-        timestamp: new Date().toISOString(),
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      },
-    )
+    // This route only handles query-based operations (gather/scan redstones)
+    // Individual key access is handled by /api/redstones/[key]/route.ts
+    return handleRedstoneGather(request, searchParams)
   } catch (error) {
     console.error("Error fetching RedStone:", error)
 
@@ -209,10 +148,10 @@ async function handleRedstoneGather(request: Request, searchParams: URLSearchPar
   }
 }
 
-// POST endpoint to create/update RedStone content OR collect multiple RedStones
+// POST endpoint to collect multiple RedStones
 export async function POST(request: Request) {
   try {
-    // Validate the token (readers can collect, writers can create/update)
+    // Validate the token (readers can collect)
     if (!validateToken(request)) {
       return new Response(
         JSON.stringify({
@@ -232,80 +171,19 @@ export async function POST(request: Request) {
     // Parse the request body
     const body = await request.json()
 
-    // Check if this is a collect operation (has keys array)
+    // This route only handles collect operations (has keys array)
+    // Individual key storage is handled by /api/redstones/[key]/route.ts
     if (body.keys && Array.isArray(body.keys)) {
       return handleRedstoneCollect(body)
     }
 
-    // Original store operation - requires writer token
-    if (!validateToken(request, true)) {
-      return new Response(
-        JSON.stringify({
-          error: "Unauthorized", 
-          message: "Writer token required for storing RedStones",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
-      )
-    }
-
-    // Get the URL and extract the RedStone key from the path
-    const url = new URL(request.url)
-    const path = url.pathname
-    const pathParts = path.split("/")
-
-    // The key should be the last part of the path
-    const key = pathParts[pathParts.length - 1]
-
-    // If no key is provided, return an error
-    if (!key || key === "redstones") {
-      return new Response(
-        JSON.stringify({
-          error: "Missing key parameter",
-          message: "Please provide a RedStone key in the URL path",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
-
-    // Check if value is provided
-    if (body.value === undefined) {
-      return new Response(
-        JSON.stringify({
-          error: "Missing value parameter",
-          message: "Please provide a value in the request body",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
-
-    // Format the key with the proper prefix
-    const redisKey = formatRedstoneKey(key)
-
-    // Store the value in Redis
-    await redis.set(redisKey, body.value)
-
-    // Return success response
     return new Response(
       JSON.stringify({
-        key,
-        value: body.value,
-        timestamp: new Date().toISOString(),
-        message: "RedStone stored successfully",
+        error: "Invalid request",
+        message: "This endpoint only supports collect operations. Use /api/redstones/{key} for individual RedStone operations.",
       }),
       {
-        status: 200,
+        status: 400,
         headers: { "Content-Type": "application/json" },
       },
     )
