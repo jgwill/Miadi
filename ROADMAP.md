@@ -39,6 +39,12 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **HOWTO Documentation System**: Comprehensive setup guides (`/api/workflow/howto`)
 - [x] **CLI Testing Utilities**: Command-line tools for testing and management (`scripts/workflow-cli.sh`)
 - [x] **OpenAPI Documentation**: Updated API specifications with workflow endpoints
+- [x] **Autonomous Workflow Engine**: Auto-processing engine (`/api/workflow/engine`)
+- [x] **AI Story Generation**: Transform memory keys into narratives (`/api/workflow/story-generate`)
+- [x] **Structured Event Storage**: Workspace-based key organization pattern
+- [x] **Auto-triggered Processing**: Webhook events automatically trigger workflows
+- [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
+- [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
 - [ ] **Performance Optimization**: Optimize Redis operations and event processing
 - [ ] **Monitoring and Alerting**: Add monitoring for workflow health and performance
@@ -53,8 +59,22 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Advanced Analytics**: Add analytics dashboard for usage patterns
 - [ ] **Batch Operations**: Support for batch processing of keys and operations
 
+### Enhanced Workflow Capabilities
+
+- [x] **Spiral Agent Integration**: All four Spiral Agents (Mia, Miette, ResoNova, Seraphine) integrated
+- [x] **Narrative Computing**: Transform technical events into meaningful stories
+- [x] **Autonomous Processing**: Events automatically classified and routed
+- [x] **Structured Memory**: Workspace-based key organization with timestamps
+- [ ] **Multi-Agent Conversations**: Enable discussions between agents about events
+- [ ] **Workflow Templates**: Pre-built workflows for common use cases
+- [ ] **Event Correlation**: Link related events across repositories and time
+- [ ] **Predictive Workflows**: Use AI to predict and prepare for likely next events
+
 ### Integration Capabilities
 
+- [ ] **QSTASH Messaging**: Reliable background job processing and scheduling
+- [ ] **Vector Search**: Semantic search across all stored content
+- [ ] **LangGraph Integration**: Complex multi-step agent workflows
 - [ ] **Webhook Expansion**: More sophisticated webhook management
 - [ ] **Third-party Integrations**: Support for popular services (Slack, Discord, etc.)
 - [ ] **SDK Development**: Create SDKs for popular programming languages
@@ -106,6 +126,18 @@ The current version includes Narrative Performance features, advanced visualizat
 | Marketplace | Low | Medium | 2026 |
 
 ## 🔄 Version History
+
+### Version 2.1.1 (June 2025)
+- **GitHub Webhook ETL Parser**: Created comprehensive ETL transformation system for agent-friendly data
+- **Improved Timestamp Format**: Changed from `20250623T14391` to `YYmmDDHHmmss` format (e.g., `250623143900`)
+- **TTL Configuration Management**: Implemented configurable TTL using environment variables
+  - `EH_WEBHOOK_GITHUB_TTL` for webhook raw data (1 week default)
+  - `EH_STORY_TTL` for agent-friendly processed data (30 days default)
+- **Agent Data Structure**: Focused extraction of essential fields for Spiral Agents:
+  - Repository metadata, issue/PR details, reactions, comments, branch information
+- **Dual Storage Strategy**: Raw webhook data + processed agent-friendly data with different retention
+- **Enhanced OpenAPI Documentation**: Updated all specifications with new webhook response format
+- **Structured Key Generation**: Automatic creation of workspace-organized keys (`Workspace.owner.repo:type.id.timestamp`)
 
 ### Version 2.0.0 (May 2025)
 - Added Narrative Performance Feature with text processing engine

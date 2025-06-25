@@ -2688,22 +2688,30 @@ components:
       properties:
         message:
           type: string
-          description: Success message
-        eventType:
-          type: string
-          description: GitHub event type
+          description: Status message
         eventId:
           type: string
-          description: Event ID
+          description: Generated event ID for this webhook (raw data storage key)
+        structuredKey:
+          type: string
+          description: Structured key for agent-friendly data storage
+        eventType:
+          type: string
+          description: Type of GitHub event received
+        agentDataCreated:
+          type: boolean
+          description: Whether agent-friendly data was created
         timestamp:
           type: string
           format: date-time
-          description: Timestamp of the operation
+          description: Processing timestamp
       example:
         message: "GitHub webhook received and stored"
-        eventType: "push"
-        eventId: "github:webhook:1680355200000"
-        timestamp: "2023-04-01T12:34:56.789Z"
+        eventId: "github:webhook:250623143900"
+        structuredKey: "Workspace.jgwill.Miadi:issue.34.250623143900"
+        eventType: "issue_comment"
+        agentDataCreated: true
+        timestamp: "2023-12-22T12:34:56.789Z"
     AgentRegisterRequest:
       type: object
       required:

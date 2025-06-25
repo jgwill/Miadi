@@ -11,11 +11,11 @@ elif [[ -f "$HOME/.env" ]]; then
   set +a
 fi
 
-BASE_URL="${BASE_URL:-http://localhost:3000}"
-TOKEN="${ITERAX_TOKEN_WRITER:-$TOKEN}"
+BASE_URL="${EH_API_URL:-http://localhost:3000}"
+TOKEN="${EH_TOKEN:-$TOKEN}"
 
 if [[ -z "$TOKEN" ]]; then
-  echo "ITERAX_TOKEN_WRITER or TOKEN environment variable is required" >&2
+  echo "EH_TOKEN or TOKEN environment variable is required" >&2
   exit 1
 fi
 

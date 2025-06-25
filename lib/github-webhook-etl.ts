@@ -1,0 +1,357 @@
+/**
+ * GitHub Webhook ETL Parser
+ * Transforms verbose GitHub webhook data into simplified format for Spiral Agents
+ * Focus on essential fields for voice conversation agents
+ */
+
+export interface AgentFriendlyGitHubEvent {
+  // Core identification
+  eventType: string
+  eventId: string
+  timestamp: string
+  
+  // Repository info
+  repository: {
+    owner: string
+    name: string
+    fullName: string
+    url: string
+    isPrivate: boolean
+    defaultBranch?: string
+  }
+  
+  // Event-specific data
+  issue?: {
+    number: number
+    title: string
+    body: string
+    state: 'open' | 'closed'
+    labels: string[]
+    assignees: string[]
+    author: string
+    url: string
+    isPullRequest: boolean
+    commentsCount: number
+    reactions: {
+      total: number
+      thumbsUp: number
+      thumbsDown: number
+      heart: number
+      hooray: number
+      rocket: number
+      eyes: number
+    }
+  }
+  
+  pullRequest?: {
+    number: number
+    title: string
+    body: string
+    state: 'open' | 'closed' | 'merged'
+    labels: string[]
+    assignees: string[]
+    author: string
+    baseBranch: string
+    headBranch: string
+    url: string
+    isDraft: boolean
+    commentsCount: number
+    changedFiles: number
+    additions: number
+    deletions: number
+    mergeable?: boolean
+  }
+  
+  push?: {
+    ref: string
+    branch: string
+    commits: Array<{
+      id: string
+      message: string
+      author: string
+      timestamp: string
+      url: string
+      added: string[]
+      removed: string[]
+      modified: string[]
+    }>
+    pusher: string
+    forced: boolean
+    compareUrl: string
+  }
+  
+  comment?: {
+    id: number
+    body: string
+    author: string
+    timestamp: string
+    url: string
+    reactions: {
+      total: number
+      thumbsUp: number
+      thumbsDown: number
+      heart: number
+      hooray: number
+      rocket: number
+      eyes: number
+    }
+  }
+  
+  release?: {
+    tagName: string
+    name: string
+    body: string
+    author: string
+    isDraft: boolean
+    isPrerelease: boolean
+    url: string
+    publishedAt: string
+  }
+  
+  // Action context (for events like issue.opened, pr.closed, etc.)
+  action?: string
+  
+  // User who triggered the event
+  sender: {
+    login: string
+    type: 'User' | 'Bot' | 'Organization'
+    url: string
+  }
+}
+
+export class GitHubWebhookETL {
+  /**
+   * Transform GitHub webhook payload into agent-friendly format
+   */
+  static transform(eventType: string, payload: any): AgentFriendlyGitHubEvent {
+    const baseEvent: AgentFriendlyGitHubEvent = {
+      eventType,
+      eventId: `github:${eventType}:${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      repository: this.extractRepository(payload),
+      sender: this.extractSender(payload),
+      action: payload.action
+    }
+
+    // Add event-specific data based on event type
+    switch (eventType) {
+      case 'issues':
+      case 'issue_comment':
+        return {
+          ...baseEvent,
+          issue: this.extractIssue(payload),
+          ...(payload.comment && { comment: this.extractComment(payload.comment) })
+        }
+      
+      case 'pull_request':
+      case 'pull_request_review':
+      case 'pull_request_review_comment':
+        return {
+          ...baseEvent,
+          pullRequest: this.extractPullRequest(payload),
+          ...(payload.comment && { comment: this.extractComment(payload.comment) })
+        }
+      
+      case 'push':
+        return {
+          ...baseEvent,
+          push: this.extractPush(payload)
+        }
+      
+      case 'release':
+        return {
+          ...baseEvent,
+          release: this.extractRelease(payload)
+        }
+      
+      default:
+        return baseEvent
+    }
+  }
+
+  /**
+   * Extract repository information
+   */
+  private static extractRepository(payload: any) {
+    const repo = payload.repository || {}
+    return {
+      owner: repo.owner?.login || 'unknown',
+      name: repo.name || 'unknown',
+      fullName: repo.full_name || 'unknown/unknown',
+      url: repo.html_url || '',
+      isPrivate: repo.private || false,
+      defaultBranch: repo.default_branch
+    }
+  }
+
+  /**
+   * Extract sender information
+   */
+  private static extractSender(payload: any) {
+    const sender = payload.sender || {}
+    return {
+      login: sender.login || 'unknown',
+      type: sender.type || 'User',
+      url: sender.html_url || ''
+    }
+  }
+
+  /**
+   * Extract issue information
+   */
+  private static extractIssue(payload: any) {
+    const issue = payload.issue || {}
+    return {
+      number: issue.number || 0,
+      title: issue.title || '',
+      body: issue.body || '',
+      state: issue.state || 'open',
+      labels: (issue.labels || []).map((label: any) => label.name || label).filter(Boolean),
+      assignees: (issue.assignees || []).map((assignee: any) => assignee.login).filter(Boolean),
+      author: issue.user?.login || 'unknown',
+      url: issue.html_url || '',
+      isPullRequest: !!issue.pull_request,
+      commentsCount: issue.comments || 0,
+      reactions: this.extractReactions(issue.reactions)
+    }
+  }
+
+  /**
+   * Extract pull request information
+   */
+  private static extractPullRequest(payload: any) {
+    const pr = payload.pull_request || {}
+    return {
+      number: pr.number || 0,
+      title: pr.title || '',
+      body: pr.body || '',
+      state: pr.merged ? 'merged' : pr.state || 'open',
+      labels: (pr.labels || []).map((label: any) => label.name || label).filter(Boolean),
+      assignees: (pr.assignees || []).map((assignee: any) => assignee.login).filter(Boolean),
+      author: pr.user?.login || 'unknown',
+      baseBranch: pr.base?.ref || 'unknown',
+      headBranch: pr.head?.ref || 'unknown',
+      url: pr.html_url || '',
+      isDraft: pr.draft || false,
+      commentsCount: pr.comments || 0,
+      changedFiles: pr.changed_files || 0,
+      additions: pr.additions || 0,
+      deletions: pr.deletions || 0,
+      mergeable: pr.mergeable
+    }
+  }
+
+  /**
+   * Extract push information
+   */
+  private static extractPush(payload: any) {
+    const commits = (payload.commits || []).map((commit: any) => ({
+      id: commit.id || '',
+      message: commit.message || '',
+      author: commit.author?.name || commit.author?.username || 'unknown',
+      timestamp: commit.timestamp || new Date().toISOString(),
+      url: commit.url || '',
+      added: commit.added || [],
+      removed: commit.removed || [],
+      modified: commit.modified || []
+    }))
+
+    return {
+      ref: payload.ref || '',
+      branch: payload.ref?.replace('refs/heads/', '') || '',
+      commits,
+      pusher: payload.pusher?.name || 'unknown',
+      forced: payload.forced || false,
+      compareUrl: payload.compare || ''
+    }
+  }
+
+  /**
+   * Extract comment information
+   */
+  private static extractComment(comment: any) {
+    return {
+      id: comment.id || 0,
+      body: comment.body || '',
+      author: comment.user?.login || 'unknown',
+      timestamp: comment.created_at || new Date().toISOString(),
+      url: comment.html_url || '',
+      reactions: this.extractReactions(comment.reactions)
+    }
+  }
+
+  /**
+   * Extract release information
+   */
+  private static extractRelease(payload: any) {
+    const release = payload.release || {}
+    return {
+      tagName: release.tag_name || '',
+      name: release.name || '',
+      body: release.body || '',
+      author: release.author?.login || 'unknown',
+      isDraft: release.draft || false,
+      isPrerelease: release.prerelease || false,
+      url: release.html_url || '',
+      publishedAt: release.published_at || new Date().toISOString()
+    }
+  }
+
+  /**
+   * Extract reactions information
+   */
+  private static extractReactions(reactions: any) {
+    if (!reactions) {
+      return {
+        total: 0,
+        thumbsUp: 0,
+        thumbsDown: 0,
+        heart: 0,
+        hooray: 0,
+        rocket: 0,
+        eyes: 0
+      }
+    }
+
+    return {
+      total: reactions.total_count || 0,
+      thumbsUp: reactions['+1'] || 0,
+      thumbsDown: reactions['-1'] || 0,
+      heart: reactions.heart || 0,
+      hooray: reactions.hooray || 0,
+      rocket: reactions.rocket || 0,
+      eyes: reactions.eyes || 0
+    }
+  }
+
+  /**
+   * Create formatted timestamp for keys (YYmmDDHHmmss format)
+   */
+  static createTimestamp(date?: Date): string {
+    const now = date || new Date()
+    const year = now.getFullYear().toString().slice(-2)
+    const month = (now.getMonth() + 1).toString().padStart(2, '0')
+    const day = now.getDate().toString().padStart(2, '0')
+    const hour = now.getHours().toString().padStart(2, '0')
+    const minute = now.getMinutes().toString().padStart(2, '0')
+    const second = now.getSeconds().toString().padStart(2, '0')
+    
+    return `${year}${month}${day}${hour}${minute}${second}`
+  }
+
+  /**
+   * Create structured key for storing processed events
+   */
+  static createStructuredKey(eventData: AgentFriendlyGitHubEvent): string {
+    const { repository, issue, pullRequest } = eventData
+    const timestamp = this.createTimestamp()
+    
+    if (issue) {
+      return `Workspace.${repository.owner}.${repository.name}:issue.${issue.number}.${timestamp}`
+    } else if (pullRequest) {
+      return `Workspace.${repository.owner}.${repository.name}:pr.${pullRequest.number}.${timestamp}`
+    } else {
+      return `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
+    }
+  }
+} 

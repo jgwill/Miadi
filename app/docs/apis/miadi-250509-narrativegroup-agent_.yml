@@ -4,7 +4,7 @@ info:
   description: |
     Complete API specification for the Narrative Group Database system providing Redis memory operations, 
     workflow management, GitHub webhook integration, and narrative performance features.
-  version: 3.0.43
+  version: 3.0.44
   contact:
     name: Narrative Group Support
     email: support@jgwill.com
@@ -1146,6 +1146,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
+  /api/workflow/webhook:
+    post:
+      summary: GitHub webhook endpoint
+      description: Receives GitHub webhook events and processes them for agent consumption
+      operationId: processGitHubWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: GitHub webhook payload
+      responses:
+        '200':
+          description: Webhook processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResponse'
+        '401':
+          description: Unauthorized - Invalid webhook signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: true
   /api/narrative-performance:
     get:
       summary: Get narrative performance data
@@ -2546,22 +2578,26 @@ components:
           description: Status message
         eventId:
           type: string
-          description: Generated event ID for this webhook
+          description: Generated event ID for this webhook (raw data storage key)
+        structuredKey:
+          type: string
+          description: Structured key for agent-friendly data storage
         eventType:
           type: string
           description: Type of GitHub event received
-        processed:
+        agentDataCreated:
           type: boolean
-          description: Whether the event was processed successfully
+          description: Whether agent-friendly data was created
         timestamp:
           type: string
           format: date-time
           description: Processing timestamp
       example:
-        message: "Webhook received and processed"
-        eventId: "github:webhook:1703251234567"
-        eventType: "push"
-        processed: true
+        message: "GitHub webhook received and stored"
+        eventId: "github:webhook:250623143900"
+        structuredKey: "Workspace.jgwill.Miadi:issue.34.250623143900"
+        eventType: "issue_comment"
+        agentDataCreated: true
         timestamp: "2023-12-22T12:34:56.789Z"
     # Narrative Performance API schemas
     NarrativePerformanceRequest:

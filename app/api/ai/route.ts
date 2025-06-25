@@ -79,10 +79,15 @@ export async function POST(request: Request) {
       )
     }
 
-    // Prepare the OpenAI API request
+    // Prepare the OpenAI API request for chat completions (fine-tuned models)
     const openaiRequest = {
       model: modelConfig.id,
-      prompt: body.prompt,
+      messages: [
+        {
+          role: "user",
+          content: body.prompt
+        }
+      ],
       max_tokens: body.maxTokens || 1024,
       temperature: body.temperature || 0.7,
     }
@@ -93,8 +98,8 @@ export async function POST(request: Request) {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
     }
 
-    // Make the request to OpenAI API
-    const openaiResponse = await fetch("https://api.openai.com/v1/completions", {
+    // Make the request to OpenAI API (using chat completions for fine-tuned models)
+    const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers,
       body: JSON.stringify(openaiRequest),
@@ -118,13 +123,13 @@ export async function POST(request: Request) {
       )
     }
 
-    // Return the OpenAI response
+    // Return the OpenAI response (formatted for chat completions)
     return new Response(
       JSON.stringify({
         id: data.id,
         model: data.model,
         choices: data.choices.map((choice: any) => ({
-          text: choice.text,
+          text: choice.message?.content || choice.text,
           index: choice.index,
           finish_reason: choice.finish_reason,
         })),
