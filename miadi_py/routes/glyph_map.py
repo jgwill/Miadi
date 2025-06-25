@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from datetime import datetime
 import json
 from pathlib import Path
 
@@ -10,4 +11,5 @@ async def glyph_map():
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="GlyphMap.json not found")
     data = json.loads(file_path.read_text())
+    data["timestamp"] = datetime.utcnow().isoformat()
     return data

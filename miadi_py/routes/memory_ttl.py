@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from datetime import datetime
 from ..utils import redis, validate_token
 
 router = APIRouter()
@@ -14,4 +15,9 @@ async def update_ttl(request: Request, payload: dict):
         result = await redis.persist(key)
     else:
         result = await redis.expire(key, ttl)
-    return {"key": key, "ttl": ttl, "result": result, "timestamp": ""}
+    return {
+        "key": key,
+        "ttl": ttl,
+        "result": result,
+        "timestamp": datetime.utcnow().isoformat(),
+    }

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from datetime import datetime
 from ..utils import validate_token
 from ..openai_config_helper import get_model_config, get_default_model_config
 import httpx
@@ -36,6 +37,14 @@ async def openai_call(request: Request, payload: dict):
         return {
             "id": data.get("id"),
             "model": data.get("model"),
-            "choices": [{"text": c.get("text"), "index": c.get("index"), "finish_reason": c.get("finish_reason")} for c in data.get("choices", [])],
+            "choices": [
+                {
+                    "text": c.get("text"),
+                    "index": c.get("index"),
+                    "finish_reason": c.get("finish_reason"),
+                }
+                for c in data.get("choices", [])
+            ],
             "usage": data.get("usage"),
+            "timestamp": datetime.utcnow().isoformat(),
         }

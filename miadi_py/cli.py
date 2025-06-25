@@ -47,6 +47,11 @@ def main():
     get.add_argument('--type', default='auto')
     get.add_argument('--retries', type=int, default=2)
 
+    scan = subparsers.add_parser('scan', help='Scan keys')
+    scan.add_argument('--pattern', default='*')
+    scan.add_argument('--regex')
+    scan.add_argument('--limit', type=int, default=3500)
+
     args = parser.parse_args()
     if args.command == 'memory':
         if args.memory_cmd == 'store':
@@ -60,6 +65,11 @@ def main():
             import asyncio; asyncio.run(_request('GET', f'/api/memory{params}', None))
         else:
             parser.print_help()
+    elif args.command == 'scan':
+        params = f'?pattern={args.pattern}&limit={args.limit}'
+        if args.regex:
+            params += f'&regex={args.regex}'
+        import asyncio; asyncio.run(_request('GET', f'/api/scan{params}', None))
     else:
         parser.print_help()
 

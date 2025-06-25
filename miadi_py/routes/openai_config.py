@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from datetime import datetime
 from ..utils import validate_token
 from ..openai_config_helper import get_all_configs, get_model_config, save_model_config, delete_model_config
 
@@ -22,7 +23,7 @@ async def get_configs(request: Request, id: str | None = None):
         ak = mc["apiKey"]
         mc["apiKey"] = f"{ak[:3]}...{ak[-4:]}"
         masked_list.append(mc)
-    return {"models": masked_list, "count": len(masked_list), "timestamp": ""}
+    return {"models": masked_list, "count": len(masked_list), "timestamp": datetime.utcnow().isoformat()}
 
 @router.post("")
 async def save_config(request: Request, payload: dict):
@@ -33,7 +34,11 @@ async def save_config(request: Request, payload: dict):
     masked = payload.copy()
     ak = masked["apiKey"]
     masked["apiKey"] = f"{ak[:3]}...{ak[-4:]}"
-    return {"model": masked, "timestamp": "", "message": "Model configuration saved successfully"}
+    return {
+        "model": masked,
+        "timestamp": datetime.utcnow().isoformat(),
+        "message": "Model configuration saved successfully",
+    }
 
 @router.delete("")
 async def delete_config(request: Request, id: str):
@@ -42,4 +47,8 @@ async def delete_config(request: Request, id: str):
     if not config:
         raise HTTPException(status_code=404, detail="Model not found")
     await delete_model_config(id)
-    return {"id": id, "timestamp": "", "message": "Model configuration deleted successfully"}
+    return {
+        "id": id,
+        "timestamp": datetime.utcnow().isoformat(),
+        "message": "Model configuration deleted successfully",
+    }

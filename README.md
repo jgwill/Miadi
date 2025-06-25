@@ -171,6 +171,7 @@ operations using Python and `httpx`:
 ```bash
 miadi-cli memory store demo-key "hello" --ttl 60
 miadi-cli memory ttl demo-key 120
+miadi-cli scan --pattern "redstones:*" --limit 10
 ```
 
 ### Packaging with Makefile

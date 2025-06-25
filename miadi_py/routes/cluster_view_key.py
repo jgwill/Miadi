@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from datetime import datetime
 from ..utils import redis
 from ..redis_helper import smart_get
 
@@ -11,4 +12,4 @@ async def view_key(key: str):
     dtype, value = await smart_get(redis, key)
     if value is None:
         raise HTTPException(status_code=404, detail="Key not found")
-    return {"key": key, "type": dtype, "value": value, "timestamp": ""}
+    return {"key": key, "type": dtype, "value": value, "timestamp": datetime.utcnow().isoformat()}

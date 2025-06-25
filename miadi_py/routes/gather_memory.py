@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from datetime import datetime
 from ..utils import redis, validate_token, WRITE_TOKEN
 
 router = APIRouter()
@@ -35,4 +36,14 @@ async def gather(request: Request, pattern: str = "*", regex: str | None = None,
     for k in selected:
         val = await redis.get(k)
         items.append({"key": k, "value": val})
-    return {"pattern": pattern, "regex": regex, "items": items, "count": len(items), "scanned": len(scanned), "total": total, "limit": limit, "scanLimit": scanLimit, "timestamp": ""}
+    return {
+        "pattern": pattern,
+        "regex": regex,
+        "items": items,
+        "count": len(items),
+        "scanned": len(scanned),
+        "total": total,
+        "limit": limit,
+        "scanLimit": scanLimit,
+        "timestamp": datetime.utcnow().isoformat(),
+    }

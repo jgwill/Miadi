@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from datetime import datetime
 from ..utils import redis, validate_token
 from ..redis_helper import smart_get
 
@@ -32,4 +33,12 @@ async def get_meta(request: Request, key: str):
         import json
         js = json.dumps(value)
         preview = js[:120] + ("..." if len(js) > 120 else "")
-    return {"key": key, "exists": True, "ttl": None if ttl == -1 else ttl, "type": infer_type(key), "dataType": dtype, "preview": preview, "lastModified": ""}
+    return {
+        "key": key,
+        "exists": True,
+        "ttl": None if ttl == -1 else ttl,
+        "type": infer_type(key),
+        "dataType": dtype,
+        "preview": preview,
+        "lastModified": datetime.utcnow().isoformat(),
+    }

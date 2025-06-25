@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException, status
+from datetime import datetime
 from ..utils import redis, validate_token
 from ..redis_helper import smart_get
 
@@ -16,14 +17,14 @@ async def store(request: Request, payload: dict):
         await redis.set(key, value)
     else:
         await redis.set(key, value, ex=ttl)
-    return {"key": key, "value": value, "ttl": ttl, "timestamp": ""}
+    return {"key": key, "value": value, "ttl": ttl, "timestamp": datetime.utcnow().isoformat()}
 
 @router.get("")
 async def get(request: Request, key: str | None = None, list: str | None = None, pattern: str = "*", type: str = "auto", retries: int = 2, retryDelay: int = 100):
     if list == "true":
         validate_token(request, require_writer=True)
         keys = await redis.keys(pattern)
-        return {"keys": keys, "count": len(keys), "timestamp": ""}
+        return {"keys": keys, "count": len(keys), "timestamp": datetime.utcnow().isoformat()}
     validate_token(request)
     if not key:
         raise HTTPException(status_code=400, detail="key query required")
@@ -40,4 +41,4 @@ async def get(request: Request, key: str | None = None, list: str | None = None,
         attempts += 1
     if value is None or value == [] or value == {}:
         raise HTTPException(status_code=404, detail="Key not found")
-    return {"key": key, "type": t, "value": value, "timestamp": ""}
+    return {"key": key, "type": t, "value": value, "timestamp": datetime.utcnow().isoformat()}

@@ -49,3 +49,4 @@
 - **32f107d**: applying previous commit.
 - **ac8b496**: install build and twine automatically for packaging.
 - **CLI help**: allow `miadi-server --help` to display usage options.
+- **scan CLI**: refine Python endpoints with timestamps and add scan command.
