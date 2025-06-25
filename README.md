@@ -89,7 +89,8 @@ The project also provides a Python API built with FastAPI. To run it:
 pip install -e .  # install dependencies
 miadi-server
 ```
-This starts the server on `http://localhost:8000`.
+This starts the server on `http://localhost:8000` by default. Set
+`MIADI_PY_API_URL` and `MIADI_PY_API_PORT` to change the default host and port.
 
 Run `miadi-server --help` to see available options such as `--port` and
 `--reload` for development mode.
@@ -166,7 +167,9 @@ node ./scripts/memory-cli.js store demo-key "world" 30
 ### miadi-cli
 
 Installing the package exposes a `miadi-cli` tool that performs the same
-operations using Python and `httpx`:
+operations using Python and `httpx`. The CLI reads API location from
+`MIADI_PY_API_URL` and `MIADI_PY_API_PORT` (or `BASE_URL`) and tokens from your
+`.env` file:
 
 ```bash
 miadi-cli memory store demo-key "hello" --ttl 60

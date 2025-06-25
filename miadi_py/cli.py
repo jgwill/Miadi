@@ -14,7 +14,14 @@ def load_env():
 
 
 async def _request(method: str, path: str, json: dict | None = None):
-    base_url = os.getenv('BASE_URL', 'http://localhost:8000')
+    base_url = os.getenv('BASE_URL')
+    if not base_url:
+        host = os.getenv('MIADI_PY_API_URL', 'http://localhost')
+        port = os.getenv('MIADI_PY_API_PORT', '8000')
+        if host.startswith(('http://', 'https://')):
+            base_url = f"{host.rstrip('/')}:" + port
+        else:
+            base_url = f"http://{host}:{port}"
     token = os.getenv('ITERAX_TOKEN_WRITER') or os.getenv('TOKEN')
     if not token:
         raise SystemExit('ITERAX_TOKEN_WRITER or TOKEN environment variable is required')

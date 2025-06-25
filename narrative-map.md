@@ -50,3 +50,4 @@
 - **ac8b496**: install build and twine automatically for packaging.
 - **CLI help**: allow `miadi-server --help` to display usage options.
 - **scan CLI**: refine Python endpoints with timestamps and add scan command.
+- **env vars**: allow server and CLI to read MIADI_PY_API_URL/PORT for flexible deployment.

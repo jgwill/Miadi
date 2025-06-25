@@ -19,7 +19,10 @@ app.include_router(cluster_view_key.router, prefix="/api/cluster/view-key")
 app.include_router(cluster_search.router, prefix="/api/cluster/search")
 
 
-def run(host: str = "0.0.0.0", port: int = 8000, reload: bool = False):
+import os
+
+
+def run(host: str = os.getenv("MIADI_PY_API_URL", "0.0.0.0"), port: int = int(os.getenv("MIADI_PY_API_PORT", "8000")), reload: bool = False):
     """Run the FastAPI server programmatically."""
     import uvicorn
     uvicorn.run("miadi_py.main:app", host=host, port=port, reload=reload)
@@ -32,8 +35,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="miadi-server", description="Run the Miadi FastAPI server"
     )
-    parser.add_argument("--host", default="0.0.0.0", help="Host address to bind")
-    parser.add_argument("--port", type=int, default=8000, help="Port to listen on")
+    import os
+    default_host = os.getenv("MIADI_PY_API_URL", "0.0.0.0")
+    default_port = int(os.getenv("MIADI_PY_API_PORT", "8000"))
+    parser.add_argument("--host", default=default_host, help="Host address to bind")
+    parser.add_argument("--port", type=int, default=default_port, help="Port to listen on")
     parser.add_argument(
         "--reload", action="store_true", help="Enable auto reload while developing"
     )
