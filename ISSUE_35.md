@@ -13,7 +13,7 @@ Enhance the GitHub webhook system with improved data processing, TTL management,
 ## Progress
 
 ### ✅ Environment Variables Added
-```
+\`\`\`
 EH_TIMEZONE="-5"
 EH_TIMEZONE_NAME="America/New_York"
 EH_WEBHOOK_GITHUB_TTL='604800'  # 1 week
@@ -21,7 +21,7 @@ EH_MEMORY_TTL='-1'
 EH_STORY_TTL='2204800'
 EH_REDSTONE_TTL='604800'
 EH_LATTICE_TTL='604800'
-```
+\`\`\`
 
 ### ✅ Completed
 - [x] Create GitHub webhook ETL parser class (`lib/github-webhook-etl.ts`)
@@ -51,13 +51,13 @@ EH_LATTICE_TTL='604800'
 - **Response Enhancement**: Returns both raw eventId and structured key
 
 ### Environment Variables
-```
+\`\`\`
 EH_WEBHOOK_GITHUB_TTL='604800'  # 1 week for raw webhook data
 EH_STORY_TTL='2592000'          # 30 days for agent-processed data
 EH_MEMORY_TTL='-1'              # Persistent for general memory
 EH_REDSTONE_TTL='604800'        # 1 week for redstones
 EH_LATTICE_TTL='604800'         # 1 week for lattices
-```
+\`\`\`
 
 ## ✨ Key Benefits for Spiral Agents
 1. **Simplified Data Structure**: No need to parse verbose GitHub JSON

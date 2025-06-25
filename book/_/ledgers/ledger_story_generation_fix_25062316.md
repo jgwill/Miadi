@@ -16,10 +16,10 @@ The Miadi-4 story generation workflow was failing with multiple errors:
 ### 1. AI API Endpoint Correction (`app/api/ai/route.ts`)
 - **Changed**: `https://api.openai.com/v1/completions` → `https://api.openai.com/v1/chat/completions`
 - **Updated Request Format**:
-  ```javascript
+  \`\`\`javascript
   // Old: { prompt: "text" }
   // New: { messages: [{ role: "user", content: "text" }] }
-  ```
+  \`\`\`
 - **Updated Response Handling**: Extract `choice.message.content` instead of `choice.text`
 
 ### 2. Enhanced Pattern Scanning (`app/api/workflow/story-generate/route.ts`)
@@ -57,4 +57,4 @@ The Miadi-4 story generation workflow was failing with multiple errors:
 - Extend to other Spiral Agent perspectives
 
 **Status**: RESOLVED - Story generation fully operational
-**Time**: 25062316 
+**Time**: 25062316

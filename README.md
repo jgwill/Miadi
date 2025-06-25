@@ -60,10 +60,10 @@ See `INSTALL.md` for a detailed setup guide.
    \`\`\`
 
 2. Copy `.env.example` to `.env` and update the values:
-   ```bash
+   \`\`\`bash
    cp .env.example .env
    # edit .env
-   ```
+   \`\`\`
 
 3. Install dependencies:
    \`\`\`bash
@@ -77,9 +77,9 @@ See `INSTALL.md` for a detailed setup guide.
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 6. Build and start in production on port 6666:
-   ```bash
+   \`\`\`bash
    ./scripts/launch-prod.sh
-   ```
+   \`\`\`
 
 
 ## 📚 Documentation
@@ -104,7 +104,7 @@ Narrative Group Database is built on Next.js with the App Router, using Upstash 
 
 ### Workflow Architecture
 
-```
+\`\`\`
 GitHub → Webhook → Workflow Engine → {
   ├── Event Classification & Routing
   ├── Structured Storage (Workspace.owner.repo:type.id.timestamp)
@@ -117,7 +117,7 @@ QSTASH ↔ {
   ├── Delayed Processing
   └── Reliable Delivery
 }
-```
+\`\`\`
 
 ## 🧩 Core Components
 
@@ -138,7 +138,7 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
 The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
-```bash
+\`\`\`bash
 # store a value with a 60 second TTL
 ./scripts/memory-cli.sh store demo-key "hello" 60
 
@@ -147,7 +147,7 @@ python3 ./scripts/memory_cli.py ttl demo-key 120
 
 # Node variant
 node ./scripts/memory-cli.js store demo-key "world" 30
-```
+\`\`\`
 
 ## 🤝 Contributing
 

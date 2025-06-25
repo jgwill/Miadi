@@ -163,7 +163,7 @@ The completed Agent Workflow System provides:
    - Consider rate limiting for agent registration endpoints
 
 3. **Testing Instructions**:
-   ```bash
+   \`\`\`bash
    # Test core functionality
    ./scripts/test-workflow-core.sh
    
@@ -175,7 +175,7 @@ The completed Agent Workflow System provides:
    
    # Interactive CLI tool
    ./scripts/workflow-cli.sh
-   ```
+   \`\`\`
 
 ## Completion Summary
 
@@ -187,4 +187,4 @@ The Agent Workflow System is now **fully implemented and production-ready** with
 - ✅ Complete inter-agent communication capabilities
 - ✅ GitHub webhook integration ready for use
 
-**The system successfully supports complex multi-agent workflows with GitHub integration, Redis-based event storage, and comprehensive testing tools.** 
+**The system successfully supports complex multi-agent workflows with GitHub integration, Redis-based event storage, and comprehensive testing tools.**

@@ -354,4 +354,4 @@ export class GitHubWebhookETL {
       return `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
     }
   }
-} 
+}

@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState, useEffect } from "react"
 import { MarkdownContent } from "@/app/components/markdown-content"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
@@ -44,17 +43,17 @@ export function ContentRenderer({ content }: ContentRendererProps) {
         )
       }
     } else if (typeof content === "object") {
-      // For objects, format as JSON
+      // For objects, format as JSON with simple styling
       setRenderedContent(
-        <pre className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto text-sm font-mono min-h-[60vh]">
-          {JSON.stringify(content, null, 2)}
+        <pre className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto text-sm font-mono min-h-[60vh] whitespace-pre-wrap">
+          <code className="text-gray-800 dark:text-gray-200">{JSON.stringify(content, null, 2)}</code>
         </pre>,
       )
     } else {
       // For other types, convert to string
       setRenderedContent(
-        <pre className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto text-sm min-h-[60vh]">
-          {String(content)}
+        <pre className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto text-sm font-mono min-h-[60vh] whitespace-pre-wrap">
+          <code className="text-gray-800 dark:text-gray-200">{String(content)}</code>
         </pre>,
       )
     }

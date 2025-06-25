@@ -49,4 +49,4 @@ The scan endpoint should now work correctly with patterns like `Workspace.*` usi
 - ✅ `app/api/scan/route.ts` - now uses `redis.scan()` ✓ Fixed
 - ✅ `app/api/collect-memory/route.ts` - uses direct `redis.get()` for specific keys ✓ Working
 
-The scan endpoint should now work correctly with patterns like `Workspace.*` just like the gather-memory endpoint does. 
+The scan endpoint should now work correctly with patterns like `Workspace.*` just like the gather-memory endpoint does.

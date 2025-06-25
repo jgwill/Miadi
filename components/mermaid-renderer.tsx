@@ -1,112 +1,85 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import mermaid from "mermaid"
-import { Maximize, ZoomIn, ZoomOut } from "lucide-react"
-import { useTheme } from "@/components/theme-provider"
 
 interface MermaidRendererProps {
-  chart: string
+  chart?: string
+  content?: string
 }
 
-export function MermaidRenderer({ chart }: MermaidRendererProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [svgContent, setSvgContent] = useState<string>("")
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const [zoomLevel, setZoomLevel] = useState(1)
+export function MermaidRenderer({ chart, content }: MermaidRendererProps) {
+  const ref = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
-  const { theme } = useTheme()
+  const [isLoading, setIsLoading] = useState(true)
+
+  const diagramContent = chart || content || ""
 
   useEffect(() => {
-    mermaid.initialize({
-      startOnLoad: true,
-      theme: theme === "dark" ? "dark" : "default",
-      securityLevel: "loose",
-      fontFamily: "sans-serif",
-    })
+    const renderDiagram = async () => {
+      if (!diagramContent || !ref.current) {
+        setIsLoading(false)
+        return
+      }
 
-    const renderChart = async () => {
       try {
+        setIsLoading(true)
         setError(null)
-        const { svg } = await mermaid.render("mermaid-svg-" + Math.random().toString(36).substring(2, 10), chart)
-        setSvgContent(svg)
+
+        // Dynamic import of mermaid
+        const mermaid = await import("mermaid")
+
+        // Initialize mermaid with configuration
+        mermaid.default.initialize({
+          startOnLoad: false,
+          theme: "default",
+          securityLevel: "loose",
+          fontFamily: "monospace",
+        })
+
+        // Clear the container
+        ref.current.innerHTML = ""
+
+        // Generate unique ID for this diagram
+        const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`
+
+        // Render the diagram
+        const { svg } = await mermaid.default.render(id, diagramContent)
+
+        if (ref.current) {
+          ref.current.innerHTML = svg
+        }
       } catch (err) {
         console.error("Mermaid rendering error:", err)
-        setError("Failed to render diagram. Please check your Mermaid syntax.")
+        setError(err instanceof Error ? err.message : "Failed to render diagram")
+      } finally {
+        setIsLoading(false)
       }
     }
 
-    renderChart()
-  }, [chart, theme])
+    renderDiagram()
+  }, [diagramContent])
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen().catch((err) => {
-        console.error(`Error attempting to enable fullscreen: ${err.message}`)
-      })
-      setIsFullscreen(true)
-    } else {
-      document.exitFullscreen()
-      setIsFullscreen(false)
-    }
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8 bg-gray-50 dark:bg-gray-800 rounded-md">
+        <div className="text-gray-500 dark:text-gray-400">Loading diagram...</div>
+      </div>
+    )
   }
 
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement)
-    }
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange)
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange)
-    }
-  }, [])
-
-  const zoomIn = () => {
-    setZoomLevel((prev) => Math.min(prev + 0.25, 3))
-  }
-
-  const zoomOut = () => {
-    setZoomLevel((prev) => Math.max(prev - 0.25, 0.5))
+  if (error) {
+    return (
+      <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
+        <div className="text-red-800 dark:text-red-200 font-medium">Diagram Error</div>
+        <div className="text-red-600 dark:text-red-400 text-sm mt-1">{error}</div>
+        <pre className="mt-2 text-xs bg-red-100 dark:bg-red-900/40 p-2 rounded overflow-auto">{diagramContent}</pre>
+      </div>
+    )
   }
 
   return (
-    <div className="mermaid-container my-6 relative" ref={containerRef}>
-      {error ? (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 p-4 rounded-md">
-          <p className="font-medium">Error rendering diagram</p>
-          <p className="text-sm mt-1">{error}</p>
-          <pre className="mt-2 text-xs bg-red-100 dark:bg-red-900/40 p-2 rounded overflow-auto">{chart}</pre>
-        </div>
-      ) : (
-        <>
-          <div className="absolute top-2 right-2 flex space-x-2 z-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-md p-1 shadow-sm">
-            <button onClick={zoomIn} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded" title="Zoom in">
-              <ZoomIn size={16} className="text-gray-600 dark:text-gray-300" />
-            </button>
-            <button onClick={zoomOut} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded" title="Zoom out">
-              <ZoomOut size={16} className="text-gray-600 dark:text-gray-300" />
-            </button>
-            <button
-              onClick={toggleFullscreen}
-              className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
-              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            >
-              <Maximize size={16} className="text-gray-600 dark:text-gray-300" />
-            </button>
-          </div>
-          <div
-            className="mermaid-svg-container overflow-auto bg-white dark:bg-gray-800 p-4 rounded-md border border-gray-200 dark:border-gray-700"
-            style={{
-              transform: `scale(${zoomLevel})`,
-              transformOrigin: "top left",
-              height: isFullscreen ? "100vh" : "auto",
-              transition: "transform 0.2s ease",
-            }}
-            dangerouslySetInnerHTML={{ __html: svgContent }}
-          />
-        </>
-      )}
+    <div className="flex justify-center my-4">
+      <div ref={ref} className="mermaid-container max-w-full overflow-auto" style={{ minHeight: "100px" }} />
     </div>
   )
 }

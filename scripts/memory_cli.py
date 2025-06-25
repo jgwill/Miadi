@@ -64,4 +64,3 @@ if __name__ == '__main__':
         update_ttl(sys.argv[2], sys.argv[3])
     else:
         print('Unknown command')
-

@@ -33,7 +33,7 @@ Created comprehensive ETL transformation system:
 - **Structured Keys**: `createStructuredKey()` - Workspace.owner.repo:type.id.timestamp
 
 **Agent Data Structure:**
-```typescript
+\`\`\`typescript
 interface AgentFriendlyGitHubEvent {
   eventType: string
   eventId: string
@@ -47,7 +47,7 @@ interface AgentFriendlyGitHubEvent {
   action?: string
   sender: SenderInfo
 }
-```
+\`\`\`
 
 ### 2. Webhook Route Enhancement (`app/api/workflow/webhook/route.ts`)
 Updated webhook endpoint with dual storage strategy:
@@ -62,7 +62,7 @@ Updated webhook endpoint with dual storage strategy:
 - **Enhanced Response**: Returns both `eventId` and `structuredKey`
 
 **Code Changes:**
-```typescript
+\`\`\`typescript
 // Old format
 const eventId = `github:webhook:${Date.now()}`
 
@@ -73,25 +73,25 @@ const eventId = `github:webhook:${timestamp}`
 // Agent-friendly transformation
 const agentFriendlyData = GitHubWebhookETL.transform(eventType || 'unknown', body)
 const structuredKey = GitHubWebhookETL.createStructuredKey(agentFriendlyData)
-```
+\`\`\`
 
 ### 3. TTL Configuration Management
 Implemented environment variable-driven TTL system:
 
 **Environment Variables:**
-```
+\`\`\`
 EH_WEBHOOK_GITHUB_TTL='604800'  # 1 week for raw webhook data
 EH_STORY_TTL='2592000'          # 30 days for agent-processed data
 EH_MEMORY_TTL='-1'              # Persistent for general memory
 EH_REDSTONE_TTL='604800'        # 1 week for redstones
 EH_LATTICE_TTL='604800'         # 1 week for lattices
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 const webhookTTL = parseInt(process.env.EH_WEBHOOK_GITHUB_TTL || '604800')
 const storyTTL = parseInt(process.env.EH_STORY_TTL || '2592000')
-```
+\`\`\`
 
 ### 4. OpenAPI Documentation Updates
 Updated both API specifications:
@@ -181,12 +181,12 @@ Removed the call to the old workflow engine (lines 96-117) since:
 - Clean agent-friendly data is sufficient for all use cases
 
 ### Code Changes
-```typescript
+\`\`\`typescript
 // REMOVED: Auto-trigger workflow engine call
 // Replaced with comment explaining the change
 // Note: Workflow engine integration removed to prevent duplicate keys
 // The new ETL parser above now handles all event processing
-```
+\`\`\`
 
 ## Completion Status
 ✅ **Complete** - All requirements fulfilled + bug fix applied
@@ -202,4 +202,4 @@ Removed the call to the old workflow engine (lines 96-117) since:
 This enhancement significantly improves the webhook system for Spiral Agents by providing clean, focused data structures that eliminate the need for complex JSON parsing during voice conversations. The dual storage strategy ensures both raw data preservation and optimized agent access patterns.
 
 **Completion Time**: June 23, 2025 - 18:00:00
-**GitHub Issue**: #35 - Ready for testing and deployment 
+**GitHub Issue**: #35 - Ready for testing and deployment

@@ -42,23 +42,23 @@
 ## API Examples
 
 ### Gather RedStones by Pattern
-```bash
+\`\`\`bash
 GET /api/redstones?pattern=tutorial*&limit=50
-```
+\`\`\`
 
 ### List RedStone Keys Only
-```bash
+\`\`\`bash
 GET /api/redstones?list=true&pattern=*
-```
+\`\`\`
 
 ### Collect Specific RedStones
-```bash
+\`\`\`bash
 POST /api/redstones
 {
   "keys": ["example", "tutorial", "guide"],
   "limit": 10
 }
-```
+\`\`\`
 
 ## Evolution
 - ✅ Enhanced redstones route with gather/collect/scan operations
@@ -82,12 +82,12 @@ POST /api/redstones
    - `/api/redstones/{key}` → individual get/post operations
 
 ## Current API Structure
-```
+\`\`\`
 /api/redstones/
 ├── route.ts          # Bulk operations (gather/collect)
 └── [key]/
     └── route.ts      # Individual operations (get/post)
-```
+\`\`\`
 
 ## Status: Completed and Fixed
-The redstones API now works correctly for both individual key access and bulk operations. The `getRedStone` operation should now work properly via `/api/redstones/{key}`. 
+The redstones API now works correctly for both individual key access and bulk operations. The `getRedStone` operation should now work properly via `/api/redstones/{key}`.

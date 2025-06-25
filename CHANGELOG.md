@@ -20,10 +20,15 @@
 - Fixed duplicate keyboard shortcut hints on mobile devices
 - Fixed inconsistent sizing between view and edit modes
 - Fixed UI flashing when opening keys in the viewer
+- Fixed `react-syntax-highlighter` import error in Next.js environment by replacing with native code styling
 - Unified OpenAPI spec version across YAML files (3.0.43)
 - Restored Redis key scanning with `redis.keys` for better client compatibility
 - Switched scan route to `redis.scan` to support large datasets
 - Fixed dynamic route param handling in cluster view
+
+### Changed
+- Replaced `react-syntax-highlighter` with simpler native code highlighting for better compatibility
+- Improved code block styling with consistent dark/light theme support
 
 ## [2.1.0] - 2025-05-10
 

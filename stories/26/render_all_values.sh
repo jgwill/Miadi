@@ -4,6 +4,3 @@ for f in $(ls *.json);do
     cat $f|jq -r '.value'
     echo "  "
 done
-
-
-

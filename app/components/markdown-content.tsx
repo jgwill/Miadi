@@ -1,8 +1,7 @@
 "use client"
+
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter"
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
 
 interface MarkdownContentProps {
@@ -21,20 +20,28 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
       }
 
       return !inline ? (
-        <SyntaxHighlighter language={language || "text"} style={vscDarkPlus} PreTag="div" {...props}>
-          {String(children).replace(/\n$/, "")}
-        </SyntaxHighlighter>
+        <pre className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto text-sm font-mono my-4">
+          <code className={`language-${language} text-gray-800 dark:text-gray-200`} {...props}>
+            {String(children).replace(/\n$/, "")}
+          </code>
+        </pre>
       ) : (
-        <code className={className} {...props}>
+        <code className="bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm font-mono" {...props}>
           {children}
         </code>
       )
     },
+    pre({ children, ...props }: any) {
+      return (
+        <pre className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto text-sm font-mono my-4" {...props}>
+          {children}
+        </pre>
+      )
+    },
   }
 
-  // Update the component to support dark mode
   return (
-    <div className="markdown-content prose prose-slate dark:prose-invert max-w-none">
+    <div className="prose prose-slate dark:prose-invert max-w-none">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {content}
       </ReactMarkdown>

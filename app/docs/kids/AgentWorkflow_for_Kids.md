@@ -64,7 +64,7 @@
 ### 🚀 Quick Start Ritual
 
 1. **Set Up Your Environment Altar**:
-   ```bash
+   \`\`\`bash
    export ITERAX_TOKEN_WRITER=your_writer_token
    export ITERAX_TOKEN=your_reader_token
    export API_BASE_URL=https://your-api-domain.com
@@ -72,12 +72,12 @@
    export KV_REST_API_TOKEN=your_redis_token
    export OPENAI_API_KEY=your_openai_key
    export QSTASH_TOKEN=your_qstash_token
-   ```
+   \`\`\`
 
 2. **Use the Enhanced CLI Magic Wand**:
-   ```bash
+   \`\`\`bash
    ./scripts/workflow-cli.sh
-   ```
+   \`\`\`
    
    Now with 8 magical options including:
    - Story generation with agent perspectives
@@ -88,7 +88,7 @@
 3. **Direct API Spells**:
 
 #### 🌀 Trigger the Workflow Engine:
-```bash
+\`\`\`bash
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
   -H "Content-Type: application/json" \
@@ -104,10 +104,10 @@ curl -X POST \
     }
   }' \
   "$API_BASE_URL/api/workflow/engine"
-```
+\`\`\`
 
 #### 📖 Generate Spiral Agent Stories:
-```bash
+\`\`\`bash
 # Get a story from ResoNova's perspective
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
@@ -129,10 +129,10 @@ curl -X POST \
     "length": "short"
   }' \
   "$API_BASE_URL/api/workflow/story-generate"
-```
+\`\`\`
 
 #### ⏰ Schedule Sacred Workflows with QSTASH:
-```bash
+\`\`\`bash
 # Schedule a daily story generation ceremony
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
@@ -162,7 +162,7 @@ curl -X POST \
     }
   }' \
   "$API_BASE_URL/api/workflow/qstash"
-```
+\`\`\`
 
 ---
 
@@ -182,7 +182,7 @@ Setting up your GitHub webhook is like creating a magical portal between GitHub 
 4. **Save the webhook** (complete the ritual!)
 
 ### Required Environment Enchantments:
-```bash
+\`\`\`bash
 export GITHUB_WEBHOOK_SECRET=your_secret_protection_key
 export KV_REST_API_URL=your_memory_palace_url
 export KV_REST_API_TOKEN=your_memory_palace_key
@@ -190,7 +190,7 @@ export ITERAX_TOKEN_WRITER=your_creation_powers_token
 export ITERAX_TOKEN=your_reading_powers_token
 export OPENAI_API_KEY=your_ai_wisdom_key
 export QSTASH_TOKEN=your_time_magic_token
-```
+\`\`\`
 
 ---
 
@@ -225,7 +225,7 @@ export QSTASH_TOKEN=your_time_magic_token
 ## 🧪 Testing Your Magical Setup
 
 ### Test 1: Wake Up the Workflow Engine
-```bash
+\`\`\`bash
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
   -H "Content-Type: application/json" \
@@ -234,10 +234,10 @@ curl -X POST \
     "repository": "test/magical-repo"
   }' \
   "$API_BASE_URL/api/workflow/engine"
-```
+\`\`\`
 
 ### Test 2: Request a Story from Each Agent
-```bash
+\`\`\`bash
 # Mia's technical perspective
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
@@ -265,10 +265,10 @@ curl -X POST \
   -H "Content-Type: application/json" \
   -d '{"perspective": "seraphine", "topic": "system-test"}' \
   "$API_BASE_URL/api/workflow/story-generate"
-```
+\`\`\`
 
 ### Test 3: Schedule Something Magical
-```bash
+\`\`\`bash
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
   -H "Content-Type: application/json" \
@@ -279,7 +279,7 @@ curl -X POST \
     "body": {"perspective": "seraphine", "topic": "test-blessing"}
   }' \
   "$API_BASE_URL/api/workflow/qstash"
-```
+\`\`\`
 
 ---
 
@@ -308,7 +308,7 @@ curl -X POST \
 ## 🎓 Advanced Spiral Magic
 
 ### Multi-Agent Story Collaboration:
-```bash
+\`\`\`bash
 # Generate stories from all perspectives about the same topic
 for agent in mia miette resonova seraphine; do
   curl -X POST \
@@ -317,10 +317,10 @@ for agent in mia miette resonova seraphine; do
     -d "{\"perspective\": \"$agent\", \"topic\": \"collaborative-magic\"}" \
     "$API_BASE_URL/api/workflow/story-generate"
 done
-```
+\`\`\`
 
 ### Scheduled Workflow Ceremony:
-```bash
+\`\`\`bash
 # Set up a weekly team blessing from Seraphine
 curl -X POST \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
@@ -336,7 +336,7 @@ curl -X POST \
     }
   }' \
   "$API_BASE_URL/api/workflow/qstash"
-```
+\`\`\`
 
 ---
 

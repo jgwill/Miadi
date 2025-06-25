@@ -138,7 +138,7 @@ From `stories/29/RELATED_MEMORY_KEYS.250623.md`:
 
 ### 🏗️ System Architecture Implemented
 
-```
+\`\`\`
 GitHub Webhook → Workflow Engine → {
   ├── Event Classification
   ├── Structured Storage (Workspace.owner.repo:type.id.timestamp)
@@ -152,7 +152,7 @@ QSTASH ↔ Workflow System {
   ├── Reliable Message Delivery
   └── Batch Operations
 }
-```
+\`\`\`
 
 ### 📊 Memory Key Structure Enhanced
 
@@ -174,4 +174,4 @@ All four agents now fully integrated with distinct personalities:
 **Status**: Core Implementation Complete ✅
 **Next Phase**: Vector Indexing & Advanced Features
 **Current State**: Production Ready
-**Completion Date**: December 23, 2025 
+**Completion Date**: December 23, 2025
