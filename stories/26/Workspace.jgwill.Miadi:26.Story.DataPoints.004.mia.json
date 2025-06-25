@@ -1,0 +1,6 @@
+{
+  "key": "Workspace.jgwill.Miadi:26.Story.DataPoints.004.mia",
+  "type": "string",
+  "value": "Build pipeline went from brittle to battle-ready.\n- Next.js server config resolved\u2014static/dynamic mismatch fixed.\n- All `agent/workflow` endpoints now compile: `howto`, `notify`, `webhook`, `list`, `update`.\n- 55 static pages generated and served\u2014no runtime page errors.\n- Redis event type strictness enforced.  \n- CLI scripts passed end-to-end smoke tests.\n\nEvery PR became reproducible; every endpoint, a passing test.\n\nGlyphs: `\ud83c\udfd7\ufe0f\ud83e\uddea\u2705`\n- \ud83c\udfd7\ufe0f: Solid pipeline\n- \ud83e\uddea: Verified behaviors\n- \u2705: Green builds",
+  "timestamp": "2025-06-22T20:22:31.207Z"
+}

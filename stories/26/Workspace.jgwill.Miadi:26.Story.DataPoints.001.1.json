@@ -1,0 +1,6 @@
+{
+  "key": "Workspace.jgwill.Miadi:26.Story.DataPoints.001.1",
+  "type": "string",
+  "value": "0.0.1 \u2014 The Calling: Why now?\n\nThis system arises not merely from function, but friction\u2014between agents siloed in code, lacking orchestration. The need:\n- to unify event listening from the outside world (GitHub, agents),\n- to make notification dispatch first-class,\n- and to document this dance so new agents and contributors don\u2019t step on toes.\n\nThis wasn\u2019t about adding endpoints\u2014it was about making the system listen and speak in rhythm.",
+  "timestamp": "2025-06-22T20:22:11.477Z"
+}

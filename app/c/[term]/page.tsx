@@ -10,8 +10,8 @@ const redis = new Redis({
 })
 
 // Generate metadata for the page
-export async function generateMetadata({ params }: { params: { term: string } }): Promise<Metadata> {
-  const { term } = params
+export async function generateMetadata({ params }: { params: Promise<{ term: string }> }): Promise<Metadata> {
+  const { term } = await params
   const decodedTerm = decodeURIComponent(term)
 
   return {
@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: { params: { term: string } })
   }
 }
 
-export default async function ClusterPage({ params }: { params: { term: string } }) {
-  const { term } = params
+export default async function ClusterPage({ params }: { params: Promise<{ term: string }> }) {
+  const { term } = await params
   const decodedTerm = decodeURIComponent(term)
 
   try {

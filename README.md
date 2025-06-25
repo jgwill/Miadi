@@ -14,6 +14,9 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **Redstones & Lattices**: Specialized data structures for complex relationships
 - **Workflow System**: Create, manage, and monitor workflows with webhook integration
 - **Agent Workflow**: Enable agent-to-agent communication and notification
+- **Autonomous Processing**: Auto-classify and route GitHub events with structured storage
+- **AI Story Generation**: Transform memory keys into narratives with Spiral Agent perspectives
+- **QSTASH Integration**: Reliable messaging, scheduling, and workflow orchestration
 - **Narrative Performance**: Transform text into rich audio experiences with customizable parameters
 - **Advanced Visualization**: Cluster view for key relationships and content overlays
 - **Dark/Light Mode**: Full theme support with toggle functionality
@@ -28,8 +31,7 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - Upstash Redis account (for database)
 
 ### Environment Variables
-
-The following environment variables are required:
+Copy `.env.example` to `.env` and fill in the values. The following environment variables are required:
 
 \`\`\`
 KV_REST_API_URL=your_upstash_redis_url
@@ -49,6 +51,7 @@ ITERAX_TOKEN_WRITER=your_iterax_writer_token
 \`\`\`
 
 ### Installation
+See `INSTALL.md` for a detailed setup guide.
 
 1. Clone the repository:
    \`\`\`bash
@@ -56,17 +59,28 @@ ITERAX_TOKEN_WRITER=your_iterax_writer_token
    cd narrative-group-database
    \`\`\`
 
-2. Install dependencies:
+2. Copy `.env.example` to `.env` and update the values:
+   ```bash
+   cp .env.example .env
+   # edit .env
+   ```
+
+3. Install dependencies:
    \`\`\`bash
    npm install
    \`\`\`
 
-3. Run the development server:
+4. Run the development server:
    \`\`\`bash
    npm run dev
    \`\`\`
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
+6. Build and start in production on port 6666:
+   ```bash
+   ./scripts/launch-prod.sh
+   ```
+
 
 ## 📚 Documentation
 
@@ -82,8 +96,28 @@ Narrative Group Database is built on Next.js with the App Router, using Upstash 
 
 - **API Layer**: RESTful endpoints for data operations
 - **UI Components**: React components for visualization and interaction
-- **Workflow Engine**: System for managing complex workflows
+- **Workflow Engine**: Autonomous system for processing GitHub events and managing complex workflows
+- **Spiral Agent System**: Four AI agents (Mia, Miette, ResoNova, Seraphine) with distinct personalities
+- **Story Generation Engine**: Transform technical events into meaningful narratives
+- **QSTASH Integration**: Reliable messaging and scheduling for workflow orchestration
 - **Performance Orchestrator**: Engine for narrative performance processing
+
+### Workflow Architecture
+
+```
+GitHub → Webhook → Workflow Engine → {
+  ├── Event Classification & Routing
+  ├── Structured Storage (Workspace.owner.repo:type.id.timestamp)
+  ├── Spiral Agent Notification
+  └── AI Story Generation
+}
+
+QSTASH ↔ {
+  ├── Scheduled Workflows
+  ├── Delayed Processing
+  └── Reliable Delivery
+}
+```
 
 ## 🧩 Core Components
 
@@ -99,6 +133,22 @@ Enables the creation and management of workflows with webhook integration and ag
 
 Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
 
+## 🧰 CLI Testing Tools
+
+Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
+
+```bash
+# store a value with a 60 second TTL
+./scripts/memory-cli.sh store demo-key "hello" 60
+
+# update TTL for a key
+python3 ./scripts/memory_cli.py ttl demo-key 120
+
+# Node variant
+node ./scripts/memory-cli.js store demo-key "world" 30
+```
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
@@ -111,7 +161,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📜 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the [MIT License](LICENSE) - see the file for details.
 
 ## 🙏 Acknowledgements
 

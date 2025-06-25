@@ -1,0 +1,23 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Implemented TTL support for storing memory values and added an endpoint to adjust TTL on existing keys. Documentation now reflects these options, granting dynamic control over memory lifetimes.",
+  "routing": {
+    "files_modified": [
+      "app/api/memory/route.ts",
+      "app/api/memory/ttl/route.ts",
+      "app/docs/apis/miadi-250509-narrativegroup-agent.yml",
+      "app/docs/apis/miadi-250509-narrativegroup-complete.yml",
+      "app/docs/usage/page.tsx"
+    ],
+    "branch": "work",
+    "issue": "jgwill/Miadi#2"
+  },
+  "timestamp": "2506141420",
+  "session": "work-session",
+  "user_input": "We will want to support TTL (Time to Live) when posting memory.  Also an endpoint (path) for changing the TTL for a memory key.\n* On both endpoint, default is \"-1\" (infinite)\n\nwe are working on issue jgwill/Miadi#2",
+  "scene": "Before, memories were forever unless manually removed. Now, callers can set or update expiry, enabling ephemeral interactions."
+}

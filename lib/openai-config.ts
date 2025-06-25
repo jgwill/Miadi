@@ -7,6 +7,7 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+
 // Redis key prefix for OpenAI configurations
 const OPENAI_CONFIG_PREFIX = "openai:config:"
 

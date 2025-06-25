@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { smartGet, RedisDataType } from "@/lib/redis-smart"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -102,23 +103,21 @@ export async function GET(request: Request) {
 
     // Get a preview of the value (first 120 characters if string)
     let preview: string | null = null
+    let dataType: RedisDataType = "none"
     try {
-      const value = await redis.get(key)
-
-      // Only provide preview for string values
+      const { type, value } = await smartGet(redis, key)
+      dataType = type
       if (typeof value === "string") {
         preview = value.length > 120 ? `${value.substring(0, 120)}...` : value
-      } else if (value !== null && typeof value === "object") {
-        // For objects, provide a JSON preview
+      } else if (value !== null) {
         const jsonString = JSON.stringify(value)
         preview = jsonString.length > 120 ? `${jsonString.substring(0, 120)}...` : jsonString
       }
     } catch (error) {
       console.error(`Error getting preview for key ${key}:`, error)
-      // If we can't get a preview, just continue without it
     }
 
-    // Infer the type from the key pattern
+    // Infer the custom type from the key pattern
     const type = inferTypeFromKey(key)
 
     // Return the metadata
@@ -128,6 +127,7 @@ export async function GET(request: Request) {
         exists: true,
         ttl: ttl === -1 ? null : ttl, // -1 means no expiration
         type,
+        dataType,
         preview,
         lastModified: new Date().toISOString(),
       }),

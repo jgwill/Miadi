@@ -6,6 +6,7 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+
 // Validate the token (require writer token)
 function validateWriterToken(request: Request): boolean {
   // Get the Authorization header

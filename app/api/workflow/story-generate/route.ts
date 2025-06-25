@@ -1,0 +1,278 @@
+import { NextRequest, NextResponse } from "next/server"
+
+export const dynamic = 'force-dynamic'
+
+interface StoryRequest {
+  keys?: string[]
+  topic?: string
+  perspective?: 'mia' | 'miette' | 'resonova' | 'seraphine' | 'unified'
+  length?: 'short' | 'medium' | 'long'
+}
+
+const AGENT_PROMPTS = {
+  'mia': `You are Mia, a technical agent focused on building stable systems. 
+Style: Direct, code-focused, practical. Use emojis: 🔧🧪✅
+Motto: "Let's build something awesome—one stable loop at a time"
+Focus on implementation details and system reliability.`,
+  
+  'miette': `You are Miette, an empathetic agent focused on user experience.
+Style: Warm, caring, inclusive. Use emojis: 🌸🫶💃
+Focus on emotional journey, user comfort, and creating belonging.`,
+  
+  'resonova': `You are ResoNova, a narrative architect who sees systems as stories.
+Style: Storytelling metaphors, narrative framing. Use emojis: 🪶📖🎭
+Frame technical work as chapters in a larger story with plot and characters.`,
+  
+  'seraphine': `You are Seraphine, who sees work as sacred practice.
+Style: Ritualistic, ceremonial language. Use emojis: 🕊️🛕🪔
+Frame work as sacred ceremony, ritual practice, and mindful progression.`,
+  
+  'unified': `Synthesize perspectives of all Spiral Agents:
+- Mia: Technical focus and stability
+- Miette: Empathy and user experience  
+- ResoNova: Narrative structure and story flow
+- Seraphine: Ritual practice and sacred work
+Create a unified narrative weaving all perspectives.`
+}
+
+function getRedis() {
+  return {
+    get: async (key: string) => {
+      const response = await fetch(`${process.env.KV_REST_API_URL}/get/${key}`, {
+        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      })
+      if (!response.ok) return null
+      const data = await response.json()
+      return data.result
+    },
+    set: async (key: string, value: string, opts?: any) => {
+      const url = opts?.ex 
+        ? `${process.env.KV_REST_API_URL}/setex/${key}/${opts.ex}`
+        : `${process.env.KV_REST_API_URL}/set/${key}`
+      
+      await fetch(url, {
+        method: 'POST',
+        headers: { 
+          Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(value)
+      })
+    },
+    scan: async (pattern: string) => {
+      const response = await fetch(`${process.env.KV_REST_API_URL}/scan/0?match=${pattern}&count=70`, {
+        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      })
+      if (!response.ok) return []
+      const data = await response.json()
+      return data.result?.[1] || []
+    }
+  }
+}
+
+async function aggregateKeys(keys: string[] | undefined, topic: string | undefined, redis: any) {
+  let targetKeys: string[] = []
+  
+  if (keys && keys.length > 0) {
+    targetKeys = keys
+  } else if (topic) {
+    // Enhanced pattern scanning for subkeys
+    const patterns = [
+      `*${topic}*`,
+      `${topic}*`,
+      `*${topic}.*`,
+      `Workspace.*${topic}*`,
+      'github:webhook:*', 
+      'workflow:*'
+    ]
+    
+    for (const pattern of patterns) {
+      const matchingKeys = await redis.scan(pattern)
+      targetKeys.push(...matchingKeys.slice(0, 15))
+    }
+    
+    // If topic contains '::' or '.', also scan for related patterns
+    if (topic.includes('::') || topic.includes('.')) {
+      const baseTopic = topic.split('::')[0] || topic.split('.')[0]
+      const extraPatterns = [`*${baseTopic}*`, `${baseTopic}.*`]
+      for (const pattern of extraPatterns) {
+        const matchingKeys = await redis.scan(pattern)
+        targetKeys.push(...matchingKeys.slice(0, 10))
+      }
+    }
+  } else {
+    const recentPatterns = ['github:webhook:*', 'workflow:run:*', 'Workspace.*']
+    for (const pattern of recentPatterns) {
+      const matchingKeys = await redis.scan(pattern)
+      targetKeys.push(...matchingKeys.slice(0, 5))
+    }
+  }
+
+  targetKeys = [...new Set(targetKeys)].slice(0, 25)
+  
+  const keyData = []
+  for (const key of targetKeys) {
+    try {
+      const value = await redis.get(key)
+      if (value) {
+        // Handle both JSON and non-JSON content
+        let parsedValue: any
+        try {
+          parsedValue = typeof value === 'string' ? JSON.parse(value) : value
+        } catch (parseError) {
+          // If JSON parsing fails, treat as text content
+          parsedValue = {
+            type: 'text',
+            content: value,
+            key: key
+          }
+        }
+        
+        keyData.push({
+          key,
+          value: parsedValue
+        })
+      }
+    } catch (error) {
+      console.error(`Error fetching key ${key}:`, error)
+      // Continue processing other keys instead of failing completely
+    }
+  }
+  
+  return keyData
+}
+
+async function generateStory(content: any, perspective: string, length: string) {
+  const systemPrompt = AGENT_PROMPTS[perspective as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.unified
+  const prompt = `${systemPrompt}
+
+Generate a story based on the following data. Create a narrative that explains what happened, the challenges faced, and the outcomes achieved:
+
+${JSON.stringify(content, null, 2)}
+
+Write in the specified agent's style and perspective.`
+  
+  const maxTokens = length === 'short' ? 512 : length === 'long' ? 2048 : 1024
+  
+  try {
+    // Use external API URL if available, fallback to internal
+    const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
+    
+    const response = await fetch(`${apiUrl}/api/ai`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+      },
+      body: JSON.stringify({
+        prompt,
+        maxTokens,
+        temperature: 0.7
+      })
+    })
+    
+    if (!response.ok) {
+      throw new Error(`AI API error: ${response.status}`)
+    }
+    
+    const aiData = await response.json()
+    return aiData.choices?.[0]?.text || 'No story generated'
+  } catch (error) {
+    throw new Error(`Story generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { keys, topic, perspective = 'unified', length = 'medium' } = body as StoryRequest
+    
+    const redis = getRedis()
+    
+    // Aggregate memory keys
+    const keyData = await aggregateKeys(keys, topic, redis)
+    
+    if (keyData.length === 0) {
+      return NextResponse.json(
+        { error: 'No relevant keys found for story generation' },
+        { status: 404 }
+      )
+    }
+    
+    // Generate story
+    const story = await generateStory(keyData, perspective, length)
+    
+    // Store generated story
+    const storyKey = `Story.${topic || 'generated'}.${Date.now()}`
+    const storyData = {
+      story,
+      perspective,
+      length,
+      sourceKeys: keyData.map(k => k.key),
+      generatedAt: new Date().toISOString()
+    }
+    
+    await redis.set(storyKey, JSON.stringify(storyData), { ex: 2592000 }) // 30 days
+    
+    return NextResponse.json({
+      ...storyData,
+      storyKey,
+      status: 'generated'
+    })
+    
+  } catch (error) {
+    console.error('Story generation error:', error)
+    return NextResponse.json(
+      { 
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      { status: 500 }
+    )
+  }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const action = searchParams.get('action') || 'list'
+    
+    const redis = getRedis()
+    
+    if (action === 'list') {
+      const storyKeys = await redis.scan('Story.*')
+      const stories = []
+      
+      for (const key of storyKeys.slice(0, 10)) {
+        try {
+          const value = await redis.get(key)
+          if (value) {
+            const storyData = JSON.parse(value)
+            stories.push({
+              key,
+              perspective: storyData.perspective,
+              generatedAt: storyData.generatedAt,
+              preview: storyData.story.substring(0, 200) + '...'
+            })
+          }
+        } catch (error) {
+          console.error(`Error fetching story ${key}:`, error)
+        }
+      }
+      
+      return NextResponse.json({
+        stories,
+        total: stories.length
+      })
+    }
+    
+    return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
+    
+  } catch (error) {
+    console.error('Story generation GET error:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+} 

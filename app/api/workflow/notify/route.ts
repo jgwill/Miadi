@@ -7,6 +7,7 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+
 // Initialize Workflow client
 const workflowClient = new Client({
   token: process.env.QSTASH_TOKEN || "",
@@ -200,7 +201,7 @@ export async function GET(request: Request) {
     // Fetch all events
     const events = []
     for (const key of keys) {
-      const event = await redis.get(key)
+      const event = await redis.get(key) as any
       if (event) {
         events.push({
           ...event,
@@ -210,8 +211,8 @@ export async function GET(request: Request) {
     }
 
     // Sort events by timestamp (newest first)
-    events.sort((a, b) => {
-      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    events.sort((a: any, b: any) => {
+      return new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
     })
 
     // Return the events

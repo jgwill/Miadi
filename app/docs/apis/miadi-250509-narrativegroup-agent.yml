@@ -4,14 +4,14 @@ info:
   description: |
     Complete API specification for the Narrative Group Database system providing Redis memory operations, 
     workflow management, GitHub webhook integration, and narrative performance features.
-  version: 3.0.41
+  version: 3.0.43
   contact:
     name: Narrative Group Support
     email: support@jgwill.com
     url: https://miadi.vercel.app/docs/kids
 servers:
-  - url: https://miadi.vercel.app
-    description: Production server
+  - url: https://beagle-emerging-gnu.ngrok-free.app
+    description: Development server
 paths:
   /api/memory:
     get:
@@ -116,6 +116,9 @@ paths:
                   type: string
                 value:
                   type: string
+                ttl:
+                  type: integer
+                  description: Time to live in seconds (-1 for no expiration)
                 type:
                   type: string
                   enum:
@@ -137,6 +140,9 @@ paths:
                     type: string
                   value:
                     type: string
+                  ttl:
+                    type: integer
+                    description: Time to live in seconds (-1 for no expiration)
                   timestamp:
                     type: string
                     format: date-time
@@ -210,6 +216,63 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/memory/ttl:
+    post:
+      summary: Update TTL for a memory key
+      description: Change the expiration time for an existing key
+      operationId: updateMemoryTTL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key:
+                  type: string
+                ttl:
+                  type: integer
+                  description: Time to live in seconds (-1 for no expiration)
+              required:
+                - key
+      responses:
+        '200':
+          description: TTL updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  ttl:
+                    type: integer
+                  result:
+                    type: integer
+                  timestamp:
+                    type: string
+                    format: date-time
+                  message:
+                    type: string
+        '400':
+          description: Missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -307,7 +370,7 @@ paths:
           required: false
           schema:
             type: integer
-            default: 100
+            default: 4444
       responses:
         '200':
           description: Keys retrieved successfully
@@ -1059,6 +1122,86 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/workflow/howto:
+    get:
+      summary: Get workflow setup guides
+      description: Get HOWTO guides for setting up and using the workflow system
+      operationId: getWorkflowHowto
+      parameters:
+        - name: topic
+          in: query
+          description: Specific topic to get guide for
+          required: false
+          schema:
+            type: string
+            enum:
+              - github-webhook-setup
+              - agent-registration
+              - agent-event-polling
+              - inter-agent-communication
+              - workflow-management
+              - authentication
+              - troubleshooting
+      responses:
+        '200':
+          description: HOWTO guide(s) retrieved successfully
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/WorkflowHowtoListResponse'
+                  - $ref: '#/components/schemas/WorkflowHowtoResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Topic not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/workflow/webhook:
+    post:
+      summary: GitHub webhook endpoint
+      description: Receive GitHub webhook events (called by GitHub)
+      operationId: githubWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: GitHub webhook payload
+      responses:
+        '200':
+          description: Webhook received and processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResponse'
+        '401':
+          description: Invalid webhook signature
           content:
             application/json:
               schema:
@@ -2277,27 +2420,6 @@ components:
         message: "Workflow run deleted successfully"
         workflowRunId: "wf_123456789"
         timestamp: "2023-04-01T12:45:00.000Z"
-    WebhookResponse:
-      type: object
-      properties:
-        message:
-          type: string
-          description: Success message
-        eventType:
-          type: string
-          description: GitHub event type
-        eventId:
-          type: string
-          description: Event ID
-        timestamp:
-          type: string
-          format: date-time
-          description: Timestamp of the operation
-      example:
-        message: "GitHub webhook received and stored"
-        eventType: "push"
-        eventId: "github:webhook:1680355200000"
-        timestamp: "2023-04-01T12:34:56.789Z"
     AgentRegisterRequest:
       type: object
       required:
@@ -2398,6 +2520,107 @@ components:
         ]
         count: 1
         timestamp: "2023-04-01T12:40:00.000Z"
+    # Workflow HOWTO API schemas
+    WorkflowHowtoListResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Description message
+        availableTopics:
+          type: array
+          items:
+            type: string
+          description: List of available HOWTO topics
+        usage:
+          type: string
+          description: Usage instructions
+        examples:
+          type: array
+          items:
+            type: string
+          description: Example API calls
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        message: "Agent Workflow HOWTO Guide"
+        availableTopics: ["github-webhook-setup", "agent-registration", "agent-event-polling"]
+        usage: "Add ?topic=TOPIC_NAME to get specific guide"
+        examples: ["/api/workflow/howto?topic=github-webhook-setup"]
+        timestamp: "2023-12-22T12:34:56.789Z"
+    WorkflowHowtoResponse:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: Topic name
+        guide:
+          type: object
+          properties:
+            title:
+              type: string
+              description: Guide title
+            steps:
+              type: array
+              items:
+                type: string
+              description: Step-by-step instructions
+            environmentVariables:
+              type: array
+              items:
+                type: string
+              description: Required environment variables
+            notes:
+              type: array
+              items:
+                type: string
+              description: Additional notes
+            example:
+              type: object
+              description: Example API call
+            response:
+              type: object
+              description: Example response
+          description: Guide content
+        timestamp:
+          type: string
+          format: date-time
+          description: Timestamp of the operation
+      example:
+        topic: "github-webhook-setup"
+        guide:
+          title: "Setting up GitHub Webhooks"
+          steps: ["1. Go to your GitHub repository settings", "2. Click on 'Webhooks' in the left sidebar"]
+          environmentVariables: ["GITHUB_WEBHOOK_SECRET - Secret key for webhook validation"]
+          notes: ["The webhook will receive ALL GitHub events from your repository"]
+        timestamp: "2023-12-22T12:34:56.789Z"
+    WebhookResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Status message
+        eventId:
+          type: string
+          description: Generated event ID for this webhook
+        eventType:
+          type: string
+          description: Type of GitHub event received
+        processed:
+          type: boolean
+          description: Whether the event was processed successfully
+        timestamp:
+          type: string
+          format: date-time
+          description: Processing timestamp
+      example:
+        message: "Webhook received and processed"
+        eventId: "github:webhook:1703251234567"
+        eventType: "push"
+        processed: true
+        timestamp: "2023-12-22T12:34:56.789Z"
     # Narrative Performance API schemas
     NarrativePerformanceRequest:
       type: object

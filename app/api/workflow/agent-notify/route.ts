@@ -148,7 +148,7 @@ export async function GET(request: Request) {
 
     // Get the agent's subscription
     const subscriptionKey = `agent:subscription:${agentId}`
-    const subscription = await redis.get(subscriptionKey)
+    const subscription = await redis.get(subscriptionKey) as any
 
     // If the agent is not subscribed, return an error
     if (!subscription) {
@@ -178,11 +178,11 @@ export async function GET(request: Request) {
       if (eventId <= lastProcessed) continue
 
       // Get the event details
-      const event = await redis.get(eventId)
+      const event = await redis.get(eventId) as any
       if (!event) continue
 
       // Check if this agent is subscribed to this event type
-      if (subscription.eventTypes.includes(event.type) || subscription.eventTypes.includes("*")) {
+      if (subscription.eventTypes?.includes(event.type) || subscription.eventTypes?.includes("*")) {
         relevantEvents.push({
           eventId,
           ...event,

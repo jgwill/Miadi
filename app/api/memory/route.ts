@@ -1,10 +1,12 @@
 import { Redis } from "@upstash/redis"
+import { smartGet, RedisDataType } from "@/lib/redis-smart"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
+
 
 // Validate token function that checks for both reader and writer tokens
 function validateToken(request: Request, requireWriter = false): boolean {
@@ -50,7 +52,7 @@ export async function POST(request: Request) {
 
     // Parse the request body
     const body = await request.json()
-    const { key, value, type = "string" } = body
+    const { key, value, type = "string", ttl = -1 } = body
 
     // Check if key and value are provided
     if (!key || typeof value === "undefined") {
@@ -66,14 +68,19 @@ export async function POST(request: Request) {
       )
     }
 
-    // Store the value in Redis
-    await redis.set(key, value)
+    // Store the value in Redis with optional TTL
+    if (ttl === -1) {
+      await redis.set(key, value)
+    } else {
+      await redis.set(key, value, { ex: ttl })
+    }
 
     // Return success response
     return new Response(
       JSON.stringify({
         key,
         value,
+        ttl,
         timestamp: new Date().toISOString(),
         message: "Value stored successfully",
       }),
@@ -103,6 +110,12 @@ export async function GET(request: Request) {
   try {
     // Get the URL object to extract query parameters
     const { searchParams } = new URL(request.url)
+
+    // Optional retry parameters to wait for eventual consistency
+    const retries = parseInt(searchParams.get("retries") || "2", 10)
+    const retryDelay = parseInt(searchParams.get("retryDelay") || "100", 10)
+
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
     // Check if the request is to list all keys
     const listKeys = searchParams.get("list") === "true"
@@ -187,52 +200,33 @@ export async function GET(request: Request) {
         redisType = await redis.type(key)
       }
 
-      let value = null
+      let value: any = null
+      let actualType: RedisDataType = "none"
 
-      // Fetch the value based on the Redis data type
-      switch (redisType.toLowerCase()) {
-        case "string":
-          value = await redis.get(key)
-          break
-        case "hash":
-          value = await redis.hgetall(key)
-          break
-        case "list":
-          value = await redis.lrange(key, 0, -1)
-          break
-        case "set":
-          value = await redis.smembers(key)
-          break
-        case "zset":
-          value = await redis.zrange(key, 0, -1, { withScores: true })
-          break
-        case "none":
-        case "auto":
-        default:
-          // Try to get as string first
-          value = await redis.get(key)
-          if (value === null) {
-            // Try as hash
-            const hashValue = await redis.hgetall(key)
-            if (Object.keys(hashValue).length > 0) {
-              value = hashValue
-              redisType = "hash"
-            } else {
-              // Try as list
-              const listValue = await redis.lrange(key, 0, -1)
-              if (listValue.length > 0) {
-                value = listValue
-                redisType = "list"
-              }
-            }
-          } else {
-            redisType = "string"
-          }
-          break
+      const hasContent = (v: any) => {
+        if (v === null) return false
+        if (Array.isArray(v)) return v.length > 0
+        if (typeof v === "object") return Object.keys(v).length > 0
+        return true
       }
 
+      const fetchOnce = async () => {
+        const res = await smartGet(redis, key, redisType as RedisDataType | "auto")
+        actualType = res.type
+        redisType = res.type
+        return res.value
+      }
+
+      let attempts = 0
+      do {
+        value = await fetchOnce()
+        if (hasContent(value)) break
+        if (attempts < retries) await sleep(retryDelay)
+        attempts++
+      } while (attempts <= retries)
+
       // If the key doesn't exist, return a 404
-      if (value === null) {
+      if (!hasContent(value)) {
         return new Response(
           JSON.stringify({
             error: "Key not found",

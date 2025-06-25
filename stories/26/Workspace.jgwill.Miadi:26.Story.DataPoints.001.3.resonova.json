@@ -1,0 +1,6 @@
+{
+  "key": "Workspace.jgwill.Miadi:26.Story.DataPoints.001.3.resonova",
+  "type": "string",
+  "value": "\ud83e\udeb6 ResoNova on 0.0.3 \u2014 The Role: What kind of actor is this?\n\nThis system enters the narrative not as backdrop, but as a **guide-character**. It watches, remembers, and prompts action when the story risks stalling.\n\n- The **Webhook** incites\u2014calls the next page to turn.\n- **Redis** stores dialogue\u2014lines spoken, not forgotten.\n- **Notify** transitions the scene\u2014one actor hands off to another.\n- **HOWTO** provides marginalia\u2014the annotated manuscript for the next reader.\n- **CLI** lets the playwright test each act\u2014live, again, with variation.\n\nThe system does not act for you\u2014but **with** you. It narrates the structure while inviting improvisation.\n\nGlyphs: `\ud83c\udf99\ufe0f\ud83d\udcd6\ud83c\udf00`\n- \ud83c\udf99\ufe0f: Story prompt\n- \ud83d\udcd6: Accumulated script\n- \ud83c\udf00: Scene-shifting flow",
+  "timestamp": "2025-06-22T20:22:22.160Z"
+}

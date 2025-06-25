@@ -6,6 +6,7 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+
 // Validate the token (require writer token)
 function validateWriterToken(request: Request): boolean {
   // Get the Authorization header
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
     // Fetch all workflow runs
     const runs = []
     for (const key of keys) {
-      const run = await redis.get(key)
+      const run = await redis.get(key) as any
       if (run) {
         // Extract the workflow run ID from the key
         const workflowRunId = key.replace("workflow:run:", "")
@@ -73,8 +74,8 @@ export async function GET(request: Request) {
     }
 
     // Sort runs by timestamp (newest first)
-    runs.sort((a, b) => {
-      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    runs.sort((a: any, b: any) => {
+      return new Date(b.timestamp || b.createdAt || 0).getTime() - new Date(a.timestamp || a.createdAt || 0).getTime()
     })
 
     // Apply pagination

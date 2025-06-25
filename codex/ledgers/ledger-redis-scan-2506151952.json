@@ -1,0 +1,26 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Replaced direct redis.keys calls with scanIterator-based scanning to fetch keys incrementally, preventing large key dumps.",
+  "routing": {
+    "files_modified": [
+      "lib/openai-config.ts",
+      "app/c/[term]/page.tsx",
+      "app/api/scan/route.ts",
+      "app/api/memory/route.ts",
+      "app/api/workflow/list/route.ts",
+      "app/api/workflow/notify/route.ts",
+      "app/api/workflow/delete/route.ts"
+    ],
+    "branch": "work",
+    "issue": "jgwill/Miadi#2"
+  },
+  "timestamp": "2506151952",
+  "session": "work-session",
+  "user_input": "Replace the `redis.keys()` calls with `redis.scanIterator()` (or equivalent SCAN commands) to incrementally fetch keys.\nStop scanning once `scanLimit` is reached and update the response logic accordingly.",
+  "scene": "Before, Redis queries pulled all matching keys at once. Now scanning halts when the limit is reached, keeping responses lightweight.",
+  "glyphs": "🔍🔑➡️🌀"
+}
