@@ -1,9 +1,8 @@
 openapi: 3.1.0
 info:
-  title: Narrative Group Database API
+  title: Narrative Group Database API RedStone Reader
   description: |
-    Complete API specification for the Narrative Group Database system providing Redis memory operations, 
-    workflow management, GitHub webhook integration, and narrative performance features.
+    Complete API specification for the Narrative Group Database system providing Redis memory reading operations for redstones and lattices.
   version: 3.0.46
   contact:
     name: Narrative Group Support
