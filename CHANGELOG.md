@@ -140,4 +140,3 @@ This project has evolved significantly from a basic Redis interface to a compreh
 - Memory API introduces new endpoints that may affect existing integrations
 - Key editing functionality changes the way content is managed
 - Mobile UI improvements may affect custom styling
-</Changelog>
