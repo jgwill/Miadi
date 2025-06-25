@@ -81,6 +81,17 @@ See `INSTALL.md` for a detailed setup guide.
    ./scripts/launch-prod.sh
    ```
 
+### Running the FastAPI server
+
+The project also provides a Python API built with FastAPI. To run it:
+
+```bash
+pip install -e .  # install dependencies
+miadi-server
+```
+This starts the server on `http://localhost:8000`.
+
+
 
 ## 📚 Documentation
 

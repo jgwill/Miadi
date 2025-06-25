@@ -1,12 +1,12 @@
 # Python API Roadmap
 
-- [ ] implement basic FastAPI server with Redis connections
-- [ ] replicate memory storage endpoints
-- [ ] replicate memory metadata and TTL endpoints
-- [ ] implement gather-memory and collect-memory
-- [ ] implement scan and cluster search routes
-- [ ] support glyph map retrieval
-- [ ] implement openai proxy endpoints
-- [ ] implement openai model config management
-- [ ] implement forge state management
-- [ ] create packaging via pyproject
+- [x] implement basic FastAPI server with Redis connections
+- [x] replicate memory storage endpoints
+- [x] replicate memory metadata and TTL endpoints
+- [x] implement gather-memory and collect-memory
+- [x] implement scan and cluster search routes
+- [x] support glyph map retrieval
+- [x] implement openai proxy endpoints
+- [x] implement openai model config management
+- [x] implement forge state management
+- [*] create packaging via pyproject

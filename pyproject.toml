@@ -17,5 +17,8 @@ dependencies = [
     "httpx",
 ]
 
+[tool.setuptools]
+packages = ["miadi_py", "miadi_py.routes"]
+
 [project.scripts]
 miadi-server = "miadi_py.main:run"
