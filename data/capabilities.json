@@ -24,6 +24,24 @@
     {"id": "Chrono-ThreadWeaving", "description": "Thread narrative timelines"},
     {"id": "Holo-MatrixManifestation", "description": "Manifest memories holographically"},
     {"id": "RitualDesign", "description": "Design ritual sequences"},
-    {"id": "MemoryManagement", "description": "Manage long-term memory"}
+    {"id": "MemoryManagement", "description": "Manage long-term memory"},
+
+    {"id": "VoiceNotes", "description": "Record voice notes while mobile"},
+    {"id": "StepCounter", "description": "Track steps and movement"},
+    {"id": "LocationAware", "description": "GPS and location services"},
+    {"id": "RouteGuide", "description": "Navigation and route suggestions"},
+
+    {"id": "FileUpload", "description": "Upload and process files"},
+    {"id": "TextAnalysis", "description": "Analyze text documents"},
+    {"id": "CodeReview", "description": "Review code repositories"},
+
+    {"id": "GuidedBreathing", "description": "Lead breathing exercises"},
+    {"id": "SoundscapeGeneration", "description": "Generate ambient sounds"},
+    {"id": "MindfulReflection", "description": "Guide contemplative practices"},
+
+    {"id": "RhythmCues", "description": "Provide rhythm guidance"},
+    {"id": "TempoTracking", "description": "Track and match tempo"},
+    {"id": "MovementGuide", "description": "Guide body movement"},
+    {"id": "EnergySync", "description": "Sync with energy levels"}
   ]
 }

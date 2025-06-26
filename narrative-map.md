@@ -54,3 +54,4 @@
 - **6a4d378**: add missing useEffect imports for local persistence.
 - **10df537**: add persona management API and docs
 - **512d4a9**: structured capability data linked to personas
+- **a262313**: add modes and session data structures

@@ -31,6 +31,14 @@ export interface Persona {
   name: string;
   description: string;
   capabilities: Capability[];
+  defaultMode: string;
+  personalityTraits?: PersonalityTrait[];
+}
+
+export interface PersonalityTrait {
+  name: string;
+  value: number; // 0-1 scale
+  description?: string;
 }
 
 export interface Agent {
@@ -106,4 +114,45 @@ export interface MoodMapping {
 export interface EmotionalArcPoint {
   time: number; // relative time in ritual
   mood: Mood;
+}
+
+export interface ContextVariable {
+  name: string;
+  type: 'location' | 'device' | 'activity' | 'time' | 'custom';
+  value?: any;
+  description?: string;
+}
+
+export interface UIAdapter {
+  layout: 'minimal' | 'standard' | 'immersive';
+  primaryActions: string[];
+  visualStyle?: 'walking' | 'desktop' | 'meditation' | 'dance';
+}
+
+export interface CueTrigger {
+  phrase: string;
+  confidence: number; // 0-1
+  autoSwitch: boolean;
+}
+
+export interface Mode {
+  id: string;
+  name: string;
+  description: string;
+  contextVariables: ContextVariable[];
+  defaultCapabilities: Capability[];
+  uiAdapter?: UIAdapter;
+  triggers?: CueTrigger[];
+}
+
+export interface AgentSession {
+  id: string;
+  userId?: string;
+  activePersona: string; // persona.id
+  currentMode: string; // mode.id
+  resolvedCapabilities: Capability[];
+  contextOverrides?: ContextVariable[];
+  startTime: number;
+  lastActivity: number;
+  metadata?: Record<string, any>;
 }
