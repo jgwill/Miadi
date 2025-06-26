@@ -22,7 +22,7 @@ export class CapabilityResolver {
 
     // 1. Start with persona base capabilities
     for (const capabilityId of persona.capabilities) {
-      const capability = allCapabilities.find(c => c.id === capabilityId)
+      const capability = allCapabilities.find(c => c.id === capabilityId.id || c.id === capabilityId)
       if (capability) {
         resolvedCapabilities.push({
           ...capability,
@@ -34,7 +34,7 @@ export class CapabilityResolver {
 
     // 2. Add mode default capabilities
     for (const capabilityId of mode.defaultCapabilities) {
-      const capability = allCapabilities.find(c => c.id === capabilityId)
+      const capability = allCapabilities.find(c => c.id === capabilityId.id || c.id === capabilityId)
       if (capability && !resolvedCapabilities.find(rc => rc.id === capability.id)) {
         resolvedCapabilities.push({
           ...capability,
