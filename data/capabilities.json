@@ -1,6 +1,5 @@
 {
   "capabilities": [
-    // Core Agent Capabilities
     {
       "id": "DeploymentScripting",
       "description": "Create and manage deployment scripts",
@@ -31,8 +30,6 @@
       "category": "creation",
       "permissions": ["create", "design"]
     },
-
-    // Creative and Communication Capabilities
     {
       "id": "CreativeWriting",
       "description": "Generate creative content and narratives",
@@ -57,8 +54,6 @@
       "category": "wellness",
       "permissions": ["support"]
     },
-
-    // Music and Movement Capabilities
     {
       "id": "MusicGeneration",
       "description": "Generate and compose music",
@@ -89,8 +84,6 @@
       "category": "analysis",
       "permissions": ["track", "audio"]
     },
-
-    // Location and Navigation Capabilities
     {
       "id": "LocationServices",
       "description": "Access GPS and location data",
@@ -115,8 +108,6 @@
       "category": "wellness",
       "permissions": ["track", "sensor"]
     },
-
-    // Integration and Synthesis Capabilities
     {
       "id": "CrossDomainSynthesis",
       "description": "Synthesize information across domains",
@@ -147,8 +138,6 @@
       "category": "system",
       "permissions": ["integrate", "configure"]
     },
-
-    // Walking Mode Capabilities
     {
       "id": "VoiceNotes",
       "description": "Record voice notes while mobile",
@@ -167,8 +156,6 @@
       "category": "navigation",
       "permissions": ["location", "read"]
     },
-
-    // Desktop Mode Capabilities  
     {
       "id": "FileUpload",
       "description": "Upload and process files",
@@ -187,8 +174,6 @@
       "category": "analysis",
       "permissions": ["read", "analyze", "code"]
     },
-
-    // Meditation Mode Capabilities
     {
       "id": "GuidedBreathing",
       "description": "Lead breathing exercises",
@@ -207,8 +192,6 @@
       "category": "wellness",
       "permissions": ["guide", "wellness"]
     },
-
-    // Dancing Mode Capabilities
     {
       "id": "RhythmCues",
       "description": "Provide rhythm guidance",
@@ -221,8 +204,6 @@
       "category": "wellness",
       "permissions": ["sync", "sensor"]
     },
-
-    // Driving Mode Capabilities
     {
       "id": "HandsFreeOperation",
       "description": "Operate in hands-free mode",
@@ -235,8 +216,6 @@
       "category": "navigation",
       "permissions": ["traffic", "location"]
     },
-
-    // Meeting Mode Capabilities
     {
       "id": "MeetingNotes",
       "description": "Take and manage meeting notes",
@@ -267,8 +246,6 @@
       "category": "system",
       "permissions": ["manage", "organize"]
     },
-
-    // Coding Mode Capabilities
     {
       "id": "DebuggingAssistance",
       "description": "Assist with debugging code",
