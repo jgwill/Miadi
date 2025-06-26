@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "miadi-server"
-version = "0.1.0"
+version = "0.1.1"
 description = "Python API server for Narrative Group Database"
 authors = [{name="Narrative Group"}]
 readme = "README.md"

@@ -51,6 +51,12 @@ def main():
     scan.add_argument('--regex')
     scan.add_argument('--limit', type=int, default=3500)
 
+    ai = subparsers.add_parser('ai', help='AI completion')
+    ai.add_argument('prompt')
+    ai.add_argument('--modelId')
+    ai.add_argument('--maxTokens', type=int, default=1024)
+    ai.add_argument('--temperature', type=float, default=0.7)
+
     args = parser.parse_args()
     if args.command == 'memory':
         if args.memory_cmd == 'store':
@@ -69,6 +75,14 @@ def main():
         if args.regex:
             params += f'&regex={args.regex}'
         import asyncio; asyncio.run(_request('GET', f'/api/scan{params}', None))
+    elif args.command == 'ai':
+        json_data = {
+            'prompt': args.prompt,
+            'modelId': args.modelId,
+            'maxTokens': args.maxTokens,
+            'temperature': args.temperature,
+        }
+        import asyncio; asyncio.run(_request('POST', '/api/ai', json_data))
     else:
         parser.print_help()
 

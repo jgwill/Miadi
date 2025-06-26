@@ -181,6 +181,7 @@ token for read access. Providing `EH_TOKEN` is equivalent to the writer token.
 miadi-cli memory store demo-key "hello" --ttl 60
 miadi-cli memory ttl demo-key 120
 miadi-cli scan --pattern "redstones:*" --limit 10
+miadi-cli ai "What is the meaning of life?" --modelId my-model
 ```
 
 ### Packaging with Makefile
