@@ -1,0 +1,987 @@
+openapi: 3.1.0
+info:
+  title: Miadi Complete Agent System API
+  description: |
+    Comprehensive API for the Miadi Agent System including:
+    
+    ## Three-Pathway Agent System
+    Dynamic three-pathway system for agent interactions based on Persona, Mode, and Capabilities.
+    
+    ## Narrative Group Database
+    Complete Redis memory operations, workflow management, and AI model configuration.
+    
+    ## Key Features:
+    - Dynamic session management with Redis storage
+    - Context-aware capability resolution
+    - Natural language cue detection
+    - Memory operations with auto-type detection
+    - Workflow orchestration and event handling
+    - AI model configuration and management
+  version: 1.0.0
+  contact:
+    name: Miadi Team
+    url: https://github.com/jgwill/Miadi-18
+    email: support@jgwill.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3333
+    description: Development server
+  - url: https://miadi.app
+    description: Production server
+  - url: https://beagle-emerging-gnu.ngrok-free.app
+    description: Development tunnel server
+
+paths:
+  # Three-Pathway Agent System Endpoints
+  /api/session/start:
+    post:
+      summary: Start a new agent session
+      description: Creates a new agent session with specified persona and mode
+      operationId: startSession
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionStartRequest'
+            examples:
+              basic:
+                summary: Basic session start
+                value:
+                  persona: "mia-recursive-architect"
+                  mode: "desktop"
+                  userId: "user123"
+      responses:
+        '200':
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStartResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Persona or mode not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/session/current:
+    get:
+      summary: Get current session details
+      description: Retrieves current session information by session ID
+      operationId: getCurrentSession
+      tags:
+        - Session Management
+      parameters:
+        - name: sessionId
+          in: query
+          description: Session ID to retrieve
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: x-session-id
+          in: header
+          description: Session ID in header
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCurrentResponse'
+        '400':
+          description: Session ID is required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/session/switch-mode:
+    put:
+      summary: Switch mode in existing session
+      description: Changes the mode in an active session
+      operationId: switchMode
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionSwitchModeRequest'
+      responses:
+        '200':
+          description: Mode switched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCurrentResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session or mode not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/session/switch-persona:
+    put:
+      summary: Switch persona in existing session
+      description: Changes the persona in an active session
+      operationId: switchPersona
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionSwitchPersonaRequest'
+      responses:
+        '200':
+          description: Persona switched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCurrentResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session or persona not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/session/end:
+    delete:
+      summary: End an active session
+      description: Terminates an active session and cleans up data
+      operationId: endSession
+      tags:
+        - Session Management
+      parameters:
+        - name: sessionId
+          in: query
+          description: Session ID to end
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session ended successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+        '400':
+          description: Session ID is required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/capabilities/resolve:
+    post:
+      summary: Resolve capabilities for persona/mode combination
+      description: Dynamically resolves available capabilities
+      operationId: resolveCapabilities
+      tags:
+        - Capability Resolution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilityResolveRequest'
+      responses:
+        '200':
+          description: Capabilities resolved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapabilityResolveResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Persona or mode not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/cues/detect:
+    post:
+      summary: Detect mode/persona switch cues from text
+      description: Analyzes natural language text for cues
+      operationId: detectCues
+      tags:
+        - Cue Detection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CueDetectRequest'
+      responses:
+        '200':
+          description: Cues detected successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CueDetectResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  # Memory Operations
+  /api/memory:
+    get:
+      summary: Retrieve memory data
+      description: Get data from memory storage or list all keys
+      operationId: getMemory
+      tags:
+        - Memory Operations
+      parameters:
+        - name: key
+          in: query
+          description: Key to retrieve
+          required: false
+          schema:
+            type: string
+        - name: list
+          in: query
+          description: Set to 'true' to list all keys
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: pattern
+          in: query
+          description: Pattern to match when listing keys
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: Redis data type to retrieve
+          required: false
+          schema:
+            type: string
+            enum: ['auto', 'string', 'hash', 'list', 'set', 'zset']
+            default: 'auto'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/MemoryResponse'
+                  - $ref: '#/components/schemas/KeyListResponse'
+        '400':
+          description: Missing key parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+    
+    post:
+      summary: Store data in memory
+      description: Store a value in memory with the given key
+      operationId: storeMemory
+      tags:
+        - Memory Operations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryStoreRequest'
+      responses:
+        '200':
+          description: Key stored successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryStoreResponse'
+        '400':
+          description: Missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/memory/meta:
+    get:
+      summary: Retrieve memory metadata
+      description: Get metadata for memory storage
+      operationId: getMemoryMeta
+      tags:
+        - Memory Operations
+      parameters:
+        - name: key
+          in: query
+          description: Key to retrieve metadata for
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyMetadataResponse'
+        '400':
+          description: Missing key parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/openai:
+    post:
+      summary: Make OpenAI API request
+      description: Send a request to OpenAI API
+      operationId: openaiRequest
+      tags:
+        - AI Models
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenAIRequest'
+      responses:
+        '200':
+          description: OpenAI response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenAIResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Use either the reader token (ITERAX_TOKEN) for read operations or the writer token (ITERAX_TOKEN_WRITER) for write operations.
+
+  schemas:
+    # Three-Pathway Agent System Schemas
+    ContextVariable:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          description: Variable name
+        type:
+          type: string
+          enum: ["location", "device", "activity", "time", "custom"]
+          description: Variable type
+        value:
+          description: Variable value (any type)
+        description:
+          type: string
+          description: Variable description
+
+    ResolvedCapability:
+      type: object
+      required:
+        - id
+        - description
+        - source
+        - priority
+      properties:
+        id:
+          type: string
+          description: Capability identifier
+        description:
+          type: string
+          description: Capability description
+        category:
+          type: string
+          enum: ["communication", "analysis", "creation", "navigation", "wellness", "system"]
+          description: Capability category
+        permissions:
+          type: array
+          items:
+            type: string
+          description: Required permissions
+        source:
+          type: string
+          enum: ["persona", "mode", "global", "context"]
+          description: Capability source
+        priority:
+          type: number
+          description: Priority score for conflict resolution
+
+    AgentSession:
+      type: object
+      required:
+        - id
+        - activePersona
+        - currentMode
+        - resolvedCapabilities
+        - startTime
+        - lastActivity
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Session identifier
+        userId:
+          type: string
+          description: User identifier
+        activePersona:
+          type: string
+          description: Current persona ID
+        currentMode:
+          type: string
+          description: Current mode ID
+        resolvedCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+          description: Currently available capabilities
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variable overrides
+        startTime:
+          type: number
+          description: Session start timestamp (Unix)
+        lastActivity:
+          type: number
+          description: Last activity timestamp (Unix)
+        metadata:
+          type: object
+          description: Additional session metadata
+
+    CueTrigger:
+      type: object
+      required:
+        - phrase
+        - confidence
+        - autoSwitch
+      properties:
+        phrase:
+          type: string
+          description: Trigger phrase
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Confidence threshold (0-1)
+        autoSwitch:
+          type: boolean
+          description: Whether to auto-switch on detection
+
+    CueDetection:
+      type: object
+      required:
+        - targetId
+        - type
+        - confidence
+        - autoSwitch
+        - trigger
+      properties:
+        targetId:
+          type: string
+          description: Target mode or persona ID
+        type:
+          type: string
+          enum: ["mode", "persona"]
+          description: Detection type
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Detection confidence (0-1)
+        autoSwitch:
+          type: boolean
+          description: Auto-switch recommendation
+        trigger:
+          $ref: '#/components/schemas/CueTrigger'
+
+    # Request/Response Schemas
+    SessionStartRequest:
+      type: object
+      required:
+        - persona
+        - mode
+      properties:
+        persona:
+          type: string
+          description: Persona ID to activate
+        mode:
+          type: string
+          description: Mode ID to activate
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variable overrides
+        userId:
+          type: string
+          description: User identifier
+
+    SessionStartResponse:
+      type: object
+      required:
+        - session
+        - availableCapabilities
+        - currentContext
+        - timestamp
+      properties:
+        session:
+          $ref: '#/components/schemas/AgentSession'
+        availableCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        currentContext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        timestamp:
+          type: string
+          format: date-time
+
+    SessionCurrentResponse:
+      type: object
+      required:
+        - session
+        - availableCapabilities
+        - currentContext
+        - timestamp
+      properties:
+        session:
+          $ref: '#/components/schemas/AgentSession'
+          nullable: true
+        availableCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        currentContext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        timestamp:
+          type: string
+          format: date-time
+
+    SessionSwitchModeRequest:
+      type: object
+      required:
+        - sessionId
+        - newMode
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Session ID to modify
+        newMode:
+          type: string
+          description: New mode ID to activate
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variable overrides
+
+    SessionSwitchPersonaRequest:
+      type: object
+      required:
+        - sessionId
+        - newPersona
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Session ID to modify
+        newPersona:
+          type: string
+          description: New persona ID to activate
+        preserveMode:
+          type: boolean
+          default: true
+          description: Whether to preserve current mode
+
+    CapabilityResolveRequest:
+      type: object
+      required:
+        - persona
+        - mode
+      properties:
+        persona:
+          type: string
+          description: Persona ID
+        mode:
+          type: string
+          description: Mode ID
+        context:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variables
+
+    CapabilityResolveResponse:
+      type: object
+      required:
+        - capabilities
+        - timestamp
+      properties:
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        timestamp:
+          type: string
+          format: date-time
+
+    CueDetectRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: Text to analyze for cues
+        currentSession:
+          $ref: '#/components/schemas/AgentSession'
+          description: Current session context
+        availableModes:
+          type: array
+          items:
+            type: string
+          description: Available mode IDs
+        availablePersonas:
+          type: array
+          items:
+            type: string
+          description: Available persona IDs
+
+    CueDetectResponse:
+      type: object
+      required:
+        - detections
+        - timestamp
+      properties:
+        detections:
+          type: array
+          items:
+            $ref: '#/components/schemas/CueDetection'
+        suggestedAction:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: ["mode", "persona"]
+            targetId:
+              type: string
+            confidence:
+              type: number
+            autoSwitch:
+              type: boolean
+          description: Suggested action based on highest confidence detection
+        timestamp:
+          type: string
+          format: date-time
+
+    # Memory Operations Schemas
+    MemoryStoreRequest:
+      type: object
+      required:
+        - key
+        - value
+      properties:
+        key:
+          type: string
+          description: Redis key
+        value:
+          description: Value to store
+        ttl:
+          type: integer
+          description: Time to live in seconds (-1 for no expiration)
+        type:
+          type: string
+          enum: ["string", "hash", "list"]
+
+    MemoryResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Redis key
+        type:
+          type: string
+          enum: ['string', 'hash', 'list', 'set', 'zset']
+        value:
+          description: Retrieved value
+        timestamp:
+          type: string
+          format: date-time
+
+    MemoryStoreResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Redis key
+        value:
+          description: Stored value
+        ttl:
+          type: integer
+          description: Time to live in seconds (-1 for no expiration)
+        timestamp:
+          type: string
+          format: date-time
+        message:
+          type: string
+
+    KeyListResponse:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+          description: List of Redis keys
+        count:
+          type: integer
+          description: Number of keys
+        timestamp:
+          type: string
+          format: date-time
+
+    KeyMetadataResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        exists:
+          type: boolean
+        ttl:
+          type: integer
+          nullable: true
+        type:
+          type: string
+        dataType:
+          type: string
+          description: Actual Redis data type
+        preview:
+          type: string
+          nullable: true
+        lastModified:
+          type: string
+          format: date-time
+
+    # AI Models Schemas
+    OpenAIRequest:
+      type: object
+      required:
+        - prompt
+      properties:
+        modelId:
+          type: string
+          description: OpenAI model ID
+        prompt:
+          type: string
+          description: Prompt text
+        maxTokens:
+          type: integer
+          description: Maximum tokens to generate
+        temperature:
+          type: number
+          description: Sampling temperature
+        stream:
+          type: boolean
+          description: Whether to stream the response
+
+    OpenAIResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Response ID
+        model:
+          type: string
+          description: Model used
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              text:
+                type: string
+                description: Generated text
+              index:
+                type: integer
+                description: Choice index
+              finish_reason:
+                type: string
+                description: Reason for finishing
+          description: Generated choices
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+              description: Tokens in prompt
+            completion_tokens:
+              type: integer
+              description: Tokens in completion
+            total_tokens:
+              type: integer
+              description: Total tokens used
+          description: Token usage information
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error message
+        message:
+          type: string
+          description: Detailed error description
+        code:
+          type: integer
+          description: Error code
+
+tags:
+  - name: Session Management
+    description: Operations for managing agent sessions
+  - name: Capability Resolution
+    description: Dynamic capability resolution based on context
+  - name: Cue Detection
+    description: Natural language cue detection for mode/persona switching
+  - name: Memory Operations
+    description: Redis memory storage and retrieval operations
+  - name: AI Models
+    description: AI model configuration and requests
+
+security:
+  - BearerAuth: [] 
