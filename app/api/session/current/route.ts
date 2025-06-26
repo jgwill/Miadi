@@ -19,12 +19,19 @@ export async function GET(request: NextRequest) {
     // Get current session
     const session = await SessionManager.getCurrentSession(sessionId)
 
+    if (!session) {
+      return NextResponse.json(
+        { error: "Session not found" },
+        { status: 404 }
+      )
+    }
+
     // Get current context from session
-    const currentContext = session?.contextOverrides || []
+    const currentContext = session.contextOverrides || []
 
     const response: SessionCurrentResponse = {
       session,
-      availableCapabilities: session?.resolvedCapabilities || [],
+      availableCapabilities: session.resolvedCapabilities || [],
       currentContext,
       timestamp: new Date().toISOString()
     }
