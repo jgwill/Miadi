@@ -57,7 +57,11 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **Markdown Message Rendering**
 - [*] **Capability Negotiation Prototype**
   - Minimal feedback in message input when a command doesn't match recipient capabilities.
-- [ ] **Enhanced Audio & Ritual Panel**
+ - [ ] **Enhanced Conceptual UI & System Design for Audio/Ritual Features (inspired by TTS interfaces)**
+   - [ ] Define Agent Voice Profiles (type and initial data)
+   - [ ] Implement UI for editing Agent Voice Profiles (`VoiceProfileEditor.tsx`)
+   - [ ] Mock service for saving Voice Profiles (e.g., to Redis - `voiceProfileService.ts`)
+   - [ ] Client-side voice profile preview in editor (Web Speech API)
 - [ ] **Group Chat Channels**: Extend beyond direct and broadcast to support named group chats with multiple specific agents.
 - [ ] **Persistent State**: Integrate `localStorage` or a mock backend to persist agent changes and conversations across sessions.
 - [ ] **Advanced Search/Filter**: Allow searching for agents by name or capability, filtering conversations.

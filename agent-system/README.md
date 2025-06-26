@@ -74,3 +74,5 @@ This application is designed to run in a web browser. Conceptually, to run it lo
     *   `MessageContext.tsx`: Manages messages, conversations, notifications, typing, and read receipts.
 *   `/README.md`: This file.
 *   `/ROADMAP.md`: Project roadmap.
+*   **Component Specs**: See the `miagem` specification archive for detailed
+    descriptions of each UI module (downloadable via `droxul download /dist/miagem /tmp/miagem`).
