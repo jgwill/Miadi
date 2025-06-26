@@ -20,6 +20,13 @@ export interface VoiceProfile {
   defaultVolume: number; // e.g., 1.0 (range typically 0.0 to 1.0, 1.0 is full volume)
 }
 
+export interface Persona {
+  id: string;
+  agentId: AgentId;
+  name: string;
+  description: string;
+}
+
 export interface Agent {
   id: AgentId;
   name: string;

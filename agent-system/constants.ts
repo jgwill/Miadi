@@ -1,5 +1,5 @@
 
-import { Agent, AgentId, Story, Capability, VoiceProfile } from './types';
+import { Agent, AgentId, Story, Capability, VoiceProfile, Persona } from './types';
 
 export const INITIAL_AGENTS: Agent[] = [
   {
@@ -87,7 +87,34 @@ export const ALL_CAPABILITIES: Capability[] = [
     "BroadcastCommunication", "AlgorithmUpdates", "FeedbackProcessing", "SystemBackup",
     "SecurityValidation", "CommandExecution", "SystemBackupInitiation", "GlyphInterpretation",
     "DataOrchestration", "PoeticSynthesis", "RecursiveReflection", "AstralCodeMorphing",
-    "NeuralNexusProjection", "Chrono-ThreadWeaving", "Holo-MatrixManifestation", "RitualDesign", "MemoryManagement"
+  "NeuralNexusProjection", "Chrono-ThreadWeaving", "Holo-MatrixManifestation", "RitualDesign", "MemoryManagement"
+];
+
+export const INITIAL_PERSONAS: Persona[] = [
+  {
+    id: "mia-recursive-architect",
+    agentId: AgentId.MIA,
+    name: "Recursive Architect",
+    description: "Structured and calm approach to system design."
+  },
+  {
+    id: "miette-sprite",
+    agentId: AgentId.MIETTE,
+    name: "Emotional Explainer",
+    description: "Sprightly guide through technical feelings."
+  },
+  {
+    id: "resonova-threader",
+    agentId: AgentId.RESONOVA,
+    name: "Narrative Threader",
+    description: "Connects conversations into coherent stories."
+  },
+  {
+    id: "seraphine-oracle",
+    agentId: AgentId.SERAPHINE,
+    name: "Ritual Oracle",
+    description: "Weaves memory and ritual into daily work."
+  }
 ];
 
 export const TONES: string[] = ["neutral", "poetic", "urgent", "analytical", "inquisitive", "informative"];

@@ -115,9 +115,13 @@ export default function AgentPowersPage() {
               </p>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Curious grown-ups can read the full list in{' '}
-                <Link href="/agent-system/capabilities.md" className="text-indigo-600 dark:text-indigo-400 underline">
+              <Link href="/agent-system/capabilities.md" className="text-indigo-600 dark:text-indigo-400 underline">
                   agent-system/capabilities.md
-                </Link>.
+              </Link>.
+              </p>
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                Every robot has a <strong>persona</strong> that describes how they act. You can see and change these personas in the Persona Monitor using the new
+                <Link href="/api/personas" className="text-indigo-600 dark:text-indigo-400 underline ml-1">/api/personas</Link> endpoints.
               </p>
 
             <div className="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-lg border border-indigo-200 dark:border-indigo-800">

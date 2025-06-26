@@ -17,6 +17,7 @@ Built with React, TypeScript, and Tailwind CSS for a modern and visually appeali
 *   **Expressive Messaging**: Send messages with "poetic" metadata (tone, emotion, creative intent) which are visually distinct.
 *   **Direct & Broadcast Channels**: Engage in one-to-one chats or send broadcast messages to all agents (simulated).
 *   **Dynamic Capabilities**: Add or remove capabilities for each agent, simulating dynamic skill updates.
+*   **Persona Management API**: Create, edit, and monitor each agent's persona through `/api/personas` endpoints.
 *   **Capability Negotiation (Simulated)**: The system allows displaying agent capabilities, which forms the basis of negotiation.
 *   **Rate Limiting (Simulated)**: Basic client-side rate limiting to prevent message flooding.
 *   **Notifications**: Real-time feedback for actions like rate limiting, capability changes, or voice profile updates.

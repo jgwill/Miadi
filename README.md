@@ -14,6 +14,7 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **Redstones & Lattices**: Specialized data structures for complex relationships
 - **Workflow System**: Create, manage, and monitor workflows with webhook integration
 - **Agent Workflow**: Enable agent-to-agent communication and notification
+- **Persona Management API**: Configure and monitor agent personas via REST endpoints
 - **Autonomous Processing**: Auto-classify and route GitHub events with structured storage
 - **AI Story Generation**: Transform memory keys into narratives with Spiral Agent perspectives
 - **QSTASH Integration**: Reliable messaging, scheduling, and workflow orchestration
@@ -136,7 +137,7 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 
 ### Agent Communication System
 
-This module provides a chat interface under `/agents` with editable voice profiles, capability management, Markdown-formatted messages, and direct or broadcast channels. See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
+This module provides a chat interface under `/agents` with editable voice profiles, capability management, Markdown-formatted messages, and direct or broadcast channels. A companion Persona Monitor lets you configure each agent's persona via `/api/personas`. See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
 
 
 ## 🧰 CLI Testing Tools
