@@ -678,46 +678,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
-  /api/openai/config:
-    get:
-      summary: Get OpenAI model configurations
-      description: Retrieve OpenAI model configurations
-      operationId: getOpenAIConfigs
-      parameters:
-        - name: id
-          in: query
-          description: Specific model ID to retrieve
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: OpenAI model configurations
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/OpenAIConfigListResponse'
-                  - $ref: '#/components/schemas/OpenAIConfigResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Model not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
+   
   /api/ai:
     post:
       summary: Make AI request
@@ -761,272 +722,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
-  /api/workflow:
-    get:
-      summary: Check workflow status
-      description: Get information about a workflow run
-      operationId: getWorkflowStatus
-      parameters:
-        - name: workflowRunId
-          in: query
-          description: Workflow run ID
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Workflow run information
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowStatusResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Workflow run not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
-    post:
-      summary: Trigger a workflow
-      description: Start a new workflow run
-      operationId: triggerWorkflow
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WorkflowTriggerRequest'
-      responses:
-        '200':
-          description: Workflow triggered successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowTriggerResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
-  /api/workflow/notify:
-    get:
-      summary: Check workflow events
-      description: Get events for a workflow run
-      operationId: getWorkflowEvents
-      parameters:
-        - name: workflowRunId
-          in: query
-          description: Workflow run ID
-          required: true
-          schema:
-            type: string
-        - name: eventName
-          in: query
-          description: Filter by event name
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Workflow events
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowEventsResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
-    post:
-      summary: Notify workflow of event
-      description: Send an event notification to a workflow
-      operationId: notifyWorkflow
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WorkflowNotifyRequest'
-      responses:
-        '200':
-          description: Event notification sent successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowNotifyResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Workflow run not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
-  /api/workflow/list:
-    get:
-      summary: List workflow runs
-      description: Get a list of workflow runs
-      operationId: listWorkflows
-      parameters:
-        - name: status
-          in: query
-          description: Filter by workflow status
-          required: false
-          schema:
-            type: string
-        - name: limit
-          in: query
-          description: Maximum number of runs to return
-          required: false
-          schema:
-            type: integer
-            default: 50
-        - name: offset
-          in: query
-          description: Number of runs to skip
-          required: false
-          schema:
-            type: integer
-            default: 0
-      responses:
-        '200':
-          description: Workflow runs
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowListResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
-  /api/workflow/update:
-    post:
-      summary: Update workflow status
-      description: Update the status of a workflow run
-      operationId: updateWorkflow
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [workflowRunId, status]
-              properties:
-                workflowRunId:
-                  type: string
-                  description: ID of the workflow run to update
-                status:
-                  type: string
-                  description: New status for the workflow run
-                result:
-                  type: object
-                  description: Optional result data
-      responses:
-        '200':
-          description: Workflow status updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WorkflowUpdateResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Workflow run not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
+
   /api/workflow/agent-notify:
     get:
       summary: Check for GitHub events
@@ -1155,215 +851,389 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
-  /api/narrative-performance:
+
+  /api/session/start:
+    post:
+      summary: Start a new agent session
+      description: |
+        Creates a new agent session with specified persona and mode.
+        Returns session details and resolved capabilities.
+        
+        The session is stored in Redis with a 24-hour TTL and includes
+        automatic capability resolution based on persona + mode combination.
+      operationId: startSession
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionStartRequest'
+            examples:
+              basic:
+                summary: Basic session start
+                value:
+                  persona: "mia-recursive-architect"
+                  mode: "desktop"
+                  userId: "user123"
+              with_context:
+                summary: Session with context overrides
+                value:
+                  persona: "seraphine-navigator"
+                  mode: "walking"
+                  userId: "user123"
+                  contextOverrides:
+                    - name: "location"
+                      type: "location"
+                      value: "Central Park"
+      responses:
+        '200':
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStartResponse'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Persona or mode not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/session/current:
     get:
-      summary: Get narrative performance data
-      description: Retrieve narrative performance configuration and state
-      operationId: getNarrativePerformance
+      summary: Get current session details
+      description: |
+        Retrieves current session information by session ID.
+        Updates last activity timestamp and returns current capabilities.
+      operationId: getCurrentSession
+      tags:
+        - Session Management
+      parameters:
+        - name: sessionId
+          in: query
+          description: Session ID to retrieve
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: x-session-id
+          in: header
+          description: Session ID in header (alternative to query param)
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
-          description: Narrative performance data retrieved successfully
+          description: Session details retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NarrativePerformanceResponse'
-        '401':
-          description: Unauthorized
+                $ref: '#/components/schemas/SessionCurrentResponse'
+        '400':
+          description: Session ID is required
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Server error
+          description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
       x-openai-isConsequential: false
-    post:
-      summary: Process narrative performance text
-      description: Process text through the narrative performance system
-      operationId: processNarrativePerformance
+
+  /api/session/switch-mode:
+    put:
+      summary: Switch mode in existing session
+      description: |
+        Changes the mode in an active session and re-resolves capabilities.
+        Preserves the current persona while adapting to new environmental context.
+      operationId: switchMode
+      tags:
+        - Session Management
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NarrativePerformanceRequest'
+              $ref: '#/components/schemas/SessionSwitchModeRequest'
+            example:
+              sessionId: "550e8400-e29b-41d4-a716-446655440000"
+              newMode: "walking"
+              contextOverrides:
+                - name: "pace"
+                  type: "activity"
+                  value: "brisk"
       responses:
         '200':
-          description: Text processed successfully
+          description: Mode switched successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NarrativePerformanceProcessResponse'
+                $ref: '#/components/schemas/SessionCurrentResponse'
         '400':
-          description: Bad request
+          description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session or mode not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Server error
+          description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
       x-openai-isConsequential: false
-  /api/narrative-performance/initialize:
-    post:
-      summary: Initialize narrative performance
-      description: Set up a new narrative performance session
-      operationId: initializeNarrativePerformance
+
+  /api/session/switch-persona:
+    put:
+      summary: Switch persona in existing session
+      description: |
+        Changes the persona in an active session and re-resolves capabilities.
+        Can optionally preserve the current mode or switch to persona's default mode.
+      operationId: switchPersona
+      tags:
+        - Session Management
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NarrativePerformanceInitRequest'
+              $ref: '#/components/schemas/SessionSwitchPersonaRequest'
+            example:
+              sessionId: "550e8400-e29b-41d4-a716-446655440000"
+              newPersona: "miette-sprite"
+              preserveMode: false
       responses:
         '200':
-          description: Narrative performance initialized successfully
+          description: Persona switched successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NarrativePerformanceInitResponse'
+                $ref: '#/components/schemas/SessionCurrentResponse'
         '400':
-          description: Bad request
+          description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session or persona not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Server error
+          description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
       x-openai-isConsequential: false
-  /api/narrative-performance/update-status:
+
+  /api/session/end:
+    delete:
+      summary: End an active session
+      description: |
+        Terminates an active session and cleans up associated data.
+        Session ID can be provided as query parameter or in request body.
+      operationId: endSession
+      tags:
+        - Session Management
+      parameters:
+        - name: sessionId
+          in: query
+          description: Session ID to end
+          required: false
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                  format: uuid
+                  description: Session ID to end
+      responses:
+        '200':
+          description: Session ended successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Session ended successfully"
+                  timestamp:
+                    type: string
+                    format: date-time
+        '400':
+          description: Session ID is required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/capabilities/resolve:
     post:
-      summary: Update narrative performance status
-      description: Update the status of a narrative performance session
-      operationId: updateNarrativePerformanceStatus
+      summary: Resolve capabilities for persona/mode combination
+      description: |
+        Dynamically resolves available capabilities based on persona, mode, and context.
+        Returns prioritized list of capabilities with conflict resolution applied.
+        
+        Uses sophisticated scoring algorithm considering:
+        - Persona base capabilities
+        - Mode-specific capabilities  
+        - Context compatibility
+        - Priority weighting
+      operationId: resolveCapabilities
+      tags:
+        - Capability Resolution
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NarrativePerformanceStatusRequest'
+              $ref: '#/components/schemas/CapabilityResolveRequest'
+            example:
+              persona: "mia-recursive-architect"
+              mode: "desktop"
+              context:
+                - name: "screen"
+                  type: "device"
+                  value: "large"
+                - name: "focus_mode"
+                  type: "custom"
+                  value: "deep_work"
       responses:
         '200':
-          description: Status updated successfully
+          description: Capabilities resolved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NarrativePerformanceStatusResponse'
+                $ref: '#/components/schemas/CapabilityResolveResponse'
         '400':
-          description: Bad request
+          description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Persona or mode not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Server error
+          description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
       x-openai-isConsequential: false
-  /api/narrative-performance/update-settings:
+
+  /api/cues/detect:
     post:
-      summary: Update narrative performance settings
-      description: Update the settings of a narrative performance session
-      operationId: updateNarrativePerformanceSettings
+      summary: Detect mode/persona switch cues from text
+      description: |
+        Analyzes natural language text for cues indicating mode or persona switches.
+        Returns detected triggers with confidence scores and auto-switch recommendations.
+        
+        Uses advanced NLP pattern matching against predefined triggers in modes/personas.
+      operationId: detectCues
+      tags:
+        - Cue Detection
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NarrativePerformanceSettingsRequest'
+              $ref: '#/components/schemas/CueDetectRequest'
+            examples:
+              mode_switch:
+                summary: Mode switch detection
+                value:
+                  text: "I'm going for a walk now"
+              persona_switch:
+                summary: Persona switch detection
+                value:
+                  text: "I need Mia's analytical approach for this problem"
+                  currentSession:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    activePersona: "miette-sprite"
+                    currentMode: "desktop"
       responses:
         '200':
-          description: Settings updated successfully
+          description: Cues detected successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NarrativePerformanceSettingsResponse'
+                $ref: '#/components/schemas/CueDetectResponse'
         '400':
-          description: Bad request
+          description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
-          description: Server error
+          description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ErrorResponse'
       x-openai-isConsequential: false
-  /api/narrative-performance/transition:
-    post:
-      summary: Transition narrative performance state
-      description: Transition to a new state in the narrative performance
-      operationId: transitionNarrativePerformance
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NarrativePerformanceTransitionRequest'
-      responses:
-        '200':
-          description: Transition completed successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NarrativePerformanceTransitionResponse'
-        '400':
-          description: Bad request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-openai-isConsequential: false
+
 components:
   securitySchemes:
     BearerAuth:
@@ -2943,5 +2813,381 @@ components:
         transition: "next"
         newState: "processing"
         timestamp: "2023-04-01T12:34:56.789Z"
+    
+    # Core Types
+    AgentId:
+      type: string
+      enum: ["Mia", "Miette", "Resonova", "Seraphine", "Unified"]
+      description: Available agent identifiers
+
+    ContextVariable:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          description: Variable name
+        type:
+          type: string
+          enum: ["location", "device", "activity", "time", "custom"]
+          description: Variable type
+        value:
+          description: Variable value (any type)
+        description:
+          type: string
+          description: Variable description
+
+    PersonalityTrait:
+      type: object
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: string
+          description: Trait name
+        value:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Trait strength (0-1 scale)
+        description:
+          type: string
+          description: Trait description
+
+    Capability:
+      type: object
+      required:
+        - id
+        - description
+      properties:
+        id:
+          type: string
+          description: Capability identifier
+        description:
+          type: string
+          description: Capability description
+        category:
+          type: string
+          enum: ["communication", "analysis", "creation", "navigation", "wellness", "system"]
+          description: Capability category
+        permissions:
+          type: array
+          items:
+            type: string
+          description: Required permissions
+
+    ResolvedCapability:
+      allOf:
+        - $ref: '#/components/schemas/Capability'
+        - type: object
+          required:
+            - source
+            - priority
+          properties:
+            source:
+              type: string
+              enum: ["persona", "mode", "global", "context"]
+              description: Capability source
+            priority:
+              type: number
+              description: Priority score for conflict resolution
+
+    AgentSession:
+      type: object
+      required:
+        - id
+        - activePersona
+        - currentMode
+        - resolvedCapabilities
+        - startTime
+        - lastActivity
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Session identifier
+        userId:
+          type: string
+          description: User identifier
+        activePersona:
+          type: string
+          description: Current persona ID
+        currentMode:
+          type: string
+          description: Current mode ID
+        resolvedCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+          description: Currently available capabilities
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variable overrides
+        startTime:
+          type: number
+          description: Session start timestamp (Unix)
+        lastActivity:
+          type: number
+          description: Last activity timestamp (Unix)
+        metadata:
+          type: object
+          description: Additional session metadata
+
+    CueTrigger:
+      type: object
+      required:
+        - phrase
+        - confidence
+        - autoSwitch
+      properties:
+        phrase:
+          type: string
+          description: Trigger phrase
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Confidence threshold (0-1)
+        autoSwitch:
+          type: boolean
+          description: Whether to auto-switch on detection
+
+    CueDetection:
+      type: object
+      required:
+        - targetId
+        - type
+        - confidence
+        - autoSwitch
+        - trigger
+      properties:
+        targetId:
+          type: string
+          description: Target mode or persona ID
+        type:
+          type: string
+          enum: ["mode", "persona"]
+          description: Detection type
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Detection confidence (0-1)
+        autoSwitch:
+          type: boolean
+          description: Auto-switch recommendation
+        trigger:
+          $ref: '#/components/schemas/CueTrigger'
+
+    # Request/Response Schemas
+    SessionStartRequest:
+      type: object
+      required:
+        - persona
+        - mode
+      properties:
+        persona:
+          type: string
+          description: Persona ID to activate
+        mode:
+          type: string
+          description: Mode ID to activate
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variable overrides
+        userId:
+          type: string
+          description: User identifier
+
+    SessionStartResponse:
+      type: object
+      required:
+        - session
+        - availableCapabilities
+        - currentContext
+        - timestamp
+      properties:
+        session:
+          $ref: '#/components/schemas/AgentSession'
+        availableCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        currentContext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        timestamp:
+          type: string
+          format: date-time
+
+    SessionCurrentResponse:
+      type: object
+      required:
+        - session
+        - availableCapabilities
+        - currentContext
+        - timestamp
+      properties:
+        session:
+          $ref: '#/components/schemas/AgentSession'
+          nullable: true
+        availableCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        currentContext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        timestamp:
+          type: string
+          format: date-time
+
+    SessionSwitchModeRequest:
+      type: object
+      required:
+        - sessionId
+        - newMode
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Session ID to modify
+        newMode:
+          type: string
+          description: New mode ID to activate
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variable overrides
+
+    SessionSwitchPersonaRequest:
+      type: object
+      required:
+        - sessionId
+        - newPersona
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Session ID to modify
+        newPersona:
+          type: string
+          description: New persona ID to activate
+        preserveMode:
+          type: boolean
+          default: true
+          description: Whether to preserve current mode
+
+    CapabilityResolveRequest:
+      type: object
+      required:
+        - persona
+        - mode
+      properties:
+        persona:
+          type: string
+          description: Persona ID
+        mode:
+          type: string
+          description: Mode ID
+        context:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+          description: Context variables
+
+    CapabilityResolveResponse:
+      type: object
+      required:
+        - capabilities
+        - timestamp
+      properties:
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        timestamp:
+          type: string
+          format: date-time
+
+    CueDetectRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: Text to analyze for cues
+        currentSession:
+          $ref: '#/components/schemas/AgentSession'
+          description: Current session context
+        availableModes:
+          type: array
+          items:
+            type: string
+          description: Available mode IDs
+        availablePersonas:
+          type: array
+          items:
+            type: string
+          description: Available persona IDs
+
+    CueDetectResponse:
+      type: object
+      required:
+        - detections
+        - timestamp
+      properties:
+        detections:
+          type: array
+          items:
+            $ref: '#/components/schemas/CueDetection'
+        suggestedAction:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: ["mode", "persona"]
+            targetId:
+              type: string
+            confidence:
+              type: number
+            autoSwitch:
+              type: boolean
+          description: Suggested action based on highest confidence detection
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error message
+        message:
+          type: string
+          description: Detailed error description
+
+tags:
+  - name: Session Management
+    description: Operations for managing agent sessions
+  - name: Capability Resolution
+    description: Dynamic capability resolution based on context
+  - name: Cue Detection
+    description: Natural language cue detection for mode/persona switching
+
 security:
   - BearerAuth: []
