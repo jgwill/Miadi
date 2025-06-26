@@ -8,7 +8,7 @@ info:
     - Natural language cue detection for seamless switching
     - Redis memory operations and workflow management
     - AI/OpenAI integration for intelligent responses
-  version: 3.1.0
+  version: 3.1.1
   contact:
     name: Miadi Team
     email: support@jgwill.com
