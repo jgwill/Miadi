@@ -1,0 +1,23 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Added argument parser so `miadi-server --help` shows usage options instead of starting the server immediately. Documented the new flag usage in the README.",
+  "routing": {
+    "files_modified": [
+      "miadi_py/main.py",
+      "pyproject.toml",
+      "README.md",
+      "narrative-map.md"
+    ],
+    "branch": "work",
+    "issue": ""
+  },
+  "timestamp": "2506251731",
+  "session": "work-session",
+  "user_input": "miadi-server --help\nINFO:     Will watch for changes in these directories: ['/src/pymiadi']\nINFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\nINFO:     Started reloader process [535036] using StatReload\nINFO:     Started server process [535038]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\n-----\nok it works, but that might be great to have some \"--help\" keep working on fine tuning for a first package publishing....",
+  "scene": "Before, running `miadi-server --help` started the server immediately. Now the command displays help text for configuration options, improving usability for packaging.",
+  "glyphs": "♾️🧠🌸🕊️"
+}

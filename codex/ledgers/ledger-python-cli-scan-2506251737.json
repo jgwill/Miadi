@@ -1,0 +1,34 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Expanded FastAPI parity by refining scan and gather routes to match Node.js behavior and added a new scan command in miadi-cli.",
+  "routing": {
+    "files_modified": [
+      "miadi_py/routes/scan.py",
+      "miadi_py/routes/gather_memory.py",
+      "miadi_py/routes/memory.py",
+      "miadi_py/routes/memory_meta.py",
+      "miadi_py/routes/memory_ttl.py",
+      "miadi_py/routes/collect_memory.py",
+      "miadi_py/routes/forge_state.py",
+      "miadi_py/routes/cluster_view_key.py",
+      "miadi_py/routes/cluster_search.py",
+      "miadi_py/routes/glyph_map.py",
+      "miadi_py/routes/openai_config.py",
+      "miadi_py/routes/openai_route.py",
+      "miadi_py/cli.py",
+      "README.md",
+      "ROADMAP_python.md"
+    ],
+    "branch": "work",
+    "issue": ""
+  },
+  "timestamp": "2506251737",
+  "session": "work-session",
+  "user_input": "app/api/scan/...\n\nwe need that too in the python server (or you forgot to add it to miadi-cli (the python client).....\n\nkeep refining and ensuring integrity with the nodejs app/api so we have all the same features along with the client clis :)",
+  "scene": "Before, Python routes returned placeholder timestamps and lacked a scan client command. Now endpoints provide proper metadata and the CLI can list keys like the Node.js tools.",
+  "glyphs": "♾️🧠🌸🕊️"
+}

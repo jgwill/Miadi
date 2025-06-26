@@ -48,6 +48,7 @@ GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
 QSTASH_TOKEN=your_qstash_token
 ITERAX_TOKEN=your_iterax_token
 ITERAX_TOKEN_WRITER=your_iterax_writer_token
+EH_TOKEN=same_as_iterax_writer_token
 \`\`\`
 
 ### Installation
@@ -80,6 +81,21 @@ See `INSTALL.md` for a detailed setup guide.
    ```bash
    ./scripts/launch-prod.sh
    ```
+
+### Running the FastAPI server
+
+The project also provides a Python API built with FastAPI. To run it:
+
+```bash
+pip install -e .  # install dependencies
+miadi-server
+```
+This starts the server on `http://localhost:8000` by default. Set
+`MIADI_PY_API_URL` and `MIADI_PY_API_PORT` to change the default host and port.
+
+Run `miadi-server --help` to see available options such as `--port` and
+`--reload` for development mode.
+
 
 
 ## 📚 Documentation
@@ -147,6 +163,43 @@ python3 ./scripts/memory_cli.py ttl demo-key 120
 
 # Node variant
 node ./scripts/memory-cli.js store demo-key "world" 30
+```
+
+### miadi-cli
+
+Installing the package exposes a `miadi-cli` tool that performs the same
+operations using Python and `httpx`. The CLI reads API location from
+`MIADI_PY_API_URL` and `MIADI_PY_API_PORT` (or `BASE_URL`).
+Authentication uses the `EH_TOKEN` (or `ITERAX_TOKEN_WRITER`/`TOKEN`) found in
+your `.env` file:
+
+The Python server loads these variables on startup and will authorize requests
+using `ITERAX_TOKEN_WRITER` for write operations and `ITERAX_TOKEN` or the same
+token for read access. Providing `EH_TOKEN` is equivalent to the writer token.
+
+```bash
+miadi-cli memory store demo-key "hello" --ttl 60
+miadi-cli memory ttl demo-key 120
+miadi-cli scan --pattern "redstones:*" --limit 10
+miadi-cli ai "What is the meaning of life?" --modelId my-model
+```
+
+### Packaging with Makefile
+
+Use the provided `Makefile` for common packaging tasks:
+
+```bash
+# install build and twine tools
+pip install -e .[dev]
+
+# increment patch version
+make bump
+
+# build wheel and source distribution
+make dist
+
+# publish to TestPyPI (requires `TWINE_USERNAME` and `TWINE_PASSWORD`)
+make publish
 ```
 
 ## 🤝 Contributing

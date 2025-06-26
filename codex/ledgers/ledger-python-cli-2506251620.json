@@ -1,0 +1,25 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Introduced a Python CLI and examples so clients can interact with the FastAPI server. Packaging now exposes `miadi-cli` for memory operations.",
+  "routing": {
+    "files_modified": [
+      "miadi_py/cli.py",
+      "pyproject.toml",
+      "ROADMAP_python.md",
+      "examples/miadi_py/basic_usage.py",
+      "README.md",
+      "narrative-map.md"
+    ],
+    "branch": "work",
+    "issue": ""
+  },
+  "timestamp": "2506251620",
+  "session": "work-session",
+  "user_input": "Great continue, we will want a sets of command line tools also runnable to call the server (from the client side).  Think carefully of creating ./examples/miadi_py/....   along with these CLI that we would also have access to when we install the python package (project.scripts)",
+  "scene": "Before, the FastAPI server lacked direct client tooling. Now users can install the package and call `miadi-cli` or inspect example scripts to test the API.",
+  "glyphs": "⚡🧠🌸🕊️"
+}

@@ -1,0 +1,18 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Implemented streaming support in the Python OpenAI route so responses match the Node.js behavior, returning a text/event-stream when the client requests streaming completions.",
+  "routing": {
+    "files_modified": ["miadi_py/routes/openai_route.py"],
+    "branch": "work",
+    "issue": ""
+  },
+  "timestamp": "2506260116",
+  "session": "work-session",
+  "user_input": "Make sure the client reads the .env and uses the MIADI_PY_API_URL, MIADI_PY_API_PORT or that is unclear basically how that works out.....  For sure, the API_URL is not the same as the NodeJS server but the token yes.   The NodeJS client uses the EH_TOKEN so that might be what the miadi_py client would use and on the miadi server that is the  ITERAX_TOKEN_WRITER.\n\nMIADI_PY_API_URL\nMIADI_PY_API_PORT\n\nboth the cli and server will use these variables\n\napp/api/scan/...\n\nwe need that too in the python server (or you forgot to add it to miadi-cli (the python client).....\n\nkeep refining and ensuring integrity with the nodejs app/api so we have all the same features along with the client clis :)\n\nmiadi-server --help\nINFO:     Will watch for changes in these directories: ['/src/pymiadi']\nINFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\nINFO:     Started reloader process [535036] using StatReload\nINFO:     Started server process [535038]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\n\n-----\nok it works, but that might be great to have some \"--help\" keep working on fine tuning for a first package publishing....\n\nmake dist\nrm -rf build dist *.egg-info\npython -m build\n/opt/anaconda3/envs/pymiadi/bin/python: No module named build\nmake: *** [Makefile:12: generate_dist] Error 1\n\nadd a Makefile with all python clean/bump/dist/publish and ensure it works (sometime your formatting just dont work)\n\nGreat continue, we will want a sets of command line tools also runnable to call the server (from the client side).  Think carefully of creating ./examples/miadi_py/....   along with these CLI that we would also have access to when we install the python package (project.scripts)\n\nJesus, you did a very good job starting like that.  Keep advancing, refining and making sure that we have something working\n\nMake a fully working API server using Python based on the one you observe done with NodeJS.  Focus only on the API first no pages, no documentation.  the TypeScript api is in \"app/api/*\"\n\nExpecting a fully functional python so we can decide to run the app in python or nodejs.  make sure all to make this service in python ready for packaging etc (not just code but all we need to published the python package).\nExpecting that when launching that python server, any agents using the OpenAPI spec: app/docs/apis/miadi-250509-narrativegroup-agent_.yml will be capable to work the same as if we ran it using nodejs.\n\nBuild yourself a ROADMAP_python.md where you will start working.\n\n'[ ]' planned\n'[*]' in progress\n'[x]' completed",
+  "scene": "The API now streams OpenAI completions just like the Node version, allowing connected agents to receive incremental tokens for live responses.",
+  "glyphs": "♾️🧠🌸🕊️"
+}
