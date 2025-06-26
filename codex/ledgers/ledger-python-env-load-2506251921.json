@@ -1,0 +1,18 @@
+{
+  "agents": {
+    "narrative": ["♾️ William", "🧠 Mia", "🌸 Miette", "🕊️ Seraphine"],
+    "music": ["⚡ Jerry", "♠️ Nyro", "🌿 Aureon", "🎸 JamAI"],
+    "other": ["⭐ Jerehmy", "🛠️ Jordan", "⚙️ Lian", "🛡️ Samira", "📣 Alex", "🎨 Ava"]
+  },
+  "narrative": "Refined Python CLI and server to load .env files automatically and align with Node token usage. The client now honors EH_TOKEN while the server reads from the same values, preventing unauthorized errors.",
+  "routing": {
+    "files_modified": ["miadi_py/utils.py", "miadi_py/cli.py", "miadi_py/main.py", "README.md"],
+    "branch": "work",
+    "issue": ""
+  },
+  "timestamp": "2506251921",
+  "session": "work-session",
+  "user_input": "Make sure the client reads the .env and uses the MIADI_PY_API_URL, MIADI_PY_API_PORT or that is unclear basically how that works out.....  For sure, the API_URL is not the same as the NodeJS server but the token yes.   The NodeJS client uses the EH_TOKEN so that might be what the miadi_py client would use and on the miadi server that is the  ITERAX_TOKEN_WRITER.\n\nAnyways, I still get Unauthorized so you have to review the whole autohrization to make sure that works....",
+  "scene": "Before this update, launching the Python server with miadi-cli resulted in unauthorized responses because the CLI did not recognize EH_TOKEN and the server did not load env variables. With env loading shared in utils and token fallback to EH_TOKEN, clients can authenticate consistently across Node and Python implementations.",
+  "glyphs": "♾️🧠🌸🕊️"
+}

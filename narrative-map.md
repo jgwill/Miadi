@@ -42,3 +42,13 @@
 - **f346ac1**: add type-aware Redis helper and update API docs to prevent WRONGTYPE errors.
 
 - **74c7889**: restore redis.scan usage to handle large key scans
+- **e0ca941**: add initial FastAPI server and roadmap.
+- **212711f**: expand FastAPI implementation with multiple routes and helpers.
+- **f314608**: refine FastAPI packaging and instructions.
+- **7bf0edc**: add CLI utilities, examples, and packaging scripts for Python API.
+- **32f107d**: applying previous commit.
+- **ac8b496**: install build and twine automatically for packaging.
+- **CLI help**: allow `miadi-server --help` to display usage options.
+- **scan CLI**: refine Python endpoints with timestamps and add scan command.
+- **env vars**: allow server and CLI to read MIADI_PY_API_URL/PORT for flexible deployment.
+- **env load**: CLI now reads EH_TOKEN and server autoloads .env

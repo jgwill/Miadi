@@ -81,6 +81,21 @@ See `INSTALL.md` for a detailed setup guide.
    ./scripts/launch-prod.sh
    ```
 
+### Running the FastAPI server
+
+The project also provides a Python API built with FastAPI. To run it:
+
+```bash
+pip install -e .  # install dependencies
+miadi-server
+```
+This starts the server on `http://localhost:8000` by default. Set
+`MIADI_PY_API_URL` and `MIADI_PY_API_PORT` to change the default host and port.
+
+Run `miadi-server --help` to see available options such as `--port` and
+`--reload` for development mode.
+
+
 
 ## 📚 Documentation
 
@@ -147,6 +162,38 @@ python3 ./scripts/memory_cli.py ttl demo-key 120
 
 # Node variant
 node ./scripts/memory-cli.js store demo-key "world" 30
+```
+
+### miadi-cli
+
+Installing the package exposes a `miadi-cli` tool that performs the same
+operations using Python and `httpx`. The CLI reads API location from
+`MIADI_PY_API_URL` and `MIADI_PY_API_PORT` (or `BASE_URL`).
+Authentication uses the `EH_TOKEN` (or `ITERAX_TOKEN_WRITER`/`TOKEN`) found in
+your `.env` file:
+
+```bash
+miadi-cli memory store demo-key "hello" --ttl 60
+miadi-cli memory ttl demo-key 120
+miadi-cli scan --pattern "redstones:*" --limit 10
+```
+
+### Packaging with Makefile
+
+Use the provided `Makefile` for common packaging tasks:
+
+```bash
+# install build and twine tools
+pip install -e .[dev]
+
+# increment patch version
+make bump
+
+# build wheel and source distribution
+make dist
+
+# publish to TestPyPI (requires `TWINE_USERNAME` and `TWINE_PASSWORD`)
+make publish
 ```
 
 ## 🤝 Contributing
