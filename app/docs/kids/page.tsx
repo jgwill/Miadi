@@ -15,6 +15,7 @@ import {
   Bird,
   Rabbit,
   Sparkles,
+  MessageCircle,
   ChevronRight,
 } from "lucide-react"
 
@@ -73,6 +74,22 @@ export default function KidsGarden() {
       category: "intermediate",
       emoji: "✨",
       titleColor: "text-yellow-800",
+      titleShadow: "drop-shadow-sm",
+    },
+    {
+      id: "agent-communication",
+      title: "Agent Communication Garden",
+      path: "/docs/kids/agent-communication",
+      icon: <MessageCircle className="h-10 w-10 text-indigo-600" />,
+      description: "Chat with your agents and change their voices!",
+      color: "bg-gradient-to-br from-indigo-100 to-indigo-200",
+      hoverColor: "hover:from-indigo-200 hover:to-indigo-300",
+      borderColor: "border-indigo-300",
+      shadowColor: "shadow-indigo-200/50",
+      buttonColor: "bg-indigo-500 hover:bg-indigo-600 text-white",
+      category: "intermediate",
+      emoji: "💬",
+      titleColor: "text-indigo-800",
       titleShadow: "drop-shadow-sm",
     },
     {

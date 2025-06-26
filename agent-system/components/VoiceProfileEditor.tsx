@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Agent, VoiceProfile } from '../types';
 import PlayIcon from './icons/PlayIcon'; // Import the PlayIcon

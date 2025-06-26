@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { motion } from "framer-motion"
 import { Github, Bell, Brain, Database, Users, Play, RefreshCw, CheckCircle } from "lucide-react"
 
@@ -90,6 +91,13 @@ export default function AgentPlaygroundPage() {
             Agent Adventure Playground
           </h1>
           <p className="text-xl text-gray-700 dark:text-gray-300">Watch your robot friends work together!</p>
+          <p className="mt-2 text-gray-700 dark:text-gray-300">
+            Try chatting with them in the{' '}
+            <Link href="/agents" className="text-purple-600 dark:text-purple-400 underline">
+              Agent Communication Garden
+            </Link>
+            .
+          </p>
         </header>
 
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 border-2 border-purple-200 dark:border-purple-800 mb-8">

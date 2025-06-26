@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import AgentList from './components/AgentList';
@@ -35,9 +36,9 @@ const App: React.FC = () => {
 
 
   return (
-    <div className="flex flex-col h-screen antialiased text-neutral-200 bg-neutral-900">
-      <header className="p-4 bg-neutral-800 shadow-md">
-        <h1 className="text-2xl font-bold text-primary-400 text-center">Agent Communication System</h1>
+    <div className="flex flex-col min-h-screen antialiased bg-gradient-to-b from-gray-50 to-indigo-100 dark:from-neutral-900 dark:to-neutral-950 text-neutral-800 dark:text-neutral-200">
+      <header className="p-4 bg-white dark:bg-gray-800 shadow-md">
+        <h1 className="text-2xl font-bold text-primary-600 dark:text-primary-400 text-center">Agent Communication System</h1>
         <div className="mt-2 text-center text-sm text-neutral-400">
             Acting as:
             <select 
@@ -54,7 +55,7 @@ const App: React.FC = () => {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-1/3 min-w-[380px] max-w-[450px] bg-neutral-800 border-r border-neutral-700 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-neutral-800">
+        <aside className="w-1/3 min-w-[380px] max-w-[450px] bg-white dark:bg-gray-800 border-r border-gray-300 dark:border-gray-700 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-neutral-800">
           <AgentList 
             selectedAgentId={selectedRecipientId}
             onSelectAgent={handleSelectAgentForChat} 
@@ -62,7 +63,7 @@ const App: React.FC = () => {
         </aside>
 
         <main className="flex-1 flex flex-col p-4 overflow-hidden">
-          <div className="mb-4 border-b border-neutral-700">
+          <div className="mb-4 border-b border-gray-300 dark:border-gray-700">
             <nav className="flex space-x-1" role="tablist">
               {(Object.keys(tabDisplayNames) as Array<typeof activeTab>).map((tabName) => (
                 <button
@@ -72,9 +73,9 @@ const App: React.FC = () => {
                   aria-selected={activeTab === tabName}
                   aria-controls={`${tabName}-panel`}
                   className={`px-4 py-2 text-sm font-medium rounded-t-lg focus:outline-none focus:ring-2 focus:ring-primary-500
-                    ${activeTab === tabName 
-                      ? 'bg-neutral-800 text-primary-400 border-neutral-700 border-t border-l border-r' 
-                      : 'text-neutral-400 hover:text-primary-300 hover:bg-neutral-700'}`}
+                    ${activeTab === tabName
+                      ? 'bg-gray-200 dark:bg-gray-800 text-primary-700 dark:text-primary-400 border-gray-300 dark:border-gray-700 border-t border-l border-r'
+                      : 'text-neutral-500 dark:text-neutral-400 hover:text-primary-600 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-neutral-700'}`}
                 >
                   {tabDisplayNames[tabName]}
                 </button>

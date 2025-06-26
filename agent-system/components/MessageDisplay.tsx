@@ -1,5 +1,8 @@
+"use client";
 
 import React from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Message, AgentId } from '../types';
 import { useAgents } from '../contexts/AgentContext';
 import SparklesIcon from './icons/SparklesIcon';
@@ -67,7 +70,9 @@ const MessageDisplay: React.FC<MessageDisplayProps> = ({ message, currentAgentId
                 {message.expressiveMetadata.creativeIntent && <p>Intent: {message.expressiveMetadata.creativeIntent}</p>}
             </div>
         )}
-        <p className="text-sm">{message.content}</p>
+        <div className="prose prose-sm dark:prose-invert max-w-none">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+        </div>
         <div className="flex justify-end items-center space-x-2">
             <p className={`text-xs mt-1 ${isOwnMessage ? 'text-primary-200 opacity-90' : 'text-neutral-400'}`}>
             {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

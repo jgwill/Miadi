@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgentId, MessageType, ExpressiveMetadata, Agent } from '../types';
@@ -52,6 +53,23 @@ const AgentCommunicationPanel: React.FC<AgentCommunicationPanelProps> = ({ curre
   
   const targetAgentForInput = mode === 'direct' ? selectedRecipientId ?? undefined : undefined;
 
+  const renderChat = () => (
+    <>
+      <ConversationView
+        conversation={conversation}
+        currentAgentId={currentAgentId}
+      />
+
+      <MessageInput
+        onSendMessage={handleSendMessage}
+        currentAgentId={currentAgentId}
+        targetAgentId={targetAgentForInput}
+        isBroadcast={mode === 'broadcast'}
+        activeConversationId={activeConversationId}
+      />
+    </>
+  );
+
   return (
     <div className="bg-neutral-800 shadow-xl rounded-lg flex flex-col h-full">
       <div className="p-3 border-b border-neutral-700">
@@ -89,18 +107,13 @@ const AgentCommunicationPanel: React.FC<AgentCommunicationPanelProps> = ({ curre
         )}
       </div>
 
-      <ConversationView 
-        conversation={conversation} 
-        currentAgentId={currentAgentId} 
-      />
-      
-      <MessageInput 
-        onSendMessage={handleSendMessage}
-        currentAgentId={currentAgentId}
-        targetAgentId={targetAgentForInput}
-        isBroadcast={mode === 'broadcast'}
-        activeConversationId={activeConversationId}
-      />
+      {mode === 'direct' && !selectedRecipientId ? (
+        <div className="flex flex-col items-center justify-center flex-1 p-6 text-neutral-400">
+          <p className="text-center">Select an agent from the list to start chatting or switch to Broadcast.</p>
+        </div>
+      ) : (
+        renderChat()
+      )}
     </div>
   );
 };

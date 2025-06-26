@@ -29,6 +29,26 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **API Versioning**: Introduce formal API versioning
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
 
+
+### Agent Communication System Integration
+- [x] **Voice Profile Editing UI**
+- [x] **Typing Indicators**
+- [x] **Read Receipts**
+- [x] **Markdown Message Rendering**
+- [*] **Capability Negotiation Prototype**
+  - Minimal feedback in message input when a command doesn't match recipient capabilities.
+- [ ] **Enhanced Audio & Ritual Panel**
+- [ ] **Group Chat Channels**: Extend beyond direct and broadcast to support named group chats with multiple specific agents.
+- [ ] **Persistent State**: Integrate `localStorage` or a mock backend to persist agent changes and conversations across sessions.
+- [ ] **Advanced Search/Filter**: Allow searching for agents by name or capability, filtering conversations.
+- [ ] **Message Editing/Deletion**: Add functionality to edit or delete sent messages (with appropriate UI cues).
+- [ ] **User Authentication (Conceptual)**: If extended, add a layer for user login to associate with a primary agent.
+- [ ] **Theme Customization**: Allow users to switch between light/dark themes or accent colors.
+- [ ] **Internationalization (i18n)**: Support for multiple UI languages, as hinted by Scene 13.
+- [ ] **Enhanced Recursive Reflection UI**: Visually represent conversation loops or thematic returns more explicitly.
+- [ ] **Accessibility (A11y) Audit & Improvements**: Ensure the application is usable by people with disabilities.
+- [ ] **Unit & Integration Tests**: Implement a testing suite for components and context logic.
+
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
 
 ### Advanced Features

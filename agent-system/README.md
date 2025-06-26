@@ -21,6 +21,7 @@ Built with React, TypeScript, and Tailwind CSS for a modern and visually appeali
 *   **Rate Limiting (Simulated)**: Basic client-side rate limiting to prevent message flooding.
 *   **Notifications**: Real-time feedback for actions like rate limiting, capability changes, or voice profile updates.
 *   **Typing Indicators & Read Receipts**: Enhanced chat experience with real-time feedback on message status.
+*   **Markdown Message Rendering**: Supports GitHub-flavored Markdown in messages for richer formatting.
 *   **Imported Stories**: A dedicated section to display the narrative background and lore of the agent system.
 *   **Advanced Audio & Ritual Systems (Conceptual)**: A dedicated panel outlines the vision for features like Polyphonic Ritual Orchestration, Vocal Token Systems, and Mood Mapping, inspired by sophisticated TTS interfaces. This includes conceptual agent voice customization and ritual scripting.
 *   **Responsive Design**: Styled with Tailwind CSS for a clean and modern look.

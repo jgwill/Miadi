@@ -86,6 +86,7 @@ Comprehensive documentation is available in the `/docs` directory:
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
 - **Kids Documentation**: Simplified explanations at `/docs/kids`
+- **Agent Capabilities**: Detailed list of abilities in [agent-system/capabilities.md](agent-system/capabilities.md)
 
 ## 🏗️ Architecture
 
@@ -109,6 +110,11 @@ Enables the creation and management of workflows with webhook integration and ag
 ### Narrative Performance
 
 Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
+
+### Agent Communication System
+
+This module provides a chat interface under `/agents` with editable voice profiles, capability management, Markdown-formatted messages, and direct or broadcast channels. See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
+
 
 ## 🧰 CLI Testing Tools
 

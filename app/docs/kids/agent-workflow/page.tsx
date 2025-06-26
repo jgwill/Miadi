@@ -20,6 +20,13 @@ export default function AgentWorkflowPage() {
             you! Agent Workflows are like giving your robot friends special jobs and teaching them how to work together
             on exciting missions!
           </p>
+          <p className="mb-6">
+            Curious to see the robots chat? Visit the{' '}
+            <Link href="/agents" className="text-purple-600 dark:text-purple-400 underline">
+              Agent Communication Garden
+            </Link>{' '}
+            and watch them in action!
+          </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
             <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg border border-purple-200 dark:border-purple-700">
