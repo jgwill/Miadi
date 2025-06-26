@@ -37,15 +37,27 @@ export async function GET(request: Request) {
     const scanLimit = Number.parseInt(searchParams.get("scanLimit") || "3000", 10)
 
     if (!isWriter) {
-      if (
-        !pattern.startsWith("redstones:") &&
-        !pattern.startsWith("lattice:") &&
-        !pattern.startsWith("lattices:") &&
-        pattern !== "redstones:*" &&
-        pattern !== "lattice:*" &&
-        pattern !== "lattices:*"
-      ) {
-        pattern = "{redstones:*,lattice:*,lattices:*}"
+      // Allow agent-related patterns and standard prefixes for non-writers
+      const isAllowedPattern = 
+        pattern.startsWith("redstones:") ||
+        pattern.startsWith("lattice:") ||
+        pattern.startsWith("lattices:") ||
+        pattern.startsWith("Mia:") ||
+        pattern.startsWith("Miette:") ||
+        pattern.startsWith("ResoNova:") ||
+        pattern.startsWith("Seraphine:") ||
+        pattern.startsWith("Workspace.") ||
+        pattern === "redstones:*" ||
+        pattern === "lattice:*" ||
+        pattern === "lattices:*" ||
+        pattern === "Mia:*" ||
+        pattern === "Miette:*" ||
+        pattern === "ResoNova:*" ||
+        pattern === "Seraphine:*" ||
+        pattern === "Workspace.*"
+
+      if (!isAllowedPattern) {
+        pattern = "{redstones:*,lattice:*,lattices:*,Mia:*,Miette:*,ResoNova:*,Seraphine:*,Workspace.*}"
       }
       if (regexPattern) {
         return new Response(
