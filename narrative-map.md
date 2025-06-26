@@ -55,3 +55,4 @@
 - **openai stream**: support streaming completions in Python API.
 - **env tokens**: support EH_TOKEN fallback for writer authentication.
 - **ai route**: add chat completion endpoint and model listing to Python API
+- **ledger consolidation**: gather all ledger entries into one nested file.
