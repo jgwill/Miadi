@@ -238,6 +238,78 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       x-openai-isConsequential: false
 
+  /api/session/list:
+    get:
+      summary: List active sessions
+      description: |
+        Lists active sessions with optional filtering by user ID.
+        Supports pagination and returns sessions sorted by last activity.
+      operationId: listSessions
+      tags:
+        - Session Management
+      parameters:
+        - name: userId
+          in: query
+          description: Filter sessions by user ID
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of sessions to return
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          description: Number of sessions to skip for pagination
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Sessions retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
+  /api/agent-info:
+    get:
+      summary: Get agent system information
+      description: |
+        Discovery endpoint that returns all available personas, modes, capabilities,
+        and usage examples. Essential for understanding the Three-Pathway Agent System.
+      operationId: getAgentInfo
+      tags:
+        - System Information
+      responses:
+        '200':
+          description: Agent system information retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentInfoResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-openai-isConsequential: false
+
   /api/capabilities/resolve:
     post:
       summary: Resolve capabilities for persona/mode combination
@@ -955,6 +1027,118 @@ components:
               type: integer
               description: Total tokens used
           description: Token usage information
+
+    SessionListResponse:
+      type: object
+      required:
+        - sessions
+        - count
+        - limit
+        - offset
+        - timestamp
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentSession'
+          description: List of active sessions
+        count:
+          type: integer
+          description: Number of sessions returned
+        limit:
+          type: integer
+          description: Maximum sessions requested
+        offset:
+          type: integer
+          description: Number of sessions skipped
+        timestamp:
+          type: string
+          format: date-time
+          description: Response timestamp
+
+    AgentInfoResponse:
+      type: object
+      required:
+        - personas
+        - modes
+        - capabilities
+        - examples
+      properties:
+        personas:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              agentId:
+                type: string
+              description:
+                type: string
+              capabilities:
+                type: array
+                items:
+                  type: string
+              defaultMode:
+                type: string
+          description: Available personas
+        modes:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              description:
+                type: string
+              defaultCapabilities:
+                type: array
+                items:
+                  type: string
+              triggers:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    phrase:
+                      type: string
+                    confidence:
+                      type: number
+                    autoSwitch:
+                      type: boolean
+          description: Available modes
+        capabilities:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              description:
+                type: string
+              category:
+                type: string
+              permissions:
+                type: array
+                items:
+                  type: string
+          description: Available capabilities
+        examples:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              method:
+                type: string
+              url:
+                type: string
+              body:
+                type: object
+          description: Usage examples
 
     ErrorResponse:
       type: object
