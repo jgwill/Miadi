@@ -1,0 +1,80 @@
+{
+  "modes": [
+    {
+      "id": "walking",
+      "name": "Walking Mode",
+      "description": "Mobile context with voice-first interaction",
+      "contextVariables": [
+        {"name": "location", "type": "location", "description": "GPS coordinates"},
+        {"name": "pace", "type": "activity", "description": "Walking speed"}
+      ],
+      "defaultCapabilities": ["VoiceNotes", "StepCounter", "LocationAware", "RouteGuide"],
+      "uiAdapter": {
+        "layout": "minimal",
+        "primaryActions": ["voice", "quick-note", "pause"],
+        "visualStyle": "walking"
+      },
+      "triggers": [
+        {"phrase": "going for a walk", "confidence": 0.8, "autoSwitch": true},
+        {"phrase": "let's walk and talk", "confidence": 0.9, "autoSwitch": true}
+      ]
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop Mode",
+      "description": "Full-featured workspace interaction",
+      "contextVariables": [
+        {"name": "screen", "type": "device", "description": "Screen resolution"},
+        {"name": "workspace", "type": "custom", "description": "Active workspace"}
+      ],
+      "defaultCapabilities": ["FileUpload", "TextAnalysis", "CodeReview", "DeploymentScripting"],
+      "uiAdapter": {
+        "layout": "standard",
+        "primaryActions": ["upload", "analyze", "review", "deploy"],
+        "visualStyle": "desktop"
+      },
+      "triggers": [
+        {"phrase": "at my desk", "confidence": 0.7, "autoSwitch": true},
+        {"phrase": "working on my computer", "confidence": 0.8, "autoSwitch": true}
+      ]
+    },
+    {
+      "id": "meditation",
+      "name": "Meditation Mode",
+      "description": "Mindful, contemplative interaction",
+      "contextVariables": [
+        {"name": "ambiance", "type": "custom", "description": "Audio environment"},
+        {"name": "duration", "type": "time", "description": "Session length"}
+      ],
+      "defaultCapabilities": ["GuidedBreathing", "SoundscapeGeneration", "MindfulReflection"],
+      "uiAdapter": {
+        "layout": "minimal",
+        "primaryActions": ["breathe", "reflect", "silence"],
+        "visualStyle": "meditation"
+      },
+      "triggers": [
+        {"phrase": "time to meditate", "confidence": 0.9, "autoSwitch": true},
+        {"phrase": "need some mindfulness", "confidence": 0.7, "autoSwitch": false}
+      ]
+    },
+    {
+      "id": "dancing",
+      "name": "Dancing Mode",
+      "description": "Rhythm and movement-focused interaction",
+      "contextVariables": [
+        {"name": "music", "type": "activity", "description": "Current track"},
+        {"name": "energy", "type": "custom", "description": "Energy level 1-10"}
+      ],
+      "defaultCapabilities": ["RhythmCues", "TempoTracking", "MovementGuide", "EnergySync"],
+      "uiAdapter": {
+        "layout": "immersive",
+        "primaryActions": ["rhythm", "tempo", "energy", "flow"],
+        "visualStyle": "dance"
+      },
+      "triggers": [
+        {"phrase": "let's dance", "confidence": 0.95, "autoSwitch": true},
+        {"phrase": "feeling the rhythm", "confidence": 0.8, "autoSwitch": true}
+      ]
+    }
+  ]
+}
