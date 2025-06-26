@@ -174,12 +174,18 @@ test_api "End first session" "DELETE" "/api/session/end?sessionId=$SESSION_ID"
 # Test 10: Try to get ended session (should fail)
 test_api "Try to get ended session" "GET" "/api/session/current?sessionId=$SESSION_ID" "" 404
 
+# Test 11: List all active sessions
+test_api "List active sessions" "GET" "/api/session/list"
+
+# Test 12: Test agent info discovery endpoint
+test_api "Get agent system information" "GET" "/api/agent-info"
+
 echo ""
 echo "📊 Test Results Summary"
 echo "======================"
 
 success_count=$(find "$TEMP_DIR" -name "*.json" | wc -l)
-total_tests=10
+total_tests=12
 
 echo "✅ Successful tests: $success_count/$total_tests"
 echo "📁 Test artifacts saved in: $TEMP_DIR"
