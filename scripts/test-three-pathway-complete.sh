@@ -9,7 +9,7 @@ echo "🌀 Three-Pathway Agent System Complete Test"
 echo "==========================================="
 
 # Configuration
-API_BASE=${API_BASE_URL:-"http://localhost:3000"}
+API_BASE=${API_BASE_URL:-"http://localhost:3334"}
 TEMP_DIR="/tmp/three-pathway-test"
 mkdir -p $TEMP_DIR
 
