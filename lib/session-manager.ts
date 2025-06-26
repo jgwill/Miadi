@@ -8,8 +8,7 @@ import type {
   ContextVariable,
   Capability 
 } from "@/types/agent-system"
-import { getRedis } from "@/lib/redis-smart"
-import { CapabilityResolver } from "./capability-resolver"
+import { CapabilityResolver } from "@/lib/capability-resolver"
 
 const SESSION_TTL = 24 * 60 * 60 // 24 hours in seconds
 const SESSION_KEY_PREFIX = "agent:session:"
@@ -19,7 +18,10 @@ export class SessionManager {
 
   private static async getRedis() {
     if (!this.redis) {
-      this.redis = getRedis()
+      this.redis = new Redis({
+        url: process.env.KV_REST_API_URL!,
+        token: process.env.KV_REST_API_TOKEN!,
+      })
     }
     return this.redis
   }
