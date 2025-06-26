@@ -94,7 +94,16 @@ export class SessionManager {
     }
 
     try {
-      const session = JSON.parse(sessionData as string) as AgentSession
+      // Handle both string and object responses from Redis
+      let session: AgentSession
+      if (typeof sessionData === 'string') {
+        session = JSON.parse(sessionData) as AgentSession
+      } else if (typeof sessionData === 'object' && sessionData !== null) {
+        session = sessionData as AgentSession
+      } else {
+        console.error("Invalid session data type:", typeof sessionData)
+        return null
+      }
       
       // Update last activity
       session.lastActivity = Date.now()
