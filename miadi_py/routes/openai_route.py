@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, HTTPException
+from fastapi.responses import StreamingResponse
 from datetime import datetime
 from ..utils import validate_token
 from ..openai_config_helper import get_model_config, get_default_model_config
@@ -30,21 +31,37 @@ async def openai_call(request: Request, payload: dict):
         headers["OpenAI-Organization"] = model_config["organization"]
     base_url = model_config.get("baseUrl", "https://api.openai.com")
     async with httpx.AsyncClient() as client:
-        res = await client.post(f"{base_url}/v1/completions", json=openai_request, headers=headers)
-        data = res.json()
-        if res.status_code != 200:
-            raise HTTPException(status_code=res.status_code, detail=data)
-        return {
-            "id": data.get("id"),
-            "model": data.get("model"),
-            "choices": [
-                {
-                    "text": c.get("text"),
-                    "index": c.get("index"),
-                    "finish_reason": c.get("finish_reason"),
-                }
-                for c in data.get("choices", [])
-            ],
-            "usage": data.get("usage"),
-            "timestamp": datetime.utcnow().isoformat(),
-        }
+        if openai_request["stream"]:
+            res = await client.stream(
+                "POST",
+                f"{base_url}/v1/completions",
+                json=openai_request,
+                headers=headers,
+            )
+            if res.status_code != 200:
+                data = await res.json()
+                raise HTTPException(status_code=res.status_code, detail=data)
+            return StreamingResponse(res.aiter_raw(), media_type="text/event-stream")
+        else:
+            res = await client.post(
+                f"{base_url}/v1/completions",
+                json=openai_request,
+                headers=headers,
+            )
+            data = res.json()
+            if res.status_code != 200:
+                raise HTTPException(status_code=res.status_code, detail=data)
+            return {
+                "id": data.get("id"),
+                "model": data.get("model"),
+                "choices": [
+                    {
+                        "text": c.get("text"),
+                        "index": c.get("index"),
+                        "finish_reason": c.get("finish_reason"),
+                    }
+                    for c in data.get("choices", [])
+                ],
+                "usage": data.get("usage"),
+                "timestamp": datetime.utcnow().isoformat(),
+            }
