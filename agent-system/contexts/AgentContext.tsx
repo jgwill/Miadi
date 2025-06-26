@@ -1,7 +1,7 @@
 "use client";
 "use client";
 
-import React, { createContext, useState, useContext, useCallback, ReactNode } from 'react';
+import React, { createContext, useState, useContext, useCallback, ReactNode, useEffect } from 'react';
 import { Agent, Capability, AgentId, VoiceProfile } from '../types';
 import { INITIAL_AGENTS } from '../constants';
 import { saveAgentVoiceProfile } from '../services/voiceProfileService'; // Import the mock service
@@ -31,6 +31,27 @@ const getDefaultVoiceProfile = (): VoiceProfile => ({
 export const AgentProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [agents, setAgents] = useState<Agent[]>(INITIAL_AGENTS);
   const { addNotification } = useMessages(); // Get addNotification for user feedback
+
+  // Load saved agents from localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const stored = window.localStorage.getItem('agent_system_agents');
+      if (stored) {
+        try {
+          setAgents(JSON.parse(stored));
+        } catch {
+          console.warn('[AgentProvider] Failed to parse stored agents');
+        }
+      }
+    }
+  }, []);
+
+  // Persist agents to localStorage whenever they change
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('agent_system_agents', JSON.stringify(agents));
+    }
+  }, [agents]);
 
   const getAgentById = useCallback((id: AgentId): Agent | undefined => {
     return agents.find(agent => agent.id === id);

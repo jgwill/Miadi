@@ -50,3 +50,5 @@
 - **ccd30f4**: link kids docs to chat and align roadmap.
 - **88463ad**: render markdown messages and sync docs
 - **876a4c4**: synchronize README and ROADMAP with main.
+- **8aca507**: consolidate ledgers and add persistence for agent data.
+- **6a4d378**: add missing useEffect imports for local persistence.

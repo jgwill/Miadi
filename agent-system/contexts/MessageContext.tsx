@@ -1,7 +1,7 @@
 "use client";
 "use client";
 
-import React, { createContext, useState, useContext, useCallback, ReactNode } from 'react';
+import React, { createContext, useState, useContext, useCallback, ReactNode, useEffect } from 'react';
 import { Message, Conversation, AgentId, MessageType, ExpressiveMetadata } from '../types';
 import { BROADCAST_CHANNEL_ID } from '../constants';
 
@@ -28,6 +28,29 @@ const RATE_LIMIT_WINDOW = 10000; // Per 10 seconds (10000 ms)
 export const MessageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [conversations, setConversations] = useState<Map<string, Conversation>>(new Map());
   const [notifications, setNotifications] = useState<string[]>([]);
+
+  // Load conversations from localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const stored = window.localStorage.getItem('agent_conversations');
+      if (stored) {
+        try {
+          const arr: [string, Conversation][] = JSON.parse(stored);
+          setConversations(new Map(arr));
+        } catch {
+          console.warn('[MessageProvider] Failed to parse stored conversations');
+        }
+      }
+    }
+  }, []);
+
+  // Persist conversations to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const arr = Array.from(conversations.entries());
+      window.localStorage.setItem('agent_conversations', JSON.stringify(arr));
+    }
+  }, [conversations]);
 
   const addNotification = useCallback((message: string) => {
     setNotifications(prev => [...prev, message]);
