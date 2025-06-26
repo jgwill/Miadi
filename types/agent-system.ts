@@ -9,7 +9,7 @@ export interface Persona {
   agentId: AgentId
   name: string
   description: string
-  capabilities: Capability[]
+  capabilities: string[]
   defaultMode: string
   personalityTraits?: PersonalityTrait[]
 }
@@ -25,7 +25,7 @@ export interface Mode {
   name: string
   description: string
   contextVariables: ContextVariable[]
-  defaultCapabilities: Capability[]
+  defaultCapabilities: string[]
   uiAdapter?: UIAdapter
   triggers?: CueTrigger[]
 }
