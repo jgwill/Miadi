@@ -1162,6 +1162,8 @@ tags:
     description: Dynamic capability resolution based on context
   - name: Cue Detection
     description: Natural language cue detection for mode/persona switching
+  - name: System Information
+    description: Discovery and system information endpoints
   - name: Memory Operations
     description: Redis memory storage and retrieval operations
   - name: AI Models
