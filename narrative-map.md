@@ -34,3 +34,19 @@
 - **fd8ff39**: revert redis scan loops to restore stable behavior.
 - **d8a2c95**: fix term page to await params
 - **0a2a1c9**: document changelog updates and ledger entries
+- **c4877d3**: integrate agent system prototype
+- **b846cfc**: add ledger for integration
+- **778e09d**: docs: restore agent system README and roadmap
+- **a92a8b1**: applying previous commit
+- **e958eaf**: docs: add kids agent communication guide
+- **16c1f8f**: chore: record agent communication ledger
+- **1d94435**: style: restore agent-system colors
+- **9eabbe6**: sync roadmaps and styles for agent system.
+
+- **1ef7d8e**: add chat placeholder for unselected agent.
+- **a26d3ad**: add microphone input and capabilities docs.
+- **6faa12a**: import agent communication system archive.
+- **5f0e958**: apply imported prototype commit.
+- **ccd30f4**: link kids docs to chat and align roadmap.
+- **88463ad**: render markdown messages and sync docs
+- **876a4c4**: synchronize README and ROADMAP with main.

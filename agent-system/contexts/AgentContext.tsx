@@ -1,3 +1,5 @@
+"use client";
+"use client";
 
 import React, { createContext, useState, useContext, useCallback, ReactNode } from 'react';
 import { Agent, Capability, AgentId, VoiceProfile } from '../types';

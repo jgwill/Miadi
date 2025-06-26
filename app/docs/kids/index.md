@@ -68,6 +68,9 @@ Follow this magical map to explore all the wonderful places in Tushell Land:
     * Learn how to wake up magical helpers like Mia!
     * Discover how these helpers get ready to join your adventure!
 
+14. [**Agent Communication Garden**](./agent-communication)
+    * Chat with your robot friends and change their voices!
+
 ## 🎮 Fun Activities
 
 **Try these fun activities to become a Tushell Wizard:**

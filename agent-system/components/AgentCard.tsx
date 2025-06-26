@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { Agent, AgentId, VoiceProfile } from '../types';

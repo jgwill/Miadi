@@ -22,6 +22,7 @@
 
 *   [x] **Typing Indicators**
 *   [x] **Read Receipts**
+*   [x] **Markdown Message Rendering**
 *   [x] **Enhanced Conceptual UI & System Design for Audio/Ritual Features (inspired by TTS interfaces)**
     *   [x] Define Agent Voice Profiles (type and initial data)
     *   [x] Implement UI for editing Agent Voice Profiles (`VoiceProfileEditor.tsx`)
