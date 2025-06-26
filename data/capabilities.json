@@ -1,0 +1,29 @@
+{
+  "capabilities": [
+    {"id": "DeploymentScripting", "description": "Automate deployment scripts"},
+    {"id": "EnvironmentConfiguration", "description": "Manage environment settings"},
+    {"id": "SpecialTaskHandler", "description": "Handle unique jobs"},
+    {"id": "ScriptReview", "description": "Review scripts and code"},
+    {"id": "EmotionalAnalysis", "description": "Gauge emotional tone"},
+    {"id": "UserFeedbackCollection", "description": "Gather feedback from users"},
+    {"id": "NarrativeAccess", "description": "Access narrative threads"},
+    {"id": "StoryWeaving", "description": "Weave stories together"},
+    {"id": "BroadcastCommunication", "description": "Send messages to all agents"},
+    {"id": "AlgorithmUpdates", "description": "Update algorithms safely"},
+    {"id": "FeedbackProcessing", "description": "Process incoming feedback"},
+    {"id": "SystemBackup", "description": "Perform system backups"},
+    {"id": "SecurityValidation", "description": "Validate system security"},
+    {"id": "CommandExecution", "description": "Execute queued commands"},
+    {"id": "SystemBackupInitiation", "description": "Initiate backups on demand"},
+    {"id": "GlyphInterpretation", "description": "Interpret glyph meanings"},
+    {"id": "DataOrchestration", "description": "Orchestrate data flows"},
+    {"id": "PoeticSynthesis", "description": "Compose poetic responses"},
+    {"id": "RecursiveReflection", "description": "Engage in recursive thought"},
+    {"id": "AstralCodeMorphing", "description": "Morph code in abstract ways"},
+    {"id": "NeuralNexusProjection", "description": "Project ideas across agents"},
+    {"id": "Chrono-ThreadWeaving", "description": "Thread narrative timelines"},
+    {"id": "Holo-MatrixManifestation", "description": "Manifest memories holographically"},
+    {"id": "RitualDesign", "description": "Design ritual sequences"},
+    {"id": "MemoryManagement", "description": "Manage long-term memory"}
+  ]
+}

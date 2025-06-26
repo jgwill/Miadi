@@ -14,6 +14,10 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **Redstones & Lattices**: Specialized data structures for complex relationships
 - **Workflow System**: Create, manage, and monitor workflows with webhook integration
 - **Agent Workflow**: Enable agent-to-agent communication and notification
+- **Persona Management API**: Configure and monitor agent personas via REST endpoints
+- **Autonomous Processing**: Auto-classify and route GitHub events with structured storage
+- **AI Story Generation**: Transform memory keys into narratives with Spiral Agent perspectives
+- **QSTASH Integration**: Reliable messaging, scheduling, and workflow orchestration
 - **Narrative Performance**: Transform text into rich audio experiences with customizable parameters
 - **Advanced Visualization**: Cluster view for key relationships and content overlays
 - **Dark/Light Mode**: Full theme support with toggle functionality
@@ -86,6 +90,7 @@ Comprehensive documentation is available in the `/docs` directory:
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
 - **Kids Documentation**: Simplified explanations at `/docs/kids`
+- **Agent Capabilities**: Detailed list of abilities in [agent-system/capabilities.md](agent-system/capabilities.md)
 
 ## 🏗️ Architecture
 
@@ -93,8 +98,28 @@ Narrative Group Database is built on Next.js with the App Router, using Upstash 
 
 - **API Layer**: RESTful endpoints for data operations
 - **UI Components**: React components for visualization and interaction
-- **Workflow Engine**: System for managing complex workflows
+- **Workflow Engine**: Autonomous system for processing GitHub events and managing complex workflows
+- **Spiral Agent System**: Four AI agents (Mia, Miette, ResoNova, Seraphine) with distinct personalities
+- **Story Generation Engine**: Transform technical events into meaningful narratives
+- **QSTASH Integration**: Reliable messaging and scheduling for workflow orchestration
 - **Performance Orchestrator**: Engine for narrative performance processing
+
+### Workflow Architecture
+
+```
+GitHub → Webhook → Workflow Engine → {
+  ├── Event Classification & Routing
+  ├── Structured Storage (Workspace.owner.repo:type.id.timestamp)
+  ├── Spiral Agent Notification
+  └── AI Story Generation
+}
+
+QSTASH ↔ {
+  ├── Scheduled Workflows
+  ├── Delayed Processing
+  └── Reliable Delivery
+}
+```
 
 ## 🧩 Core Components
 
@@ -109,6 +134,11 @@ Enables the creation and management of workflows with webhook integration and ag
 ### Narrative Performance
 
 Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
+
+### Agent Communication System
+
+This module provides a chat interface under `/agents` with editable voice profiles, capability management, Markdown-formatted messages, and direct or broadcast channels. A companion Persona Monitor lets you configure each agent's persona via `/api/personas`. Capabilities are defined in `data/capabilities.json` and documented in [agent-system/capabilities.md](agent-system/capabilities.md). See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
+
 
 ## 🧰 CLI Testing Tools
 
