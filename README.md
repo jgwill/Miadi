@@ -48,6 +48,7 @@ GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
 QSTASH_TOKEN=your_qstash_token
 ITERAX_TOKEN=your_iterax_token
 ITERAX_TOKEN_WRITER=your_iterax_writer_token
+EH_TOKEN=same_as_iterax_writer_token
 \`\`\`
 
 ### Installation
@@ -171,6 +172,10 @@ operations using Python and `httpx`. The CLI reads API location from
 `MIADI_PY_API_URL` and `MIADI_PY_API_PORT` (or `BASE_URL`).
 Authentication uses the `EH_TOKEN` (or `ITERAX_TOKEN_WRITER`/`TOKEN`) found in
 your `.env` file:
+
+The Python server loads these variables on startup and will authorize requests
+using `ITERAX_TOKEN_WRITER` for write operations and `ITERAX_TOKEN` or the same
+token for read access. Providing `EH_TOKEN` is equivalent to the writer token.
 
 ```bash
 miadi-cli memory store demo-key "hello" --ttl 60

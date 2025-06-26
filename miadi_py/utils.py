@@ -18,8 +18,14 @@ load_env_files()
 
 redis = Redis(url=os.getenv("KV_REST_API_URL"), token=os.getenv("KV_REST_API_TOKEN"))
 
-READ_TOKEN = os.getenv("ITERAX_TOKEN")
-WRITE_TOKEN = os.getenv("ITERAX_TOKEN_WRITER")
+# Writer token takes precedence and may also be provided via EH_TOKEN or TOKEN
+WRITE_TOKEN = (
+    os.getenv("ITERAX_TOKEN_WRITER")
+    or os.getenv("EH_TOKEN")
+    or os.getenv("TOKEN")
+)
+# Read token falls back to the writer token when not explicitly provided
+READ_TOKEN = os.getenv("ITERAX_TOKEN") or WRITE_TOKEN
 
 
 def validate_token(request: Request, require_writer: bool = False) -> None:

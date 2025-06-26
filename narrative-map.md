@@ -53,3 +53,4 @@
 - **env vars**: allow server and CLI to read MIADI_PY_API_URL/PORT for flexible deployment.
 - **env load**: CLI now reads EH_TOKEN and server autoloads .env
 - **openai stream**: support streaming completions in Python API.
+- **env tokens**: support EH_TOKEN fallback for writer authentication.
