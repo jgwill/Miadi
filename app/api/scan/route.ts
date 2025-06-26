@@ -70,17 +70,28 @@ export async function GET(request: Request) {
 
     // If not a writer, restrict to allowed patterns
     if (!isWriter) {
-      // Only allow listing keys with specific prefixes
-      if (
-        !pattern.startsWith("redstones:") &&
-        !pattern.startsWith("lattice:") &&
-        !pattern.startsWith("lattices:") &&
-        pattern !== "redstones:*" &&
-        pattern !== "lattice:*" &&
-        pattern !== "lattices:*"
-      ) {
+      // Allow agent-related patterns and standard prefixes for non-writers
+      const isAllowedPattern = 
+        pattern.startsWith("redstones:") ||
+        pattern.startsWith("lattice:") ||
+        pattern.startsWith("lattices:") ||
+        pattern.startsWith("Mia:") ||
+        pattern.startsWith("Miette:") ||
+        pattern.startsWith("ResoNova:") ||
+        pattern.startsWith("Seraphine:") ||
+        pattern.startsWith("Workspace.") ||
+        pattern === "redstones:*" ||
+        pattern === "lattice:*" ||
+        pattern === "lattices:*" ||
+        pattern === "Mia:*" ||
+        pattern === "Miette:*" ||
+        pattern === "ResoNova:*" ||
+        pattern === "Seraphine:*" ||
+        pattern === "Workspace.*"
+
+      if (!isAllowedPattern) {
         // Override with a safe default that shows all allowed prefixes
-        pattern = "{redstones:*,lattice:*,lattices:*}"
+        pattern = "{redstones:*,lattice:*,lattices:*,Mia:*,Miette:*,ResoNova:*,Seraphine:*,Workspace.*}"
       }
 
       // Disallow regex for non-writers
