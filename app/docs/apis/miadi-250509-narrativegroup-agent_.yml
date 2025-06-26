@@ -938,13 +938,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: x-session-id
-          in: header
-          description: Session ID in header (alternative to query param)
-          required: false
-          schema:
-            type: string
-            format: uuid
       responses:
         '200':
           description: Session details retrieved successfully
@@ -1072,7 +1065,7 @@ paths:
       summary: End an active session
       description: |
         Terminates an active session and cleans up associated data.
-        Session ID can be provided as query parameter or in request body.
+        Session ID must be provided as query parameter.
       operationId: endSession
       tags:
         - Session Management
@@ -1080,21 +1073,10 @@ paths:
         - name: sessionId
           in: query
           description: Session ID to end
-          required: false
+          required: true
           schema:
             type: string
             format: uuid
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                sessionId:
-                  type: string
-                  format: uuid
-                  description: Session ID to end
       responses:
         '200':
           description: Session ended successfully
@@ -1137,13 +1119,7 @@ paths:
       summary: Resolve capabilities for persona/mode combination
       description: |
         Dynamically resolves available capabilities based on persona, mode, and context.
-        Returns prioritized list of capabilities with conflict resolution applied.
-        
-        Uses sophisticated scoring algorithm considering:
-        - Persona base capabilities
-        - Mode-specific capabilities  
-        - Context compatibility
-        - Priority weighting
+        Returns prioritized list with conflict resolution and priority scoring.
       operationId: resolveCapabilities
       tags:
         - Capability Resolution
