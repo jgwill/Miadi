@@ -271,6 +271,53 @@ export class SessionManager {
   }
 
   /**
+   * List active sessions with optional filtering
+   */
+  static async listSessions(userId?: string | null, limit: number = 10, offset: number = 0): Promise<AgentSession[]> {
+    if (userId) {
+      // Use the optimized user sessions method
+      const userSessions = await this.getUserSessions(userId)
+      return userSessions.slice(offset, offset + limit)
+    }
+
+    // List all sessions
+    const redis = await this.getRedis()
+    const pattern = `${SESSION_KEY_PREFIX}*`
+    const keys = await redis.keys(pattern)
+    
+    if (keys.length === 0) {
+      return []
+    }
+
+    // Get sessions with pagination
+    const paginatedKeys = keys.slice(offset, offset + limit)
+    const sessions: AgentSession[] = []
+
+    for (const key of paginatedKeys) {
+      try {
+        const sessionData = await redis.get(key)
+        if (sessionData) {
+          let session: AgentSession
+          if (typeof sessionData === 'string') {
+            session = JSON.parse(sessionData) as AgentSession
+          } else if (typeof sessionData === 'object' && sessionData !== null) {
+            session = sessionData as AgentSession
+          } else {
+            continue
+          }
+          sessions.push(session)
+        }
+      } catch (error) {
+        console.error(`Error parsing session ${key}:`, error)
+        continue
+      }
+    }
+
+    // Sort by last activity (most recent first)
+    return sessions.sort((a, b) => b.lastActivity - a.lastActivity)
+  }
+
+  /**
    * Clean up expired sessions
    */
   static async cleanupExpiredSessions(): Promise<number> {
