@@ -1,6 +1,11 @@
 
 export type Capability = string;
 
+export interface CapabilitySpec {
+  id: Capability;
+  description: string;
+}
+
 export enum AgentId {
   MIA = "Mia",
   MIETTE = "Miette",
@@ -25,6 +30,7 @@ export interface Persona {
   agentId: AgentId;
   name: string;
   description: string;
+  capabilities: Capability[];
 }
 
 export interface Agent {

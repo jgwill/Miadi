@@ -137,7 +137,7 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 
 ### Agent Communication System
 
-This module provides a chat interface under `/agents` with editable voice profiles, capability management, Markdown-formatted messages, and direct or broadcast channels. A companion Persona Monitor lets you configure each agent's persona via `/api/personas`. See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
+This module provides a chat interface under `/agents` with editable voice profiles, capability management, Markdown-formatted messages, and direct or broadcast channels. A companion Persona Monitor lets you configure each agent's persona via `/api/personas`. Capabilities are defined in `data/capabilities.json` and documented in [agent-system/capabilities.md](agent-system/capabilities.md). See [agent-system/README.md](agent-system/README.md) for full details and roadmap.
 
 
 ## 🧰 CLI Testing Tools

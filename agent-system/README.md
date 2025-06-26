@@ -5,7 +5,7 @@
 
 This project is a React-based web application designed to simulate a sophisticated agent communication system. It allows users to observe and interact with AI agents as they exchange messages, manage capabilities, and participate in conversations. The application showcases features described in the "Agent Communication System Story," bringing to life concepts like direct messaging, broadcast channels, dynamic capabilities, and expressive communication.
 
-Built with React, TypeScript, and Tailwind CSS for a modern and visually appealing UI.
+Built with React, TypeScript, and Tailwind CSS for a modern and visually appealing UI. The available capabilities are listed in `data/capabilities.json` and summarized in [`capabilities.md`](capabilities.md). Personas reference these capabilities to describe each agent's skill set.
 
 ## Features
 

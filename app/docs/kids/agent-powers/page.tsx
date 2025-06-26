@@ -118,6 +118,7 @@ export default function AgentPowersPage() {
               <Link href="/agent-system/capabilities.md" className="text-indigo-600 dark:text-indigo-400 underline">
                   agent-system/capabilities.md
               </Link>.
+              {' '}The grown-up data lives in <code>data/capabilities.json</code>.
               </p>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Every robot has a <strong>persona</strong> that describes how they act. You can see and change these personas in the Persona Monitor using the new

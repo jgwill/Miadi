@@ -53,3 +53,4 @@
 - **8aca507**: consolidate ledgers and add persistence for agent data.
 - **6a4d378**: add missing useEffect imports for local persistence.
 - **10df537**: add persona management API and docs
+- **512d4a9**: structured capability data linked to personas

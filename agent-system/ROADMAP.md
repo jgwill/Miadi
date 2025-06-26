@@ -35,6 +35,7 @@
 *   [ ] **Advanced Search/Filter**: Allow searching for agents by name or capability, filtering conversations.
 *   [ ] **Message Editing/Deletion**: Add functionality to edit or delete sent messages (with appropriate UI cues).
 *   [ ] **Persona Management API & Monitor**: CRUD endpoints for personas and a dashboard to observe them.
+*   [ ] **Capability Specs & Persona Linkage**: JSON-based capability definitions with personas referencing their skills.
 *   [ ] **User Authentication (Conceptual)**: If extended, add a layer for user login to associate with a primary agent.
 *   [ ] **Theme Customization**: Allow users to switch between light/dark themes or accent colors.
 *   [ ] **Internationalization (i18n)**: Support for multiple UI languages, as hinted by Scene 13.

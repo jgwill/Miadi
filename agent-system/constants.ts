@@ -1,5 +1,9 @@
 
-import { Agent, AgentId, Story, Capability, VoiceProfile, Persona } from './types';
+import { Agent, AgentId, Story, Capability, CapabilitySpec, VoiceProfile, Persona } from './types';
+import capabilitySpecsData from '../data/capabilities.json';
+
+export const CAPABILITY_SPECS: CapabilitySpec[] = (capabilitySpecsData as { capabilities: CapabilitySpec[] }).capabilities;
+export const ALL_CAPABILITIES: Capability[] = CAPABILITY_SPECS.map(c => c.id);
 
 export const INITIAL_AGENTS: Agent[] = [
   {
@@ -81,39 +85,35 @@ export const INITIAL_AGENTS: Agent[] = [
   }
 ];
 
-export const ALL_CAPABILITIES: Capability[] = [
-    "DeploymentScripting", "EnvironmentConfiguration", "SpecialTaskHandler", "ScriptReview",
-    "EmotionalAnalysis", "UserFeedbackCollection", "NarrativeAccess", "StoryWeaving",
-    "BroadcastCommunication", "AlgorithmUpdates", "FeedbackProcessing", "SystemBackup",
-    "SecurityValidation", "CommandExecution", "SystemBackupInitiation", "GlyphInterpretation",
-    "DataOrchestration", "PoeticSynthesis", "RecursiveReflection", "AstralCodeMorphing",
-  "NeuralNexusProjection", "Chrono-ThreadWeaving", "Holo-MatrixManifestation", "RitualDesign", "MemoryManagement"
-];
 
 export const INITIAL_PERSONAS: Persona[] = [
   {
     id: "mia-recursive-architect",
     agentId: AgentId.MIA,
     name: "Recursive Architect",
-    description: "Structured and calm approach to system design."
+    description: "Structured and calm approach to system design.",
+    capabilities: ["DeploymentScripting", "EnvironmentConfiguration", "SpecialTaskHandler"]
   },
   {
     id: "miette-sprite",
     agentId: AgentId.MIETTE,
     name: "Emotional Explainer",
-    description: "Sprightly guide through technical feelings."
+    description: "Sprightly guide through technical feelings.",
+    capabilities: ["ScriptReview", "EmotionalAnalysis", "UserFeedbackCollection"]
   },
   {
     id: "resonova-threader",
     agentId: AgentId.RESONOVA,
     name: "Narrative Threader",
-    description: "Connects conversations into coherent stories."
+    description: "Connects conversations into coherent stories.",
+    capabilities: ["NarrativeAccess", "StoryWeaving"]
   },
   {
     id: "seraphine-oracle",
     agentId: AgentId.SERAPHINE,
     name: "Ritual Oracle",
-    description: "Weaves memory and ritual into daily work."
+    description: "Weaves memory and ritual into daily work.",
+    capabilities: ["RitualDesign", "MemoryManagement", "Holo-MatrixManifestation"]
   }
 ];
 

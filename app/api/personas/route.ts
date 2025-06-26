@@ -8,7 +8,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const { agentId, name, description } = body;
+  const { agentId, name, description, capabilities } = body;
   if (!agentId || !name) {
     return new Response(
       JSON.stringify({ error: 'agentId and name required' }),
@@ -16,7 +16,13 @@ export async function POST(request: Request) {
     );
   }
   const personas = await readPersonas();
-  const persona = { id: uuidv4(), agentId, name, description: description || '' };
+  const persona = {
+    id: uuidv4(),
+    agentId,
+    name,
+    description: description || '',
+    capabilities: Array.isArray(capabilities) ? capabilities : []
+  };
   personas.push(persona);
   await writePersonas(personas);
   return Response.json(persona, { status: 201 });
