@@ -1,0 +1,368 @@
+openapi: 3.0.3
+info:
+  title: Three-Pathway Agent System API
+  description: |
+    Dynamic three-pathway system for agent interactions based on Persona, Mode, and Capabilities.
+    This system enables contextual adaptation of agent behavior and available functions.
+    
+    ## Three Pathways:
+    1. **Persona** (Who is acting) - Agent characteristics and base capabilities
+    2. **Mode** (How/where they're acting) - Context and environment with UI adaptations
+    3. **Capabilities** (What can be done right now) - Dynamic resolution based on persona + mode + context
+    
+    ## Key Features:
+    - Dynamic session management with Redis storage
+    - Context-aware capability resolution
+    - Natural language cue detection for mode/persona switching
+    - Conflict resolution between capabilities
+    - TTL-based session cleanup
+  version: 1.0.0
+  contact:
+    name: Miadi Team
+    url: https://github.com/jgwill/Miadi-18
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3333
+    description: Development server
+  - url: https://miadi.app
+    description: Production server
+
+paths:
+  /api/session/start:
+    post:
+      summary: Start a new agent session
+      description: |
+        Creates a new agent session with specified persona and mode.
+        Returns session details and resolved capabilities.
+      operationId: startSession
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionStartRequest'
+      responses:
+        '200':
+          description: Session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStartResponse'
+        '400':
+          description: Invalid request parameters
+        '404':
+          description: Persona or mode not found
+        '500':
+          description: Internal server error
+
+  /api/session/current:
+    get:
+      summary: Get current session details
+      operationId: getCurrentSession
+      tags:
+        - Session Management
+      parameters:
+        - name: sessionId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: x-session-id
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCurrentResponse'
+
+  /api/session/switch-mode:
+    put:
+      summary: Switch mode in existing session
+      operationId: switchMode
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionSwitchModeRequest'
+      responses:
+        '200':
+          description: Mode switched successfully
+
+  /api/session/switch-persona:
+    put:
+      summary: Switch persona in existing session
+      operationId: switchPersona
+      tags:
+        - Session Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionSwitchPersonaRequest'
+      responses:
+        '200':
+          description: Persona switched successfully
+
+  /api/session/end:
+    delete:
+      summary: End an active session
+      operationId: endSession
+      tags:
+        - Session Management
+      parameters:
+        - name: sessionId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session ended successfully
+
+  /api/capabilities/resolve:
+    post:
+      summary: Resolve capabilities for persona/mode combination
+      operationId: resolveCapabilities
+      tags:
+        - Capability Resolution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilityResolveRequest'
+      responses:
+        '200':
+          description: Capabilities resolved successfully
+
+  /api/cues/detect:
+    post:
+      summary: Detect mode/persona switch cues from text
+      operationId: detectCues
+      tags:
+        - Cue Detection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CueDetectRequest'
+      responses:
+        '200':
+          description: Cues detected successfully
+
+components:
+  schemas:
+    SessionStartRequest:
+      type: object
+      required:
+        - persona
+        - mode
+      properties:
+        persona:
+          type: string
+        mode:
+          type: string
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        userId:
+          type: string
+
+    SessionStartResponse:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/AgentSession'
+        availableCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        currentContext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        timestamp:
+          type: string
+          format: date-time
+
+    SessionCurrentResponse:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/AgentSession'
+        availableCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        currentContext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        timestamp:
+          type: string
+          format: date-time
+
+    SessionSwitchModeRequest:
+      type: object
+      required:
+        - sessionId
+        - newMode
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        newMode:
+          type: string
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+
+    SessionSwitchPersonaRequest:
+      type: object
+      required:
+        - sessionId
+        - newPersona
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        newPersona:
+          type: string
+        preserveMode:
+          type: boolean
+          default: true
+
+    CapabilityResolveRequest:
+      type: object
+      required:
+        - persona
+        - mode
+      properties:
+        persona:
+          type: string
+        mode:
+          type: string
+        context:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+
+    CueDetectRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+        currentSession:
+          $ref: '#/components/schemas/AgentSession'
+        availableModes:
+          type: array
+          items:
+            type: string
+        availablePersonas:
+          type: array
+          items:
+            type: string
+
+    ContextVariable:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: ["location", "device", "activity", "time", "custom"]
+        value:
+          description: Variable value
+        description:
+          type: string
+
+    AgentSession:
+      type: object
+      required:
+        - id
+        - activePersona
+        - currentMode
+        - resolvedCapabilities
+        - startTime
+        - lastActivity
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+        activePersona:
+          type: string
+        currentMode:
+          type: string
+        resolvedCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedCapability'
+        contextOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContextVariable'
+        startTime:
+          type: number
+        lastActivity:
+          type: number
+        metadata:
+          type: object
+
+    ResolvedCapability:
+      type: object
+      required:
+        - id
+        - description
+        - source
+        - priority
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        source:
+          type: string
+          enum: ["persona", "mode", "global", "context"]
+        priority:
+          type: number
+
+tags:
+  - name: Session Management
+    description: Operations for managing agent sessions
+  - name: Capability Resolution
+    description: Dynamic capability resolution based on context
+  - name: Cue Detection
+    description: Natural language cue detection for mode/persona switching
