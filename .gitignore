@@ -29,3 +29,4 @@ next-env.d.ts
 yarn.lock
 .hch/
 qlcli_session/
+.env*

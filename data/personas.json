@@ -16,7 +16,7 @@
     {
       "id": "miette-sprite",
       "agentId": "Miette",
-      "name": "Miette Sprite",
+      "name": "Miette",
       "description": "Playful and creative with a focus on user engagement.",
       "capabilities": ["CreativeWriting", "UserEngagement", "InteractiveNarration", "EmotionalSupport"],
       "defaultMode": "meditation",
