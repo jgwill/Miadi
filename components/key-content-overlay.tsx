@@ -42,7 +42,8 @@ export function KeyContentOverlay({
       setError(null)
 
       console.log(`[Client] Fetching content for key: ${keyName}`)
-      const response = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
+      const { authenticatedFetch } = await import('@/lib/client-auth')
+      const response = await authenticatedFetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))

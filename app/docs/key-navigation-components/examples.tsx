@@ -102,7 +102,8 @@ export function CustomNavigationExample() {
   const fetchContent = async (key: string) => {
     setIsLoading(true)
     try {
-      const response = await fetch(\`/api/cluster/view-key?key=\${encodeURIComponent(key)}\`)
+      const { authenticatedFetch } = await import('@/lib/client-auth')
+      const response = await authenticatedFetch(\`/api/cluster/view-key?key=\${encodeURIComponent(key)}\`)
       const data = await response.json()
       setContent(data.value)
     } catch (error) {
@@ -340,7 +341,8 @@ export function AdvancedExample() {
       return data.value
     } else {
       // Default fetching for other key types
-      const response = await fetch(\`/api/cluster/view-key?key=${encodeURIComponent(key)}\`)
+                const { authenticatedFetch } = await import('@/lib/client-auth')
+          const response = await authenticatedFetch(\`/api/cluster/view-key?key=${encodeURIComponent(key)}\`)
       const data = await response.json()
       return data.value
     }

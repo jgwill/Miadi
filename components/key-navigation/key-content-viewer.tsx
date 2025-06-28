@@ -30,7 +30,8 @@ export function KeyContentViewer({
   initialKey,
   onClose,
   fetchContent = async (key) => {
-    const response = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(key)}`)
+    const { authenticatedFetch } = await import('@/lib/client-auth')
+    const response = await authenticatedFetch(`/api/cluster/view-key?key=${encodeURIComponent(key)}`)
     if (!response.ok) throw new Error("Failed to fetch content")
     const data = await response.json()
     return data.value
