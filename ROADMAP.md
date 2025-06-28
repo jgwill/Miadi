@@ -17,6 +17,7 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ### UI/UX Improvements
 
+- [x] **JSON Key Enhanced Display**: Advanced JSON viewing with syntax highlighting, collapsible sections, and smart editing
 - [ ] **Dashboard Redesign**: Create a more intuitive dashboard for key management
 - [ ] **Mobile Responsiveness**: Enhance mobile experience across all pages
 - [ ] **Accessibility Improvements**: Ensure WCAG 2.1 AA compliance
@@ -54,6 +55,7 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ### Advanced Features
 
+- [x] **Enhanced JSON Editing**: Auto-fixing, validation, syntax highlighting, and legacy format cleanup
 - [ ] **Collaborative Editing**: Allow multiple users to work on the same narrative
 - [ ] **Version Control**: Implement version history for narratives
 - [ ] **Advanced Analytics**: Add analytics dashboard for usage patterns
@@ -114,6 +116,7 @@ The current version includes Narrative Performance features, advanced visualizat
 
 | Feature | Priority | Complexity | Timeline |
 |---------|----------|------------|----------|
+| JSON Key Enhanced Display | High | Medium | ✅ Complete |
 | Audio Generation Engine | High | High | Q2 2025 |
 | Mobile Responsiveness | High | Medium | Q2 2025 |
 | Agent Workflow End-to-end Testing | High | Medium | Q2 2025 |
