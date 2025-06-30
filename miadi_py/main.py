@@ -15,6 +15,16 @@ from .routes import redstones, lattices, lattice_singular
 from .routes import session, agent_info, capabilities, cues
 from .routes import workflow, workflow_notify, workflow_list
 
+# Import enhanced narrative performance routes
+from .routes import narrative_performance, narrative_performance_initialize
+from .routes import narrative_performance_transition, narrative_performance_settings, narrative_performance_status
+
+# Import GitHub webhook processing routes
+from .routes import github_webhook, github_agent_notify
+
+# Import MCP protocol support
+from .routes import mcp_protocol
+
 app = FastAPI(
     title="Narrative Group Database API - Python Implementation",
     description="FastAPI implementation providing feature parity with Node.js version",
@@ -61,6 +71,20 @@ app.include_router(workflow.router, prefix="/api/workflow", tags=["Workflow"])
 app.include_router(workflow_notify.router, prefix="/api/workflow/notify", tags=["Workflow"])
 app.include_router(workflow_list.router, prefix="/api/workflow/list", tags=["Workflow"])
 
+# Enhanced narrative performance routes
+app.include_router(narrative_performance.router, prefix="/api/narrative-performance", tags=["Narrative Performance"])
+app.include_router(narrative_performance_initialize.router, prefix="/api/narrative-performance/initialize", tags=["Narrative Performance"])
+app.include_router(narrative_performance_transition.router, prefix="/api/narrative-performance/transition", tags=["Narrative Performance"])
+app.include_router(narrative_performance_settings.router, prefix="/api/narrative-performance/update-settings", tags=["Narrative Performance"])
+app.include_router(narrative_performance_status.router, prefix="/api/narrative-performance/update-status", tags=["Narrative Performance"])
+
+# GitHub webhook processing routes
+app.include_router(github_webhook.router, prefix="/api/workflow/webhook", tags=["GitHub Integration"])
+app.include_router(github_agent_notify.router, prefix="/api/workflow/agent-notify", tags=["GitHub Integration"])
+
+# MCP protocol support
+app.include_router(mcp_protocol.router, prefix="/api/mcp", tags=["MCP Protocol"])
+
 @app.get("/", tags=["System"])
 async def root():
     return {
@@ -74,7 +98,11 @@ async def root():
             "agent_system": True,
             "workflow_engine": True,
             "data_structures": True,
-            "ai_integration": True
+            "ai_integration": True,
+            "narrative_performance": True,
+            "github_integration": True,
+            "enhanced_agent_clarity": True,
+            "mcp_protocol": True
         }
     }
 
