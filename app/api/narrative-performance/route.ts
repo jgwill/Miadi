@@ -116,7 +116,7 @@ export async function POST(request: Request) {
     // Generate a unique session ID
     const sessionId = `performance:${uuidv4().replace(/-/g, "")}`
 
-    // Create a new performance session
+    // Create an enhanced performance session with agent clarity
     const session = {
       sessionId,
       narrativeKey: body.narrativeKey,
@@ -125,9 +125,19 @@ export async function POST(request: Request) {
       currentSegmentId: null,
       progress: 0,
       customSettings: {
-        voiceIntensity: 50,
-        musicalPresence: 50,
-        breathingCadence: 50,
+        voiceIntensity: body.voiceIntensity || 50,
+        musicalPresence: body.musicalPresence || 50,
+        breathingCadence: body.breathingCadence || 50,
+        agentClarity: body.agentClarity || 75,
+        personaAdaptation: body.personaAdaptation || 50,
+        cueEmphasis: body.cueEmphasis || 60,
+        contextualGuidance: body.contextualGuidance || 70,
+      },
+      personaContext: body.personaContext,
+      agentEnhancements: {
+        clarityMode: true,
+        personaAdaptive: !!body.personaContext,
+        version: "2.0",
       },
       status: "initializing",
       createdAt: new Date().toISOString(),

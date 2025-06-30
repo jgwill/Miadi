@@ -31,6 +31,16 @@ interface PerformanceSession {
     voiceIntensity: number
     musicalPresence: number
     breathingCadence: number
+    agentClarity?: number
+    personaAdaptation?: number
+    cueEmphasis?: number
+    contextualGuidance?: number
+  }
+  personaContext?: string
+  agentEnhancements?: {
+    clarityMode: boolean
+    personaAdaptive: boolean
+    version: string
   }
   narrativeStructure?: NarrativeStructure
   audioUrl?: string
@@ -105,8 +115,9 @@ export class PerformanceOrchestrator {
         return updatedSession
       }
 
-      // Analyze narrative structure
-      const narrativeStructure = this.textProcessor.analyzeNarrativeStructure(narrativeContent)
+      // Analyze narrative structure with enhanced agent clarity
+      const personaContext = session.personaContext
+      const narrativeStructure = this.textProcessor.analyzeNarrativeStructure(narrativeContent, personaContext)
 
       // Update session with structure and status
       const updatedSession: PerformanceSession = {
