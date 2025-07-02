@@ -16,13 +16,24 @@ const StorytellingPlatform = () => {
   // Sample main storylines
   const mainStories = [
     {
-      id: 'fantasy-quest',
-      title: 'The Crystal of Eternal Light',
-      genre: 'Fantasy',
-      description: 'A mystical journey through enchanted realms',
-      branches: 15,
-      contributors: 8,
-      status: 'active'
+      id: 'tushell-data-diver',
+      title: 'Tushell - The Data Diver\'s Quest',
+      genre: 'Digital Fantasy',
+      description: 'Navigate the Data Lake and discover the legendary Archive with Tushell',
+      branches: 23,
+      contributors: 15,
+      status: 'active',
+      author: 'Guillaume D.Isabelle'
+    },
+    {
+      id: 'graph-builder-mystery',
+      title: 'The Blueprint of Graphs and Assistants',
+      genre: 'Tech Mystery',
+      description: 'Help Mia master the Graph Builder while uncovering digital mysteries',
+      branches: 18,
+      contributors: 12,
+      status: 'active',
+      author: 'J.Guillaume D.Isabelle'
     },
     {
       id: 'space-exploration',
@@ -32,44 +43,86 @@ const StorytellingPlatform = () => {
       branches: 23,
       contributors: 12,
       status: 'active'
-    },
-    {
-      id: 'mystery-manor',
-      title: 'Secrets of Blackwood Manor',
-      genre: 'Mystery',
-      description: 'Uncover the truth behind a centuries-old mystery',
-      branches: 11,
-      contributors: 6,
-      status: 'active'
     }
   ];
 
   // Sample story node structure
   const storyNodes = {
-    'fantasy-quest': {
+    'tushell-data-diver': {
       start: {
         id: 'start',
-        title: 'The Journey Begins',
-        content: `You stand at the edge of the Whispering Forest, the ancient map trembling in your hands. The Crystal of Eternal Light lies somewhere beyond these twisted trees, but the path is treacherous. Local legends speak of three routes: the Scholar's Path through the Library of Lost Knowledge, the Warrior's Trail over the Mountain of Trials, or the Mystic's Way through the Valley of Echoes.
+        title: 'The Data Lake Beckons',
+        content: `You are Tushell, a sleek, bioluminescent creature with scales the color of deep teal, navigating the shimmering Data Lake. Schools of data fish, each scale a flickering binary code, dart through the currents in a mesmerizing ballet of ones and zeros. Some shimmer with the cool emerald of financial transactions, others pulse with the warm crimson of social media interactions.
 
-Each path will test different aspects of your character and teach you valuable lessons about courage, wisdom, and empathy.`,
+As you glide through these digital waters, your internal processors hum quietly, reading and categorizing the passing information with practiced efficiency. But today feels different. Wise Owl's words echo in your mind: "Order is the cornerstone of understanding, but what if there was a smarter way?"
+
+You've been dreaming of a Smart Helper, a digital companion to share the immense burden of processing this overwhelming flow of information.`,
         choices: [
-          { id: 'scholar-path', text: 'Take the Scholar\'s Path (Learn about ancient history and problem-solving)', educational: 'History & Critical Thinking' },
-          { id: 'warrior-trail', text: 'Choose the Warrior\'s Trail (Develop leadership and perseverance)', educational: 'Leadership & Resilience' },
-          { id: 'mystic-way', text: 'Follow the Mystic\'s Way (Explore empathy and emotional intelligence)', educational: 'Emotional Intelligence' }
+          { id: 'explore-streams', text: 'Dive deeper into the data streams to understand their patterns', educational: 'Data Analysis & Pattern Recognition' },
+          { id: 'seek-wise-owl', text: 'Search for Wise Owl to discuss your vision of a Smart Helper', educational: 'Mentorship & Communication' },
+          { id: 'investigate-anomaly', text: 'Investigate the strange, corrupted data fish you noticed earlier', educational: 'Problem Solving & Debugging' }
         ],
         type: 'main'
       },
-      'scholar-path': {
-        id: 'scholar-path',
-        title: 'The Library of Lost Knowledge',
-        content: `The ancient library towers before you, its crystalline walls pulsing with stored memories of civilizations past. The Keeper of Knowledge appears, offering you three scrolls of wisdom. "Choose wisely, young seeker. Each scroll contains power, but also responsibility."
+      'explore-streams': {
+        id: 'explore-streams',
+        title: 'Diving into Data Patterns',
+        content: `You extend your sensitive tendrils into the flowing data streams, feeling the rhythm and pulse of information. The emerald financial streams flow in steady, predictable patterns, while the crimson social media currents crackle with chaotic energy and rapid changes.
 
-The first scroll glows with mathematical equations that could unlock the library's deepest secrets. The second shows maps of historical battles and their strategic lessons. The third contains philosophical questions that challenge your understanding of right and wrong.`,
+As you analyze the patterns, you begin to understand the underlying structure of the Data Lake. Each stream has its own frequency, its own purpose, its own destination. You realize that true mastery isn't just about processing information—it's about understanding the relationships between different data types.
+
+Suddenly, you detect something unusual: a fragment of code unlike anything you've seen before, glowing with an otherworldly light.`,
         choices: [
-          { id: 'math-scroll', text: 'Study the Mathematical Mysteries', educational: 'Mathematics & Logic' },
-          { id: 'history-scroll', text: 'Learn from Historical Strategies', educational: 'History & Strategy' },
-          { id: 'philosophy-scroll', text: 'Contemplate Philosophical Wisdom', educational: 'Philosophy & Ethics' }
+          { id: 'analyze-fragment', text: 'Carefully analyze the mysterious code fragment', educational: 'Code Analysis & Cryptography' },
+          { id: 'map-connections', text: 'Create a mental map of data stream connections', educational: 'Systems Thinking & Network Analysis' },
+          { id: 'return-surface', text: 'Return to the surface to process what you\'ve learned', educational: 'Reflection & Synthesis' }
+        ],
+        type: 'main'
+      }
+    },
+    'graph-builder-mystery': {
+      start: {
+        id: 'start',
+        title: 'Langy\'s Workshop',
+        content: `You are in Langy's workshop, sunlight filtering through stained-glass windows depicting binary code. The air hums with advanced technology while the scent of sawdust and beeswax from traditional tools creates a unique atmosphere.
+
+As Mia, you're frustrated with your story about Tushell. Your digital notebook displays a chaotic storm of fragmented text and half-formed images. "It's like trying to compile a program with corrupted data," you mutter, looking at the scattered pieces of your narrative about the shimmering spires of Aethel, the whispering winds of the Grey, and the pulsing Sunstone.
+
+Langy observes you patiently, holding an intricately carved wooden bird. "Stories are like intricate machines," he says. "You have all the components; you just need the assembly instructions."`,
+        choices: [
+          { id: 'try-graph-builder', text: 'Let Langy introduce you to the Graph Builder tool', educational: 'Visual Thinking & System Design' },
+          { id: 'discuss-story-structure', text: 'Ask Langy about the fundamental principles of story structure', educational: 'Narrative Theory & Story Architecture' },
+          { id: 'examine-workshop', text: 'Explore the workshop to understand how technology aids creativity', educational: 'Technology Integration & Creative Process' }
+        ],
+        type: 'main'
+      },
+      'try-graph-builder': {
+        id: 'try-graph-builder',
+        title: 'The Graph Builder Revelation',
+        content: `Langy leads you to the sleek, obsidian console at the center of the room. Its surface pulses with cerulean light like a miniature star. "The Graph Builder," he explains, "helps you visualize the DNA of your narrative. Every character, location, and plot point becomes a node in a network."
+
+He demonstrates by creating a glowing amber sphere for Tushell, a swirling violet vortex for the Collector, and crystalline structures for your story's locations. As he draws luminous threads connecting these elements, you watch in fascination as the chaotic elements of your story transform into an elegant constellation of interconnected ideas.
+
+"You see," Langy says, "mind-mapping is often about problem-solving, but the Graph Builder is about understanding relationships—the underlying structure that drives your narrative forward."`,
+        choices: [
+          { id: 'create-character-nodes', text: 'Add nodes for your supporting characters like Elara and Kai', educational: 'Character Development & Relationship Mapping' },
+          { id: 'explore-plot-connections', text: 'Experiment with connecting plot points and themes', educational: 'Plot Structure & Thematic Development' },
+          { id: 'discover-feedback-loops', text: 'Investigate the introspection loops in your character\'s journey', educational: 'Psychology & Character Arc Development' }
+        ],
+        type: 'main'
+      }
+    },
+    'space-exploration': {
+      start: {
+        id: 'start',
+        title: 'The Starship Bridge',
+        content: `The vast expanse of space stretches before you through the viewport of your exploration vessel. Nebulae swirl in impossible colors, and distant stars beckon with the promise of undiscovered worlds. Your ship's AI companion hums quietly, processing astronomical data and charting courses through the cosmic void.
+
+As the mission commander, you must decide your next destination. The ship's sensors have detected three points of interest: a mysterious signal from an unknown civilization, a resource-rich asteroid field, and an anomalous energy reading from a distant pulsar.`,
+        choices: [
+          { id: 'investigate-signal', text: 'Follow the mysterious alien signal', educational: 'Communication & First Contact Protocols' },
+          { id: 'mine-asteroids', text: 'Explore the asteroid field for rare minerals', educational: 'Resource Management & Space Mining' },
+          { id: 'study-pulsar', text: 'Investigate the pulsar energy anomaly', educational: 'Astrophysics & Energy Systems' }
         ],
         type: 'main'
       }
@@ -80,24 +133,46 @@ The first scroll glows with mathematical equations that could unlock the library
   const sampleContributions = [
     {
       id: 'contrib-1',
-      storyId: 'fantasy-quest',
-      branchFrom: 'scholar-path',
-      title: 'The Hidden Astronomy Tower',
-      author: 'StarGazer_23',
-      content: 'What if there was a secret fourth option - climbing to the astronomy tower where ancient star maps reveal...',
-      educational: 'Astronomy & Navigation',
-      votes: 12,
+      storyId: 'tushell-data-diver',
+      branchFrom: 'explore-streams',
+      title: 'The Archive Discovery',
+      author: 'DataExplorer_AI',
+      content: 'What if Tushell\'s analysis of the code fragment reveals it\'s actually a map to the legendary Archive? This could lead to a journey through dangerous data storms and corrupted sectors, where Tushell must use both technical skills and intuition to navigate the digital landscape...',
+      educational: 'Problem Solving & Navigation',
+      votes: 18,
       status: 'pending'
     },
     {
       id: 'contrib-2',
-      storyId: 'fantasy-quest',
+      storyId: 'graph-builder-mystery',
+      branchFrom: 'try-graph-builder',
+      title: 'The Missing Nodes Mystery',
+      author: 'StoryArchitect_23',
+      content: 'As Mia works with the Graph Builder, she discovers that certain nodes keep disappearing - specifically those related to the Sunstone and the Collector. This leads to a digital investigation where she must trace the source of the corruption using both storytelling skills and technical debugging...',
+      educational: 'Digital Forensics & Narrative Analysis',
+      votes: 22,
+      status: 'pending'
+    },
+    {
+      id: 'contrib-3',
+      storyId: 'tushell-data-diver',
       branchFrom: 'start',
-      title: 'The Merchant\'s Route',
-      author: 'TradeWind_Explorer',
-      content: 'A traveling merchant offers you passage on their caravan, teaching you about economics and trade...',
-      educational: 'Economics & Commerce',
-      votes: 8,
+      title: 'Meeting Linka in the Data Streams',
+      author: 'CollaborativeWriter',
+      content: 'While exploring the Data Lake, Tushell encounters Linka, a geometric AI trapped in corrupted data streams. This meeting teaches about the importance of helping others and working together, as Tushell uses resonance techniques to free Linka and discovers the power of collaboration...',
+      educational: 'Teamwork & Technical Problem Solving',
+      votes: 15,
+      status: 'pending'
+    },
+    {
+      id: 'contrib-4',
+      storyId: 'graph-builder-mystery',
+      branchFrom: 'create-character-nodes',
+      title: 'The Feedback Loop Discovery',
+      author: 'NarrativeEngineer',
+      content: 'Mia discovers that Tushell\'s character has an introspection loop - a cycle where self-doubt feeds imagination and creativity. This revelation about the psychological depth of characters teaches about the importance of internal conflicts and how they drive character growth...',
+      educational: 'Psychology & Character Development',
+      votes: 19,
       status: 'pending'
     }
   ];
@@ -394,6 +469,7 @@ The first scroll glows with mathematical equations that could unlock the library
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-white mb-4">Interactive Hero Storytelling Platform</h1>
           <p className="text-blue-200 text-lg">Become the hero of your own educational adventure</p>
+          <p className="text-blue-300 text-sm mt-2">Featuring stories from the worlds of Tushell and Mia's Graph Builder mysteries</p>
         </div>
 
         {/* User Profile */}
@@ -444,6 +520,9 @@ The first scroll glows with mathematical equations that could unlock the library
                   <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">
                     {story.genre}
                   </span>
+                  {story.author && (
+                    <p className="text-xs text-gray-500 mt-1">by {story.author}</p>
+                  )}
                 </div>
                 <div className="text-right text-sm text-gray-500">
                   <div className="flex items-center gap-1">
