@@ -30,3 +30,7 @@ yarn.lock
 .hch/
 qlcli_session/
 .env*
+test.env
+scripts/test-api-auth.sh
+
+__pycache__/
