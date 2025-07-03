@@ -24,7 +24,7 @@ function validateToken(request: Request, requireWriter = false): boolean {
     return token === process.env.ITERAX_TOKEN_WRITER
   } else {
     // For read operations, check against either token (writers can also read)
-    return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+    return token === process.env.ITERAX_TOKEN_READER || token === process.env.ITERAX_TOKEN_WRITER
   }
 }
 
