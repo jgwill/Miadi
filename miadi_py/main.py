@@ -25,6 +25,9 @@ from .routes import github_webhook, github_agent_notify
 # Import MCP protocol support
 from .routes import mcp_protocol
 
+# Import advanced integration routes
+from .routes import github_narrative_integration, database_intelligence, spiral_agents_coordinator
+
 app = FastAPI(
     title="Narrative Group Database API - Python Implementation",
     description="FastAPI implementation providing feature parity with Node.js version",
@@ -85,6 +88,11 @@ app.include_router(github_agent_notify.router, prefix="/api/workflow/agent-notif
 # MCP protocol support
 app.include_router(mcp_protocol.router, prefix="/api/mcp", tags=["MCP Protocol"])
 
+# Advanced integration routes
+app.include_router(github_narrative_integration.router, prefix="/api/github-narrative", tags=["GitHub-Narrative Integration"])
+app.include_router(database_intelligence.router, prefix="/api/database-intelligence", tags=["Database Intelligence"])
+app.include_router(spiral_agents_coordinator.router, prefix="/api/spiral-agents", tags=["Spiral Agents Coordination"])
+
 @app.get("/", tags=["System"])
 async def root():
     return {
@@ -102,7 +110,10 @@ async def root():
             "narrative_performance": True,
             "github_integration": True,
             "enhanced_agent_clarity": True,
-            "mcp_protocol": True
+            "mcp_protocol": True,
+            "github_narrative_integration": True,
+            "database_intelligence": True,
+            "spiral_agents_coordination": True
         }
     }
 
