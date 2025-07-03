@@ -1,8 +1,6 @@
-/**
- * Gets the authentication token for API requests
- * This function centralizes token retrieval logic
- */
-export function validateWriterToken(request: Request): boolean {
+// Shared authentication utilities for Node.js API routes
+
+export function validateToken(request: Request, requireWriter: boolean = false): boolean {
   // Get the Authorization header
   const authHeader = request.headers.get("Authorization")
 
@@ -14,6 +12,31 @@ export function validateWriterToken(request: Request): boolean {
   // Extract the token
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
-  // For AI operations, require writer permission
-  return token === process.env.ITERAX_TOKEN_WRITER
+  // Check token based on requirements
+  if (requireWriter) {
+    return token === process.env.ITERAX_TOKEN_WRITER
+  } else {
+    // Allow both reader and writer tokens
+    return token === process.env.ITERAX_TOKEN_READER || token === process.env.ITERAX_TOKEN_WRITER
+  }
+}
+
+export function createAuthError() {
+  return new Response(
+    JSON.stringify({ error: "Unauthorized", message: "Valid authorization token required" }),
+    {
+      status: 401,
+      headers: { "Content-Type": "application/json" }
+    }
+  )
+}
+
+export function createValidationError(message: string) {
+  return new Response(
+    JSON.stringify({ error: "Validation Error", message }),
+    {
+      status: 422,
+      headers: { "Content-Type": "application/json" }
+    }
+  )
 }
