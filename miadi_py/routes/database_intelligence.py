@@ -54,7 +54,7 @@ class DatabaseIntelligenceEngine:
         patterns = ['*']  # Get everything
         
         for pattern in patterns:
-            keys = await redis.keys(pattern)
+            keys = redis.keys(pattern)
             if keys:
                 all_keys.extend(keys)
         
