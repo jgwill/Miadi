@@ -29,7 +29,7 @@ def load_capabilities():
 
 @router.get("")
 async def get_agent_info(request: Request):
-    validate_token(request)
+    # No authentication required for agent info - matches Node.js behavior
     
     personas = load_personas()
     modes = load_modes()
