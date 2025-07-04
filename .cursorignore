@@ -3,6 +3,5 @@ codex
 stories/29
 stories/26
 qlcli_session
-codex
-book
+#book
 node_modules
