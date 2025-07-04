@@ -28,6 +28,9 @@ from .routes import mcp_protocol
 # Import advanced integration routes
 from .routes import github_narrative_integration, database_intelligence, spiral_agents_coordinator
 
+# Import health route
+from .routes import health
+
 app = FastAPI(
     title="Narrative Group Database API - Python Implementation",
     description="FastAPI implementation providing feature parity with Node.js version",
@@ -92,6 +95,9 @@ app.include_router(mcp_protocol.router, prefix="/api/mcp", tags=["MCP Protocol"]
 app.include_router(github_narrative_integration.router, prefix="/api/github-narrative", tags=["GitHub-Narrative Integration"])
 app.include_router(database_intelligence.router, prefix="/api/database-intelligence", tags=["Database Intelligence"])
 app.include_router(spiral_agents_coordinator.router, prefix="/api/spiral-agents", tags=["Spiral Agents Coordination"])
+
+# Health endpoint
+app.include_router(health.router, prefix="/api/health", tags=["System"])
 
 @app.get("/", tags=["System"])
 async def root():
