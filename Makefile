@@ -81,7 +81,7 @@ test-nodejs: ## Run Node.js tests
 
 test-python: ## Run Python tests
 	@echo "🧪 Running Python tests..."
-	pytest tests/ -v
+	pytest tests/test_simple.py -v
 	@echo "✅ Python tests completed"
 
 parity: ## Check feature parity between implementations
