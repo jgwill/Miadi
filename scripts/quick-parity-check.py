@@ -21,7 +21,7 @@ class QuickParityChecker:
         
         # Key endpoints to test
         tests = [
-            ("GET", "/health", None),
+            ("GET", "/api/health", None),
             ("GET", "/", None),
             ("GET", "/api/agent-info", None),
             ("GET", "/api/mcp/capabilities", None),
