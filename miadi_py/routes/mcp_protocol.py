@@ -285,7 +285,7 @@ async def exchange_mcp_message(request: Request, context_id: str, payload: dict)
 @router.get("/capabilities")
 async def get_mcp_capabilities(request: Request):
     """Get supported MCP capabilities"""
-    validate_token(request)
+    # No authentication required for capabilities discovery
     
     return {
         "protocolVersion": mcp_handler.protocol_version,
