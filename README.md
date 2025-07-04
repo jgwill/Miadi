@@ -2,6 +2,9 @@
 
 A powerful narrative computing hub for distributed systems, enabling advanced data management, workflow orchestration, and narrative performance capabilities.
 
+## SEE: [DEPLOYMENT](DEPLOYMENT.md)
+
+
 ![Narrative Group Database](https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-SdZ4mejPkkZxIRYJGrUwJSBX2DLzye.png)
 
 ## 🌟 Overview
