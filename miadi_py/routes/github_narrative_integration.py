@@ -236,7 +236,7 @@ The project reaches new heights.
         """Create a narrative performance session for the GitHub event"""
         # Store narrative content in Redis
         narrative_key = f"github_narrative_{int(datetime.now().timestamp() * 1000)}"
-        await redis.set(narrative_key, content, ex=3600 * 24)  # 24 hours
+        redis.set(narrative_key, content, ex=3600 * 24)  # 24 hours
         
         # Create session data
         session_data = {
@@ -259,7 +259,7 @@ The project reaches new heights.
         """Generate a narrative summary of repository activity over time"""
         # Get recent repository events
         pattern = f"Workspace.{repository.replace('/', '.')}:*"
-        scan_result = await redis.keys(pattern)
+        scan_result = redis.keys(pattern)
         
         if not scan_result:
             return {'summary': 'No recent activity found', 'events': []}
@@ -276,7 +276,7 @@ The project reaches new heights.
         sample_events = scan_result[:20]  # Get first 20 events
         
         for event_key in sample_events:
-            event_data = await redis.get(event_key)
+            event_data = redis.get(event_key)
             if event_data:
                 event_type = event_data.get('eventType', 'unknown')
                 event_analysis['event_types'][event_type] = event_analysis['event_types'].get(event_type, 0) + 1
