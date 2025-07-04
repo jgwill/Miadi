@@ -232,3 +232,41 @@ This will:
 - **Python**: Available as pip-installable package with CLI
 - **Node.js**: Ready for npm publishing or Docker deployment
 - **Both**: Can run side-by-side with load balancing
+
+# Storyline Extraction and Narrative Practice
+
+## Turning Development into Story: The Miadi-18 Practice
+
+To transform technical progress into rich narrative material for storytellers, we use the following reproducible workflow:
+
+### 1. Extract Development History
+- Use `git log --since="<period>" --oneline --no-merges` to gather all commit messages for a given timeframe (e.g., last 30 days).
+- For deeper context, use `git log --stat` to see which files and features were touched.
+
+### 2. Semantic Grouping
+- Group commits by theme, feature, or type of work (e.g., testing, deployment, agent systems, documentation).
+- Identify recurring challenges, breakthroughs, and patterns (e.g., dependency conflicts, test suite creation, agent orchestration).
+
+### 3. Narrative Structuring
+- Use a narrative framework such as the Three Act Structure:
+  - **Act I (Setup):** The initial state, discovery of problems, and call to action.
+  - **Act II (Confrontation):** The main challenges, conflicts, and iterative progress.
+  - **Act III (Resolution):** The final integration, deployment, and reflection.
+- Assign archetypes or roles to contributors and features (e.g., The Parity Seeker, The Toolsmith, The Orchestrator).
+- Treat tools, scripts, and documents as "artifacts" or "magic items" in the story.
+
+### 4. Outline Creation
+- Draft a multi-episode or multi-chapter outline, with each episode focusing on a major arc, challenge, or breakthrough.
+- Use editorial notes (see `DevelopmentalEditor.md`) to critique and iterate on the narrative for clarity, pacing, and thematic depth.
+
+### 5. Documentation and Reuse
+- Save the resulting outline in `STORYLINE.md`.
+- Update `CLAUDE.md` with this practice so future contributors can repeat the process for new development cycles.
+- Encourage storytellers to use ledgers, changelogs, and commit messages as "primary sources" for narrative construction.
+
+### 6. Example
+See `STORYLINE.md` for a full example of a season outline based on the last 30 days of development.
+
+---
+
+**This practice ensures that every technical iteration becomes a seed for new stories, making the Miadi-18 project a living narrative as well as a software platform.**
