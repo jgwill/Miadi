@@ -34,3 +34,4 @@ test.env
 scripts/test-api-auth.sh
 
 __pycache__/
+*.egg-info
