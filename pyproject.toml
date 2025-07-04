@@ -105,6 +105,9 @@ testpaths = [
     "tests",
 ]
 asyncio_mode = "auto"
+markers = [
+    "asyncio: marks tests as requiring asyncio",
+]
 
 [tool.mypy]
 python_version = "3.8"

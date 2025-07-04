@@ -8,15 +8,7 @@ import asyncio
 from typing import AsyncGenerator
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 async def http_client() -> AsyncGenerator[httpx.AsyncClient, None]:
     """Create an HTTP client for testing."""
     async with httpx.AsyncClient(timeout=10.0) as client:
