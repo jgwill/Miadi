@@ -445,7 +445,7 @@ async def analyze_database_changes(request: Request, timeframe_hours: int = 24):
 @router.get("/three-ways-summary")
 async def get_three_ways_change_summary(request: Request):
     """Get ThreeWays Database Change summary"""
-    validate_token(request)
+    # No authentication required for summary view
     
     try:
         summary = await db_intelligence.get_three_ways_change_summary()
