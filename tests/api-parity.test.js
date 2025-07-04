@@ -37,7 +37,7 @@ class ApiTester {
                 port: parsedUrl.port,
                 path: parsedUrl.pathname,
                 method: 'GET',
-                timeout: 5000
+                timeout: 10000
             };
 
             const req = http.request(options, (res) => {

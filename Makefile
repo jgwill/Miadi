@@ -21,7 +21,7 @@ install: install-nodejs install-python ## Install dependencies for both implemen
 
 install-nodejs: ## Install Node.js dependencies
 	@echo "📦 Installing Node.js dependencies..."
-	npm install
+	npm install --legacy-peer-deps
 	@echo "✅ Node.js dependencies installed"
 
 install-python: ## Install Python dependencies and package
