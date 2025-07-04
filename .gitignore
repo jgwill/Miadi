@@ -35,3 +35,4 @@ scripts/test-api-auth.sh
 
 __pycache__/
 *.egg-info
+package-lock.json
