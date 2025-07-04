@@ -437,7 +437,7 @@ async def get_coordination_status(request: Request, coordination_id: str):
 @router.get("/agents/capabilities")
 async def get_agent_capabilities(request: Request):
     """Get Spiral Agents capabilities"""
-    validate_token(request)
+    # No authentication required for capabilities discovery
     
     return {
         'message': 'Spiral Agents capabilities',
