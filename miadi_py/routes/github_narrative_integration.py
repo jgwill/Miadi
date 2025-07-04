@@ -391,7 +391,7 @@ async def get_repository_narrative_summary(request: Request, owner: str, repo: s
 @router.get("/narrative-templates")
 async def get_narrative_templates(request: Request):
     """Get available narrative templates for GitHub events"""
-    validate_token(request)
+    # No authentication required for template discovery
     
     templates_info = {}
     for template_key, template_data in github_narrative_integrator.narrative_templates.items():
