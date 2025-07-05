@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
 import { v4 as uuidv4 } from "uuid"
+import { SessionManager } from "@/lib/session-manager"
 
 // Initialize Redis client with error handling
 let redis: Redis
