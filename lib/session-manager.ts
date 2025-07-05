@@ -199,6 +199,105 @@ export class SessionManager {
   }
 
   /**
+   * Store content in session namespace
+   */
+  static async storeSessionContent(
+    sessionId: string, 
+    contentKey: string, 
+    content: any, 
+    ttl?: number
+  ): Promise<string> {
+    const redis = await this.getRedis()
+    
+    // Verify session exists
+    const session = await this.getCurrentSession(sessionId)
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`)
+    }
+    
+    // Create session content key with persona context
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '').slice(0, 15)
+    const fullKey = `session:${sessionId}:${session.activePersona}:${contentKey}.${timestamp}`
+    
+    // Store content with TTL (default to session TTL)
+    const contentTTL = ttl || SESSION_TTL
+    await redis.setex(fullKey, contentTTL, JSON.stringify({
+      sessionId,
+      persona: session.activePersona,
+      mode: session.currentMode,
+      content,
+      timestamp: new Date().toISOString(),
+      key: contentKey
+    }))
+    
+    return fullKey
+  }
+
+  /**
+   * Get session content by key pattern
+   */
+  static async getSessionContent(sessionId: string, pattern?: string): Promise<any[]> {
+    const redis = await this.getRedis()
+    
+    // Build search pattern
+    const searchPattern = pattern 
+      ? `session:${sessionId}:*:${pattern}*`
+      : `session:${sessionId}:*`
+    
+    const keys = await redis.keys(searchPattern)
+    const contents = []
+    
+    for (const key of keys) {
+      try {
+        const data = await redis.get(key)
+        if (data) {
+          const parsed = typeof data === 'string' ? JSON.parse(data) : data
+          contents.push({ key, ...parsed })
+        }
+      } catch (error) {
+        console.error(`Error parsing session content ${key}:`, error)
+      }
+    }
+    
+    return contents.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+  }
+
+  /**
+   * Store voice input or output in session
+   */
+  static async storeVoiceContent(
+    sessionId: string,
+    type: 'input' | 'output',
+    content: string,
+    metadata?: any
+  ): Promise<string> {
+    const contentKey = `voice_${type}_${Date.now()}`
+    return this.storeSessionContent(sessionId, contentKey, {
+      type,
+      content,
+      metadata
+    })
+  }
+
+  /**
+   * Store walking assimilation notes
+   */
+  static async storeWalkingNotes(
+    sessionId: string,
+    notes: string,
+    location?: { lat: number; lng: number },
+    context?: any
+  ): Promise<string> {
+    const contentKey = `walking_notes_${Date.now()}`
+    return this.storeSessionContent(sessionId, contentKey, {
+      type: 'walking_assimilation',
+      notes,
+      location,
+      context
+    })
+  }
+
+  /**
    * End a session
    */
   static async endSession(sessionId: string): Promise<void> {
@@ -216,6 +315,9 @@ export class SessionManager {
       const userSessionsKey = `agent:sessions:user:${session.userId}`
       await redis.srem(userSessionsKey, sessionId)
     }
+    
+    // Note: Session content keys are left in Redis with their own TTL
+    // This allows for session data recovery and analysis
   }
 
   /**
