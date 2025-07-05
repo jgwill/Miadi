@@ -115,11 +115,32 @@ export async function POST(request: Request) {
     }
 
     // Generate a unique session ID
-    const sessionId = `performance:${uuidv4().replace(/-/g, "")}`
+    const performanceSessionId = `performance:${uuidv4().replace(/-/g, "")}`
+
+    // If agentSessionId is provided, integrate with agent session
+    let agentSession = null
+    if (body.agentSessionId) {
+      try {
+        agentSession = await SessionManager.getCurrentSession(body.agentSessionId)
+        if (!agentSession) {
+          return NextResponse.json(
+            { error: "Not Found", message: `Agent session ${body.agentSessionId} not found` },
+            { status: 404 },
+          )
+        }
+      } catch (error) {
+        console.error("Error retrieving agent session:", error)
+        return NextResponse.json(
+          { error: "Bad Request", message: "Invalid agent session ID" },
+          { status: 400 },
+        )
+      }
+    }
 
     // Create an enhanced performance session with agent clarity
     const session = {
-      sessionId,
+      sessionId: performanceSessionId,
+      agentSessionId: body.agentSessionId,
       narrativeKey: body.narrativeKey,
       mode: body.mode || PerformanceMode.EMOTIONAL_STORYTELLING,
       currentSection: AVENSection.BREATH,
@@ -134,11 +155,16 @@ export async function POST(request: Request) {
         cueEmphasis: body.cueEmphasis || 60,
         contextualGuidance: body.contextualGuidance || 70,
       },
-      personaContext: body.personaContext,
+      personaContext: body.personaContext || (agentSession ? {
+        activePersona: agentSession.activePersona,
+        currentMode: agentSession.currentMode,
+        capabilities: agentSession.resolvedCapabilities?.map(c => c.id)
+      } : null),
       agentEnhancements: {
         clarityMode: true,
-        personaAdaptive: !!body.personaContext,
+        personaAdaptive: !!(body.personaContext || agentSession),
         version: "2.0",
+        agentSessionIntegration: !!agentSession,
       },
       status: "initializing",
       createdAt: new Date().toISOString(),
@@ -147,9 +173,23 @@ export async function POST(request: Request) {
 
     // Store session in Redis
     try {
-      await redis.set(sessionId, session)
+      await redis.set(performanceSessionId, session)
+      
+      // If connected to agent session, store performance reference
+      if (agentSession) {
+        await SessionManager.storeSessionContent(
+          body.agentSessionId,
+          'narrative_performance',
+          {
+            performanceSessionId,
+            narrativeKey: body.narrativeKey,
+            mode: session.mode,
+            status: 'initializing'
+          }
+        )
+      }
     } catch (redisError) {
-      console.error(`Redis error storing session ${sessionId}:`, redisError)
+      console.error(`Redis error storing session ${performanceSessionId}:`, redisError)
       return NextResponse.json(
         {
           error: "Database Error",
@@ -162,6 +202,11 @@ export async function POST(request: Request) {
     return NextResponse.json({
       message: "Performance session created",
       session,
+      agentSession: agentSession ? {
+        id: agentSession.id,
+        activePersona: agentSession.activePersona,
+        currentMode: agentSession.currentMode
+      } : null,
     })
   } catch (error) {
     console.error("Error creating performance session:", error)
