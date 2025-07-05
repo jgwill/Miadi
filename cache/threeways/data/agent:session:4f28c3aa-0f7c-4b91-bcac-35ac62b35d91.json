@@ -1,0 +1,94 @@
+{
+  "key": "agent:session:4f28c3aa-0f7c-4b91-bcac-35ac62b35d91",
+  "type": "string",
+  "value": {
+    "id": "4f28c3aa-0f7c-4b91-bcac-35ac62b35d91",
+    "activePersona": "mia-recursive-architect",
+    "currentMode": "desktop",
+    "resolvedCapabilities": [
+      {
+        "id": "DeploymentScripting",
+        "description": "Create and manage deployment scripts",
+        "category": "system",
+        "permissions": [
+          "write",
+          "execute"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "EnvironmentConfiguration",
+        "description": "Configure system environments",
+        "category": "system",
+        "permissions": [
+          "write",
+          "configure"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "SpecialTaskHandler",
+        "description": "Handle specialized tasks and workflows",
+        "category": "system",
+        "permissions": [
+          "execute"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "SystemAnalysis",
+        "description": "Analyze system architecture and performance",
+        "category": "analysis",
+        "permissions": [
+          "read",
+          "analyze"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "ArchitecturalDesign",
+        "description": "Design system architecture and components",
+        "category": "creation",
+        "permissions": [
+          "create",
+          "design"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "FileUpload",
+        "description": "Upload and process files",
+        "category": "system",
+        "permissions": [
+          "upload",
+          "file"
+        ],
+        "source": "mode",
+        "priority": 8
+      }
+    ],
+    "contextOverrides": [
+      {
+        "name": "device",
+        "type": "device",
+        "value": "desktop",
+        "description": "Working on desktop for code scaffolding"
+      },
+      {
+        "name": "activity",
+        "type": "activity",
+        "value": "prototyping",
+        "description": "Building platform with React.js scaffolding"
+      }
+    ],
+    "startTime": 1751123840571,
+    "lastActivity": 1751123840571,
+    "metadata": {}
+  },
+  "timestamp": "2025-07-02T14:58:04.042Z"
+}

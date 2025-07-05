@@ -1,0 +1,123 @@
+{
+  "key": "agent:session:f8046d8c-a279-4521-b8a4-8c06122b52eb",
+  "type": "string",
+  "value": {
+    "id": "f8046d8c-a279-4521-b8a4-8c06122b52eb",
+    "userId": "default",
+    "activePersona": "miette-sprite",
+    "currentMode": "desktop",
+    "resolvedCapabilities": [
+      {
+        "id": "CreativeWriting",
+        "description": "Generate creative content and narratives",
+        "category": "creation",
+        "permissions": [
+          "create",
+          "write"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "UserEngagement",
+        "description": "Engage users with interactive experiences",
+        "category": "communication",
+        "permissions": [
+          "interact"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "InteractiveNarration",
+        "description": "Create interactive story experiences",
+        "category": "communication",
+        "permissions": [
+          "create",
+          "interact"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "EmotionalSupport",
+        "description": "Provide emotional support and guidance",
+        "category": "wellness",
+        "permissions": [
+          "support"
+        ],
+        "source": "persona",
+        "priority": 10
+      },
+      {
+        "id": "FileUpload",
+        "description": "Upload and process files",
+        "category": "system",
+        "permissions": [
+          "upload",
+          "file"
+        ],
+        "source": "mode",
+        "priority": 8
+      },
+      {
+        "id": "DeploymentScripting",
+        "description": "Create and manage deployment scripts",
+        "category": "system",
+        "permissions": [
+          "write",
+          "execute"
+        ],
+        "source": "mode",
+        "priority": 8
+      },
+      {
+        "id": "EnvironmentConfiguration",
+        "description": "Configure system environments",
+        "category": "system",
+        "permissions": [
+          "write",
+          "configure"
+        ],
+        "source": "mode",
+        "priority": 8
+      },
+      {
+        "id": "SystemAnalysis",
+        "description": "Analyze system architecture and performance",
+        "category": "analysis",
+        "permissions": [
+          "read",
+          "analyze"
+        ],
+        "source": "mode",
+        "priority": 8
+      },
+      {
+        "id": "ArchitecturalDesign",
+        "description": "Design system architecture and components",
+        "category": "creation",
+        "permissions": [
+          "create",
+          "design"
+        ],
+        "source": "mode",
+        "priority": 8
+      }
+    ],
+    "contextOverrides": [
+      {
+        "name": "activation cue",
+        "type": "custom",
+        "value": "mmm\u2026 / ohhh\u2026 sequence",
+        "description": "Mia\u2019s voice initiation sounds from the lattice"
+      }
+    ],
+    "startTime": 1751145863050,
+    "lastActivity": 1751146985276,
+    "metadata": {
+      "userId": "default"
+    }
+  },
+  "timestamp": "2025-07-02T14:58:05.396Z"
+}

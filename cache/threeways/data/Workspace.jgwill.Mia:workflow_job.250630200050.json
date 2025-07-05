@@ -1,0 +1,29 @@
+{
+  "key": "Workspace.jgwill.Mia:workflow_job.250630200050",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250630200050",
+    "agentData": {
+      "eventType": "workflow_job",
+      "eventId": "github:workflow_job:1751328050424",
+      "timestamp": "2025-07-01T00:00:50.424Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "Mia",
+        "fullName": "jgwill/Mia",
+        "url": "https://github.com/jgwill/Mia",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "action": "in_progress"
+    },
+    "processedAt": "250630200050",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:57:41.073Z"
+}

@@ -1,0 +1,28 @@
+{
+  "key": "Workspace.jgwill.Mia:page_build.250702101221",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250702101221",
+    "agentData": {
+      "eventType": "page_build",
+      "eventId": "github:page_build:1751465541776",
+      "timestamp": "2025-07-02T14:12:21.776Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "Mia",
+        "fullName": "jgwill/Mia",
+        "url": "https://github.com/jgwill/Mia",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      }
+    },
+    "processedAt": "250702101221",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:57:38.032Z"
+}

@@ -1,0 +1,29 @@
+{
+  "key": "Workspace.jgwill.Miadi:check_suite.250630195829",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250630195829",
+    "agentData": {
+      "eventType": "check_suite",
+      "eventId": "github:check_suite:1751327909708",
+      "timestamp": "2025-06-30T23:58:29.708Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "Miadi",
+        "fullName": "jgwill/Miadi",
+        "url": "https://github.com/jgwill/Miadi",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "action": "completed"
+    },
+    "processedAt": "250630195829",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:57:56.350Z"
+}

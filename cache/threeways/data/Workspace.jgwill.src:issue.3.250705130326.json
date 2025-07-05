@@ -1,0 +1,50 @@
+{
+  "key": "Workspace.jgwill.src:issue.3.250705130326",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705130326",
+    "agentData": {
+      "eventType": "issues",
+      "eventId": "github:issues:1751735006302",
+      "timestamp": "2025-07-05T17:03:26.302Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "src",
+        "fullName": "jgwill/src",
+        "url": "https://github.com/jgwill/src",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "action": "opened",
+      "issue": {
+        "number": 3,
+        "title": "MiAICo Consolidation",
+        "body": "That issue is about all independent branches of jgwill/MiAICo#1 etc\n\n## SpecLang related:\n\n* jgwill/MiAICo#51\n* jgwill/MiAICo#7\n> * jgwill/MiAICo#8\n> * jgwill/MiAICo#9\n> * jgwill/MiAICo#10\n\n> * jgwill/MiAICo#24\n\n> * jgwill/MiAICo#31\n\n...",
+        "state": "open",
+        "labels": [],
+        "assignees": [],
+        "author": "jgwill",
+        "url": "https://github.com/jgwill/src/issues/3",
+        "isPullRequest": false,
+        "commentsCount": 0,
+        "reactions": {
+          "total": 0,
+          "thumbsUp": 0,
+          "thumbsDown": 0,
+          "heart": 0,
+          "hooray": 0,
+          "rocket": 0,
+          "eyes": 0
+        }
+      }
+    },
+    "processedAt": "250705130326",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:50.016Z"
+}

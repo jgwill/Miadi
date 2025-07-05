@@ -1,0 +1,50 @@
+{
+  "key": "Workspace.jgwill.src:issue.2.250705105814",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705105813",
+    "agentData": {
+      "eventType": "issues",
+      "eventId": "github:issues:1751727494096",
+      "timestamp": "2025-07-05T14:58:14.096Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "src",
+        "fullName": "jgwill/src",
+        "url": "https://github.com/jgwill/src",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "action": "opened",
+      "issue": {
+        "number": 2,
+        "title": "JGT Platform Consolidation",
+        "body": "Description of JGT Platform Consolidation",
+        "state": "open",
+        "labels": [],
+        "assignees": [],
+        "author": "jgwill",
+        "url": "https://github.com/jgwill/src/issues/2",
+        "isPullRequest": false,
+        "commentsCount": 0,
+        "reactions": {
+          "total": 0,
+          "thumbsUp": 0,
+          "thumbsDown": 0,
+          "heart": 0,
+          "hooray": 0,
+          "rocket": 0,
+          "eyes": 0
+        }
+      }
+    },
+    "processedAt": "250705105813",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:49.150Z"
+}

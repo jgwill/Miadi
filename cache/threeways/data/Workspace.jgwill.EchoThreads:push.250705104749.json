@@ -1,0 +1,50 @@
+{
+  "key": "Workspace.jgwill.EchoThreads:push.250705104749",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705104749",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751726869664",
+      "timestamp": "2025-07-05T14:47:49.664Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "EchoThreads",
+        "fullName": "jgwill/EchoThreads",
+        "url": "https://github.com/jgwill/EchoThreads",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/main",
+        "branch": "main",
+        "commits": [
+          {
+            "id": "643a9af63f831b888f967228ae2a5ea7d0b92e89",
+            "message": "imported redstone OpenAPI specs from Miadi",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T10:47:42-04:00",
+            "url": "https://github.com/jgwill/EchoThreads/commit/643a9af63f831b888f967228ae2a5ea7d0b92e89",
+            "added": [
+              "specs/miadi-250509-narrativegroup-redstone-reader.yml",
+              "specs/miadi-250509-narrativegroup-redstone-writer.yml"
+            ],
+            "removed": [],
+            "modified": []
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/EchoThreads/compare/b02aece2f6ae...643a9af63f83"
+      }
+    },
+    "processedAt": "250705104749",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:45.138Z"
+}

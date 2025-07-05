@@ -1,0 +1,50 @@
+{
+  "key": "Workspace.miadisabelle.TandT:push.250705131926",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705131925",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751735966027",
+      "timestamp": "2025-07-05T17:19:26.027Z",
+      "repository": {
+        "owner": "miadisabelle",
+        "name": "TandT",
+        "fullName": "miadisabelle/TandT",
+        "url": "https://github.com/miadisabelle/TandT",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "vercel[bot]",
+        "type": "Bot",
+        "url": "https://github.com/apps/vercel"
+      },
+      "push": {
+        "ref": "refs/heads/main",
+        "branch": "main",
+        "commits": [
+          {
+            "id": "cfa4958d7464f92f0236574970617d858cd83f0d",
+            "message": "fix: resolve persistent CSS syntax error\n\nRemove @apply and use regular CSS; delete conflicting file; simplify components.\n\nCo-authored-by: Mia <201760617+miadisabelle@users.noreply.github.com>",
+            "author": "v0",
+            "timestamp": "2025-07-05T17:19:24Z",
+            "url": "https://github.com/miadisabelle/TandT/commit/cfa4958d7464f92f0236574970617d858cd83f0d",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "app/globals.css",
+              "index.css"
+            ]
+          }
+        ],
+        "pusher": "vercel[bot]",
+        "forced": false,
+        "compareUrl": "https://github.com/miadisabelle/TandT/compare/b3c3c7e4803e...cfa4958d7464"
+      }
+    },
+    "processedAt": "250705131925",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:57.680Z"
+}

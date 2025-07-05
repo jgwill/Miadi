@@ -1,0 +1,29 @@
+{
+  "key": "Workspace.jgwill.Mia:check_suite.250702101224",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250702101224",
+    "agentData": {
+      "eventType": "check_suite",
+      "eventId": "github:check_suite:1751465544851",
+      "timestamp": "2025-07-02T14:12:24.851Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "Mia",
+        "fullName": "jgwill/Mia",
+        "url": "https://github.com/jgwill/Mia",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "action": "completed"
+    },
+    "processedAt": "250702101224",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:57:31.403Z"
+}

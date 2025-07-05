@@ -1,0 +1,29 @@
+{
+  "key": "Workspace.jgwill.Mia:deployment.250630200118",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250630200118",
+    "agentData": {
+      "eventType": "deployment",
+      "eventId": "github:deployment:1751328078506",
+      "timestamp": "2025-07-01T00:01:18.506Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "Mia",
+        "fullName": "jgwill/Mia",
+        "url": "https://github.com/jgwill/Mia",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "action": "created"
+    },
+    "processedAt": "250630200118",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:57:32.072Z"
+}

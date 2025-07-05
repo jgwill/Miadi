@@ -1,0 +1,361 @@
+{
+  "key": "github:webhook:250630195826",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/46-core-model-review",
+      "before": "d15bfa363e28a469c200c3c5b804e9f62db4b2df",
+      "after": "2f8ceb3219e0bcbb40b08d915e9ad592f7ae234b",
+      "repository": {
+        "id": 981719202,
+        "node_id": "R_kgDOOoPYog",
+        "name": "Miadi",
+        "full_name": "jgwill/Miadi",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Miadi",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Miadi",
+        "forks_url": "https://api.github.com/repos/jgwill/Miadi/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Miadi/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Miadi/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Miadi/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Miadi/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Miadi/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Miadi/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Miadi/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Miadi/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Miadi/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Miadi/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Miadi/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Miadi/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Miadi/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Miadi/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Miadi/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Miadi/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Miadi/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Miadi/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Miadi/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Miadi/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Miadi/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Miadi/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Miadi/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Miadi/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Miadi/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Miadi/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Miadi/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Miadi/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Miadi/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Miadi/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Miadi/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Miadi/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Miadi/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Miadi/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Miadi/deployments",
+        "created_at": 1746988358,
+        "updated_at": "2025-06-25T22:29:21Z",
+        "pushed_at": 1751327904,
+        "git_url": "git://github.com/jgwill/Miadi.git",
+        "ssh_url": "git@github.com:jgwill/Miadi.git",
+        "clone_url": "https://github.com/jgwill/Miadi.git",
+        "svn_url": "https://github.com/jgwill/Miadi",
+        "homepage": "https://miadi.vercel.app",
+        "size": 1226,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 26,
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://api.github.com/licenses/mit",
+          "node_id": "MDc6TGljZW5zZTEz"
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 26,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Miadi/compare/d15bfa363e28...2f8ceb3219e0",
+      "commits": [
+        {
+          "id": "35a753641dcd31f184e30ff66c394f4c3fa27a8a",
+          "tree_id": "df5eb43d4e19c78ddb0f3300411145ba4c491663",
+          "distinct": true,
+          "message": "feat: add Python API Feature Parity Report\n\nIntroduce a comprehensive document tracking feature parity between the Node.js and Python implementations of the Narrative Group Database API. The report details completed features, missing features, technical implementation details, environment setup, and next steps for achieving complete parity. This addition enhances documentation and provides clarity on the current state of the API implementations.",
+          "timestamp": "2025-06-30T19:44:42-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/35a753641dcd31f184e30ff66c394f4c3fa27a8a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "PYTHON_FEATURE_PARITY.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "bcf4a232b46624a99d4918a6e09bc1c0ad3100fa",
+          "tree_id": "156270e1ffd3e32f973309649e3ebec9a5e0f6f6",
+          "distinct": true,
+          "message": "feat: implement initial Python API structure with FastAPI\n\nAdd foundational files for the Miadi Python API, including the main application setup, CLI interface, and initial routes for memory, AI, and capabilities. This commit establishes the groundwork for feature parity with the Node.js implementation, enhancing the API's functionality and usability. The versioning and environment loading utilities are also introduced to support the application structure.\n\nPython API Server #39\n\nby Claude on gaia",
+          "timestamp": "2025-06-30T19:56:37-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/bcf4a232b46624a99d4918a6e09bc1c0ad3100fa",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "miadi_py/__init__.py",
+            "miadi_py/cli.py",
+            "miadi_py/main.py",
+            "miadi_py/openai_config_helper.py",
+            "miadi_py/redis_helper.py",
+            "miadi_py/routes/__init__.py",
+            "miadi_py/routes/agent_info.py",
+            "miadi_py/routes/ai.py",
+            "miadi_py/routes/capabilities.py",
+            "miadi_py/routes/cluster_search.py",
+            "miadi_py/routes/cluster_view_key.py",
+            "miadi_py/routes/collect_memory.py",
+            "miadi_py/routes/cues.py",
+            "miadi_py/routes/forge_state.py",
+            "miadi_py/routes/gather_memory.py",
+            "miadi_py/routes/glyph_map.py",
+            "miadi_py/routes/lattice_singular.py",
+            "miadi_py/routes/lattices.py",
+            "miadi_py/routes/memory.py",
+            "miadi_py/routes/memory_meta.py",
+            "miadi_py/routes/memory_ttl.py",
+            "miadi_py/routes/narrative_performance.py",
+            "miadi_py/routes/narrative_performance_initialize.py",
+            "miadi_py/routes/narrative_performance_settings.py",
+            "miadi_py/routes/narrative_performance_status.py",
+            "miadi_py/routes/narrative_performance_transition.py",
+            "miadi_py/routes/openai_config.py",
+            "miadi_py/routes/openai_route.py",
+            "miadi_py/routes/redstones.py",
+            "miadi_py/routes/scan.py",
+            "miadi_py/routes/session.py",
+            "miadi_py/routes/workflow.py",
+            "miadi_py/routes/workflow_list.py",
+            "miadi_py/routes/workflow_notify.py",
+            "miadi_py/utils.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "4db978a7af86c6d868074ea157dcce125cfc5840",
+          "tree_id": "0816d8e60c7d9a1fab896cc5be95b5eb031dc64c",
+          "distinct": true,
+          "message": "feat: enhance narrative performance session with agent clarity and contextual guidance\n\nRefactor the performance session creation to include additional customizable settings such as agent clarity, persona adaptation, and contextual guidance. Update the text processing logic to analyze narrative structure with enhanced agent clarity, allowing for improved segment classification and agent hints extraction. This update enhances the overall narrative performance experience by providing more tailored and insightful interactions.\n\n#feature-enhancement\nClarify Narrative Performance API requirements for context processing #16",
+          "timestamp": "2025-06-30T19:57:24-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/4db978a7af86c6d868074ea157dcce125cfc5840",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "app/api/narrative-performance/route.ts",
+            "lib/narrative-performance/performance-orchestrator.ts",
+            "lib/narrative-performance/text-processor.ts"
+          ]
+        },
+        {
+          "id": "4d1d051b8b97ddfe8200c2179846c9ad4660a788",
+          "tree_id": "9e44cf76bb7a5109185494124e1c74c411e36c11",
+          "distinct": true,
+          "message": "feat: update Python environment setup and dependencies\n\nRevise requirements.txt to include essential packages for the Miadi-18 project, such as FastAPI, Uvicorn, and Upstash Redis. Introduce a new setup script (setup-python-env.sh) to automate the creation of a conda environment and installation of dependencies, streamlining the development process for the Python API.\n\n#environment-setup",
+          "timestamp": "2025-06-30T19:57:42-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/4d1d051b8b97ddfe8200c2179846c9ad4660a788",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "setup-python-env.sh"
+          ],
+          "removed": [],
+          "modified": [
+            "requirements.txt"
+          ]
+        },
+        {
+          "id": "2a4826709b9e1c88eca1b9b4f89aeaaee3354ac9",
+          "tree_id": "3d5625316cc5ff31a414f8ca98a8b327299e6af6",
+          "distinct": true,
+          "message": "feat: enhance API with new GitHub and MCP protocol routes\n\nAdd new routes for GitHub webhook processing and agent notifications, enabling enhanced integration with GitHub events. Implement the Model Context Protocol (MCP) for improved agent communication and context management. Additionally, introduce enhanced narrative performance routes to support advanced narrative interactions. This update significantly expands the API's capabilities and integration features.\n\n#feature-enhancement #github-integration #mcp-protocol",
+          "timestamp": "2025-06-30T19:58:06-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/2a4826709b9e1c88eca1b9b4f89aeaaee3354ac9",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "miadi_py/routes/github_agent_notify.py",
+            "miadi_py/routes/github_webhook.py",
+            "miadi_py/routes/mcp_protocol.py",
+            "scripts/test-feature-parity.py"
+          ],
+          "removed": [],
+          "modified": [
+            "miadi_py/main.py"
+          ]
+        },
+        {
+          "id": "2f8ceb3219e0bcbb40b08d915e9ad592f7ae234b",
+          "tree_id": "0068ae4248baf4bb4932ec3dce137db46ba93a3a",
+          "distinct": true,
+          "message": "feat: add comprehensive final implementation report detailing feature parity and enhancements\n\nIntroduce a detailed report documenting the successful achievement of 100% feature parity between Node.js and Python implementations of the Narrative Group Database API. The report outlines the phases of implementation, including core system porting, API feature parity, GitHub integration, narrative performance enhancements, and MCP protocol support. It also highlights agent clarity improvements, testing strategies, and future development recommendations, providing a solid foundation for ongoing enhancements and production readiness.\n\n#feature-parity #documentation #agent-enhancements",
+          "timestamp": "2025-06-30T19:58:18-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/2f8ceb3219e0bcbb40b08d915e9ad592f7ae234b",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "FINAL_IMPLEMENTATION_REPORT.md"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "2f8ceb3219e0bcbb40b08d915e9ad592f7ae234b",
+        "tree_id": "0068ae4248baf4bb4932ec3dce137db46ba93a3a",
+        "distinct": true,
+        "message": "feat: add comprehensive final implementation report detailing feature parity and enhancements\n\nIntroduce a detailed report documenting the successful achievement of 100% feature parity between Node.js and Python implementations of the Narrative Group Database API. The report outlines the phases of implementation, including core system porting, API feature parity, GitHub integration, narrative performance enhancements, and MCP protocol support. It also highlights agent clarity improvements, testing strategies, and future development recommendations, providing a solid foundation for ongoing enhancements and production readiness.\n\n#feature-parity #documentation #agent-enhancements",
+        "timestamp": "2025-06-30T19:58:18-04:00",
+        "url": "https://github.com/jgwill/Miadi/commit/2f8ceb3219e0bcbb40b08d915e9ad592f7ae234b",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "FINAL_IMPLEMENTATION_REPORT.md"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-06-30T23:58:26.253Z"
+  },
+  "timestamp": "2025-07-02T14:58:09.111Z"
+}
