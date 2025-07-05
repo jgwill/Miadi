@@ -347,7 +347,27 @@ export class SessionManager {
       const path = await import('path')
       const personasPath = path.join(process.cwd(), 'data', 'personas.json')
       const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
-      return personasData.personas.find((p: Persona) => p.id === personaId) || null
+      
+      // First try exact match
+      let persona = personasData.personas.find((p: Persona) => p.id === personaId)
+      if (persona) return persona
+      
+      // Try flexible matching for common names
+      const lowerPersonaId = personaId.toLowerCase()
+      persona = personasData.personas.find((p: Persona) => {
+        // Match by agentId (e.g., "mia" matches "Mia")
+        if (p.agentId?.toLowerCase() === lowerPersonaId) return true
+        
+        // Match by name (e.g., "miette" matches "Miette")
+        if (p.name?.toLowerCase() === lowerPersonaId) return true
+        
+        // Match by partial ID (e.g., "mia" matches "mia-recursive-architect")
+        if (p.id.toLowerCase().includes(lowerPersonaId)) return true
+        
+        return false
+      })
+      
+      return persona || null
     } catch (error) {
       console.error("Error loading personas:", error)
       return null
