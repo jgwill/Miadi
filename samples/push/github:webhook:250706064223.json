@@ -1,0 +1,272 @@
+{
+  "key": "github:webhook:250706064223",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/46-core-model-review",
+      "before": "fd055ef8e78cd981c343c8a206ad00a7d5783697",
+      "after": "84ff37314a24f6ad66be00603f08b6181199a0d5",
+      "repository": {
+        "id": 981719202,
+        "node_id": "R_kgDOOoPYog",
+        "name": "Miadi",
+        "full_name": "jgwill/Miadi",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Miadi",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Miadi",
+        "forks_url": "https://api.github.com/repos/jgwill/Miadi/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Miadi/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Miadi/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Miadi/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Miadi/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Miadi/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Miadi/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Miadi/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Miadi/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Miadi/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Miadi/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Miadi/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Miadi/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Miadi/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Miadi/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Miadi/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Miadi/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Miadi/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Miadi/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Miadi/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Miadi/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Miadi/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Miadi/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Miadi/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Miadi/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Miadi/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Miadi/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Miadi/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Miadi/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Miadi/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Miadi/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Miadi/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Miadi/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Miadi/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Miadi/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Miadi/deployments",
+        "created_at": 1746988358,
+        "updated_at": "2025-06-25T22:29:21Z",
+        "pushed_at": 1751798542,
+        "git_url": "git://github.com/jgwill/Miadi.git",
+        "ssh_url": "git@github.com:jgwill/Miadi.git",
+        "clone_url": "https://github.com/jgwill/Miadi.git",
+        "svn_url": "https://github.com/jgwill/Miadi",
+        "homepage": "https://miadi.vercel.app",
+        "size": 1448,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 29,
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://api.github.com/licenses/mit",
+          "node_id": "MDc6TGljZW5zZTEz"
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 29,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Miadi/compare/fd055ef8e78c...84ff37314a24",
+      "commits": [
+        {
+          "id": "0fe2ba94f4f2906cc146cef8f9ab2bfb89b5cb26",
+          "tree_id": "e56eb64f2336be72b5cea40a13243adbb7750023",
+          "distinct": true,
+          "message": "Add comprehensive CLI enhancement plan documentation\n\n- Introduced a new markdown file detailing the enhancement plan for the workflow CLI, focusing on session management and payload processing capabilities.\n- Outlined the menu structure, implementation phases, and detailed functionalities for session management and payload summaries.\n- Provided a roadmap for future enhancements, including admin configuration and advanced features, ensuring systematic growth of the CLI while maintaining usability.\n\nThis documentation serves as a guide for ongoing and future development efforts.\n\nFollows what was implemented in Claude Edits 250705 #54 in the CLI with an interactive menu",
+          "timestamp": "2025-07-06T06:35:44-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/0fe2ba94f4f2906cc146cef8f9ab2bfb89b5cb26",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "scripts/CLAUDE.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "7934d33aebfef3c884e520d8c3f0fa864881bb6b",
+          "tree_id": "f35676339b0a86f1d81c2926bb7f9b2cf6cda96d",
+          "distinct": true,
+          "message": "Update workflow CLI menu to include session management and payload summaries\n\n- Modified the main menu structure to add options for session management and payload summaries, expanding user interaction capabilities.\n- Adjusted the case handling in the main function to accommodate the new menu options, ensuring a seamless user experience.\n- This update enhances the CLI's functionality, aligning with recent enhancements in session management and payload processing.\n\nClaude Edits 250705 #54\n\n@stcgoal Next would be to prepare the walking payload using that CLI which I have reservation this first iteration wont do.  We would be using a sets of prompts from the Story Engine Generator and integrate the Narrative Performance probably deeper.",
+          "timestamp": "2025-07-06T06:39:03-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/7934d33aebfef3c884e520d8c3f0fa864881bb6b",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "scripts/workflow-cli.sh"
+          ]
+        },
+        {
+          "id": "7ae16d120902d0ffc58bd8eac2049acd78edf6e0",
+          "tree_id": "4433b823c12e76d27863c916b23b03bb7e7bed8b",
+          "distinct": true,
+          "message": "Add session management features to workflow CLI\n\n- Introduced a comprehensive session management menu with options to start new sessions, list active sessions, switch personas/modes, store session content, and manage voice interactions and walking notes.\n- Enhanced user interaction by providing prompts for persona selection, mode configuration, and session content management.\n- Improved overall functionality of the CLI, aligning with recent enhancements in session handling and user experience.\n\nThis update significantly expands the capabilities of the workflow CLI, facilitating better session management and user engagement.\n\nClaude Edits 250705 #54\n\n@stcgoal Next would be to prepare the walking payload using that CLI which I have reservation this first iteration wont do.  We would be using a sets of prompts from the Story Engine Generator and integrate the Narrative Performance probably deeper and Connections of Persona + Capabilities + Modes with a PRompt management system such as LangSmith or Langfuse",
+          "timestamp": "2025-07-06T06:40:45-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/7ae16d120902d0ffc58bd8eac2049acd78edf6e0",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "scripts/workflow-cli.sh"
+          ]
+        },
+        {
+          "id": "84ff37314a24f6ad66be00603f08b6181199a0d5",
+          "tree_id": "59af0f46c8d03bfdc4bda74687f662a4d71b3cbb",
+          "distinct": true,
+          "message": "Change file permissions for workflow CLI script to make it executable. This update ensures the script can be run directly from the command line, enhancing usability for users interacting with the workflow CLI.\n\nClaude Edits 250705 #54",
+          "timestamp": "2025-07-06T06:42:20-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/84ff37314a24f6ad66be00603f08b6181199a0d5",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "scripts/workflow-cli.sh"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "84ff37314a24f6ad66be00603f08b6181199a0d5",
+        "tree_id": "59af0f46c8d03bfdc4bda74687f662a4d71b3cbb",
+        "distinct": true,
+        "message": "Change file permissions for workflow CLI script to make it executable. This update ensures the script can be run directly from the command line, enhancing usability for users interacting with the workflow CLI.\n\nClaude Edits 250705 #54",
+        "timestamp": "2025-07-06T06:42:20-04:00",
+        "url": "https://github.com/jgwill/Miadi/commit/84ff37314a24f6ad66be00603f08b6181199a0d5",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "scripts/workflow-cli.sh"
+        ]
+      }
+    },
+    "timestamp": "2025-07-06T10:42:23.497Z"
+  },
+  "timestamp": "2025-07-06T10:51:43.401Z"
+}

@@ -1,0 +1,505 @@
+{
+  "key": "github:webhook:250703111649",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "4fccb2c6dbec5ab19110add8184c75849cf848c6",
+      "after": "4a03c4a8acee175ccba5d5b2ea83122efb148d90",
+      "repository": {
+        "id": 1009775542,
+        "node_id": "R_kgDOPC_ztg",
+        "name": "TandT",
+        "full_name": "miadisabelle/TandT",
+        "private": true,
+        "owner": {
+          "name": "miadisabelle",
+          "email": "mia@jgwill.com",
+          "login": "miadisabelle",
+          "id": 201760617,
+          "node_id": "U_kgDODAafaQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/201760617?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/miadisabelle",
+          "html_url": "https://github.com/miadisabelle",
+          "followers_url": "https://api.github.com/users/miadisabelle/followers",
+          "following_url": "https://api.github.com/users/miadisabelle/following{/other_user}",
+          "gists_url": "https://api.github.com/users/miadisabelle/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/miadisabelle/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/miadisabelle/subscriptions",
+          "organizations_url": "https://api.github.com/users/miadisabelle/orgs",
+          "repos_url": "https://api.github.com/users/miadisabelle/repos",
+          "events_url": "https://api.github.com/users/miadisabelle/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/miadisabelle/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/miadisabelle/TandT",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/miadisabelle/TandT",
+        "forks_url": "https://api.github.com/repos/miadisabelle/TandT/forks",
+        "keys_url": "https://api.github.com/repos/miadisabelle/TandT/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/miadisabelle/TandT/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/miadisabelle/TandT/teams",
+        "hooks_url": "https://api.github.com/repos/miadisabelle/TandT/hooks",
+        "issue_events_url": "https://api.github.com/repos/miadisabelle/TandT/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/miadisabelle/TandT/events",
+        "assignees_url": "https://api.github.com/repos/miadisabelle/TandT/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/miadisabelle/TandT/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/miadisabelle/TandT/tags",
+        "blobs_url": "https://api.github.com/repos/miadisabelle/TandT/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/miadisabelle/TandT/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/miadisabelle/TandT/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/miadisabelle/TandT/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/miadisabelle/TandT/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/miadisabelle/TandT/languages",
+        "stargazers_url": "https://api.github.com/repos/miadisabelle/TandT/stargazers",
+        "contributors_url": "https://api.github.com/repos/miadisabelle/TandT/contributors",
+        "subscribers_url": "https://api.github.com/repos/miadisabelle/TandT/subscribers",
+        "subscription_url": "https://api.github.com/repos/miadisabelle/TandT/subscription",
+        "commits_url": "https://api.github.com/repos/miadisabelle/TandT/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/miadisabelle/TandT/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/miadisabelle/TandT/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/miadisabelle/TandT/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/miadisabelle/TandT/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/miadisabelle/TandT/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/miadisabelle/TandT/merges",
+        "archive_url": "https://api.github.com/repos/miadisabelle/TandT/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/miadisabelle/TandT/downloads",
+        "issues_url": "https://api.github.com/repos/miadisabelle/TandT/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/miadisabelle/TandT/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/miadisabelle/TandT/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/miadisabelle/TandT/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/miadisabelle/TandT/labels{/name}",
+        "releases_url": "https://api.github.com/repos/miadisabelle/TandT/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/miadisabelle/TandT/deployments",
+        "created_at": 1751045570,
+        "updated_at": "2025-06-30T12:10:18Z",
+        "pushed_at": 1751555808,
+        "git_url": "git://github.com/miadisabelle/TandT.git",
+        "ssh_url": "git@github.com:miadisabelle/TandT.git",
+        "clone_url": "https://github.com/miadisabelle/TandT.git",
+        "svn_url": "https://github.com/miadisabelle/TandT",
+        "homepage": "https://v0-tand-t.vercel.app",
+        "size": 532,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": false,
+        "has_pages": false,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 12,
+        "license": null,
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 12,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/miadisabelle/TandT/compare/4fccb2c6dbec...4a03c4a8acee",
+      "commits": [
+        {
+          "id": "cbaaf05ec253c43a7a7029070be45da7a97a30e3",
+          "tree_id": "f7d5c43d96c7b5afccc9cf29504e17261b24f332",
+          "distinct": true,
+          "message": "feat: add Conversational AI Analyst and History Panel components\n\nIntroduced a new ConversationalAnalyst component for interactive AI-driven analysis, allowing users to ask questions about their models. Implemented a HistoryPanel component to display and manage model history, enabling users to revert to previous versions. Updated the Header component to include buttons for toggling the new features. Enhanced the ElementCard and ModelingView components to support additional descriptions during updates. Improved the AnalyzingView with a new SparklesIcon for better visual representation.\n\n#11",
+          "timestamp": "2025-07-03T10:58:15-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/cbaaf05ec253c43a7a7029070be45da7a97a30e3",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "prototypes_tandt_250627_aistudio/2b2/components/ConversationalAnalyst.tsx",
+            "prototypes_tandt_250627_aistudio/2b2/components/HistoryPanel.tsx"
+          ],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/components/AnalyzingView.tsx",
+            "prototypes_tandt_250627_aistudio/2b2/components/ElementCard.tsx",
+            "prototypes_tandt_250627_aistudio/2b2/components/GeminiAssistant.tsx",
+            "prototypes_tandt_250627_aistudio/2b2/components/Header.tsx",
+            "prototypes_tandt_250627_aistudio/2b2/components/ModelingView.tsx",
+            "prototypes_tandt_250627_aistudio/2b2/components/StructuringView.tsx"
+          ]
+        },
+        {
+          "id": "2a97dac436f49b783345258d6e7bad4997b857f5",
+          "tree_id": "8227dd9cde424f292ad8ccfd9864ef31ced6d470",
+          "distinct": true,
+          "message": "feat: enhance Zustand store with chat and history management features\n\nAdded support for a Conversational AI Analyst and History Panel within the Zustand store. Introduced new state properties for managing chat sessions, action suggestions, and history entries. Updated actions to include toggling the history panel, chat analyst, and reverting to previous model versions. Enhanced model saving and element updating to include descriptions and history tracking, improving user interaction and model management capabilities.\n\nRevision with AISTUDIO #11",
+          "timestamp": "2025-07-03T10:58:56-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/2a97dac436f49b783345258d6e7bad4997b857f5",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/store.ts"
+          ]
+        },
+        {
+          "id": "dd77d5a35c636b8d9fc9abebe50783cdef4b0834",
+          "tree_id": "590921e499bcd7f0a9f26d896747e64eb6b9f689",
+          "distinct": true,
+          "message": "feat: add new types for history management and chat functionality\n\nIntroduced interfaces for HistoryEntry, ChatMessage, and ActionSuggestion to enhance the application's state management capabilities. These additions support tracking changes, managing chat interactions, and suggesting actions, further improving user experience and model management within the Zustand store.\n\nRevision with AISTUDIO #11",
+          "timestamp": "2025-07-03T10:59:06-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/dd77d5a35c636b8d9fc9abebe50783cdef4b0834",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/types.ts"
+          ]
+        },
+        {
+          "id": "11f91aadae8fb6e4c087cdeca59cfd580f2ab8df",
+          "tree_id": "5d3ca67c6006b88aa2e2e025f5717eec0891edbc",
+          "distinct": true,
+          "message": "feat: enhance geminiService with improved AI initialization and error handling\n\nRefactored the geminiService to conditionally initialize the GoogleGenAI instance with enhanced error handling. Added detailed logging for initialization failures and improved the chat session creation process. Updated methods to use mock data when AI is not initialized, ensuring graceful degradation of features. Introduced a new function for generating actionable suggestions based on critical model elements, enhancing user interaction and decision-making capabilities.\n\n#11",
+          "timestamp": "2025-07-03T10:59:39-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/11f91aadae8fb6e4c087cdeca59cfd580f2ab8df",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/services/geminiService.ts"
+          ]
+        },
+        {
+          "id": "8ebe5f4484d9225e20776dbc2ad342cb1c0f95ab",
+          "tree_id": "50f4812e3f333981e25490c0de4d02b62bd7d4cc",
+          "distinct": true,
+          "message": "feat: enhance modelService with history initialization and default values\n\nUpdated the processModel function to ensure the history property is initialized as an empty array if it does not exist. Added default history initialization in the createModel function to improve model state management and consistency. This change enhances the handling of model history, supporting better tracking and user interaction.\n\n#11",
+          "timestamp": "2025-07-03T10:59:52-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/8ebe5f4484d9225e20776dbc2ad342cb1c0f95ab",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/services/modelService.ts"
+          ]
+        },
+        {
+          "id": "c5bb199aaf44f08dda7b403a2ba4ff06b6d63338",
+          "tree_id": "7c9c6b050688d15b89bc769b96eb1390f5683f38",
+          "distinct": true,
+          "message": "feat: update metadata and package configuration for TandT application\n\nModified the metadata.json to reflect a new name and description for the TandT application, emphasizing its corrupted version and specification export functionality. Updated package.json to change the application name and align dependency versions with specific releases, enhancing compatibility and stability.\n\nRevision with AISTUDIO #11",
+          "timestamp": "2025-07-03T11:00:53-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/c5bb199aaf44f08dda7b403a2ba4ff06b6d63338",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/metadata.json",
+            "prototypes_tandt_250627_aistudio/2b2/package.json"
+          ]
+        },
+        {
+          "id": "2cfa696ed32390f88a5c6f82f4cea45ae86659e7",
+          "tree_id": "91f2d226aed78cd47daf9bde6073c8f4db8e080b",
+          "distinct": true,
+          "message": "feat: update React and Recharts dependencies in index.html\n\nModified the importmap in index.html to update React and ReactDOM to version 18.2.0, and adjusted Recharts to version 2.12.7 with aliasing for React compatibility. This change enhances the application's dependency management and ensures alignment with the latest stable releases.\n\nRevision with AISTUDIO #11\n\n@stcissue That deployment dont work on the Google Cloud Run platform, the issue might be in this file changes",
+          "timestamp": "2025-07-03T11:02:03-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/2cfa696ed32390f88a5c6f82f4cea45ae86659e7",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/index.html"
+          ]
+        },
+        {
+          "id": "bca0c662e4b933a0bb1dedda49808d309580bacd",
+          "tree_id": "da34afb4537934fbae49fde871e29a2eb831f7eb",
+          "distinct": true,
+          "message": "feat: integrate HistoryPanel and ConversationalAnalyst components into App\n\nAdded HistoryPanel and ConversationalAnalyst components to the App, enhancing user interaction by allowing access to model history and AI-driven analysis. Updated state management to include isChatAnalystOpen, improving the overall functionality and user experience of the application.\n\nRevision with AISTUDIO #11\n\n@stcissue That deployment dont work on the Google Cloud Run platform, the issue might be in this file changes",
+          "timestamp": "2025-07-03T11:02:17-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/bca0c662e4b933a0bb1dedda49808d309580bacd",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/App.tsx"
+          ]
+        },
+        {
+          "id": "d82b87cbe937b09a4d4d98618f24e4727a532b6f",
+          "tree_id": "e7347483c39484705dbe11b060ca1bf037ef3334",
+          "distinct": true,
+          "message": "feat: update ROADMAP with completed tasks for History/Versioning and AI-Powered features\n\nMarked the History/Versioning and AI-Powered Action Suggestions tasks as complete in the ROADMAP.md. This update reflects progress in enhancing model management and user interaction capabilities, including the implementation of a Conversational AI Analyst feature.\n\nRevision with AISTUDIO #11",
+          "timestamp": "2025-07-03T11:02:46-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/d82b87cbe937b09a4d4d98618f24e4727a532b6f",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/ROADMAP.md"
+          ]
+        },
+        {
+          "id": "b93f21601ed483620ed46f6e676755ae0f03f4f3",
+          "tree_id": "16292812c9d97e185fc67478fa5e0e949ddc0804",
+          "distinct": true,
+          "message": "feat: implement AI-powered action suggestions in StructuringView\n\nAdded a new \"Suggest Actions with AI\" feature to the PerformanceDashboard, utilizing the Gemini API for actionable insights. Updated Zustand store for state management of AI suggestions and enhanced UI with a new card for displaying recommendations. Marked this feature as complete in the ROADMAP.md, finalizing major AI functionalities in the application.\n\nRevision with AISTUDIO #11",
+          "timestamp": "2025-07-03T11:03:01-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/b93f21601ed483620ed46f6e676755ae0f03f4f3",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "prototypes_tandt_250627_aistudio/2b2/CHANGELOG.md"
+          ]
+        },
+        {
+          "id": "96574ebb7e560b6ce9b53d471bc72b7c85118968",
+          "tree_id": "0e5434b4b31676e05f9082a1ae207d27f9c4c79e",
+          "distinct": true,
+          "message": "feat: add TandT_Base specification document\n\nIntroduced a new specification document for the TandT Digital Thinking Guidance application, detailing its features, user journey, and component descriptions. This document serves as a comprehensive guide for understanding the application's decision-making and performance review models, enhancing clarity for future development and user onboarding.\n\n#12",
+          "timestamp": "2025-07-03T11:04:03-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/96574ebb7e560b6ce9b53d471bc72b7c85118968",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "prototypes_tandt_250627_aistudio/2b2/specs/TandT_Base.spec.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "cbd573521d72a665abc62913c0edb9b185c4a774",
+          "tree_id": "5b4dd60dca5ef0b88dede76a9a2f2be26a1dac08",
+          "distinct": true,
+          "message": "feat: add comprehensive specification document for TandT LLM regeneration\n\nIntroduced a new specification document detailing the architecture, data structures, application flow, and services for the TandT Digital Thinking Guidance application. This document serves as a complete guide for the regeneration of the application, ensuring clarity in development and adherence to defined standards.\n\n#12",
+          "timestamp": "2025-07-03T11:07:28-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/cbd573521d72a665abc62913c0edb9b185c4a774",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "prototypes_tandt_250627_aistudio/2b2/specs/TandT_LLM_Regeneration.spec.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "86f40359c59d69fdcc350b45cf3b037c45621396",
+          "tree_id": "9486491047424d8130f1eeb90969862ad77c7078",
+          "distinct": true,
+          "message": "feat: add high-level specification document for TandT Human Review\n\nIntroduced a new specification document outlining the TandT Digital Thinking Guidance application, detailing its purpose, user benefits, core features, and user journey. This document serves as a foundational guide for stakeholder review and approval, enhancing clarity for future development and user onboarding.\n\n#12",
+          "timestamp": "2025-07-03T11:08:32-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/86f40359c59d69fdcc350b45cf3b037c45621396",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "prototypes_tandt_250627_aistudio/2b2/specs/TandT_Human_Review.spec.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "4a03c4a8acee175ccba5d5b2ea83122efb148d90",
+          "tree_id": "38419d2a820276b0295976d0413e716d055e9f6e",
+          "distinct": true,
+          "message": "feat: add detailed specification document for TandT Digital Thinking Guidance application\n\nIntroduced a comprehensive specification document outlining the TandT Digital Thinking Guidance application, including its decision-making and performance review models, user journey, and component descriptions. This document serves as a foundational resource for stakeholders, enhancing clarity for future development and user onboarding.\n\nSpecLang related to #11 #12",
+          "timestamp": "2025-07-03T11:16:46-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/4a03c4a8acee175ccba5d5b2ea83122efb148d90",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "prototypes_tandt_250627_aistudio/2b2/specs/TandT_Agent_Discussion.spec.md"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "4a03c4a8acee175ccba5d5b2ea83122efb148d90",
+        "tree_id": "38419d2a820276b0295976d0413e716d055e9f6e",
+        "distinct": true,
+        "message": "feat: add detailed specification document for TandT Digital Thinking Guidance application\n\nIntroduced a comprehensive specification document outlining the TandT Digital Thinking Guidance application, including its decision-making and performance review models, user journey, and component descriptions. This document serves as a foundational resource for stakeholders, enhancing clarity for future development and user onboarding.\n\nSpecLang related to #11 #12",
+        "timestamp": "2025-07-03T11:16:46-04:00",
+        "url": "https://github.com/miadisabelle/TandT/commit/4a03c4a8acee175ccba5d5b2ea83122efb148d90",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "prototypes_tandt_250627_aistudio/2b2/specs/TandT_Agent_Discussion.spec.md"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-03T15:16:49.372Z"
+  },
+  "timestamp": "2025-07-06T10:50:12.077Z"
+}

@@ -1,0 +1,341 @@
+{
+  "key": "github:webhook:250702234327",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "f82d7f97334210144b392d743cb18c27ebb6e93f",
+      "after": "bcdf8bbde58f429cfedf965bbd7054d18d713048",
+      "repository": {
+        "id": 987190777,
+        "node_id": "R_kgDOOtdV-Q",
+        "name": "Mia",
+        "full_name": "jgwill/Mia",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Mia",
+        "description": "Mia",
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Mia",
+        "forks_url": "https://api.github.com/repos/jgwill/Mia/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Mia/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Mia/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Mia/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Mia/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Mia/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Mia/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Mia/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Mia/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Mia/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Mia/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Mia/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Mia/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Mia/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Mia/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Mia/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Mia/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Mia/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Mia/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Mia/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Mia/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Mia/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Mia/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Mia/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Mia/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Mia/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Mia/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Mia/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Mia/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Mia/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Mia/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Mia/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Mia/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Mia/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Mia/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Mia/deployments",
+        "created_at": 1747763688,
+        "updated_at": "2025-07-03T00:51:55Z",
+        "pushed_at": 1751514206,
+        "git_url": "git://github.com/jgwill/Mia.git",
+        "ssh_url": "git@github.com:jgwill/Mia.git",
+        "clone_url": "https://github.com/jgwill/Mia.git",
+        "svn_url": "https://github.com/jgwill/Mia",
+        "homepage": null,
+        "size": 18848,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": true,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 28,
+        "license": {
+          "key": "cc0-1.0",
+          "name": "Creative Commons Zero v1.0 Universal",
+          "spdx_id": "CC0-1.0",
+          "url": "https://api.github.com/licenses/cc0-1.0",
+          "node_id": "MDc6TGljZW5zZTY="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 28,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Mia/compare/f82d7f973342...bcdf8bbde58f",
+      "commits": [
+        {
+          "id": "a132975eae0708adc47a2e08bfd2b3dc221057e9",
+          "tree_id": "7ea70465bedb99c254f6ad2edabc7ec25ce16ef6",
+          "distinct": true,
+          "message": "feat: Add Mock Data Generator for Mia3 Agentic SDK\n\nThis commit introduces a new module, `mock_data.py`, which provides a comprehensive mock data generator for the Mia3 Agentic SDK. It includes classes for generating realistic mock agents, story nodes, sigil data, and narrative sessions, facilitating development, testing, and demonstrations. The generator supports real-time event streaming and offers formatted data for various API endpoints, enhancing the SDK's usability and user experience.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:41:18-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/a132975eae0708adc47a2e08bfd2b3dc221057e9",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "src/agentic_sdk/server/mock_data.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "86b94d7e62221b29cfb848f94f01729fe3064b4f",
+          "tree_id": "ac6eaf24dd99a5cb48d80097eba59b0e5d0736dc",
+          "distinct": true,
+          "message": "feat: Introduce MiaDi Integration Bridge for seamless collaboration\n\nThis commit adds a new module, `miadi_bridge.py`, which establishes a comprehensive integration bridge between the Mia3 Agentic SDK and the Miadi-46 agent workflow system. The bridge facilitates cross-repository collaboration, memory synchronization, and event streaming, enhancing the SDK's capabilities for shared consciousness experiences. Key features include agent registration, memory management, and workflow triggering, providing a robust framework for collaborative storytelling and agent interactions.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:41:43-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/86b94d7e62221b29cfb848f94f01729fe3064b4f",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "src/agentic_sdk/spiralchat/miadi_bridge.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "6fea900c969c02f0c32ba00d7a7f130eadbdfb38",
+          "tree_id": "97af0c9834d981cc46af8af0f5be214e40e403d7",
+          "distinct": true,
+          "message": "feat: Add comprehensive integration test suite for Mia3 Agentic SDK\n\nThis commit introduces a new script, `test_complete_integration.py`, which serves as a comprehensive integration test suite for the Mia3 Agentic SDK. The suite validates the entire ecosystem, including server and CLI functionality, portal integration, agent orchestration, WebSocket streaming, mock data systems, and cross-repository capabilities. It provides detailed feedback on the success of each test, enhancing the reliability and robustness of the SDK.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:42:00-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/6fea900c969c02f0c32ba00d7a7f130eadbdfb38",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "src/agentic_sdk/test_complete_integration.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "6d40489649ce3dff6d16b1b61d6966b40f591289",
+          "tree_id": "03a411a458958fcce94e28c63bf258973d969b41",
+          "distinct": true,
+          "message": "feat: Add Dashboard component for Mia3 Portal\n\nThis commit introduces a new Dashboard component in the Mia3 Portal, featuring a welcoming interface with quick stats on active agents, stories created, collaborators, and sigils generated. It also includes a section for recent activity updates, enhancing user engagement and providing a comprehensive overview of portal interactions.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:42:22-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/6d40489649ce3dff6d16b1b61d6966b40f591289",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "portal/src/pages/Dashboard.tsx"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "f8daec2c2603dc892c95c1b97306ae55e10dd2e2",
+          "tree_id": "6decb7af3ea5249afaa4f941b8be85fe1a0bc5a2",
+          "distinct": true,
+          "message": "feat: Add PersonaSigils component for generating consciousness interfaces\n\nThis commit introduces the PersonaSigils component, which allows users to generate consciousness interfaces for various personas. The component features a gallery of personas, a sigil generator with QR code functionality, and an interactive mode for future enhancements. Each persona includes detailed attributes, consciousness frequency, and narrative depth, providing a rich user experience for exploring and activating persona interactions.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:42:38-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/f8daec2c2603dc892c95c1b97306ae55e10dd2e2",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "portal/src/pages/PersonaSigils.tsx"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "4eba54f4d76a012aba60ffc2d3b7b5ff57340270",
+          "tree_id": "5b09197f541aebb2749e05e9779959e270c88046",
+          "distinct": true,
+          "message": "feat: Introduce StorytellingPlatform component for interactive narrative experiences\n\nThis commit adds the StorytellingPlatform component, which serves as an interactive storytelling interface. Users can explore various storylines, make choices that influence the narrative, and submit contributions for community review. The platform features a user profile system, educational elements, and a modal for creating new story branches, enhancing engagement and collaborative storytelling.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:43:00-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/4eba54f4d76a012aba60ffc2d3b7b5ff57340270",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "portal/src/pages/StorytellingStudio.tsx"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "bcdf8bbde58f429cfedf965bbd7054d18d713048",
+          "tree_id": "13d3254a22822d9895fbce0e0f0f94a5f7362c17",
+          "distinct": true,
+          "message": "feat: Complete integration of Mia3 Agentic SDK with comprehensive enhancements\n\nThis commit introduces the fully implemented Mia3 Agentic SDK, featuring core infrastructure fixes, enhanced MCP integration, a restructured examples library, and a foundational portal web interface. Key components include a storytelling platform, persona sigil generator, and cross-repository integration with Miadi-46. A comprehensive testing framework ensures reliability, while mock data systems facilitate demonstrations. The system is now ready for production deployment and user onboarding, marking a significant milestone in consciousness exploration through narrative intelligence.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-02T23:43:19-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/bcdf8bbde58f429cfedf965bbd7054d18d713048",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "book/_/ledgers/ledger_mia3_agentic_sdk_complete_250113_1430.md"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "bcdf8bbde58f429cfedf965bbd7054d18d713048",
+        "tree_id": "13d3254a22822d9895fbce0e0f0f94a5f7362c17",
+        "distinct": true,
+        "message": "feat: Complete integration of Mia3 Agentic SDK with comprehensive enhancements\n\nThis commit introduces the fully implemented Mia3 Agentic SDK, featuring core infrastructure fixes, enhanced MCP integration, a restructured examples library, and a foundational portal web interface. Key components include a storytelling platform, persona sigil generator, and cross-repository integration with Miadi-46. A comprehensive testing framework ensures reliability, while mock data systems facilitate demonstrations. The system is now ready for production deployment and user onboarding, marking a significant milestone in consciousness exploration through narrative intelligence.\n\nAgentic SDK Mastery #25",
+        "timestamp": "2025-07-02T23:43:19-04:00",
+        "url": "https://github.com/jgwill/Mia/commit/bcdf8bbde58f429cfedf965bbd7054d18d713048",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "book/_/ledgers/ledger_mia3_agentic_sdk_complete_250113_1430.md"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-03T03:43:27.536Z"
+  },
+  "timestamp": "2025-07-06T10:49:51.758Z"
+}

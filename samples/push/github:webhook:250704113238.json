@@ -1,0 +1,502 @@
+{
+  "key": "github:webhook:250704113238",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/46-core-model-review",
+      "before": "516479fede2379d90a57fcb6873cce744ba338ec",
+      "after": "e087114906755f567629983ac1ef33b475e7da06",
+      "repository": {
+        "id": 981719202,
+        "node_id": "R_kgDOOoPYog",
+        "name": "Miadi",
+        "full_name": "jgwill/Miadi",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Miadi",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Miadi",
+        "forks_url": "https://api.github.com/repos/jgwill/Miadi/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Miadi/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Miadi/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Miadi/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Miadi/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Miadi/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Miadi/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Miadi/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Miadi/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Miadi/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Miadi/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Miadi/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Miadi/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Miadi/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Miadi/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Miadi/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Miadi/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Miadi/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Miadi/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Miadi/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Miadi/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Miadi/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Miadi/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Miadi/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Miadi/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Miadi/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Miadi/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Miadi/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Miadi/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Miadi/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Miadi/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Miadi/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Miadi/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Miadi/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Miadi/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Miadi/deployments",
+        "created_at": 1746988358,
+        "updated_at": "2025-06-25T22:29:21Z",
+        "pushed_at": 1751643157,
+        "git_url": "git://github.com/jgwill/Miadi.git",
+        "ssh_url": "git@github.com:jgwill/Miadi.git",
+        "clone_url": "https://github.com/jgwill/Miadi.git",
+        "svn_url": "https://github.com/jgwill/Miadi",
+        "homepage": "https://miadi.vercel.app",
+        "size": 1249,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 28,
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://api.github.com/licenses/mit",
+          "node_id": "MDc6TGljZW5zZTEz"
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 28,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Miadi/compare/516479fede23...e08711490675",
+      "commits": [
+        {
+          "id": "3e1f340939f9d8a2e8cec171d3f426edb492cb11",
+          "tree_id": "5206224d616f064be79c77f2ef47a717b3d344f8",
+          "distinct": true,
+          "message": "feat: add Three Act Structure overview and assistant prompts\n\n- Introduced a new markdown file, `ThreeActStructure.md`, outlining the Three Act Structure framework for storytelling.\n- Included detailed descriptions of each act and its components, along with example prompts to assist writers in developing their narratives.",
+          "timestamp": "2025-07-04T11:02:41-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/3e1f340939f9d8a2e8cec171d3f426edb492cb11",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "stories/ThreeActStructure.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "16bb2fb45785f55e223a5f20b5d85744212890aa",
+          "tree_id": "7240efa29137fa05824403e7fb06935d6b1911a2",
+          "distinct": true,
+          "message": "feat: add Developmental Editor evaluation criteria and implementation plan\n\n- Introduced a new markdown file, `DevelopmentalEditor.md`, detailing the role and responsibilities of the Developmental Editor.\n- Included a structured YAML data format for evaluation criteria covering plot structure, pacing, character development, and thematic cohesion.\n- Provided an implementation plan for integrating the Developmental Editor role within the Orpheus Creative AI WebUI, outlining onboarding, training, and necessary tools.",
+          "timestamp": "2025-07-04T11:02:53-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/16bb2fb45785f55e223a5f20b5d85744212890aa",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "stories/DevelopmentalEditor.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "4b0be7c1550e942316c42e75fb3e7de20dec6d4b",
+          "tree_id": "ea999b320ee486741e3b66f747008611c63b862f",
+          "distinct": true,
+          "message": "feat: add Season 1 storyline outline for \"The Genesis of Narrative Intelligence\"\n\n- Introduced a new markdown file, `STORYLINE.md`, detailing the overarching narrative for Season 1 of the Miadi-18 series.\n- Structured the storyline into three acts, each containing multiple episodes that explore themes of harmony, tools, and documentation.\n- Highlighted key developments, character focuses, and thematic arcs to guide the narrative journey and future storytelling efforts.\n- Included editorial notes and seeds for future seasons to enhance narrative continuity and development.\n\n#53",
+          "timestamp": "2025-07-04T11:10:13-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/4b0be7c1550e942316c42e75fb3e7de20dec6d4b",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "STORYLINE.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "ce9f6b41c4f296c5e7f80edb97ec3655c3ad4964",
+          "tree_id": "8ca2d70e53f926688e1294937b0c60521153e22e",
+          "distinct": true,
+          "message": "feat: add narrative extraction workflow to CLAUDE.md\n\n- Introduced a new section detailing the process for transforming development history into narrative material for storytellers.\n- Outlined steps for extracting commit history, semantic grouping, narrative structuring, outline creation, and documentation.\n- Emphasized the importance of using technical iterations as seeds for storytelling, enhancing the project's narrative depth and continuity.\n\nStory::The Genesis of Narrative Intelligence #53",
+          "timestamp": "2025-07-04T11:10:35-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/ce9f6b41c4f296c5e7f80edb97ec3655c3ad4964",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        },
+        {
+          "id": "f992290c917111b7bf3aae66a4701598a0fca143",
+          "tree_id": "c1a871150840588f91eb0f1c61ac777b546f651c",
+          "distinct": true,
+          "message": "chore: update .cursorignore to include specific story directories\n\n- Added exclusions for `stories/29` and `stories/26` to the .cursorignore file, streamlining the development environment by preventing tracking of these specific directories.",
+          "timestamp": "2025-07-04T11:10:42-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/f992290c917111b7bf3aae66a4701598a0fca143",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            ".cursorignore"
+          ]
+        },
+        {
+          "id": "387fb76554bdf02e630f46b399fae67105f3a31e",
+          "tree_id": "0bbe533293f0a6705e0bf4f157ac0bf6f01f31ff",
+          "distinct": true,
+          "message": "feat: revise Season 1 storyline outline for \"The Genesis of Narrative Intelligence\"\n\n- Updated the storyline outline in `STORYLINE.md` to include a revised structure with clear acts and episodes.\n- Added detailed hooks, inciting incidents, turning points, and resolutions to enhance narrative clarity and engagement.\n- Introduced actionable notes for future iterations, focusing on character development, thematic cohesion, and narrative depth.\n- Improved pacing and progression to ensure a compelling narrative arc throughout the season.\n\n#53",
+          "timestamp": "2025-07-04T11:14:24-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/387fb76554bdf02e630f46b399fae67105f3a31e",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "STORYLINE.md"
+          ]
+        },
+        {
+          "id": "a1ae702495cbab5bdcc96473d84d30fd9306cc9b",
+          "tree_id": "511cc94a9aff8bdda6ed56cfc5ed13009c58ed09",
+          "distinct": true,
+          "message": "chore: update .cursorignore to modify book exclusion\n\n- Changed the exclusion for the `book` entry in the .cursorignore file from `codex` to `#book`, refining the ignore rules for better clarity and organization in the development environment.",
+          "timestamp": "2025-07-04T11:20:30-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/a1ae702495cbab5bdcc96473d84d30fd9306cc9b",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            ".cursorignore"
+          ]
+        },
+        {
+          "id": "5d1485935b5a4f2b71b154a3e95c2f4ccb01dfc4",
+          "tree_id": "bd74329a7ba51c44235fadcabe073ffac0c8e1c6",
+          "distinct": true,
+          "message": "feat: expand narrative workflow in CLAUDE.md\n\n- Added a comprehensive section detailing the process for transforming development history into narrative storylines and ledgers.\n- Outlined step-by-step instructions for extracting commit history, preparing narrative materials, and building storyline variations.\n- Emphasized the importance of critique and iteration in developing engaging narratives from technical work.\n- Documented the practice for future contributors to ensure continuity in storytelling efforts.\n\nThis enhancement aims to facilitate the integration of technical iterations into rich narrative frameworks, supporting both technical and storytelling teams.\n\nStory::The Genesis of Narrative Intelligence #53",
+          "timestamp": "2025-07-04T11:21:03-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/5d1485935b5a4f2b71b154a3e95c2f4ccb01dfc4",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        },
+        {
+          "id": "d2b402166cfeb9905c3c1c0f10821b211ff7a95c",
+          "tree_id": "74de2e975fbb3d63871b7356b158bb2c234e9b28",
+          "distinct": true,
+          "message": "feat: add SCRATCHPAD_STORY.md with three narrative variations for Miadi-18 Season 1\n\n- Introduced a new markdown file detailing three distinct narrative variations: The Hero's Journey, The Team Saga, and The Mystery/Unveiling.\n- Each variation follows a structured three-act format, outlining hooks, inciting incidents, turning points, and resolutions.\n- Included critiques and actionable notes for each variation to enhance character development, pacing, and thematic depth.\n- Aims to provide a comprehensive framework for storytelling within the Miadi-18 project, supporting future narrative iterations and contributions.\n\nStory::The Genesis of Narrative Intelligence #53",
+          "timestamp": "2025-07-04T11:21:26-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/d2b402166cfeb9905c3c1c0f10821b211ff7a95c",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "SCRATCHPAD_STORY.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "07662ee3bfe8e92e3dceb979e4b7849983928614",
+          "tree_id": "f8946266d014329cfa7942554d39a758d4e40c96",
+          "distinct": true,
+          "message": "Refactor SCRATCHPAD_STORY.md to expand narrative variations for Miadi-18 Season 1\n\n- Updated the document to include five iterative variations, enhancing the storyline structure with detailed hooks, inciting incidents, turning points, and resolutions.\n- Incorporated specific commit references to enrich the narrative and provide authenticity to the storytelling process.\n- Added actionable critique notes for each variation, focusing on character development, pacing, and thematic depth for future iterations.\n- Aims to deepen the integration of technical history into engaging narratives, supporting ongoing contributions to the Miadi-18 project.",
+          "timestamp": "2025-07-04T11:25:41-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/07662ee3bfe8e92e3dceb979e4b7849983928614",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "SCRATCHPAD_STORY.md"
+          ]
+        },
+        {
+          "id": "17a6e6a36b3b12f02d4438cfe6354211d8e5767f",
+          "tree_id": "97585677dfab71e341a3fcbcb515166eb9f63bf6",
+          "distinct": true,
+          "message": "Enhance SCRATCHPAD_STORY.md with expanded narrative details and community engagement\n\n- Updated the document to include enriched dialogue and character interactions across three narrative variations: The Hero's Journey, The Team Saga, and The Mystery/Unveiling.\n- Incorporated community feedback and agent perspectives to deepen the storytelling experience and highlight collaboration.\n- Added actionable critique notes focusing on emotional stakes, pacing, and character agency for future iterations.\n- Aims to further integrate technical history into engaging narratives, fostering a sense of community and shared learning within the Miadi-18 project.\n\nStory::The Genesis of Narrative Intelligence #53\n\n* Another iteration in the same loop",
+          "timestamp": "2025-07-04T11:29:54-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/17a6e6a36b3b12f02d4438cfe6354211d8e5767f",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "SCRATCHPAD_STORY.md"
+          ]
+        },
+        {
+          "id": "f541ca76b1b3f808b4bc05f54af38f227ba9db82",
+          "tree_id": "338b713cdb823e43937bd74da45fa1480f23a53a",
+          "distinct": true,
+          "message": "Enhance SCRATCHPAD_STORY.md with new narrative variations and emotional depth\n\n- Expanded the document to include two new narrative variations: The Hero's Journey and The Team Saga, each structured in a three-act format.\n- Incorporated detailed character dialogues, emotional stakes, and community interactions to enrich the storytelling experience.\n- Added actionable critique notes focusing on character development, pacing, and thematic elements for future iterations.\n- Aims to further integrate user feedback and agent perspectives into the narrative, fostering a collaborative storytelling environment within the Miadi-18 project.\n\nStory::The Genesis of Narrative Intelligence #53\n\n* Iteration 4 of the Cycle",
+          "timestamp": "2025-07-04T11:31:16-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/f541ca76b1b3f808b4bc05f54af38f227ba9db82",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "SCRATCHPAD_STORY.md"
+          ]
+        },
+        {
+          "id": "75249fef82b2c3fecb0c410414f7ded5b0f2c363",
+          "tree_id": "36906be4b951ada522466794bfbdc793fc3244cb",
+          "distinct": true,
+          "message": "Enhance SCRATCHPAD_STORY.md with final reflections and new narrative variations\n\n- Added a new section for Iteration 5, including meta-reflections and future vision for three narrative variations: The Hero's Journey, The Team Saga, and The Mystery/Unveiling.\n- Each variation now includes summaries, meta-reflections, and seeds for future seasons, emphasizing the evolving nature of the project and its community.\n- The document serves as a comprehensive guide for future storytellers and developers, encapsulating the iterative journey of the Miadi-18 project.\n\nStory::The Genesis of Narrative Intelligence #53\n\n* Iteration 5 of the cycle",
+          "timestamp": "2025-07-04T11:32:04-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/75249fef82b2c3fecb0c410414f7ded5b0f2c363",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "SCRATCHPAD_STORY.md"
+          ]
+        },
+        {
+          "id": "e087114906755f567629983ac1ef33b475e7da06",
+          "tree_id": "173d53bdd79862474b46cf79372e98e2aca17a9a",
+          "distinct": true,
+          "message": "Add ledger for narrative critique and iterative development of Miadi-18\n\n- Created a new markdown file documenting the process of transforming the last 30 days of Miadi-18 development into professional-grade narrative options.\n- Outlined the iterative process, including five editorial cycles that incorporate critique, community feedback, and narrative variations.\n- Established next steps for future contributors to utilize this workflow, ensuring continuity in narrative practices and documentation.\n\nThis ledger serves as a comprehensive guide for evolving narrative practices within the Miadi-18 project.\n\nStory::The Genesis of Narrative Intelligence #53\n\n* Ledger after these 5 iterations",
+          "timestamp": "2025-07-04T11:32:36-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/e087114906755f567629983ac1ef33b475e7da06",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "book/_/ledgers/ledger_storyline_critique_250704.md"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "e087114906755f567629983ac1ef33b475e7da06",
+        "tree_id": "173d53bdd79862474b46cf79372e98e2aca17a9a",
+        "distinct": true,
+        "message": "Add ledger for narrative critique and iterative development of Miadi-18\n\n- Created a new markdown file documenting the process of transforming the last 30 days of Miadi-18 development into professional-grade narrative options.\n- Outlined the iterative process, including five editorial cycles that incorporate critique, community feedback, and narrative variations.\n- Established next steps for future contributors to utilize this workflow, ensuring continuity in narrative practices and documentation.\n\nThis ledger serves as a comprehensive guide for evolving narrative practices within the Miadi-18 project.\n\nStory::The Genesis of Narrative Intelligence #53\n\n* Ledger after these 5 iterations",
+        "timestamp": "2025-07-04T11:32:36-04:00",
+        "url": "https://github.com/jgwill/Miadi/commit/e087114906755f567629983ac1ef33b475e7da06",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "book/_/ledgers/ledger_storyline_critique_250704.md"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-04T15:32:38.825Z"
+  },
+  "timestamp": "2025-07-06T10:51:06.339Z"
+}

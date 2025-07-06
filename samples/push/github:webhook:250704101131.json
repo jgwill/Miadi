@@ -1,0 +1,341 @@
+{
+  "key": "github:webhook:250704101131",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "d6d184b42de04f1ee20540b8161bf9c8d8fae225",
+      "after": "fe77d909a69aba15b93d85b9b46e09befd268346",
+      "repository": {
+        "id": 1009775542,
+        "node_id": "R_kgDOPC_ztg",
+        "name": "TandT",
+        "full_name": "miadisabelle/TandT",
+        "private": true,
+        "owner": {
+          "name": "miadisabelle",
+          "email": "mia@jgwill.com",
+          "login": "miadisabelle",
+          "id": 201760617,
+          "node_id": "U_kgDODAafaQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/201760617?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/miadisabelle",
+          "html_url": "https://github.com/miadisabelle",
+          "followers_url": "https://api.github.com/users/miadisabelle/followers",
+          "following_url": "https://api.github.com/users/miadisabelle/following{/other_user}",
+          "gists_url": "https://api.github.com/users/miadisabelle/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/miadisabelle/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/miadisabelle/subscriptions",
+          "organizations_url": "https://api.github.com/users/miadisabelle/orgs",
+          "repos_url": "https://api.github.com/users/miadisabelle/repos",
+          "events_url": "https://api.github.com/users/miadisabelle/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/miadisabelle/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/miadisabelle/TandT",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/miadisabelle/TandT",
+        "forks_url": "https://api.github.com/repos/miadisabelle/TandT/forks",
+        "keys_url": "https://api.github.com/repos/miadisabelle/TandT/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/miadisabelle/TandT/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/miadisabelle/TandT/teams",
+        "hooks_url": "https://api.github.com/repos/miadisabelle/TandT/hooks",
+        "issue_events_url": "https://api.github.com/repos/miadisabelle/TandT/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/miadisabelle/TandT/events",
+        "assignees_url": "https://api.github.com/repos/miadisabelle/TandT/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/miadisabelle/TandT/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/miadisabelle/TandT/tags",
+        "blobs_url": "https://api.github.com/repos/miadisabelle/TandT/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/miadisabelle/TandT/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/miadisabelle/TandT/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/miadisabelle/TandT/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/miadisabelle/TandT/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/miadisabelle/TandT/languages",
+        "stargazers_url": "https://api.github.com/repos/miadisabelle/TandT/stargazers",
+        "contributors_url": "https://api.github.com/repos/miadisabelle/TandT/contributors",
+        "subscribers_url": "https://api.github.com/repos/miadisabelle/TandT/subscribers",
+        "subscription_url": "https://api.github.com/repos/miadisabelle/TandT/subscription",
+        "commits_url": "https://api.github.com/repos/miadisabelle/TandT/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/miadisabelle/TandT/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/miadisabelle/TandT/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/miadisabelle/TandT/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/miadisabelle/TandT/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/miadisabelle/TandT/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/miadisabelle/TandT/merges",
+        "archive_url": "https://api.github.com/repos/miadisabelle/TandT/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/miadisabelle/TandT/downloads",
+        "issues_url": "https://api.github.com/repos/miadisabelle/TandT/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/miadisabelle/TandT/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/miadisabelle/TandT/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/miadisabelle/TandT/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/miadisabelle/TandT/labels{/name}",
+        "releases_url": "https://api.github.com/repos/miadisabelle/TandT/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/miadisabelle/TandT/deployments",
+        "created_at": 1751045570,
+        "updated_at": "2025-07-04T14:04:10Z",
+        "pushed_at": 1751638290,
+        "git_url": "git://github.com/miadisabelle/TandT.git",
+        "ssh_url": "git@github.com:miadisabelle/TandT.git",
+        "clone_url": "https://github.com/miadisabelle/TandT.git",
+        "svn_url": "https://github.com/miadisabelle/TandT",
+        "homepage": "https://v0-tand-t.vercel.app",
+        "size": 1216,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": false,
+        "has_pages": false,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 12,
+        "license": {
+          "key": "other",
+          "name": "Other",
+          "spdx_id": "NOASSERTION",
+          "url": null,
+          "node_id": "MDc6TGljZW5zZTA="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 12,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/miadisabelle/TandT/compare/d6d184b42de0...fe77d909a69a",
+      "commits": [
+        {
+          "id": "0314c6f03834f34fc512bbfc9b6862a51b429588",
+          "tree_id": "b2b58103439562293363e51ef181df445b782568",
+          "distinct": true,
+          "message": "refactor: simplify state extraction in ConversationalAnalyst component\n\nUpdated the state extraction logic in the ConversationalAnalyst component to improve readability by directly accessing the Zustand store for toggleChatAnalyst and chatSession, eliminating the need for destructuring in a single useAppStore call.",
+          "timestamp": "2025-07-04T10:10:13-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/0314c6f03834f34fc512bbfc9b6862a51b429588",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "components/ConversationalAnalyst.tsx"
+          ]
+        },
+        {
+          "id": "105d22892802fbb0e9b30b0c326ce749c992563c",
+          "tree_id": "cf60be5e976f104e5ffadad430cf609735db274b",
+          "distinct": true,
+          "message": "refactor: streamline state extraction in HistoryPanel component\n\nSimplified the state extraction logic in the HistoryPanel component by directly accessing the Zustand store for model, isHistoryPanelOpen, toggleHistoryPanel, and revertToVersion, enhancing code readability.",
+          "timestamp": "2025-07-04T10:10:27-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/105d22892802fbb0e9b30b0c326ce749c992563c",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "components/HistoryPanel.tsx"
+          ]
+        },
+        {
+          "id": "518f7bf008c5f2545806dd8e109600d2a55a8abb",
+          "tree_id": "b48626749eb14a5c695dc0e328b7ac808e71a914",
+          "distinct": true,
+          "message": "refactor: improve state extraction in CreateNewModelModal component\n\nStreamlined the state extraction logic in the CreateNewModelModal component by separating the onClose function and directly accessing the Zustand store for onCreate, enhancing code readability.",
+          "timestamp": "2025-07-04T10:10:41-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/518f7bf008c5f2545806dd8e109600d2a55a8abb",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "components/CreateNewModelModal.tsx"
+          ]
+        },
+        {
+          "id": "65a4f3781489782f2dafac641ef862dc3535edb5",
+          "tree_id": "f8e799d89d47b13555ceef68ab6deb2136317f27",
+          "distinct": true,
+          "message": "refactor: enhance state extraction in ModelListView component\n\nImproved the state extraction logic in the ModelListView component by directly accessing the Zustand store for individual state properties, enhancing code readability and maintainability.",
+          "timestamp": "2025-07-04T10:10:52-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/65a4f3781489782f2dafac641ef862dc3535edb5",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "components/ModelListView.tsx"
+          ]
+        },
+        {
+          "id": "64b5110bcb85c764a17dd28ab7251ab945c49ac1",
+          "tree_id": "32dcd1c30b9c0eab1d4e5877ca87cdee046db4ac",
+          "distinct": true,
+          "message": "refactor: enhance state extraction in PerformanceDashboard component\n\nImproved the state extraction logic in the PerformanceDashboard component by directly accessing the Zustand store for individual state properties, enhancing code readability and maintainability.",
+          "timestamp": "2025-07-04T10:11:00-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/64b5110bcb85c764a17dd28ab7251ab945c49ac1",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "components/StructuringView.tsx"
+          ]
+        },
+        {
+          "id": "d1aa4ded849e47b96c9c966fca14eb8cbdec8c7d",
+          "tree_id": "f27287344612e1798b2126b7c6ccd1f973062a10",
+          "distinct": true,
+          "message": "refactor: streamline state extraction in Header component\n\nImproved the state extraction logic in the Header component by directly accessing the Zustand store for individual state properties, enhancing code readability and maintainability.",
+          "timestamp": "2025-07-04T10:11:07-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/d1aa4ded849e47b96c9c966fca14eb8cbdec8c7d",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "components/Header.tsx"
+          ]
+        },
+        {
+          "id": "fe77d909a69aba15b93d85b9b46e09befd268346",
+          "tree_id": "699f356ac3533500b0a1be3ad427e683efd31595",
+          "distinct": true,
+          "message": "fix: resolve critical runtime issues and improve Zustand selectors\n\nAddressed multiple runtime issues by fixing Zustand selector patterns to prevent infinite re-renders, correcting useEffect dependencies, and refining store update logic. Additionally, resolved a CSS syntax error and ensured the application builds and runs without crashes or infinite loops.\n\n-by Claude in Cursor",
+          "timestamp": "2025-07-04T10:11:28-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/fe77d909a69aba15b93d85b9b46e09befd268346",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "fe77d909a69aba15b93d85b9b46e09befd268346",
+        "tree_id": "699f356ac3533500b0a1be3ad427e683efd31595",
+        "distinct": true,
+        "message": "fix: resolve critical runtime issues and improve Zustand selectors\n\nAddressed multiple runtime issues by fixing Zustand selector patterns to prevent infinite re-renders, correcting useEffect dependencies, and refining store update logic. Additionally, resolved a CSS syntax error and ensured the application builds and runs without crashes or infinite loops.\n\n-by Claude in Cursor",
+        "timestamp": "2025-07-04T10:11:28-04:00",
+        "url": "https://github.com/miadisabelle/TandT/commit/fe77d909a69aba15b93d85b9b46e09befd268346",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "CLAUDE.md"
+        ]
+      }
+    },
+    "timestamp": "2025-07-04T14:11:31.914Z"
+  },
+  "timestamp": "2025-07-06T10:50:47.472Z"
+}

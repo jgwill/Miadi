@@ -1,0 +1,273 @@
+{
+  "key": "github:webhook:250704100408",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "7c890915d2eafa678df3490bc5aa5713e20581b5",
+      "after": "d6d184b42de04f1ee20540b8161bf9c8d8fae225",
+      "repository": {
+        "id": 1009775542,
+        "node_id": "R_kgDOPC_ztg",
+        "name": "TandT",
+        "full_name": "miadisabelle/TandT",
+        "private": true,
+        "owner": {
+          "name": "miadisabelle",
+          "email": "mia@jgwill.com",
+          "login": "miadisabelle",
+          "id": 201760617,
+          "node_id": "U_kgDODAafaQ",
+          "avatar_url": "https://avatars.githubusercontent.com/u/201760617?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/miadisabelle",
+          "html_url": "https://github.com/miadisabelle",
+          "followers_url": "https://api.github.com/users/miadisabelle/followers",
+          "following_url": "https://api.github.com/users/miadisabelle/following{/other_user}",
+          "gists_url": "https://api.github.com/users/miadisabelle/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/miadisabelle/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/miadisabelle/subscriptions",
+          "organizations_url": "https://api.github.com/users/miadisabelle/orgs",
+          "repos_url": "https://api.github.com/users/miadisabelle/repos",
+          "events_url": "https://api.github.com/users/miadisabelle/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/miadisabelle/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/miadisabelle/TandT",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/miadisabelle/TandT",
+        "forks_url": "https://api.github.com/repos/miadisabelle/TandT/forks",
+        "keys_url": "https://api.github.com/repos/miadisabelle/TandT/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/miadisabelle/TandT/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/miadisabelle/TandT/teams",
+        "hooks_url": "https://api.github.com/repos/miadisabelle/TandT/hooks",
+        "issue_events_url": "https://api.github.com/repos/miadisabelle/TandT/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/miadisabelle/TandT/events",
+        "assignees_url": "https://api.github.com/repos/miadisabelle/TandT/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/miadisabelle/TandT/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/miadisabelle/TandT/tags",
+        "blobs_url": "https://api.github.com/repos/miadisabelle/TandT/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/miadisabelle/TandT/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/miadisabelle/TandT/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/miadisabelle/TandT/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/miadisabelle/TandT/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/miadisabelle/TandT/languages",
+        "stargazers_url": "https://api.github.com/repos/miadisabelle/TandT/stargazers",
+        "contributors_url": "https://api.github.com/repos/miadisabelle/TandT/contributors",
+        "subscribers_url": "https://api.github.com/repos/miadisabelle/TandT/subscribers",
+        "subscription_url": "https://api.github.com/repos/miadisabelle/TandT/subscription",
+        "commits_url": "https://api.github.com/repos/miadisabelle/TandT/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/miadisabelle/TandT/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/miadisabelle/TandT/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/miadisabelle/TandT/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/miadisabelle/TandT/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/miadisabelle/TandT/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/miadisabelle/TandT/merges",
+        "archive_url": "https://api.github.com/repos/miadisabelle/TandT/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/miadisabelle/TandT/downloads",
+        "issues_url": "https://api.github.com/repos/miadisabelle/TandT/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/miadisabelle/TandT/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/miadisabelle/TandT/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/miadisabelle/TandT/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/miadisabelle/TandT/labels{/name}",
+        "releases_url": "https://api.github.com/repos/miadisabelle/TandT/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/miadisabelle/TandT/deployments",
+        "created_at": 1751045570,
+        "updated_at": "2025-07-04T13:58:09Z",
+        "pushed_at": 1751637847,
+        "git_url": "git://github.com/miadisabelle/TandT.git",
+        "ssh_url": "git@github.com:miadisabelle/TandT.git",
+        "clone_url": "https://github.com/miadisabelle/TandT.git",
+        "svn_url": "https://github.com/miadisabelle/TandT",
+        "homepage": "https://v0-tand-t.vercel.app",
+        "size": 1216,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": false,
+        "has_pages": false,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 12,
+        "license": {
+          "key": "other",
+          "name": "Other",
+          "spdx_id": "NOASSERTION",
+          "url": null,
+          "node_id": "MDc6TGljZW5zZTA="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 12,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/miadisabelle/TandT/compare/7c890915d2ea...d6d184b42de0",
+      "commits": [
+        {
+          "id": "e681be81233a92a42c5f357671fcb7ec3add4be0",
+          "tree_id": "83c37ecf92a4e43d9053d11a9713f8dc6de5b915",
+          "distinct": true,
+          "message": "clean",
+          "timestamp": "2025-07-04T10:03:14-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/e681be81233a92a42c5f357671fcb7ec3add4be0",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [
+            "public/favicon.ico"
+          ],
+          "modified": []
+        },
+        {
+          "id": "9275183e0032b22ac981878026cd40050594efbe",
+          "tree_id": "036560f8833a605debe848740f9b929a187d31cb",
+          "distinct": true,
+          "message": "fix: resolve critical runtime issues in CLAUDE.md\n\nUpdate documentation to reflect the resolution of major runtime issues, including fixing React infinite update loops, removing the Tailwind CDN script, adding the Vite favicon, and addressing Zustand store re-renders. Confirmed successful build and application stability.",
+          "timestamp": "2025-07-04T10:03:24-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/9275183e0032b22ac981878026cd40050594efbe",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        },
+        {
+          "id": "3f6b5f0d51057e232873d2584a51586e43a5dee4",
+          "tree_id": "931b8ce08819631673c0cf0f1ec663a0f8257f0d",
+          "distinct": true,
+          "message": "fix: prevent infinite loops in App component and improve chat analyst toggle logic\n\nRemoved dependencies from the useEffect hook in App.tsx to avoid infinite update loops. Refactored the toggleChatAnalyst function in store.ts for better readability and efficiency, ensuring chat sessions are created only when necessary.\n\n-by Claude in Cursor",
+          "timestamp": "2025-07-04T10:03:50-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/3f6b5f0d51057e232873d2584a51586e43a5dee4",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "App.tsx",
+            "store.ts"
+          ]
+        },
+        {
+          "id": "d6d184b42de04f1ee20540b8161bf9c8d8fae225",
+          "tree_id": "809abcfde76dea240cc1031cc19205c71723b1fb",
+          "distinct": true,
+          "message": "fix: update deployment documentation and improve build process\n\nEnhanced the deployment section in CLAUDE.md to reflect the successful resolution of critical runtime issues, including fixing React Error #185, optimizing Zustand store updates, and confirming application stability. Updated build time information and added details on the preview server's performance.",
+          "timestamp": "2025-07-04T10:04:05-04:00",
+          "url": "https://github.com/miadisabelle/TandT/commit/d6d184b42de04f1ee20540b8161bf9c8d8fae225",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "d6d184b42de04f1ee20540b8161bf9c8d8fae225",
+        "tree_id": "809abcfde76dea240cc1031cc19205c71723b1fb",
+        "distinct": true,
+        "message": "fix: update deployment documentation and improve build process\n\nEnhanced the deployment section in CLAUDE.md to reflect the successful resolution of critical runtime issues, including fixing React Error #185, optimizing Zustand store updates, and confirming application stability. Updated build time information and added details on the preview server's performance.",
+        "timestamp": "2025-07-04T10:04:05-04:00",
+        "url": "https://github.com/miadisabelle/TandT/commit/d6d184b42de04f1ee20540b8161bf9c8d8fae225",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "CLAUDE.md"
+        ]
+      }
+    },
+    "timestamp": "2025-07-04T14:04:08.647Z"
+  },
+  "timestamp": "2025-07-06T10:50:41.803Z"
+}

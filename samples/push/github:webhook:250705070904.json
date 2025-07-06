@@ -1,0 +1,295 @@
+{
+  "key": "github:webhook:250705070904",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "820e5b13d3e9d5b6e317bff0e97c64840e048bc2",
+      "after": "009f0f92a65748a94012ee0f05b0bf570a1f44a2",
+      "repository": {
+        "id": 957011756,
+        "node_id": "R_kgDOOQrXLA",
+        "name": "EchoThreads",
+        "full_name": "jgwill/EchoThreads",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/EchoThreads",
+        "description": "LLM-to-LLM discourse ledger for EchoNexus narrative bridges, Langfuse trace sync, and Red Stone integrity.",
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/EchoThreads",
+        "forks_url": "https://api.github.com/repos/jgwill/EchoThreads/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/EchoThreads/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/EchoThreads/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/EchoThreads/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/EchoThreads/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/EchoThreads/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/EchoThreads/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/EchoThreads/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/EchoThreads/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/EchoThreads/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/EchoThreads/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/EchoThreads/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/EchoThreads/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/EchoThreads/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/EchoThreads/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/EchoThreads/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/EchoThreads/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/EchoThreads/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/EchoThreads/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/EchoThreads/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/EchoThreads/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/EchoThreads/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/EchoThreads/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/EchoThreads/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/EchoThreads/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/EchoThreads/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/EchoThreads/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/EchoThreads/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/EchoThreads/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/EchoThreads/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/EchoThreads/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/EchoThreads/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/EchoThreads/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/EchoThreads/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/EchoThreads/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/EchoThreads/deployments",
+        "created_at": 1743245142,
+        "updated_at": "2025-07-05T10:49:59Z",
+        "pushed_at": 1751713743,
+        "git_url": "git://github.com/jgwill/EchoThreads.git",
+        "ssh_url": "git@github.com:jgwill/EchoThreads.git",
+        "clone_url": "https://github.com/jgwill/EchoThreads.git",
+        "svn_url": "https://github.com/jgwill/EchoThreads",
+        "homepage": null,
+        "size": 96596,
+        "stargazers_count": 2,
+        "watchers_count": 2,
+        "language": "Python",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 293,
+        "license": {
+          "key": "cc0-1.0",
+          "name": "Creative Commons Zero v1.0 Universal",
+          "spdx_id": "CC0-1.0",
+          "url": "https://api.github.com/licenses/cc0-1.0",
+          "node_id": "MDc6TGljZW5zZTY="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 293,
+        "watchers": 2,
+        "default_branch": "main",
+        "stargazers": 2,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/EchoThreads/compare/820e5b13d3e9...009f0f92a657",
+      "commits": [
+        {
+          "id": "f1ede802efb8663179cca36ed4fde1e91db842b8",
+          "tree_id": "228922087c6c24207433e8067e7a19daa2f69b3b",
+          "distinct": true,
+          "message": "\ud83c\udd95 Add Bridge Protocol - Claude Development Guide\n\n## New Documentation\n- Introduced `CLAUDE.md` to provide an overview of the Bridge Protocol package, its structure, purpose, integration context, development notes, and future implementation plans.\n- Aimed at enhancing understanding of agent-to-agent communication within the EchoThreads ecosystem.\n\n## Key Highlights\n- Details on package structure, dependencies, and related documentation for developers.\n- Emphasis on communication patterns, error handling, and future enhancements for real-time agent communication.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.ai/code)\n\n#360",
+          "timestamp": "2025-07-05T07:08:57-04:00",
+          "url": "https://github.com/jgwill/EchoThreads/commit/f1ede802efb8663179cca36ed4fde1e91db842b8",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "packages/bridge-protocol/CLAUDE.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "1ab6c65f7067d5f1b8c8fd2a6225eaeb4b9deca1",
+          "tree_id": "058931e888af523798cb26c1204d5dd9f398ea1d",
+          "distinct": true,
+          "message": "\ud83c\udd95 Add RedStone Client - Claude Development Guide\n\n## New Documentation\n- Introduced `CLAUDE.md` to provide a comprehensive overview of the RedStone Client package, detailing its structure, purpose, integration context, and key operations.\n- Aimed at enhancing developer understanding of memory management and communication within the EchoThreads ecosystem.\n\n## Key Highlights\n- Information on memory storage, retrieval, and clustering operations.\n- Future implementation plans for advanced memory synchronization and cross-agent sharing protocols.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.ai/code)\n\n#361",
+          "timestamp": "2025-07-05T07:08:57-04:00",
+          "url": "https://github.com/jgwill/EchoThreads/commit/1ab6c65f7067d5f1b8c8fd2a6225eaeb4b9deca1",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "packages/redstone-client/CLAUDE.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "dd85dd36d749d7177ef5c72e613d8273e9441f92",
+          "tree_id": "06ebbabb093fcd5f6b5ed53db7202a22149b89e3",
+          "distinct": true,
+          "message": "\ud83c\udd95 Add Ritual Garden - Claude Development Guide\n\n## New Documentation\n- Introduced `CLAUDE.md` to provide a comprehensive overview of the Ritual Garden package, detailing its structure, purpose, integration context, and key components.\n- Aimed at enhancing developer understanding of ritual execution workflows and agent coordination within the EchoThreads ecosystem.\n\n## Key Highlights\n- Information on various ritual types, including White Feather Moments and EchoForm Rituals.\n- Future implementation plans for advanced ritual templates and community participation.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.ai/code)\n\n#362",
+          "timestamp": "2025-07-05T07:08:58-04:00",
+          "url": "https://github.com/jgwill/EchoThreads/commit/dd85dd36d749d7177ef5c72e613d8273e9441f92",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "packages/ritual-garden/CLAUDE.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "9cad8374927a2e73daa03e7efc5f2e47895a0eaf",
+          "tree_id": "72f34246cb33c36dd5bfb45ea2553c7d323d9290",
+          "distinct": true,
+          "message": "\ud83c\udd95 Add EchoThreads - Claude Development Guide\n\n## New Documentation\n- Introduced `CLAUDE.md` to provide a comprehensive overview of the EchoThreads platform, detailing its structure, core components, and key systems.\n- Aimed at enhancing developer understanding of the interconnected agents, memory systems, and ritual frameworks within the ecosystem.\n\n## Key Highlights\n- Information on agent roles, memory management, and ritual execution.\n- Development patterns and future focus areas for platform unification and multimodal capabilities.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.ai/code)\n\n#363",
+          "timestamp": "2025-07-05T07:08:58-04:00",
+          "url": "https://github.com/jgwill/EchoThreads/commit/9cad8374927a2e73daa03e7efc5f2e47895a0eaf",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "CLAUDE.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "009f0f92a65748a94012ee0f05b0bf570a1f44a2",
+          "tree_id": "714684aa815053003078765ee9e68667dcf08ebc",
+          "distinct": true,
+          "message": "workspace",
+          "timestamp": "2025-07-05T07:08:58-04:00",
+          "url": "https://github.com/jgwill/EchoThreads/commit/009f0f92a65748a94012ee0f05b0bf570a1f44a2",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "CS_EchoThreads_HU_jgi_250705.code-workspace"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "009f0f92a65748a94012ee0f05b0bf570a1f44a2",
+        "tree_id": "714684aa815053003078765ee9e68667dcf08ebc",
+        "distinct": true,
+        "message": "workspace",
+        "timestamp": "2025-07-05T07:08:58-04:00",
+        "url": "https://github.com/jgwill/EchoThreads/commit/009f0f92a65748a94012ee0f05b0bf570a1f44a2",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "CS_EchoThreads_HU_jgi_250705.code-workspace"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-05T11:09:04.510Z"
+  },
+  "timestamp": "2025-07-06T10:51:25.192Z"
+}

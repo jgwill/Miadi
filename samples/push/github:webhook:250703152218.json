@@ -1,0 +1,295 @@
+{
+  "key": "github:webhook:250703152218",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/46-core-model-review",
+      "before": "1c0ecc3c251e097b17bed5133d6cfd527558140d",
+      "after": "676aae395178f1d13410aa79bffafce30f46bdd2",
+      "repository": {
+        "id": 981719202,
+        "node_id": "R_kgDOOoPYog",
+        "name": "Miadi",
+        "full_name": "jgwill/Miadi",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Miadi",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Miadi",
+        "forks_url": "https://api.github.com/repos/jgwill/Miadi/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Miadi/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Miadi/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Miadi/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Miadi/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Miadi/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Miadi/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Miadi/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Miadi/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Miadi/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Miadi/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Miadi/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Miadi/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Miadi/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Miadi/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Miadi/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Miadi/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Miadi/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Miadi/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Miadi/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Miadi/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Miadi/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Miadi/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Miadi/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Miadi/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Miadi/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Miadi/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Miadi/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Miadi/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Miadi/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Miadi/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Miadi/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Miadi/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Miadi/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Miadi/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Miadi/deployments",
+        "created_at": 1746988358,
+        "updated_at": "2025-06-25T22:29:21Z",
+        "pushed_at": 1751570536,
+        "git_url": "git://github.com/jgwill/Miadi.git",
+        "ssh_url": "git@github.com:jgwill/Miadi.git",
+        "clone_url": "https://github.com/jgwill/Miadi.git",
+        "svn_url": "https://github.com/jgwill/Miadi",
+        "homepage": "https://miadi.vercel.app",
+        "size": 1299,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 27,
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://api.github.com/licenses/mit",
+          "node_id": "MDc6TGljZW5zZTEz"
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 27,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Miadi/compare/1c0ecc3c251e...676aae395178",
+      "commits": [
+        {
+          "id": "61f4d37e0165a3f19262fe95ecb51cc2bce805fb",
+          "tree_id": "56d49ad4a20b19fb6fe64f679db0f4be6f40f7d4",
+          "distinct": true,
+          "message": "feat: add agent capabilities route for Spiral Agents\n\n- Introduce a new API route that provides capabilities for various agents, including specialties, voice integration, narrative performance, and GitHub monitoring.\n- The route returns a structured JSON response detailing agent capabilities and coordination types, enhancing the overall functionality of the Spiral Agents system.",
+          "timestamp": "2025-07-03T15:21:38-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/61f4d37e0165a3f19262fe95ecb51cc2bce805fb",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "app/api/spiral-agents/agents/capabilities/route.ts"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "cf67c337d2fd924d4fe840c1c6e3dc44b55626d7",
+          "tree_id": "e8030edd5d38e054df32db9434b9834b8fc47379",
+          "distinct": true,
+          "message": "feat: add ThreeWays summary API route for database intelligence\n\n- Introduce a new API route that generates a summary of the ThreeWays Database, providing insights into integration levels, system health, and recommendations for enhancing cross-system coordination.\n- The route categorizes database keys, calculates integration maturity, and returns a structured JSON response detailing the current state and opportunities for contribution and mastery.",
+          "timestamp": "2025-07-03T15:21:45-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/cf67c337d2fd924d4fe840c1c6e3dc44b55626d7",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "app/api/database-intelligence/three-ways-summary/route.ts"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "455a9502737fe34235cfe6c9ebad37bd03b93d13",
+          "tree_id": "a1e010f3edf3b981c0df6e30a029ddc0c10128ae",
+          "distinct": true,
+          "message": "feat: add GitHub narrative templates API route\n\n- Introduce a new API route that provides narrative templates for various GitHub events, including issue openings, pull requests, pushes, and releases.\n- Each template includes a title, mode, agent context, and description, enhancing the narrative generation capabilities of the system.\n- The route returns a structured JSON response with the templates and their total count, facilitating integration with other components.",
+          "timestamp": "2025-07-03T15:21:58-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/455a9502737fe34235cfe6c9ebad37bd03b93d13",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "app/api/github-narrative/narrative-templates/route.ts"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "94d2a6a3cbcb650fd6fd9ec3e5d0b32415cecd6d",
+          "tree_id": "95516fe7d3118d1892d50c9b77923d5b831641dc",
+          "distinct": true,
+          "message": "feat: add Model Context Protocol capabilities API route\n\n- Introduce a new API route that provides capabilities related to the Model Context Protocol, including context management, session persistence, and agent coordination.\n- The route returns a structured JSON response detailing protocol version, capabilities, supported message types, and feature descriptions, enhancing the system's integration and functionality.",
+          "timestamp": "2025-07-03T15:22:06-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/94d2a6a3cbcb650fd6fd9ec3e5d0b32415cecd6d",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "app/api/mcp/capabilities/route.ts"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "676aae395178f1d13410aa79bffafce30f46bdd2",
+          "tree_id": "e3b35ee4d7dba74986ed9777d180cd1b99740ba3",
+          "distinct": true,
+          "message": "feat: add health check API route\n\n- Introduce a new API route that returns the system's health status, including a timestamp and version information.\n- The response includes a list of supported features, enhancing monitoring and integration capabilities for the system.",
+          "timestamp": "2025-07-03T15:22:15-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/676aae395178f1d13410aa79bffafce30f46bdd2",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "app/api/health/route.ts"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "676aae395178f1d13410aa79bffafce30f46bdd2",
+        "tree_id": "e3b35ee4d7dba74986ed9777d180cd1b99740ba3",
+        "distinct": true,
+        "message": "feat: add health check API route\n\n- Introduce a new API route that returns the system's health status, including a timestamp and version information.\n- The response includes a list of supported features, enhancing monitoring and integration capabilities for the system.",
+        "timestamp": "2025-07-03T15:22:15-04:00",
+        "url": "https://github.com/jgwill/Miadi/commit/676aae395178f1d13410aa79bffafce30f46bdd2",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "app/api/health/route.ts"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-03T19:22:18.005Z"
+  },
+  "timestamp": "2025-07-06T10:50:17.818Z"
+}

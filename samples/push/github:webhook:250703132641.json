@@ -1,0 +1,318 @@
+{
+  "key": "github:webhook:250703132641",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "3aa3f4abc4f67fad76bbf5268771fe85afcf8053",
+      "after": "e707dc2861cc626789742847168a6a6a9fca29ef",
+      "repository": {
+        "id": 987190777,
+        "node_id": "R_kgDOOtdV-Q",
+        "name": "Mia",
+        "full_name": "jgwill/Mia",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Mia",
+        "description": "Mia",
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Mia",
+        "forks_url": "https://api.github.com/repos/jgwill/Mia/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Mia/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Mia/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Mia/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Mia/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Mia/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Mia/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Mia/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Mia/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Mia/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Mia/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Mia/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Mia/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Mia/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Mia/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Mia/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Mia/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Mia/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Mia/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Mia/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Mia/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Mia/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Mia/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Mia/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Mia/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Mia/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Mia/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Mia/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Mia/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Mia/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Mia/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Mia/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Mia/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Mia/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Mia/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Mia/deployments",
+        "created_at": 1747763688,
+        "updated_at": "2025-07-03T16:56:47Z",
+        "pushed_at": 1751563599,
+        "git_url": "git://github.com/jgwill/Mia.git",
+        "ssh_url": "git@github.com:jgwill/Mia.git",
+        "clone_url": "https://github.com/jgwill/Mia.git",
+        "svn_url": "https://github.com/jgwill/Mia",
+        "homepage": null,
+        "size": 18914,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": true,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 28,
+        "license": {
+          "key": "cc0-1.0",
+          "name": "Creative Commons Zero v1.0 Universal",
+          "spdx_id": "CC0-1.0",
+          "url": "https://api.github.com/licenses/cc0-1.0",
+          "node_id": "MDc6TGljZW5zZTY="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 28,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Mia/compare/3aa3f4abc4f6...e707dc2861cc",
+      "commits": [
+        {
+          "id": "8b63cbd52c5205b34604e8dadbecc010ace41c5a",
+          "tree_id": "0fa2fb1a9535699d06a9266c993e867e2cefad1f",
+          "distinct": true,
+          "message": "feat: Enhance agent retrieval with case-insensitive matching\n\nThis commit improves the AgentManager class by adding case-insensitive matching for agent names in the `get_agent_info` and `_get_agent_by_name` methods. The `send_command` and `execute_action` methods have been updated to utilize the new retrieval method, ensuring that commands and actions can be sent to agents regardless of the case used in their names. This enhancement increases the flexibility and usability of the agent management system.\n\nAgentic SDK Mastery #25\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26",
+          "timestamp": "2025-07-03T13:06:57-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/8b63cbd52c5205b34604e8dadbecc010ace41c5a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "src/agentic_sdk/server/agents.py"
+          ]
+        },
+        {
+          "id": "f079c88c013edcc7df43544e8db7179d6f5d0a10",
+          "tree_id": "96db90c4d5dbb185c120feb6c3b86777934e7030",
+          "distinct": true,
+          "message": "fix: Refactor heartbeat method in AgentManager for improved agent retrieval\n\nThis commit updates the `heartbeat` method in the AgentManager class to utilize the `_get_agent_by_name` method for agent retrieval. This change enhances code clarity and ensures that the last heartbeat is updated only if the agent exists, improving the robustness of the agent management system.\n\nAgentic SDK Mastery #25\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26",
+          "timestamp": "2025-07-03T13:07:26-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/f079c88c013edcc7df43544e8db7179d6f5d0a10",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "src/agentic_sdk/server/agents.py"
+          ]
+        },
+        {
+          "id": "e70f1a03df45fd767978328d77375b55010d4007",
+          "tree_id": "14d8d45e3e3e8d30fe333b917483c44ab51a795e",
+          "distinct": true,
+          "message": "feat: Implement command parsing and response display for agent interactions\n\nThis commit introduces a new method `_parse_agent_command` to structure command arguments for agents, enhancing the command handling process. Additionally, a new method `_display_agent_response` is added to format and present agent responses clearly, improving user interaction with the CLI. These enhancements streamline command execution and response management, contributing to a more robust agent communication system.\n\nAgentic SDK Mastery #25\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26",
+          "timestamp": "2025-07-03T13:10:34-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/e70f1a03df45fd767978328d77375b55010d4007",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "src/agentic_sdk/cli/client.py"
+          ]
+        },
+        {
+          "id": "5597835200b67758744a18ddd4ce39951deac49a",
+          "tree_id": "58c73563928807665f1cf739d4543990544c73ac",
+          "distinct": true,
+          "message": "feat: Add demo script for CLI agent command usage\n\nThis commit introduces a new demo script, `demo_agents.py`, showcasing the functionality of the Mia3 Agentic SDK's CLI commands. The script provides an overview of available agents, command usage examples, and verifies agent command functionality through a quick test. This addition enhances user experience by offering a practical demonstration of the SDK's capabilities.\n\nAgentic SDK Mastery #25\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26",
+          "timestamp": "2025-07-03T13:11:23-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/5597835200b67758744a18ddd4ce39951deac49a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "src/agentic_sdk/demo_agents.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "75abd574a9aca52c635bb62530c68665811afc0e",
+          "tree_id": "8dba559d2057e8c519198529f567a0b32b4712a1",
+          "distinct": true,
+          "message": "feat: Add test script for agent command functionality\n\nThis commit introduces a new test script, `test_agent_commands.py`, designed to demonstrate and validate the functionality of various agent commands within the Mia3 Agentic SDK. The script asynchronously tests multiple commands for different agents, providing feedback on success or errors encountered during execution. This addition enhances the testing framework and user understanding of agent interactions.\n\nAgentic SDK Mastery #25\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26",
+          "timestamp": "2025-07-03T13:11:58-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/75abd574a9aca52c635bb62530c68665811afc0e",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "src/agentic_sdk/test_agent_commands.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "e707dc2861cc626789742847168a6a6a9fca29ef",
+          "tree_id": "3680ca24764750f39dbab00c805213e2400f1200",
+          "distinct": true,
+          "message": "refactor: Update ledger documentation to reflect recent fixes and enhancements\n\nThis commit revises the ledger documentation to summarize the successful implementation of fixes and improvements in the Mia3 Agentic SDK. Key updates include case-insensitive agent lookup, structured command formatting, and a rich response display. The documentation now provides a clearer overview of the current working status, usage instructions, and known issues, ensuring users have comprehensive guidance on the SDK's functionality.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-03T13:26:38-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/e707dc2861cc626789742847168a6a6a9fca29ef",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "book/_/ledgers/ledger_working_fixes_250113_1520.md"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "e707dc2861cc626789742847168a6a6a9fca29ef",
+        "tree_id": "3680ca24764750f39dbab00c805213e2400f1200",
+        "distinct": true,
+        "message": "refactor: Update ledger documentation to reflect recent fixes and enhancements\n\nThis commit revises the ledger documentation to summarize the successful implementation of fixes and improvements in the Mia3 Agentic SDK. Key updates include case-insensitive agent lookup, structured command formatting, and a rich response display. The documentation now provides a clearer overview of the current working status, usage instructions, and known issues, ensuring users have comprehensive guidance on the SDK's functionality.\n\nAgentic SDK Mastery #25",
+        "timestamp": "2025-07-03T13:26:38-04:00",
+        "url": "https://github.com/jgwill/Mia/commit/e707dc2861cc626789742847168a6a6a9fca29ef",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "book/_/ledgers/ledger_working_fixes_250113_1520.md"
+        ]
+      }
+    },
+    "timestamp": "2025-07-03T17:26:41.128Z"
+  },
+  "timestamp": "2025-07-06T10:50:14.660Z"
+}

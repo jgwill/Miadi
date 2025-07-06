@@ -1,0 +1,462 @@
+{
+  "key": "github:webhook:250704102718",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/46-core-model-review",
+      "before": "2b8c8bb65f37fd50a5dddbe4a3c60b60b10798e9",
+      "after": "2b543c575925e456c3c8c33ffe2ce5fb2ba5c19f",
+      "repository": {
+        "id": 981719202,
+        "node_id": "R_kgDOOoPYog",
+        "name": "Miadi",
+        "full_name": "jgwill/Miadi",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Miadi",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Miadi",
+        "forks_url": "https://api.github.com/repos/jgwill/Miadi/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Miadi/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Miadi/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Miadi/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Miadi/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Miadi/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Miadi/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Miadi/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Miadi/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Miadi/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Miadi/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Miadi/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Miadi/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Miadi/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Miadi/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Miadi/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Miadi/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Miadi/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Miadi/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Miadi/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Miadi/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Miadi/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Miadi/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Miadi/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Miadi/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Miadi/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Miadi/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Miadi/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Miadi/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Miadi/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Miadi/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Miadi/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Miadi/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Miadi/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Miadi/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Miadi/deployments",
+        "created_at": 1746988358,
+        "updated_at": "2025-06-25T22:29:21Z",
+        "pushed_at": 1751639237,
+        "git_url": "git://github.com/jgwill/Miadi.git",
+        "ssh_url": "git@github.com:jgwill/Miadi.git",
+        "clone_url": "https://github.com/jgwill/Miadi.git",
+        "svn_url": "https://github.com/jgwill/Miadi",
+        "homepage": "https://miadi.vercel.app",
+        "size": 1313,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 27,
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://api.github.com/licenses/mit",
+          "node_id": "MDc6TGljZW5zZTEz"
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 27,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Miadi/compare/2b8c8bb65f37...2b543c575925",
+      "commits": [
+        {
+          "id": "7bf732c5ffddfa010bbd8a8aa72fc9bc2ff402b6",
+          "tree_id": "8b9aaffd5b568320e8f1fbe5e3b7af1b0d7ca431",
+          "distinct": true,
+          "message": "feat: add pyproject.toml for project configuration\n\n- Introduce pyproject.toml to define build system requirements, project metadata, dependencies, and development tools for the miadi-py FastAPI implementation. This includes specifying authors, license, classifiers, and optional dependencies for development and testing.",
+          "timestamp": "2025-07-04T10:12:58-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/7bf732c5ffddfa010bbd8a8aa72fc9bc2ff402b6",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "pyproject.toml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "c3fbe807f4541913125199172251886751cfb777",
+          "tree_id": "1537bee043dc84ce0a4c0013a3713bd0b55a280b",
+          "distinct": true,
+          "message": "feat: enhance package.json with additional scripts\n\n- Add new scripts for testing, cleaning, formatting, and health checks to streamline development and deployment processes. This includes commands for API and end-to-end tests, as well as a production launch script.",
+          "timestamp": "2025-07-04T10:13:10-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/c3fbe807f4541913125199172251886751cfb777",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "package.json"
+          ]
+        },
+        {
+          "id": "fdfe73680745c63742a393da0ca09aeae6f3e6c3",
+          "tree_id": "7d735a71438f896441e86aa363599cb2685e595e",
+          "distinct": true,
+          "message": "feat: add Makefile for unified build and deployment process\n\n- Introduce a comprehensive Makefile to streamline the build, installation, testing, and deployment processes for both Node.js and Python implementations. This includes commands for development, production, health checks, code formatting, and linting, enhancing overall project management.",
+          "timestamp": "2025-07-04T10:13:21-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/fdfe73680745c63742a393da0ca09aeae6f3e6c3",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "Makefile"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "e1b87409ab8326d251861777637651c9928082fa",
+          "tree_id": "a55ce452217af18477befe1e420d6e9db82222a9",
+          "distinct": true,
+          "message": "feat: add pytest configuration and end-to-end testing suite\n\n- Introduce a new pytest configuration file for the Miadi Python API tests, including fixtures for event loop, HTTP client, and base URLs for both Node.js and Python implementations.\n- Add an end-to-end testing suite in JavaScript to validate the functionality of health and root endpoints for both implementations, enhancing overall test coverage and reliability.",
+          "timestamp": "2025-07-04T10:13:40-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/e1b87409ab8326d251861777637651c9928082fa",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "tests/conftest.py",
+            "tests/e2e.test.js"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "e4371ad46aff9f1a1b7c748ae38928596be4106b",
+          "tree_id": "e2b2abac788822b686b7079205f8f6d63dafee77",
+          "distinct": true,
+          "message": "feat: add API and Quick Parity Test Suites\n\n- Introduce a comprehensive API parity test suite in JavaScript to validate responses between Node.js and Python implementations across multiple endpoints.\n- Add a Quick Parity Test that invokes a Python script for feature parity checks, enhancing the testing framework.\n- Implement a pytest-based test suite in Python to ensure consistent API response structures and CORS headers, further improving test coverage and reliability.",
+          "timestamp": "2025-07-04T10:13:59-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/e4371ad46aff9f1a1b7c748ae38928596be4106b",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "tests/api-parity.test.js",
+            "tests/quick-parity.test.js",
+            "tests/test_api_parity.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "61c380460864bc6ac9dae2a5c9bf1d40872ba098",
+          "tree_id": "824fc409753de78cc90698920688c5b664d39838",
+          "distinct": true,
+          "message": "feat: add basic functionality tests for Python API\n\n- Introduce a new test suite in `test_basic_functionality.py` using pytest to validate core API functionality, including health checks, root endpoint responses, and error handling for non-existent endpoints.\n- Implement tests for response times and JSON response formats to ensure performance and data integrity across key API endpoints.",
+          "timestamp": "2025-07-04T10:14:13-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/61c380460864bc6ac9dae2a5c9bf1d40872ba098",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "tests/test_basic_functionality.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "c6eea7b527bba26a4fbc82104e73b15c45b13105",
+          "tree_id": "4c4e46ecab752cce10400d6c9c50bc524a889d6e",
+          "distinct": true,
+          "message": "feat: update package.json with additional development dependencies\n\n- Add Prettier, ESLint, Jest, and @types/jest to enhance code formatting, linting, and testing capabilities. This improves the development workflow and ensures code quality across the project.",
+          "timestamp": "2025-07-04T10:14:20-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/c6eea7b527bba26a4fbc82104e73b15c45b13105",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "package.json"
+          ]
+        },
+        {
+          "id": "74ae455e4a5758f02facf7c1f87c48251a527522",
+          "tree_id": "0c5cf0e9aed09370c040aeac5f1f422e01ca17b2",
+          "distinct": true,
+          "message": "chore: update .gitignore to exclude egg-info files\n\n- Add *.egg-info to the .gitignore file to prevent Python egg metadata from being tracked in the repository, ensuring a cleaner project structure.",
+          "timestamp": "2025-07-04T10:15:01-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/74ae455e4a5758f02facf7c1f87c48251a527522",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            ".gitignore"
+          ]
+        },
+        {
+          "id": "d91a3f8013706c32d5c51233fa6ab693560841a0",
+          "tree_id": "48cd1b8efe14d22a360dadeb4456b0721bb0587b",
+          "distinct": true,
+          "message": "feat: enhance pytest configuration with asyncio marker\n\n- Add a new marker in `pyproject.toml` to indicate tests that require asyncio, improving test organization and clarity.\n- Update the `http_client` fixture in `conftest.py` to use function scope instead of session scope, allowing for more granular control over test execution and resource management.",
+          "timestamp": "2025-07-04T10:17:29-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/d91a3f8013706c32d5c51233fa6ab693560841a0",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "pyproject.toml",
+            "tests/conftest.py"
+          ]
+        },
+        {
+          "id": "6f20827744655f0c0d01247bca0aeabbfa1d2218",
+          "tree_id": "0cc26b1113eb6bbfc1b0cfd32e280987a4d96de2",
+          "distinct": true,
+          "message": "feat: add simple test suite for Python API functionality\n\n- Introduce a new test file `test_simple.py` that verifies basic functionality of the Python API, including health checks, root endpoint responses, and error handling for non-existent endpoints.\n- Update the Makefile to run the new test suite specifically, enhancing the testing process for the Python implementation.",
+          "timestamp": "2025-07-04T10:26:20-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/6f20827744655f0c0d01247bca0aeabbfa1d2218",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "tests/test_simple.py"
+          ],
+          "removed": [],
+          "modified": [
+            "Makefile"
+          ]
+        },
+        {
+          "id": "4cb7c1b6491cd65b9d569cfacf3d343169fc20be",
+          "tree_id": "074d83260aa6cc7d89b2c22f4ce5a71968e576e1",
+          "distinct": true,
+          "message": "feat: add comprehensive deployment guide for Miadi project\n\n- Introduce a new `DEPLOYMENT.md` file detailing the deployment process for both Node.js and Python implementations of the Miadi project.\n- Include quick start commands, prerequisites, installation steps, commands reference, server endpoints, deployment options, monitoring, troubleshooting, performance tuning, backup and recovery, and security considerations.\n- This guide aims to streamline the deployment process and provide clear instructions for users.",
+          "timestamp": "2025-07-04T10:26:53-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/4cb7c1b6491cd65b9d569cfacf3d343169fc20be",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "DEPLOYMENT.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "2b543c575925e456c3c8c33ffe2ce5fb2ba5c19f",
+          "tree_id": "d35b7ffde88e2e304a176f408756bd6c3d2f65c1",
+          "distinct": true,
+          "message": "feat: update CLAUDE.md with deployment readiness and feature parity achievements\n\n- Confirmed 100% feature parity between Node.js and Python implementations for seamless API compatibility.\n- Documented packaging status for both implementations, including installation instructions and CLI command availability.\n- Added comprehensive deployment commands and a summary of test results, ensuring clarity on the deployment process and system health.\n\n-by Claude on Cursor",
+          "timestamp": "2025-07-04T10:27:09-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/2b543c575925e456c3c8c33ffe2ce5fb2ba5c19f",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "2b543c575925e456c3c8c33ffe2ce5fb2ba5c19f",
+        "tree_id": "d35b7ffde88e2e304a176f408756bd6c3d2f65c1",
+        "distinct": true,
+        "message": "feat: update CLAUDE.md with deployment readiness and feature parity achievements\n\n- Confirmed 100% feature parity between Node.js and Python implementations for seamless API compatibility.\n- Documented packaging status for both implementations, including installation instructions and CLI command availability.\n- Added comprehensive deployment commands and a summary of test results, ensuring clarity on the deployment process and system health.\n\n-by Claude on Cursor",
+        "timestamp": "2025-07-04T10:27:09-04:00",
+        "url": "https://github.com/jgwill/Miadi/commit/2b543c575925e456c3c8c33ffe2ce5fb2ba5c19f",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "CLAUDE.md"
+        ]
+      }
+    },
+    "timestamp": "2025-07-04T14:27:18.697Z"
+  },
+  "timestamp": "2025-07-06T10:50:48.265Z"
+}
