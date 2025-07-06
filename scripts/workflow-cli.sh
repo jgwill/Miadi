@@ -63,15 +63,17 @@ print_header() {
 show_main_menu() {
     echo -e "${BLUE}Main Menu:${NC}"
     echo "1) GitHub Webhook Setup Guide"
-    echo "2) Agent Management"  
-    echo "3) View HOWTO Guides"
-    echo "4) System Status"
-    echo "5) Story Generation"
-    echo "6) QSTASH Integration" 
-    echo "7) Workflow Engine"
-    echo "8) Exit"
+    echo "2) Agent Management"
+    echo "3) Session Management"
+    echo "4) View HOWTO Guides"
+    echo "5) System Status"
+    echo "6) Story Generation"
+    echo "7) QSTASH Integration" 
+    echo "8) Workflow Engine"
+    echo "9) Payload Summaries"
+    echo "10) Exit"
     echo
-    echo -n "Choose an option (1-8): "
+    echo -n "Choose an option (1-10): "
 }
 
 # GitHub Webhook Setup Guide
@@ -564,13 +566,15 @@ main() {
         case $choice in
             1) github_webhook_guide ;;
             2) agent_management_menu ;;
-            3) view_howto_guides ;;
-            4) system_status ;;
-            5) story_generation_menu ;;
-            6) qstash_integration_menu ;;
-            7) workflow_engine_menu ;;
-            8) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
-            *) echo -e "${RED}Invalid option. Please choose 1-8.${NC}" ;;
+            3) session_management_menu ;;
+            4) view_howto_guides ;;
+            5) system_status ;;
+            6) story_generation_menu ;;
+            7) qstash_integration_menu ;;
+            8) workflow_engine_menu ;;
+            9) payload_summaries_menu ;;
+            10) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
+            *) echo -e "${RED}Invalid option. Please choose 1-10.${NC}" ;;
         esac
         echo
     done
