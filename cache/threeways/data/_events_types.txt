@@ -5,5 +5,4 @@
 "ping"
 "pull_request"
 "push"
-"status"
 "sub_issues"
