@@ -75,18 +75,60 @@ export async function POST(request: Request) {
       timestamp: new Date().toISOString(),
     }, { ex: webhookTTL })
 
-    // Transform webhook data for agents using ETL parser
-    const agentFriendlyData = GitHubWebhookETL.transform(eventType || 'unknown', body)
+    // Transform webhook data using ETL parser
+    const agentFriendlyData = GitHubWebhookETL.transform(eventType || "unknown", body)
     const structuredKey = GitHubWebhookETL.createStructuredKey(agentFriendlyData)
-    
-    // Store agent-friendly data with longer TTL (story data)
-    const storyTTL = parseInt(process.env.EH_STORY_TTL || '2592000') // 30 days default
-    await redis.set(structuredKey, JSON.stringify({
-      originalEventId: eventId,
-      agentData: agentFriendlyData,
-      processedAt: timestamp,
-      workflow: 'webhook-etl'
-    }), { ex: storyTTL })
+
+    const storyTTL = parseInt(process.env.EH_STORY_TTL || "2592000") // 30 days default
+
+    // PUSH EVENT FAN-OUT
+    if (agentFriendlyData.eventType === "push" && agentFriendlyData.push?.commits) {
+      const { commits, ...pushMeta } = agentFriendlyData.push
+
+      // Store summary without heavy commits array
+      await redis.set(
+        structuredKey,
+        JSON.stringify({
+          originalEventId: eventId,
+          agentData: { ...agentFriendlyData, push: { ...pushMeta, totalCommits: commits.length } },
+          processedAt: timestamp,
+          workflow: "webhook-etl",
+        }),
+        { ex: storyTTL },
+      )
+
+      // Store each commit in its own sub-key
+      await Promise.all(
+        commits.map((commit: any, idx: number) => {
+          const commitKey = `${structuredKey}:commit.${idx}`
+          return redis.set(
+            commitKey,
+            JSON.stringify({
+              originalEventId: eventId,
+              agentData: {
+                ...agentFriendlyData,
+                push: { ...pushMeta, commit },
+              },
+              processedAt: timestamp,
+              workflow: "webhook-etl",
+            }),
+            { ex: storyTTL },
+          )
+        }),
+      )
+    } else {
+      // Default behaviour – store whole agent-friendly payload
+      await redis.set(
+        structuredKey,
+        JSON.stringify({
+          originalEventId: eventId,
+          agentData: agentFriendlyData,
+          processedAt: timestamp,
+          workflow: "webhook-etl",
+        }),
+        { ex: storyTTL },
+      )
+    }
 
     // Now we can notify any agents that care about this event type
     // This is where your agent notification system would hook in
