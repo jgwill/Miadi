@@ -35,3 +35,29 @@
 ### Reference Diagram – GitHub → Agents Pathway *(draft)*
 ```
 ```
+
+## Phase 2 – Ambiguity Audit & Behaviour-Driven Clarification
+
+### Objectives
+- Surface open questions & grey areas from Draft L1.
+- Formulate Behaviour-Driven Development (BDD) examples to lock observable outcomes.
+- Engage stakeholders (or proxy answers) to resolve unknowns.
+
+### Workstreams
+1. **Question Harvesting** – Compile "what if?" and edge-case prompts for each subsystem.
+2. **Gherkin Scenario Drafting** – Write Given/When/Then examples for:
+   - Webhook ingestion & ETL
+   - Session lifecycle operations
+   - Story generation pipeline
+   - Narrative performance playback
+3. **Acceptance Criteria Consolidation** – Convert answered questions into SpecLang statements.
+
+### Deliverables
+- `Miadi_SpecLang_Draft_L2.md` (this phase’s artefact)
+- Set of `.feature` files under `specs/features/`
+- Updated diagrams (error flows, alternate paths) if needed
+
+### TODOs
+- [ ] Draft L2 doc with open-questions table & initial BDD scenarios *(todo_phase2_doc)*
+- [ ] Commit L2 questions to repo as `.feature` skeletons *(todo_bdd_features)*
+- [ ] Review/answer ambiguities, iterate until scenarios pass lint
