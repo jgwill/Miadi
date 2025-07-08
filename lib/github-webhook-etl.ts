@@ -140,34 +140,40 @@ export class GitHubWebhookETL {
     switch (eventType) {
       case 'issues':
       case 'issue_comment':
-        return {
+        const result = {
           ...baseEvent,
           issue: this.extractIssue(payload),
           ...(payload.comment && { comment: this.extractComment(payload.comment) })
         }
+        trace("etl.transform.end", { eventType, issue: true, hasComment: Boolean(payload.comment) })
+        return result
       
       case 'pull_request':
       case 'pull_request_review':
       case 'pull_request_review_comment':
-        return {
+        const result2 = {
           ...baseEvent,
           pullRequest: this.extractPullRequest(payload),
           ...(payload.comment && { comment: this.extractComment(payload.comment) })
         }
+        trace("etl.transform.end", { eventType, pullRequest: true, hasComment: Boolean(payload.comment) })
+        return result2
       
       case 'push':
-        return {
+        const result3 = {
           ...baseEvent,
           push: this.extractPush(payload)
         }
+        trace("etl.transform.end", { eventType, pushCommits: result3.push?.commits?.length || 0 })
+        return result3
       
       case 'release':
-        const result = {
+        const result4 = {
           ...baseEvent,
           release: this.extractRelease(payload)
         }
         trace("etl.transform.end", { eventType, release: true })
-        return result
+        return result4
       
       default:
         trace("etl.transform.end", { eventType, defaultHandled: true })
