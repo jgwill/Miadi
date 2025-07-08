@@ -116,6 +116,40 @@ export async function POST(request: Request) {
           )
         }),
       )
+    } else if (agentFriendlyData.eventType === "issue_comment" && agentFriendlyData.issueComment) {
+      const { issueComment, ...issueCommentMeta } = agentFriendlyData.issueComment
+
+      // Store summary without heavy issueComment array
+      await redis.set(
+        structuredKey,
+        JSON.stringify({
+          originalEventId: eventId,
+          agentData: { ...agentFriendlyData, issueComment: { ...issueCommentMeta, totalComments: issueComment.length } },
+          processedAt: timestamp,
+          workflow: "webhook-etl",
+        }),
+        { ex: storyTTL },
+      )
+
+      // Store each issueComment in its own sub-key
+      await Promise.all(
+        issueComment.map((comment: any, idx: number) => {
+          const commentKey = `${structuredKey}:issueComment.${idx}`
+          return redis.set(
+            commentKey,
+            JSON.stringify({
+              originalEventId: eventId,
+              agentData: {
+                ...agentFriendlyData,
+                issueComment: { ...issueCommentMeta, comment },
+              },
+              processedAt: timestamp,
+              workflow: "webhook-etl",
+            }),
+            { ex: storyTTL },
+          )
+        }),
+      )
     } else {
       // Default behaviour – store whole agent-friendly payload
       await redis.set(
