@@ -3,6 +3,7 @@
 
 import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
+import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -46,6 +47,7 @@ async function validateGitHubWebhook(request: Request): Promise<boolean> {
 // POST endpoint to handle GitHub webhooks - the single entry point for all GitHub events
 export async function POST(request: Request) {
   try {
+    trace("webhook.received", { headers: Object.fromEntries(request.headers), method: request.method })
     // First, verify this is truly from GitHub
     const isValidWebhook = await validateGitHubWebhook(request)
     if (!isValidWebhook) {
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
 
     // Parse the request body
     const body = await request.json()
+    trace("webhook.body.parsed", { eventType: request.headers.get("x-github-event"), size: JSON.stringify(body).length })
 
     // Get the GitHub event type from the headers
     const eventType = request.headers.get("x-github-event")
@@ -81,14 +84,17 @@ export async function POST(request: Request) {
       payload: body,
       timestamp: new Date().toISOString(),
     }, { ex: webhookTTL })
+    trace("webhook.raw.stored", { eventId, ttl: webhookTTL })
 
     // Transform webhook data using ETL parser
+    trace("webhook.etl.start", { eventType })
     const agentFriendlyData = GitHubWebhookETL.transform(eventType || "unknown", body)
     const structuredKey = GitHubWebhookETL.createStructuredKey(agentFriendlyData)
 
     const storyTTL = parseInt(process.env.EH_STORY_TTL || "2592000") // 30 days default
 
     // PUSH EVENT FAN-OUT
+    trace("webhook.etl.fanout_check", { eventType: agentFriendlyData.eventType })
     if (agentFriendlyData.eventType === "push" && agentFriendlyData.push?.commits) {
       const { commits, ...pushMeta } = agentFriendlyData.push
 
@@ -176,21 +182,24 @@ export async function POST(request: Request) {
 
     // Or you might store it in a queue for agents to process
     await redis.lpush("github:events:queue", eventId)
+    trace("webhook.queue.pushed", { eventId })
 
     // Note: Workflow engine integration removed to prevent duplicate keys
     // The new ETL parser above now handles all event processing and creates
     // clean agent-friendly data in the structured key format
 
     // Return success response
+    const resBody = {
+      message: "GitHub webhook received and stored",
+      eventType,
+      eventId,
+      structuredKey,
+      agentDataCreated: true,
+      timestamp: new Date().toISOString(),
+    }
+    trace("webhook.response", resBody)
     return new Response(
-      JSON.stringify({
-        message: "GitHub webhook received and stored",
-        eventType,
-        eventId,
-        structuredKey,
-        agentDataCreated: true,
-        timestamp: new Date().toISOString(),
-      }),
+      JSON.stringify(resBody),
       {
         status: 200,
         headers: { "Content-Type": "application/json" },
