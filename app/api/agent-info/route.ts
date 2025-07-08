@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import fs from "fs/promises"
+import { promises as fs } from "node:fs"
 import path from "path"
 
 export async function GET() {

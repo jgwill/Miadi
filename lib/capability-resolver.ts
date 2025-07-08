@@ -157,7 +157,7 @@ export class CapabilityResolver {
 
   private static async getAllCapabilities(): Promise<Capability[]> {
     try {
-      const fs = await import('fs/promises')
+      const { promises: fs } = await import('node:fs')
       const path = await import('path')
       const capabilitiesPath = path.join(process.cwd(), 'data', 'capabilities.json')
       const capabilitiesData = JSON.parse(await fs.readFile(capabilitiesPath, 'utf-8'))

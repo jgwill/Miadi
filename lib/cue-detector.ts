@@ -196,7 +196,7 @@ export class CueDetector {
   
   private static async loadModes(): Promise<Mode[]> {
     try {
-      const fs = await import('fs/promises')
+      const { promises: fs } = await import('node:fs')
       const path = await import('path')
       const modesPath = path.join(process.cwd(), 'data', 'modes.json')
       const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
@@ -209,7 +209,7 @@ export class CueDetector {
   
   private static async loadPersonas(): Promise<Persona[]> {
     try {
-      const fs = await import('fs/promises')
+      const { promises: fs } = await import('node:fs')
       const path = await import('path')
       const personasPath = path.join(process.cwd(), 'data', 'personas.json')
       const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
