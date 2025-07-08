@@ -109,4 +109,46 @@ flowchart LR
 
 ---
 
+## F. Story Generation & Narrative Performance Flows
+This subsystem converts raw memories into written **stories** (`/api/workflow/story-generate`) and later into **audio performances** (`/api/narrative-performance/*`). It stitches GitHub activity → Agent narrative → Immersive playback for walking assimilation.
+
+### Flow Overview (see *Diagram 4*)
+1. **Key Aggregation** – `story-generate` scans Redis for relevant memory keys using topic/pattern heuristics.
+2. **AI Composition** – Calls `/api/ai` to craft a story in a selected agent perspective.
+3. **Redis Storage** – Story persisted under `Story.<topic>.<ts>` key.
+4. **Performance Session** – User selects a story key, validator checks AVEN structure, then `/api/narrative-performance` spins up a session storing `performance:<uuid>`.
+5. **Playback & Controls** – Session flows through initialize → section transitions → status updates, with slider-driven settings.
+
+### Additional Feature Inventory Rows
+| Category | Feature | Primary Files | User Intent |
+|----------|---------|---------------|-------------|
+| **Core** | Story Generation API | `app/api/workflow/story-generate/route.ts` | Summarise memories into readable narrative |
+|          | Narrative Performance API | `app/api/narrative-performance/*` | Turn story keys into audio experiences |
+|          | Narrative Performance UI | `app/narrative-performance/*.tsx` | Configure & play performances |
+| **Supporting** | Redis Key Validator | `app/narrative-performance/redis-key-validator.tsx` | Ensure story key meets AVEN template |
+|               | Performance Presets & Sliders | `performance-presets.tsx`, `sliders-guide.tsx` | Quick tuning of voice/music/breathing |
+
+### Diagram 4 – Story Generation to Audio Performance Pipeline
+```mermaid
+flowchart LR
+    Memories["Redis keys: Workspace.*, github:webhook:*, etc"] --> StoryGen[/api/workflow/story-generate]
+    StoryGen -->|scan & aggregate| KeysList[Key Data]
+    StoryGen -->|prompt| AI[(/api/ai LLM)]
+    AI -->|story text| StoryKey["Redis key: Story.<topic>.<ts>"]
+    User --> Validator[Redis Key Validator]
+    Validator -->|valid key| PerfStart[/api/narrative-performance]
+    PerfStart --> PerfSess[(performance:<uuid>)]
+    Controls[Sliders/Presets UI] -->|update| PerfSettings[/api/narrative-performance/update-settings]
+    PerfSess --> PerfInit[/api/narrative-performance/initialize]
+    PerfSess --> PerfTrans[/api/narrative-performance/transition]
+    PerfSess --> PerfStatus[/api/narrative-performance/update-status]
+    PerfSess --> AudioOut[Immersive Playback]
+```
+
+---
+
+> **Phase-1 coverage extended** – Story Generation & Narrative Performance now documented for subsequent refinement.
+
+---
+
 > **End of Draft L1** – ready for Phase 2 refinement. 
