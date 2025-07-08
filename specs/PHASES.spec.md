@@ -30,6 +30,8 @@
 - [x] Diagram: Session API endpoints & key flows
 - [x] Flowchart: Workflow CLI happy path
 - [x] List features ↔ files ↔ user intents table
+- [x] Map Story Generation & Narrative Performance pipeline
 
 ### Reference Diagram – GitHub → Agents Pathway *(draft)*
+```
 ```
