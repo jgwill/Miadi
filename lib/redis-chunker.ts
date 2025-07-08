@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { trace } from "@/lib/tracer"
 
 /**
  * Save any value larger than `maxChunkBytes` by splitting into parts.
@@ -15,6 +16,7 @@ export async function saveLarge(
   const buf = typeof value === "string" ? Buffer.from(value) : value
   if (buf.byteLength <= maxChunkBytes) {
     await redis.set(baseKey, buf.toString("utf8"), { ex: ttlSeconds })
+    trace("chunker.save.small", { key: baseKey, size: buf.byteLength })
     return
   }
   const chunkCount = Math.ceil(buf.byteLength / maxChunkBytes)
@@ -29,6 +31,7 @@ export async function saveLarge(
     chunkCount,
     encoding: "base64",
   }
+  trace("chunker.save.large", { key: baseKey, chunkCount, byteSize: buf.byteLength })
   tasks.push(redis.set(`${baseKey}:index`, JSON.stringify(index), { ex: ttlSeconds }))
   await Promise.all(tasks)
 }
@@ -48,5 +51,6 @@ export async function fetchLarge(redis: Redis, baseKey: string): Promise<string 
   )
   if (parts.some((p) => p == null)) return null
   const buf = Buffer.concat(parts.map((p) => Buffer.from(p!, meta.encoding)))
+  trace("chunker.fetch.reassembled", { key: baseKey, chunkCount: meta.chunkCount, byteSize: buf.byteLength })
   return buf.toString("utf8")
 } 

@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { trace } from "@/lib/tracer"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -23,6 +24,7 @@ function validateToken(request: Request): { isValid: boolean; isWriter: boolean 
 export async function GET(request: Request) {
   try {
     const { isValid, isWriter } = validateToken(request)
+    trace("gather.req", { ip: request.headers.get("x-forwarded-for"), url: request.url })
     if (!isValid) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
@@ -94,17 +96,19 @@ export async function GET(request: Request) {
       }),
     )
 
+    const resBody = {
+      pattern,
+      regex: regexPattern || undefined,
+      items,
+      count: items.length,
+      scanned: scannedKeys.length,
+      total: totalKeys,
+      limit,
+      timestamp: new Date().toISOString(),
+    }
+    trace("gather.res", { count: items.length, total: totalKeys })
     return new Response(
-      JSON.stringify({
-        pattern,
-        regex: regexPattern || undefined,
-        items,
-        count: items.length,
-        scanned: scannedKeys.length,
-        total: totalKeys,
-        limit,
-        timestamp: new Date().toISOString(),
-      }),
+      JSON.stringify(resBody),
       { status: 200, headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {

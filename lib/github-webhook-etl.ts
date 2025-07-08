@@ -4,6 +4,8 @@
  * Focus on essential fields for voice conversation agents
  */
 
+import { trace } from "@/lib/tracer"
+
 export interface AgentFriendlyGitHubEvent {
   // Core identification
   eventType: string
@@ -124,6 +126,7 @@ export class GitHubWebhookETL {
    * Transform GitHub webhook payload into agent-friendly format
    */
   static transform(eventType: string, payload: any): AgentFriendlyGitHubEvent {
+    trace("etl.transform.start", { eventType, payloadSize: JSON.stringify(payload).length })
     const baseEvent: AgentFriendlyGitHubEvent = {
       eventType,
       eventId: `github:${eventType}:${Date.now()}`,
@@ -159,12 +162,15 @@ export class GitHubWebhookETL {
         }
       
       case 'release':
-        return {
+        const result = {
           ...baseEvent,
           release: this.extractRelease(payload)
         }
+        trace("etl.transform.end", { eventType, release: true })
+        return result
       
       default:
+        trace("etl.transform.end", { eventType, defaultHandled: true })
         return baseEvent
     }
   }
@@ -346,12 +352,15 @@ export class GitHubWebhookETL {
     const { repository, issue, pullRequest } = eventData
     const timestamp = this.createTimestamp()
     
+    let key: string
     if (issue) {
-      return `Workspace.${repository.owner}.${repository.name}:issue.${issue.number}.${timestamp}`
+      key = `Workspace.${repository.owner}.${repository.name}:issue.${issue.number}.${timestamp}`
     } else if (pullRequest) {
-      return `Workspace.${repository.owner}.${repository.name}:pr.${pullRequest.number}.${timestamp}`
+      key = `Workspace.${repository.owner}.${repository.name}:pr.${pullRequest.number}.${timestamp}`
     } else {
-      return `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
+      key = `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
     }
+    trace("etl.key", { key })
+    return key
   }
 }
