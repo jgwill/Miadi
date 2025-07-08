@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 // Helper functions
 async function loadModesByIds(modeIds: string[]) {
   try {
-    const { promises: fs } = await import('node:fs')
+    const { promises: fs } = await import('fs')
     const path = await import('path')
     const modesPath = path.join(process.cwd(), 'data', 'modes.json')
     const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
@@ -64,7 +64,7 @@ async function loadModesByIds(modeIds: string[]) {
 
 async function loadPersonasByIds(personaIds: string[]) {
   try {
-    const { promises: fs } = await import('node:fs')
+    const { promises: fs } = await import('fs')
     const path = await import('path')
     const personasPath = path.join(process.cwd(), 'data', 'personas.json')
     const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
