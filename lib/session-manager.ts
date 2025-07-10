@@ -84,6 +84,31 @@ export class SessionManager {
   }
 
   /**
+   * Rebuild a missing session controller using an existing sessionId.
+   * Will NOT overwrite if session already exists.
+   */
+  static async restoreSession(
+    sessionId: string,
+    personaId: string,
+    modeId: string,
+    options?: SessionOptions,
+  ): Promise<AgentSession> {
+    const existing = await this.getCurrentSession(sessionId)
+    if (existing) return existing
+    // create fresh then store under the requested id
+    const newSession = await this.createSession(personaId, modeId, options)
+    // rename key to original id
+    const redis = await this.getRedis()
+    const newKey = `${SESSION_KEY_PREFIX}${newSession.id}`
+    const desiredKey = `${SESSION_KEY_PREFIX}${sessionId}`
+    await redis.rename(newKey, desiredKey)
+    newSession.id = sessionId
+    await redis.setex(desiredKey, SESSION_TTL, JSON.stringify(newSession))
+    trace("session.restore", { from: newSession.id, to: sessionId })
+    return newSession
+  }
+
+  /**
    * Get current session by ID
    */
   static async getCurrentSession(sessionId: string): Promise<AgentSession | null> {
