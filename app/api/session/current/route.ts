@@ -26,7 +26,21 @@ export async function GET(request: NextRequest) {
       const redis = await (await import("@upstash/redis")).Redis.fromEnv()
       const derivativeKeys = await redis.keys(`session:${sessionId}:*`)
       trace("api.session.current.missing", { sessionId, derivatives: derivativeKeys.length })
-      const payload = { sessionExists: false, derivativesFound: derivativeKeys.length, derivativeKeys, message: "Session controller expired. Provide persona/mode to restore or start new." }
+      const payload = {
+        sessionExists: false,
+        derivativesFound: derivativeKeys.length,
+        derivativeKeys,
+        message:
+          "Session controller key is missing. Derivative content still exists; supply persona & mode in POST /api/session/start with same sessionId to auto-restore, or begin a fresh session.",
+        hint: {
+          endpoint: "/api/session/start",
+          bodyExample: {
+            sessionId,
+            persona: "mia-recursive-architect",
+            mode: "desktop",
+          },
+        },
+      }
       const status = derivativeKeys.length > 0 ? 200 : 404
       return NextResponse.json(payload, { status })
     }
