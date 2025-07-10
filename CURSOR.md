@@ -35,4 +35,6 @@ Initial priorities drafted to ledger `ledger_issue_audit_250707.md`.
 - Log file: `/src/logs.miadi.log` (set via `TRACE_LOG_PATH`), enabled with `TRACE_MODE=1`.
 - This allows end-to-end auditing of new session flows, addressing earlier invisible failures.
 
-Next: validate with failing input from `output/250709085255.txt` and monitor log.
+Next steps:
+1. Validate with failing input from `output/250709085255.txt`.
+2. Test new `/api/session/restore` by supplying original sessionId + persona/mode to migrate derivative keys.
