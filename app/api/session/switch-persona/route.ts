@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
+import { trace } from "@/lib/tracer"
 import type { SessionSwitchPersonaRequest } from "@/types/agent-system"
 
 export async function PUT(request: NextRequest) {
   try {
+    trace("api.session.switchPersona.req", { url: request.url })
     const body: SessionSwitchPersonaRequest = await request.json()
     
     // Validate required fields
@@ -28,6 +30,7 @@ export async function PUT(request: NextRequest) {
       timestamp: new Date().toISOString()
     }
 
+    trace("api.session.switchPersona.res", { sessionId: response.session.id, persona: body.newPersona })
     return NextResponse.json(response)
   } catch (error) {
     console.error("Error switching persona:", error)

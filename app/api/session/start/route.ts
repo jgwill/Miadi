@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
+import { trace } from "@/lib/tracer"
 import type { SessionStartRequest, SessionStartResponse } from "@/types/agent-system"
 
 export async function POST(request: NextRequest) {
   try {
+    trace("api.session.start.req", { url: request.url })
     const body: SessionStartRequest = await request.json()
     
     // Validate required fields
@@ -34,6 +36,7 @@ export async function POST(request: NextRequest) {
       timestamp: new Date().toISOString()
     }
 
+    trace("api.session.start.res", { sessionId: response.session.id })
     return NextResponse.json(response)
   } catch (error) {
     console.error("Error creating session:", error)

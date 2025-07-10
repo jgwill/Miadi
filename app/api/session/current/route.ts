@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
+import { trace } from "@/lib/tracer"
 import type { SessionCurrentResponse } from "@/types/agent-system"
 
 export async function GET(request: NextRequest) {
@@ -8,6 +9,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const sessionId = searchParams.get("sessionId") || 
                      request.headers.get("x-session-id")
+    trace("api.session.current.req", { sessionId })
 
     if (!sessionId) {
       return NextResponse.json(
@@ -36,6 +38,7 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString()
     }
 
+    trace("api.session.current.res", { sessionId })
     return NextResponse.json(response)
   } catch (error) {
     console.error("Error getting current session:", error)

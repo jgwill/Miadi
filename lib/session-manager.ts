@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { trace } from "@/lib/tracer"
 import { v4 as uuidv4 } from "uuid"
 import type { 
   AgentSession, 
@@ -34,6 +35,7 @@ export class SessionManager {
     modeId: string, 
     options?: SessionOptions
   ): Promise<AgentSession> {
+    trace("session.create.start", { personaId, modeId })
     const redis = await this.getRedis()
     
     // Validate persona and mode exist
@@ -77,6 +79,7 @@ export class SessionManager {
       await redis.expire(userSessionsKey, SESSION_TTL)
     }
 
+    trace("session.create.end", { sessionId, userId: session.userId })
     return session
   }
 
@@ -85,6 +88,7 @@ export class SessionManager {
    */
   static async getCurrentSession(sessionId: string): Promise<AgentSession | null> {
     const redis = await this.getRedis()
+    trace("session.get", { sessionId })
     
     const sessionKey = `${SESSION_KEY_PREFIX}${sessionId}`
     const sessionData = await redis.get(sessionKey)
@@ -153,6 +157,7 @@ export class SessionManager {
     const sessionKey = `${SESSION_KEY_PREFIX}${sessionId}`
     await redis.setex(sessionKey, SESSION_TTL, JSON.stringify(session))
 
+    trace("session.switchMode.end", { sessionId, modeId: newModeId })
     return session
   }
 
@@ -195,6 +200,7 @@ export class SessionManager {
     const sessionKey = `${SESSION_KEY_PREFIX}${sessionId}`
     await redis.setex(sessionKey, SESSION_TTL, JSON.stringify(session))
 
+    trace("session.switchPersona.end", { sessionId, persona: newPersonaId })
     return session
   }
 
@@ -230,6 +236,7 @@ export class SessionManager {
       key: contentKey
     }))
     
+    trace("session.storeContent", { sessionId, key: fullKey })
     return fullKey
   }
 
@@ -309,6 +316,7 @@ export class SessionManager {
     // Remove session
     const sessionKey = `${SESSION_KEY_PREFIX}${sessionId}`
     await redis.del(sessionKey)
+    trace("session.end", { sessionId })
 
     // Clean up user session index
     if (session?.userId) {

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
+import { trace } from "@/lib/tracer"
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
+    trace("api.session.list.req", { url: request.url })
     const userId = searchParams.get('userId')
     const limit = parseInt(searchParams.get('limit') || '10')
     const offset = parseInt(searchParams.get('offset') || '0')
@@ -19,6 +21,7 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString()
     }
 
+    trace("api.session.list.res", { count: sessions.length })
     return NextResponse.json(response)
   } catch (error) {
     console.error("Error listing sessions:", error)

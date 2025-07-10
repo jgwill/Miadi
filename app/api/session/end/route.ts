@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
+import { trace } from "@/lib/tracer"
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -23,9 +24,11 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    trace("api.session.end.req", { sessionId })
     // End session
     await SessionManager.endSession(sessionId)
 
+    trace("api.session.end.res", { sessionId })
     return NextResponse.json({
       success: true,
       message: "Session ended successfully",
