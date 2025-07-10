@@ -25,3 +25,14 @@ Open issues (top focus):
 Recently closed: 47, 45, 44, 42 … confirming most workflow/Redis fixes merged.
 
 Initial priorities drafted to ledger `ledger_issue_audit_250707.md`.
+
+### 250709 Session Tracing Upgrade
+- Implemented comprehensive tracing across `SessionManager` core methods and all session-related API endpoints.
+- Trace labels follow pattern `session.*` for library and `api.session.*` for HTTP routes.
+- Example breadcrumbs:
+  - `session.create.start` / `session.create.end`
+  - `api.session.start.req` / `api.session.start.res`
+- Log file: `/src/logs.miadi.log` (set via `TRACE_LOG_PATH`), enabled with `TRACE_MODE=1`.
+- This allows end-to-end auditing of new session flows, addressing earlier invisible failures.
+
+Next: validate with failing input from `output/250709085255.txt` and monitor log.
