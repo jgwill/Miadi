@@ -70,7 +70,17 @@ export async function POST(request: NextRequest) {
       session,
       availableCapabilities: session.resolvedCapabilities,
       currentContext,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      contentSaveHint: {
+        endpoint: "/api/session/content",
+        method: "POST",
+        bodyExample: {
+          sessionId: session.id,
+          contentKey: "notes.initial",
+          content: "<your initial content>",
+          ttl: 604800
+        }
+      }
     }
 
     trace("api.session.start.res", { sessionId: response.session.id })
