@@ -16,6 +16,32 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Load persona/mode catalogs for helpful errors
+    const { promises: fs } = await import('fs')
+    const path = await import('path')
+    const personasPath = path.join(process.cwd(), 'data', 'personas.json')
+    const modesPath = path.join(process.cwd(), 'data', 'modes.json')
+    const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
+    const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
+
+    // Validate persona exists
+    const personaExists = personasData.personas.some((p:any)=>p.id===body.persona||p.agentId===body.persona)
+    if(!personaExists){
+      return NextResponse.json(
+        { error: `Persona not found: ${body.persona}`, availablePersonas: personasData.personas.map((p:any)=>p.id) },
+        { status: 404 }
+      )
+    }
+
+    // Validate mode exists
+    const modeExists = modesData.modes.some((m:any)=>m.id===body.mode)
+    if(!modeExists){
+      return NextResponse.json(
+        { error: `Mode not found: ${body.mode}`, availableModes: modesData.modes.map((m:any)=>m.id) },
+        { status: 404 }
+      )
+    }
+
     // Create new session
     const session = await SessionManager.createSession(
       body.persona,
