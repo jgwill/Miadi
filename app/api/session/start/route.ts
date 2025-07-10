@@ -24,6 +24,8 @@ export async function POST(request: NextRequest) {
     const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
     const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
 
+    const requestedSessionId = (body as any).sessionId as string | undefined
+
     // Validate persona exists
     const personaExists = personasData.personas.some((p:any)=>p.id===body.persona||p.agentId===body.persona)
     if(!personaExists){
@@ -42,15 +44,24 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create new session
-    const session = await SessionManager.createSession(
-      body.persona,
-      body.mode,
-      {
-        contextOverrides: body.contextOverrides,
-        metadata: { userId: body.userId }
-      }
-    )
+    let session
+    if (requestedSessionId) {
+      session = await SessionManager.restoreSession(
+        requestedSessionId,
+        body.persona,
+        body.mode,
+        { contextOverrides: body.contextOverrides, metadata: { userId: body.userId } },
+      )
+    } else {
+      session = await SessionManager.createSession(
+        body.persona,
+        body.mode,
+        {
+          contextOverrides: body.contextOverrides,
+          metadata: { userId: body.userId },
+        },
+      )
+    }
 
     // Get context variables from the mode
     const currentContext = session.contextOverrides || []
