@@ -22,8 +22,12 @@ export async function GET(request: NextRequest) {
     const session = await SessionManager.getCurrentSession(sessionId)
 
     if (!session) {
+      // look for derivative keys
+      const redis = await (await import("@upstash/redis")).Redis.fromEnv()
+      const derivativeKeys = await redis.keys(`session:${sessionId}:*`)
+      trace("api.session.current.missing", { sessionId, derivatives: derivativeKeys.length })
       return NextResponse.json(
-        { error: "Session not found" },
+        { error: "Session not found", derivativesFound: derivativeKeys.length, derivativeKeys },
         { status: 404 }
       )
     }
