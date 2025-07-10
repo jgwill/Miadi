@@ -99,6 +99,7 @@ export interface SessionStartResponse {
   availableCapabilities: Capability[]
   currentContext: ContextVariable[]
   timestamp: string
+  contentSaveHint?: ContentSaveHint
 }
 
 export interface SessionCurrentResponse {
@@ -147,4 +148,10 @@ export interface CueDetectResponse {
     autoSwitch: boolean
   }
   timestamp: string
+}
+
+export interface ContentSaveHint {
+  endpoint: string
+  method: "POST"
+  bodyExample: Record<string, any>
 } 
