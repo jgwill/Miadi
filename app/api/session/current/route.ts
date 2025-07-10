@@ -25,11 +25,18 @@ export async function GET(request: NextRequest) {
       // look for derivative keys
       const redis = await (await import("@upstash/redis")).Redis.fromEnv()
       const derivativeKeys = await redis.keys(`session:${sessionId}:*`)
+      let derivativeContents: any[] = []
+      if (derivativeKeys.length > 0) {
+        const sampleKeys = derivativeKeys.slice(0, 10)
+        const values = await Promise.all(sampleKeys.map((k) => redis.get(k)))
+        derivativeContents = sampleKeys.map((k, idx) => ({ key: k, value: values[idx] }))
+      }
       trace("api.session.current.missing", { sessionId, derivatives: derivativeKeys.length })
       const payload = {
         sessionExists: false,
         derivativesFound: derivativeKeys.length,
         derivativeKeys,
+        derivativeContents,
         message:
           "Session controller key is missing. Derivative content still exists; supply persona & mode in POST /api/session/start with same sessionId to auto-restore, or begin a fresh session.",
         hint: {
