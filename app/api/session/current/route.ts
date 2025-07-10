@@ -26,10 +26,9 @@ export async function GET(request: NextRequest) {
       const redis = await (await import("@upstash/redis")).Redis.fromEnv()
       const derivativeKeys = await redis.keys(`session:${sessionId}:*`)
       trace("api.session.current.missing", { sessionId, derivatives: derivativeKeys.length })
-      return NextResponse.json(
-        { error: "Session not found", derivativesFound: derivativeKeys.length, derivativeKeys },
-        { status: 404 }
-      )
+      const payload = { sessionExists: false, derivativesFound: derivativeKeys.length, derivativeKeys, message: "Session controller expired. Provide persona/mode to restore or start new." }
+      const status = derivativeKeys.length > 0 ? 200 : 404
+      return NextResponse.json(payload, { status })
     }
 
     // Get current context from session
