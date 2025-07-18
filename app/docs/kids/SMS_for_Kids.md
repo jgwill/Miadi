@@ -14,20 +14,35 @@ It's like having a super smart assistant that never misses a text!
 
 ## How Does It Work? 🔧
 
-### 1. SMS Callback Endpoint 📞
+### 1. SMS Webhook Endpoint 📞 (RECOMMENDED)
 ```
-GET /api/workflow/smscallback
+POST /api/workflow/smswebhook
 ```
 
-When someone sends a text to your special DID number, the phone service calls this endpoint with all the message details:
+When someone sends a text to your special DID number, VoIP.ms sends a JSON webhook to this endpoint:
 
-**Parameters the system receives:**
-- `FROM`: Who sent the message (phone number)
-- `TO`: Which number received it (your DID)
-- `MESSAGE`: The actual text content
-- `MEDIA`: Any pictures or files attached (MMS)
-- `ID`: Unique message identifier
-- `TIMESTAMP`: When the message was received
+**VoIP.ms JSON format:**
+```json
+{
+  "data": {
+    "event_type": "message.received",
+    "payload": {
+      "from": {"phone_number": "4184444812"},
+      "to": [{"phone_number": "8732610148"}],
+      "text": "Your message here!",
+      "received_at": "2025-07-18T17:13:18Z",
+      "type": "SMS",
+      "media": []
+    }
+  }
+}
+```
+
+### 2. SMS Callback Endpoint 📞 (DEPRECATED)
+```
+GET /api/workflow/smscallback  
+```
+*Note: This method has issues with VoIP.ms not sending parameters correctly. Use webhook method instead.*
 
 ### 2. Smart SMS Processing 🧠
 
@@ -132,8 +147,16 @@ KV_REST_API_URL=your-redis-url
 KV_REST_API_TOKEN=your-redis-token
 ```
 
-### DID Service Setup
-Your DID provider needs to send GET requests to:
+### VoIP.ms Webhook Setup (RECOMMENDED)
+Configure your VoIP.ms SMS/MMS service:
+```
+SMS/MMS Webhook URL: https://yourdomain.com/api/workflow/smswebhook
+Method: POST Request in a JSON Format
+✅ Enable the URL Callback and Webhook URL Retrying
+```
+
+### DID Service Callback Setup (DEPRECATED)
+If using callback method (has known issues):
 ```
 https://yourdomain.com/api/workflow/smscallback?to={TO}&from={FROM}&message={MESSAGE}&files={MEDIA}&id={ID}&date={TIMESTAMP}
 ```
