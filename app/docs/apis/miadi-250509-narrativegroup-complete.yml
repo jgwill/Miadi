@@ -1610,8 +1610,8 @@ paths:
           content:
             application/json:
               schema:
-                                $ref: '#/components/schemas/Error'
-       x-openai-isConsequential: false
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
   /api/workflow/smswebhook:
     post:
       summary: SMS/MMS webhook handler (JSON)
