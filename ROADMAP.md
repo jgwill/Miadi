@@ -2,7 +2,7 @@
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
-## 🚀 Current Version: 2.0.0
+## 🚀 Current Version: 0.3.1
 
 The current version includes Narrative Performance features, advanced visualization, workflow management, and agent communication capabilities.
 
@@ -20,7 +20,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **JSON Key Enhanced Display**: Advanced JSON viewing with syntax highlighting, collapsible sections, and smart editing
 - [ ] **Dashboard Redesign**: Create a more intuitive dashboard for key management
 - [ ] **Mobile Responsiveness**: Enhance mobile experience across all pages
-- [ ] **Accessibility Improvements**: Ensure WCAG 2.1 AA compliance
+- [ ] **Accessibility Improvements**: Ensure WCAG 0.2 AA compliance
 - [ ] **Performance Optimization**: Reduce load times and improve rendering performance
 
 ### API Enhancements
@@ -156,7 +156,17 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ## 🔄 Version History
 
-### Version 2.1.1 (June 2025)
+### Version 0.2.2 (January 2025)
+- **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
+- **SMS ETL Parser**: Advanced SMS data transformation system for agent-friendly processing
+- **SMS Context Analysis**: Built-in urgency detection, sentiment analysis, and phone number classification
+- **SMS Event Storage**: Redis-based storage with structured keys (`Workspace.Communication.sms:from.timestamp`)
+- **SMS Tracing System**: Complete tracing integration following webhook patterns
+- **SMS TTL Management**: Configurable TTL using `EH_SMS_TTL` environment variable (7 days default)
+- **SMS Queue Integration**: SMS events automatically added to processing queue for agents
+- **Cross-Platform Consistency**: SMS handling follows same patterns as GitHub webhook system
+
+### Version 0.2.1 (June 2025)
 - **GitHub Webhook ETL Parser**: Created comprehensive ETL transformation system for agent-friendly data
 - **Improved Timestamp Format**: Changed from `20250623T14391` to `YYmmDDHHmmss` format (e.g., `250623143900`)
 - **TTL Configuration Management**: Implemented configurable TTL using environment variables
@@ -178,7 +188,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - Added comprehensive API documentation with Swagger UI
 - Added Kids documentation section
 
-### Version 2.1.0 (December 2025)
+### Version 0.2.0 (December 2025)
 - Completed comprehensive Agent Workflow System implementation
 - Added GitHub webhook endpoint (`/api/workflow/webhook`) with proper validation
 - Implemented agent registration and event polling system (`/api/workflow/agent-notify`)
