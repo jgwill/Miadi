@@ -180,24 +180,35 @@ export async function GET(request: Request) {
       }
     })
 
-    // Validate required parameters
-    if (!smsData.from || !smsData.to) {
-      trace("sms.validation.failed", {
-        missingFrom: !smsData.from,
-        missingTo: !smsData.to,
-        providedParams: Object.entries(smsData).filter(([key, value]) => value).map(([key]) => key)
+    // Log all received data for debugging
+    trace("sms.raw.request.debug", {
+      url: request.url,
+      method: request.method,
+      headers: Object.fromEntries(request.headers),
+      searchParams: Object.fromEntries(searchParams),
+      allParams: {
+        // Try different parameter name variations
+        id: searchParams.get('id') || searchParams.get('ID') || searchParams.get('msgid'),
+        timestamp: searchParams.get('date') || searchParams.get('TIMESTAMP') || searchParams.get('time'),
+        from: searchParams.get('from') || searchParams.get('FROM') || searchParams.get('src'),
+        to: searchParams.get('to') || searchParams.get('TO') || searchParams.get('dst') || searchParams.get('did'),
+        message: searchParams.get('message') || searchParams.get('MESSAGE') || searchParams.get('text') || searchParams.get('body'),
+        media: searchParams.get('files') || searchParams.get('MEDIA') || searchParams.get('media'),
+      }
+    })
+
+    // Skip validation if no parameters - let it process anyway for debugging
+    if (!smsData.from && !smsData.to && searchParams.size === 0) {
+      trace("sms.no.parameters", {
+        message: "No parameters received, but processing anyway to capture raw data",
+        timestamp: new Date().toISOString()
       })
       
-      return new Response(
-        JSON.stringify({
-          error: "Bad Request",
-          message: "Missing required parameters: from and to are required",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
+      // Create dummy data for processing
+      smsData.from = "unknown"
+      smsData.to = "unknown" 
+      smsData.message = "No message received - debugging mode"
+      smsData.id = `debug_${Date.now()}`
     }
 
     trace("sms.callback.parsed", { 
