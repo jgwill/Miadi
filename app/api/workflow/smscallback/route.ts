@@ -148,7 +148,9 @@ export async function GET(request: Request) {
 
     trace("sms.callback.received", { 
       searchParams: Object.fromEntries(searchParams), 
-      method: request.method 
+      method: request.method,
+      url: request.url,
+      paramCount: searchParams.size
     })
 
     // Extract SMS parameters from URL
@@ -161,8 +163,31 @@ export async function GET(request: Request) {
       media: searchParams.get('files') || searchParams.get('MEDIA'),
     }
 
+    trace("sms.parameters.extracted", {
+      hasId: !!smsData.id,
+      hasTimestamp: !!smsData.timestamp,
+      hasFrom: !!smsData.from,
+      hasTo: !!smsData.to,
+      hasMessage: !!smsData.message,
+      hasMedia: !!smsData.media,
+      parameterValues: {
+        id: smsData.id,
+        timestamp: smsData.timestamp,
+        from: smsData.from,
+        to: smsData.to,
+        messageLength: smsData.message ? smsData.message.length : 0,
+        media: smsData.media
+      }
+    })
+
     // Validate required parameters
     if (!smsData.from || !smsData.to) {
+      trace("sms.validation.failed", {
+        missingFrom: !smsData.from,
+        missingTo: !smsData.to,
+        providedParams: Object.entries(smsData).filter(([key, value]) => value).map(([key]) => key)
+      })
+      
       return new Response(
         JSON.stringify({
           error: "Bad Request",
@@ -178,8 +203,10 @@ export async function GET(request: Request) {
     trace("sms.callback.parsed", { 
       from: smsData.from, 
       to: smsData.to, 
-      hasMessage: !!smsData.message,
-      hasMedia: !!smsData.media 
+      messageContent: smsData.message || '[no message]',
+      messageLength: smsData.message ? smsData.message.length : 0,
+      hasMedia: !!smsData.media,
+      senderId: smsData.id || '[no id]'
     })
 
     // Store the raw SMS data in Redis
@@ -199,9 +226,29 @@ export async function GET(request: Request) {
     trace("sms.raw.stored", { eventId, ttl: smsTTL })
 
     // Transform SMS data using ETL parser
-    trace("sms.etl.start", { eventType: 'sms_received' })
+    trace("sms.etl.start", { 
+      eventType: 'sms_received', 
+      fromNumber: smsData.from,
+      messagePreview: smsData.message ? smsData.message.substring(0, 50) + (smsData.message.length > 50 ? '...' : '') : '[no message]'
+    })
+    
     const agentFriendlyData = SMSCallbackETL.transform(smsData)
+    
+    trace("sms.etl.transform.complete", {
+      eventType: agentFriendlyData.eventType,
+      communicationType: agentFriendlyData.communication.type,
+      urgencyIndicators: agentFriendlyData.context.urgencyIndicators,
+      sentimentHint: agentFriendlyData.context.sentimentHint,
+      phoneNumberType: agentFriendlyData.context.phoneNumberType
+    })
+    
     const structuredKey = SMSCallbackETL.createStructuredKey(agentFriendlyData)
+    
+    trace("sms.etl.key", { 
+      key: structuredKey,
+      fromNumber: agentFriendlyData.communication.from,
+      timestamp: agentFriendlyData.timestamp
+    })
 
     const storyTTL = parseInt(process.env.EH_STORY_TTL || "2592000") // 30 days default
 
@@ -217,11 +264,21 @@ export async function GET(request: Request) {
       { ex: storyTTL },
     )
 
-    trace("sms.agent_data.stored", { structuredKey, ttl: storyTTL })
+    trace("sms.agent_data.stored", { 
+      structuredKey, 
+      ttl: storyTTL,
+      messageContent: agentFriendlyData.message.content,
+      fromNumber: agentFriendlyData.communication.from,
+      toNumber: agentFriendlyData.communication.to
+    })
 
     // Add to SMS processing queue for agents
     await redis.lpush("sms:events:queue", eventId)
-    trace("sms.queue.pushed", { eventId })
+    trace("sms.queue.pushed", { 
+      eventId,
+      queueName: "sms:events:queue",
+      messageFrom: agentFriendlyData.communication.from
+    })
 
     // Return success response
     const resBody = {
@@ -233,7 +290,12 @@ export async function GET(request: Request) {
       timestamp: new Date().toISOString(),
     }
     
-    trace("sms.response", resBody)
+    trace("sms.response", {
+      ...resBody,
+      messageContent: agentFriendlyData.message.content,
+      fromNumber: agentFriendlyData.communication.from,
+      processingComplete: true
+    })
     
     return new Response(
       JSON.stringify(resBody),
