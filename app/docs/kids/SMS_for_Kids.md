@@ -174,10 +174,19 @@ Coming soon, our SMS system will be able to:
 
 Want to test if everything works? Send a text to your DID number and check:
 
+### Webhook Method (Recommended):
+1. **Raw storage**: Look for `sms:webhook:TIMESTAMP` keys
+2. **Processed data**: Find `Workspace.Communication.sms:PHONE.TIMESTAMP` keys  
+3. **Queue**: Check `sms:events:queue` for your message
+4. **Logs**: Watch for `sms.webhook.*` tracing information
+
+### Callback Method (If Using):
 1. **Raw storage**: Look for `sms:callback:TIMESTAMP` keys
 2. **Processed data**: Find `Workspace.Communication.sms:PHONE.TIMESTAMP` keys  
 3. **Queue**: Check `sms:events:queue` for your message
-4. **Logs**: Watch for tracing information in your system logs
+4. **Logs**: Watch for `sms.callback.*` tracing information
+
+**Note**: If callback method shows empty parameters in logs, switch to webhook method.
 
 ## Fun Facts 🎉
 
