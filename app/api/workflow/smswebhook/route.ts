@@ -74,14 +74,48 @@ export async function POST(request: Request) {
     
     trace("sms.webhook.raw.stored", { eventId, ttl: smsTTL })
 
-    // Transform JSON payload to SMS data format
-    const smsData = {
+    // Transform JSON payload to SMS data format - Handle VoIP.ms nested structure
+    let smsData = {
       id: jsonPayload.id || jsonPayload.ID || jsonPayload.msgid || `webhook_${timestamp}`,
       timestamp: jsonPayload.date || jsonPayload.TIMESTAMP || jsonPayload.timestamp || jsonPayload.time,
       from: jsonPayload.from || jsonPayload.FROM || jsonPayload.src || jsonPayload.source,
       to: jsonPayload.to || jsonPayload.TO || jsonPayload.dst || jsonPayload.destination || jsonPayload.did,
       message: jsonPayload.message || jsonPayload.MESSAGE || jsonPayload.text || jsonPayload.body || jsonPayload.content,
       media: jsonPayload.files || jsonPayload.MEDIA || jsonPayload.media || jsonPayload.attachments,
+    }
+
+    // Handle VoIP.ms nested structure: data.payload.xxx
+    if (jsonPayload.data && jsonPayload.data.payload) {
+      const payload = jsonPayload.data.payload
+      
+      trace("sms.webhook.voipms.detected", {
+        eventType: jsonPayload.data.event_type,
+        recordType: jsonPayload.data.record_type,
+        payloadId: payload.id,
+        messageType: payload.type
+      })
+
+      smsData = {
+        id: payload.id || jsonPayload.data.id || smsData.id,
+        timestamp: payload.received_at || smsData.timestamp,
+        from: payload.from?.phone_number || smsData.from,
+        to: payload.to?.[0]?.phone_number || smsData.to,
+        message: payload.text || smsData.message,
+        media: payload.media || smsData.media,
+      }
+    }
+
+    // Handle other common nested structures
+    if (jsonPayload.payload && !smsData.from) {
+      const payload = jsonPayload.payload
+      smsData = {
+        id: payload.id || smsData.id,
+        timestamp: payload.timestamp || payload.received_at || smsData.timestamp,
+        from: payload.from || payload.sender || smsData.from,
+        to: payload.to || payload.recipient || smsData.to,
+        message: payload.message || payload.text || payload.body || smsData.message,
+        media: payload.media || payload.attachments || smsData.media,
+      }
     }
 
     trace("sms.webhook.data.extracted", {
