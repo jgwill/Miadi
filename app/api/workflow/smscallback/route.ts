@@ -49,9 +49,9 @@ export class SMSCallbackETL {
       message: {
         content: smsData.message || '',
         length: (smsData.message || '').length,
-        hasMedia: !!(smsData.media && smsData.media.length > 0),
-        mediaFiles: smsData.media ? smsData.media.split(',').filter(Boolean) : [],
-        mediaCount: smsData.media ? smsData.media.split(',').filter(Boolean).length : 0,
+        hasMedia: !!(smsData.media && (Array.isArray(smsData.media) ? smsData.media.length > 0 : smsData.media.length > 0)),
+        mediaFiles: Array.isArray(smsData.media) ? smsData.media : (smsData.media ? smsData.media.split(',').filter(Boolean) : []),
+        mediaCount: Array.isArray(smsData.media) ? smsData.media.length : (smsData.media ? smsData.media.split(',').filter(Boolean).length : 0),
       },
       
       // Analysis context for agents
