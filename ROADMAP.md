@@ -44,12 +44,28 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **AI Story Generation**: Transform memory keys into narratives (`/api/workflow/story-generate`)
 - [x] **Structured Event Storage**: Workspace-based key organization pattern
 - [x] **Auto-triggered Processing**: Webhook events automatically trigger workflows
+- [x] **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
 - [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
 - [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
 - [ ] **Performance Optimization**: Optimize Redis operations and event processing
 - [ ] **Monitoring and Alerting**: Add monitoring for workflow health and performance
 - [ ] **Security Hardening**: Enhanced authentication and rate limiting for workflows
+
+### SMS/MMS Communication System
+
+- [x] **SMS Callback Endpoint**: DID service integration for incoming SMS/MMS (`/api/workflow/smscallback`)
+- [x] **SMS ETL Parser**: Transform SMS data into agent-friendly format
+- [x] **SMS Event Storage**: Redis-based storage with structured keys (`Workspace.Communication.sms:from.timestamp`)
+- [x] **SMS Context Analysis**: Urgency detection, sentiment analysis, and phone number classification
+- [ ] **SMS Response Engine**: Automated SMS reply system based on agent analysis
+- [ ] **SMS Workflow Triggers**: SMS messages automatically trigger agent workflows
+- [ ] **SMS Content Classification**: AI-powered categorization of incoming messages
+- [ ] **SMS Agent Integration**: Full integration with Spiral Agents for SMS processing
+- [ ] **SMS Template System**: Pre-built response templates for common scenarios
+- [ ] **SMS Analytics Dashboard**: Metrics and insights for SMS communication patterns
+- [ ] **SMS Rate Limiting**: Prevent spam and manage outbound message quotas
+- [ ] **SMS Security Features**: Phone number validation and spam detection
 
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
 
@@ -71,6 +87,9 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Workflow Templates**: Pre-built workflows for common use cases
 - [ ] **Event Correlation**: Link related events across repositories and time
 - [ ] **Predictive Workflows**: Use AI to predict and prepare for likely next events
+- [ ] **SMS Agent Intelligence**: AI-powered SMS response generation and conversation handling
+- [ ] **Cross-Channel Correlation**: Link SMS messages with GitHub events and workflow triggers
+- [ ] **Smart SMS Routing**: Route SMS messages to appropriate agents based on content and context
 
 ### Integration Capabilities
 
@@ -104,6 +123,8 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Multi-modal Content**: Integration of text, audio, video, and interactive elements
 - [ ] **Collaborative Storytelling**: Tools for multiple authors to collaborate
 - [ ] **Narrative Templates**: Library of templates for different narrative styles
+- [ ] **Conversational Narratives**: AI-powered storytelling through SMS interactions
+- [ ] **Multi-Channel Narratives**: Stories that span across GitHub, SMS, and other channels
 
 ### Community and Ecosystem
 
