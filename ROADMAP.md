@@ -54,10 +54,12 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ### SMS/MMS Communication System
 
-- [x] **SMS Callback Endpoint**: DID service integration for incoming SMS/MMS (`/api/workflow/smscallback`)
-- [x] **SMS ETL Parser**: Transform SMS data into agent-friendly format
+- [x] **SMS Webhook Endpoint**: JSON POST webhook for VoIP.ms integration (`/api/workflow/smswebhook`) - **PREFERRED METHOD**
+- [x] **VoIP.ms Format Support**: Complete support for VoIP.ms nested JSON payload structure
+- [x] **SMS ETL Parser**: Transform SMS data into agent-friendly format with array/string media handling
 - [x] **SMS Event Storage**: Redis-based storage with structured keys (`Workspace.Communication.sms:from.timestamp`)
 - [x] **SMS Context Analysis**: Urgency detection, sentiment analysis, and phone number classification
+- [x] **SMS Callback Endpoint**: DID service integration for incoming SMS/MMS (`/api/workflow/smscallback`) - **DEPRECATED DUE TO PROVIDER ISSUES**
 - [ ] **SMS Response Engine**: Automated SMS reply system based on agent analysis
 - [ ] **SMS Workflow Triggers**: SMS messages automatically trigger agent workflows
 - [ ] **SMS Content Classification**: AI-powered categorization of incoming messages
@@ -66,6 +68,11 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **SMS Analytics Dashboard**: Metrics and insights for SMS communication patterns
 - [ ] **SMS Rate Limiting**: Prevent spam and manage outbound message quotas
 - [ ] **SMS Security Features**: Phone number validation and spam detection
+
+#### SMS Integration Status & Issues
+- ✅ **Webhook Method Works**: VoIP.ms JSON webhooks processed successfully with full ETL pipeline
+- ⚠️ **Callback Method Issues**: VoIP.ms GET callback sends empty parameters, investigation needed
+- 🎯 **Recommended Setup**: Use `/api/workflow/smswebhook` with JSON POST format for reliable SMS processing
 
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
 
@@ -155,6 +162,14 @@ The current version includes Narrative Performance features, advanced visualizat
 | Marketplace | Low | Medium | 2026 |
 
 ## 🔄 Version History
+
+### Version 0.2.3 (January 2025)
+- **VoIP.ms Webhook Integration**: Complete support for VoIP.ms JSON webhook format (`/api/workflow/smswebhook`)
+- **SMS Data Structure Enhancement**: Fixed media handling for both array (VoIP.ms) and string formats
+- **Nested JSON Support**: Added extraction for VoIP.ms nested structure (`data.payload.xxx`)
+- **Production SMS Processing**: Successfully processing real SMS messages from VoIP.ms provider
+- **Callback Method Documentation**: Documented GET callback parameter issues for future investigation
+- **SMS Integration Recommendation**: Established webhook method as preferred approach
 
 ### Version 0.2.2 (January 2025)
 - **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
