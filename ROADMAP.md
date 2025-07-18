@@ -138,14 +138,19 @@ The current version includes Narrative Performance features, advanced visualizat
 | Feature | Priority | Complexity | Timeline |
 |---------|----------|------------|----------|
 | JSON Key Enhanced Display | High | Medium | ✅ Complete |
+| SMS Callback Integration | High | Medium | ✅ Complete |
 | Audio Generation Engine | High | High | Q2 2025 |
+| SMS Response Engine | High | Medium | Q3 2025 |
 | Mobile Responsiveness | High | Medium | Q2 2025 |
 | Agent Workflow End-to-end Testing | High | Medium | Q2 2025 |
+| SMS Agent Integration | Medium | High | Q3 2025 |
 | GraphQL API | Medium | High | Q3 2025 |
+| SMS Analytics Dashboard | Medium | Medium | Q4 2025 |
 | Collaborative Editing | Medium | High | Q4 2025 |
 | Version Control | Medium | Medium | Q1 2026 |
 | Role-based Access Control | High | Medium | Q2 2025 |
 | Workflow Performance Optimization | Medium | Medium | Q3 2025 |
+| Cross-Channel Correlation | Medium | High | 2026 |
 | Interactive Narratives | Low | High | 2026 |
 | Marketplace | Low | Medium | 2026 |
 
