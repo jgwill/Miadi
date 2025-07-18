@@ -1,0 +1,261 @@
+// SMS/MMS Callback endpoint for DID (Direct Inward Dialing) services
+// Receives SMS messages via GET request and stores them for agent processing
+
+import { Redis } from "@upstash/redis"
+import { trace } from "@/lib/tracer"
+
+// Initialize Redis client using environment variables
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL!,
+  token: process.env.KV_REST_API_TOKEN!,
+})
+
+// SMS ETL class for transforming SMS data into agent-friendly format
+export class SMSCallbackETL {
+  /**
+   * Create formatted timestamp for keys (YYmmDDHHmmss format)
+   */
+  static createTimestamp(): string {
+    const now = new Date()
+    const year = (now.getFullYear() % 100).toString().padStart(2, '0')
+    const month = (now.getMonth() + 1).toString().padStart(2, '0')
+    const day = now.getDate().toString().padStart(2, '0')
+    const hour = now.getHours().toString().padStart(2, '0')
+    const minute = now.getMinutes().toString().padStart(2, '0')
+    const second = now.getSeconds().toString().padStart(2, '0')
+    return `${year}${month}${day}${hour}${minute}${second}`
+  }
+
+  /**
+   * Transform SMS data into agent-friendly format
+   */
+  static transform(smsData: any): AgentFriendlySMSEvent {
+    return {
+      // Core identification
+      eventType: "sms_received",
+      eventId: smsData.id || `sms_${this.createTimestamp()}`,
+      timestamp: new Date().toISOString(),
+      
+      // SMS metadata
+      communication: {
+        type: smsData.media && smsData.media.length > 0 ? 'mms' : 'sms',
+        from: smsData.from,
+        to: smsData.to,
+        receivedAt: smsData.timestamp || new Date().toISOString(),
+        messageId: smsData.id,
+      },
+      
+      // Message content
+      message: {
+        content: smsData.message || '',
+        length: (smsData.message || '').length,
+        hasMedia: !!(smsData.media && smsData.media.length > 0),
+        mediaFiles: smsData.media ? smsData.media.split(',').filter(Boolean) : [],
+        mediaCount: smsData.media ? smsData.media.split(',').filter(Boolean).length : 0,
+      },
+      
+      // Analysis context for agents
+      context: {
+        isInbound: true,
+        phoneNumberType: this.analyzePhoneNumber(smsData.from),
+        timeOfDay: this.getTimeOfDay(),
+        dayOfWeek: new Date().toLocaleDateString('en-US', { weekday: 'long' }),
+        urgencyIndicators: this.detectUrgencyIndicators(smsData.message || ''),
+        sentimentHint: this.detectSentimentHints(smsData.message || ''),
+      }
+    }
+  }
+
+  /**
+   * Create structured key for SMS storage
+   */
+  static createStructuredKey(smsData: AgentFriendlySMSEvent): string {
+    const timestamp = this.createTimestamp()
+    // Format: Workspace.Communication.sms:from.timestamp
+    const fromNumber = smsData.communication.from.replace(/[^\d]/g, '') // Clean phone number
+    return `Workspace.Communication.sms:${fromNumber}.${timestamp}`
+  }
+
+  private static analyzePhoneNumber(phoneNumber: string): string {
+    if (!phoneNumber) return 'unknown'
+    const cleaned = phoneNumber.replace(/[^\d]/g, '')
+    if (cleaned.length === 10) return 'domestic'
+    if (cleaned.length === 11 && cleaned.startsWith('1')) return 'domestic'
+    return 'international'
+  }
+
+  private static getTimeOfDay(): string {
+    const hour = new Date().getHours()
+    if (hour < 6) return 'night'
+    if (hour < 12) return 'morning'
+    if (hour < 17) return 'afternoon'
+    if (hour < 21) return 'evening'
+    return 'night'
+  }
+
+  private static detectUrgencyIndicators(message: string): string[] {
+    const urgentWords = ['urgent', 'emergency', 'asap', 'immediately', 'help', 'problem', 'issue', 'error', 'down', 'broken']
+    const lowerMessage = message.toLowerCase()
+    return urgentWords.filter(word => lowerMessage.includes(word))
+  }
+
+  private static detectSentimentHints(message: string): string {
+    const lowerMessage = message.toLowerCase()
+    if (/thank|thanks|appreciate|great|awesome|good|love/.test(lowerMessage)) return 'positive'
+    if (/problem|issue|error|wrong|bad|hate|terrible|awful/.test(lowerMessage)) return 'negative'
+    if (/\?/.test(message)) return 'inquiry'
+    return 'neutral'
+  }
+}
+
+// Interface for agent-friendly SMS event data
+export interface AgentFriendlySMSEvent {
+  eventType: string
+  eventId: string
+  timestamp: string
+  
+  communication: {
+    type: 'sms' | 'mms'
+    from: string
+    to: string
+    receivedAt: string
+    messageId: string
+  }
+  
+  message: {
+    content: string
+    length: number
+    hasMedia: boolean
+    mediaFiles: string[]
+    mediaCount: number
+  }
+  
+  context: {
+    isInbound: boolean
+    phoneNumberType: string
+    timeOfDay: string
+    dayOfWeek: string
+    urgencyIndicators: string[]
+    sentimentHint: string
+  }
+}
+
+// GET endpoint to handle SMS/MMS callbacks from DID services
+export async function GET(request: Request) {
+  try {
+    const url = new URL(request.url)
+    const searchParams = url.searchParams
+
+    trace("sms.callback.received", { 
+      searchParams: Object.fromEntries(searchParams), 
+      method: request.method 
+    })
+
+    // Extract SMS parameters from URL
+    const smsData = {
+      id: searchParams.get('id') || searchParams.get('ID'),
+      timestamp: searchParams.get('date') || searchParams.get('TIMESTAMP'),
+      from: searchParams.get('from') || searchParams.get('FROM'),
+      to: searchParams.get('to') || searchParams.get('TO'),
+      message: searchParams.get('message') || searchParams.get('MESSAGE'),
+      media: searchParams.get('files') || searchParams.get('MEDIA'),
+    }
+
+    // Validate required parameters
+    if (!smsData.from || !smsData.to) {
+      return new Response(
+        JSON.stringify({
+          error: "Bad Request",
+          message: "Missing required parameters: from and to are required",
+        }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        },
+      )
+    }
+
+    trace("sms.callback.parsed", { 
+      from: smsData.from, 
+      to: smsData.to, 
+      hasMessage: !!smsData.message,
+      hasMedia: !!smsData.media 
+    })
+
+    // Store the raw SMS data in Redis
+    const timestamp = SMSCallbackETL.createTimestamp()
+    const eventId = `sms:callback:${timestamp}`
+    
+    // Get TTL from environment variable (default 7 days)
+    const smsTTL = parseInt(process.env.EH_SMS_TTL || '604800')
+    
+    // Store raw SMS data with TTL
+    await redis.set(eventId, {
+      type: 'sms_received',
+      payload: smsData,
+      timestamp: new Date().toISOString(),
+    }, { ex: smsTTL })
+    
+    trace("sms.raw.stored", { eventId, ttl: smsTTL })
+
+    // Transform SMS data using ETL parser
+    trace("sms.etl.start", { eventType: 'sms_received' })
+    const agentFriendlyData = SMSCallbackETL.transform(smsData)
+    const structuredKey = SMSCallbackETL.createStructuredKey(agentFriendlyData)
+
+    const storyTTL = parseInt(process.env.EH_STORY_TTL || "2592000") // 30 days default
+
+    // Store agent-friendly SMS data
+    await redis.set(
+      structuredKey,
+      JSON.stringify({
+        originalEventId: eventId,
+        agentData: agentFriendlyData,
+        processedAt: timestamp,
+        workflow: "sms-etl",
+      }),
+      { ex: storyTTL },
+    )
+
+    trace("sms.agent_data.stored", { structuredKey, ttl: storyTTL })
+
+    // Add to SMS processing queue for agents
+    await redis.lpush("sms:events:queue", eventId)
+    trace("sms.queue.pushed", { eventId })
+
+    // Return success response
+    const resBody = {
+      message: "SMS callback received and stored",
+      eventType: "sms_received",
+      eventId,
+      structuredKey,
+      agentDataCreated: true,
+      timestamp: new Date().toISOString(),
+    }
+    
+    trace("sms.response", resBody)
+    
+    return new Response(
+      JSON.stringify(resBody),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      },
+    )
+  } catch (error) {
+    console.error("Error processing SMS callback:", error)
+    trace("sms.error", { error: error instanceof Error ? error.message : String(error) })
+    
+    return new Response(
+      JSON.stringify({
+        error: "Internal server error",
+        message: "An error occurred while processing the SMS callback",
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      },
+    )
+  }
+}
+
