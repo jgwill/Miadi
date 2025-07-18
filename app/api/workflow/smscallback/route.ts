@@ -140,8 +140,8 @@ export interface AgentFriendlySMSEvent {
   }
 }
 
-// GET endpoint to handle SMS/MMS callbacks from DID services
-export async function GET(request: Request) {
+// Handle both GET and POST for SMS/MMS callbacks from DID services
+async function handleSMSCallback(request: Request) {
   try {
     const url = new URL(request.url)
     const searchParams = url.searchParams
@@ -150,17 +150,57 @@ export async function GET(request: Request) {
       searchParams: Object.fromEntries(searchParams), 
       method: request.method,
       url: request.url,
-      paramCount: searchParams.size
+      paramCount: searchParams.size,
+      hasBody: request.method === 'POST'
     })
 
-    // Extract SMS parameters from URL
-    const smsData = {
+    // Extract SMS parameters from URL or POST body
+    let smsData = {
       id: searchParams.get('id') || searchParams.get('ID'),
       timestamp: searchParams.get('date') || searchParams.get('TIMESTAMP'),
       from: searchParams.get('from') || searchParams.get('FROM'),
       to: searchParams.get('to') || searchParams.get('TO'),
       message: searchParams.get('message') || searchParams.get('MESSAGE'),
       media: searchParams.get('files') || searchParams.get('MEDIA'),
+    }
+
+    // If POST request, try to get data from body
+    if (request.method === 'POST') {
+      try {
+        const contentType = request.headers.get('content-type') || ''
+        let bodyData: any = {}
+        
+        if (contentType.includes('application/json')) {
+          bodyData = await request.json()
+          trace("sms.post.json", { bodyData })
+        } else if (contentType.includes('application/x-www-form-urlencoded')) {
+          const formData = await request.formData()
+          bodyData = Object.fromEntries(formData)
+          trace("sms.post.form", { bodyData })
+        } else {
+          const text = await request.text()
+          trace("sms.post.text", { text, contentType })
+          // Try to parse as form data anyway
+          try {
+            const params = new URLSearchParams(text)
+            bodyData = Object.fromEntries(params)
+          } catch {}
+        }
+
+        // Override URL params with body params
+        smsData = {
+          id: bodyData.id || bodyData.ID || smsData.id,
+          timestamp: bodyData.date || bodyData.TIMESTAMP || bodyData.timestamp || smsData.timestamp,
+          from: bodyData.from || bodyData.FROM || smsData.from,
+          to: bodyData.to || bodyData.TO || bodyData.did || smsData.to,
+          message: bodyData.message || bodyData.MESSAGE || bodyData.text || smsData.message,
+          media: bodyData.files || bodyData.MEDIA || bodyData.media || smsData.media,
+        }
+      } catch (error) {
+        trace("sms.post.parse.error", { 
+          error: error instanceof Error ? error.message : String(error) 
+        })
+      }
     }
 
     trace("sms.parameters.extracted", {
@@ -330,5 +370,14 @@ export async function GET(request: Request) {
       },
     )
   }
+}
+
+// Export both GET and POST handlers
+export async function GET(request: Request) {
+  return handleSMSCallback(request)
+}
+
+export async function POST(request: Request) {
+  return handleSMSCallback(request)
 }
 
