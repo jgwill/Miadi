@@ -24,11 +24,13 @@ export async function GET(request: Request) {
                         searchParams.has('to') || searchParams.has('TO') ||
                         searchParams.has('message') || searchParams.has('MESSAGE')
 
-    if (hasSMSParams) {
+    if (hasSMSParams || request.headers.get('user-agent')?.includes('VoIP.ms')) {
       trace("api.catchall.sms.detected", {
         message: "SMS callback detected at wrong endpoint - redirecting",
         correctEndpoint: "/api/workflow/smscallback",
-        receivedParams: Object.fromEntries(searchParams)
+        receivedParams: Object.fromEntries(searchParams),
+        userAgent: request.headers.get('user-agent'),
+        method: request.method
       })
 
       // Forward to the correct SMS endpoint
@@ -37,13 +39,15 @@ export async function GET(request: Request) {
       
       trace("api.catchall.sms.forwarding", {
         originalUrl: request.url,
-        forwardUrl: correctUrl.toString()
+        forwardUrl: correctUrl.toString(),
+        method: request.method
       })
 
-      // Make internal request to correct endpoint
+      // Make internal request to correct endpoint with same method
       const response = await fetch(correctUrl.toString(), {
-        method: 'GET',
-        headers: request.headers
+        method: request.method,
+        headers: request.headers,
+        ...(request.method === 'POST' && { body: await request.text() })
       })
 
       const data = await response.json()
