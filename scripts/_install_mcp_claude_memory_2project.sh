@@ -1,0 +1,1 @@
+_install_mcp_claude_memory_2project miadidevmemory /src/memories/jgwill.Miadi.memory.json
