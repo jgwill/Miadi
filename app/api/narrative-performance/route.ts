@@ -137,7 +137,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // Create an enhanced performance session with agent clarity
+    // Create an enhanced performance session with agent clarity and audio capabilities
     const session = {
       sessionId: performanceSessionId,
       agentSessionId: body.agentSessionId,
@@ -155,6 +155,14 @@ export async function POST(request: Request) {
         cueEmphasis: body.cueEmphasis || 60,
         contextualGuidance: body.contextualGuidance || 70,
       },
+      audioSettings: {
+        enableGeneration: body.enableAudioGeneration !== false, // Default to true
+        voiceProfile: body.voiceProfile || (agentSession?.activePersona?.toLowerCase()) || 'default',
+        speakingRate: body.speakingRate || 0.9,
+        pitch: body.pitch || 0.0,
+        volumeGain: body.volumeGain || 0.0,
+        autoGenerate: body.autoGenerateAudio || false
+      },
       personaContext: body.personaContext || (agentSession ? {
         activePersona: agentSession.activePersona,
         currentMode: agentSession.currentMode,
@@ -163,8 +171,15 @@ export async function POST(request: Request) {
       agentEnhancements: {
         clarityMode: true,
         personaAdaptive: !!(body.personaContext || agentSession),
-        version: "2.0",
+        version: "2.1", // Updated for audio integration
         agentSessionIntegration: !!agentSession,
+        audioCapable: true,
+      },
+      audioGeneration: {
+        enabled: true,
+        generatedAudio: [],
+        currentAudioId: null,
+        totalGenerations: 0
       },
       status: "initializing",
       createdAt: new Date().toISOString(),
@@ -207,6 +222,13 @@ export async function POST(request: Request) {
         activePersona: agentSession.activePersona,
         currentMode: agentSession.currentMode
       } : null,
+      audioCapabilities: {
+        enabled: true,
+        voiceProfiles: ['mia', 'miette', 'resonova', 'seraphine', 'default'],
+        selectedProfile: session.audioSettings.voiceProfile,
+        generateAudioEndpoint: `/api/narrative-performance/generate-audio`,
+        audioManagementEndpoint: `/api/narrative-performance/audio`
+      }
     })
   } catch (error) {
     console.error("Error creating performance session:", error)
