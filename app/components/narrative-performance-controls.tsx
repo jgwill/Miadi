@@ -6,6 +6,7 @@ import { Slider } from "@/components/ui/slider"
 import { AVENSection } from "@/app/api/narrative-performance/route"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle, Volume2, Music, Wind, Play, SkipForward } from "lucide-react"
+import SimpleAudioGenerator from "./simple-audio-generator"
 
 interface NarrativePerformanceControlsProps {
   sessionId: string
@@ -21,6 +22,37 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
   const [musicalPresence, setMusicalPresence] = useState(50)
   const [breathingCadence, setBreathingCadence] = useState(50)
   const [isLoading, setIsLoading] = useState(true)
+  const [narrativeText, setNarrativeText] = useState<string>("")
+
+  // Fetch narrative content from memory key
+  const fetchNarrativeContent = useCallback(async (narrativeKey: string) => {
+    try {
+      if (!narrativeKey) return
+
+      const response = await fetch(`/api/memory/gather?pattern=${encodeURIComponent(narrativeKey)}`)
+      if (response.ok) {
+        const data = await response.json()
+        if (data.results && data.results.length > 0) {
+          const content = data.results[0].value
+          let text = ""
+          
+          if (typeof content === 'string') {
+            text = content
+          } else if (typeof content === 'object' && content.text) {
+            text = content.text
+          } else if (typeof content === 'object' && content.content) {
+            text = content.content
+          } else if (typeof content === 'object') {
+            text = JSON.stringify(content, null, 2)
+          }
+          
+          setNarrativeText(text)
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching narrative content:", err)
+    }
+  }, [])
 
   // Fetch session status
   const fetchSessionStatus = useCallback(async () => {
@@ -48,6 +80,11 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
           setError(data.session.error)
         } else {
           setError(null)
+        }
+
+        // Fetch narrative content if we have a narrative key
+        if (data.session.narrativeKey) {
+          await fetchNarrativeContent(data.session.narrativeKey)
         }
 
         // Notify parent component
@@ -362,6 +399,11 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      {/* Simple Audio Generator */}
+      <div className="mt-6">
+        <SimpleAudioGenerator narrativeText={narrativeText} />
+      </div>
     </div>
   )
 }
