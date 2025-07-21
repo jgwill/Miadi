@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import NarrativePerformanceControls from "@/app/components/narrative-performance-controls"
+import AudioGenerationControls from "@/app/components/audio-generation-controls"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 
@@ -188,6 +189,13 @@ export default function NarrativePerformancePage() {
               <CardContent>
                 <NarrativePerformanceControls sessionId={sessionId} onStatusChange={handleStatusChange} />
               </CardContent>
+            </Card>
+
+            {/* Audio Generation Controls */}
+            <AudioGenerationControls sessionId={sessionId} />
+
+            {/* Session Management */}
+            <Card className="bg-gray-900 border-gray-800 text-white">
               <CardFooter className="flex justify-between">
                 <Button
                   variant="outline"
