@@ -15,8 +15,8 @@ export default function KidsNarrativePerformancePage() {
   const playDemoAudio = () => {
     setPlayingDemo(true)
     
-    // Create and play a simple demo audio
-    const demoText = "Once upon a time, in a magical land called Tushell Garden, there lived friendly AI voices who loved to tell stories!"
+    // Create and play a simple demo audio with Miette's voice
+    const demoText = "Hi there! I'm Miette, your friendly storyteller! Once upon a time, in a magical land called Tushell Garden, there lived wonderful AI voices who loved to tell amazing stories!"
     const utterance = new SpeechSynthesisUtterance(demoText)
     
     // Use a nice voice if available
@@ -28,8 +28,8 @@ export default function KidsNarrativePerformancePage() {
       utterance.voice = preferredVoice
     }
     
-    utterance.rate = 0.9
-    utterance.pitch = 1.1
+    utterance.rate = 0.95  // Miette's speed
+    utterance.pitch = 1.3  // Miette's pitch
     utterance.volume = 0.8
     
     utterance.onend = () => {
@@ -83,7 +83,7 @@ export default function KidsNarrativePerformancePage() {
                   )}
                 </Button>
                 <span className="text-sm text-gray-600">
-                  {playingDemo ? "🎧 'Once upon a time, in a magical land...'" : "Click to hear what it sounds like!"}
+                  {playingDemo ? "🎧 'Hi there! I'm Miette, your friendly storyteller!...'" : "Click to hear Miette's storytelling voice!"}
                 </span>
               </div>
             </div>
