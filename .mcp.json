@@ -7,7 +7,7 @@
         "@modelcontextprotocol/server-memory"
       ],
       "env": {
-        "MEMORY_FILE_PATH": "/src/memories/jgwill.Miadi.memory.json"
+        "MEMORY_FILE_PATH": "/src/Miadi-46/graph-memory.json"
       }
     }
   }
