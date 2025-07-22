@@ -14,8 +14,34 @@ export default function KidsNarrativePerformancePage() {
 
   const playDemoAudio = () => {
     setPlayingDemo(true)
-    // Simulate audio playback
-    setTimeout(() => setPlayingDemo(false), 3000)
+    
+    // Create and play a simple demo audio
+    const demoText = "Once upon a time, in a magical land called Tushell Garden, there lived friendly AI voices who loved to tell stories!"
+    const utterance = new SpeechSynthesisUtterance(demoText)
+    
+    // Use a nice voice if available
+    const voices = speechSynthesis.getVoices()
+    const preferredVoice = voices.find(voice => 
+      voice.name.includes('Female') || voice.name.includes('Samantha') || voice.name.includes('Karen')
+    )
+    if (preferredVoice) {
+      utterance.voice = preferredVoice
+    }
+    
+    utterance.rate = 0.9
+    utterance.pitch = 1.1
+    utterance.volume = 0.8
+    
+    utterance.onend = () => {
+      setPlayingDemo(false)
+    }
+    
+    utterance.onerror = () => {
+      setPlayingDemo(false)
+      alert("Sorry, your browser doesn't support voice synthesis. Try the full Performance Studio instead!")
+    }
+    
+    speechSynthesis.speak(utterance)
   }
 
   return (
