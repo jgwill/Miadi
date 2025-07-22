@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "miadidevmemory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env": {
+        "MEMORY_FILE_PATH": "/src/memories/jgwill.Miadi.memory.json"
+      }
+    }
+  }
+}
