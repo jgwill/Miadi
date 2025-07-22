@@ -40,10 +40,15 @@ This is a Next.js 15 application with App Router that serves as a **Narrative Gr
 - `/api/personas/` - Persona management API
 - Capabilities defined in `data/capabilities.json`
 - Context management via `agent-system/contexts/`
+- See future plan [VOICE_PERSONA_INTEGRATION_PLAN](./VOICE_PERSONA_INTEGRATION_PLAN.md) issue jgwill/Miadi#63
+
 
 **Narrative Performance**: Text-to-audio transformation system
 - Route: `/narrative-performance` - Audio generation controls
 - `lib/narrative-performance/` - Performance orchestration and text processing
+- See future plan [VOICE_PERSONA_INTEGRATION_PLAN](./VOICE_PERSONA_INTEGRATION_PLAN.md) issue jgwill/Miadi#63
+- Also, there is much more than just what is above related to the Narrative performance, see a first draft of the kid's documentation in [app/docs/kids/narrative-performance/page.tsx](./app/docs/kids/narrative-performance/page.tsx)
+- In :  [./app/api/narrative-performance/](./app/api/narrative-performance/) there was recently some work done that is not quite fully assimilated (2025-07-21) and that was based on repo miadisabelle/compose-for-agents in which I have done (@jgwill) some migration of my prototype that creates story then transforms it into a well tagged Album MP3.  In this case, the goal is ending up with the same similar results in the browser but when I think of it, we would end-up with the same results where the audiences can listen to the album, though this framework would give us capabilities to work on the various content by assembling a sets of keys, use prompt-templates to do the work, listen, comment the work and get revision and adaptive-learning on story building etc.
 
 **Data Structures**:
 - **Redstones**: `/api/redstones/`, `/redstones/[key]`
