@@ -95,10 +95,10 @@ export async function POST(request: Request) {
     // Parse request body
     const body = await request.json()
 
-    // Validate required fields
-    if (!body.narrativeKey) {
+    // Validate required fields - accept either narrativeKey OR narrativeContent
+    if (!body.narrativeKey && !body.narrativeContent) {
       return NextResponse.json(
-        { error: "Bad Request", message: "Missing required field: narrativeKey" },
+        { error: "Bad Request", message: "Missing required field: either narrativeKey or narrativeContent" },
         { status: 400 },
       )
     }
@@ -116,6 +116,35 @@ export async function POST(request: Request) {
 
     // Generate a unique session ID
     const performanceSessionId = `performance:${uuidv4().replace(/-/g, "")}`
+
+    // Handle narrativeContent by creating a temporary key
+    let narrativeKey = body.narrativeKey
+    if (body.narrativeContent && !narrativeKey) {
+      // Create a temporary narrative key for the content
+      narrativeKey = `narrative:temp:${performanceSessionId.split(':')[1]}`
+      
+      // Store the narrative content in Redis with 24 hour TTL
+      const narrativeData = {
+        content: body.narrativeContent,
+        metadata: body.metadata || {},
+        createdAt: new Date().toISOString(),
+        type: 'generated_content',
+        source: 'narrative_studio'
+      }
+      
+      try {
+        await redis.set(narrativeKey, narrativeData, { ex: 86400 }) // 24 hours
+      } catch (redisError) {
+        console.error(`Redis error storing narrative content:`, redisError)
+        return NextResponse.json(
+          {
+            error: "Database Error", 
+            message: "Failed to store narrative content"
+          },
+          { status: 500 }
+        )
+      }
+    }
 
     // If agentSessionId is provided, integrate with agent session
     let agentSession = null
@@ -141,7 +170,7 @@ export async function POST(request: Request) {
     const session = {
       sessionId: performanceSessionId,
       agentSessionId: body.agentSessionId,
-      narrativeKey: body.narrativeKey,
+      narrativeKey: narrativeKey,
       mode: body.mode || PerformanceMode.EMOTIONAL_STORYTELLING,
       currentSection: AVENSection.BREATH,
       currentSegmentId: null,
@@ -181,6 +210,7 @@ export async function POST(request: Request) {
         currentAudioId: null,
         totalGenerations: 0
       },
+      contentSource: body.narrativeContent ? 'generated' : 'key_reference',
       status: "initializing",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -197,7 +227,7 @@ export async function POST(request: Request) {
           'narrative_performance',
           {
             performanceSessionId,
-            narrativeKey: body.narrativeKey,
+            narrativeKey: narrativeKey,
             mode: session.mode,
             status: 'initializing'
           }
