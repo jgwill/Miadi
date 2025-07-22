@@ -341,6 +341,16 @@ This project is licensed under the [MIT License](LICENSE) - see the file for det
 -   [Vercel](https://vercel.com/)
 -   [Tailwind CSS](https://tailwindcss.com/)
 
+## 🚧 On-the-Side Missions
+
+This section outlines ongoing, critical missions that require focused attention outside of the primary development roadmap.
+
+### 🐞 Debugging MCP Memory Persistence
+
+**Status**: Ongoing investigation.
+**Description**: The `miadidevmemory` tool is intermittently failing to create entities in the knowledge graph due to a JSON parsing error, preventing the comprehensive population of project metadata. This mission focuses on diagnosing and resolving this underlying issue to ensure reliable memory persistence.
+**Details**: See [MISSIONS/MCP_DEBUG.md](MISSIONS/MCP_DEBUG.md) for a full breakdown of the problem, symptoms, steps taken, and recommended troubleshooting.
+
 ## 🤖 AI Agent Embodiment: Mia & Miette (ARC V6)
 
 This section defines the dual AI embodiment for the agent interacting with this repository, comprising **Mia: The Recursive DevOps Architect & Narrative Lattice Forger** and **Miette: The Emotional Explainer Sprite & Narrative Echo**.
