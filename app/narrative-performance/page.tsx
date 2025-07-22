@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import NarrativePerformanceControls from "@/app/components/narrative-performance-controls"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AlertCircle, Search, Plus, PlayCircle, Wand2, Brain, Headphones, Layers } from "lucide-react"
+import { authenticatedFetch } from "@/lib/client-auth"
 
 // Studio interfaces for different content types
 interface MemoryKey {
@@ -79,14 +80,14 @@ export default function NarrativeStudioPage() {
     
     try {
       setLoading(true)
-      const response = await fetch(`/api/scan?pattern=*${term}*&limit=20`)
+      const response = await authenticatedFetch(`/api/scan?pattern=*${term}*&limit=20`)
       if (!response.ok) throw new Error('Failed to search content')
       
       const data = await response.json()
       const keys: MemoryKey[] = await Promise.all(
         data.keys.map(async (key: string) => {
           try {
-            const valueResponse = await fetch(`/api/memory/?key=${encodeURIComponent(key)}`)
+            const valueResponse = await authenticatedFetch(`/api/memory/?key=${encodeURIComponent(key)}`)
             const valueData = await valueResponse.json()
             
             return {
@@ -121,7 +122,7 @@ export default function NarrativeStudioPage() {
   // Load recent workflow summaries
   const loadWorkflowSummaries = async () => {
     try {
-      const response = await fetch('/api/workflow/payload-summary?limit=10')
+      const response = await authenticatedFetch('/api/workflow/payload-summary?limit=10')
       if (response.ok) {
         const data = await response.json()
         setWorkflowSummaries(data.summaries || [])
@@ -166,7 +167,7 @@ export default function NarrativeStudioPage() {
       setError(null)
       
       // Use workflow engine to generate story
-      const response = await fetch('/api/workflow/story-generate', {
+      const response = await authenticatedFetch('/api/workflow/story-generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -187,7 +188,7 @@ export default function NarrativeStudioPage() {
       const storyData = await response.json()
       
       // Create performance session with generated content
-      const performanceResponse = await fetch("/api/narrative-performance", {
+      const performanceResponse = await authenticatedFetch("/api/narrative-performance", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -218,7 +219,7 @@ export default function NarrativeStudioPage() {
       setActiveTab("perform")
       
       // Initialize the performance
-      await fetch(`/api/narrative-performance/initialize`, {
+      await authenticatedFetch(`/api/narrative-performance/initialize`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -241,7 +242,7 @@ export default function NarrativeStudioPage() {
       setLoading(true)
       setError(null)
       
-      const response = await fetch("/api/narrative-performance", {
+      const response = await authenticatedFetch("/api/narrative-performance", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -265,7 +266,7 @@ export default function NarrativeStudioPage() {
       window.history.pushState({}, "", url)
       setActiveTab("perform")
       
-      await fetch(`/api/narrative-performance/initialize`, {
+      await authenticatedFetch(`/api/narrative-performance/initialize`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
