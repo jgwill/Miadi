@@ -8,40 +8,239 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Badge } from "@/components/ui/badge"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import NarrativePerformanceControls from "@/app/components/narrative-performance-controls"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { AlertCircle } from "lucide-react"
+import { AlertCircle, Search, Plus, PlayCircle, Wand2, Brain, Headphones, Layers } from "lucide-react"
 
-export default function NarrativePerformancePage() {
-  const [narrativeKey, setNarrativeKey] = useState("")
-  const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(PerformanceMode.EMOTIONAL_STORYTELLING)
+// Studio interfaces for different content types
+interface MemoryKey {
+  key: string
+  value: any
+  ttl?: number
+  type: 'redstone' | 'memory' | 'lattice' | 'workflow'
+  summary?: string
+  timestamp?: string
+}
+
+interface WorkflowSummary {
+  eventType: string
+  repository: string
+  summary: string
+  priority: 'high' | 'medium' | 'low'
+  userFriendly: string
+  timestamp: string
+}
+
+export default function NarrativeStudioPage() {
+  // Core state
+  const [activeTab, setActiveTab] = useState("discover")
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  
+  // Content discovery state
+  const [searchTerm, setSearchTerm] = useState("")
+  const [availableKeys, setAvailableKeys] = useState<MemoryKey[]>([])
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [workflowSummaries, setWorkflowSummaries] = useState<WorkflowSummary[]>([])
+  
+  // Studio configuration
+  const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(PerformanceMode.EMOTIONAL_STORYTELLING)
+  const [narrativePerspective, setNarrativePerspective] = useState("unified")
+  const [narrativeLength, setNarrativeLength] = useState("medium")
+  const [customPrompt, setCustomPrompt] = useState("")
+  
   const router = useRouter()
 
-  // Check for session ID in URL on initial load
+  // Initialize studio - load recent content and workflow data
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
     const sid = urlParams.get("sessionId")
     if (sid) {
       setSessionId(sid)
     }
+    
+    // Load recent workflow summaries for inspiration
+    loadWorkflowSummaries()
+    
+    // Pre-populate with recent redstones if search is empty
+    if (!searchTerm) {
+      searchContent("redstones")
+    }
   }, [])
+  
+  // Search content across the memory system
+  const searchContent = async (term: string) => {
+    if (!term.trim()) return
+    
+    try {
+      setLoading(true)
+      const response = await fetch(`/api/scan?pattern=*${term}*&limit=20`)
+      if (!response.ok) throw new Error('Failed to search content')
+      
+      const data = await response.json()
+      const keys: MemoryKey[] = await Promise.all(
+        data.keys.map(async (key: string) => {
+          try {
+            const valueResponse = await fetch(`/api/memory/?key=${encodeURIComponent(key)}`)
+            const valueData = await valueResponse.json()
+            
+            return {
+              key,
+              value: valueData.value,
+              ttl: valueData.ttl,
+              type: key.includes('redstones') ? 'redstone' : 
+                    key.includes('lattice') ? 'lattice' : 
+                    key.includes('workflow') ? 'workflow' : 'memory',
+              summary: generateKeySummary(key, valueData.value),
+              timestamp: extractTimestamp(key)
+            }
+          } catch {
+            return {
+              key,
+              value: null,
+              type: 'memory' as const,
+              summary: key
+            }
+          }
+        })
+      )
+      
+      setAvailableKeys(keys)
+    } catch (err) {
+      setError('Failed to search content')
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  // Load recent workflow summaries
+  const loadWorkflowSummaries = async () => {
+    try {
+      const response = await fetch('/api/workflow/payload-summary?limit=10')
+      if (response.ok) {
+        const data = await response.json()
+        setWorkflowSummaries(data.summaries || [])
+      }
+    } catch (err) {
+      console.error('Failed to load workflow summaries:', err)
+    }
+  }
+  
+  // Generate a summary for a memory key
+  const generateKeySummary = (key: string, value: any): string => {
+    if (typeof value === 'string') {
+      return value.length > 100 ? value.substring(0, 100) + '...' : value
+    }
+    if (typeof value === 'object' && value) {
+      if (value.title) return value.title
+      if (value.summary) return value.summary
+      if (value.content) return value.content.substring(0, 100) + '...'
+    }
+    return `${key.split(':').pop() || key} (${typeof value})`
+  }
+  
+  // Extract timestamp from key if available
+  const extractTimestamp = (key: string): string | undefined => {
+    const parts = key.split(':')
+    const lastPart = parts[parts.length - 1]
+    if (/^\d{12,}$/.test(lastPart)) {
+      return new Date(parseInt(lastPart)).toLocaleString()
+    }
+    return undefined
+  }
 
-  // Create a new performance session
-  const createPerformanceSession = async () => {
+  // Generate intelligent narrative from selected content
+  const generateNarrative = async () => {
+    if (selectedKeys.length === 0 && !customPrompt.trim()) {
+      setError("Please select content or enter a custom prompt")
+      return
+    }
+    
     try {
       setLoading(true)
       setError(null)
-
-      // Validate inputs
-      if (!narrativeKey.trim()) {
-        setError("Please enter a narrative key")
-        return
+      
+      // Use workflow engine to generate story
+      const response = await fetch('/api/workflow/story-generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          keys: selectedKeys,
+          perspective: narrativePerspective,
+          length: narrativeLength,
+          customPrompt: customPrompt.trim() || undefined,
+          topic: searchTerm || undefined
+        })
+      })
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate narrative')
       }
-
-      // Create performance session
+      
+      const storyData = await response.json()
+      
+      // Create performance session with generated content
+      const performanceResponse = await fetch("/api/narrative-performance", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          narrativeContent: storyData.story,
+          mode: performanceMode,
+          metadata: {
+            keys: selectedKeys,
+            perspective: narrativePerspective,
+            length: narrativeLength,
+            generatedAt: new Date().toISOString()
+          }
+        }),
+      })
+      
+      if (!performanceResponse.ok) {
+        throw new Error('Failed to create performance session')
+      }
+      
+      const perfData = await performanceResponse.json()
+      setSessionId(perfData.session.sessionId)
+      
+      // Update URL and switch to performance tab
+      const url = new URL(window.location.href)
+      url.searchParams.set("sessionId", perfData.session.sessionId)
+      window.history.pushState({}, "", url)
+      setActiveTab("perform")
+      
+      // Initialize the performance
+      await fetch(`/api/narrative-performance/initialize`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sessionId: perfData.session.sessionId,
+        }),
+      })
+      
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to generate narrative")
+    } finally {
+      setLoading(false)
+    }
+  }
+  
+  // Create performance directly from manual key input
+  const createDirectPerformance = async (narrativeKey: string) => {
+    try {
+      setLoading(true)
+      setError(null)
+      
       const response = await fetch("/api/narrative-performance", {
         method: "POST",
         headers: {
@@ -52,21 +251,20 @@ export default function NarrativePerformancePage() {
           mode: performanceMode,
         }),
       })
-
+      
       if (!response.ok) {
         const errorData = await response.json()
         throw new Error(errorData.message || `Error: ${response.statusText}`)
       }
-
+      
       const data = await response.json()
       setSessionId(data.session.sessionId)
-
-      // Update URL with session ID for sharing
+      
       const url = new URL(window.location.href)
       url.searchParams.set("sessionId", data.session.sessionId)
       window.history.pushState({}, "", url)
-
-      // Initialize the performance
+      setActiveTab("perform")
+      
       await fetch(`/api/narrative-performance/initialize`, {
         method: "POST",
         headers: {
@@ -91,141 +289,421 @@ export default function NarrativePerformancePage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center p-4 bg-gray-950 text-white">
-      <div className="w-full max-w-4xl">
-        <h1 className="text-2xl font-bold mb-6 text-center">Narrative Performance</h1>
+      <div className="w-full max-w-6xl">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+            Narrative Studio
+          </h1>
+          <p className="text-center text-gray-400">
+            Transform your content into immersive audio experiences • Discover → Compose → Perform
+          </p>
+        </div>
 
-        {!sessionId ? (
-          <Card className="bg-gray-900 border-gray-800 text-white">
-            <CardHeader>
-              <CardTitle>Create New Performance</CardTitle>
-              <CardDescription className="text-gray-400">
-                Transform written narratives into immersive audio performances with customizable emotional modulation.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="narrative-key" className="text-gray-300">
-                  Narrative Key
-                </Label>
-                <Input
-                  id="narrative-key"
-                  placeholder="Enter Redis key for the narrative (e.g., redstones:narrative:123)"
-                  value={narrativeKey}
-                  onChange={(e) => setNarrativeKey(e.target.value)}
-                  className="bg-gray-800 border-gray-700 text-white"
-                />
-                <p className="text-xs text-gray-400">
-                  Enter the Redis key where your narrative is stored. The narrative should follow the AVEN Invocation
-                  Template structure.
-                </p>
-              </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-4 bg-gray-900 border border-gray-800">
+            <TabsTrigger value="discover" className="flex items-center gap-2">
+              <Search className="h-4 w-4" />
+              Discover
+            </TabsTrigger>
+            <TabsTrigger value="compose" className="flex items-center gap-2">
+              <Wand2 className="h-4 w-4" />
+              Compose
+            </TabsTrigger>
+            <TabsTrigger value="perform" className="flex items-center gap-2" disabled={!sessionId}>
+              <Headphones className="h-4 w-4" />
+              Perform
+            </TabsTrigger>
+            <TabsTrigger value="legacy" className="flex items-center gap-2">
+              <Layers className="h-4 w-4" />
+              Legacy
+            </TabsTrigger>
+          </TabsList>
 
-              <div className="space-y-2">
-                <Label className="text-gray-300">Performance Mode</Label>
-                <RadioGroup
-                  value={performanceMode}
-                  onValueChange={(value) => setPerformanceMode(value as PerformanceMode)}
-                  className="grid grid-cols-1 gap-4 pt-2"
-                >
-                  <div className="flex items-start space-x-3">
-                    <RadioGroupItem value={PerformanceMode.SOFT_RITUAL} id="soft-ritual" />
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="soft-ritual" className="font-medium text-gray-300">
-                        Very Soft Ritual Mode
-                      </Label>
-                      <p className="text-sm text-gray-400">
-                        Meditative, whispered delivery with extended pauses. Ideal for personal meditation and deep
-                        listening.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <RadioGroupItem value={PerformanceMode.EMOTIONAL_STORYTELLING} id="emotional-storytelling" />
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="emotional-storytelling" className="font-medium text-gray-300">
-                        Emotional Storytelling Mode
-                      </Label>
-                      <p className="text-sm text-gray-400">
-                        Dramatic, varied tones with dynamic emotional range. Perfect for immersive narrative
-                        experiences.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <RadioGroupItem value={PerformanceMode.TECHNICAL_EPIC} id="technical-epic" />
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="technical-epic" className="font-medium text-gray-300">
-                        Technical Epic Mode
-                      </Label>
-                      <p className="text-sm text-gray-400">
-                        Steady, solemn, grand delivery like a legend or epic. Suitable for formal presentations and
-                        documentation.
-                      </p>
-                    </div>
-                  </div>
-                </RadioGroup>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button
-                onClick={createPerformanceSession}
-                disabled={loading}
-                className="w-full bg-purple-600 hover:bg-purple-700"
-              >
-                {loading ? "Creating..." : "Create Performance"}
-              </Button>
-            </CardFooter>
-          </Card>
-        ) : (
-          <div className="space-y-6">
-            <Card className="bg-gray-900 border-gray-800 text-white">
+          {/* Discover Tab - Browse and select content */}
+          <TabsContent value="discover" className="space-y-4">
+            <Card className="bg-gray-900 border-gray-800">
               <CardHeader>
-                <CardTitle>Performance Session</CardTitle>
-                <CardDescription className="text-gray-400">Session ID: {sessionId}</CardDescription>
+                <CardTitle className="flex items-center gap-2 text-white">
+                  <Search className="h-5 w-5" />
+                  Content Discovery
+                </CardTitle>
+                <CardDescription className="text-gray-400">
+                  Search through your memory keys, redstones, and workflow summaries
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <NarrativePerformanceControls sessionId={sessionId} onStatusChange={handleStatusChange} />
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Search content (e.g., 'redstones', 'github', 'workflow')..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && searchContent(searchTerm)}
+                    className="bg-gray-800 border-gray-700 text-white"
+                  />
+                  <Button 
+                    onClick={() => searchContent(searchTerm)}
+                    disabled={loading}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    Search
+                  </Button>
+                </div>
+                
+                {/* Quick search suggestions */}
+                <div className="flex gap-2 flex-wrap">
+                  {['redstones', 'workflow', 'github', 'sms', 'story'].map(term => (
+                    <Button
+                      key={term}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearchTerm(term)
+                        searchContent(term)
+                      }}
+                      className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700"
+                    >
+                      {term}
+                    </Button>
+                  ))}
+                </div>
+                
+                {/* Content results */}
+                {availableKeys.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <Label className="text-gray-300">Available Content ({availableKeys.length})</Label>
+                      <Badge variant="secondary" className="bg-gray-800 text-gray-300">
+                        {selectedKeys.length} selected
+                      </Badge>
+                    </div>
+                    <div className="max-h-64 overflow-y-auto space-y-2 border border-gray-700 rounded p-2">
+                      {availableKeys.map((item) => (
+                        <div
+                          key={item.key}
+                          className={`p-3 rounded cursor-pointer transition-colors ${
+                            selectedKeys.includes(item.key)
+                              ? 'bg-purple-900/30 border border-purple-600'
+                              : 'bg-gray-800 hover:bg-gray-700 border border-gray-700'
+                          }`}
+                          onClick={() => {
+                            setSelectedKeys(prev => 
+                              prev.includes(item.key)
+                                ? prev.filter(k => k !== item.key)
+                                : [...prev, item.key]
+                            )
+                          }}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-xs">
+                                  {item.type}
+                                </Badge>
+                                <span className="text-xs text-gray-400">
+                                  {item.timestamp}
+                                </span>
+                              </div>
+                              <p className="text-sm font-mono text-gray-300 mt-1">
+                                {item.key}
+                              </p>
+                              <p className="text-sm text-gray-400 mt-1">
+                                {item.summary}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Recent workflow summaries */}
+                {workflowSummaries.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-gray-300">Recent Workflow Events</Label>
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {workflowSummaries.slice(0, 5).map((summary, idx) => (
+                        <div key={idx} className="p-2 bg-gray-800 rounded text-sm">
+                          <div className="flex items-center gap-2">
+                            <Badge 
+                              variant={summary.priority === 'high' ? 'destructive' : 
+                                      summary.priority === 'medium' ? 'default' : 'secondary'}
+                              className="text-xs"
+                            >
+                              {summary.priority}
+                            </Badge>
+                            <span className="text-gray-400">{summary.repository}</span>
+                          </div>
+                          <p className="text-gray-300 mt-1">{summary.userFriendly}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
+          </TabsContent>
 
-
-            {/* Session Management */}
-            <Card className="bg-gray-900 border-gray-800 text-white">
-              <CardFooter className="flex justify-between">
+          {/* Compose Tab - Generate narrative and configure performance */}
+          <TabsContent value="compose" className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Narrative Generation */}
+              <Card className="bg-gray-900 border-gray-800">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-white">
+                    <Brain className="h-5 w-5" />
+                    AI Narrative Generation
+                  </CardTitle>
+                  <CardDescription className="text-gray-400">
+                    Generate intelligent narratives from your selected content
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-gray-300">Narrative Perspective</Label>
+                    <Select value={narrativePerspective} onValueChange={setNarrativePerspective}>
+                      <SelectTrigger className="bg-gray-800 border-gray-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-gray-800 border-gray-700">
+                        <SelectItem value="mia">Mia (Technical & Recursive)</SelectItem>
+                        <SelectItem value="miette">Miette (Empathetic & Nurturing)</SelectItem>
+                        <SelectItem value="resonova">ResoNova (Narrative & Harmonic)</SelectItem>
+                        <SelectItem value="seraphine">Seraphine (Ritualistic & Mystical)</SelectItem>
+                        <SelectItem value="unified">Unified (All Perspectives)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-gray-300">Length</Label>
+                    <Select value={narrativeLength} onValueChange={setNarrativeLength}>
+                      <SelectTrigger className="bg-gray-800 border-gray-700 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-gray-800 border-gray-700">
+                        <SelectItem value="short">Short (2-3 minutes)</SelectItem>
+                        <SelectItem value="medium">Medium (5-8 minutes)</SelectItem>
+                        <SelectItem value="long">Long (10-15 minutes)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-gray-300">Custom Prompt (Optional)</Label>
+                    <Textarea
+                      placeholder="Add custom instructions for the narrative generation..."
+                      value={customPrompt}
+                      onChange={(e) => setCustomPrompt(e.target.value)}
+                      className="bg-gray-800 border-gray-700 text-white min-h-20"
+                    />
+                  </div>
+                  
+                  <div className="text-sm text-gray-400">
+                    Selected content: {selectedKeys.length} items
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Performance Configuration */}
+              <Card className="bg-gray-900 border-gray-800">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-white">
+                    <PlayCircle className="h-5 w-5" />
+                    Performance Configuration
+                  </CardTitle>
+                  <CardDescription className="text-gray-400">
+                    Configure how your narrative will be performed
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-gray-300">Performance Mode</Label>
+                    <RadioGroup
+                      value={performanceMode}
+                      onValueChange={(value) => setPerformanceMode(value as PerformanceMode)}
+                      className="space-y-3"
+                    >
+                      <div className="flex items-start space-x-3">
+                        <RadioGroupItem value={PerformanceMode.SOFT_RITUAL} id="soft-ritual" className="mt-1" />
+                        <div className="space-y-1">
+                          <Label htmlFor="soft-ritual" className="font-medium text-gray-300">
+                            Soft Ritual
+                          </Label>
+                          <p className="text-xs text-gray-400">
+                            Meditative, whispered delivery with extended pauses
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-start space-x-3">
+                        <RadioGroupItem value={PerformanceMode.EMOTIONAL_STORYTELLING} id="emotional-storytelling" className="mt-1" />
+                        <div className="space-y-1">
+                          <Label htmlFor="emotional-storytelling" className="font-medium text-gray-300">
+                            Emotional Storytelling
+                          </Label>
+                          <p className="text-xs text-gray-400">
+                            Dynamic emotional range with dramatic delivery
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-start space-x-3">
+                        <RadioGroupItem value={PerformanceMode.TECHNICAL_EPIC} id="technical-epic" className="mt-1" />
+                        <div className="space-y-1">
+                          <Label htmlFor="technical-epic" className="font-medium text-gray-300">
+                            Technical Epic
+                          </Label>
+                          <p className="text-xs text-gray-400">
+                            Steady, solemn, grand delivery like a legend
+                          </p>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Generate Button */}
+            <Card className="bg-gray-900 border-gray-800">
+              <CardContent className="pt-6">
                 <Button
-                  variant="outline"
-                  onClick={() => {
-                    setSessionId(null)
-                    // Remove sessionId from URL
-                    const url = new URL(window.location.href)
-                    url.searchParams.delete("sessionId")
-                    window.history.pushState({}, "", url)
-                  }}
-                  className="bg-transparent border-gray-700 text-gray-300 hover:bg-gray-800"
+                  onClick={generateNarrative}
+                  disabled={loading || (selectedKeys.length === 0 && !customPrompt.trim())}
+                  className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 h-12 text-lg"
                 >
-                  Create New Performance
+                  {loading ? (
+                    "Generating Narrative..."
+                  ) : (
+                    <>
+                      <Wand2 className="h-5 w-5 mr-2" />
+                      Generate & Create Performance
+                    </>
+                  )}
                 </Button>
-                <Button
-                  onClick={() => {
-                    navigator.clipboard.writeText(sessionId)
-                    // Show a temporary notification
-                    const notification = document.createElement("div")
-                    notification.textContent = "Session ID copied to clipboard!"
-                    notification.className =
-                      "fixed bottom-4 right-4 bg-green-600 text-white px-4 py-2 rounded shadow-lg"
-                    document.body.appendChild(notification)
-                    setTimeout(() => notification.remove(), 3000)
-                  }}
-                  className="bg-purple-600 hover:bg-purple-700"
-                >
-                  Copy Session ID
-                </Button>
-              </CardFooter>
+              </CardContent>
             </Card>
-          </div>
-        )}
+          </TabsContent>
+
+          {/* Perform Tab - Active performance session */}
+          <TabsContent value="perform" className="space-y-4">
+            {sessionId ? (
+              <div className="space-y-6">
+                <Card className="bg-gray-900 border-gray-800 text-white">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Headphones className="h-5 w-5" />
+                      Performance Session
+                    </CardTitle>
+                    <CardDescription className="text-gray-400">
+                      Session ID: {sessionId}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <NarrativePerformanceControls sessionId={sessionId} onStatusChange={handleStatusChange} />
+                  </CardContent>
+                </Card>
+
+                {/* Session Management */}
+                <Card className="bg-gray-900 border-gray-800 text-white">
+                  <CardFooter className="flex justify-between">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setSessionId(null)
+                        const url = new URL(window.location.href)
+                        url.searchParams.delete("sessionId")
+                        window.history.pushState({}, "", url)
+                        setActiveTab("discover")
+                      }}
+                      className="bg-transparent border-gray-700 text-gray-300 hover:bg-gray-800"
+                    >
+                      Create New Performance
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        navigator.clipboard.writeText(sessionId)
+                        const notification = document.createElement("div")
+                        notification.textContent = "Session ID copied to clipboard!"
+                        notification.className =
+                          "fixed bottom-4 right-4 bg-green-600 text-white px-4 py-2 rounded shadow-lg z-50"
+                        document.body.appendChild(notification)
+                        setTimeout(() => notification.remove(), 3000)
+                      }}
+                      className="bg-purple-600 hover:bg-purple-700"
+                    >
+                      Copy Session ID
+                    </Button>
+                  </CardFooter>
+                </Card>
+              </div>
+            ) : (
+              <Card className="bg-gray-900 border-gray-800">
+                <CardContent className="pt-6 text-center">
+                  <p className="text-gray-400 mb-4">No active performance session</p>
+                  <Button
+                    onClick={() => setActiveTab("compose")}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    Create Performance
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+          
+          {/* Legacy Tab - Manual key input for backwards compatibility */}
+          <TabsContent value="legacy" className="space-y-4">
+            <Card className="bg-gray-900 border-gray-800 text-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Layers className="h-5 w-5" />
+                  Legacy Mode - Manual Key Input
+                </CardTitle>
+                <CardDescription className="text-gray-400">
+                  Direct narrative key input for existing workflows
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="legacy-key" className="text-gray-300">
+                    Narrative Key
+                  </Label>
+                  <Input
+                    id="legacy-key"
+                    placeholder="Enter Redis key (e.g., redstones:narrative:123)"
+                    className="bg-gray-800 border-gray-700 text-white"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const target = e.target as HTMLInputElement
+                        if (target.value.trim()) {
+                          createDirectPerformance(target.value.trim())
+                        }
+                      }
+                    }}
+                  />
+                  <p className="text-xs text-gray-400">
+                    Enter the Redis key where your narrative is stored
+                  </p>
+                </div>
+                
+                <Button
+                  onClick={() => {
+                    const input = document.getElementById('legacy-key') as HTMLInputElement
+                    if (input && input.value.trim()) {
+                      createDirectPerformance(input.value.trim())
+                    }
+                  }}
+                  disabled={loading}
+                  className="w-full bg-purple-600 hover:bg-purple-700"
+                >
+                  {loading ? "Creating..." : "Create Performance"}
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
 
         {error && (
           <Alert variant="destructive" className="mt-4 bg-red-900/20 border-red-800 text-red-400">
