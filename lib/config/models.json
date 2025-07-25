@@ -9,6 +9,14 @@
       "toolCallType": "native"
     },
     {
+      "id": "ft:gpt-4.1-2025-04-14:jgwill:coaia250708r1a3:Br6Dl1yE",
+      "name": "COAIA Fine-tuned GPT-4.1 (Premium)",
+      "provider": "OpenAI",
+      "providerId": "openai",
+      "enabled": true,
+      "toolCallType": "native"
+    },
+    {
       "id": "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi",
       "name": "COAIA Fine-tuned GPT-4.1 Nano",
       "provider": "OpenAI",
