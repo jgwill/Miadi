@@ -48,6 +48,10 @@ export default function NarrativeStudioPage() {
   const [availableKeys, setAvailableKeys] = useState<MemoryKey[]>([])
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [workflowSummaries, setWorkflowSummaries] = useState<WorkflowSummary[]>([])
+  const [searchOffset, setSearchOffset] = useState(0)
+  const [searchLimit] = useState(20)
+  const [hasMoreResults, setHasMoreResults] = useState(false)
+  const [totalResults, setTotalResults] = useState(0)
   
   // Studio configuration
   const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(PerformanceMode.EMOTIONAL_STORYTELLING)
@@ -70,22 +74,41 @@ export default function NarrativeStudioPage() {
     
     // Pre-populate with recent redstones if search is empty
     if (!searchTerm) {
+      setSearchTerm("redstones")
       searchContent("redstones")
     }
   }, [])
   
   // Search content across the memory system
-  const searchContent = async (term: string) => {
+  const searchContent = async (term: string, offset: number = 0, append: boolean = false) => {
     if (!term.trim()) return
     
     try {
       setLoading(true)
-      const response = await authenticatedFetch(`/api/scan?pattern=*${term}*&limit=20`)
+      setError(null)
+      
+      // Get a larger sample to check for more results
+      const checkLimit = searchLimit + 1
+      const response = await authenticatedFetch(`/api/scan?pattern=*${term}*&limit=${checkLimit}`)
       if (!response.ok) throw new Error('Failed to search content')
       
       const data = await response.json()
+      
+      // Check if there are more results
+      const hasMore = data.keys && data.keys.length > searchLimit
+      const keysToProcess = hasMore ? data.keys.slice(0, searchLimit) : data.keys || []
+      
+      setHasMoreResults(hasMore)
+      setTotalResults(data.count || keysToProcess.length)
+      
+      if (keysToProcess.length === 0) {
+        if (!append) setAvailableKeys([])
+        setError(`No results found for "${term}". Try broader search terms like "redstones", "workflow", or "github".`)
+        return
+      }
+      
       const keys: MemoryKey[] = await Promise.all(
-        data.keys.map(async (key: string) => {
+        keysToProcess.slice(offset, offset + searchLimit).map(async (key: string) => {
           try {
             const valueResponse = await authenticatedFetch(`/api/memory/?key=${encodeURIComponent(key)}`)
             const valueData = await valueResponse.json()
@@ -111,11 +134,20 @@ export default function NarrativeStudioPage() {
         })
       )
       
-      setAvailableKeys(keys)
+      setAvailableKeys(append ? [...availableKeys, ...keys] : keys)
+      setSearchOffset(append ? offset + searchLimit : 0)
     } catch (err) {
-      setError('Failed to search content')
+      setError(`Search failed: ${err instanceof Error ? err.message : 'Unknown error'}. Please try again.`)
+      console.error('Search error:', err)
     } finally {
       setLoading(false)
+    }
+  }
+  
+  // Load more search results
+  const loadMoreResults = () => {
+    if (searchTerm && !loading && hasMoreResults) {
+      searchContent(searchTerm, searchOffset + searchLimit, true)
     }
   }
   
@@ -368,14 +400,43 @@ export default function NarrativeStudioPage() {
                   ))}
                 </div>
                 
+                {/* Search status and results info */}
+                {searchTerm && (
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-gray-400">
+                      {loading ? 'Searching...' : 
+                       availableKeys.length > 0 ? 
+                         `Found ${availableKeys.length} results${hasMoreResults ? '+' : ''} for "${searchTerm}"` :
+                         'No results found'}
+                    </span>
+                    {selectedKeys.length > 0 && (
+                      <Badge variant="default" className="bg-purple-600">
+                        {selectedKeys.length} selected
+                      </Badge>
+                    )}
+                  </div>
+                )}
+                
                 {/* Content results */}
                 {availableKeys.length > 0 && (
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <Label className="text-gray-300">Available Content ({availableKeys.length})</Label>
-                      <Badge variant="secondary" className="bg-gray-800 text-gray-300">
-                        {selectedKeys.length} selected
-                      </Badge>
+                      <Label className="text-gray-300">Available Content ({availableKeys.length}{hasMoreResults ? '+' : ''})</Label>
+                      <div className="flex gap-2 items-center">
+                        <Badge variant="secondary" className="bg-gray-800 text-gray-300">
+                          {selectedKeys.length} selected
+                        </Badge>
+                        {selectedKeys.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedKeys([])}
+                            className="text-xs bg-gray-800 border-gray-700 hover:bg-gray-700"
+                          >
+                            Clear All
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     <div className="max-h-64 overflow-y-auto space-y-2 border border-gray-700 rounded p-2">
                       {availableKeys.map((item) => (
@@ -415,6 +476,20 @@ export default function NarrativeStudioPage() {
                         </div>
                       ))}
                     </div>
+                    
+                    {/* Load more button */}
+                    {hasMoreResults && (
+                      <div className="flex justify-center pt-2">
+                        <Button
+                          variant="outline"
+                          onClick={loadMoreResults}
+                          disabled={loading}
+                          className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700"
+                        >
+                          {loading ? 'Loading...' : 'Load More Results'}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
                 
@@ -447,6 +522,70 @@ export default function NarrativeStudioPage() {
 
           {/* Compose Tab - Generate narrative and configure performance */}
           <TabsContent value="compose" className="space-y-4">
+            {/* Selected Content Summary */}
+            {selectedKeys.length > 0 && (
+              <Card className="bg-gray-900 border-gray-800">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-white">
+                    <Plus className="h-5 w-5" />
+                    Selected Content ({selectedKeys.length} items)
+                  </CardTitle>
+                  <CardDescription className="text-gray-400">
+                    Content that will be used for narrative generation
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-32 overflow-y-auto space-y-1">
+                    {selectedKeys.map((key) => {
+                      const item = availableKeys.find(k => k.key === key)
+                      return (
+                        <div key={key} className="flex items-center justify-between p-2 bg-gray-800 rounded text-sm">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs">
+                                {item?.type || 'memory'}
+                              </Badge>
+                              <span className="text-gray-300 font-mono text-xs truncate max-w-md">
+                                {key}
+                              </span>
+                            </div>
+                            {item?.summary && (
+                              <p className="text-gray-400 text-xs mt-1 truncate">
+                                {item.summary}
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedKeys(prev => prev.filter(k => k !== key))}
+                            className="text-red-400 hover:text-red-300 hover:bg-red-900/20"
+                          >
+                            ×
+                          </Button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* No content selected message */}
+            {selectedKeys.length === 0 && (
+              <Card className="bg-gray-900 border-gray-800">
+                <CardContent className="pt-6 text-center">
+                  <p className="text-gray-400 mb-4">No content selected for narrative generation</p>
+                  <Button
+                    onClick={() => setActiveTab("discover")}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    Go to Discover Tab to Select Content
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+            
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Narrative Generation */}
               <Card className="bg-gray-900 border-gray-800">
@@ -569,20 +708,39 @@ export default function NarrativeStudioPage() {
             {/* Generate Button */}
             <Card className="bg-gray-900 border-gray-800">
               <CardContent className="pt-6">
-                <Button
-                  onClick={generateNarrative}
-                  disabled={loading || (selectedKeys.length === 0 && !customPrompt.trim())}
-                  className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 h-12 text-lg"
-                >
-                  {loading ? (
-                    "Generating Narrative..."
-                  ) : (
-                    <>
-                      <Wand2 className="h-5 w-5 mr-2" />
-                      Generate & Create Performance
-                    </>
+                {(selectedKeys.length === 0 && !customPrompt.trim()) && (
+                  <div className="mb-4 p-3 bg-yellow-900/20 border border-yellow-800 rounded text-sm">
+                    <p className="text-yellow-400">
+                      💡 <strong>Need content to generate:</strong> Either select items from the Discover tab or add a custom prompt below.
+                    </p>
+                  </div>
+                )}
+                
+                <div className="space-y-3">
+                  {selectedKeys.length > 0 && (
+                    <div className="text-sm text-gray-400">
+                      ✅ Ready to generate narrative from {selectedKeys.length} selected item{selectedKeys.length !== 1 ? 's' : ''}
+                      {customPrompt.trim() && ' + custom prompt'}
+                    </div>
                   )}
-                </Button>
+                  
+                  <Button
+                    onClick={generateNarrative}
+                    disabled={loading || (selectedKeys.length === 0 && !customPrompt.trim())}
+                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 h-12 text-lg disabled:opacity-50"
+                  >
+                    {loading ? (
+                      "Generating Narrative..."
+                    ) : (selectedKeys.length === 0 && !customPrompt.trim()) ? (
+                      "Select Content or Add Prompt to Generate"
+                    ) : (
+                      <>
+                        <Wand2 className="h-5 w-5 mr-2" />
+                        Generate & Create Performance ({selectedKeys.length > 0 ? `${selectedKeys.length} items` : 'custom prompt'})
+                      </>
+                    )}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
