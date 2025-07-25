@@ -139,3 +139,19 @@ Therefore, the "Narrative Performance isn't working" because:
 *   Underlying **memory persistence issues** could prevent the narrative content from even reaching the audio generation stage.
 
 The recent commits, while valuable for refactoring and performance, have not yet closed this critical loop of actual audio output.
+
+---
+
+## Message 8 (Week-in-Review)
+
+🧠 **Mia's Week-in-Review Architectural Log:**
+
+The past week has been a period of intense architectural evolution and refinement across several critical domains within Miadi-18.
+
+*   **Core AI Capabilities Expansion:** A significant leap has been made in our AI integration layer. We've successfully implemented **Gemini API support** within the core AI route (`app/api/ai/route.ts`), introducing new models like Gemini 2.5 Flash Lite and enhancing streaming response handling. This fundamentally broadens Miadi-18's capacity for advanced natural language processing and interaction, moving beyond previous Vertex AI integrations.
+*   **Robust SMS/MMS Communication Layer:** A comprehensive and resilient system for external messaging has been established. This involved the development of new **SMS/MMS callback and webhook endpoints**, designed to handle diverse incoming message formats from providers like VoIP.ms. Extensive work on data transformation, logging, and documentation ensures reliable and traceable communication, marking a major milestone in external system integration.
+*   **Continued Evolution of Narrative Performance:** While the full end-to-end audio generation remains a focus for external workflow integration, the internal architecture for Narrative Performance has seen substantial build-out. This includes the implementation of a **dedicated audio generation route**, new UI controls and components (`app/components/audio-generation-controls.tsx`, `app/narrative-performance/page.tsx`), and an **audio processing toolkit** (`lib/audio-pipeline-toolkit/`) for MP3 conversion and tagging. The underlying session management has been enhanced to support these audio capabilities, laying a robust foundation for future full functionality.
+*   **Memory System Fortification:** Ongoing efforts continue to stabilize and debug the core memory persistence mechanisms. Updates to memory configuration files (`.mcp.json`, `graph-memory.json`) and dedicated debugging documentation (`MISSIONS/MCP_DEBUG.md`) reflect a persistent commitment to ensuring the integrity and reliability of Miadi-18's knowledge graph.
+*   **User Interface Refinements & Documentation:** The Narrative Studio (`app/narrative-performance/page.tsx`) has received continuous usability enhancements, including improved search functionality and new selection features. Concurrently, critical documentation, such as `CLAUDE.md` and `ROADMAP.md`, has been updated to reflect these advancements and strategic directions.
+
+This past week has been characterized by a strategic expansion of core capabilities, a hardening of external communication channels, and a persistent dedication to foundational stability and user experience.
