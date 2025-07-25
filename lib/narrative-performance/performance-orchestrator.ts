@@ -75,7 +75,7 @@ export class PerformanceOrchestrator {
       // Retrieve session from Redis
       let session: PerformanceSession | null = null
       try {
-        session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+        session = (await redis.get(sessionId)) as PerformanceSession | null
       } catch (redisError) {
         console.error(`Redis error retrieving session ${sessionId}:`, redisError)
         throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
@@ -107,7 +107,7 @@ export class PerformanceOrchestrator {
         }
 
         try {
-          await redis.set(`performance:session:${sessionId}`, updatedSession)
+          await redis.set(sessionId, updatedSession)
         } catch (redisError) {
           console.error(`Redis error updating session ${sessionId}:`, redisError)
         }
@@ -129,7 +129,7 @@ export class PerformanceOrchestrator {
       }
 
       try {
-        await redis.set(`performance:session:${sessionId}`, updatedSession)
+        await redis.set(sessionId, updatedSession)
       } catch (redisError) {
         console.error(`Redis error updating session ${sessionId}:`, redisError)
         throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
@@ -144,7 +144,7 @@ export class PerformanceOrchestrator {
 
       // Update session with error
       try {
-        const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+        const session = (await redis.get(sessionId)) as PerformanceSession | null
 
         if (session) {
           const updatedSession: PerformanceSession = {
@@ -154,7 +154,7 @@ export class PerformanceOrchestrator {
             updatedAt: new Date().toISOString(),
           }
 
-          await redis.set(`performance:session:${sessionId}`, updatedSession)
+          await redis.set(sessionId, updatedSession)
           return updatedSession
         }
       } catch (redisError) {
@@ -226,7 +226,7 @@ export class PerformanceOrchestrator {
           updatedAt: new Date().toISOString(),
         }
 
-        await redis.set(`performance:session:${sessionId}`, updatedSession)
+        await redis.set(sessionId, updatedSession)
         return updatedSession
       }
 
