@@ -96,8 +96,10 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
   let targetKeys: string[] = []
   
   if (keys && keys.length > 0) {
+    console.log('📚 Using provided keys:', keys)
     targetKeys = keys
   } else if (topic) {
+    console.log('🔍 Scanning for topic:', topic)
     // Enhanced pattern scanning for subkeys
     const patterns = [
       `*${topic}*`,
@@ -123,6 +125,7 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
       }
     }
   } else {
+    console.log('📚 Using recent patterns for fallback')
     const recentPatterns = ['github:webhook:*', 'workflow:run:*', 'Workspace.*']
     for (const pattern of recentPatterns) {
       const matchingKeys = await redis.scan(pattern)
@@ -131,6 +134,7 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
   }
 
   targetKeys = [...new Set(targetKeys)].slice(0, 25)
+  console.log('🎯 Final target keys:', targetKeys)
   
   const keyData = []
   for (const key of targetKeys) {
@@ -152,27 +156,46 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
         
         keyData.push({
           key,
-          value: parsedValue
+          value: parsedValue,
+          source: 'selected_memory'
         })
+        
+        console.log(`✅ Loaded content from key: ${key} (${typeof parsedValue === 'string' ? parsedValue.length : JSON.stringify(parsedValue).length} chars)`)
+      } else {
+        console.log(`⚠️ No content found for key: ${key}`)
       }
     } catch (error) {
-      console.error(`Error fetching key ${key}:`, error)
+      console.error(`❌ Error fetching key ${key}:`, error)
       // Continue processing other keys instead of failing completely
     }
   }
   
+  console.log(`📊 Total content items loaded: ${keyData.length}`)
   return keyData
 }
 
 async function generateStory(content: any, perspective: string, length: string) {
   const systemPrompt = AGENT_PROMPTS[perspective as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.unified
+  
+  // Create a more specific prompt that actually uses the content
   const prompt = `${systemPrompt}
 
-Generate a story based on the following data. Create a narrative that explains what happened, the challenges faced, and the outcomes achieved:
+You are tasked with creating a narrative story based on the following selected content and memories. 
 
+IMPORTANT: Your story must be directly based on the content provided below. Do not generate generic descriptions of your style or capabilities. Instead, create an engaging narrative that weaves together the actual content, events, and themes from the selected memories.
+
+CONTENT TO BASE YOUR STORY ON:
 ${JSON.stringify(content, null, 2)}
 
-Write in the specified agent's style and perspective.`
+INSTRUCTIONS:
+1. Read and understand the content above
+2. Identify the key themes, events, and characters in the content
+3. Create a cohesive narrative that tells a story based on this content
+4. Use the specified agent's perspective and style to frame the narrative
+5. Make the story engaging and meaningful, connecting the different pieces of content
+6. Focus on the actual events, people, and situations described in the content
+
+Write a compelling story that brings the selected content to life through narrative storytelling.`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
