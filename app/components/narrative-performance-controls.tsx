@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle, Volume2, Music, Wind, Play, SkipForward } from "lucide-react"
 import SimpleAudioGenerator from "./simple-audio-generator"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { authenticatedFetch } from "@/lib/client-auth"
 
 interface NarrativePerformanceControlsProps {
   sessionId: string
@@ -33,7 +34,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       console.log('🔍 Fetching narrative content from key:', narrativeKey)
 
       // Try direct key fetch first
-      const response = await fetch(`/api/memory/?key=${encodeURIComponent(narrativeKey)}`)
+      const response = await authenticatedFetch(`/api/memory/?key=${encodeURIComponent(narrativeKey)}`)
       if (response.ok) {
         const data = await response.json()
         console.log('📄 Direct key fetch result:', data)
@@ -70,7 +71,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
 
       // If direct fetch failed, try pattern-based search
       console.log('🔍 Trying pattern-based search for:', narrativeKey)
-      const patternResponse = await fetch(`/api/memory/gather?pattern=${encodeURIComponent(narrativeKey)}`)
+      const patternResponse = await authenticatedFetch(`/api/memory/gather?pattern=${encodeURIComponent(narrativeKey)}`)
       if (patternResponse.ok) {
         const patternData = await patternResponse.json()
         console.log('📄 Pattern search result:', patternData)
@@ -118,7 +119,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
     try {
       setIsLoading(true)
       console.log('🔍 Fetching session status for:', sessionId)
-      const response = await fetch(`/api/narrative-performance?sessionId=${sessionId}`)
+      const response = await authenticatedFetch(`/api/narrative-performance?sessionId=${sessionId}`)
 
       if (!response.ok) {
         const errorData = await response.json()
@@ -188,7 +189,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
         setIsLoading(true)
         console.log('🚀 Initializing performance for session:', sessionId)
         
-        const response = await fetch("/api/narrative-performance/initialize", {
+        const response = await authenticatedFetch("/api/narrative-performance/initialize", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -236,7 +237,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
   const handleSectionTransition = async (section: AVENSection) => {
     try {
       setIsLoading(true)
-      const response = await fetch("/api/narrative-performance/transition", {
+      const response = await authenticatedFetch("/api/narrative-performance/transition", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -268,7 +269,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       setIsLoading(true)
       const newStatus = isPlaying ? "paused" : "playing"
 
-      const response = await fetch("/api/narrative-performance/update-status", {
+      const response = await authenticatedFetch("/api/narrative-performance/update-status", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -308,7 +309,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       if (setting === "breathingCadence") setBreathingCadence(value)
 
       // Debounce the API call to avoid too many requests
-      const response = await fetch("/api/narrative-performance/update-settings", {
+      const response = await authenticatedFetch("/api/narrative-performance/update-settings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
