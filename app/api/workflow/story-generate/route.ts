@@ -275,7 +275,7 @@ Please tell me this story in a clear, engaging way. Focus on the main character 
     if (!hasContentKeywords) {
       console.log('⚠️ AI response does not contain expected content keywords, providing fallback')
       // Return a simple retelling of the content as fallback
-      return `Here's the story from the selected content:
+      return `Generated story:
 
 ${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
 
