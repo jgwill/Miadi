@@ -152,7 +152,7 @@ ${JSON.stringify(content, null, 2)}
 
 Write in the specified agent's style and perspective.`
   
-  const maxTokens = length === 'short' ? 512 : length === 'long' ? 2048 : 1024
+  const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
   try {
     // Use external API URL if available, fallback to internal

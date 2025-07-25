@@ -108,8 +108,8 @@ export async function POST(request: Request) {
           }]
         }],
         generationConfig: {
-          temperature: body.temperature || 1,
-          maxOutputTokens: body.maxTokens || 65535,
+          temperature: body.temperature || 0.7,
+          maxOutputTokens: body.maxTokens || 2048,
           topP: 0.95
         },
         safetySettings: [
@@ -166,16 +166,16 @@ export async function POST(request: Request) {
       
       console.log('Gemini API response:', JSON.stringify(data, null, 2))
       
-      // Debug the Gemini response structure
-      console.log('Gemini API response structure:', JSON.stringify(data, null, 2))
+      // Format Gemini response to match OpenAI format  
+      const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || ""
+      console.log('Gemini response text length:', responseText.length)
       
-      // Format Gemini response to match OpenAI format
       return new Response(
         JSON.stringify({
           id: modelConfig.id,
           model: modelConfig.id,
           choices: [{
-            text: data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated",
+            text: responseText || "No response generated",
             index: 0,
             finish_reason: data.candidates?.[0]?.finishReason || "stop",
           }],
@@ -183,11 +183,6 @@ export async function POST(request: Request) {
             prompt_tokens: data.usageMetadata?.promptTokenCount || 0,
             completion_tokens: data.usageMetadata?.candidatesTokenCount || 0,
             total_tokens: data.usageMetadata?.totalTokenCount || 0,
-          },
-          debug: {
-            responseStructure: data,
-            candidatesCount: data.candidates?.length || 0,
-            hasContent: !!(data.candidates?.[0]?.content?.parts?.[0]?.text)
           }
         }),
         {
