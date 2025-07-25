@@ -60,34 +60,37 @@ Create a unified narrative weaving all perspectives.`
 function getRedis() {
   return {
     get: async (key: string) => {
-      const response = await fetch(`${process.env.KV_REST_API_URL}/get/${key}`, {
-        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      // Use the same endpoint as the memory API
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory?key=${encodeURIComponent(key)}`, {
+        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
       })
       if (!response.ok) return null
       const data = await response.json()
-      return data.result
+      return data.value // Return the actual value, not the result wrapper
     },
     set: async (key: string, value: string, opts?: any) => {
+      // Use the same endpoint as the memory API
       const url = opts?.ex 
-        ? `${process.env.KV_REST_API_URL}/setex/${key}/${opts.ex}`
-        : `${process.env.KV_REST_API_URL}/set/${key}`
+        ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/setex/${key}/${opts.ex}`
+        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/set/${key}`
       
       await fetch(url, {
         method: 'POST',
         headers: { 
-          Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`,
+          Authorization: `Bearer ${process.env.ITERAX_TOKEN}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(value)
       })
     },
     scan: async (pattern: string) => {
-      const response = await fetch(`${process.env.KV_REST_API_URL}/scan/0?match=${pattern}&count=70`, {
-        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      // Use the same endpoint as the memory API
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/scan?pattern=${encodeURIComponent(pattern)}&count=70`, {
+        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
       })
       if (!response.ok) return []
       const data = await response.json()
-      return data.result?.[1] || []
+      return data.keys || []
     }
   }
 }
