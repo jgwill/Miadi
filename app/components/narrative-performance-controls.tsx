@@ -35,73 +35,114 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
 
       // Try direct key fetch first
       const response = await authenticatedFetch(`/api/memory/?key=${encodeURIComponent(narrativeKey)}`)
-      if (response.ok) {
-        const data = await response.json()
-        console.log('📄 Direct key fetch result:', data)
+      console.log('📡 Memory API response status:', response.status)
+      console.log('📡 Memory API response headers:', Object.fromEntries(response.headers.entries()))
+      
+      if (!response.ok) {
+        console.error('❌ Memory API error:', response.status, response.statusText)
+        throw new Error(`Memory API error: ${response.status} ${response.statusText}`)
+      }
+
+      const responseText = await response.text()
+      console.log('📄 Memory API response text (first 200 chars):', responseText.substring(0, 200))
+      
+      // Check if response is HTML instead of JSON
+      if (responseText.trim().startsWith('<!DOCTYPE') || responseText.trim().startsWith('<html')) {
+        console.error('❌ Memory API returned HTML instead of JSON')
+        throw new Error('Memory API returned HTML instead of JSON - possible routing issue')
+      }
+
+      let data
+      try {
+        data = JSON.parse(responseText)
+      } catch (parseError) {
+        console.error('❌ Failed to parse JSON response:', parseError)
+        throw new Error(`Failed to parse JSON response: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`)
+      }
+      
+      console.log('📄 Direct key fetch result:', data)
+      
+      if (data.value) {
+        let text = ""
         
-        if (data.value) {
-          let text = ""
-          
-          // Handle different content formats
-          if (typeof data.value === 'string') {
-            text = data.value
-          } else if (typeof data.value === 'object') {
-            // Handle structured content - check for the specific structure used by narrative performance
-            if (data.value.content) {
-              text = data.value.content
-            } else if (data.value.story) {
-              text = data.value.story
-            } else if (data.value.text) {
-              text = data.value.text
-            } else if (data.value.narrativeContent) {
-              text = data.value.narrativeContent
-            } else {
-              // Fallback to JSON string for complex objects
-              text = JSON.stringify(data.value, null, 2)
-            }
+        // Handle different content formats
+        if (typeof data.value === 'string') {
+          text = data.value
+        } else if (typeof data.value === 'object') {
+          // Handle structured content - check for the specific structure used by narrative performance
+          if (data.value.content) {
+            text = data.value.content
+          } else if (data.value.story) {
+            text = data.value.story
+          } else if (data.value.text) {
+            text = data.value.text
+          } else if (data.value.narrativeContent) {
+            text = data.value.narrativeContent
+          } else {
+            // Fallback to JSON string for complex objects
+            text = JSON.stringify(data.value, null, 2)
           }
-          
-          if (text && text.length > 10) {
-            console.log('✅ Narrative content loaded, length:', text.length)
-            setNarrativeText(text)
-            return
-          }
+        }
+        
+        if (text && text.length > 10) {
+          console.log('✅ Narrative content loaded, length:', text.length)
+          setNarrativeText(text)
+          return
         }
       }
 
       // If direct fetch failed, try pattern-based search
       console.log('🔍 Trying pattern-based search for:', narrativeKey)
       const patternResponse = await authenticatedFetch(`/api/memory/gather?pattern=${encodeURIComponent(narrativeKey)}`)
-      if (patternResponse.ok) {
-        const patternData = await patternResponse.json()
-        console.log('📄 Pattern search result:', patternData)
+      
+      if (!patternResponse.ok) {
+        console.error('❌ Pattern search error:', patternResponse.status, patternResponse.statusText)
+        throw new Error(`Pattern search error: ${patternResponse.status} ${patternResponse.statusText}`)
+      }
+
+      const patternText = await patternResponse.text()
+      
+      // Check if pattern response is HTML
+      if (patternText.trim().startsWith('<!DOCTYPE') || patternText.trim().startsWith('<html')) {
+        console.error('❌ Pattern search returned HTML instead of JSON')
+        throw new Error('Pattern search returned HTML instead of JSON - possible routing issue')
+      }
+
+      let patternData
+      try {
+        patternData = JSON.parse(patternText)
+      } catch (parseError) {
+        console.error('❌ Failed to parse pattern JSON response:', parseError)
+        throw new Error(`Failed to parse pattern JSON response: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`)
+      }
+      
+      console.log('📄 Pattern search result:', patternData)
+      
+      if (patternData.results && patternData.results.length > 0) {
+        const content = patternData.results[0].value
+        let text = ""
         
-        if (patternData.results && patternData.results.length > 0) {
-          const content = patternData.results[0].value
-          let text = ""
-          
-          if (typeof content === 'string') {
-            text = content
-          } else if (typeof content === 'object') {
-            // Handle structured content - check for the specific structure used by narrative performance
-            if (content.content) {
-              text = content.content
-            } else if (content.story) {
-              text = content.story
-            } else if (content.text) {
-              text = content.text
-            } else if (content.narrativeContent) {
-              text = content.narrativeContent
-            } else {
-              text = JSON.stringify(content, null, 2)
-            }
+        if (typeof content === 'string') {
+          text = content
+        } else if (typeof content === 'object') {
+          // Handle structured content - check for the specific structure used by narrative performance
+          if (content.content) {
+            text = content.content
+          } else if (content.story) {
+            text = content.story
+          } else if (content.text) {
+            text = content.text
+          } else if (content.narrativeContent) {
+            text = content.narrativeContent
+          } else {
+            text = JSON.stringify(content, null, 2)
           }
-          
-          if (text && text.length > 10) {
-            console.log('✅ Narrative content loaded via pattern search, length:', text.length)
-            setNarrativeText(text)
-            return
-          }
+        }
+        
+        if (text && text.length > 10) {
+          console.log('✅ Narrative content loaded via pattern search, length:', text.length)
+          setNarrativeText(text)
+          return
         }
       }
 
@@ -110,6 +151,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       
     } catch (err) {
       console.error("Error fetching narrative content:", err)
+      setError(err instanceof Error ? err.message : "Failed to fetch narrative content")
       setNarrativeText("")
     }
   }, [])
