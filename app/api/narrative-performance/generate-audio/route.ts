@@ -244,7 +244,7 @@ export async function POST(request: Request) {
     }
 
     // Check if session exists
-    const session = await redis.get(`performance:session:${body.sessionId}`)
+    const session = await redis.get(`${body.sessionId}`)
     if (!session) {
       return NextResponse.json(
         { error: `Performance session ${body.sessionId} not found` },
