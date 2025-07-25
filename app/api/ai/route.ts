@@ -166,10 +166,13 @@ export async function POST(request: Request) {
       
       console.log('Gemini API response:', JSON.stringify(data, null, 2))
       
+      // Debug the Gemini response structure
+      console.log('Gemini API response structure:', JSON.stringify(data, null, 2))
+      
       // Format Gemini response to match OpenAI format
       return new Response(
         JSON.stringify({
-          id: `gemini-${Date.now()}`,
+          id: modelConfig.id,
           model: modelConfig.id,
           choices: [{
             text: data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated",
@@ -181,6 +184,11 @@ export async function POST(request: Request) {
             completion_tokens: data.usageMetadata?.candidatesTokenCount || 0,
             total_tokens: data.usageMetadata?.totalTokenCount || 0,
           },
+          debug: {
+            responseStructure: data,
+            candidatesCount: data.candidates?.length || 0,
+            hasContent: !!(data.candidates?.[0]?.content?.parts?.[0]?.text)
+          }
         }),
         {
           status: 200,
