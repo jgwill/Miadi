@@ -233,20 +233,45 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { keys, topic, perspective = 'unified', length = 'medium' } = body as StoryRequest
     
+    console.log('🎬 Story generation request:', {
+      keys: keys?.length || 0,
+      topic,
+      perspective,
+      length,
+      selectedKeys: keys
+    })
+    
     const redis = getRedis()
     
     // Aggregate memory keys
     const keyData = await aggregateKeys(keys, topic, redis)
     
     if (keyData.length === 0) {
+      console.log('❌ No relevant keys found for story generation')
       return NextResponse.json(
         { error: 'No relevant keys found for story generation' },
         { status: 404 }
       )
     }
     
+    console.log('📖 Content summary for story generation:', {
+      totalItems: keyData.length,
+      keys: keyData.map(k => k.key),
+      contentTypes: keyData.map(k => typeof k.value),
+      contentLengths: keyData.map(k => {
+        const content = typeof k.value === 'string' ? k.value : JSON.stringify(k.value)
+        return content.length
+      })
+    })
+    
     // Generate story
     const story = await generateStory(keyData, perspective, length)
+    
+    console.log('✅ Story generated successfully:', {
+      storyLength: story.length,
+      perspective,
+      length
+    })
     
     // Store generated story
     const storyKey = `Story.${topic || 'generated'}.${Date.now()}`
@@ -267,7 +292,7 @@ export async function POST(request: NextRequest) {
     })
     
   } catch (error) {
-    console.error('Story generation error:', error)
+    console.error('❌ Story generation error:', error)
     return NextResponse.json(
       { 
         error: 'Internal server error',
