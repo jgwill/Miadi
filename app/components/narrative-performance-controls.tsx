@@ -193,8 +193,11 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
           setError(null)
         }
 
-        // Fetch narrative content if we have a narrative key
-        if (data.session.narrativeKey) {
+        // Try to get narrative content from session metadata first
+        if (data.session.metadata && data.session.metadata.narrativeContent) {
+          console.log('✅ Found narrative content in session metadata')
+          setNarrativeText(data.session.metadata.narrativeContent)
+        } else if (data.session.narrativeKey) {
           console.log('📖 Fetching narrative content for key:', data.session.narrativeKey)
           await fetchNarrativeContent(data.session.narrativeKey)
         } else {
