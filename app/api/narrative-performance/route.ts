@@ -59,7 +59,9 @@ export async function GET(request: Request) {
 
     // Retrieve session from Redis
     try {
-      const session = await redis.get(`performance:session:${sessionId}`)
+      // Handle both full sessionId (performance:xxx) and short ID (xxx)
+      const lookupKey = sessionId.startsWith('performance:') ? sessionId : `performance:${sessionId}`
+      const session = await redis.get(lookupKey)
 
       if (!session) {
         return NextResponse.json(
