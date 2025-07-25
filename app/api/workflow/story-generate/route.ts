@@ -279,15 +279,23 @@ Please tell me this story in a clear, engaging way. Focus on the main character 
       generatedText.toLowerCase().includes(keyword.toLowerCase())
     )
     
-    if (!hasContentKeywords || hasGenericKeywords) {
-      console.log('⚠️ AI response does not contain expected content keywords or contains generic content, providing fallback')
-      // Return a simple retelling of the content as fallback
-      return `Generated story:
+    // Temporarily disable content detection to debug
+    console.log('🔍 AI Response Analysis:', {
+      responseLength: generatedText.length,
+      hasContentKeywords,
+      hasGenericKeywords,
+      first200Chars: generatedText.substring(0, 200)
+    })
+    
+    // if (!hasContentKeywords || hasGenericKeywords) {
+    //   console.log('⚠️ AI response does not contain expected content keywords or contains generic content, providing fallback')
+    //   // Return a simple retelling of the content as fallback
+    //   return `Generated story:
 
-${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
+// ${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
 
-This is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.`
-    }
+// This is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.`
+    // }
     
     return generatedText
     
