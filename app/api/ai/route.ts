@@ -178,10 +178,8 @@ export async function POST(request: Request) {
         )
       }
 
-      data = await apiResponse.json()
-
       // Handle response
-      const data = await apiResponse.json()
+      data = await apiResponse.json()
       
       // Check for Gemini API errors
       if (!apiResponse.ok) {
