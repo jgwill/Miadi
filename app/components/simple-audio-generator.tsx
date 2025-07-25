@@ -36,15 +36,24 @@ export default function SimpleAudioGenerator({ narrativeText }: SimpleAudioGener
       setError(null)
       setAudioUrl(null)
 
-      // Simple direct call to compose-for-agents TTS
-      const response = await fetch("/api/narrative-performance/simple-audio", {
+      // Generate temporary session ID for standalone audio generation
+      const tempSessionId = `temp_audio_${Date.now()}`
+
+      // Use the full audio generation API
+      const response = await fetch("/api/narrative-performance/generate-audio", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          text: narrativeText,
-          voiceProfile
+          sessionId: tempSessionId,
+          narrativeText: narrativeText,
+          voiceProfile: voiceProfile,
+          customSettings: {
+            speakingRate: 0.9,
+            pitch: 0.0,
+            volumeGain: 0.0
+          }
         }),
       })
 
@@ -55,18 +64,54 @@ export default function SimpleAudioGenerator({ narrativeText }: SimpleAudioGener
 
       const data = await response.json()
       
-      if (data.status === "placeholder") {
-        setError(`Audio generation placeholder: ${data.message}`)
-        return
+      if (data.status === 'generating') {
+        // Poll for completion
+        await pollAudioStatus(data.audioId)
+      } else {
+        throw new Error("Unexpected response from audio generation")
       }
-      
-      setAudioUrl(data.audioUrl)
 
     } catch (err) {
       setError(err instanceof Error ? err.message : "Audio generation failed")
     } finally {
       setIsGenerating(false)
     }
+  }
+
+  const pollAudioStatus = async (audioId: string) => {
+    const maxAttempts = 30 // Max 60 seconds (30 * 2s intervals)
+    let attempts = 0
+
+    const checkStatus = async (): Promise<void> => {
+      try {
+        const response = await fetch(`/api/narrative-performance/generate-audio?audioId=${audioId}`)
+        
+        if (!response.ok) {
+          throw new Error("Failed to check audio status")
+        }
+
+        const status = await response.json()
+        
+        if (status.status === 'completed' && status.audioUrl) {
+          setAudioUrl(status.audioUrl)
+          return
+        } else if (status.status === 'error') {
+          throw new Error(status.error || "Audio generation failed")
+        } else if (status.status === 'generating') {
+          attempts++
+          if (attempts >= maxAttempts) {
+            throw new Error("Audio generation timeout - please try again")
+          }
+          
+          // Wait 2 seconds before checking again
+          setTimeout(() => checkStatus(), 2000)
+        }
+      } catch (err) {
+        throw err
+      }
+    }
+
+    await checkStatus()
   }
 
   const playAudio = () => {

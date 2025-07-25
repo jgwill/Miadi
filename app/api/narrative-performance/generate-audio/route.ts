@@ -243,13 +243,25 @@ export async function POST(request: Request) {
       )
     }
 
-    // Check if session exists
-    const session = await redis.get(`${body.sessionId}`)
-    if (!session) {
-      return NextResponse.json(
-        { error: `Performance session ${body.sessionId} not found` },
-        { status: 404 }
-      )
+    // Check if session exists (allow temporary sessions for standalone audio generation)
+    const isTemporarySession = body.sessionId.startsWith('temp_audio_')
+    let session = null
+    
+    if (!isTemporarySession) {
+      session = await redis.get(`${body.sessionId}`)
+      if (!session) {
+        return NextResponse.json(
+          { error: `Performance session ${body.sessionId} not found` },
+          { status: 404 }
+        )
+      }
+    } else {
+      // Create a temporary session for standalone audio generation
+      session = {
+        sessionId: body.sessionId,
+        status: 'temporary',
+        createdAt: new Date().toISOString()
+      }
     }
 
     // Generate unique audio ID

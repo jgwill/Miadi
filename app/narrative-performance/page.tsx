@@ -297,6 +297,9 @@ export default function NarrativeStudioPage() {
       }
       
       console.log('📡 Sending story generation request:', storyPayload)
+      console.log('🔍 Selected keys for story generation:', selectedKeys)
+      console.log('🎭 Story generation perspective:', narrativePerspective)
+      console.log('📏 Story generation length:', narrativeLength)
       
       const response = await authenticatedFetch('/api/workflow/story-generate', {
         method: 'POST',
