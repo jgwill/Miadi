@@ -288,6 +288,9 @@ export async function POST(request: Request) {
       status: "initializing",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      // Add narrative content to session metadata for direct access
+      metadata: body.metadata || {},
+      narrativeContent: body.narrativeContent || null,
     }
 
     // Store session in Redis
