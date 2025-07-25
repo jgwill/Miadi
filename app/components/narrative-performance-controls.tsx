@@ -232,7 +232,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
         },
         body: JSON.stringify({
           sessionId,
-          settings: {
+          customSettings: {
             [setting]: value,
           },
         }),

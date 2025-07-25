@@ -157,37 +157,71 @@ export class TextProcessor {
         [AVENSection.VISUAL_PRESENCE]: "",
       }
 
-      // Look for section markers
-      const breathMatch = text.match(/## Breath\s*\n([\s\S]*?)(?=## Voice|## Visual Presence|$)/i)
-      const voiceMatch = text.match(/## Voice\s*\n([\s\S]*?)(?=## Breath|## Visual Presence|$)/i)
-      const visualMatch = text.match(/## Visual Presence\s*\n([\s\S]*?)(?=## Breath|## Voice|$)/i)
+      // Look for explicit section markers (enhanced patterns)
+      const breathMatch = text.match(/##?\s*(Breath|BREATH|breath)\s*\n([\s\S]*?)(?=##?\s*(Voice|VOICE|voice|Visual|VISUAL|visual)|$)/i)
+      const voiceMatch = text.match(/##?\s*(Voice|VOICE|voice)\s*\n([\s\S]*?)(?=##?\s*(Breath|BREATH|breath|Visual|VISUAL|visual)|$)/i)
+      const visualMatch = text.match(/##?\s*(Visual\s*Presence|VISUAL\s*PRESENCE|visual\s*presence)\s*\n([\s\S]*?)(?=##?\s*(Breath|BREATH|breath|Voice|VOICE|voice)|$)/i)
 
-      // Extract content for each section
-      if (breathMatch && breathMatch[1]) {
-        sections[AVENSection.BREATH] = breathMatch[1].trim()
+      // Extract content for each section if explicit headers found
+      if (breathMatch && breathMatch[2]) {
+        sections[AVENSection.BREATH] = breathMatch[2].trim()
       }
 
-      if (voiceMatch && voiceMatch[1]) {
-        sections[AVENSection.VOICE] = voiceMatch[1].trim()
+      if (voiceMatch && voiceMatch[2]) {
+        sections[AVENSection.VOICE] = voiceMatch[2].trim()
       }
 
-      if (visualMatch && visualMatch[1]) {
-        sections[AVENSection.VISUAL_PRESENCE] = visualMatch[1].trim()
+      if (visualMatch && visualMatch[2]) {
+        sections[AVENSection.VISUAL_PRESENCE] = visualMatch[2].trim()
       }
 
-      // If no sections found, put all content in BREATH section
+      // If no explicit sections found, intelligently distribute content
       if (!breathMatch && !voiceMatch && !visualMatch) {
-        sections[AVENSection.BREATH] = text.trim()
+        console.log("No explicit AVEN sections found, distributing content intelligently")
+        
+        // Split text into paragraphs
+        const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0)
+        
+        if (paragraphs.length === 0) {
+          // Fallback: put all text in voice section for audio generation
+          sections[AVENSection.VOICE] = text.trim()
+        } else if (paragraphs.length === 1) {
+          // Single paragraph: put in voice section
+          sections[AVENSection.VOICE] = paragraphs[0].trim()
+        } else if (paragraphs.length === 2) {
+          // Two paragraphs: first in breath, second in voice
+          sections[AVENSection.BREATH] = paragraphs[0].trim()
+          sections[AVENSection.VOICE] = paragraphs[1].trim()
+        } else {
+          // Multiple paragraphs: distribute across all three sections
+          const thirdSize = Math.ceil(paragraphs.length / 3)
+          
+          sections[AVENSection.BREATH] = paragraphs.slice(0, thirdSize).join('\n\n').trim()
+          sections[AVENSection.VOICE] = paragraphs.slice(thirdSize, thirdSize * 2).join('\n\n').trim()
+          sections[AVENSection.VISUAL_PRESENCE] = paragraphs.slice(thirdSize * 2).join('\n\n').trim()
+        }
       }
+
+      // Ensure at least one section has content for voice generation
+      if (!sections[AVENSection.VOICE] && !sections[AVENSection.BREATH] && !sections[AVENSection.VISUAL_PRESENCE]) {
+        console.warn("All sections empty, adding fallback content to voice section")
+        sections[AVENSection.VOICE] = text.trim() || "Generated narrative content"
+      }
+
+      console.log("Section distribution:", {
+        breath: sections[AVENSection.BREATH].length,
+        voice: sections[AVENSection.VOICE].length,
+        visual: sections[AVENSection.VISUAL_PRESENCE].length
+      })
 
       return sections
     } catch (error) {
       console.error("Error splitting into sections:", error)
 
-      // Return empty sections
+      // Return fallback with content in voice section for audio generation
       return {
-        [AVENSection.BREATH]: "Error processing text",
-        [AVENSection.VOICE]: "",
+        [AVENSection.BREATH]: "",
+        [AVENSection.VOICE]: text.trim() || "Error processing text - fallback content",
         [AVENSection.VISUAL_PRESENCE]: "",
       }
     }
