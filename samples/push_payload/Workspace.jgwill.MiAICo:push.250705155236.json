@@ -1,0 +1,124 @@
+{
+  "key": "Workspace.jgwill.MiAICo:push.250705155236",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705155235",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751745156146",
+      "timestamp": "2025-07-05T19:52:36.146Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "MiAICo",
+        "fullName": "jgwill/MiAICo",
+        "url": "https://github.com/jgwill/MiAICo",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/rise-framework-250705a2",
+        "branch": "rise-framework-250705a2",
+        "commits": [
+          {
+            "id": "b80d0bfcbe5bed601414895cd1e128b916807979",
+            "message": "Enhance SpecLang documentation by clarifying intent refinement and export preparation processes. Emphasize the importance of identifying ambiguities and framing questions for discussion, rather than filling gaps with assumptions. Update export targets to focus on unresolved issues and improve clarity for LLMs, agents, and human reviewers.\n\n@stcissue #58 RISE::Problem-solving orientation\n\nRISE Framework #57",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T14:07:00-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/b80d0bfcbe5bed601414895cd1e128b916807979",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "ROADMAP.md",
+              "constants.ts"
+            ]
+          },
+          {
+            "id": "c33d94fb8c66bf715b57bcc5c8144a8b6649a49b",
+            "message": "Update metadata and package names to version 250705a3, incorporating Grok DeepSearch 1-2 revisions for enhanced functionality and documentation clarity.\n\nhttps://aistudio.google.com/apps/drive/10_LRsyf4KeKO7l2pEpH5v2Ntyy7AvCUP\nhttps://rise-framework-250705a3-567139814927.us-west1.run.app/\n\nadressing RISE::Problem-solving orientation #58 starting",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T14:09:54-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/c33d94fb8c66bf715b57bcc5c8144a8b6649a49b",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "metadata.json",
+              "package.json"
+            ]
+          },
+          {
+            "id": "02a6d26b6922567bde6a266add0b1a9dc1f192a8",
+            "message": "Refine language in constants.ts to emphasize user empowerment and creative intent over problem-solving. Update checklist titles and descriptions to align with the intent-driven development methodology.\n\nRISE::Problem-solving orientation #58",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T14:10:24-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/02a6d26b6922567bde6a266add0b1a9dc1f192a8",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "constants.ts"
+            ]
+          },
+          {
+            "id": "f6d6ccc39c7afccc19a63ee5ee57d58662edda3d",
+            "message": "Add new item to ROADMAP.md to evolve the framework language by refining prompts for a generative orientation, enhancing alignment with intent-driven creation.\n\nRISE::Problem-solving orientation #58",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T14:10:33-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/f6d6ccc39c7afccc19a63ee5ee57d58662edda3d",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "ROADMAP.md"
+            ]
+          },
+          {
+            "id": "31e679d9264878f45b6ef530d1152e7555d2b231",
+            "message": "Add AISTUDIO.md to document the shift from a problem-solving to a generative orientation in the framework. Outline user feedback analysis, implementation strategies for language modifications in core prompts, and updates to the quality assurance checklist and roadmap to emphasize creative intent and user empowerment.\n\nRISE::Problem-solving orientation #58",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T14:10:56-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/31e679d9264878f45b6ef530d1152e7555d2b231",
+            "added": [
+              "AISTUDIO.md"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "210bf3312782686d569ce37355ed5a1b68acafc7",
+            "message": "Update metadata description to reflect the advanced capabilities of the RISE Framework, emphasizing its generative orientation and integration of intent-driven prompts, BDD scenario generation, and software archaeology principles. This change aligns with the ongoing evolution towards user empowerment and creative intent in the framework.",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T15:34:57-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/210bf3312782686d569ce37355ed5a1b68acafc7",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "metadata.json"
+            ]
+          },
+          {
+            "id": "6cdf428c41959704f6675e656cd193269c3d4781",
+            "message": "Refine constants.ts and InteractiveView.tsx to enhance clarity and focus on intent-driven development. Update prompts and analysis instructions to emphasize user empowerment, BDD scenario generation, and the importance of identifying ambiguities. Adjust workflow steps for improved guidance in the reverse-engineering process.\n\nRISE::Problem-solving orientation #58",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T15:35:23-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/6cdf428c41959704f6675e656cd193269c3d4781",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "constants.ts",
+              "views/InteractiveView.tsx"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/MiAICo/compare/f9265e75c567...6cdf428c4195"
+      }
+    },
+    "processedAt": "250705155235",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-08T18:25:07.580Z"
+}
