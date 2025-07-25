@@ -51,9 +51,17 @@ export function buildStoryPrompt(content: string, perspective: string, length: s
   
   return `${systemPrompt}
 
-Tell me a story based on this content:
+IMPORTANT: You must use ONLY the content provided below. Do NOT create new characters or events. Tell the story that is already in the content.
 
+CONTENT TO USE:
 ${content}
 
-Focus on Mia and the Sanctuaire Ludique. Use the actual events and characters from the content above. (do not introduce/frame or conclude your response, just output results)`
+INSTRUCTIONS:
+- Use ONLY the characters, events, and details from the content above
+- Do NOT add new characters or events not mentioned in the content
+- Focus on Mia and the Sanctuaire Ludique as described in the content
+- Tell the story that is already there, don't create a new one
+- Use the perspective style but stick to the actual content
+
+(do not introduce/frame or conclude your response, just output results)`
 } 
