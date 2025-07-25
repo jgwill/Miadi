@@ -58,6 +58,8 @@ export default function NarrativeStudioPage() {
   const [narrativePerspective, setNarrativePerspective] = useState("unified")
   const [narrativeLength, setNarrativeLength] = useState("medium")
   const [customPrompt, setCustomPrompt] = useState("")
+  const [generatedStory, setGeneratedStory] = useState<string>("")
+  const [storyKey, setStoryKey] = useState<string>("")
   
   const router = useRouter()
 
@@ -314,6 +316,10 @@ export default function NarrativeStudioPage() {
       
       const storyData = await response.json()
       console.log('✅ Story generated successfully, length:', storyData.story?.length)
+      
+      // Store the generated story for display
+      setGeneratedStory(storyData.story)
+      setStoryKey(storyData.storyKey)
       
       // Create performance session with generated content
       const performancePayload = {
