@@ -84,30 +84,54 @@ export async function POST(request: Request) {
     let data: any
 
     if (modelConfig.provider === "Google") {
-      // Gemini API request
+      // Vertex AI Gemini request
       const geminiRequest = {
         contents: [{
+          role: "user",
           parts: [{
             text: body.prompt
           }]
         }],
         generationConfig: {
-          maxOutputTokens: body.maxTokens || 1024,
-          temperature: body.temperature || 0.7,
-        }
+          temperature: body.temperature || 1,
+          maxOutputTokens: body.maxTokens || 65535,
+          topP: 0.95,
+          thinkingConfig: {
+            thinkingBudget: 0
+          }
+        },
+        safetySettings: [
+          {
+            category: "HARM_CATEGORY_HATE_SPEECH",
+            threshold: "OFF"
+          },
+          {
+            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+            threshold: "OFF"
+          },
+          {
+            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            threshold: "OFF"
+          },
+          {
+            category: "HARM_CATEGORY_HARASSMENT",
+            threshold: "OFF"
+          }
+        ]
       }
 
-      const geminiHeaders: HeadersInit = {
-        "Content-Type": "application/json",
-      }
-
-      // Use the correct Gemini API endpoint with API key in URL
-      const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
-      if (!geminiApiKey) {
+      // Use Vertex AI endpoint with OAuth token
+      const PROJECT_ID = process.env.GOOGLE_PROJECT_ID || "top-moment-465521-v9"
+      const LOCATION_ID = "global"
+      const API_ENDPOINT = "aiplatform.googleapis.com"
+      
+      // Check for OAuth token from gcloud
+      const oauthToken = process.env.GOOGLE_OAUTH_TOKEN
+      if (!oauthToken) {
         return new Response(
           JSON.stringify({
             error: "Configuration Error",
-            message: "GEMINI_API_KEY or GOOGLE_API_KEY environment variable is required for Gemini models",
+            message: "GOOGLE_OAUTH_TOKEN environment variable is required for Vertex AI. Run 'gcloud auth print-access-token' to get token.",
           }),
           {
             status: 500,
@@ -116,8 +140,13 @@ export async function POST(request: Request) {
         )
       }
 
+      const geminiHeaders: HeadersInit = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${oauthToken}`,
+      }
+
       apiResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelConfig.id}:generateContent?key=${geminiApiKey}`,
+        `https://${API_ENDPOINT}/v1/projects/${PROJECT_ID}/locations/${LOCATION_ID}/publishers/google/models/${modelConfig.id}:streamGenerateContent`,
         {
           method: "POST",
           headers: geminiHeaders,
