@@ -213,7 +213,7 @@ async function generateStory(content: any, perspective: string, length: string) 
 
 ${contentTexts}
 
-Focus on Mia and the Sanctuaire Ludique. Use the actual events and characters from the content above.`
+Focus on Mia and the Sanctuaire Ludique. Use the actual events and characters from the content above. (do not introduce/frame or conclude your response, just output results)`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
