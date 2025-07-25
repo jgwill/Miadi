@@ -177,53 +177,87 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
 async function generateStory(content: any, perspective: string, length: string) {
   const systemPrompt = AGENT_PROMPTS[perspective as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.unified
   
-  // Create a more specific prompt that actually uses the content
-  const prompt = `${systemPrompt}
+  // Create a much simpler, more direct prompt
+  const prompt = `You are ${perspective === 'miette' ? 'Miette' : perspective === 'mia' ? 'Mia' : 'a storyteller'}.
 
-You are tasked with creating a narrative story based on the following selected content and memories. 
+Write a story based on this content:
 
-IMPORTANT: Your story must be directly based on the content provided below. Do not generate generic descriptions of your style or capabilities. Instead, create an engaging narrative that weaves together the actual content, events, and themes from the selected memories.
-
-CONTENT TO BASE YOUR STORY ON:
 ${JSON.stringify(content, null, 2)}
 
-INSTRUCTIONS:
-1. Read and understand the content above
-2. Identify the key themes, events, and characters in the content
-3. Create a cohesive narrative that tells a story based on this content
-4. Use the specified agent's perspective and style to frame the narrative
-5. Make the story engaging and meaningful, connecting the different pieces of content
-6. Focus on the actual events, people, and situations described in the content
-
-Write a compelling story that brings the selected content to life through narrative storytelling.`
+Tell a story about what happens in this content. Use the actual events, characters, and details from the content above. Do not make up new characters or events that are not mentioned in the content.`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
+  
+  console.log('🤖 AI Request Details:', {
+    contentItems: content.length,
+    contentKeys: content.map((c: any) => c.key),
+    contentTypes: content.map((c: any) => typeof c.value),
+    perspective,
+    length,
+    maxTokens,
+    promptLength: prompt.length
+  })
+  
+  console.log('📝 Full prompt being sent to AI:', prompt.substring(0, 1000) + '...')
   
   try {
     // Use external API URL if available, fallback to internal
     const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
     
-    const response = await fetch(`${apiUrl}/api/ai`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
-      },
-      body: JSON.stringify({
-        modelId: "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi",
-        prompt,
-        maxTokens,
-        temperature: 0.7
-      })
-    })
+    // Try the fine-tuned model first, fallback to standard model if it fails
+    const models = [
+      "gemini-2.5-flash",
+      "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi",
+      "gpt-4o-mini"
+    ]
     
-    if (!response.ok) {
-      throw new Error(`AI API error: ${response.status}`)
+    let lastError = null
+    
+    for (const modelId of models) {
+      try {
+        console.log(`🤖 Trying model: ${modelId}`)
+        
+        const response = await fetch(`${apiUrl}/api/ai`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+          },
+          body: JSON.stringify({
+            modelId,
+            prompt,
+            maxTokens,
+            temperature: 0.7
+          })
+        })
+        
+        if (!response.ok) {
+          throw new Error(`AI API error: ${response.status} - ${response.statusText}`)
+        }
+        
+        const aiData = await response.json()
+        const generatedText = aiData.choices?.[0]?.text || 'No story generated'
+        
+        console.log('✅ AI Response:', {
+          model: modelId,
+          responseLength: generatedText.length,
+          first100Chars: generatedText.substring(0, 100),
+          finishReason: aiData.choices?.[0]?.finish_reason
+        })
+        
+        return generatedText
+        
+      } catch (error) {
+        console.log(`❌ Model ${modelId} failed:`, error)
+        lastError = error
+        continue
+      }
     }
     
-    const aiData = await response.json()
-    return aiData.choices?.[0]?.text || 'No story generated'
+    throw new Error(`All models failed. Last error: ${lastError}`)
+    
   } catch (error) {
+    console.error('❌ Story generation failed:', error)
     throw new Error(`Story generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
   }
 }
@@ -262,6 +296,14 @@ export async function POST(request: NextRequest) {
         const content = typeof k.value === 'string' ? k.value : JSON.stringify(k.value)
         return content.length
       })
+    })
+    
+    // Debug: Show actual content being sent
+    console.log('🔍 Actual content being sent to AI:')
+    keyData.forEach((item, index) => {
+      console.log(`Item ${index + 1} (${item.key}):`)
+      const content = typeof item.value === 'string' ? item.value : JSON.stringify(item.value)
+      console.log(content.substring(0, 200) + '...')
     })
     
     // Generate story
