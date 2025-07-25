@@ -5,15 +5,15 @@
       "name": "Gemini 2.5 Flash Lite",
       "provider": "Google",
       "providerId": "google",
-      "enabled": true,
+      "enabled": false,
       "toolCallType": "native"
     },
     {
-      "id": "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF",
-      "name": "CoAiA mini",
+      "id": "gpt-4o-mini",
+      "name": "GPT-4o Mini",
       "provider": "OpenAI",
       "providerId": "openai",
-      "enabled": false,
+      "enabled": true,
       "toolCallType": "native"
     }
   ]
