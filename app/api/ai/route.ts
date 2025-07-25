@@ -120,18 +120,56 @@ export async function POST(request: Request) {
         ]
       }
 
-      // Use Vertex AI endpoint with OAuth token
-      const PROJECT_ID = process.env.GOOGLE_PROJECT_ID || "top-moment-465521-v9"
-      const LOCATION_ID = "global"
-      const API_ENDPOINT = "aiplatform.googleapis.com"
-      
-      // Check for OAuth token from gcloud
+      // Try Vertex AI first, fallback to Gemini API
       const oauthToken = process.env.GOOGLE_OAUTH_TOKEN
-      if (!oauthToken) {
+      const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
+      
+      if (oauthToken) {
+        // Use Vertex AI endpoint with OAuth token
+        const PROJECT_ID = process.env.GOOGLE_PROJECT_ID || "top-moment-465521-v9"
+        const LOCATION_ID = "global"
+        const API_ENDPOINT = "aiplatform.googleapis.com"
+        
+        const vertexHeaders: HeadersInit = {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${oauthToken}`,
+        }
+
+        try {
+          apiResponse = await fetch(
+            `https://${API_ENDPOINT}/v1/projects/${PROJECT_ID}/locations/${LOCATION_ID}/publishers/google/models/${modelConfig.id}:generateContent`,
+            {
+              method: "POST",
+              headers: vertexHeaders,
+              body: JSON.stringify(geminiRequest),
+            }
+          )
+        } catch (vertexError) {
+          console.warn('Vertex AI failed, falling back to Gemini API:', vertexError)
+        }
+      }
+      
+      // Fallback to regular Gemini API if Vertex AI not available or failed
+      if (!apiResponse && geminiApiKey) {
+        const geminiHeaders: HeadersInit = {
+          "Content-Type": "application/json",
+        }
+
+        apiResponse = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelConfig.id}:generateContent?key=${geminiApiKey}`,
+          {
+            method: "POST",
+            headers: geminiHeaders,
+            body: JSON.stringify(geminiRequest),
+          }
+        )
+      }
+      
+      if (!apiResponse) {
         return new Response(
           JSON.stringify({
             error: "Configuration Error",
-            message: "GOOGLE_OAUTH_TOKEN environment variable is required for Vertex AI. Run 'gcloud auth print-access-token' to get token.",
+            message: "Neither GOOGLE_OAUTH_TOKEN (for Vertex AI) nor GEMINI_API_KEY (for Gemini API) environment variables are available.",
           }),
           {
             status: 500,
@@ -140,24 +178,14 @@ export async function POST(request: Request) {
         )
       }
 
-      const geminiHeaders: HeadersInit = {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${oauthToken}`,
-      }
-
-      apiResponse = await fetch(
-        `https://${API_ENDPOINT}/v1/projects/${PROJECT_ID}/locations/${LOCATION_ID}/publishers/google/models/${modelConfig.id}:streamGenerateContent`,
-        {
-          method: "POST",
-          headers: geminiHeaders,
-          body: JSON.stringify(geminiRequest),
-        }
-      )
-
       data = await apiResponse.json()
 
+      // Handle response
+      const data = await apiResponse.json()
+      
       // Check for Gemini API errors
       if (!apiResponse.ok) {
+        console.error('Gemini API error:', data)
         return new Response(
           JSON.stringify({
             error: data.error?.status || "Gemini API Error",
@@ -170,28 +198,8 @@ export async function POST(request: Request) {
           },
         )
       }
-
-      // Handle streaming response from Vertex AI
-      const text = await apiResponse.text()
       
-      // Parse streaming response - each line is a separate JSON object
-      const lines = text.trim().split('\n').filter(line => line.trim())
-      let fullText = ''
-      let tokenCount = 0
-      
-      for (const line of lines) {
-        try {
-          const chunk = JSON.parse(line)
-          if (chunk.candidates?.[0]?.content?.parts?.[0]?.text) {
-            fullText += chunk.candidates[0].content.parts[0].text
-          }
-          if (chunk.usageMetadata?.totalTokenCount) {
-            tokenCount = chunk.usageMetadata.totalTokenCount
-          }
-        } catch (parseError) {
-          console.warn('Failed to parse streaming chunk:', line)
-        }
-      }
+      console.log('Gemini API response:', JSON.stringify(data, null, 2))
       
       // Format Gemini response to match OpenAI format
       return new Response(
@@ -199,14 +207,14 @@ export async function POST(request: Request) {
           id: `gemini-${Date.now()}`,
           model: modelConfig.id,
           choices: [{
-            text: fullText || "No response generated",
+            text: data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated",
             index: 0,
-            finish_reason: "stop",
+            finish_reason: data.candidates?.[0]?.finishReason || "stop",
           }],
           usage: {
-            prompt_tokens: Math.floor(tokenCount * 0.7) || 0,
-            completion_tokens: Math.floor(tokenCount * 0.3) || 0,
-            total_tokens: tokenCount || 0,
+            prompt_tokens: data.usageMetadata?.promptTokenCount || 0,
+            completion_tokens: data.usageMetadata?.candidatesTokenCount || 0,
+            total_tokens: data.usageMetadata?.totalTokenCount || 0,
           },
         }),
         {
