@@ -7,6 +7,7 @@ import { AVENSection } from "@/app/api/narrative-performance/route"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle, Volume2, Music, Wind, Play, SkipForward } from "lucide-react"
 import SimpleAudioGenerator from "./simple-audio-generator"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface NarrativePerformanceControlsProps {
   sessionId: string
@@ -486,6 +487,30 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       <div className="mt-6">
         <SimpleAudioGenerator narrativeText={narrativeText} />
       </div>
+
+      {/* Story Content Display */}
+      {narrativeText && narrativeText.length > 10 && (
+        <div className="mt-6">
+          <Card className="bg-gray-900 border-gray-800">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-white">
+                <span className="text-lg">📖</span>
+                Generated Story
+              </CardTitle>
+              <CardDescription className="text-gray-400">
+                {narrativeText.length} characters • {Math.ceil(narrativeText.length / 200)} minute read
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-gray-800 p-4 rounded border border-gray-700 max-h-96 overflow-y-auto">
+                <div className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
+                  {narrativeText}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Debug Information */}
       {process.env.NODE_ENV === 'development' && (
