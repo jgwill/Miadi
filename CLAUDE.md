@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Development Commands
 
 ### Core Commands
-- `npm run dev` - Start development server on port 3000
+- `npm run dev` - Start development server on port 3333
 - `npm run build` - Build production version
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint
@@ -496,12 +496,12 @@ All new endpoints follow the existing OpenAPI specification pattern in `app/docs
 ### Session API Testing
 ```bash
 # Test flexible persona matching
-curl -X POST localhost:3000/api/session/start \
+curl -X POST localhost:3333/api/session/start \
   -H "Content-Type: application/json" \
   -d '{"persona": "mia", "mode": "walking", "userId": "live-user"}'
 
 # Test session content storage  
-curl -X POST localhost:3000/api/session/walking \
+curl -X POST localhost:3333/api/session/walking \
   -H "Content-Type: application/json" \
   -d '{"sessionId": "uuid", "notes": "Test walking notes"}'
 ```
@@ -509,7 +509,7 @@ curl -X POST localhost:3000/api/session/walking \
 ### Payload Summary Testing
 ```bash
 # Get recent webhook summaries
-curl "localhost:3000/api/workflow/payload-summary?limit=10&repository=EchoThreads"
+curl "localhost:3333/api/workflow/payload-summary?limit=10&repository=EchoThreads"
 ```
 
 ## Production Readiness ✅
