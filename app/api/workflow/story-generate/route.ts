@@ -54,7 +54,7 @@ Frame work as sacred ceremony, ritual practice, and mindful progression.`,
 - Miette: Empathy and user experience  
 - ResoNova: Narrative structure and story flow
 - Seraphine: Ritual practice and sacred work
-Create a unified narrative weaving all perspectives.`
+Create a unified narrative weaving all perspectives. (do not introduce/frame or conclude your response, just output results)`
 }
 
 function getRedis() {
@@ -213,7 +213,7 @@ async function generateStory(content: any, perspective: string, length: string) 
 
 ${contentTexts}
 
-Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style.`
+Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style. (do not introduce/frame or conclude your response, just output results)`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
