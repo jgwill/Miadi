@@ -1,0 +1,6 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+If you have to test, assume the server is already running on port 3333 (so dont execute:  "npm run dev" just do your job)
