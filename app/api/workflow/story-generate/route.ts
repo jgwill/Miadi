@@ -188,7 +188,16 @@ async function generateStory(content: any, perspective: string, length: string) 
     if (typeof item.value === 'string') {
       return item.value
     } else if (item.value && typeof item.value === 'object') {
-      return JSON.stringify(item.value)
+      // Handle different possible structures
+      if (item.value.content) {
+        return item.value.content
+      } else if (item.value.value) {
+        return item.value.value
+      } else if (item.value.story) {
+        return item.value.story
+      } else {
+        return JSON.stringify(item.value)
+      }
     } else {
       return String(item.value)
     }
@@ -199,20 +208,12 @@ async function generateStory(content: any, perspective: string, length: string) 
     preview: contentTexts.substring(0, 200) + '...'
   })
   
-  // Create a much more explicit prompt that forces the AI to use the content
-  const prompt = `You are a storyteller. You MUST write a story based on the following content. Do NOT make up new characters or events. Use ONLY the content provided below.
+  // Try a more conversational approach that might work better with the fine-tuned model
+  const prompt = `I have this story content that I want you to retell in your own words:
 
-CONTENT TO USE:
 ${contentTexts}
 
-INSTRUCTIONS:
-- Write a story about the events, characters, and themes in the content above
-- Do NOT create new characters or events not mentioned in the content
-- Focus on Mia, the Sanctuaire Ludique, and the events described
-- Use the actual details from the content provided
-- Keep it short and engaging
-
-Write your story now:`
+Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style.`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
@@ -264,6 +265,22 @@ Write your story now:`
       first100Chars: generatedText.substring(0, 100),
       finishReason: aiData.choices?.[0]?.finish_reason
     })
+    
+    // Check if the AI actually used the content or generated something completely different
+    const contentKeywords = ['Mia', 'Sanctuaire', 'Ludique', 'sanctuaire', 'ludique']
+    const hasContentKeywords = contentKeywords.some(keyword => 
+      generatedText.toLowerCase().includes(keyword.toLowerCase())
+    )
+    
+    if (!hasContentKeywords) {
+      console.log('⚠️ AI response does not contain expected content keywords, providing fallback')
+      // Return a simple retelling of the content as fallback
+      return `Here's the story from the selected content:
+
+${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
+
+This is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.`
+    }
     
     return generatedText
     
