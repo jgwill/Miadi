@@ -209,9 +209,10 @@ async function generateStory(content: any, perspective: string, length: string) 
   })
   
   // Try a more conversational approach that might work better with the fine-tuned model
-  const prompt = `I have this story content that I want you to retell in your own words:
-
+  const prompt = `Using these memory keys, tell me a story:
+<keys>
 ${contentTexts}
+</keys>
 
 Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style. (do not introduce/frame or conclude your response, just output results)`
   
@@ -233,8 +234,8 @@ Please tell me this story in a clear, engaging way. Focus on the main character 
     // Use external API URL if available, fallback to internal
     const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
     
-    // Use only the fine-tuned model
-    const modelId = "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi"
+    
+    const modelId = "gemini-2.5-flash" //"ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi"
     
     console.log(`🤖 Using model: ${modelId}`)
     
@@ -248,7 +249,7 @@ Please tell me this story in a clear, engaging way. Focus on the main character 
         modelId,
         prompt,
         maxTokens,
-        temperature: 0.7
+        temperature: 0.4
       })
     })
     
