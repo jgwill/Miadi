@@ -214,7 +214,7 @@ async function generateStory(content: any, perspective: string, length: string) 
 ${contentTexts}
 </keys>
 
-Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style. (do not introduce/frame or conclude your response, just output results)`
+Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Use ALL the content from the keys above - don't skip any parts. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style. (do not introduce/frame or conclude your response, just output results)`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
@@ -268,13 +268,19 @@ Please tell me this story in a clear, engaging way. Focus on the main character 
     })
     
     // Check if the AI actually used the content or generated something completely different
-    const contentKeywords = ['Mia', 'Sanctuaire', 'Ludique', 'sanctuaire', 'ludique']
+    const contentKeywords = ['Mia', 'Sanctuaire', 'Ludique', 'sanctuaire', 'ludique', 'bascule', 'géométriques', 'constellations']
     const hasContentKeywords = contentKeywords.some(keyword => 
       generatedText.toLowerCase().includes(keyword.toLowerCase())
     )
     
-    if (!hasContentKeywords) {
-      console.log('⚠️ AI response does not contain expected content keywords, providing fallback')
+    // Also check if the response is too generic (contains business/strategy keywords)
+    const genericKeywords = ['business', 'strategy', 'financial', 'crisis', 'startup', 'corporate', 'executive', 'industry']
+    const hasGenericKeywords = genericKeywords.some(keyword => 
+      generatedText.toLowerCase().includes(keyword.toLowerCase())
+    )
+    
+    if (!hasContentKeywords || hasGenericKeywords) {
+      console.log('⚠️ AI response does not contain expected content keywords or contains generic content, providing fallback')
       // Return a simple retelling of the content as fallback
       return `Generated story:
 
