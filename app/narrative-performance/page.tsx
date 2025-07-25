@@ -277,70 +277,109 @@ export default function NarrativeStudioPage() {
       setLoading(true)
       setError(null)
       
+      console.log('🎤 Starting narrative generation:', {
+        selectedKeys,
+        perspective: narrativePerspective,
+        length: narrativeLength,
+        customPrompt: customPrompt.trim(),
+        searchTerm
+      })
+      
       // Use workflow engine to generate story
+      const storyPayload = {
+        keys: selectedKeys,
+        perspective: narrativePerspective,
+        length: narrativeLength,
+        customPrompt: customPrompt.trim() || undefined,
+        topic: searchTerm || undefined
+      }
+      
+      console.log('📡 Sending story generation request:', storyPayload)
+      
       const response = await authenticatedFetch('/api/workflow/story-generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          keys: selectedKeys,
-          perspective: narrativePerspective,
-          length: narrativeLength,
-          customPrompt: customPrompt.trim() || undefined,
-          topic: searchTerm || undefined
-        })
+        body: JSON.stringify(storyPayload)
       })
       
+      console.log('📝 Story generation response status:', response.status)
+      
       if (!response.ok) {
-        throw new Error('Failed to generate narrative')
+        const errorData = await response.json()
+        console.error('❌ Story generation failed:', errorData)
+        throw new Error(`Story generation failed: ${errorData.message || response.statusText}`)
       }
       
       const storyData = await response.json()
+      console.log('✅ Story generated successfully, length:', storyData.story?.length)
       
       // Create performance session with generated content
+      const performancePayload = {
+        narrativeContent: storyData.story,
+        mode: performanceMode,
+        metadata: {
+          keys: selectedKeys,
+          perspective: narrativePerspective,
+          length: narrativeLength,
+          generatedAt: new Date().toISOString(),
+          storyKey: storyData.storyKey
+        }
+      }
+      
+      console.log('🎭 Creating performance session:', performancePayload)
+      
       const performanceResponse = await authenticatedFetch("/api/narrative-performance", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          narrativeContent: storyData.story,
-          mode: performanceMode,
-          metadata: {
-            keys: selectedKeys,
-            perspective: narrativePerspective,
-            length: narrativeLength,
-            generatedAt: new Date().toISOString()
-          }
-        }),
+        body: JSON.stringify(performancePayload),
       })
       
+      console.log('🎭 Performance session response status:', performanceResponse.status)
+      
       if (!performanceResponse.ok) {
-        throw new Error('Failed to create performance session')
+        const perfErrorData = await performanceResponse.json()
+        console.error('❌ Performance session creation failed:', perfErrorData)
+        throw new Error(`Performance session failed: ${perfErrorData.message || performanceResponse.statusText}`)
       }
       
       const perfData = await performanceResponse.json()
-      setSessionId(perfData.session.sessionId)
+      const sessionId = perfData.session.sessionId
+      
+      console.log('✅ Performance session created:', {
+        sessionId,
+        narrativeKey: perfData.session.narrativeKey,
+        mode: perfData.session.mode
+      })
+      
+      setSessionId(sessionId)
       
       // Update URL and switch to performance tab
       const url = new URL(window.location.href)
-      url.searchParams.set("sessionId", perfData.session.sessionId)
+      url.searchParams.set("sessionId", sessionId)
       window.history.pushState({}, "", url)
       setActiveTab("perform")
       
-      // Initialize the performance
-      await authenticatedFetch(`/api/narrative-performance/initialize`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          sessionId: perfData.session.sessionId,
-        }),
-      })
+      console.log('🔄 Switched to performance tab, sessionId:', sessionId)
+      
+      // Verify session exists by trying to retrieve it
+      console.log('🔍 Verifying session exists...')
+      const verifyResponse = await authenticatedFetch(`/api/narrative-performance?sessionId=${encodeURIComponent(sessionId)}`)
+      
+      if (verifyResponse.ok) {
+        const verifyData = await verifyResponse.json()
+        console.log('✅ Session verification successful:', verifyData.session?.sessionId)
+      } else {
+        const verifyError = await verifyResponse.json()
+        console.error('❌ Session verification failed:', verifyError)
+        throw new Error(`Session verification failed: ${verifyError.message}`)
+      }
       
     } catch (err) {
+      console.error('❌ Full narrative generation error:', err)
       setError(err instanceof Error ? err.message : "Failed to generate narrative")
     } finally {
       setLoading(false)
@@ -466,8 +505,8 @@ export default function NarrativeStudioPage() {
                   {[
                     { term: 'redstones:*', label: 'redstones' },
                     { term: 'Workspace.*', label: 'workspace' },
-                    { term: '*github*', label: 'github' },
-                    { term: '*sms*', label: 'sms' },
+                    { term: 'github', label: 'github' },
+                    { term: 'sms', label: 'sms' },
                     { term: 'lattice:*', label: 'lattices' },
                     { term: 'Mia:*', label: 'mia' },
                     { term: 'Miette:*', label: 'miette' }
@@ -476,14 +515,18 @@ export default function NarrativeStudioPage() {
                       key={term}
                       variant="outline"
                       size="sm"
-                      onClick={() => {
+                      onClick={async () => {
+                        console.log(`🔍 Pattern button clicked: ${term}`)
                         setSearchTerm(term)
-                        searchContent(term)
+                        setAvailableKeys([]) // Clear previous results
+                        setError(null)
+                        await searchContent(term)
                       }}
                       className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700"
                       title={`Search pattern: ${term}`}
+                      disabled={loading}
                     >
-                      {label}
+                      {loading && searchTerm === term ? 'Searching...' : label}
                     </Button>
                   ))}
                 </div>
@@ -590,6 +633,18 @@ export default function NarrativeStudioPage() {
                         </Button>
                       </div>
                     )}
+                  </div>
+                )}
+                
+                {/* Continue to Compose button */}
+                {selectedKeys.length > 0 && (
+                  <div className="flex justify-end pt-2">
+                    <Button
+                      onClick={() => setActiveTab("compose")}
+                      className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+                    >
+                      Next: Compose Story ({selectedKeys.length} items) →
+                    </Button>
                   </div>
                 )}
                 
