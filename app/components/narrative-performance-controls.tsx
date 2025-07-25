@@ -29,28 +29,86 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
     try {
       if (!narrativeKey) return
 
-      const response = await fetch(`/api/memory/gather?pattern=${encodeURIComponent(narrativeKey)}`)
+      console.log('🔍 Fetching narrative content from key:', narrativeKey)
+
+      // Try direct key fetch first
+      const response = await fetch(`/api/memory/?key=${encodeURIComponent(narrativeKey)}`)
       if (response.ok) {
         const data = await response.json()
-        if (data.results && data.results.length > 0) {
-          const content = data.results[0].value
+        console.log('📄 Direct key fetch result:', data)
+        
+        if (data.value) {
+          let text = ""
+          
+          // Handle different content formats
+          if (typeof data.value === 'string') {
+            text = data.value
+          } else if (typeof data.value === 'object') {
+            // Handle structured content - check for the specific structure used by narrative performance
+            if (data.value.content) {
+              text = data.value.content
+            } else if (data.value.story) {
+              text = data.value.story
+            } else if (data.value.text) {
+              text = data.value.text
+            } else if (data.value.narrativeContent) {
+              text = data.value.narrativeContent
+            } else {
+              // Fallback to JSON string for complex objects
+              text = JSON.stringify(data.value, null, 2)
+            }
+          }
+          
+          if (text && text.length > 10) {
+            console.log('✅ Narrative content loaded, length:', text.length)
+            setNarrativeText(text)
+            return
+          }
+        }
+      }
+
+      // If direct fetch failed, try pattern-based search
+      console.log('🔍 Trying pattern-based search for:', narrativeKey)
+      const patternResponse = await fetch(`/api/memory/gather?pattern=${encodeURIComponent(narrativeKey)}`)
+      if (patternResponse.ok) {
+        const patternData = await patternResponse.json()
+        console.log('📄 Pattern search result:', patternData)
+        
+        if (patternData.results && patternData.results.length > 0) {
+          const content = patternData.results[0].value
           let text = ""
           
           if (typeof content === 'string') {
             text = content
-          } else if (typeof content === 'object' && content.text) {
-            text = content.text
-          } else if (typeof content === 'object' && content.content) {
-            text = content.content
           } else if (typeof content === 'object') {
-            text = JSON.stringify(content, null, 2)
+            // Handle structured content - check for the specific structure used by narrative performance
+            if (content.content) {
+              text = content.content
+            } else if (content.story) {
+              text = content.story
+            } else if (content.text) {
+              text = content.text
+            } else if (content.narrativeContent) {
+              text = content.narrativeContent
+            } else {
+              text = JSON.stringify(content, null, 2)
+            }
           }
           
-          setNarrativeText(text)
+          if (text && text.length > 10) {
+            console.log('✅ Narrative content loaded via pattern search, length:', text.length)
+            setNarrativeText(text)
+            return
+          }
         }
       }
+
+      console.warn('⚠️ No narrative content found for key:', narrativeKey)
+      setNarrativeText("")
+      
     } catch (err) {
       console.error("Error fetching narrative content:", err)
+      setNarrativeText("")
     }
   }, [])
 
@@ -58,6 +116,7 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
   const fetchSessionStatus = useCallback(async () => {
     try {
       setIsLoading(true)
+      console.log('🔍 Fetching session status for:', sessionId)
       const response = await fetch(`/api/narrative-performance?sessionId=${sessionId}`)
 
       if (!response.ok) {
@@ -66,9 +125,17 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       }
 
       const data = await response.json()
+      console.log('📄 Session data received:', data)
 
       // Update local state with session data
       if (data.session) {
+        console.log('🎭 Session found:', {
+          sessionId: data.session.sessionId,
+          status: data.session.status,
+          narrativeKey: data.session.narrativeKey,
+          mode: data.session.mode
+        })
+        
         setStatus(data.session.status)
         setCurrentSection(data.session.currentSection || AVENSection.BREATH)
         setVoiceIntensity(data.session.customSettings?.voiceIntensity || 50)
@@ -84,13 +151,20 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
 
         // Fetch narrative content if we have a narrative key
         if (data.session.narrativeKey) {
+          console.log('📖 Fetching narrative content for key:', data.session.narrativeKey)
           await fetchNarrativeContent(data.session.narrativeKey)
+        } else {
+          console.warn('⚠️ No narrative key found in session')
+          setNarrativeText("")
         }
 
         // Notify parent component
         if (onStatusChange) {
           onStatusChange(data.session.status)
         }
+      } else {
+        console.error('❌ No session data in response')
+        setError("No session data received")
       }
     } catch (err) {
       console.error("Error fetching session status:", err)
@@ -104,13 +178,15 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
     } finally {
       setIsLoading(false)
     }
-  }, [sessionId, onStatusChange])
+  }, [sessionId, onStatusChange, fetchNarrativeContent])
 
   // Initialize performance
   useEffect(() => {
     const initializePerformance = async () => {
       try {
         setIsLoading(true)
+        console.log('🚀 Initializing performance for session:', sessionId)
+        
         const response = await fetch("/api/narrative-performance/initialize", {
           method: "POST",
           headers: {
@@ -121,10 +197,16 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
           }),
         })
 
+        console.log('📡 Initialize response status:', response.status)
+
         if (!response.ok) {
           const errorData = await response.json()
+          console.error('❌ Initialize failed:', errorData)
           throw new Error(errorData.message || `Error: ${response.statusText}`)
         }
+
+        const initData = await response.json()
+        console.log('✅ Initialize successful:', initData)
 
         await fetchSessionStatus()
       } catch (err) {
@@ -404,6 +486,27 @@ export default function NarrativePerformanceControls({ sessionId, onStatusChange
       <div className="mt-6">
         <SimpleAudioGenerator narrativeText={narrativeText} />
       </div>
+
+      {/* Debug Information */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="mt-6 p-4 bg-gray-800 rounded border border-gray-700">
+          <h4 className="text-sm font-medium text-gray-300 mb-2">Debug Info</h4>
+          <div className="text-xs text-gray-400 space-y-1">
+            <div>Session ID: {sessionId}</div>
+            <div>Status: {status}</div>
+            <div>Narrative Text Length: {narrativeText.length}</div>
+            <div>Error: {error || 'None'}</div>
+            {narrativeText.length > 0 && (
+              <div className="mt-2">
+                <div className="text-gray-300 mb-1">Narrative Preview:</div>
+                <div className="bg-gray-900 p-2 rounded text-xs max-h-32 overflow-y-auto">
+                  {narrativeText.substring(0, 500)}...
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
