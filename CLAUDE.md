@@ -705,3 +705,22 @@ The Audio Generation Engine has been successfully implemented, completing one of
 ---
 
 **MAJOR MILESTONE ACHIEVED**: The Audio Generation Engine is now fully operational, transforming Miadi-18 from a narrative database into a complete audio storytelling platform. This completion fulfills the core vision of narrative-driven experiences with voice synthesis capabilities.**
+
+
+
+-------
+APPENDIX
+-------
+
+
+# Gemini Models
+
+gemini-2.5-flash-lite : Our most balanced model for low-latency use cases
+
+gemini-2.5-flash : Our standard reasoning model that allows you more control over how the model thinks
+
+gemini-2.5-pro : Our most advanced reasoning Gemini model, to resolve complex request
+
+gemini-2.0-flash-preview-image-generation : Next-gen Gemini Flash. Superior speed. Multimodal generation. 1M token context window.
+
+
