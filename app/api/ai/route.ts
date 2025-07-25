@@ -84,7 +84,22 @@ export async function POST(request: Request) {
     let data: any
 
     if (modelConfig.provider === "Google") {
-      // Vertex AI Gemini request
+      // Direct Gemini API request
+      const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
+      
+      if (!geminiApiKey) {
+        return new Response(
+          JSON.stringify({
+            error: "Configuration Error",
+            message: "GEMINI_API_KEY environment variable is required for Google models.",
+          }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          },
+        )
+      }
+
       const geminiRequest = {
         contents: [{
           role: "user",
@@ -95,88 +110,40 @@ export async function POST(request: Request) {
         generationConfig: {
           temperature: body.temperature || 1,
           maxOutputTokens: body.maxTokens || 65535,
-          topP: 0.95,
-          thinkingConfig: {
-            thinkingBudget: 0
-          }
+          topP: 0.95
         },
         safetySettings: [
           {
             category: "HARM_CATEGORY_HATE_SPEECH",
-            threshold: "OFF"
+            threshold: "BLOCK_NONE"
           },
           {
             category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-            threshold: "OFF"
+            threshold: "BLOCK_NONE"
           },
           {
             category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-            threshold: "OFF"
+            threshold: "BLOCK_NONE"
           },
           {
             category: "HARM_CATEGORY_HARASSMENT",
-            threshold: "OFF"
+            threshold: "BLOCK_NONE"
           }
         ]
       }
 
-      // Try Vertex AI first, fallback to Gemini API
-      const oauthToken = process.env.GOOGLE_OAUTH_TOKEN
-      const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
-      
-      if (oauthToken) {
-        // Use Vertex AI endpoint with OAuth token
-        const PROJECT_ID = process.env.GOOGLE_PROJECT_ID || "top-moment-465521-v9"
-        const LOCATION_ID = "global"
-        const API_ENDPOINT = "aiplatform.googleapis.com"
-        
-        const vertexHeaders: HeadersInit = {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${oauthToken}`,
-        }
+      const geminiHeaders: HeadersInit = {
+        "Content-Type": "application/json",
+      }
 
-        try {
-          apiResponse = await fetch(
-            `https://${API_ENDPOINT}/v1/projects/${PROJECT_ID}/locations/${LOCATION_ID}/publishers/google/models/${modelConfig.id}:generateContent`,
-            {
-              method: "POST",
-              headers: vertexHeaders,
-              body: JSON.stringify(geminiRequest),
-            }
-          )
-        } catch (vertexError) {
-          console.warn('Vertex AI failed, falling back to Gemini API:', vertexError)
+      apiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelConfig.id}:generateContent?key=${geminiApiKey}`,
+        {
+          method: "POST",
+          headers: geminiHeaders,
+          body: JSON.stringify(geminiRequest),
         }
-      }
-      
-      // Fallback to regular Gemini API if Vertex AI not available or failed
-      if (!apiResponse && geminiApiKey) {
-        const geminiHeaders: HeadersInit = {
-          "Content-Type": "application/json",
-        }
-
-        apiResponse = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelConfig.id}:generateContent?key=${geminiApiKey}`,
-          {
-            method: "POST",
-            headers: geminiHeaders,
-            body: JSON.stringify(geminiRequest),
-          }
-        )
-      }
-      
-      if (!apiResponse) {
-        return new Response(
-          JSON.stringify({
-            error: "Configuration Error",
-            message: "Neither GOOGLE_OAUTH_TOKEN (for Vertex AI) nor GEMINI_API_KEY (for Gemini API) environment variables are available.",
-          }),
-          {
-            status: 500,
-            headers: { "Content-Type": "application/json" },
-          },
-        )
-      }
+      )
 
       // Handle response
       data = await apiResponse.json()
