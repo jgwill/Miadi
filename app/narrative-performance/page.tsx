@@ -426,16 +426,28 @@ export default function NarrativeStudioPage() {
                         <Badge variant="secondary" className="bg-gray-800 text-gray-300">
                           {selectedKeys.length} selected
                         </Badge>
-                        {selectedKeys.length > 0 && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setSelectedKeys([])}
-                            className="text-xs bg-gray-800 border-gray-700 hover:bg-gray-700"
-                          >
-                            Clear All
-                          </Button>
-                        )}
+                        <div className="flex gap-2">
+                          {availableKeys.length > 0 && selectedKeys.length < availableKeys.length && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setSelectedKeys(availableKeys.map(k => k.key))}
+                              className="text-xs bg-gray-800 border-gray-700 hover:bg-gray-700"
+                            >
+                              Select All ({availableKeys.length})
+                            </Button>
+                          )}
+                          {selectedKeys.length > 0 && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setSelectedKeys([])}
+                              className="text-xs bg-gray-800 border-gray-700 hover:bg-gray-700"
+                            >
+                              Clear All
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="max-h-64 overflow-y-auto space-y-2 border border-gray-700 rounded p-2">
