@@ -34,12 +34,17 @@ export enum AVENSection {
 }
 
 export async function GET(request: Request) {
+  const timestamp = new Date().toISOString()
+  console.log(`🔍 [${timestamp}] GET /api/narrative-performance - Request received`)
+  
   try {
     // Get session ID from query parameters
     const { searchParams } = new URL(request.url)
     const sessionId = searchParams.get("sessionId")
+    console.log(`📋 [${timestamp}] Raw sessionId from URL:`, sessionId)
 
     if (!sessionId) {
+      console.log(`❌ [${timestamp}] Missing sessionId parameter`)
       return NextResponse.json(
         { error: "Bad Request", message: "Missing required parameter: sessionId" },
         { status: 400 },
@@ -48,6 +53,7 @@ export async function GET(request: Request) {
 
     // Validate environment variables
     if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+      console.log(`❌ [${timestamp}] Redis configuration missing`)
       return NextResponse.json(
         {
           error: "Server Configuration Error",
@@ -61,44 +67,108 @@ export async function GET(request: Request) {
     try {
       // Handle both full sessionId (performance:xxx) and short ID (xxx)
       const lookupKey = sessionId.startsWith('performance:') ? sessionId : `performance:${sessionId}`
+      console.log(`🔑 [${timestamp}] Looking up key: "${lookupKey}"`)
+      console.log(`🔑 [${timestamp}] Original sessionId: "${sessionId}"`)
+      console.log(`🔑 [${timestamp}] Key transformation: ${sessionId} → ${lookupKey}`)
+      
       const session = await redis.get(lookupKey)
+      console.log(`📦 [${timestamp}] Redis get result:`, session ? 'Found session data' : 'NULL/undefined')
+      
+      if (session) {
+        console.log(`📦 [${timestamp}] Session type:`, typeof session)
+        console.log(`📦 [${timestamp}] Session keys:`, session && typeof session === 'object' ? Object.keys(session) : 'Not an object')
+      }
 
       if (!session) {
+        // Try to scan for similar keys to help debug
+        console.log(`🔍 [${timestamp}] Session not found, scanning for similar keys...`)
+        try {
+          const scanResult = await redis.scan(0, { match: 'performance:*', count: 1000 })
+          const performanceKeys = Array.isArray(scanResult) && scanResult.length === 2 ? scanResult[1] : []
+          console.log(`🔍 [${timestamp}] Found ${performanceKeys.length} performance keys:`, performanceKeys.slice(0, 10))
+          
+          // Look for partial matches
+          const partialMatches = performanceKeys.filter(key => 
+            key.includes(sessionId.replace('performance:', ''))
+          )
+          console.log(`🔍 [${timestamp}] Partial matches for "${sessionId}":`, partialMatches)
+        } catch (scanError) {
+          console.error(`🔍 [${timestamp}] Error scanning keys:`, scanError)
+        }
+        
+        console.log(`❌ [${timestamp}] Performance session not found - returning 404`)
         return NextResponse.json(
-          { error: "Not Found", message: `Performance session ${sessionId} not found` },
+          { 
+            error: "Not Found", 
+            message: `Performance session ${sessionId} not found`,
+            debug: {
+              lookupKey,
+              originalSessionId: sessionId,
+              timestamp,
+              redisConfigured: !!(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)
+            }
+          },
           { status: 404 },
         )
       }
 
+      console.log(`✅ [${timestamp}] Successfully retrieved session, returning data`)
       return NextResponse.json({
         session,
+        debug: {
+          lookupKey,
+          originalSessionId: sessionId,
+          timestamp,
+          sessionFound: true
+        }
       })
     } catch (redisError) {
-      console.error(`Redis error retrieving session ${sessionId}:`, redisError)
+      console.error(`💥 [${timestamp}] Redis error retrieving session ${sessionId}:`, redisError)
       return NextResponse.json(
         {
           error: "Database Error",
           message: `Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`,
+          debug: {
+            lookupKey: sessionId.startsWith('performance:') ? sessionId : `performance:${sessionId}`,
+            originalSessionId: sessionId,
+            timestamp,
+            redisError: redisError instanceof Error ? redisError.message : String(redisError)
+          }
         },
         { status: 500 },
       )
     }
   } catch (error) {
-    console.error("Error retrieving performance session:", error)
+    console.error(`💥 [${timestamp}] Error retrieving performance session:`, error)
     return NextResponse.json(
-      { error: "Internal Server Error", message: "Failed to retrieve performance session" },
+      { 
+        error: "Internal Server Error", 
+        message: "Failed to retrieve performance session",
+        debug: {
+          timestamp,
+          error: error instanceof Error ? error.message : String(error)
+        }
+      },
       { status: 500 },
     )
   }
 }
 
 export async function POST(request: Request) {
+  const timestamp = new Date().toISOString()
+  console.log(`🚀 [${timestamp}] POST /api/narrative-performance - Session creation request received`)
+  
   try {
     // Parse request body
     const body = await request.json()
+    console.log(`📋 [${timestamp}] Request body keys:`, Object.keys(body))
+    console.log(`📋 [${timestamp}] Has narrativeKey:`, !!body.narrativeKey)
+    console.log(`📋 [${timestamp}] Has narrativeContent:`, !!body.narrativeContent)
+    console.log(`📋 [${timestamp}] narrativeKey value:`, body.narrativeKey)
 
     // Validate required fields - accept either narrativeKey OR narrativeContent
     if (!body.narrativeKey && !body.narrativeContent) {
+      console.log(`❌ [${timestamp}] Missing both narrativeKey and narrativeContent`)
       return NextResponse.json(
         { error: "Bad Request", message: "Missing required field: either narrativeKey or narrativeContent" },
         { status: 400 },
@@ -107,6 +177,7 @@ export async function POST(request: Request) {
 
     // Validate environment variables
     if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+      console.log(`❌ [${timestamp}] Redis configuration missing`)
       return NextResponse.json(
         {
           error: "Server Configuration Error",
@@ -118,6 +189,7 @@ export async function POST(request: Request) {
 
     // Generate a unique session ID
     const performanceSessionId = `performance:${uuidv4().replace(/-/g, "")}`
+    console.log(`🆔 [${timestamp}] Generated session ID: "${performanceSessionId}"`)
 
     // Handle narrativeContent by creating a temporary key
     let narrativeKey = body.narrativeKey
@@ -220,10 +292,38 @@ export async function POST(request: Request) {
 
     // Store session in Redis
     try {
+      console.log(`💾 [${timestamp}] Storing session in Redis with key: "${performanceSessionId}"`)
+      console.log(`💾 [${timestamp}] Session object keys:`, Object.keys(session))
+      console.log(`💾 [${timestamp}] Session status:`, session.status)
+      console.log(`💾 [${timestamp}] Session mode:`, session.mode)
+      
       await redis.set(performanceSessionId, session)
+      console.log(`✅ [${timestamp}] Session successfully stored in Redis`)
+      
+      // Verify the session was stored by immediately trying to retrieve it
+      const verifySession = await redis.get(performanceSessionId)
+      console.log(`🔍 [${timestamp}] Verification read:`, verifySession ? 'Session found' : 'Session NOT found')
+      
+      if (!verifySession) {
+        console.error(`💥 [${timestamp}] CRITICAL: Session was not stored properly!`)
+        return NextResponse.json(
+          {
+            error: "Database Error",
+            message: "Session creation failed - could not verify storage",
+            debug: {
+              performanceSessionId,
+              timestamp,
+              storageAttempted: true,
+              verificationFailed: true
+            }
+          },
+          { status: 500 },
+        )
+      }
       
       // If connected to agent session, store performance reference
       if (agentSession) {
+        console.log(`🔗 [${timestamp}] Storing agent session reference for: ${body.agentSessionId}`)
         await SessionManager.storeSessionContent(
           body.agentSessionId,
           'narrative_performance',
@@ -234,18 +334,27 @@ export async function POST(request: Request) {
             status: 'initializing'
           }
         )
+        console.log(`✅ [${timestamp}] Agent session reference stored`)
       }
     } catch (redisError) {
-      console.error(`Redis error storing session ${performanceSessionId}:`, redisError)
+      console.error(`💥 [${timestamp}] Redis error storing session ${performanceSessionId}:`, redisError)
       return NextResponse.json(
         {
           error: "Database Error",
           message: `Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`,
+          debug: {
+            performanceSessionId,
+            timestamp,
+            redisError: redisError instanceof Error ? redisError.message : String(redisError)
+          }
         },
         { status: 500 },
       )
     }
 
+    console.log(`🎉 [${timestamp}] Session creation successful - returning response`)
+    console.log(`🎉 [${timestamp}] Returning sessionId: "${performanceSessionId}"`)
+    
     return NextResponse.json({
       message: "Performance session created",
       session,
@@ -260,12 +369,27 @@ export async function POST(request: Request) {
         selectedProfile: session.audioSettings.voiceProfile,
         generateAudioEndpoint: `/api/narrative-performance/generate-audio`,
         audioManagementEndpoint: `/api/narrative-performance/audio`
+      },
+      debug: {
+        performanceSessionId,
+        timestamp,
+        sessionCreated: true,
+        redisVerified: true,
+        narrativeKey
       }
     })
   } catch (error) {
-    console.error("Error creating performance session:", error)
+    console.error(`💥 [${timestamp}] Error creating performance session:`, error)
     return NextResponse.json(
-      { error: "Internal Server Error", message: "Failed to create performance session" },
+      { 
+        error: "Internal Server Error", 
+        message: "Failed to create performance session",
+        debug: {
+          timestamp,
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined
+        }
+      },
       { status: 500 },
     )
   }
