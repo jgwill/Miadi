@@ -209,12 +209,11 @@ async function generateStory(content: any, perspective: string, length: string) 
   })
   
   // Try a more conversational approach that might work better with the fine-tuned model
-  const prompt = `Using these memory keys, tell me a story:
-<keys>
-${contentTexts}
-</keys>
+  const prompt = `Tell me a story based on this content:
 
-Please tell me this story in a clear, engaging way. Focus on the main character (Mia) and what happens to her in the Sanctuaire Ludique. Use ALL the content from the keys above - don't skip any parts. Don't add new characters or events that aren't in the original content. Just retell what's already there in a compelling narrative style. (do not introduce/frame or conclude your response, just output results)`
+${contentTexts}
+
+Focus on Mia and the Sanctuaire Ludique. Use the actual events and characters from the content above.`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
@@ -287,15 +286,15 @@ Please tell me this story in a clear, engaging way. Focus on the main character 
       first200Chars: generatedText.substring(0, 200)
     })
     
-    // if (!hasContentKeywords || hasGenericKeywords) {
-    //   console.log('⚠️ AI response does not contain expected content keywords or contains generic content, providing fallback')
-    //   // Return a simple retelling of the content as fallback
-    //   return `Generated story:
+    if (!hasContentKeywords || hasGenericKeywords) {
+      console.log('⚠️ AI response does not contain expected content keywords or contains generic content, providing fallback')
+      // Return a simple retelling of the content as fallback
+      return `Generated story:
 
-// ${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
+${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
 
-// This is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.`
-    // }
+This is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.`
+    }
     
     return generatedText
     
