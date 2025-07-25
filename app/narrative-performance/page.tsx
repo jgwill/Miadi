@@ -904,6 +904,51 @@ export default function NarrativeStudioPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Generated Story Display */}
+            {generatedStory && (
+              <Card className="bg-gray-900 border-gray-800">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-white">
+                    <span className="text-lg">📖</span>
+                    Generated Story
+                  </CardTitle>
+                  <CardDescription className="text-gray-400">
+                    {generatedStory.length} characters • {Math.ceil(generatedStory.length / 200)} minute read
+                    {storyKey && ` • Key: ${storyKey}`}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="bg-gray-800 p-4 rounded border border-gray-700 max-h-96 overflow-y-auto">
+                    <div className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
+                      {generatedStory}
+                    </div>
+                  </div>
+                  <div className="mt-4 flex gap-2">
+                    <Button
+                      onClick={() => setActiveTab("perform")}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      🎭 Go to Performance
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        navigator.clipboard.writeText(generatedStory)
+                        const notification = document.createElement("div")
+                        notification.textContent = "Story copied to clipboard!"
+                        notification.className = "fixed bottom-4 right-4 bg-green-600 text-white px-4 py-2 rounded shadow-lg z-50"
+                        document.body.appendChild(notification)
+                        setTimeout(() => notification.remove(), 3000)
+                      }}
+                      className="border-gray-600 hover:bg-gray-700"
+                    >
+                      📋 Copy Story
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           {/* Perform Tab - Active performance session */}
