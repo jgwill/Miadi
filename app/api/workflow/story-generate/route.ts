@@ -178,16 +178,41 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
 }
 
 async function generateStory(content: any, perspective: string, length: string) {
-  const systemPrompt = AGENT_PROMPTS[perspective as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.unified
+  // Validate that we have actual content
+  if (!content || content.length === 0) {
+    throw new Error('No content provided for story generation')
+  }
   
-  // Create a much simpler, more direct prompt
-  const prompt = `You are ${perspective === 'miette' ? 'Miette' : perspective === 'mia' ? 'Mia' : 'a storyteller'}.
+  // Extract the actual text content from the provided data
+  const contentTexts = content.map((item: any) => {
+    if (typeof item.value === 'string') {
+      return item.value
+    } else if (item.value && typeof item.value === 'object') {
+      return JSON.stringify(item.value)
+    } else {
+      return String(item.value)
+    }
+  }).join('\n\n---\n\n')
+  
+  console.log('📝 Content texts extracted:', {
+    contentLength: contentTexts.length,
+    preview: contentTexts.substring(0, 200) + '...'
+  })
+  
+  // Create a much more explicit prompt that forces the AI to use the content
+  const prompt = `You are a storyteller. You MUST write a story based on the following content. Do NOT make up new characters or events. Use ONLY the content provided below.
 
-Write a story based on this content:
+CONTENT TO USE:
+${contentTexts}
 
-${JSON.stringify(content, null, 2)}
+INSTRUCTIONS:
+- Write a story about the events, characters, and themes in the content above
+- Do NOT create new characters or events not mentioned in the content
+- Focus on Mia, the Sanctuaire Ludique, and the events described
+- Use the actual details from the content provided
+- Keep it short and engaging
 
-Tell a story about what happens in this content. Use the actual events, characters, and details from the content above. Do not make up new characters or events that are not mentioned in the content.`
+Write your story now:`
   
   const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
   
@@ -207,57 +232,40 @@ Tell a story about what happens in this content. Use the actual events, characte
     // Use external API URL if available, fallback to internal
     const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
     
-    // Try the fine-tuned model first, fallback to standard model if it fails
-    const models = [
-      "gemini-2.5-flash",
-      "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi",
-      "gpt-4o-mini"
-    ]
+    // Use only the fine-tuned model
+    const modelId = "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi"
     
-    let lastError = null
+    console.log(`🤖 Using model: ${modelId}`)
     
-    for (const modelId of models) {
-      try {
-        console.log(`🤖 Trying model: ${modelId}`)
-        
-        const response = await fetch(`${apiUrl}/api/ai`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
-          },
-          body: JSON.stringify({
-            modelId,
-            prompt,
-            maxTokens,
-            temperature: 0.7
-          })
-        })
-        
-        if (!response.ok) {
-          throw new Error(`AI API error: ${response.status} - ${response.statusText}`)
-        }
-        
-        const aiData = await response.json()
-        const generatedText = aiData.choices?.[0]?.text || 'No story generated'
-        
-        console.log('✅ AI Response:', {
-          model: modelId,
-          responseLength: generatedText.length,
-          first100Chars: generatedText.substring(0, 100),
-          finishReason: aiData.choices?.[0]?.finish_reason
-        })
-        
-        return generatedText
-        
-      } catch (error) {
-        console.log(`❌ Model ${modelId} failed:`, error)
-        lastError = error
-        continue
-      }
+    const response = await fetch(`${apiUrl}/api/ai`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+      },
+      body: JSON.stringify({
+        modelId,
+        prompt,
+        maxTokens,
+        temperature: 0.7
+      })
+    })
+    
+    if (!response.ok) {
+      throw new Error(`AI API error: ${response.status} - ${response.statusText}`)
     }
     
-    throw new Error(`All models failed. Last error: ${lastError}`)
+    const aiData = await response.json()
+    const generatedText = aiData.choices?.[0]?.text || 'No story generated'
+    
+    console.log('✅ AI Response:', {
+      model: modelId,
+      responseLength: generatedText.length,
+      first100Chars: generatedText.substring(0, 100),
+      finishReason: aiData.choices?.[0]?.finish_reason
+    })
+    
+    return generatedText
     
   } catch (error) {
     console.error('❌ Story generation failed:', error)
