@@ -87,57 +87,136 @@ export default function NarrativeStudioPage() {
       setLoading(true)
       setError(null)
       
-      // Get a larger sample to check for more results
-      const checkLimit = searchLimit + 1
-      const response = await authenticatedFetch(`/api/scan?pattern=*${term}*&limit=${checkLimit}`)
-      if (!response.ok) throw new Error('Failed to search content')
+      // Build proper Redis patterns based on the search term
+      let patterns: string[] = []
       
-      const data = await response.json()
+      // If it's a specific pattern, use it directly
+      if (term.includes(':') || term.includes('*') || term.includes('{')) {
+        patterns = [term]
+      } else {
+        // Build multiple patterns for comprehensive search
+        patterns = [
+          `*${term}*`,                    // General wildcard search
+          `redstones:*${term}*`,          // Redstones with term
+          `lattice:*${term}*`,            // Lattices with term  
+          `lattices:*${term}*`,           // Lattices with term (plural)
+          `Workspace.*${term}*`,          // Workspace keys with term
+          `Workspace.*.${term}:*`,        // Workspace with term as type
+          `*${term}:*`,                   // Term as prefix
+          `Mia:*${term}*`,               // Mia agent keys
+          `Miette:*${term}*`,            // Miette agent keys
+          `ResoNova:*${term}*`,          // ResoNova agent keys
+          `Seraphine:*${term}*`,         // Seraphine agent keys
+        ]
+      }
       
-      // Check if there are more results
-      const hasMore = data.keys && data.keys.length > searchLimit
-      const keysToProcess = hasMore ? data.keys.slice(0, searchLimit) : data.keys || []
+      let allKeys: string[] = []
+      let searchErrors: string[] = []
+      
+      // Search with each pattern
+      for (const pattern of patterns) {
+        try {
+          const response = await authenticatedFetch(`/api/scan?pattern=${encodeURIComponent(pattern)}&limit=1000`)
+          if (response.ok) {
+            const data = await response.json()
+            if (data.keys && data.keys.length > 0) {
+              allKeys.push(...data.keys)
+            }
+          } else {
+            // Log but don't fail for individual pattern errors
+            const errorData = await response.json()
+            searchErrors.push(`Pattern ${pattern}: ${errorData.message || response.statusText}`)
+          }
+        } catch (patternError) {
+          searchErrors.push(`Pattern ${pattern}: ${patternError instanceof Error ? patternError.message : 'Unknown error'}`)
+        }
+      }
+      
+      // Remove duplicates and sort
+      const uniqueKeys = [...new Set(allKeys)].sort()
+      
+      // Handle pagination
+      const startIndex = append ? 0 : offset
+      const endIndex = startIndex + searchLimit
+      const keysToProcess = uniqueKeys.slice(startIndex, endIndex)
+      const hasMore = uniqueKeys.length > endIndex
       
       setHasMoreResults(hasMore)
-      setTotalResults(data.count || keysToProcess.length)
+      setTotalResults(uniqueKeys.length)
       
       if (keysToProcess.length === 0) {
         if (!append) setAvailableKeys([])
-        setError(`No results found for "${term}". Try broader search terms like "redstones", "workflow", or "github".`)
+        let errorMsg = `No results found for "${term}".`
+        if (searchErrors.length > 0) {
+          errorMsg += ` Some patterns failed: ${searchErrors.slice(0, 2).join(', ')}`
+        }
+        errorMsg += ` Try terms like "redstones", "workflow", "github", or specific patterns like "redstones:*".`
+        setError(errorMsg)
         return
       }
       
+      // Fetch memory values for found keys
       const keys: MemoryKey[] = await Promise.all(
-        keysToProcess.slice(offset, offset + searchLimit).map(async (key: string) => {
+        keysToProcess.map(async (key: string) => {
           try {
             const valueResponse = await authenticatedFetch(`/api/memory/?key=${encodeURIComponent(key)}`)
-            const valueData = await valueResponse.json()
-            
-            return {
-              key,
-              value: valueData.value,
-              ttl: valueData.ttl,
-              type: key.includes('redstones') ? 'redstone' : 
-                    key.includes('lattice') ? 'lattice' : 
-                    key.includes('workflow') ? 'workflow' : 'memory',
-              summary: generateKeySummary(key, valueData.value),
-              timestamp: extractTimestamp(key)
+            if (valueResponse.ok) {
+              const valueData = await valueResponse.json()
+              return {
+                key,
+                value: valueData.value,
+                ttl: valueData.ttl,
+                type: key.includes('redstones') ? 'redstone' as const : 
+                      key.includes('lattice') ? 'lattice' as const : 
+                      key.includes('Workspace.') ? 'workflow' as const : 'memory' as const,
+                summary: generateKeySummary(key, valueData.value),
+                timestamp: extractTimestamp(key)
+              }
+            } else {
+              // Key exists but can't read value
+              return {
+                key,
+                value: null,
+                type: key.includes('redstones') ? 'redstone' as const : 
+                      key.includes('lattice') ? 'lattice' as const : 
+                      key.includes('Workspace.') ? 'workflow' as const : 'memory' as const,
+                summary: `${key} (cannot read value)`,
+                timestamp: extractTimestamp(key)
+              }
             }
           } catch {
             return {
               key,
               value: null,
               type: 'memory' as const,
-              summary: key
+              summary: `${key} (error reading)`,
+              timestamp: extractTimestamp(key)
             }
           }
         })
       )
       
-      setAvailableKeys(append ? [...availableKeys, ...keys] : keys)
-      setSearchOffset(append ? offset + searchLimit : 0)
+      // Filter out null/empty results and sort by key
+      const validKeys = keys.filter(k => k.summary !== `${k.key} (error reading)`)
+                           .sort((a, b) => {
+                             // Sort by type first, then by key
+                             if (a.type !== b.type) {
+                               const typeOrder = { redstone: 0, lattice: 1, workflow: 2, memory: 3 }
+                               return typeOrder[a.type] - typeOrder[b.type]
+                             }
+                             return a.key.localeCompare(b.key)
+                           })
+      
+      setAvailableKeys(append ? [...availableKeys, ...validKeys] : validKeys)
+      setSearchOffset(append ? offset + searchLimit : endIndex)
+      
+      // Show warning if some searches failed but we got results
+      if (searchErrors.length > 0 && validKeys.length > 0) {
+        console.warn('Some search patterns failed:', searchErrors)
+      }
+      
     } catch (err) {
-      setError(`Search failed: ${err instanceof Error ? err.message : 'Unknown error'}. Please try again.`)
+      setError(`Search failed: ${err instanceof Error ? err.message : 'Unknown error'}. Please try again with a different search term.`)
       console.error('Search error:', err)
     } finally {
       setLoading(false)
@@ -147,7 +226,7 @@ export default function NarrativeStudioPage() {
   // Load more search results
   const loadMoreResults = () => {
     if (searchTerm && !loading && hasMoreResults) {
-      searchContent(searchTerm, searchOffset + searchLimit, true)
+      searchContent(searchTerm, searchOffset, true)
     }
   }
   
@@ -367,7 +446,7 @@ export default function NarrativeStudioPage() {
               <CardContent className="space-y-4">
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Search content (e.g., 'redstones', 'github', 'workflow')..."
+                    placeholder="Search content (e.g., 'redstones:*', 'github', 'Workspace.*')..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && searchContent(searchTerm)}
@@ -384,7 +463,15 @@ export default function NarrativeStudioPage() {
                 
                 {/* Quick search suggestions */}
                 <div className="flex gap-2 flex-wrap">
-                  {['redstones', 'workflow', 'github', 'sms', 'story'].map(term => (
+                  {[
+                    { term: 'redstones:*', label: 'redstones' },
+                    { term: 'Workspace.*', label: 'workspace' },
+                    { term: '*github*', label: 'github' },
+                    { term: '*sms*', label: 'sms' },
+                    { term: 'lattice:*', label: 'lattices' },
+                    { term: 'Mia:*', label: 'mia' },
+                    { term: 'Miette:*', label: 'miette' }
+                  ].map(({ term, label }) => (
                     <Button
                       key={term}
                       variant="outline"
@@ -394,8 +481,9 @@ export default function NarrativeStudioPage() {
                         searchContent(term)
                       }}
                       className="bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700"
+                      title={`Search pattern: ${term}`}
                     >
-                      {term}
+                      {label}
                     </Button>
                   ))}
                 </div>
