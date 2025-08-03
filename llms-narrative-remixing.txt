@@ -5,6 +5,19 @@ Narrative remixing enables LLMs to transform stories from one context to another
 
 ## Core Principles
 
+### Contextual Transposition Foundation
+Narrative remixing operates through **contextual transposition** - a three-layer transformation model adapted from translation studies and music theory that preserves core meaning while enabling natural adaptation to new environments.
+
+**Three Transformation Layers**:
+1. **Linguistic Layer**: Domain-specific terminology and technical language
+2. **Structural Layer**: Narrative architecture and progression patterns  
+3. **Stylistic Layer**: Tone, cultural nuances, and audience expectations
+
+**Harmonic Relationship Types** (from music theory):
+- **Parallel (P)**: Maintain character functions while adapting professional roles
+- **Leading-Tone Exchange (L)**: Swap discovery objects while preserving symbolic function
+- **Relative (R)**: Connect related domains that share underlying principles
+
 ### Preservation vs Transformation
 **What to Preserve (Emotional Architecture)**:
 - Wonder and discovery moments that create engagement
@@ -482,12 +495,74 @@ This framework enables LLMs to participate in the ancient human tradition of sto
 
 The methodology demonstrates that stories are not just entertainment but fundamental learning technologies that can be enhanced and directed through conscious transformation while maintaining their essential capacity to create meaning, build connection, and facilitate growth.
 
+## Case Study: Contextual Transposition in Practice
+
+### Example Transformation: "Blueprint of Graphs" → "miaDiscoverRISE"
+
+**Original Source**: "The Blueprint of Graphs and Assistants" - A story about writer Mia discovering Graph Builder technology to overcome narrative structure challenges while defending against corporate story theft.
+
+**Transformed Target**: "miaDiscoverRISE" - The same emotional journey adapted for software developers discovering the RISE Framework to overcome problem-solving bias in technical work.
+
+#### Transformation Analysis
+
+**Linguistic Layer Adaptations**:
+- `Graph Builder technology` → `RISE Framework methodology`
+- `Narrative structure problems` → `Problem-solving bias in development`
+- `Story theft by Narrative Syndicate` → `Creative consciousness preservation`
+- `Publishing deadline pressure` → `Technical specification clarity`
+
+**Structural Layer Preservation**:
+- Discovery arc: Struggle → Mentor → Framework → Application → Integration
+- Workshop setting bridging creativity and technology
+- Mentor-student relationship dynamics (Langy remains wise guide)
+- Community validation and peer learning patterns
+
+**Stylistic Layer Evolution**:
+- Creative writing vulnerability → Technical professional growth
+- Publishing industry metaphors → Software development analogies
+- Artistic expression concerns → Creative-oriented development principles
+- Cultural references adapted for developer community
+
+#### Harmonic Relationship Mapping
+
+**Parallel Transformations (P)**:
+- Mia's character function preserved: curious learner seeking better methods
+- Langy's role maintained: experienced mentor with hybrid creative-technical wisdom
+- Discovery object structure: manual with systematic methodology
+
+**Leading-Tone Exchange (L)**:
+- `Six Powers journal` ↔ `RISE Framework manual`
+- `Graph visualization` ↔ `Creative archaeology`
+- `Narrative coherence` ↔ `Structural tension dynamics`
+
+**Relative Transformations (R)**:
+- Creative writing domain ↔ Software development domain
+- Story structure challenges ↔ Technical specification challenges
+- Artistic community ↔ Development community
+
+### Contextual Transposition Principles
+
+**1. Context-Dependent Meaning Preservation**
+The transformation maintains core meaning while allowing surface elements to shift based on target domain requirements. The struggle to understand complex systems remains universal across both creative writing and software development.
+
+**2. Adaptive Structural Modification**
+Narrative architecture adapts to new domain expectations while preserving essential learning progression. The mentor-discovery-application pattern works equally well for artistic and technical contexts.
+
+**3. Cultural Environment Integration**
+Technical language and professional contexts integrate naturally without disrupting the emotional core. The story feels authentic to developers while maintaining the wonder of creative discovery.
+
 ---
 
 # Resources for Further Development
 
 ### Testing Narrative Remixing Understanding
 ```bash
+# Test contextual transposition analysis
+llm prompt -m [model] "Apply the three-layer contextual transposition model to analyze how [source story] could be adapted for [target domain]"
+
+# Test harmonic relationship mapping  
+llm prompt -m [model] "Identify Parallel, Leading-Tone Exchange, and Relative transformations needed to adapt [character/object/theme] from [source context] to [target context]"
+
 # Test story analysis capability
 llm prompt -m [model] "Analyze the emotional architecture of [story] and identify elements that could be preserved during domain transformation"
 
@@ -499,9 +574,16 @@ llm prompt -m [model] "Map the character archetypes in [source narrative] to equ
 ```
 
 ### Integration Projects
-- **Technical Documentation Enhancement**: Transform dry manuals into engaging learning narratives
-- **Educational Content Development**: Create domain-specific stories that teach complex concepts
-- **Cross-Cultural Knowledge Transfer**: Adapt stories for different cultural contexts while preserving learning effectiveness
-- **Organizational Change Management**: Use narrative remixing to communicate transformation initiatives
+- **Technical Documentation Enhancement**: Transform dry manuals into engaging learning narratives using contextual transposition
+- **Educational Content Development**: Create domain-specific stories that teach complex concepts through harmonic relationship preservation
+- **Cross-Cultural Knowledge Transfer**: Adapt stories for different cultural contexts using three-layer transformation model
+- **Organizational Change Management**: Use narrative remixing to communicate transformation initiatives while preserving emotional engagement
 
-Narrative remixing enables the preservation and transmission of human wisdom through stories that adapt to contemporary needs while maintaining their essential power to transform understanding and inspire action.
+### Reference Integration
+This framework incorporates insights from:
+- **Translation Studies**: Three-layer transformation model for meaning preservation across linguistic contexts
+- **Music Theory**: Harmonic relationship types (PLR) for systematic structural adaptation
+- **Creative Orientation**: Structural tension principles for narrative advancement patterns
+- **RISE Framework**: Reverse-engineering methodology applied to story archaeology
+
+Narrative remixing enables the preservation and transmission of human wisdom through stories that adapt to contemporary needs while maintaining their essential power to transform understanding and inspire action. Through contextual transposition, complex domain knowledge becomes accessible through the universal language of narrative while preserving both technical accuracy and emotional resonance.
