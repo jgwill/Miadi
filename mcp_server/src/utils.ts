@@ -1,4 +1,7 @@
 import { ErrorResponse } from './types';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 
 /**
  * Utility functions for the Miadi MCP Server
@@ -64,7 +67,76 @@ export function validateSessionId(sessionId: string): void {
 }
 
 /**
+ * Enhanced environment loading that supports:
+ * 1. MCP configuration environment variables (highest priority)
+ * 2. Current process environment variables
+ * 3. $HOME/.env file as fallback (lowest priority)
+ */
+export function loadEnvironmentVariables(): void {
+  // First, try to load from $HOME/.env as fallback
+  const homeEnvPath = path.join(os.homedir(), '.env');
+  
+  if (fs.existsSync(homeEnvPath)) {
+    try {
+      const homeEnvContent = fs.readFileSync(homeEnvPath, 'utf8');
+      const homeEnvVars = parseEnvFile(homeEnvContent);
+      
+      // Only set variables that don't already exist in process.env
+      Object.entries(homeEnvVars).forEach(([key, value]) => {
+        if (!process.env[key]) {
+          process.env[key] = value;
+        }
+      });
+      
+      console.error(`✅ Loaded fallback environment variables from ${homeEnvPath}`);
+    } catch (error) {
+      console.error(`⚠️ Failed to load ${homeEnvPath}:`, error);
+    }
+  }
+}
+
+/**
+ * Parse .env file content into key-value pairs
+ */
+function parseEnvFile(content: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  
+  const lines = content.split('\n');
+  
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    
+    // Skip empty lines and comments
+    if (!trimmedLine || trimmedLine.startsWith('#')) {
+      continue;
+    }
+    
+    // Parse KEY=VALUE format
+    const equalIndex = trimmedLine.indexOf('=');
+    if (equalIndex === -1) {
+      continue;
+    }
+    
+    const key = trimmedLine.substring(0, equalIndex).trim();
+    let value = trimmedLine.substring(equalIndex + 1).trim();
+    
+    // Remove surrounding quotes if present
+    if ((value.startsWith('"') && value.endsWith('"')) || 
+        (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    
+    if (key) {
+      result[key] = value;
+    }
+  }
+  
+  return result;
+}
+
+/**
  * Parse environment variables with defaults
+ * This function now relies on the enhanced environment loading
  */
 export function getEnvVar(name: string, defaultValue?: string): string {
   const value = process.env[name];
@@ -148,6 +220,41 @@ export function createMCPResponse<T>(data: T, toolName: string): { content: Arra
       timestamp: formatTimestamp()
     }
   };
+}
+
+/**
+ * Parse tool selection configuration from environment variables
+ */
+export function parseToolSelection(): import('./tool-registry').ToolRegistryConfig {
+  const enabled = process.env.MIADI_TOOLS_ENABLED;
+  const disabled = process.env.MIADI_TOOLS_DISABLED;
+  const defaultEnabled = process.env.MIADI_TOOLS_DEFAULT_ENABLED !== 'false';
+
+  const config: import('./tool-registry').ToolRegistryConfig = { defaultEnabled };
+
+  if (enabled) {
+    const items = enabled.split(',').map(s => s.trim()).filter(s => s.length > 0);
+    const categories = items.filter(item => !item.startsWith('miadi-') && !item.startsWith('-'));
+    const tools = items.filter(item => item.startsWith('miadi-'));
+    const excludedTools = items.filter(item => item.startsWith('-')).map(item => item.substring(1));
+
+    if (categories.length > 0) config.enabledCategories = categories;
+    if (tools.length > 0) config.enabledTools = tools;
+    if (excludedTools.length > 0) config.disabledTools = excludedTools;
+  }
+
+  if (disabled) {
+    const items = disabled.split(',').map(s => s.trim()).filter(s => s.length > 0);
+    const categories = items.filter(item => !item.startsWith('miadi-'));
+    const tools = items.filter(item => item.startsWith('miadi-'));
+
+    if (categories.length > 0) config.disabledCategories = categories;
+    if (tools.length > 0) {
+      config.disabledTools = [...(config.disabledTools || []), ...tools];
+    }
+  }
+
+  return config;
 }
 
 /**
