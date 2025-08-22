@@ -216,7 +216,7 @@ function defineAllTools(): void {
       contextOverrides: z.array(z.object({
         name: z.string(),
         type: z.enum(['location', 'device', 'activity', 'time', 'custom']),
-        value: z.any(),
+        value: z.union([z.string(), z.number(), z.boolean(), z.record(z.any())]),
         description: z.string().optional()
       })).optional().describe('Context variable overrides')
     },
@@ -253,7 +253,7 @@ function defineAllTools(): void {
       contextOverrides: z.array(z.object({
         name: z.string(),
         type: z.enum(['location', 'device', 'activity', 'time', 'custom']),
-        value: z.any(),
+        value: z.union([z.string(), z.number(), z.boolean(), z.record(z.any())]),
         description: z.string().optional()
       })).optional().describe('Context variable overrides')
     },

@@ -1,13 +1,22 @@
 {
   "name": "miadi-mcp-server",
-  "version": "1.0.0",
+  "version": "1.0.14",
   "description": "MCP server for Miadi Three-Pathway Agent System API",
   "main": "dist/index.js",
+  "bin": {
+    "miadi-mcp-server": "dist/index.js",
+    "miadi-mcp-server-remote": "dist/index-remote.js"
+  },
   "scripts": {
     "start": "node dist/index.js",
+    "start:remote": "node dist/index-remote.js",
     "prestart": "npm run build",
-    "build": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --external:@modelcontextprotocol/sdk",
+    "prestart:remote": "npm run build:remote",
+    "build:std": "esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --external:@modelcontextprotocol/sdk",
+    "build:remote": "esbuild src/index-remote.ts --bundle --platform=node --outfile=dist/index-remote.js --external:@modelcontextprotocol/sdk",
+    "build": "npm run build:std && npm run build:remote",
     "dev": "nodemon --exec ts-node src/index.ts",
+    "dev:remote": "nodemon --exec ts-node src/index-remote.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [
@@ -22,11 +31,23 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.0",
     "axios": "^1.6.0",
+    "cors": "^2.8.5",
     "dotenv": "^16.3.0",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "uuid": "^9.0.1",
     "zod": "^3.22.0"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.5",
     "@types/node": "^20.10.0",
+    "@types/passport": "^1.0.16",
+    "@types/passport-jwt": "^4.0.1",
+    "@types/uuid": "^9.0.7",
     "esbuild": "^0.25.8",
     "nodemon": "^3.0.0",
     "ts-node": "^10.9.0",

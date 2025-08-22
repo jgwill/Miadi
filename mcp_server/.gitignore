@@ -1,0 +1,8 @@
+.mcp.sample.json
+.mcp.* 
+.mcp.json*
+tmp_modelcontextprotocol-typescript-sdk/
+.env*
+
+
+.mcp.json.bak
