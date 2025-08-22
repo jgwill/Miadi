@@ -36,3 +36,6 @@ scripts/test-api-auth.sh
 __pycache__/
 *.egg-info
 package-lock.json
+node_modules
+.mcp.json
+.mcp.json*
