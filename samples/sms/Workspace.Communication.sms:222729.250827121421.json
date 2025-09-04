@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:222729.250827121421",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250827121421",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94487865,
+      "timestamp": "2025-08-27T16:14:21.200Z",
+      "communication": {
+        "type": "sms",
+        "from": "222729",
+        "to": "8195346604",
+        "receivedAt": "2025-08-27T16:14:19.000000+00:00",
+        "messageId": 94487865
+      },
+      "message": {
+        "content": "Bonjour, veuillez appeler CCA concernant un dossier personnel au 1-866-567-6712. Merci WF8533. Rpondez STOP pour vous dsinscrire.",
+        "length": 129,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "international",
+        "timeOfDay": "afternoon",
+        "dayOfWeek": "Wednesday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250827121421",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:53.254Z"
+}

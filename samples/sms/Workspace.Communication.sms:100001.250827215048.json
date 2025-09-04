@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:100001.250827215048",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250827215047",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94513829,
+      "timestamp": "2025-08-28T01:50:48.118Z",
+      "communication": {
+        "type": "sms",
+        "from": "100001",
+        "to": "8195346604",
+        "receivedAt": "2025-08-28T01:50:46.000000+00:00",
+        "messageId": 94513829
+      },
+      "message": {
+        "content": "Virement INTERAC : Les 35,00 $ (CAD) de GUILLAUME DESCOTEAUX-ISABELLE ont \u00e9t\u00e9 d\u00e9pos\u00e9s. Plus d'info dans votre courriel",
+        "length": 118,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "international",
+        "timeOfDay": "night",
+        "dayOfWeek": "Wednesday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250827215047",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:49.619Z"
+}

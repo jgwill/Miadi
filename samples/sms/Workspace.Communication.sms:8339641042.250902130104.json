@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:8339641042.250902130104",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250902130103",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94703467,
+      "timestamp": "2025-09-02T17:01:04.015Z",
+      "communication": {
+        "type": "sms",
+        "from": "8339641042",
+        "to": "8195346604",
+        "receivedAt": "2025-09-02T17:01:02.000000+00:00",
+        "messageId": 94703467
+      },
+      "message": {
+        "content": "\u00e9 r\u00e9cup\u00e9r\u00e9e. Appelez ou envoyez un message \u00e0 votre livreur DoorDash au +14314411987 pour coordonner la rencontre avec votre livreur.",
+        "length": 132,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "domestic",
+        "timeOfDay": "afternoon",
+        "dayOfWeek": "Tuesday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250902130103",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:30:00.234Z"
+}

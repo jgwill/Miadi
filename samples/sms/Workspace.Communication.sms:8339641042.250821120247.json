@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:8339641042.250821120247",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250821120246",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94266860,
+      "timestamp": "2025-08-21T16:02:47.188Z",
+      "communication": {
+        "type": "sms",
+        "from": "8339641042",
+        "to": "8195346604",
+        "receivedAt": "2025-08-21T16:02:45.000000+00:00",
+        "messageId": 94266860
+      },
+      "message": {
+        "content": "ocation for dropoff. /// Votre commande Walmart a \u00e9t\u00e9 r\u00e9cup\u00e9r\u00e9e. V",
+        "length": 66,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "domestic",
+        "timeOfDay": "afternoon",
+        "dayOfWeek": "Thursday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250821120246",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:58.365Z"
+}
