@@ -97,3 +97,13 @@
 
 
 @stcgoal Next would be to prepare the walking payload using that CLI which I have reservation this first iteration wont do.  We would be using a sets of prompts from the Story Engine Generator and integrate the Narrative Performance probably deeper and Connections of Persona + Capabilities + Modes with a PRompt management system such as LangSmith or Langfuse
+
+# Github webhook event we are interested in :
+"commit_comment"
+"delete"
+"issue_comment"
+"issues"
+"ping"
+"pull_request"
+"push"
+"sub_issues"
