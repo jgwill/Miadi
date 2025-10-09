@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { CapabilityResolver } from "@/lib/capability-resolver"
+import { CachedDataLoader } from "@/lib/data-cache"
 import type { CapabilityResolveRequest, CapabilityResolveResponse } from "@/types/agent-system"
 
 export async function POST(request: NextRequest) {
@@ -14,9 +15,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Load persona and mode data
-    const persona = await getPersona(body.persona)
-    const mode = await getMode(body.mode)
+    // Load persona and mode data from cache
+    const persona = await CachedDataLoader.getPersona(body.persona)
+    const mode = await CachedDataLoader.getMode(body.mode)
 
     if (!persona) {
       return NextResponse.json(
@@ -48,32 +49,5 @@ export async function POST(request: NextRequest) {
       { error: "Internal server error" },
       { status: 500 }
     )
-  }
-}
-
-// Helper functions
-async function getPersona(personaId: string) {
-  try {
-    const { promises: fs } = await import('fs')
-    const path = await import('path')
-    const personasPath = path.join(process.cwd(), 'data', 'personas.json')
-    const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
-    return personasData.personas.find((p: any) => p.id === personaId)
-  } catch (error) {
-    console.error("Error loading persona:", error)
-    return null
-  }
-}
-
-async function getMode(modeId: string) {
-  try {
-    const { promises: fs } = await import('fs')
-    const path = await import('path')
-    const modesPath = path.join(process.cwd(), 'data', 'modes.json')
-    const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
-    return modesData.modes.find((m: any) => m.id === modeId)
-  } catch (error) {
-    console.error("Error loading mode:", error)
-    return null
   }
 } 

@@ -478,10 +478,8 @@ export class SessionManager {
   // Helper methods
   private static async getPersona(personaId: string): Promise<Persona | null> {
     try {
-      const { promises: fs } = await import('fs')
-      const path = await import('path')
-      const personasPath = path.join(process.cwd(), 'data', 'personas.json')
-      const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
+      const { CachedDataLoader } = await import('./data-cache')
+      const personasData = await CachedDataLoader.loadPersonas()
       
       // First try exact match
       let persona = personasData.personas.find((p: Persona) => p.id === personaId)
@@ -511,10 +509,8 @@ export class SessionManager {
 
   private static async getMode(modeId: string): Promise<Mode | null> {
     try {
-      const { promises: fs } = await import('fs')
-      const path = await import('path')
-      const modesPath = path.join(process.cwd(), 'data', 'modes.json')
-      const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
+      const { CachedDataLoader } = await import('./data-cache')
+      const modesData = await CachedDataLoader.loadModes()
       return modesData.modes.find((m: Mode) => m.id === modeId) || null
     } catch (error) {
       console.error("Error loading modes:", error)

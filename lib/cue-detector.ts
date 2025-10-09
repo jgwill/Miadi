@@ -196,10 +196,8 @@ export class CueDetector {
   
   private static async loadModes(): Promise<Mode[]> {
     try {
-      const { promises: fs } = await import('fs')
-      const path = await import('path')
-      const modesPath = path.join(process.cwd(), 'data', 'modes.json')
-      const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
+      const { CachedDataLoader } = await import('./data-cache')
+      const modesData = await CachedDataLoader.loadModes()
       return modesData.modes
     } catch (error) {
       console.error("Error loading modes:", error)
@@ -209,10 +207,8 @@ export class CueDetector {
   
   private static async loadPersonas(): Promise<Persona[]> {
     try {
-      const { promises: fs } = await import('fs')
-      const path = await import('path')
-      const personasPath = path.join(process.cwd(), 'data', 'personas.json')
-      const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
+      const { CachedDataLoader } = await import('./data-cache')
+      const personasData = await CachedDataLoader.loadPersonas()
       return personasData.personas
     } catch (error) {
       console.error("Error loading personas:", error)
