@@ -147,6 +147,16 @@ flowchart LR
 
 ---
 
+## G. Relation to LuminaCode (RISE) Principles
+
+*   **Creative Orientation:** The entire system is designed to transform raw data (GitHub events) into structured memories and engaging narratives, fostering a creative process of storytelling from code activity. The "Spiral Agents" are central to this creative enablement.
+*   **Structural Tension Dynamics:** The workflow from raw events to refined stories and audio performances inherently creates and resolves structural tension. The system moves from a current reality of disparate data points to a desired outcome of coherent, performable narratives. TTL-based memory management also reflects the dynamic tension between transient and persistent information.
+*   **Advancing Patterns:** By focusing on a "living narrative" and enabling "agent collaboration," the architecture promotes continuous development and insight generation, building upon previous interactions and data rather than repeating cycles.
+*   **Desired Outcome Definition:** The "Core Application Intent" and "Aspirational & Creative Goals" clearly articulate the desired outcomes of empowering users to orchestrate agents, craft narratives, and gain insights from project activity.
+*   **Ceremonial Technology:** The concept of "Spiral Agents," "narrative insights," and transforming technical events into "story arcs" elevates the interaction with technology beyond mere utility, hinting at a more profound, almost ceremonial engagement with the project's evolving story.
+
+---
+
 > **Phase-1 coverage extended** – Story Generation & Narrative Performance now documented for subsequent refinement.
 
 ---

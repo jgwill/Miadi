@@ -111,4 +111,14 @@ For each answered question, update the BDD scenarios and add explicit *Given/Whe
 
 ---
 
+## 5. Relation to LuminaCode (RISE) Principles
+
+*   **Creative Orientation:** The BDD scenarios, by clarifying desired behaviors and outcomes, ensure that the system's development remains focused on enabling creative processes, such as generating stories and facilitating agent interactions, rather than merely fixing problems.
+*   **Structural Tension Dynamics:** The ambiguity audit and BDD scenarios help to identify and articulate the tension between current ambiguities and desired clear behaviors. By resolving these ambiguities, the system moves towards a more coherent and predictable structure, reducing friction in the creative workflow.
+*   **Advancing Patterns:** The process of defining clear behaviors and acceptance criteria through BDD ensures that each implemented feature contributes to an advancing pattern of functionality. This prevents repetitive cycles of misunderstanding or rework by establishing a solid foundation for development.
+*   **Desired Outcome Definition:** The BDD scenarios explicitly define the expected outcomes of various system interactions, ensuring that development efforts are directly aligned with the overarching goals of the Miadi system, such as safe webhook ingestion, contextual session management, and reliable story generation.
+*   **Ceremonial Technology:** By rigorously defining the system's behavior, especially in areas like session management and story generation, the BDD process contributes to building a robust and predictable platform. This predictability and reliability are essential for technology to be perceived as trustworthy and foundational, akin to ceremonial tools that perform their function consistently and with integrity.
+
+---
+
 > **Draft L2 ready** – awaiting stakeholder feedback & iteration. 

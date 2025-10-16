@@ -61,3 +61,17 @@
 - [ ] Draft L2 doc with open-questions table & initial BDD scenarios *(todo_phase2_doc)*
 - [ ] Commit L2 questions to repo as `.feature` skeletons *(todo_bdd_features)*
 - [ ] Review/answer ambiguities, iterate until scenarios pass lint
+
+---
+
+## Relation to LuminaCode (RISE) Principles
+
+*   **Creative Orientation:** The phased roadmap, by systematically moving from discovery to clarification and then to multi-audience documentation, ensures that the ultimate output is a comprehensive and creative articulation of the system's intent and behavior.
+*   **Structural Tension Dynamics:** Each phase of the SpecLang program addresses and resolves specific structural tensions. Phase 1 resolves the tension of initial ambiguity, Phase 2 resolves the tension of behavioral unknowns through BDD, and subsequent phases would resolve tensions related to implementation and communication.
+*   **Advancing Patterns:** The sequential nature of the phases ensures an advancing pattern of understanding and definition. Each phase builds upon the deliverables of the previous one, preventing circular discussions and promoting linear progress towards a refined specification.
+*   **Desired Outcome Definition:** The program's overall goal to "Capture user-facing intent, refine via BDD questions, and prepare multi-audience export docs" clearly defines the desired outcomes of this SpecLang process, providing a guiding star for each phase.
+*   **Ceremonial Technology:** The rigorous and structured approach of the SpecLang program, moving through distinct phases with clear deliverables, can be seen as a form of ceremonial technology for specification development. It imbues the process with a sense of purpose and deliberate progress, ensuring the integrity and quality of the final articulation.
+
+---
+
+> This concludes the SpecLang Phased Roadmap. Further phases will build upon this foundation.
