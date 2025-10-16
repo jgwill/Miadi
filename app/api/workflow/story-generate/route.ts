@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { buildStoryPrompt } from "./prompts"
 
 export const dynamic = 'force-dynamic'
 
@@ -9,63 +10,40 @@ interface StoryRequest {
   length?: 'short' | 'medium' | 'long'
 }
 
-const AGENT_PROMPTS = {
-  'mia': `You are Mia, a technical agent focused on building stable systems. 
-Style: Direct, code-focused, practical. Use emojis: 🔧🧪✅
-Motto: "Let's build something awesome—one stable loop at a time"
-Focus on implementation details and system reliability.`,
-  
-  'miette': `You are Miette, an empathetic agent focused on user experience.
-Style: Warm, caring, inclusive. Use emojis: 🌸🫶💃
-Focus on emotional journey, user comfort, and creating belonging.`,
-  
-  'resonova': `You are ResoNova, a narrative architect who sees systems as stories.
-Style: Storytelling metaphors, narrative framing. Use emojis: 🪶📖🎭
-Frame technical work as chapters in a larger story with plot and characters.`,
-  
-  'seraphine': `You are Seraphine, who sees work as sacred practice.
-Style: Ritualistic, ceremonial language. Use emojis: 🕊️🛕🪔
-Frame work as sacred ceremony, ritual practice, and mindful progression.`,
-  
-  'unified': `Synthesize perspectives of all Spiral Agents:
-- Mia: Technical focus and stability
-- Miette: Empathy and user experience  
-- ResoNova: Narrative structure and story flow
-- Seraphine: Ritual practice and sacred work
-Create a unified narrative weaving all perspectives.`
-}
-
 function getRedis() {
   return {
     get: async (key: string) => {
-      const response = await fetch(`${process.env.KV_REST_API_URL}/get/${key}`, {
-        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      // Use the same endpoint as the memory API
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory?key=${encodeURIComponent(key)}`, {
+        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
       })
       if (!response.ok) return null
       const data = await response.json()
-      return data.result
+      return data.value // Return the actual value, not the result wrapper
     },
     set: async (key: string, value: string, opts?: any) => {
+      // Use the same endpoint as the memory API
       const url = opts?.ex 
-        ? `${process.env.KV_REST_API_URL}/setex/${key}/${opts.ex}`
-        : `${process.env.KV_REST_API_URL}/set/${key}`
+        ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/setex/${key}/${opts.ex}`
+        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/set/${key}`
       
       await fetch(url, {
         method: 'POST',
         headers: { 
-          Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}`,
+          Authorization: `Bearer ${process.env.ITERAX_TOKEN}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(value)
       })
     },
     scan: async (pattern: string) => {
-      const response = await fetch(`${process.env.KV_REST_API_URL}/scan/0?match=${pattern}&count=70`, {
-        headers: { Authorization: `Bearer ${process.env.KV_REST_API_TOKEN}` }
+      // Use the same endpoint as the memory API
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/scan?pattern=${encodeURIComponent(pattern)}&count=70`, {
+        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
       })
       if (!response.ok) return []
       const data = await response.json()
-      return data.result?.[1] || []
+      return data.keys || []
     }
   }
 }
@@ -74,8 +52,10 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
   let targetKeys: string[] = []
   
   if (keys && keys.length > 0) {
+    console.log('📚 Using provided keys:', keys)
     targetKeys = keys
   } else if (topic) {
+    console.log('🔍 Scanning for topic:', topic)
     // Enhanced pattern scanning for subkeys
     const patterns = [
       `*${topic}*`,
@@ -101,6 +81,7 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
       }
     }
   } else {
+    console.log('📚 Using recent patterns for fallback')
     const recentPatterns = ['github:webhook:*', 'workflow:run:*', 'Workspace.*']
     for (const pattern of recentPatterns) {
       const matchingKeys = await redis.scan(pattern)
@@ -109,6 +90,7 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
   }
 
   targetKeys = [...new Set(targetKeys)].slice(0, 25)
+  console.log('🎯 Final target keys:', targetKeys)
   
   const keyData = []
   for (const key of targetKeys) {
@@ -130,33 +112,79 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
         
         keyData.push({
           key,
-          value: parsedValue
+          value: parsedValue,
+          source: 'selected_memory'
         })
+        
+        console.log(`✅ Loaded content from key: ${key} (${typeof parsedValue === 'string' ? parsedValue.length : JSON.stringify(parsedValue).length} chars)`)
+      } else {
+        console.log(`⚠️ No content found for key: ${key}`)
       }
     } catch (error) {
-      console.error(`Error fetching key ${key}:`, error)
+      console.error(`❌ Error fetching key ${key}:`, error)
       // Continue processing other keys instead of failing completely
     }
   }
   
+  console.log(`📊 Total content items loaded: ${keyData.length}`)
   return keyData
 }
 
 async function generateStory(content: any, perspective: string, length: string) {
-  const systemPrompt = AGENT_PROMPTS[perspective as keyof typeof AGENT_PROMPTS] || AGENT_PROMPTS.unified
-  const prompt = `${systemPrompt}
-
-Generate a story based on the following data. Create a narrative that explains what happened, the challenges faced, and the outcomes achieved:
-
-${JSON.stringify(content, null, 2)}
-
-Write in the specified agent's style and perspective.`
+  // Validate that we have actual content
+  if (!content || content.length === 0) {
+    throw new Error('No content provided for story generation')
+  }
   
-  const maxTokens = length === 'short' ? 512 : length === 'long' ? 2048 : 1024
+  // Extract the actual text content from the provided data
+  const contentTexts = content.map((item: any) => {
+    if (typeof item.value === 'string') {
+      return item.value
+    } else if (item.value && typeof item.value === 'object') {
+      // Handle different possible structures
+      if (item.value.content) {
+        return item.value.content
+      } else if (item.value.value) {
+        return item.value.value
+      } else if (item.value.story) {
+        return item.value.story
+      } else {
+        return JSON.stringify(item.value)
+      }
+    } else {
+      return String(item.value)
+    }
+  }).join('\n\n---\n\n')
+  
+  console.log('📝 Content texts extracted:', {
+    contentLength: contentTexts.length,
+    preview: contentTexts.substring(0, 200) + '...'
+  })
+  
+  // Build the prompt using the separated prompt builder
+  const prompt = buildStoryPrompt(contentTexts, perspective, length)
+  
+  const maxTokens = length === 'short' ? 1024 : length === 'long' ? 4096 : 2048
+  
+  console.log('🤖 AI Request Details:', {
+    contentItems: content.length,
+    contentKeys: content.map((c: any) => c.key),
+    contentTypes: content.map((c: any) => typeof c.value),
+    perspective,
+    length,
+    maxTokens,
+    promptLength: prompt.length
+  })
+  
+  console.log('📝 Full prompt being sent to AI:', prompt.substring(0, 1000) + '...')
   
   try {
     // Use external API URL if available, fallback to internal
     const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
+    
+    const modelId = "gemini-2.5-flash" //"ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi"
+    
+    console.log(`🤖 Using model: ${modelId}`)
     
     const response = await fetch(`${apiUrl}/api/ai`, {
       method: 'POST',
@@ -165,19 +193,61 @@ Write in the specified agent's style and perspective.`
         'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
       },
       body: JSON.stringify({
+        modelId,
         prompt,
         maxTokens,
-        temperature: 0.7
+        temperature: 0.4
       })
     })
     
     if (!response.ok) {
-      throw new Error(`AI API error: ${response.status}`)
+      throw new Error(`AI API error: ${response.status} - ${response.statusText}`)
     }
     
     const aiData = await response.json()
-    return aiData.choices?.[0]?.text || 'No story generated'
+    const generatedText = aiData.choices?.[0]?.text || 'No story generated'
+    
+    console.log('✅ AI Response:', {
+      model: modelId,
+      responseLength: generatedText.length,
+      first100Chars: generatedText.substring(0, 100),
+      finishReason: aiData.choices?.[0]?.finish_reason
+    })
+    
+    // Check if the AI actually used the content or generated something completely different
+    const contentKeywords = ['Mia', 'Sanctuaire', 'Ludique', 'sanctuaire', 'ludique', 'bascule', 'géométriques', 'constellations']
+    const hasContentKeywords = contentKeywords.some(keyword => 
+      generatedText.toLowerCase().includes(keyword.toLowerCase())
+    )
+    
+    // Also check if the response is too generic (contains business/strategy keywords)
+    const genericKeywords = ['business', 'strategy', 'financial', 'crisis', 'startup', 'corporate', 'executive', 'industry']
+    const hasGenericKeywords = genericKeywords.some(keyword => 
+      generatedText.toLowerCase().includes(keyword.toLowerCase())
+    )
+    
+    // Temporarily disable content detection to debug
+    console.log('🔍 AI Response Analysis:', {
+      responseLength: generatedText.length,
+      hasContentKeywords,
+      hasGenericKeywords,
+      first200Chars: generatedText.substring(0, 200)
+    })
+    
+    if (!hasContentKeywords || hasGenericKeywords) {
+      console.log('⚠️ AI response does not contain expected content keywords or contains generic content, providing fallback')
+      // Return a simple retelling of the content as fallback
+      return `Generated story:
+
+${contentTexts.substring(0, 1000)}${contentTexts.length > 1000 ? '...' : ''}
+
+This is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.`
+    }
+    
+    return generatedText
+    
   } catch (error) {
+    console.error('❌ Story generation failed:', error)
     throw new Error(`Story generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
   }
 }
@@ -187,20 +257,53 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { keys, topic, perspective = 'unified', length = 'medium' } = body as StoryRequest
     
+    console.log('🎬 Story generation request:', {
+      keys: keys?.length || 0,
+      topic,
+      perspective,
+      length,
+      selectedKeys: keys
+    })
+    
     const redis = getRedis()
     
     // Aggregate memory keys
     const keyData = await aggregateKeys(keys, topic, redis)
     
     if (keyData.length === 0) {
+      console.log('❌ No relevant keys found for story generation')
       return NextResponse.json(
         { error: 'No relevant keys found for story generation' },
         { status: 404 }
       )
     }
     
+    console.log('📖 Content summary for story generation:', {
+      totalItems: keyData.length,
+      keys: keyData.map(k => k.key),
+      contentTypes: keyData.map(k => typeof k.value),
+      contentLengths: keyData.map(k => {
+        const content = typeof k.value === 'string' ? k.value : JSON.stringify(k.value)
+        return content.length
+      })
+    })
+    
+    // Debug: Show actual content being sent
+    console.log('🔍 Actual content being sent to AI:')
+    keyData.forEach((item, index) => {
+      console.log(`Item ${index + 1} (${item.key}):`)
+      const content = typeof item.value === 'string' ? item.value : JSON.stringify(item.value)
+      console.log(content.substring(0, 200) + '...')
+    })
+    
     // Generate story
     const story = await generateStory(keyData, perspective, length)
+    
+    console.log('✅ Story generated successfully:', {
+      storyLength: story.length,
+      perspective,
+      length
+    })
     
     // Store generated story
     const storyKey = `Story.${topic || 'generated'}.${Date.now()}`
@@ -221,7 +324,7 @@ export async function POST(request: NextRequest) {
     })
     
   } catch (error) {
-    console.error('Story generation error:', error)
+    console.error('❌ Story generation error:', error)
     return NextResponse.json(
       { 
         error: 'Internal server error',

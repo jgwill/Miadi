@@ -2,8 +2,29 @@ import { type NextRequest, NextResponse } from "next/server"
 import { getGlyphPatterns } from "@/lib/glyph-map"
 import { scanKeys } from "@/lib/scan-subkeys"
 
+// Validate the token
+function validateToken(request: Request): boolean {
+  const authHeader = request.headers.get("Authorization")
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return false
+  }
+  const token = authHeader.substring(7)
+  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+}
+
 export async function GET(request: NextRequest) {
   try {
+    // Validate the token
+    if (!validateToken(request)) {
+      return NextResponse.json(
+        { 
+          error: "Unauthorized",
+          message: "Invalid or missing authentication token"
+        },
+        { status: 401 }
+      )
+    }
+
     const searchParams = request.nextUrl.searchParams
     const term = searchParams.get("term")
 

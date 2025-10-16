@@ -63,15 +63,17 @@ print_header() {
 show_main_menu() {
     echo -e "${BLUE}Main Menu:${NC}"
     echo "1) GitHub Webhook Setup Guide"
-    echo "2) Agent Management"  
-    echo "3) View HOWTO Guides"
-    echo "4) System Status"
-    echo "5) Story Generation"
-    echo "6) QSTASH Integration" 
-    echo "7) Workflow Engine"
-    echo "8) Exit"
+    echo "2) Agent Management"
+    echo "3) Session Management"
+    echo "4) View HOWTO Guides"
+    echo "5) System Status"
+    echo "6) Story Generation"
+    echo "7) QSTASH Integration" 
+    echo "8) Workflow Engine"
+    echo "9) Payload Summaries"
+    echo "10) Exit"
     echo
-    echo -n "Choose an option (1-8): "
+    echo -n "Choose an option (1-10): "
 }
 
 # GitHub Webhook Setup Guide
@@ -550,6 +552,471 @@ view_available_workflows() {
     echo
 }
 
+# Session Management Menu
+session_management_menu() {
+    while true; do
+        echo -e "${BLUE}Session Management:${NC}"
+        echo "1) Start New Session"
+        echo "2) List Active Sessions"
+        echo "3) Switch Persona/Mode"
+        echo "4) Store Session Content"
+        echo "5) Voice Interaction"
+        echo "6) Walking Notes"
+        echo "7) View Session Content"
+        echo "8) End Session"
+        echo "9) Back to Main Menu"
+        echo
+        echo -n "Choose an option (1-9): "
+        read choice
+
+        case $choice in
+            1) start_new_session ;;
+            2) list_active_sessions ;;
+            3) switch_persona_mode ;;
+            4) store_session_content ;;
+            5) voice_interaction ;;
+            6) walking_notes ;;
+            7) view_session_content ;;
+            8) end_session ;;
+            9) break ;;
+            *) echo -e "${RED}Invalid option${NC}" ;;
+        esac
+        echo
+    done
+}
+
+# Start New Session
+start_new_session() {
+    echo -e "${PURPLE}Start New Session${NC}"
+    echo "==================="
+    echo
+    echo "Available personas (you can use short names):"
+    echo "- mia (Mia Recursive Architect)"
+    echo "- miette (Miette Sprite)"
+    echo "- resonova (ResoNova Harmonizer)"
+    echo "- seraphine (Seraphine Navigator)"
+    echo "- unified (Unified Collective)"
+    echo
+    echo -n "Persona [mia]: "
+    read persona
+    persona=${persona:-mia}
+    
+    echo
+    echo "Available modes:"
+    echo "- walking, desktop, meditation, dancing, driving, meeting, coding"
+    echo -n "Mode [walking]: "
+    read mode
+    mode=${mode:-walking}
+    
+    echo -n "User ID [live-user]: "
+    read user_id
+    user_id=${user_id:-live-user}
+    
+    payload="{\"persona\":\"$persona\",\"mode\":\"$mode\",\"userId\":\"$user_id\"}"
+    
+    echo -e "${YELLOW}Creating session...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/session/start")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    
+    # Extract session ID for later use
+    session_id=$(echo "$response" | jq -r '.session.id // empty' 2>/dev/null)
+    if [[ -n "$session_id" ]]; then
+        echo -e "${BLUE}Session ID: $session_id${NC}"
+        echo "Save this ID for other session operations!"
+    fi
+    echo
+}
+
+# List Active Sessions
+list_active_sessions() {
+    echo -e "${PURPLE}List Active Sessions${NC}"
+    echo "===================="
+    echo
+    echo -n "User ID to filter by [live-user]: "
+    read user_id
+    user_id=${user_id:-live-user}
+    
+    echo -n "Limit [10]: "
+    read limit
+    limit=${limit:-10}
+    
+    echo -e "${YELLOW}Fetching sessions...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        "$API_BASE_URL/api/session/list?userId=$user_id&limit=$limit")
+
+    echo -e "${GREEN}Active Sessions:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Switch Persona/Mode
+switch_persona_mode() {
+    echo -e "${PURPLE}Switch Persona/Mode${NC}"
+    echo "==================="
+    echo
+    echo -n "Session ID: "
+    read session_id
+    
+    if [[ -z "$session_id" ]]; then
+        echo -e "${RED}Session ID is required${NC}"
+        return
+    fi
+    
+    echo "What would you like to switch?"
+    echo "1) Persona"
+    echo "2) Mode"
+    echo -n "Choice (1-2): "
+    read switch_choice
+    
+    case $switch_choice in
+        1)
+            echo -n "New persona: "
+            read new_persona
+            
+            payload="{\"sessionId\":\"$session_id\",\"newPersona\":\"$new_persona\"}"
+            endpoint="/api/session/switch-persona"
+            ;;
+        2)
+            echo -n "New mode: "
+            read new_mode
+            
+            payload="{\"sessionId\":\"$session_id\",\"newMode\":\"$new_mode\"}"
+            endpoint="/api/session/switch-mode"
+            ;;
+        *)
+            echo -e "${RED}Invalid choice${NC}"
+            return
+            ;;
+    esac
+    
+    echo -e "${YELLOW}Switching...${NC}"
+    
+    response=$(curl -s -X PUT \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL$endpoint")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Store Session Content
+store_session_content() {
+    echo -e "${PURPLE}Store Session Content${NC}"
+    echo "====================="
+    echo
+    echo -n "Session ID: "
+    read session_id
+    
+    echo -n "Content key (e.g., 'notes', 'ideas'): "
+    read content_key
+    
+    echo -n "Content: "
+    read content
+    
+    echo -n "TTL in seconds [86400]: "
+    read ttl
+    ttl=${ttl:-86400}
+    
+    payload="{\"sessionId\":\"$session_id\",\"contentKey\":\"$content_key\",\"content\":\"$content\",\"ttl\":$ttl}"
+    
+    echo -e "${YELLOW}Storing content...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/session/content")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Voice Interaction
+voice_interaction() {
+    echo -e "${PURPLE}Voice Interaction${NC}"
+    echo "=================="
+    echo
+    echo -n "Session ID: "
+    read session_id
+    
+    echo "Type (1=input, 2=output): "
+    read type_choice
+    
+    case $type_choice in
+        1) voice_type="input" ;;
+        2) voice_type="output" ;;
+        *) echo -e "${RED}Invalid type${NC}"; return ;;
+    esac
+    
+    echo -n "Voice content: "
+    read content
+    
+    echo -n "Confidence (0-1) [0.9]: "
+    read confidence
+    confidence=${confidence:-0.9}
+    
+    echo -n "Language [en]: "
+    read language
+    language=${language:-en}
+    
+    payload="{\"sessionId\":\"$session_id\",\"type\":\"$voice_type\",\"content\":\"$content\",\"metadata\":{\"confidence\":$confidence,\"language\":\"$language\"}}"
+    
+    echo -e "${YELLOW}Storing voice interaction...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/session/voice")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Walking Notes
+walking_notes() {
+    echo -e "${PURPLE}Walking Notes${NC}"
+    echo "============="
+    echo
+    echo -n "Session ID: "
+    read session_id
+    
+    echo -n "Notes: "
+    read notes
+    
+    echo -n "Include GPS coordinates? (y/n) [n]: "
+    read include_gps
+    
+    location_json=""
+    if [[ "$include_gps" == "y" ]]; then
+        echo -n "Latitude: "
+        read lat
+        echo -n "Longitude: "
+        read lng
+        location_json=",\"location\":{\"lat\":$lat,\"lng\":$lng}"
+    fi
+    
+    echo -n "Weather/context [sunny]: "
+    read weather
+    weather=${weather:-sunny}
+    
+    echo -n "Pace [moderate]: "
+    read pace
+    pace=${pace:-moderate}
+    
+    payload="{\"sessionId\":\"$session_id\",\"notes\":\"$notes\"$location_json,\"context\":{\"weather\":\"$weather\",\"pace\":\"$pace\"}}"
+    
+    echo -e "${YELLOW}Storing walking notes...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/session/walking")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# View Session Content
+view_session_content() {
+    echo -e "${PURPLE}View Session Content${NC}"
+    echo "===================="
+    echo
+    echo -n "Session ID: "
+    read session_id
+    
+    echo -n "Pattern filter (optional, e.g., 'walking*'): "
+    read pattern
+    
+    url="$API_BASE_URL/api/session/content?sessionId=$session_id"
+    if [[ -n "$pattern" ]]; then
+        url="$url&pattern=$pattern"
+    fi
+    
+    echo -e "${YELLOW}Fetching content...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        "$url")
+
+    echo -e "${GREEN}Session Content:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# End Session
+end_session() {
+    echo -e "${PURPLE}End Session${NC}"
+    echo "==========="
+    echo
+    echo -n "Session ID: "
+    read session_id
+    
+    echo -e "${YELLOW}Are you sure you want to end this session? (y/n): ${NC}"
+    read confirm
+    
+    if [[ "$confirm" != "y" ]]; then
+        echo "Session end cancelled."
+        return
+    fi
+    
+    echo -e "${YELLOW}Ending session...${NC}"
+    
+    response=$(curl -s -X DELETE \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        "$API_BASE_URL/api/session/end?sessionId=$session_id")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Payload Summaries Menu
+payload_summaries_menu() {
+    while true; do
+        echo -e "${BLUE}Payload Summaries:${NC}"
+        echo "1) View Recent Summaries"
+        echo "2) Filter by Repository"
+        echo "3) Get Summaries Since Date"
+        echo "4) Create Custom Summary"
+        echo "5) Back to Main Menu"
+        echo
+        echo -n "Choose an option (1-5): "
+        read choice
+
+        case $choice in
+            1) view_recent_summaries ;;
+            2) filter_by_repository ;;
+            3) summaries_since_date ;;
+            4) create_custom_summary ;;
+            5) break ;;
+            *) echo -e "${RED}Invalid option${NC}" ;;
+        esac
+        echo
+    done
+}
+
+# View Recent Summaries
+view_recent_summaries() {
+    echo -e "${PURPLE}View Recent Summaries${NC}"
+    echo "===================="
+    echo
+    echo -n "Limit [20]: "
+    read limit
+    limit=${limit:-20}
+    
+    echo -e "${YELLOW}Fetching summaries...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        "$API_BASE_URL/api/workflow/payload-summary?limit=$limit")
+
+    echo -e "${GREEN}Recent Summaries:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Filter by Repository
+filter_by_repository() {
+    echo -e "${PURPLE}Filter by Repository${NC}"
+    echo "==================="
+    echo
+    echo -n "Repository name (e.g., 'EchoThreads'): "
+    read repository
+    
+    echo -n "Limit [20]: "
+    read limit
+    limit=${limit:-20}
+    
+    echo -e "${YELLOW}Fetching filtered summaries...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        "$API_BASE_URL/api/workflow/payload-summary?repository=$repository&limit=$limit")
+
+    echo -e "${GREEN}Repository Summaries:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Summaries Since Date
+summaries_since_date() {
+    echo -e "${PURPLE}Get Summaries Since Date${NC}"
+    echo "========================"
+    echo
+    echo -n "Since date (YYYY-MM-DD or ISO format): "
+    read since_date
+    
+    echo -n "Limit [20]: "
+    read limit
+    limit=${limit:-20}
+    
+    echo -e "${YELLOW}Fetching summaries since $since_date...${NC}"
+    
+    response=$(curl -s -X GET \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        "$API_BASE_URL/api/workflow/payload-summary?since=$since_date&limit=$limit")
+
+    echo -e "${GREEN}Summaries Since $since_date:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
+# Create Custom Summary
+create_custom_summary() {
+    echo -e "${PURPLE}Create Custom Summary${NC}"
+    echo "===================="
+    echo
+    echo -n "Event type: "
+    read event_type
+    
+    echo -n "Repository: "
+    read repository
+    
+    echo -n "Summary: "
+    read summary
+    
+    echo "Priority (1=high, 2=medium, 3=low): "
+    read priority_choice
+    
+    case $priority_choice in
+        1) priority="high" ;;
+        2) priority="medium" ;;
+        3) priority="low" ;;
+        *) priority="medium" ;;
+    esac
+    
+    payload="{\"eventType\":\"$event_type\",\"repository\":\"$repository\",\"summary\":\"$summary\",\"priority\":\"$priority\"}"
+    
+    echo -e "${YELLOW}Creating custom summary...${NC}"
+    
+    response=$(curl -s -X POST \
+        -H "Authorization: Bearer $AUTH_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "$payload" \
+        "$API_BASE_URL/api/workflow/payload-summary")
+
+    echo -e "${GREEN}Response:${NC}"
+    echo "$response" | jq . 2>/dev/null || echo "$response"
+    echo
+}
+
 # Main execution
 main() {
     print_header
@@ -564,13 +1031,15 @@ main() {
         case $choice in
             1) github_webhook_guide ;;
             2) agent_management_menu ;;
-            3) view_howto_guides ;;
-            4) system_status ;;
-            5) story_generation_menu ;;
-            6) qstash_integration_menu ;;
-            7) workflow_engine_menu ;;
-            8) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
-            *) echo -e "${RED}Invalid option. Please choose 1-8.${NC}" ;;
+            3) session_management_menu ;;
+            4) view_howto_guides ;;
+            5) system_status ;;
+            6) story_generation_menu ;;
+            7) qstash_integration_menu ;;
+            8) workflow_engine_menu ;;
+            9) payload_summaries_menu ;;
+            10) echo -e "${GREEN}Goodbye!${NC}"; exit 0 ;;
+            *) echo -e "${RED}Invalid option. Please choose 1-10.${NC}" ;;
         esac
         echo
     done

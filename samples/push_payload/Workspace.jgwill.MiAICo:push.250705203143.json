@@ -1,0 +1,49 @@
+{
+  "key": "Workspace.jgwill.MiAICo:push.250705203143",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705203143",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751761903201",
+      "timestamp": "2025-07-06T00:31:43.201Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "MiAICo",
+        "fullName": "jgwill/MiAICo",
+        "url": "https://github.com/jgwill/MiAICo",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/rise-framework-250705a2",
+        "branch": "rise-framework-250705a2",
+        "commits": [
+          {
+            "id": "e13c965221421dca543dbaec8154489bc83df045",
+            "message": "Update unzip_gitadd.sh to change the application name from rise-framework-250705a2 to rise-framework-250705a3, reflecting the latest version. This aligns with ongoing enhancements in the RISE Framework.",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T20:31:40-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/e13c965221421dca543dbaec8154489bc83df045",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "scripts/unzip_gitadd.sh"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/MiAICo/compare/2dbab264c664...e13c96522142"
+      }
+    },
+    "processedAt": "250705203143",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-08T18:25:09.488Z"
+}

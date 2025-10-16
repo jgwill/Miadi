@@ -1,0 +1,339 @@
+{
+  "key": "github:webhook:250705155235",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/rise-framework-250705a2",
+      "before": "f9265e75c5676fe3b6e6fa05d8ec99b43daf3985",
+      "after": "6cdf428c41959704f6675e656cd193269c3d4781",
+      "repository": {
+        "id": 992133937,
+        "node_id": "R_kgDOOyLDMQ",
+        "name": "MiAICo",
+        "full_name": "jgwill/MiAICo",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/MiAICo",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/MiAICo",
+        "forks_url": "https://api.github.com/repos/jgwill/MiAICo/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/MiAICo/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/MiAICo/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/MiAICo/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/MiAICo/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/MiAICo/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/MiAICo/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/MiAICo/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/MiAICo/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/MiAICo/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/MiAICo/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/MiAICo/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/MiAICo/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/MiAICo/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/MiAICo/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/MiAICo/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/MiAICo/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/MiAICo/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/MiAICo/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/MiAICo/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/MiAICo/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/MiAICo/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/MiAICo/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/MiAICo/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/MiAICo/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/MiAICo/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/MiAICo/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/MiAICo/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/MiAICo/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/MiAICo/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/MiAICo/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/MiAICo/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/MiAICo/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/MiAICo/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/MiAICo/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/MiAICo/deployments",
+        "created_at": 1748452135,
+        "updated_at": "2025-06-09T00:16:20Z",
+        "pushed_at": 1751745150,
+        "git_url": "git://github.com/jgwill/MiAICo.git",
+        "ssh_url": "git@github.com:jgwill/MiAICo.git",
+        "clone_url": "https://github.com/jgwill/MiAICo.git",
+        "svn_url": "https://github.com/jgwill/MiAICo",
+        "homepage": "https://v0-miaicodevopsagentic250528.vercel.app",
+        "size": 7334,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": true,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 44,
+        "license": null,
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 44,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/MiAICo/compare/f9265e75c567...6cdf428c4195",
+      "commits": [
+        {
+          "id": "b80d0bfcbe5bed601414895cd1e128b916807979",
+          "tree_id": "4cb5ac412f2276c0fd3d6a14692080e121590456",
+          "distinct": true,
+          "message": "Enhance SpecLang documentation by clarifying intent refinement and export preparation processes. Emphasize the importance of identifying ambiguities and framing questions for discussion, rather than filling gaps with assumptions. Update export targets to focus on unresolved issues and improve clarity for LLMs, agents, and human reviewers.\n\n@stcissue #58 RISE::Problem-solving orientation\n\nRISE Framework #57",
+          "timestamp": "2025-07-05T14:07:00-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/b80d0bfcbe5bed601414895cd1e128b916807979",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "ROADMAP.md",
+            "constants.ts"
+          ]
+        },
+        {
+          "id": "c33d94fb8c66bf715b57bcc5c8144a8b6649a49b",
+          "tree_id": "1e3b035729cc746d5380b19694960240245242ec",
+          "distinct": true,
+          "message": "Update metadata and package names to version 250705a3, incorporating Grok DeepSearch 1-2 revisions for enhanced functionality and documentation clarity.\n\nhttps://aistudio.google.com/apps/drive/10_LRsyf4KeKO7l2pEpH5v2Ntyy7AvCUP\nhttps://rise-framework-250705a3-567139814927.us-west1.run.app/\n\nadressing RISE::Problem-solving orientation #58 starting",
+          "timestamp": "2025-07-05T14:09:54-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/c33d94fb8c66bf715b57bcc5c8144a8b6649a49b",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "metadata.json",
+            "package.json"
+          ]
+        },
+        {
+          "id": "02a6d26b6922567bde6a266add0b1a9dc1f192a8",
+          "tree_id": "e7a59d07f125191b8d102ed81b31eeb975db4ff0",
+          "distinct": true,
+          "message": "Refine language in constants.ts to emphasize user empowerment and creative intent over problem-solving. Update checklist titles and descriptions to align with the intent-driven development methodology.\n\nRISE::Problem-solving orientation #58",
+          "timestamp": "2025-07-05T14:10:24-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/02a6d26b6922567bde6a266add0b1a9dc1f192a8",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "constants.ts"
+          ]
+        },
+        {
+          "id": "f6d6ccc39c7afccc19a63ee5ee57d58662edda3d",
+          "tree_id": "4cbb485032797f88e1811167a8124dfdadb002cd",
+          "distinct": true,
+          "message": "Add new item to ROADMAP.md to evolve the framework language by refining prompts for a generative orientation, enhancing alignment with intent-driven creation.\n\nRISE::Problem-solving orientation #58",
+          "timestamp": "2025-07-05T14:10:33-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/f6d6ccc39c7afccc19a63ee5ee57d58662edda3d",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "ROADMAP.md"
+          ]
+        },
+        {
+          "id": "31e679d9264878f45b6ef530d1152e7555d2b231",
+          "tree_id": "45aba51ef8418717a5d3eeab707cfe35ff84a4a7",
+          "distinct": true,
+          "message": "Add AISTUDIO.md to document the shift from a problem-solving to a generative orientation in the framework. Outline user feedback analysis, implementation strategies for language modifications in core prompts, and updates to the quality assurance checklist and roadmap to emphasize creative intent and user empowerment.\n\nRISE::Problem-solving orientation #58",
+          "timestamp": "2025-07-05T14:10:56-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/31e679d9264878f45b6ef530d1152e7555d2b231",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "AISTUDIO.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "210bf3312782686d569ce37355ed5a1b68acafc7",
+          "tree_id": "9d5085c9b8c3e41406aa09645c82cf5f782a745d",
+          "distinct": true,
+          "message": "Update metadata description to reflect the advanced capabilities of the RISE Framework, emphasizing its generative orientation and integration of intent-driven prompts, BDD scenario generation, and software archaeology principles. This change aligns with the ongoing evolution towards user empowerment and creative intent in the framework.",
+          "timestamp": "2025-07-05T15:34:57-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/210bf3312782686d569ce37355ed5a1b68acafc7",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "metadata.json"
+          ]
+        },
+        {
+          "id": "6cdf428c41959704f6675e656cd193269c3d4781",
+          "tree_id": "40ce1459ed4142e171f1d90da361d0d451f2d99e",
+          "distinct": true,
+          "message": "Refine constants.ts and InteractiveView.tsx to enhance clarity and focus on intent-driven development. Update prompts and analysis instructions to emphasize user empowerment, BDD scenario generation, and the importance of identifying ambiguities. Adjust workflow steps for improved guidance in the reverse-engineering process.\n\nRISE::Problem-solving orientation #58",
+          "timestamp": "2025-07-05T15:35:23-04:00",
+          "url": "https://github.com/jgwill/MiAICo/commit/6cdf428c41959704f6675e656cd193269c3d4781",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "constants.ts",
+            "views/InteractiveView.tsx"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "6cdf428c41959704f6675e656cd193269c3d4781",
+        "tree_id": "40ce1459ed4142e171f1d90da361d0d451f2d99e",
+        "distinct": true,
+        "message": "Refine constants.ts and InteractiveView.tsx to enhance clarity and focus on intent-driven development. Update prompts and analysis instructions to emphasize user empowerment, BDD scenario generation, and the importance of identifying ambiguities. Adjust workflow steps for improved guidance in the reverse-engineering process.\n\nRISE::Problem-solving orientation #58",
+        "timestamp": "2025-07-05T15:35:23-04:00",
+        "url": "https://github.com/jgwill/MiAICo/commit/6cdf428c41959704f6675e656cd193269c3d4781",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "constants.ts",
+          "views/InteractiveView.tsx"
+        ]
+      }
+    },
+    "timestamp": "2025-07-05T19:52:35.988Z"
+  },
+  "timestamp": "2025-07-05T19:54:25.058Z"
+}

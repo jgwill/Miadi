@@ -1,0 +1,435 @@
+{
+  "key": "github:webhook:250702164048",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "6980cf990ec41db46a884d3b4d04879a9eccffbb",
+      "after": "3dcbbb6f9ec636fe9ebf01a8fab7a15d1f7c95ad",
+      "repository": {
+        "id": 987190777,
+        "node_id": "R_kgDOOtdV-Q",
+        "name": "Mia",
+        "full_name": "jgwill/Mia",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Mia",
+        "description": "Mia",
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Mia",
+        "forks_url": "https://api.github.com/repos/jgwill/Mia/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Mia/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Mia/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Mia/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Mia/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Mia/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Mia/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Mia/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Mia/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Mia/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Mia/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Mia/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Mia/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Mia/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Mia/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Mia/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Mia/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Mia/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Mia/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Mia/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Mia/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Mia/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Mia/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Mia/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Mia/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Mia/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Mia/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Mia/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Mia/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Mia/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Mia/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Mia/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Mia/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Mia/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Mia/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Mia/deployments",
+        "created_at": 1747763688,
+        "updated_at": "2025-07-02T14:11:37Z",
+        "pushed_at": 1751488847,
+        "git_url": "git://github.com/jgwill/Mia.git",
+        "ssh_url": "git@github.com:jgwill/Mia.git",
+        "clone_url": "https://github.com/jgwill/Mia.git",
+        "svn_url": "https://github.com/jgwill/Mia",
+        "homepage": null,
+        "size": 18792,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": true,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 28,
+        "license": {
+          "key": "cc0-1.0",
+          "name": "Creative Commons Zero v1.0 Universal",
+          "spdx_id": "CC0-1.0",
+          "url": "https://api.github.com/licenses/cc0-1.0",
+          "node_id": "MDc6TGljZW5zZTY="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 28,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Mia/compare/6980cf990ec4...3dcbbb6f9ec6",
+      "commits": [
+        {
+          "id": "cf09c6e49b4b108d63866d3096ca813427605f6e",
+          "tree_id": "1f0a18fd54f36f16be90ae86d10d6bdca17fe990",
+          "distinct": true,
+          "message": "cleaned old OpenAPI specifications",
+          "timestamp": "2025-07-02T10:25:03-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/cf09c6e49b4b108d63866d3096ca813427605f6e",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [
+            "specs/mia3-chimera-langfuse.yml",
+            "specs/mia3-github.yml",
+            "specs/mia3-ledger-langfuse.yml"
+          ],
+          "modified": []
+        },
+        {
+          "id": "748ad98448e61d699f42e01d3e6dd5eefe60f9ab",
+          "tree_id": "a3b735a93d40ea6c36b853ab3fa9d63795f8ed6b",
+          "distinct": true,
+          "message": "feat: Add OpenAPI specification for Mia3 GitHub v3 REST API\n\nThis commit introduces a new OpenAPI specification file, mia3-github-v3.3-noprojects.yml, detailing the endpoints for issue management in the GitHub v3 REST API. The specification includes paths for searching issues and repositories, managing repository issues, and handling comments and labels, enhancing the API documentation and usability for developers.\n\n#27",
+          "timestamp": "2025-07-02T10:43:51-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/748ad98448e61d699f42e01d3e6dd5eefe60f9ab",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/mia3-github-v3.3-noprojects.yml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "494485f98503f5b4c47f1770c720e4f571b777e8",
+          "tree_id": "265952ce8bc830dad52f4106e6d4ca7f302ef9ce",
+          "distinct": true,
+          "message": "feat: Add OpenAPI specification for Mia3 Ledger Langfuse v3.1\n\nThis commit introduces a new OpenAPI specification file, mia3-ledger-langfuse-v3.1.yml, detailing the endpoints for dataset items, comments, traces, sessions, prompts, scores, and media management in the Langfuse API. The specification enhances API documentation and usability for developers, providing comprehensive details on request parameters, responses, and schemas.\n\n#27",
+          "timestamp": "2025-07-02T10:44:02-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/494485f98503f5b4c47f1770c720e4f571b777e8",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/mia3-ledger-langfuse-v3.1.yml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "455e9d1ac6769319bf4157c42c899db26c755c2a",
+          "tree_id": "d8bfdf302477dbfafa8a0d3c49f0f73b93551181",
+          "distinct": true,
+          "message": "feat: Update OpenAPI specification for ResonanceDB API\n\nThis commit modifies the OpenAPI specification for the ResonanceDB API, changing the title to \"ResonanceDB API Legacy API\" and updating the description to clarify that it represents the first version of the platform. These changes enhance the clarity and context of the API documentation for users and developers.\n\n#27",
+          "timestamp": "2025-07-02T10:44:17-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/455e9d1ac6769319bf4157c42c899db26c755c2a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "specs/mia3-miadi.3.0.1.250427.yml"
+          ]
+        },
+        {
+          "id": "de68ca752b9dbeef20ae94703a4c6f48fd8bd8ef",
+          "tree_id": "22ad3de5e10d52a52316ddcebd415f1f4b4654f4",
+          "distinct": true,
+          "message": "feat: Add OpenAPI specification for Miadi Three-Pathway Agent System API\n\nThis commit introduces a new OpenAPI specification file, miadi-250509-narrativegroup-agent_.yml, detailing the endpoints for memory management, session handling, and AI integration within the Miadi Three-Pathway Agent System. The specification enhances API documentation, providing comprehensive details on request parameters, responses, and schemas, thereby improving usability for developers and users alike.\n\n#27",
+          "timestamp": "2025-07-02T10:44:34-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/de68ca752b9dbeef20ae94703a4c6f48fd8bd8ef",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/miadi-250509-narrativegroup-agent_.yml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "0841b2530940168cba8d1782f9c5351d8468da68",
+          "tree_id": "cb3856417ddb15928dc1f376aa11844aefce16fb",
+          "distinct": true,
+          "message": "feat: Add comprehensive OpenAPI specification for Narrative Group Database API\n\nThis commit introduces a new OpenAPI specification file, miadi-250509-narrativegroup-complete.yml, detailing the endpoints for memory operations, workflow management, GitHub webhook integration, and narrative performance features. The specification enhances API documentation by providing extensive details on request parameters, responses, and schemas, improving usability for developers and users alike.\n\n#27",
+          "timestamp": "2025-07-02T10:44:52-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/0841b2530940168cba8d1782f9c5351d8468da68",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/miadi-250509-narrativegroup-complete.yml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "d0496c88f2f810c1c9c9f97beffbf851f08633d6",
+          "tree_id": "85075c14c4c364cc0a69884aa38295be85270361",
+          "distinct": true,
+          "message": "feat: Add OpenAPI specification for Narrative Group Database API RedStone Reader\n\nThis commit introduces a new OpenAPI specification file, miadi-250509-narrativegroup-redstone-reader.yml, detailing the endpoints for reading operations on RedStones and Lattices within the Narrative Group Database. The specification enhances API documentation by providing comprehensive details on request parameters, responses, and schemas, improving usability for developers and users alike.\n\n#27",
+          "timestamp": "2025-07-02T10:45:02-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/d0496c88f2f810c1c9c9f97beffbf851f08633d6",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/miadi-250509-narrativegroup-redstone-reader.yml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "9f4b0b9ff3434f498be0cee1be50c41710826d96",
+          "tree_id": "5bdb1f8eaaac5ff6c19337f981c8aba40c50fbdd",
+          "distinct": true,
+          "message": "feat: Add OpenAPI specification for Narrative Group Database API RedStone Writer\n\nThis commit introduces a new OpenAPI specification file, miadi-250509-narrativegroup-redstone-writer.yml, detailing the endpoints for writing operations on RedStones and Lattices within the Narrative Group Database. The specification enhances API documentation by providing comprehensive details on request parameters, responses, and schemas, improving usability for developers and users alike.\n\n#27",
+          "timestamp": "2025-07-02T10:45:20-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/9f4b0b9ff3434f498be0cee1be50c41710826d96",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/miadi-250509-narrativegroup-redstone-writer.yml"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "94098244ac4c1c48050f20b891664bfa52b2ec69",
+          "tree_id": "38dbc4e3befe44d857cbbcac5a8bd14806cac85c",
+          "distinct": true,
+          "message": "feat: Add OpenAPI specification for Miadi Three-Pathway Agent System\n\nThis commit introduces a new README.md file that outlines the OpenAPI specifications for the Miadi Three-Pathway Agent System. It includes detailed descriptions of the API's capabilities, such as dynamic agent sessions, context-aware resolution, and AI integration. The document serves as a comprehensive inventory of the specifications, enhancing clarity and usability for developers and users.\n\n#27",
+          "timestamp": "2025-07-02T10:45:34-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/94098244ac4c1c48050f20b891664bfa52b2ec69",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "specs/README.md"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "3941f9e761303d87b54f87ef332dc4b03b12a48c",
+          "tree_id": "4ed09f04861f4c74a7c6f75ded27c91df6fcd523",
+          "distinct": true,
+          "message": "feat: Introduce Persona Sigil QR Generator component\n\nThis commit adds a new React component, PersonaSigilQRGenerator, which allows users to generate QR codes representing various AI personas. Each persona includes unique attributes, capabilities, and tools, displayed alongside an interactive interface for selecting personas and downloading or copying the generated QR code. The component enhances user engagement by providing a visually appealing way to access persona information through scannable sigils.\n\nby Gerico1007\n\nPotential integration point: UNknown",
+          "timestamp": "2025-07-02T16:31:38-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/3941f9e761303d87b54f87ef332dc4b03b12a48c",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "podcasts/stcmastery_agents_250628a/messaging_infrastructure/remixed-5b2cefd8.tsx"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "3dcbbb6f9ec636fe9ebf01a8fab7a15d1f7c95ad",
+          "tree_id": "f7be373197a7344dbc279337a57f6b297f756f35",
+          "distinct": true,
+          "message": "feat: Implement Storytelling Platform component\n\nThis commit introduces a new React component, StorytellingPlatform, which serves as an interactive storytelling interface. Users can engage with various storylines, make choices that affect the narrative, and submit contributions for community review. The platform includes user profiles, educational elements, and a branching story structure, enhancing user engagement and learning through storytelling.\n\nby Jean Guillaume\n\njgwill/Miadi#51 and might serves the  as an interactive storytelling interface.",
+          "timestamp": "2025-07-02T16:40:45-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/3dcbbb6f9ec636fe9ebf01a8fab7a15d1f7c95ad",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "src/artefacts/storytelling_platform.tsx"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "3dcbbb6f9ec636fe9ebf01a8fab7a15d1f7c95ad",
+        "tree_id": "f7be373197a7344dbc279337a57f6b297f756f35",
+        "distinct": true,
+        "message": "feat: Implement Storytelling Platform component\n\nThis commit introduces a new React component, StorytellingPlatform, which serves as an interactive storytelling interface. Users can engage with various storylines, make choices that affect the narrative, and submit contributions for community review. The platform includes user profiles, educational elements, and a branching story structure, enhancing user engagement and learning through storytelling.\n\nby Jean Guillaume\n\njgwill/Miadi#51 and might serves the  as an interactive storytelling interface.",
+        "timestamp": "2025-07-02T16:40:45-04:00",
+        "url": "https://github.com/jgwill/Mia/commit/3dcbbb6f9ec636fe9ebf01a8fab7a15d1f7c95ad",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "src/artefacts/storytelling_platform.tsx"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-02T20:40:48.616Z"
+  },
+  "timestamp": "2025-07-06T10:49:21.102Z"
+}

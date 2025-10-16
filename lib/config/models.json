@@ -1,11 +1,43 @@
 {
   "models": [
     {
-      "id": "ft:gpt-4o-mini-2024-07-18:jgwill:coaia240830e:A1vTx1hF",
-      "name": "CoAiA mini",
+      "id": "gemini-2.5-flash",
+      "name": "Gemini 2.5 Flash",
+      "provider": "Google",
+      "providerId": "google",
+      "enabled": true,
+      "toolCallType": "native"
+    },
+    {
+      "id": "gemini-2.5-flash-lite",
+      "name": "Gemini 2.5 Flash Lite",
+      "provider": "Google",
+      "providerId": "google",
+      "enabled": true,
+      "toolCallType": "native"
+    },
+    {
+      "id": "ft:gpt-4.1-2025-04-14:jgwill:coaia250708r1a3:Br6Dl1yE",
+      "name": "COAIA Fine-tuned GPT-4.1 (Premium)",
       "provider": "OpenAI",
       "providerId": "openai",
       "enabled": true,
+      "toolCallType": "native"
+    },
+    {
+      "id": "ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi",
+      "name": "COAIA Fine-tuned GPT-4.1 Nano",
+      "provider": "OpenAI",
+      "providerId": "openai",
+      "enabled": true,
+      "toolCallType": "native"
+    },
+    {
+      "id": "gpt-4o-mini",
+      "name": "GPT-4o Mini",
+      "provider": "OpenAI",
+      "providerId": "openai",
+      "enabled": false,
       "toolCallType": "native"
     }
   ]

@@ -1,0 +1,49 @@
+{
+  "key": "Workspace.jgwill.EchoThreads:push.250705104949",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705104949",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751726989202",
+      "timestamp": "2025-07-05T14:49:49.202Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "EchoThreads",
+        "fullName": "jgwill/EchoThreads",
+        "url": "https://github.com/jgwill/EchoThreads",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/main",
+        "branch": "main",
+        "commits": [
+          {
+            "id": "7dde33233568da5e7814c042ea2a78a23e930a46",
+            "message": "leaving that still to be developped",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T10:49:46-04:00",
+            "url": "https://github.com/jgwill/EchoThreads/commit/7dde33233568da5e7814c042ea2a78a23e930a46",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "packages/redstone-client/CLAUDE.md"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/EchoThreads/compare/643a9af63f83...7dde33233568"
+      }
+    },
+    "processedAt": "250705104949",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:46.012Z"
+}

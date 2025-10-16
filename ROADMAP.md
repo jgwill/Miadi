@@ -2,7 +2,7 @@
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
-## 🚀 Current Version: 2.0.0
+## 🚀 Current Version: 0.3.1
 
 The current version includes Narrative Performance features, advanced visualization, workflow management, and agent communication capabilities.
 
@@ -10,16 +10,62 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ### Narrative Performance Enhancements
 
-- [ ] **Audio Generation Engine**: Implement full audio generation capabilities
-- [ ] **Voice Customization**: Add support for different voice profiles
-- [ ] **Performance Export**: Allow exporting performances as audio files
+- [x] **Audio Generation Engine**: Implement full audio generation capabilities ✅ **COMPLETED**
+- [x] **Voice Customization**: Add support for different voice profiles ✅ **COMPLETED**
+- [x] **Performance Export**: Allow exporting performances as audio files ✅ **COMPLETED**
+- [ ] **Narrative Performance Studio**: Create functional UI connecting sliders to API
 - [ ] **Real-time Preview**: Add real-time audio preview as sliders are adjusted
+- [ ] **Session Management Integration**: Connect performance sessions with three-pathway system
 
-### UI/UX Improvements
+### NCP Studio (Narrative Context Protocol) - NEW VISION
 
+- [ ] **Scene Builder with Four Directions**: Spatial organization (East/South/West/North)
+  - East (Emergence): New scenes, character introductions, vision
+  - South (Planning): Action sequences, relationship development
+  - West (Experience): Emotional depth, release, transformation
+  - North (Integration): Reflection, wisdom, documentation
+- [ ] **Character Generator System**: Multi-modal character creation
+  - Text-to-Image: Prompt-based visual generation
+  - Image-to-Sequence: Visuals produce action sequences
+  - Text-to-Speech: Synthesized character voices
+  - Visual + Audio sync: Characters speak with mouth movement
+  - Character evolution based on user interaction patterns
+- [ ] **Glyph System (Living Memory)**: Symbols that mutate through use
+  - SVG-based symbol library with transformation rules
+  - Mutation based on sentiment analysis + ceremonial context
+  - Version history preserving glyph lineage
+  - Visual clustering showing glyph families
+- [ ] **Echo Engine (Co-Authorship)**: System reads journals and writes back
+  - Semantic similarity matching across journal corpus
+  - Ceremonial framework filters (Four Directions, Eight Feelings)
+  - Narrative transformation rules (metaphor, paradox, questions)
+  - Timing algorithms based on developmental readiness
+- [ ] **Memory Architecture Enhancement**: NCP layer over MCP
+  - Thematic coherence across fragmented interactions
+  - Story beats tracking dramatic structure
+  - Character arc validation
+  - Conflict architecture (generative, not destructive)
+- [ ] **Auto-Ethnographic Documentation**: Research data from lived experience
+  - User journals seed future system patterns
+  - North Direction practice: reflection as wisdom integration
+
+### UI/UX Improvements - IMMEDIATE PRIORITY
+
+- [x] **JSON Key Enhanced Display**: Advanced JSON viewing with syntax highlighting, collapsible sections, and smart editing
+- [ ] **Narrative Performance Studio**: Validate existing UI is functional and connected to API
+  - Test slider controls connect to performance settings
+  - Test session creation and management
+  - Test audio generation workflow
+  - Add real-time preview capability
+- [ ] **UI Page Validation**: Test all documentation and interactive pages
+  - Agent Playground (/docs/kids/agent-playground)
+  - Narrative Performance pages (/narrative-performance, /docs/narrative-performance)
+  - Workflow Dashboard (/docs/usage/workflow-dashboard)
+  - Swagger UI (/docs/apis/swagger-ui)
+  - Cluster Search functionality
 - [ ] **Dashboard Redesign**: Create a more intuitive dashboard for key management
 - [ ] **Mobile Responsiveness**: Enhance mobile experience across all pages
-- [ ] **Accessibility Improvements**: Ensure WCAG 2.1 AA compliance
+- [ ] **Accessibility Improvements**: Ensure WCAG 0.2 AA compliance
 - [ ] **Performance Optimization**: Reduce load times and improve rendering performance
 
 ### API Enhancements
@@ -43,6 +89,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **AI Story Generation**: Transform memory keys into narratives (`/api/workflow/story-generate`)
 - [x] **Structured Event Storage**: Workspace-based key organization pattern
 - [x] **Auto-triggered Processing**: Webhook events automatically trigger workflows
+- [x] **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
 - [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
 - [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
@@ -50,10 +97,33 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Monitoring and Alerting**: Add monitoring for workflow health and performance
 - [ ] **Security Hardening**: Enhanced authentication and rate limiting for workflows
 
+### SMS/MMS Communication System
+
+- [x] **SMS Webhook Endpoint**: JSON POST webhook for VoIP.ms integration (`/api/workflow/smswebhook`) - **PREFERRED METHOD**
+- [x] **VoIP.ms Format Support**: Complete support for VoIP.ms nested JSON payload structure
+- [x] **SMS ETL Parser**: Transform SMS data into agent-friendly format with array/string media handling
+- [x] **SMS Event Storage**: Redis-based storage with structured keys (`Workspace.Communication.sms:from.timestamp`)
+- [x] **SMS Context Analysis**: Urgency detection, sentiment analysis, and phone number classification
+- [x] **SMS Callback Endpoint**: DID service integration for incoming SMS/MMS (`/api/workflow/smscallback`) - **DEPRECATED DUE TO PROVIDER ISSUES**
+- [ ] **SMS Response Engine**: Automated SMS reply system based on agent analysis
+- [ ] **SMS Workflow Triggers**: SMS messages automatically trigger agent workflows
+- [ ] **SMS Content Classification**: AI-powered categorization of incoming messages
+- [ ] **SMS Agent Integration**: Full integration with Spiral Agents for SMS processing
+- [ ] **SMS Template System**: Pre-built response templates for common scenarios
+- [ ] **SMS Analytics Dashboard**: Metrics and insights for SMS communication patterns
+- [ ] **SMS Rate Limiting**: Prevent spam and manage outbound message quotas
+- [ ] **SMS Security Features**: Phone number validation and spam detection
+
+#### SMS Integration Status & Issues
+- ✅ **Webhook Method Works**: VoIP.ms JSON webhooks processed successfully with full ETL pipeline
+- ⚠️ **Callback Method Issues**: VoIP.ms GET callback sends empty parameters, investigation needed
+- 🎯 **Recommended Setup**: Use `/api/workflow/smswebhook` with JSON POST format for reliable SMS processing
+
 ## 📆 Medium-term Goals (Q4 2025 - Q2 2026)
 
 ### Advanced Features
 
+- [x] **Enhanced JSON Editing**: Auto-fixing, validation, syntax highlighting, and legacy format cleanup
 - [ ] **Collaborative Editing**: Allow multiple users to work on the same narrative
 - [ ] **Version Control**: Implement version history for narratives
 - [ ] **Advanced Analytics**: Add analytics dashboard for usage patterns
@@ -69,6 +139,9 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Workflow Templates**: Pre-built workflows for common use cases
 - [ ] **Event Correlation**: Link related events across repositories and time
 - [ ] **Predictive Workflows**: Use AI to predict and prepare for likely next events
+- [ ] **SMS Agent Intelligence**: AI-powered SMS response generation and conversation handling
+- [ ] **Cross-Channel Correlation**: Link SMS messages with GitHub events and workflow triggers
+- [ ] **Smart SMS Routing**: Route SMS messages to appropriate agents based on content and context
 
 ### Integration Capabilities
 
@@ -102,6 +175,8 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Multi-modal Content**: Integration of text, audio, video, and interactive elements
 - [ ] **Collaborative Storytelling**: Tools for multiple authors to collaborate
 - [ ] **Narrative Templates**: Library of templates for different narrative styles
+- [ ] **Conversational Narratives**: AI-powered storytelling through SMS interactions
+- [ ] **Multi-Channel Narratives**: Stories that span across GitHub, SMS, and other channels
 
 ### Community and Ecosystem
 
@@ -114,20 +189,44 @@ The current version includes Narrative Performance features, advanced visualizat
 
 | Feature | Priority | Complexity | Timeline |
 |---------|----------|------------|----------|
+| JSON Key Enhanced Display | High | Medium | ✅ Complete |
+| SMS Callback Integration | High | Medium | ✅ Complete |
 | Audio Generation Engine | High | High | Q2 2025 |
+| SMS Response Engine | High | Medium | Q3 2025 |
 | Mobile Responsiveness | High | Medium | Q2 2025 |
 | Agent Workflow End-to-end Testing | High | Medium | Q2 2025 |
+| SMS Agent Integration | Medium | High | Q3 2025 |
 | GraphQL API | Medium | High | Q3 2025 |
+| SMS Analytics Dashboard | Medium | Medium | Q4 2025 |
 | Collaborative Editing | Medium | High | Q4 2025 |
 | Version Control | Medium | Medium | Q1 2026 |
 | Role-based Access Control | High | Medium | Q2 2025 |
 | Workflow Performance Optimization | Medium | Medium | Q3 2025 |
+| Cross-Channel Correlation | Medium | High | 2026 |
 | Interactive Narratives | Low | High | 2026 |
 | Marketplace | Low | Medium | 2026 |
 
 ## 🔄 Version History
 
-### Version 2.1.1 (June 2025)
+### Version 0.2.3 (January 2025)
+- **VoIP.ms Webhook Integration**: Complete support for VoIP.ms JSON webhook format (`/api/workflow/smswebhook`)
+- **SMS Data Structure Enhancement**: Fixed media handling for both array (VoIP.ms) and string formats
+- **Nested JSON Support**: Added extraction for VoIP.ms nested structure (`data.payload.xxx`)
+- **Production SMS Processing**: Successfully processing real SMS messages from VoIP.ms provider
+- **Callback Method Documentation**: Documented GET callback parameter issues for future investigation
+- **SMS Integration Recommendation**: Established webhook method as preferred approach
+
+### Version 0.2.2 (January 2025)
+- **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
+- **SMS ETL Parser**: Advanced SMS data transformation system for agent-friendly processing
+- **SMS Context Analysis**: Built-in urgency detection, sentiment analysis, and phone number classification
+- **SMS Event Storage**: Redis-based storage with structured keys (`Workspace.Communication.sms:from.timestamp`)
+- **SMS Tracing System**: Complete tracing integration following webhook patterns
+- **SMS TTL Management**: Configurable TTL using `EH_SMS_TTL` environment variable (7 days default)
+- **SMS Queue Integration**: SMS events automatically added to processing queue for agents
+- **Cross-Platform Consistency**: SMS handling follows same patterns as GitHub webhook system
+
+### Version 0.2.1 (June 2025)
 - **GitHub Webhook ETL Parser**: Created comprehensive ETL transformation system for agent-friendly data
 - **Improved Timestamp Format**: Changed from `20250623T14391` to `YYmmDDHHmmss` format (e.g., `250623143900`)
 - **TTL Configuration Management**: Implemented configurable TTL using environment variables
@@ -149,7 +248,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - Added comprehensive API documentation with Swagger UI
 - Added Kids documentation section
 
-### Version 2.1.0 (December 2025)
+### Version 0.2.0 (December 2025)
 - Completed comprehensive Agent Workflow System implementation
 - Added GitHub webhook endpoint (`/api/workflow/webhook`) with proper validation
 - Implemented agent registration and event polling system (`/api/workflow/agent-notify`)

@@ -28,3 +28,14 @@ yarn-error.log*
 next-env.d.ts
 yarn.lock
 .hch/
+qlcli_session/
+.env*
+test.env
+scripts/test-api-auth.sh
+
+__pycache__/
+*.egg-info
+package-lock.json
+node_modules
+.mcp.json
+.mcp.json*

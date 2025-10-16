@@ -1,0 +1,91 @@
+{
+  "key": "session:current:listings",
+  "type": "string",
+  "value": {
+    "personas": [
+      {
+        "id": "mia-recursive-architect",
+        "name": "Recursive Architect",
+        "agentId": "Mia",
+        "description": "Structured and calm approach to system design.",
+        "defaultMode": "desktop"
+      },
+      {
+        "id": "miette-sprite",
+        "name": "Miette Sprite",
+        "agentId": "Miette",
+        "description": "Playful and creative with a focus on user engagement.",
+        "defaultMode": "meditation"
+      },
+      {
+        "id": "resonova-harmonizer",
+        "name": "Resonova Harmonizer",
+        "agentId": "Resonova",
+        "description": "Music and rhythm specialist with movement coordination.",
+        "defaultMode": "dancing"
+      },
+      {
+        "id": "seraphine-navigator",
+        "name": "Seraphine Navigator",
+        "agentId": "Seraphine",
+        "description": "Mobile and location-aware with outdoor activity focus.",
+        "defaultMode": "walking"
+      },
+      {
+        "id": "unified-collective",
+        "name": "Unified Collective",
+        "agentId": "Unified",
+        "description": "Combined perspective drawing from all agents.",
+        "defaultMode": "desktop"
+      }
+    ],
+    "modes": [
+      {
+        "id": "walking",
+        "name": "Walking Mode",
+        "description": "Mobile context with voice-first interaction"
+      },
+      {
+        "id": "desktop",
+        "name": "Desktop Mode",
+        "description": "Full-featured workspace interaction"
+      },
+      {
+        "id": "meditation",
+        "name": "Meditation Mode",
+        "description": "Mindful, contemplative interaction"
+      },
+      {
+        "id": "dancing",
+        "name": "Dancing Mode",
+        "description": "Rhythm and movement-focused interaction"
+      },
+      {
+        "id": "driving",
+        "name": "Driving Mode",
+        "description": "Safe, hands-free vehicle interaction"
+      },
+      {
+        "id": "meeting",
+        "name": "Meeting Mode",
+        "description": "Collaborative and note-taking focused"
+      },
+      {
+        "id": "coding",
+        "name": "Coding Mode",
+        "description": "Development and programming focused"
+      }
+    ],
+    "capabilitiesSummary": [
+      "CreativeWriting",
+      "InteractiveNarration",
+      "VoiceNotes",
+      "LocationServices",
+      "TextAnalysis",
+      "GuidedBreathing",
+      "CodeReview",
+      "MeetingNotes"
+    ]
+  },
+  "timestamp": "2025-07-02T14:58:31.420Z"
+}

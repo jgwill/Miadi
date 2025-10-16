@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "miadi": {
+      "command": "node",
+      "args": [
+        "<absolute-path>/dist/index.js"
+      ],
+      "env": {
+        "EH_TOKEN": "your_miadi_api_token_here",
+        "EH_API_URL": "http//localhost:3333"
+      }
+    }
+  }
+}

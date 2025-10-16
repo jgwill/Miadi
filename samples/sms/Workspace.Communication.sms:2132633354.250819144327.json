@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:2132633354.250819144327",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250819144326",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94194735,
+      "timestamp": "2025-08-19T18:43:27.089Z",
+      "communication": {
+        "type": "sms",
+        "from": "2132633354",
+        "to": "8732610148",
+        "receivedAt": "2025-08-19T18:43:26.000000+00:00",
+        "messageId": 94194735
+      },
+      "message": {
+        "content": "You have successfully configured GitHub two-factor authentication. You will receive two-factor codes at this number.",
+        "length": 116,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "domestic",
+        "timeOfDay": "afternoon",
+        "dayOfWeek": "Tuesday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250819144326",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:51.509Z"
+}

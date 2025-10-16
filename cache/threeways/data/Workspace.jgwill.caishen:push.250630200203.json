@@ -1,0 +1,62 @@
+{
+  "key": "Workspace.jgwill.caishen:push.250630200203",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250630200203",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751328123379",
+      "timestamp": "2025-07-01T00:02:03.379Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "caishen",
+        "fullName": "jgwill/caishen",
+        "url": "https://github.com/jgwill/caishen",
+        "isPrivate": true,
+        "defaultBranch": "master"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/master",
+        "branch": "master",
+        "commits": [
+          {
+            "id": "8d7a8880647bf423157a3189147a08bc27647ed0",
+            "message": "Add submodule for TandT repository and initialize with latest commit\n\nThis commit introduces a new submodule for the TandT repository, allowing for better management of its dependencies. The .gitmodules file has been created to specify the submodule path and URL, and the submodule has been initialized with the latest commit reference. This change enhances the project's structure and facilitates easier updates to the TandT codebase.\n\nrelated to miadisabelle/Tandt#10 I think",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T10:16:10-04:00",
+            "url": "https://github.com/jgwill/caishen/commit/8d7a8880647bf423157a3189147a08bc27647ed0",
+            "added": [
+              ".gitmodules",
+              "specs/Tandt/repo"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "b77800bc97d680bfa44a115d0a3f2080e28803a5",
+            "message": "Add detailed TandT submodule integration documentation\n\nThis commit enhances the CLAUDE.md file by adding comprehensive information about the TandT application, including its architecture overview, development commands, and model types. The new sections provide clarity on the main application and prototype, facilitating easier onboarding and development processes for contributors. This update aims to improve understanding and accessibility of the TandT submodule within the project.\n\nCLAUDE.md #56",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T10:16:46-04:00",
+            "url": "https://github.com/jgwill/caishen/commit/b77800bc97d680bfa44a115d0a3f2080e28803a5",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "CLAUDE.md"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/caishen/compare/a02008055458...b77800bc97d6"
+      }
+    },
+    "processedAt": "250630200203",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:58:02.675Z"
+}

@@ -1,0 +1,174 @@
+{
+  "key": "Workspace.jgwill.MiAICo:push.250707084324",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250707084324",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751892204450",
+      "timestamp": "2025-07-07T12:43:24.450Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "MiAICo",
+        "fullName": "jgwill/MiAICo",
+        "url": "https://github.com/jgwill/MiAICo",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/59-codevops-agentic-platform-4f28c3aa-0f7c-4b91-bcac-35ac62b35d91-chat-250628b2",
+        "branch": "59-codevops-agentic-platform-4f28c3aa-0f7c-4b91-bcac-35ac62b35d91-chat-250628b2",
+        "commits": [
+          {
+            "id": "5e2007979b4b43099d21b04a7d52e45b3dafc67a",
+            "message": "Add unzip_gitadd.sh script for automated unpacking and git addition of zip files\n\n#59",
+            "author": "JGWill",
+            "timestamp": "2025-07-07T08:02:58-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/5e2007979b4b43099d21b04a7d52e45b3dafc67a",
+            "added": [
+              "scripts/unzip_gitadd.sh"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "c374b39210399c93376c7ba1ec4bc136127c8e5f",
+            "message": "Add run.sh script to execute unzip_gitadd.sh if it exists in the downloads directory",
+            "author": "JGWill",
+            "timestamp": "2025-07-07T08:05:46-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/c374b39210399c93376c7ba1ec4bc136127c8e5f",
+            "added": [
+              "scripts/run.sh"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "fc3ab47b6972c853b9632da4c403464083808e75",
+            "message": "Initialize CoDevOps Agentic Platform with core application structure, including main components, routing, and essential services for AI interaction.\n\n* Initial from : https://aistudio.google.com/apps/drive/1Epca8_ki3WWH0kG78qqt6VlZaMmi8ENU\n\n250705b2-chat-4f28c3aa-0f7c-4b91-bcac-35ac62b35d91-02b1-codevops-agentic-platform-250628b2 #59",
+            "author": "JGWill",
+            "timestamp": "2025-07-07T08:09:21-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/fc3ab47b6972c853b9632da4c403464083808e75",
+            "added": [
+              "App.tsx",
+              "README.md",
+              "ROADMAP.md",
+              "components/ChatInput.tsx",
+              "components/ChatMessage.tsx",
+              "components/ChatWindow.tsx",
+              "components/Header.tsx",
+              "components/PersonaSelectorBar.tsx",
+              "components/chat/CameraModal.tsx",
+              "components/chat/ChatHeader.tsx",
+              "components/chat/ChatInput.tsx",
+              "components/chat/ChatMessage.tsx",
+              "components/chat/ChatWindow.tsx",
+              "components/chat/MarkdownRenderer.tsx",
+              "components/chat/PersonaSelectorBar.tsx",
+              "components/common/Button.tsx",
+              "components/common/Card.tsx",
+              "components/common/Modal.tsx",
+              "components/common/Spinner.tsx",
+              "components/dashboard/AuthModal.tsx",
+              "components/dashboard/RepoSelector.tsx",
+              "components/icons.tsx",
+              "components/layout/Header.tsx",
+              "components/layout/MainHeader.tsx",
+              "components/layout/MainLayout.tsx",
+              "components/layout/Sidebar.tsx",
+              "components/remixed-5b2cefd8.tsx",
+              "components/workspace/CapabilitiesView.tsx",
+              "components/workspace/ChatView.tsx",
+              "components/workspace/DiffView.tsx",
+              "components/workspace/FileTabs.tsx",
+              "components/workspace/PlanView.tsx",
+              "constants.ts",
+              "hooks/useAudioRecorder.ts",
+              "hooks/useSpeechRecognition.ts",
+              "hooks/useSpeechSynthesis.ts",
+              "index.html",
+              "index.tsx",
+              "messageTemplates.ts",
+              "metadata.json",
+              "package.json",
+              "pages/DashboardPage.tsx",
+              "pages/NotFoundPage.tsx",
+              "pages/PersonaChatPage.tsx",
+              "pages/RoadmapPage.tsx",
+              "pages/WorkspacePage.tsx",
+              "personas.ts",
+              "services/authService.ts",
+              "services/geminiService.ts",
+              "services/githubService.ts",
+              "services/mockData.ts",
+              "services/sessionService.ts",
+              "services/voiceService.ts",
+              "specs/AISTUDIO.md",
+              "specs/chat.spec.md",
+              "specs/components.spec.md",
+              "specs/concepts.spec.md",
+              "specs/services.spec.md",
+              "specs/views.spec.md",
+              "tsconfig.json",
+              "types.ts",
+              "vite.config.ts"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "14bf6778e1035fc723a88e2a65dc19a6032e4698",
+            "message": "Update unzip_gitadd.sh to format download directory name correctly by adding a hyphen before the timestamp. Enclose appname in quotes for better handling of special characters.",
+            "author": "JGWill",
+            "timestamp": "2025-07-07T08:10:57-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/14bf6778e1035fc723a88e2a65dc19a6032e4698",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "scripts/unzip_gitadd.sh"
+            ]
+          },
+          {
+            "id": "5b60e503fad43ada6c2515fcdddffb4ae64964b6",
+            "message": "Refactor routing in App.tsx to streamline workspace and chat paths. Update react-router-dom dependency to version 6.25.1 for compatibility. Implement FileBrowser component for GitHub repository navigation, enhancing workspace functionality. Add new types for GitHub file structure in types.ts and update geminiService to utilize repository context in plan generation. Update roadmap documentation to reflect new features.\n\n250705b2-chat-4f28c3aa-0f7c-4b91-bcac-35ac62b35d91-02b1-codevops-agentic-platform-250628b2 #59",
+            "author": "JGWill",
+            "timestamp": "2025-07-07T08:43:17-04:00",
+            "url": "https://github.com/jgwill/MiAICo/commit/5b60e503fad43ada6c2515fcdddffb4ae64964b6",
+            "added": [
+              "components/workspace/FileBrowser.tsx"
+            ],
+            "removed": [],
+            "modified": [
+              "App.tsx",
+              "ROADMAP.md",
+              "components/icons.tsx",
+              "index.html",
+              "package.json",
+              "pages/DashboardPage.tsx",
+              "pages/PersonaChatPage.tsx",
+              "pages/RoadmapPage.tsx",
+              "pages/WorkspacePage.tsx",
+              "services/geminiService.ts",
+              "services/githubService.ts",
+              "specs/components.spec.md",
+              "specs/services.spec.md",
+              "specs/views.spec.md",
+              "types.ts"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/MiAICo/compare/ffb65064e8a0...5b60e503fad4"
+      }
+    },
+    "processedAt": "250707084324",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-08T18:25:12.277Z"
+}

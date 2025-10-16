@@ -1,0 +1,31 @@
+{
+  "timestamp": "2025-07-03T09:10:59.104572",
+  "analysis_results": {
+    "data_structures": {
+      "redstones": 0,
+      "lattices": 0
+    },
+    "recommendations": [
+      {
+        "priority": "HIGH",
+        "category": "Narrative Performance",
+        "title": "Repository Activity Narratives",
+        "description": "Generate narrative performances based on repository activity patterns",
+        "implementation": "Create narrative templates for different GitHub event patterns"
+      },
+      {
+        "priority": "MEDIUM",
+        "category": "Database Intelligence",
+        "title": "ThreeWays Database Change Analytics",
+        "description": "Implement intelligent analysis of database changes and patterns",
+        "implementation": "Create change detection and impact analysis system"
+      }
+    ]
+  },
+  "summary": {
+    "github_integration_active": false,
+    "agent_sessions_active": false,
+    "data_structures_in_use": false,
+    "integration_opportunities": 2
+  }
+}

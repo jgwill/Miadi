@@ -1,0 +1,49 @@
+{
+  "key": "Workspace.jgwill.src:push.250705110220",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705110220",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751727740579",
+      "timestamp": "2025-07-05T15:02:20.579Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "src",
+        "fullName": "jgwill/src",
+        "url": "https://github.com/jgwill/src",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/main",
+        "branch": "main",
+        "commits": [
+          {
+            "id": "1ed2904683d26d9c3a2d4b816a31eb46ef9ca319",
+            "message": "Add .hch/ to .gitignore to exclude additional file type from version control",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T11:02:18-04:00",
+            "url": "https://github.com/jgwill/src/commit/1ed2904683d26d9c3a2d4b816a31eb46ef9ca319",
+            "added": [],
+            "removed": [],
+            "modified": [
+              ".gitignore"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/src/compare/ca5e0f3e7de6...1ed2904683d2"
+      }
+    },
+    "processedAt": "250705110220",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:54.374Z"
+}

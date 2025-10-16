@@ -1,0 +1,28 @@
+{
+  "key": "Workspace.jgwill.MiAICo:ping.250705141226",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705141226",
+    "agentData": {
+      "eventType": "ping",
+      "eventId": "github:ping:1751739146297",
+      "timestamp": "2025-07-05T18:12:26.297Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "MiAICo",
+        "fullName": "jgwill/MiAICo",
+        "url": "https://github.com/jgwill/MiAICo",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      }
+    },
+    "processedAt": "250705141226",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:47.058Z"
+}

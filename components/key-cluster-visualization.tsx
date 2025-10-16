@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Search, X, ZoomIn, ZoomOut, Eye, Check, Key } from "lucide-react"
 import { KeyContentViewer } from "@/components/key-navigation/key-content-viewer"
+import { AuthTokenInput } from "@/components/auth-token-input"
 
 interface KeyPart {
   prefix: string
@@ -27,6 +28,7 @@ export function KeyClusterVisualization({ term, keys }: KeyClusterVisualizationP
   const [viewingKey, setViewingKey] = useState<string | null>(null)
   const [viewingKeyIndex, setViewingKeyIndex] = useState<number>(-1)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
 
   // Process keys to split them into prefix and suffix based on the search term
   useEffect(() => {
@@ -146,6 +148,11 @@ export function KeyClusterVisualization({ term, keys }: KeyClusterVisualizationP
 
   return (
     <div className="w-full">
+      {/* Authentication */}
+      <div className="mb-4">
+        <AuthTokenInput onAuthChange={setIsAuthenticated} />
+      </div>
+
       {/* Search form */}
       <div className="mb-6">
         <form onSubmit={handleSearch} className="flex gap-2">
@@ -308,7 +315,8 @@ export function KeyClusterVisualization({ term, keys }: KeyClusterVisualizationP
             exit: "Escape",
           }}
           fetchContent={async (key) => {
-            const response = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(key)}`)
+            const { authenticatedFetch } = await import('@/lib/client-auth')
+            const response = await authenticatedFetch(`/api/cluster/view-key?key=${encodeURIComponent(key)}`)
             if (!response.ok) {
               const errorData = await response.json().catch(() => ({}))
               throw new Error(errorData.message || `Failed to fetch content: ${response.status}`)

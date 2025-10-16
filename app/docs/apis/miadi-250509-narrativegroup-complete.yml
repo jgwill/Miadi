@@ -1495,6 +1495,274 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-openai-isConsequential: false
+  /api/workflow/smscallback:
+    get:
+      summary: SMS/MMS callback handler
+      description: Process incoming SMS/MMS messages from DID services
+      operationId: smsCallback
+      parameters:
+        - name: id
+          in: query
+          description: The ID of the SMS/MMS message
+          required: false
+          schema:
+            type: string
+        - name: ID
+          in: query
+          description: The ID of the SMS/MMS message (alternative parameter name)
+          required: false
+          schema:
+            type: string
+        - name: timestamp
+          in: query
+          description: The date and time the message was received
+          required: false
+          schema:
+            type: string
+        - name: TIMESTAMP
+          in: query
+          description: The date and time the message was received (alternative parameter name)
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: The phone number that sent the message
+          required: true
+          schema:
+            type: string
+        - name: FROM
+          in: query
+          description: The phone number that sent the message (alternative parameter name)
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: The DID number that received the message
+          required: true
+          schema:
+            type: string
+        - name: TO
+          in: query
+          description: The DID number that received the message (alternative parameter name)
+          required: false
+          schema:
+            type: string
+        - name: message
+          in: query
+          description: The content of the message
+          required: false
+          schema:
+            type: string
+        - name: MESSAGE
+          in: query
+          description: The content of the message (alternative parameter name)
+          required: false
+          schema:
+            type: string
+        - name: media
+          in: query
+          description: Comma-separated list of media files
+          required: false
+          schema:
+            type: string
+        - name: MEDIA
+          in: query
+          description: Comma-separated list of media files (alternative parameter name)
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: SMS callback processed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "SMS callback received and stored"
+                  eventType:
+                    type: string
+                    example: "sms_received"
+                  eventId:
+                    type: string
+                    example: "sms:callback:250115141530"
+                  structuredKey:
+                    type: string
+                    example: "Workspace.Communication.sms:1234567890.250115141530"
+                  agentDataCreated:
+                    type: boolean
+                    example: true
+                  timestamp:
+                    type: string
+                    format: date-time
+        '400':
+          description: Missing required parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+  /api/workflow/smswebhook:
+    post:
+      summary: SMS/MMS webhook handler (JSON)
+      description: Process incoming SMS/MMS messages via JSON webhook from VoIP.ms and other providers
+      operationId: smsWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: object
+                  description: VoIP.ms webhook data container
+                  properties:
+                    id:
+                      type: integer
+                      description: Event ID
+                    event_type:
+                      type: string
+                      description: Event type (e.g., message.received)
+                    record_type:
+                      type: string
+                      description: Record type (e.g., event)
+                    payload:
+                      type: object
+                      description: SMS message payload
+                      properties:
+                        id:
+                          type: integer
+                          description: Message ID
+                        from:
+                          type: object
+                          properties:
+                            phone_number:
+                              type: string
+                              description: Sender phone number
+                        to:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              phone_number:
+                                type: string
+                                description: Recipient phone number
+                              status:
+                                type: string
+                                description: Delivery status
+                        text:
+                          type: string
+                          description: Message content
+                        received_at:
+                          type: string
+                          format: date-time
+                          description: Message received timestamp
+                        type:
+                          type: string
+                          description: Message type (SMS/MMS)
+                        media:
+                          type: array
+                          description: Media attachments
+                          items:
+                            type: string
+            examples:
+              voipms:
+                summary: VoIP.ms webhook format
+                value:
+                  data:
+                    id: 93041312
+                    event_type: "message.received"
+                    record_type: "event"
+                    payload:
+                      id: 93041312
+                      record_type: "message"
+                      from:
+                        phone_number: "4184444812"
+                      to:
+                        - phone_number: "8732610148"
+                          status: "webhook_delivered"
+                      text: "Hello world test message"
+                      received_at: "2025-07-18T17:13:18.000000+00:00"
+                      type: "SMS"
+                      media: []
+      responses:
+        '200':
+          description: SMS webhook processed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "SMS webhook received and stored"
+                  eventType:
+                    type: string
+                    example: "sms_webhook_received"
+                  eventId:
+                    type: string
+                    example: "sms:webhook:250718131319"
+                  structuredKey:
+                    type: string
+                    example: "Workspace.Communication.sms:4184444812.250718131319"
+                  agentDataCreated:
+                    type: boolean
+                    example: true
+                  timestamp:
+                    type: string
+                    format: date-time
+        '400':
+          description: Invalid JSON payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-openai-isConsequential: false
+    get:
+      summary: SMS webhook endpoint info
+      description: Returns information about the SMS webhook endpoint
+      operationId: smsWebhookInfo
+      responses:
+        '200':
+          description: Endpoint information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "SMS Webhook endpoint (POST only)"
+                  description:
+                    type: string
+                    example: "This endpoint accepts JSON POST requests for SMS/MMS webhooks"
+                  expectedMethod:
+                    type: string
+                    example: "POST"
+                  expectedContentType:
+                    type: string
+                    example: "application/json"
+                  timestamp:
+                    type: string
+                    format: date-time
+      x-openai-isConsequential: false
   /api/workflow/agent-notify:
     get:
       summary: Check for GitHub events

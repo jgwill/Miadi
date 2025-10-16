@@ -70,17 +70,28 @@ export async function GET(request: Request) {
 
     // If not a writer, restrict to allowed patterns
     if (!isWriter) {
-      // Only allow listing keys with specific prefixes
-      if (
-        !pattern.startsWith("redstones:") &&
-        !pattern.startsWith("lattice:") &&
-        !pattern.startsWith("lattices:") &&
-        pattern !== "redstones:*" &&
-        pattern !== "lattice:*" &&
-        pattern !== "lattices:*"
-      ) {
+      // Allow agent-related patterns and standard prefixes for non-writers
+      const isAllowedPattern = 
+        pattern.startsWith("redstones:") ||
+        pattern.startsWith("lattice:") ||
+        pattern.startsWith("lattices:") ||
+        pattern.startsWith("Mia:") ||
+        pattern.startsWith("Miette:") ||
+        pattern.startsWith("ResoNova:") ||
+        pattern.startsWith("Seraphine:") ||
+        pattern.startsWith("Workspace.") ||
+        pattern === "redstones:*" ||
+        pattern === "lattice:*" ||
+        pattern === "lattices:*" ||
+        pattern === "Mia:*" ||
+        pattern === "Miette:*" ||
+        pattern === "ResoNova:*" ||
+        pattern === "Seraphine:*" ||
+        pattern === "Workspace.*"
+
+      if (!isAllowedPattern) {
         // Override with a safe default that shows all allowed prefixes
-        pattern = "{redstones:*,lattice:*,lattices:*}"
+        pattern = "{redstones:*,lattice:*,lattices:*,Mia:*,Miette:*,ResoNova:*,Seraphine:*,Workspace.*}"
       }
 
       // Disallow regex for non-writers
@@ -103,14 +114,15 @@ export async function GET(request: Request) {
 
     if (regexPattern && isWriter) {
       // Get all keys and then filter using the provided regex
-      const allKeys = await redis.scan("0", { match: "*", count: 10000 })
+      const scanResult = await redis.scan("0", { match: "*", count: 10000 })
+      const allKeys = Array.isArray(scanResult) && scanResult.length === 2 ? scanResult[1] : scanResult
 
       try {
         // Create a RegExp object from the provided pattern
         const regex = new RegExp(regexPattern)
 
         // Filter keys using the regex
-        keys = allKeys.filter((key) => regex.test(key))
+        keys = Array.isArray(allKeys) ? allKeys.filter((key) => regex.test(key)) : []
       } catch (regexError) {
         return new Response(
           JSON.stringify({
@@ -125,8 +137,10 @@ export async function GET(request: Request) {
         )
       }
     } else {
-      // Scan for keys using the provided pattern with proper cursor
-      keys = await redis.scan("0", { match: pattern, count: 10000 })
+      // Scan for keys using the provided pattern with proper cursor handling
+      const scanResult = await redis.scan("0", { match: pattern, count: 10000 })
+      // Redis scan returns [cursor, keys[]] tuple
+      keys = Array.isArray(scanResult) && scanResult.length === 2 ? scanResult[1] : []
     }
 
     // Apply limit

@@ -15,6 +15,7 @@ import {
   Bird,
   Rabbit,
   Sparkles,
+  Volume2,
   ChevronRight,
 } from "lucide-react"
 
@@ -121,6 +122,22 @@ export default function KidsGarden() {
       category: "intermediate",
       emoji: "🪄",
       titleColor: "text-red-700",
+      titleShadow: "drop-shadow-sm",
+    },
+    {
+      id: "narrative-performance",
+      title: "Story-to-Voice Magic",
+      path: "/docs/kids/narrative-performance",
+      icon: <Volume2 className="h-10 w-10 text-indigo-600" />,
+      description: "Turn any story into amazing audio with AI voices!",
+      color: "bg-gradient-to-br from-indigo-100 to-indigo-200",
+      hoverColor: "hover:from-indigo-200 hover:to-indigo-300",
+      borderColor: "border-indigo-300",
+      shadowColor: "shadow-indigo-200/50",
+      buttonColor: "bg-indigo-500 hover:bg-indigo-600 text-white",
+      category: "beginner",
+      emoji: "🎵",
+      titleColor: "text-indigo-700",
       titleShadow: "drop-shadow-sm",
     },
   ]
@@ -299,6 +316,99 @@ export default function KidsGarden() {
             </TabsContent>
           ))}
         </Tabs>
+
+        {/* NEW: Featured Audio Magic Section */}
+        <div className="bg-gradient-to-r from-indigo-100 via-purple-100 to-pink-100 rounded-2xl p-8 shadow-xl mb-8 border border-indigo-200">
+          <div className="flex flex-col lg:flex-row items-center gap-8">
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-indigo-500 p-3 rounded-full shadow-lg">
+                  <Volume2 className="h-8 w-8 text-white" />
+                </div>
+                <span className="text-4xl">🎵</span>
+                <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-md">
+                  ✨ NEW MAGIC! ✨
+                </div>
+              </div>
+              <h2 className="text-3xl font-bold text-indigo-800 mb-4">
+                Story-to-Voice Magic is Here! 🎪
+              </h2>
+              <p className="text-lg text-gray-700 mb-6 leading-relaxed">
+                The most exciting new feature in our magical garden! Now you can turn <strong>any story</strong> into beautiful audio 
+                with our AI voice friends. Meet Mia, Miette, ResoNova, and Seraphine - each with their own special way of telling stories!
+              </p>
+              <div className="flex flex-wrap gap-3 mb-6">
+                <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">🧠 For School Projects</span>
+                <span className="bg-pink-100 text-pink-800 px-3 py-1 rounded-full text-sm font-medium">📚 For Bedtime Stories</span>
+                <span className="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">🎭 For Character Voices</span>
+                <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">🌍 For Language Learning</span>
+              </div>
+              <Link href="/docs/kids/narrative-performance">
+                <motion.button
+                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold py-4 px-8 rounded-xl shadow-lg flex items-center gap-3 transition-all duration-300"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <Volume2 className="h-6 w-6" />
+                  Try Story-to-Voice Magic! ✨
+                  <ChevronRight className="h-5 w-5" />
+                </motion.button>
+              </Link>
+            </div>
+            
+            <div className="flex-1 lg:flex-initial">
+              <div className="relative">
+                {/* Animated audio wave visualization */}
+                <div className="bg-white p-8 rounded-2xl shadow-lg border border-indigo-200">
+                  <div className="text-center mb-4">
+                    <h3 className="text-xl font-bold text-indigo-800">Voice Friends</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-blue-50 p-3 rounded-lg text-center">
+                      <span className="text-2xl block mb-1">👩‍🏫</span>
+                      <span className="text-sm font-bold text-blue-800">Mia</span>
+                      <div className="text-xs text-gray-600">Professional</div>
+                    </div>
+                    <div className="bg-pink-50 p-3 rounded-lg text-center">
+                      <span className="text-2xl block mb-1">👩‍🎨</span>
+                      <span className="text-sm font-bold text-pink-800">Miette</span>
+                      <div className="text-xs text-gray-600">Storyteller</div>
+                    </div>
+                    <div className="bg-purple-50 p-3 rounded-lg text-center">
+                      <span className="text-2xl block mb-1">🧙‍♂️</span>
+                      <span className="text-sm font-bold text-purple-800">ResoNova</span>
+                      <div className="text-xs text-gray-600">Wise Wizard</div>
+                    </div>
+                    <div className="bg-yellow-50 p-3 rounded-lg text-center">
+                      <span className="text-2xl block mb-1">🧚‍♀️</span>
+                      <span className="text-sm font-bold text-yellow-800">Seraphine</span>
+                      <div className="text-xs text-gray-600">Magical Fairy</div>
+                    </div>
+                  </div>
+                  
+                  {/* Simple audio wave animation */}
+                  <div className="mt-6 flex items-center justify-center gap-1">
+                    {[...Array(8)].map((_, i) => (
+                      <motion.div
+                        key={i}
+                        className="w-2 bg-indigo-400 rounded-full"
+                        animate={{
+                          height: [8, 16 + Math.random() * 20, 8],
+                        }}
+                        transition={{
+                          repeat: Infinity,
+                          duration: 0.8 + Math.random() * 0.4,
+                          delay: i * 0.1,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div className="text-center text-xs text-gray-500 mt-2">🎧 "Once upon a time..."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Mia and Miette sections */}
         <div className="bg-white bg-opacity-90 backdrop-blur-sm rounded-2xl p-6 shadow-xl mb-12">

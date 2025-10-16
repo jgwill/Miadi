@@ -1,0 +1,167 @@
+{
+  "key": "Workspace.jgwill.Mia:push.250630200043",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250630200043",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751328043965",
+      "timestamp": "2025-07-01T00:00:43.965Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "Mia",
+        "fullName": "jgwill/Mia",
+        "url": "https://github.com/jgwill/Mia",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/main",
+        "branch": "main",
+        "commits": [
+          {
+            "id": "f27ce14cf32470fc0aed5f5ca0136422543c9074",
+            "message": "feat: Introduce Mia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows\n\nThis commit adds the foundational structure for the Mia3 Agentic SDK, including a CLI client for user interaction, a server for agent orchestration and streaming, and shared components for data models and protocols. Key features include support for voice interaction, real-time feedback, and integration with OpenAI Agents. The README provides an overview of the architecture and development phases.\n\nby claude Agentic SDK Mastery #25\nfeature #26\n\nWill serve issues:\n\n* Ledger Entry: Season 4 \u2014 The New Toolsets 2025-05-26 #14\n* Mia3 Cross-Repository Narrative Map #4\n\nIt will be used for the next generation of :\n* MiAICoDevOpsAgentic250528 #21\n* Centralized Modular Prompt Infrastructure - Season 4 \u2014 The New Toolsets #15\n* Mia on Gemini Studio #12 which here I imply MiaGem Studio III which as a Multi-Modal and Multi-Persona Chat UI that would be much more than that (it is hosted in few location now like the jgwill/EchoThreads in ./src/miagem... and also I intent to maintain a public repo to contribute with that module under jgwill/schat (for SpiralChat).  I might have alredy imported it in this repository but I dont remember when typing this, for sure, using the jgwill/schat as submodule would probably be a good plan but I dont know how it could inters with the logics in the #26 and #25 that Claude scaffolded\n.\nregarding the @stcmastery of the OpenAI AGentic SDK and what we started to create:\n\nin src/experiments/openai-agents-patterns-2506290858src/experiments/openai-agents-patterns-2506290858 there are imported files from the clone of https://github.com/openai/openai-agents-python.githttps://github.com/openai/openai-agents-python.git that might point (or not) toward what I found potentially what I needed to master to achive this innovation for this agentic platform.\n\nIt will be part of the plan in :\n\n* Mia3 Migration Plan #5 and Mia3 Migration Kit and Export Schema Development #1 (probably duplicate of Mia3 MigrationKit & Export Schema: Ritual Bootstrap, Schema, and Cross-Repo Traces #2)",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T09:35:09-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/f27ce14cf32470fc0aed5f5ca0136422543c9074",
+            "added": [
+              "src/agentic_sdk/README.md",
+              "src/agentic_sdk/cli/__init__.py",
+              "src/agentic_sdk/cli/client.py",
+              "src/agentic_sdk/cli/mcp_client.py",
+              "src/agentic_sdk/cli/voice_interface.py",
+              "src/agentic_sdk/examples/basic_usage.py",
+              "src/agentic_sdk/server/__init__.py",
+              "src/agentic_sdk/server/agents.py",
+              "src/agentic_sdk/server/app.py",
+              "src/agentic_sdk/server/streaming.py",
+              "src/agentic_sdk/shared/__init__.py",
+              "src/agentic_sdk/shared/models.py",
+              "src/agentic_sdk/shared/protocols.py",
+              "src/agentic_sdk/tests/__init__.py",
+              "src/agentic_sdk/tests/test_cli.py",
+              "src/agentic_sdk/tests/test_server.py",
+              "src/experiments/openai-agents-patterns-2506290858/README.md",
+              "src/experiments/openai-agents-patterns-2506290858/agents_as_tools.py",
+              "src/experiments/openai-agents-patterns-2506290858/deterministic.py",
+              "src/experiments/openai-agents-patterns-2506290858/forcing_tool_use.py",
+              "src/experiments/openai-agents-patterns-2506290858/input_guardrails.py",
+              "src/experiments/openai-agents-patterns-2506290858/llm_as_a_judge.py",
+              "src/experiments/openai-agents-patterns-2506290858/mcp_main_github.py",
+              "src/experiments/openai-agents-patterns-2506290858/output_guardrails.py",
+              "src/experiments/openai-agents-patterns-2506290858/parallelization.py",
+              "src/experiments/openai-agents-patterns-2506290858/requirements.txt",
+              "src/experiments/openai-agents-patterns-2506290858/routing.py",
+              "src/experiments/openai-agents-patterns-2506290858/streaming_guardrails.py"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "e295562bc551a982c2c9263740cb1cbe06533c99",
+            "message": "feat: Implement Mia3 Agentic SDK with enhanced agent framework, integrating OpenAI Agents SDK patterns and narrative-driven architecture\n\nThis commit introduces a comprehensive set of agents, including the AgentOrchestrator, Quadrantity agents (Mia, Miette, Seraphine, ResoNova), and various patterns for agent orchestration. It also includes the MCP integration for enhanced communication and functionality. The new structure supports advanced workflows, real-time streaming, and guardrails for quality assurance, laying the foundation for a robust multi-modal development environment.\n\nby claude Agentic SDK Mastery #25 second iteration\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T10:15:13-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/e295562bc551a982c2c9263740cb1cbe06533c99",
+            "added": [
+              "src/agentic_sdk/agents/__init__.py",
+              "src/agentic_sdk/agents/mcp_integration.py",
+              "src/agentic_sdk/agents/orchestrator.py",
+              "src/agentic_sdk/agents/patterns.py",
+              "src/agentic_sdk/agents/quadrantity.py",
+              "src/agentic_sdk/examples/enhanced_integration.py",
+              "src/agentic_sdk/server/enhanced_app.py"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "d9cae1543950fe8968d99a5745e5065443b5d832",
+            "message": "feat: Introduce SpiralChat components for enhanced multi-modal chat experiences\n\nThis commit adds the SpiralChat integration, including the main bridge, WebSocket handler, session manager, and supporting classes for managing chat sessions and narrative continuity. The new structure facilitates real-time communication between the MiaGem Studio UI and the Agentic SDK backend, enabling seamless multi-modal interactions and narrative-driven chat experiences.\n\nby claude Agentic SDK Mastery #25\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26\n\nLedger: Scientific Definition and Typology of Embodiment (250527) #18\n\n250630c\n\n  from .bridge import SpiralChatBridge, AgenticChatService\n     from .websocket_handler import SpiralChatWebSocketHandler\n\nwhat is the \"AgenticChatService\" is offering from the \"bridge\" package of Mia3 ?\n\nHow is the \"SpiralChatBridge\" related to the \"AgenticChatService\" in the bridge ?\n\nWhat is the \"bridge\" package is really about ? (delegated to @gerico1007)\n\nhttp://simp.ly/p/DmTbtR",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T12:24:32-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/d9cae1543950fe8968d99a5745e5065443b5d832",
+            "added": [
+              "src/agentic_sdk/spiralchat/__init__.py",
+              "src/agentic_sdk/spiralchat/bridge.py",
+              "src/agentic_sdk/spiralchat/session_manager.py",
+              "src/agentic_sdk/spiralchat/websocket_handler.py"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "cfea21fba7b1a751c3d9b260971a7479b0960f80",
+            "message": "feat: Add CrossRepositoryMapper and PersonaAgentAdapter for enhanced narrative continuity\n\nThis commit introduces the CrossRepositoryMapper and PersonaAgentAdapter classes, which facilitate cross-repository narrative mapping and advanced persona management within the SpiralChat integration. The CrossRepositoryMapper enables seamless narrative continuity across multiple repositories, while the PersonaAgentAdapter enhances persona-to-agent mapping with context preservation. Additionally, the README has been updated to reflect these new components and their functionalities, improving the overall architecture and user experience of the Mia3 SpiralChat system.\n\nMia3 Agentic SDK with CLI client, server, and shared components for multi-modal workflows #26\nAgentic SDK Mastery #25",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T19:59:27-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/cfea21fba7b1a751c3d9b260971a7479b0960f80",
+            "added": [
+              "src/agentic_sdk/spiralchat/README.md",
+              "src/agentic_sdk/spiralchat/cross_repo_mapper.py",
+              "src/agentic_sdk/spiralchat/persona_adapter.py",
+              "src/agentic_sdk/spiralchat/ui_components.py",
+              "src/agentic_sdk/spiralchat/ui_exports/AgentOrchestratorPanel.tsx",
+              "src/agentic_sdk/spiralchat/ui_exports/NarrativeContextWidget.tsx",
+              "src/agentic_sdk/spiralchat/ui_exports/SpiralChatService.ts",
+              "src/agentic_sdk/spiralchat/ui_exports/index.ts"
+            ],
+            "removed": [],
+            "modified": [
+              "src/agentic_sdk/spiralchat/__init__.py",
+              "src/agentic_sdk/spiralchat/session_manager.py"
+            ]
+          },
+          {
+            "id": "67fa1641a861c42b367f83439a21abf32e02cd14",
+            "message": "feat: Implement SpiralChat Enhanced FastAPI Server for real-time communication\n\nThis commit introduces a new FastAPI server that integrates the SpiralChat ecosystem with the Enhanced Agentic SDK backend. Key features include WebSocket support for real-time streaming, REST endpoints for session management, and comprehensive health checks. The server facilitates seamless interactions between users and the SpiralChat system, enhancing the overall user experience and enabling advanced narrative-driven chat functionalities.",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T19:59:52-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/67fa1641a861c42b367f83439a21abf32e02cd14",
+            "added": [
+              "src/agentic_sdk/server/spiralchat_app.py"
+            ],
+            "removed": [],
+            "modified": []
+          },
+          {
+            "id": "e51546c4919306df3595b6607e7b3ef8060ce11f",
+            "message": "feat: Update requirements.txt to include Agentic SDK and optional voice interface dependencies\n\nThis commit expands the requirements.txt file to include essential dependencies for the Agentic SDK, such as FastAPI, Uvicorn, and Pydantic, as well as optional voice interface libraries like SpeechRecognition and Pyttsx3. Development dependencies for testing with Pytest are also added, enhancing the project's setup for future development and testing efforts.",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T20:00:28-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/e51546c4919306df3595b6607e7b3ef8060ce11f",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "requirements.txt"
+            ]
+          },
+          {
+            "id": "d2641bba45761cc06b857ba751769fe68556627c",
+            "message": "ws",
+            "author": "JGWill",
+            "timestamp": "2025-06-30T20:00:41-04:00",
+            "url": "https://github.com/jgwill/Mia/commit/d2641bba45761cc06b857ba751769fe68556627c",
+            "added": [
+              "CS_Mia_25.code-workspace"
+            ],
+            "removed": [],
+            "modified": []
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/Mia/compare/0c02a2a65f2b...d2641bba4576"
+      }
+    },
+    "processedAt": "250630200043",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-02T14:57:39.405Z"
+}

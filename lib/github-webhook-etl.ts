@@ -4,6 +4,8 @@
  * Focus on essential fields for voice conversation agents
  */
 
+import { trace } from "@/lib/tracer"
+
 export interface AgentFriendlyGitHubEvent {
   // Core identification
   eventType: string
@@ -124,6 +126,7 @@ export class GitHubWebhookETL {
    * Transform GitHub webhook payload into agent-friendly format
    */
   static transform(eventType: string, payload: any): AgentFriendlyGitHubEvent {
+    trace("etl.transform.start", { eventType, payloadSize: JSON.stringify(payload).length })
     const baseEvent: AgentFriendlyGitHubEvent = {
       eventType,
       eventId: `github:${eventType}:${Date.now()}`,
@@ -137,34 +140,43 @@ export class GitHubWebhookETL {
     switch (eventType) {
       case 'issues':
       case 'issue_comment':
-        return {
+        const result = {
           ...baseEvent,
           issue: this.extractIssue(payload),
           ...(payload.comment && { comment: this.extractComment(payload.comment) })
         }
+        trace("etl.transform.end", { eventType, issue: true, hasComment: Boolean(payload.comment) })
+        return result
       
       case 'pull_request':
       case 'pull_request_review':
       case 'pull_request_review_comment':
-        return {
+        const result2 = {
           ...baseEvent,
           pullRequest: this.extractPullRequest(payload),
           ...(payload.comment && { comment: this.extractComment(payload.comment) })
         }
+        trace("etl.transform.end", { eventType, pullRequest: true, hasComment: Boolean(payload.comment) })
+        return result2
       
       case 'push':
-        return {
+        const result3 = {
           ...baseEvent,
           push: this.extractPush(payload)
         }
+        trace("etl.transform.end", { eventType, pushCommits: result3.push?.commits?.length || 0 })
+        return result3
       
       case 'release':
-        return {
+        const result4 = {
           ...baseEvent,
           release: this.extractRelease(payload)
         }
+        trace("etl.transform.end", { eventType, release: true })
+        return result4
       
       default:
+        trace("etl.transform.end", { eventType, defaultHandled: true })
         return baseEvent
     }
   }
@@ -346,12 +358,15 @@ export class GitHubWebhookETL {
     const { repository, issue, pullRequest } = eventData
     const timestamp = this.createTimestamp()
     
+    let key: string
     if (issue) {
-      return `Workspace.${repository.owner}.${repository.name}:issue.${issue.number}.${timestamp}`
+      key = `Workspace.${repository.owner}.${repository.name}:issue.${issue.number}.${timestamp}`
     } else if (pullRequest) {
-      return `Workspace.${repository.owner}.${repository.name}:pr.${pullRequest.number}.${timestamp}`
+      key = `Workspace.${repository.owner}.${repository.name}:pr.${pullRequest.number}.${timestamp}`
     } else {
-      return `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
+      key = `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
     }
+    trace("etl.key", { key })
+    return key
   }
 }

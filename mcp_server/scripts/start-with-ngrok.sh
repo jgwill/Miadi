@@ -1,0 +1,140 @@
+#!/bin/bash
+
+# Start Miadi MCP HTTP Server with ngrok tunnel
+# Usage: ./scripts/start-with-ngrok.sh [port]
+
+set -e
+
+PORT=${1:-3330}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+. .env &>/dev/null || true
+
+echo "🚀 Starting Miadi MCP HTTP Server with ngrok tunnel"
+echo "📍 Project directory: $PROJECT_DIR"
+echo "🌐 Port: $PORT"
+
+# Load environment variables with fallback strategy
+load_environment() {
+    # First check if already set
+    if [[ -n "$EH_TOKEN" && -n "$EH_API_URL" ]]; then
+        echo "✅ Using existing environment variables"
+        return 0
+    fi
+    
+    # Try to source $HOME/.env if it exists
+    if [[ -f "$HOME/.env" ]]; then
+        echo "🔍 Loading environment from $HOME/.env"
+        set -a  # Automatically export all variables
+        source "$HOME/.env"
+        set +a  # Turn off automatic export
+        
+        # Check again after sourcing
+        if [[ -n "$EH_TOKEN" && -n "$EH_API_URL" ]]; then
+            echo "✅ Environment variables loaded from $HOME/.env"
+            return 0
+        fi
+    fi
+    
+    # Final validation
+    if [[ -z "$EH_TOKEN" ]]; then
+        echo "❌ Error: EH_TOKEN environment variable is required"
+        echo "💡 Either export EH_TOKEN or add it to $HOME/.env"
+        exit 1
+    fi
+
+    if [[ -z "$EH_API_URL" ]]; then
+        echo "❌ Error: EH_API_URL environment variable is required"
+        echo "💡 Either export EH_API_URL or add it to $HOME/.env"
+        exit 1
+    fi
+}
+
+# Load environment variables
+load_environment
+
+# Build the working server
+echo "🔨 Building working server with REAL TOOLS..."
+cd "$PROJECT_DIR"
+npm run build:working
+
+# Start the working server in background
+echo "🖥️ Starting working server on port $PORT..."
+export MCP_PORT="$PORT"
+node dist/index-working.js &
+SERVER_PID=$!
+
+# Wait for server to start
+sleep 3
+
+# Check if server is running
+if ! curl -s "http://localhost:$PORT/health" > /dev/null; then
+    echo "❌ Error: HTTP server failed to start"
+    kill $SERVER_PID 2>/dev/null || true
+    exit 1
+fi
+
+echo "✅ HTTP server started successfully"
+
+# Start ngrok tunnel
+echo "🌍 Starting ngrok tunnel..."
+if [[ -n "$NGROK_DOMAIN" ]]; then
+    echo "📍 Using dedicated domain: $NGROK_DOMAIN"
+    ngrok http --url="$NGROK_DOMAIN" $PORT --log=stdout --log-level=info &
+else
+    echo "📍 Using random domain"
+    ngrok http $PORT --log=stdout --log-level=info &
+fi
+NGROK_PID=$!
+
+# Wait for ngrok to start
+sleep 5
+
+# Get ngrok public URL
+if [[ -n "$NGROK_DOMAIN" ]]; then
+    NGROK_URL="https://$NGROK_DOMAIN"
+else
+    NGROK_URL=$(curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url' 2>/dev/null || echo "")
+fi
+
+if [[ -z "$NGROK_URL" || "$NGROK_URL" == "null" ]]; then
+    echo "❌ Error: Failed to get ngrok tunnel URL"
+    echo "🔍 Check ngrok web interface at: http://localhost:4040"
+    echo "📡 Local server: http://localhost:$PORT"
+else
+    echo ""
+    echo "🎉 Miadi MCP Server is ready!"
+    echo "📡 Local URL: http://localhost:$PORT"
+    echo "🌍 Public URL: $NGROK_URL"
+    echo "🔍 Ngrok Dashboard: http://localhost:4040"
+    echo ""
+    echo "📋 Claude.ai Connector Configuration:"
+    echo "   Name: Miadi Agent System"
+    echo "   Base URL: $NGROK_URL"
+    echo "   Description: Access to Miadi Three-Pathway Agent System with 26 tools"
+    echo ""
+    echo "🧪 Test endpoints:"
+    echo "   Health: $NGROK_URL/health"
+    echo "   MCP JSON-RPC: $NGROK_URL/mcp/jsonrpc"
+    echo "   OAuth Metadata: $NGROK_URL/.well-known/oauth-protected-resource"
+    echo "   Dev Token: $NGROK_URL/oauth/dev-token"
+fi
+
+# Cleanup function
+cleanup() {
+    echo ""
+    echo "🛑 Shutting down..."
+    kill $SERVER_PID 2>/dev/null || true
+    kill $NGROK_PID 2>/dev/null || true
+    wait $SERVER_PID 2>/dev/null || true
+    wait $NGROK_PID 2>/dev/null || true
+    echo "✅ Cleanup complete"
+}
+
+# Handle shutdown signals
+trap cleanup SIGINT SIGTERM
+
+echo "🔄 Server running. Press Ctrl+C to stop..."
+
+# Keep script running
+wait $SERVER_PID

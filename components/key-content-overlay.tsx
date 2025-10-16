@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react"
 import { X, Check, Key, FileText, Keyboard, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Edit } from "lucide-react"
 import { ContentRenderer } from "@/components/content-renderer"
 import { MarkdownEditor } from "@/components/markdown-editor"
+import { JsonEditor } from "@/components/json-editor"
+import { isJsonContent } from "@/lib/json-utils"
 import { toast } from "@/hooks/use-toast"
 import { updateKeyContent } from "@/lib/actions/update-key-content"
 
@@ -42,7 +44,8 @@ export function KeyContentOverlay({
       setError(null)
 
       console.log(`[Client] Fetching content for key: ${keyName}`)
-      const response = await fetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
+      const { authenticatedFetch } = await import('@/lib/client-auth')
+      const response = await authenticatedFetch(`/api/cluster/view-key?key=${encodeURIComponent(keyName)}`)
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
@@ -386,13 +389,23 @@ export function KeyContentOverlay({
           ) : !content ? (
             <div className="text-gray-500 dark:text-gray-400 italic">No content available</div>
           ) : isEditing ? (
-            <MarkdownEditor
-              content={content}
-              onSave={(newContent, keepEditing) => handleSaveContent(newContent, keepEditing)}
-              onCancel={handleCancelEdit}
-              isLoading={isSaving}
-              showKeyboardHints={false}
-            />
+            isJsonContent(content) ? (
+              <JsonEditor
+                content={content}
+                onSave={(newContent, keepEditing) => handleSaveContent(newContent, keepEditing)}
+                onCancel={handleCancelEdit}
+                isLoading={isSaving}
+                showKeyboardHints={false}
+              />
+            ) : (
+              <MarkdownEditor
+                content={content}
+                onSave={(newContent, keepEditing) => handleSaveContent(newContent, keepEditing)}
+                onCancel={handleCancelEdit}
+                isLoading={isSaving}
+                showKeyboardHints={false}
+              />
+            )
           ) : (
             <div className="min-h-[60vh]">
               <ContentRenderer content={content} />

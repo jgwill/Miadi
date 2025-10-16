@@ -7,9 +7,36 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+// Validate the token
+function validateToken(request: Request): boolean {
+  const authHeader = request.headers.get("Authorization")
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return false
+  }
+  const token = authHeader.substring(7)
+  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+}
+
 // GET endpoint to retrieve key content for cluster view
 export async function GET(request: Request) {
   try {
+    // Validate the token
+    if (!validateToken(request)) {
+      return new Response(
+        JSON.stringify({
+          error: "Unauthorized",
+          message: "Invalid or missing authentication token",
+        }),
+        {
+          status: 401,
+          headers: {
+            "Content-Type": "application/json",
+            "WWW-Authenticate": "Bearer",
+          },
+        },
+      )
+    }
+
     // Get the URL object to extract query parameters
     const { searchParams } = new URL(request.url)
 

@@ -1,0 +1,319 @@
+{
+  "key": "github:webhook:250703093851",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/main",
+      "before": "bcdf8bbde58f429cfedf965bbd7054d18d713048",
+      "after": "a165fa9ea3e13185c6412b92265a358ad0e4a3f4",
+      "repository": {
+        "id": 987190777,
+        "node_id": "R_kgDOOtdV-Q",
+        "name": "Mia",
+        "full_name": "jgwill/Mia",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Mia",
+        "description": "Mia",
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Mia",
+        "forks_url": "https://api.github.com/repos/jgwill/Mia/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Mia/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Mia/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Mia/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Mia/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Mia/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Mia/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Mia/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Mia/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Mia/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Mia/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Mia/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Mia/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Mia/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Mia/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Mia/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Mia/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Mia/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Mia/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Mia/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Mia/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Mia/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Mia/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Mia/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Mia/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Mia/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Mia/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Mia/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Mia/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Mia/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Mia/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Mia/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Mia/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Mia/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Mia/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Mia/deployments",
+        "created_at": 1747763688,
+        "updated_at": "2025-07-03T03:43:30Z",
+        "pushed_at": 1751549929,
+        "git_url": "git://github.com/jgwill/Mia.git",
+        "ssh_url": "git@github.com:jgwill/Mia.git",
+        "clone_url": "https://github.com/jgwill/Mia.git",
+        "svn_url": "https://github.com/jgwill/Mia",
+        "homepage": null,
+        "size": 18880,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": true,
+        "has_discussions": false,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 28,
+        "license": {
+          "key": "cc0-1.0",
+          "name": "Creative Commons Zero v1.0 Universal",
+          "spdx_id": "CC0-1.0",
+          "url": "https://api.github.com/licenses/cc0-1.0",
+          "node_id": "MDc6TGljZW5zZTY="
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 28,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Mia/compare/bcdf8bbde58f...a165fa9ea3e1",
+      "commits": [
+        {
+          "id": "ac617b9546fbb6e8a07e4d382e19baeca420f41f",
+          "tree_id": "b49e9a998b217640a3b09a6090b38128a087561a",
+          "distinct": true,
+          "message": "workspace file",
+          "timestamp": "2025-07-03T07:18:13-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/ac617b9546fbb6e8a07e4d382e19baeca420f41f",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "CS_Mia_25_hu_Miadi-46.code-workspace"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "b455a18621a1c85934189b41e32ff9fe4a9f3920",
+          "tree_id": "cdb3698943ca0e36d1416e09f104906e6bab296e",
+          "distinct": true,
+          "message": "feat: Add launch scripts for server and voice admin\n\nThis commit introduces two new scripts: `LAUNCH_SERVER.sh` for starting the Agentic SDK server and `LAUNCH_VOICE_ADMIN.sh` for launching the voice admin client. These scripts streamline the setup process for users, enhancing accessibility and usability of the SDK.\n\nAgentic SDK Mastery #25\n\n* Status: Not yet working",
+          "timestamp": "2025-07-03T07:26:03-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/b455a18621a1c85934189b41e32ff9fe4a9f3920",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "LAUNCH_SERVER.sh",
+            "LAUNCH_VOICE_ADMIN.sh"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "bac4dc454d67e597181d149ea530c540a1b8d3a2",
+          "tree_id": "b2d70a5b49ea610c830d5423db17088619c5997b",
+          "distinct": true,
+          "message": "feat: Add health check endpoint to Agentic SDK server\n\nThis commit introduces a new health check endpoint at `/health`, which returns the server's status, current timestamp, and version information. This addition enhances the server's monitoring capabilities and ensures better reliability for users.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-03T07:32:08-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/bac4dc454d67e597181d149ea530c540a1b8d3a2",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "src/agentic_sdk/server/app.py"
+          ]
+        },
+        {
+          "id": "e489c9d257934e95ec36aec855e622a3fda5ffe3",
+          "tree_id": "70faebd1044837a86d65c397275ef4934172a12e",
+          "distinct": true,
+          "message": "feat: Enhance text-to-speech initialization with error handling\n\nThis commit improves the text-to-speech (TTS) initialization process in the VoiceInterface class by adding error handling. If TTS initialization fails, a warning is logged, and the TTS engine is set to None, allowing for a fallback to text-based responses. This enhancement increases the robustness of the voice interface functionality.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-03T07:32:26-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/e489c9d257934e95ec36aec855e622a3fda5ffe3",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "src/agentic_sdk/cli/voice_interface.py"
+          ]
+        },
+        {
+          "id": "7ce98231ddd4418ca6aa2b0936b8a2d5f2aaa26d",
+          "tree_id": "0cb02ba1dcecdb10b486cddd13bee69d8c423c89",
+          "distinct": true,
+          "message": "fix: Add error handling for JSON decoding in WebSocket message processing\n\nThis commit enhances the WebSocket message handling in the AgenticCLI class by adding error handling for JSON decoding. If an invalid JSON message is received, a warning is printed to the console, allowing the process to continue without interruption. This improvement increases the robustness of the WebSocket communication.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-03T07:32:38-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/7ce98231ddd4418ca6aa2b0936b8a2d5f2aaa26d",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "src/agentic_sdk/cli/client.py"
+          ]
+        },
+        {
+          "id": "a165fa9ea3e13185c6412b92265a358ad0e4a3f4",
+          "tree_id": "ceac34e59357897c8cd369a65dcca3ded48c00d0",
+          "distinct": true,
+          "message": "feat: Add comprehensive integration roadmap for Mia3 \u00d7 Miadi-46\n\nThis commit introduces a new document outlining the integration roadmap for the Mia3 and Miadi-46 systems. It details the completed foundational components, immediate next steps for deployment, and strategic development priorities for the next phases. The roadmap emphasizes the vision for a recursive consciousness platform, highlighting key features, success metrics, and community engagement strategies. This living document will evolve as the project progresses, ensuring clarity and direction for future development.\n\nAgentic SDK Mastery #25",
+          "timestamp": "2025-07-03T09:38:47-04:00",
+          "url": "https://github.com/jgwill/Mia/commit/a165fa9ea3e13185c6412b92265a358ad0e4a3f4",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "INTEGRATION_ROADMAP_NEXT_STEPS.md"
+          ],
+          "removed": [],
+          "modified": []
+        }
+      ],
+      "head_commit": {
+        "id": "a165fa9ea3e13185c6412b92265a358ad0e4a3f4",
+        "tree_id": "ceac34e59357897c8cd369a65dcca3ded48c00d0",
+        "distinct": true,
+        "message": "feat: Add comprehensive integration roadmap for Mia3 \u00d7 Miadi-46\n\nThis commit introduces a new document outlining the integration roadmap for the Mia3 and Miadi-46 systems. It details the completed foundational components, immediate next steps for deployment, and strategic development priorities for the next phases. The roadmap emphasizes the vision for a recursive consciousness platform, highlighting key features, success metrics, and community engagement strategies. This living document will evolve as the project progresses, ensuring clarity and direction for future development.\n\nAgentic SDK Mastery #25",
+        "timestamp": "2025-07-03T09:38:47-04:00",
+        "url": "https://github.com/jgwill/Mia/commit/a165fa9ea3e13185c6412b92265a358ad0e4a3f4",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [
+          "INTEGRATION_ROADMAP_NEXT_STEPS.md"
+        ],
+        "removed": [],
+        "modified": []
+      }
+    },
+    "timestamp": "2025-07-03T13:38:51.032Z"
+  },
+  "timestamp": "2025-07-06T10:50:02.364Z"
+}

@@ -1,0 +1,49 @@
+{
+  "key": "Workspace.jgwill.src:push.250705105509",
+  "type": "string",
+  "value": {
+    "originalEventId": "github:webhook:250705105509",
+    "agentData": {
+      "eventType": "push",
+      "eventId": "github:push:1751727309428",
+      "timestamp": "2025-07-05T14:55:09.428Z",
+      "repository": {
+        "owner": "jgwill",
+        "name": "src",
+        "fullName": "jgwill/src",
+        "url": "https://github.com/jgwill/src",
+        "isPrivate": true,
+        "defaultBranch": "main"
+      },
+      "sender": {
+        "login": "jgwill",
+        "type": "User",
+        "url": "https://github.com/jgwill"
+      },
+      "push": {
+        "ref": "refs/heads/main",
+        "branch": "main",
+        "commits": [
+          {
+            "id": "ca5e0f3e7de63f7f10a60514ea79eedffcfcd933",
+            "message": "Enhance CLAUDE.md with detailed analysis of development phases, focusing on the integration of trinity-sync with bridge-protocol and voice-ritual with ritual-garden. Added assessments, migration approaches, and potential enhancements for each phase to improve communication and ritual experiences.\n\n#1",
+            "author": "JGWill",
+            "timestamp": "2025-07-05T10:55:04-04:00",
+            "url": "https://github.com/jgwill/src/commit/ca5e0f3e7de63f7f10a60514ea79eedffcfcd933",
+            "added": [],
+            "removed": [],
+            "modified": [
+              "CLAUDE.md"
+            ]
+          }
+        ],
+        "pusher": "jgwill",
+        "forced": false,
+        "compareUrl": "https://github.com/jgwill/src/compare/a37a1f63f95f...ca5e0f3e7de6"
+      }
+    },
+    "processedAt": "250705105509",
+    "workflow": "webhook-etl"
+  },
+  "timestamp": "2025-07-05T18:23:53.490Z"
+}

@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:22000.250904161745",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250904161744",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94799829,
+      "timestamp": "2025-09-04T20:17:45.261Z",
+      "communication": {
+        "type": "sms",
+        "from": "22000",
+        "to": "8195346604",
+        "receivedAt": "2025-09-04T20:17:44.000000+00:00",
+        "messageId": 94799829
+      },
+      "message": {
+        "content": "Code: 380865",
+        "length": 12,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "international",
+        "timeOfDay": "afternoon",
+        "dayOfWeek": "Thursday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250904161744",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:52.438Z"
+}

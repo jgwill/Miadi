@@ -1,0 +1,502 @@
+{
+  "key": "github:webhook:250704100623",
+  "type": "string",
+  "value": {
+    "type": "push",
+    "payload": {
+      "ref": "refs/heads/46-core-model-review",
+      "before": "05fff8f1f59afcb062e84f2854b00b1709c24151",
+      "after": "2b8c8bb65f37fd50a5dddbe4a3c60b60b10798e9",
+      "repository": {
+        "id": 981719202,
+        "node_id": "R_kgDOOoPYog",
+        "name": "Miadi",
+        "full_name": "jgwill/Miadi",
+        "private": true,
+        "owner": {
+          "name": "jgwill",
+          "email": "jgi@jgwill.com",
+          "login": "jgwill",
+          "id": 23141173,
+          "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+          "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/jgwill",
+          "html_url": "https://github.com/jgwill",
+          "followers_url": "https://api.github.com/users/jgwill/followers",
+          "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+          "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+          "organizations_url": "https://api.github.com/users/jgwill/orgs",
+          "repos_url": "https://api.github.com/users/jgwill/repos",
+          "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/jgwill/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "html_url": "https://github.com/jgwill/Miadi",
+        "description": null,
+        "fork": false,
+        "url": "https://api.github.com/repos/jgwill/Miadi",
+        "forks_url": "https://api.github.com/repos/jgwill/Miadi/forks",
+        "keys_url": "https://api.github.com/repos/jgwill/Miadi/keys{/key_id}",
+        "collaborators_url": "https://api.github.com/repos/jgwill/Miadi/collaborators{/collaborator}",
+        "teams_url": "https://api.github.com/repos/jgwill/Miadi/teams",
+        "hooks_url": "https://api.github.com/repos/jgwill/Miadi/hooks",
+        "issue_events_url": "https://api.github.com/repos/jgwill/Miadi/issues/events{/number}",
+        "events_url": "https://api.github.com/repos/jgwill/Miadi/events",
+        "assignees_url": "https://api.github.com/repos/jgwill/Miadi/assignees{/user}",
+        "branches_url": "https://api.github.com/repos/jgwill/Miadi/branches{/branch}",
+        "tags_url": "https://api.github.com/repos/jgwill/Miadi/tags",
+        "blobs_url": "https://api.github.com/repos/jgwill/Miadi/git/blobs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/jgwill/Miadi/git/tags{/sha}",
+        "git_refs_url": "https://api.github.com/repos/jgwill/Miadi/git/refs{/sha}",
+        "trees_url": "https://api.github.com/repos/jgwill/Miadi/git/trees{/sha}",
+        "statuses_url": "https://api.github.com/repos/jgwill/Miadi/statuses/{sha}",
+        "languages_url": "https://api.github.com/repos/jgwill/Miadi/languages",
+        "stargazers_url": "https://api.github.com/repos/jgwill/Miadi/stargazers",
+        "contributors_url": "https://api.github.com/repos/jgwill/Miadi/contributors",
+        "subscribers_url": "https://api.github.com/repos/jgwill/Miadi/subscribers",
+        "subscription_url": "https://api.github.com/repos/jgwill/Miadi/subscription",
+        "commits_url": "https://api.github.com/repos/jgwill/Miadi/commits{/sha}",
+        "git_commits_url": "https://api.github.com/repos/jgwill/Miadi/git/commits{/sha}",
+        "comments_url": "https://api.github.com/repos/jgwill/Miadi/comments{/number}",
+        "issue_comment_url": "https://api.github.com/repos/jgwill/Miadi/issues/comments{/number}",
+        "contents_url": "https://api.github.com/repos/jgwill/Miadi/contents/{+path}",
+        "compare_url": "https://api.github.com/repos/jgwill/Miadi/compare/{base}...{head}",
+        "merges_url": "https://api.github.com/repos/jgwill/Miadi/merges",
+        "archive_url": "https://api.github.com/repos/jgwill/Miadi/{archive_format}{/ref}",
+        "downloads_url": "https://api.github.com/repos/jgwill/Miadi/downloads",
+        "issues_url": "https://api.github.com/repos/jgwill/Miadi/issues{/number}",
+        "pulls_url": "https://api.github.com/repos/jgwill/Miadi/pulls{/number}",
+        "milestones_url": "https://api.github.com/repos/jgwill/Miadi/milestones{/number}",
+        "notifications_url": "https://api.github.com/repos/jgwill/Miadi/notifications{?since,all,participating}",
+        "labels_url": "https://api.github.com/repos/jgwill/Miadi/labels{/name}",
+        "releases_url": "https://api.github.com/repos/jgwill/Miadi/releases{/id}",
+        "deployments_url": "https://api.github.com/repos/jgwill/Miadi/deployments",
+        "created_at": 1746988358,
+        "updated_at": "2025-06-25T22:29:21Z",
+        "pushed_at": 1751637982,
+        "git_url": "git://github.com/jgwill/Miadi.git",
+        "ssh_url": "git@github.com:jgwill/Miadi.git",
+        "clone_url": "https://github.com/jgwill/Miadi.git",
+        "svn_url": "https://github.com/jgwill/Miadi",
+        "homepage": "https://miadi.vercel.app",
+        "size": 1313,
+        "stargazers_count": 0,
+        "watchers_count": 0,
+        "language": "TypeScript",
+        "has_issues": true,
+        "has_projects": true,
+        "has_downloads": true,
+        "has_wiki": true,
+        "has_pages": false,
+        "has_discussions": true,
+        "forks_count": 0,
+        "mirror_url": null,
+        "archived": false,
+        "disabled": false,
+        "open_issues_count": 27,
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://api.github.com/licenses/mit",
+          "node_id": "MDc6TGljZW5zZTEz"
+        },
+        "allow_forking": true,
+        "is_template": false,
+        "web_commit_signoff_required": false,
+        "topics": [],
+        "visibility": "private",
+        "forks": 0,
+        "open_issues": 27,
+        "watchers": 0,
+        "default_branch": "main",
+        "stargazers": 0,
+        "master_branch": "main"
+      },
+      "pusher": {
+        "name": "jgwill",
+        "email": "jgi@jgwill.com"
+      },
+      "sender": {
+        "login": "jgwill",
+        "id": 23141173,
+        "node_id": "MDQ6VXNlcjIzMTQxMTcz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/23141173?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/jgwill",
+        "html_url": "https://github.com/jgwill",
+        "followers_url": "https://api.github.com/users/jgwill/followers",
+        "following_url": "https://api.github.com/users/jgwill/following{/other_user}",
+        "gists_url": "https://api.github.com/users/jgwill/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/jgwill/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/jgwill/subscriptions",
+        "organizations_url": "https://api.github.com/users/jgwill/orgs",
+        "repos_url": "https://api.github.com/users/jgwill/repos",
+        "events_url": "https://api.github.com/users/jgwill/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/jgwill/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "created": false,
+      "deleted": false,
+      "forced": false,
+      "base_ref": null,
+      "compare": "https://github.com/jgwill/Miadi/compare/05fff8f1f59a...2b8c8bb65f37",
+      "commits": [
+        {
+          "id": "40768e2c45650b6431d6b05ef0aadea2d76ca94d",
+          "tree_id": "b4db88a8a176d369e52b0191611f7eef893ee7af",
+          "distinct": true,
+          "message": "refactor: update agent info route to remove authentication requirement\n\n- Modify the get_agent_info function to eliminate token validation, aligning with Node.js behavior for accessing agent information.",
+          "timestamp": "2025-07-04T08:07:13-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/40768e2c45650b6431d6b05ef0aadea2d76ca94d",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/agent_info.py"
+          ]
+        },
+        {
+          "id": "667295221a3c9a218e5c1cb5d5e9931020ff1dda",
+          "tree_id": "af6df62778d5d7d67c97f6d152b6ffa750f728f5",
+          "distinct": true,
+          "message": "refactor: remove authentication requirement for ThreeWays summary view\n\n- Update the get_three_ways_change_summary function to eliminate token validation, allowing unauthenticated access to the summary view.",
+          "timestamp": "2025-07-04T08:07:27-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/667295221a3c9a218e5c1cb5d5e9931020ff1dda",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/database_intelligence.py"
+          ]
+        },
+        {
+          "id": "799a75cb7a8ac3d0c3ee73f99167bf989abc6268",
+          "tree_id": "3764f727ecebc32b7bc76f5bfd7472d3939af489",
+          "distinct": true,
+          "message": "refactor: remove authentication requirement for capabilities discovery\n\n- Update the get_mcp_capabilities function to eliminate token validation, allowing unauthenticated access to MCP capabilities.",
+          "timestamp": "2025-07-04T08:07:51-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/799a75cb7a8ac3d0c3ee73f99167bf989abc6268",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/mcp_protocol.py"
+          ]
+        },
+        {
+          "id": "f4c50de1419f54a31def1954bacf7e36ef6538d0",
+          "tree_id": "4d17ab330e533aa765e93826b093c769c677ddf4",
+          "distinct": true,
+          "message": "refactor: remove authentication requirement for narrative template discovery\n\n- Update the get_narrative_templates function to eliminate token validation, allowing unauthenticated access to available narrative templates for GitHub events.",
+          "timestamp": "2025-07-04T08:08:16-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/f4c50de1419f54a31def1954bacf7e36ef6538d0",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/github_narrative_integration.py"
+          ]
+        },
+        {
+          "id": "6181ad27a1908a8b060a801698f141aa1803c013",
+          "tree_id": "6d84cc317168923fdc0407ec75575e2ec40627cf",
+          "distinct": true,
+          "message": "refactor: remove authentication requirement for agent capabilities discovery\n\n- Update the get_agent_capabilities function to eliminate token validation, allowing unauthenticated access to Spiral Agents capabilities.",
+          "timestamp": "2025-07-04T08:08:23-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/6181ad27a1908a8b060a801698f141aa1803c013",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/spiral_agents_coordinator.py"
+          ]
+        },
+        {
+          "id": "ffc86b5ef3df8d7f702d2536ab805cd8db7da37a",
+          "tree_id": "6b207006890ae6d952538455b535d4c3896adb57",
+          "distinct": true,
+          "message": "feat: add quick feature parity check script\n\n- Introduce a new script for performing a quick feature parity check between Node.js and Python endpoints.\n- The script tests key endpoints and reports discrepancies in their responses, enhancing the ability to identify and address parity issues.",
+          "timestamp": "2025-07-04T08:08:42-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/ffc86b5ef3df8d7f702d2536ab805cd8db7da37a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "scripts/quick-parity-check.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "d119411791f134df3e0de8dd2d08638958f9c97d",
+          "tree_id": "20581cfbc5ad18158742c33845ad6751944e58cd",
+          "distinct": true,
+          "message": "refactor: update Redis key retrieval to remove await\n\n- Change the Redis key retrieval in the DatabaseIntelligenceEngine to a synchronous call, aligning with the current usage pattern and improving performance.",
+          "timestamp": "2025-07-04T09:53:12-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/d119411791f134df3e0de8dd2d08638958f9c97d",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/database_intelligence.py"
+          ]
+        },
+        {
+          "id": "1c740668cf048f2e2283e6f656bb432067eef80a",
+          "tree_id": "9fc8159721b552d4a5f9e08bd49cf4698368c136",
+          "distinct": true,
+          "message": "refactor: update Redis calls to synchronous execution\n\n- Change Redis operations in the GitHub narrative integration to synchronous calls, improving consistency and performance in handling narrative sessions and event summaries.",
+          "timestamp": "2025-07-04T09:53:23-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/1c740668cf048f2e2283e6f656bb432067eef80a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/github_narrative_integration.py"
+          ]
+        },
+        {
+          "id": "64c8d0d25c7aafdd867c7e508fd9381f92da1b11",
+          "tree_id": "807e96021ce38d3065f3817ab147ba3ad00f7a69",
+          "distinct": true,
+          "message": "feat: add health check endpoint\n\n- Introduce a new health check endpoint to monitor the service status, returning the current status, timestamp, service name, and version information.",
+          "timestamp": "2025-07-04T09:53:32-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/64c8d0d25c7aafdd867c7e508fd9381f92da1b11",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [
+            "miadi_py/routes/health.py"
+          ],
+          "removed": [],
+          "modified": []
+        },
+        {
+          "id": "357ac76da10bd89c9cfeac50f4883f5f0a96198c",
+          "tree_id": "3b8510fabde2eaf2708539fcb35f360531416c5a",
+          "distinct": true,
+          "message": "fix: update health check endpoint path in quick parity check script\n\n- Change the health check endpoint from \"/health\" to \"/api/health\" to align with the updated API structure.",
+          "timestamp": "2025-07-04T09:53:41-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/357ac76da10bd89c9cfeac50f4883f5f0a96198c",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "scripts/quick-parity-check.py"
+          ]
+        },
+        {
+          "id": "242bd089eead4487dbf7b58bae475518bde842ed",
+          "tree_id": "c65f00944dc4a9ee62a42253ec7c044d660c067b",
+          "distinct": true,
+          "message": "feat: add health route to API\n\n- Introduce the health route to the FastAPI application, providing a dedicated endpoint for system health checks at \"/api/health\". This enhances the API's monitoring capabilities.",
+          "timestamp": "2025-07-04T09:54:00-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/242bd089eead4487dbf7b58bae475518bde842ed",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/main.py"
+          ]
+        },
+        {
+          "id": "8c94c77be5826e8d7ba5bcdf88dd1d24eac14c7a",
+          "tree_id": "b4eeeaafe42f24b0c9acaffb64c8203889326c7e",
+          "distinct": true,
+          "message": "feat: implement temporary summary for ThreeWays change overview\n\n- Introduce a temporary summary structure in the get_three_ways_change_summary function to address a parity issue. The summary includes details on changes, contribution methods, mastery opportunities, current system state, and recommendations.",
+          "timestamp": "2025-07-04T09:55:15-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/8c94c77be5826e8d7ba5bcdf88dd1d24eac14c7a",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "miadi_py/routes/database_intelligence.py"
+          ]
+        },
+        {
+          "id": "0dd071d7ee484ea49f6e03c914fa63ccbee90d79",
+          "tree_id": "f30e82da8dc7f402974a2bd7ab99594c410dde0b",
+          "distinct": true,
+          "message": "made claude code write to CLAUDE.md to pick up the workload from the Cursor Claude",
+          "timestamp": "2025-07-04T10:02:00-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/0dd071d7ee484ea49f6e03c914fa63ccbee90d79",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        },
+        {
+          "id": "2b8c8bb65f37fd50a5dddbe4a3c60b60b10798e9",
+          "tree_id": "1619c662566335f1b9f862d40c7a5a7cbf3a6fa9",
+          "distinct": true,
+          "message": "Update CLAUDE.md to reflect completion of feature parity between Node.js and Python API implementations. Achieved 100% endpoint functionality, resolved critical issues, and confirmed server status. Documented final test results and next steps for long-term Redis fixes.\n\n-by Claude in Cursor",
+          "timestamp": "2025-07-04T10:06:20-04:00",
+          "url": "https://github.com/jgwill/Miadi/commit/2b8c8bb65f37fd50a5dddbe4a3c60b60b10798e9",
+          "author": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "committer": {
+            "name": "JGWill",
+            "email": "jgi@jgwill.com",
+            "username": "jgwill"
+          },
+          "added": [],
+          "removed": [],
+          "modified": [
+            "CLAUDE.md"
+          ]
+        }
+      ],
+      "head_commit": {
+        "id": "2b8c8bb65f37fd50a5dddbe4a3c60b60b10798e9",
+        "tree_id": "1619c662566335f1b9f862d40c7a5a7cbf3a6fa9",
+        "distinct": true,
+        "message": "Update CLAUDE.md to reflect completion of feature parity between Node.js and Python API implementations. Achieved 100% endpoint functionality, resolved critical issues, and confirmed server status. Documented final test results and next steps for long-term Redis fixes.\n\n-by Claude in Cursor",
+        "timestamp": "2025-07-04T10:06:20-04:00",
+        "url": "https://github.com/jgwill/Miadi/commit/2b8c8bb65f37fd50a5dddbe4a3c60b60b10798e9",
+        "author": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "committer": {
+          "name": "JGWill",
+          "email": "jgi@jgwill.com",
+          "username": "jgwill"
+        },
+        "added": [],
+        "removed": [],
+        "modified": [
+          "CLAUDE.md"
+        ]
+      }
+    },
+    "timestamp": "2025-07-04T14:06:23.954Z"
+  },
+  "timestamp": "2025-07-06T10:50:42.572Z"
+}

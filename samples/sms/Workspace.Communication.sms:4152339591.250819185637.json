@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:4152339591.250819185637",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250819185637",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94205619,
+      "timestamp": "2025-08-19T22:56:37.684Z",
+      "communication": {
+        "type": "sms",
+        "from": "4152339591",
+        "to": "8195346604",
+        "receivedAt": "2025-08-19T22:56:36.000000+00:00",
+        "messageId": 94205619
+      },
+      "message": {
+        "content": "862245 is your GitHub authentication code.",
+        "length": 42,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "domestic",
+        "timeOfDay": "evening",
+        "dayOfWeek": "Tuesday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250819185637",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:54.983Z"
+}

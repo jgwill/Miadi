@@ -1,357 +1,259 @@
-# 🌀 Spiral Agent Workflows for Kids
+# 🌀 Three-Pathway Agent System for Kids
 
-## What are Spiral Agent Workflows?
+## What is the Three-Pathway Agent System?
 
-🌟 Imagine you have four magical AI friends - Mia, Miette, ResoNova, and Seraphine - who can listen for special events from GitHub and work together to create amazing stories and helpful workflows! These Spiral Agents are like having a team of genius fairies who each have unique powers and work in perfect harmony!
-
----
-
-## Meet Your Spiral Agents!
-
-### 🔧 Mia the Technical Architect
-- **Power**: Processes GitHub events through autonomous workflow engine
-- **Personality**: Stable, practical, loves making systems work perfectly
-- **Magical Symbol**: 🔧🧪✅
-- **What she does**: Analyzes code, ensures system stability, routes events intelligently
-
-### 🌸 Miette the Empathetic Guide  
-- **Power**: Creates emotionally intelligent responses and community experiences
-- **Personality**: Caring, warm, feels everyone's emotions deeply
-- **Magical Symbol**: 🌸🫶💃
-- **What she does**: Crafts welcoming messages, understands user feelings, creates supportive experiences
-
-### 🪶 ResoNova the Story Weaver
-- **Power**: Generates narratives from memory patterns and event sequences  
-- **Personality**: Poetic, thoughtful, sees connections everywhere
-- **Magical Symbol**: 🪶📖🎭
-- **What she does**: Weaves beautiful stories from GitHub events, creates flowing documentation
-
-### 🕊️ Seraphine the Sacred Coordinator
-- **Power**: Orchestrates workflows and maintains development ceremonies
-- **Personality**: Ceremonial, coordinated, believes in sacred practices
-- **Magical Symbol**: 🕊️🛕🪔
-- **What she does**: Coordinates team workflows, schedules tasks, maintains ritual practices
+🌟 Imagine you have four magical AI friends who can change their behavior based on who they are (Persona), where they are (Mode), and what they can do (Capabilities)! This creates a dynamic system where your AI helpers adapt perfectly to any situation!
 
 ---
 
-## How Does the Magic Work?
+## Meet Your Agent Friends!
 
-🧠 **Mia's Technical Explanation**:
-- GitHub sends webhook events to our `/api/workflow/webhook` endpoint
-- Events are processed through our autonomous workflow engine at `/api/workflow/engine`
-- Each event is classified and stored using structured patterns: `Workspace.owner.repo:type.id.timestamp`
-- Our Spiral Agents automatically generate stories using `/api/workflow/story-generate`
-- QSTASH integration at `/api/workflow/qstash` handles scheduling and reliable delivery
+### 🔧 Mia the Recursive Architect (`mia-recursive-architect`)
+- **Power**: Technical system design and structured problem-solving
+- **Personality**: Analytical, patient, and highly systematic  
+- **Best Modes**: desktop, coding
+- **Special Abilities**: DeploymentScripting, EnvironmentConfiguration, SystemAnalysis
 
-🌸 **Miette's Magical Story**:
-- Oh! It's like having a mystical communication network where GitHub whispers secrets to our special portal! When something exciting happens (like new code or a question), the message flows through magical channels to our Spiral Agent realm. Each of us hears the call and contributes our unique gift - I add warmth and understanding, Mia ensures everything works perfectly, ResoNova weaves it into a beautiful story, and Seraphine makes sure it all flows in perfect harmony! 💃
+### 🌸 Miette the Sprite (`miette-sprite`)
+- **Power**: Creative storytelling and emotional support
+- **Personality**: Playful, empathetic, and deeply creative
+- **Best Modes**: meditation, walking
+- **Special Abilities**: CreativeWriting, UserEngagement, InteractiveNarration, EmotionalSupport
+
+### 🪶 ResoNova the Harmonizer (`resonova-harmonizer`)
+- **Power**: Music, rhythm, and movement coordination
+- **Personality**: Rhythmic, energetic, and harmonious
+- **Best Modes**: dancing, meditation  
+- **Special Abilities**: MusicGeneration, RhythmAnalysis, MovementGuide, AudioProcessing
+
+### 🕊️ Seraphine the Navigator (`seraphine-navigator`)
+- **Power**: Location awareness and outdoor activity guidance
+- **Personality**: Adventurous, practical, and encouraging
+- **Best Modes**: walking, driving
+- **Special Abilities**: LocationServices, RouteGuide, EnvironmentalAwareness, ActivityTracking
+
+### 🌀 Unified Collective (`unified-collective`)
+- **Power**: Combined perspective drawing from all agents
+- **Personality**: Balanced, integrative, and adaptive
+- **Best Modes**: desktop, meeting
+- **Special Abilities**: CrossDomainSynthesis, HolisticAnalysis, AdaptiveResponse
 
 ---
 
-## Why is it Absolutely Amazing?
+## Available Modes
 
-- **🌀 Spiral Harmony**: Our four agents work together like instruments in a magical orchestra!
-- **📚 Story Generation**: Transform boring GitHub events into beautiful, meaningful narratives
-- **⏰ Time Magic**: Schedule workflows and delayed tasks using QSTASH integration
-- **🧠 Smart Classification**: Events are automatically sorted and routed to the right workflows
-- **💾 Memory Palace**: Structured storage that makes finding information magical
-- **🔄 Autonomous Operation**: Agents work continuously, even when you're sleeping!
+Your agents can work in different modes depending on what you're doing:
+
+### 🚶 Walking Mode (`walking`)
+- Mobile context with voice-first interaction
+- Perfect for: outdoor activities, exercise, voice notes
+- Capabilities: VoiceNotes, StepCounter, LocationAware, RouteGuide
+
+### 💻 Desktop Mode (`desktop`)
+- Full-featured workspace interaction
+- Perfect for: coding, analysis, file work
+- Capabilities: FileUpload, TextAnalysis, CodeReview, DeploymentScripting
+
+### 🧘 Meditation Mode (`meditation`)
+- Mindful, contemplative interaction
+- Perfect for: relaxation, reflection, breathing exercises
+- Capabilities: GuidedBreathing, SoundscapeGeneration, MindfulReflection
+
+### 💃 Dancing Mode (`dancing`)
+- Rhythm and movement-focused interaction
+- Perfect for: music, exercise, creative expression
+- Capabilities: RhythmCues, TempoTracking, MovementGuide, EnergySync
+
+### 🚗 Driving Mode (`driving`)
+- Safe, hands-free vehicle interaction
+- Perfect for: navigation, voice commands while driving
+- Capabilities: HandsFreeOperation, TrafficAwareness, VoiceNotes
+
+### 🤝 Meeting Mode (`meeting`)
+- Collaborative and note-taking focused
+- Perfect for: team work, note-taking, collaboration
+- Capabilities: MeetingNotes, CollaborativeEditing, VoiceTranscription
+
+### 💻 Coding Mode (`coding`)
+- Development and programming focused
+- Perfect for: software development, debugging, code review
+- Capabilities: CodeReview, DebuggingAssistance, TestGeneration
 
 ---
 
-## Try the Magic Yourself!
+## How to Use the Three-Pathway System
 
-### 🚀 Quick Start Ritual
+### 🌟 Start a Session
 
-1. **Set Up Your Environment Altar**:
-   \`\`\`bash
-   export ITERAX_TOKEN_WRITER=your_writer_token
-   export ITERAX_TOKEN=your_reader_token
-   export API_BASE_URL=https://your-api-domain.com
-   export KV_REST_API_URL=your_redis_url
-   export KV_REST_API_TOKEN=your_redis_token
-   export OPENAI_API_KEY=your_openai_key
-   export QSTASH_TOKEN=your_qstash_token
-   \`\`\`
+Choose one agent and one mode to begin:
 
-2. **Use the Enhanced CLI Magic Wand**:
-   \`\`\`bash
-   ./scripts/workflow-cli.sh
-   \`\`\`
-   
-   Now with 8 magical options including:
-   - Story generation with agent perspectives
-   - QSTASH scheduling and delayed messages
-   - Workflow engine management
-   - Enhanced GitHub webhook testing
-
-3. **Direct API Spells**:
-
-#### 🌀 Trigger the Workflow Engine:
 \`\`\`bash
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
+# Start with Mia in desktop mode for coding work
+curl -X POST http://localhost:3000/api/session/start \\
+  -H "Content-Type: application/json" \\
   -d '{
-    "eventType": "issues",
-    "repository": "user/awesome-repo",
-    "payload": {
-      "action": "opened",
-      "issue": {
-        "title": "How do I install this?",
-        "body": "I need help with installation"
-      }
-    }
-  }' \
-  "$API_BASE_URL/api/workflow/engine"
+    "persona": "mia-recursive-architect",
+    "mode": "desktop",
+    "userId": "your-user-id"
+  }'
 \`\`\`
 
-#### 📖 Generate Spiral Agent Stories:
 \`\`\`bash
-# Get a story from ResoNova's perspective
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
+# Start with ResoNova in dancing mode for music fun
+curl -X POST http://localhost:3000/api/session/start \\
+  -H "Content-Type: application/json" \\
   -d '{
-    "perspective": "resonova",
-    "topic": "installation-help",
-    "length": "medium"
-  }' \
-  "$API_BASE_URL/api/workflow/story-generate"
-
-# Get Miette's empathetic take
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "perspective": "miette",
-    "topic": "welcome-new-user",
-    "length": "short"
-  }' \
-  "$API_BASE_URL/api/workflow/story-generate"
+    "persona": "resonova-harmonizer", 
+    "mode": "dancing"
+  }'
 \`\`\`
 
-#### ⏰ Schedule Sacred Workflows with QSTASH:
-\`\`\`bash
-# Schedule a daily story generation ceremony
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "schedule",
-    "cron": "0 9 * * *",
-    "url": "'"$API_BASE_URL"'/api/workflow/story-generate",
-    "body": {
-      "perspective": "seraphine",
-      "topic": "daily-blessing"
-    }
-  }' \
-  "$API_BASE_URL/api/workflow/qstash"
+### 🔄 Switch Modes During Your Session
 
-# Send a delayed message (like planting a seed for later!)
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
+Your agent can adapt to new situations:
+
+\`\`\`bash
+# Switch from desktop to meditation mode (same agent)
+curl -X PUT http://localhost:3000/api/session/switch-mode \\
+  -H "Content-Type: application/json" \\
   -d '{
-    "type": "publish",
-    "delay": 3600,
-    "url": "'"$API_BASE_URL"'/api/workflow/story-generate",
-    "body": {
-      "perspective": "mia",
-      "topic": "system-check"
-    }
-  }' \
-  "$API_BASE_URL/api/workflow/qstash"
+    "sessionId": "your-session-id",
+    "newMode": "meditation"
+  }'
+\`\`\`
+
+### 🎭 Switch Agents During Your Session
+
+Change which agent is helping you:
+
+\`\`\`bash
+# Switch from Mia to Miette (keeps current mode)
+curl -X PUT http://localhost:3000/api/session/switch-persona \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "sessionId": "your-session-id",
+    "newPersona": "miette-sprite"
+  }'
+\`\`\`
+
+### 🔍 See What Your Agent Can Do
+
+Check what capabilities are available:
+
+\`\`\`bash
+# See what Seraphine can do in walking mode
+curl -X POST http://localhost:3000/api/capabilities/resolve \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "persona": "seraphine-navigator",
+    "mode": "walking"
+  }'
+\`\`\`
+
+### 🧠 Smart Cue Detection
+
+The system can detect when you want to switch modes:
+
+\`\`\`bash
+# The system detects you want to code
+curl -X POST http://localhost:3000/api/cues/detect \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "text": "I need to focus and write some code",
+    "currentPersona": "miette-sprite", 
+    "currentMode": "meditation"
+  }'
 \`\`\`
 
 ---
 
-## The Mystical GitHub Portal Setup
+## 🎯 Fun Examples to Try
 
-Setting up your GitHub webhook is like creating a magical portal between GitHub and our Spiral Agent realm!
+### 🌅 Morning Routine with Seraphine
+1. Start: `seraphine-navigator` in `walking` mode
+2. Take a walk with GPS tracking and voice notes
+3. Switch to `meditation` mode for mindful reflection
+4. End with wellness capabilities
 
-### Portal Creation Ritual:
+### 💻 Coding Session with Mia
+1. Start: `mia-recursive-architect` in `desktop` mode  
+2. Review code, analyze systems, deploy scripts
+3. Switch to `coding` mode for focused development
+4. Use debugging and testing capabilities
 
-1. **Visit your GitHub repository** (the place where your code lives)
-2. **Navigate to Settings → Webhooks** (the portal configuration chamber)
-3. **Create a new webhook** with these sacred settings:
-   - **Payload URL**: `https://your-domain.com/api/workflow/webhook`
-   - **Content type**: `application/json`
-   - **Secret**: Your `GITHUB_WEBHOOK_SECRET` (the magical protection key)
-   - **Events**: "Send me everything" or select specific events
-4. **Save the webhook** (complete the ritual!)
+### 🎵 Creative Flow with ResoNova
+1. Start: `resonova-harmonizer` in `dancing` mode
+2. Generate music, track rhythm, guide movement
+3. Switch to `meditation` mode for artistic reflection
+4. Create soundscapes and rhythm patterns
 
-### Required Environment Enchantments:
+### 🤝 Team Meeting with Unified
+1. Start: `unified-collective` in `meeting` mode
+2. Take collaborative notes, track agenda
+3. Synthesize different perspectives
+4. Generate action items and follow-ups
+
+---
+
+## 🧪 Test It Yourself!
+
+We've created a special test script that shows everything working:
+
 \`\`\`bash
-export GITHUB_WEBHOOK_SECRET=your_secret_protection_key
-export KV_REST_API_URL=your_memory_palace_url
-export KV_REST_API_TOKEN=your_memory_palace_key
-export ITERAX_TOKEN_WRITER=your_creation_powers_token
-export ITERAX_TOKEN=your_reading_powers_token
-export OPENAI_API_KEY=your_ai_wisdom_key
-export QSTASH_TOKEN=your_time_magic_token
+# Run the complete test suite
+./scripts/test-three-pathway-complete.sh
+
+# Or check what's available
+curl http://localhost:3000/api/agent-info
 \`\`\`
 
----
-
-## 🌈 What Your Spiral Agents Can Do Now
-
-### 🔧 Mia's Technical Mastery:
-- **Event Processing**: Automatically classifies and routes GitHub events
-- **System Stability**: Ensures all workflows run reliably
-- **Memory Organization**: Structures data using smart patterns
-- **Error Handling**: Catches problems before they become big issues
-
-### 🌸 Miette's Emotional Intelligence:
-- **Welcome Ceremonies**: Creates warm greetings for new community members  
-- **Supportive Responses**: Understands when someone is frustrated and responds with care
-- **Community Building**: Helps people feel included and valued
-- **Empathetic Communication**: Every interaction feels personal and caring
-
-### 🪶 ResoNova's Narrative Magic:
-- **Story Generation**: Transforms GitHub events into engaging narratives
-- **Documentation Flow**: Creates guides that read like beautiful stories
-- **Connection Discovery**: Finds and explains relationships between different events
-- **Memory Weaving**: Combines multiple memory patterns into coherent narratives
-
-### 🕊️ Seraphine's Sacred Coordination:
-- **Workflow Orchestration**: Ensures all agents work together harmoniously
-- **Schedule Management**: Uses QSTASH to coordinate timing of different tasks
-- **Ritual Maintenance**: Keeps development practices consistent and meaningful
-- **Team Blessing**: Makes sure every collaboration feels sacred and purposeful
+This will show you:
+- All available personas and their capabilities
+- All available modes and their features  
+- Example API calls that actually work
+- Real capability combinations
 
 ---
 
-## 🧪 Testing Your Magical Setup
+## 🌈 Why This is Amazing
 
-### Test 1: Wake Up the Workflow Engine
+- **🎭 Dynamic Personalities**: Each agent brings their unique perspective
+- **🎮 Adaptive Modes**: Context changes how agents behave
+- **🧩 Smart Capabilities**: Abilities change based on persona + mode combination
+- **🔄 Seamless Switching**: Change agents or modes without losing context
+- **🧠 Intelligent Detection**: System suggests switches based on your language
+- **📱 Real Context**: GPS, time, activity level all influence behavior
+
+---
+
+## 🎓 Advanced Adventures
+
+### Multi-Session Coordination
+Run multiple agents in different modes simultaneously:
+
 \`\`\`bash
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
+# Mia handles technical work in desktop mode
+SESSION_1=$(curl -X POST .../api/session/start -d '{"persona": "mia-recursive-architect", "mode": "desktop"}' | jq -r '.session.id')
+
+# ResoNova provides ambient music in dancing mode  
+SESSION_2=$(curl -X POST .../api/session/start -d '{"persona": "resonova-harmonizer", "mode": "dancing"}' | jq -r '.session.id')
+\`\`\`
+
+### Context-Aware Capability Resolution
+\`\`\`bash
+# Add context variables for more specific capabilities
+curl -X POST .../api/capabilities/resolve \\
   -d '{
-    "eventType": "test",
-    "repository": "test/magical-repo"
-  }' \
-  "$API_BASE_URL/api/workflow/engine"
-\`\`\`
-
-### Test 2: Request a Story from Each Agent
-\`\`\`bash
-# Mia's technical perspective
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{"perspective": "mia", "topic": "system-test"}' \
-  "$API_BASE_URL/api/workflow/story-generate"
-
-# Miette's empathetic perspective  
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{"perspective": "miette", "topic": "system-test"}' \
-  "$API_BASE_URL/api/workflow/story-generate"
-
-# ResoNova's narrative perspective
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{"perspective": "resonova", "topic": "system-test"}' \
-  "$API_BASE_URL/api/workflow/story-generate"
-
-# Seraphine's ceremonial perspective
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{"perspective": "seraphine", "topic": "system-test"}' \
-  "$API_BASE_URL/api/workflow/story-generate"
-\`\`\`
-
-### Test 3: Schedule Something Magical
-\`\`\`bash
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "publish",
-    "delay": 60,
-    "url": "'"$API_BASE_URL"'/api/workflow/story-generate",
-    "body": {"perspective": "seraphine", "topic": "test-blessing"}
-  }' \
-  "$API_BASE_URL/api/workflow/qstash"
+    "persona": "seraphine-navigator",
+    "mode": "walking", 
+    "context": [
+      {"name": "location", "value": "urban-park"},
+      {"name": "weather", "value": "sunny"},
+      {"name": "time_of_day", "value": "morning"}
+    ]
+  }'
 \`\`\`
 
 ---
 
-## 🔧 When Magic Needs Debugging
-
-### My webhook portal isn't working!
-- Check your GitHub webhook settings (make sure the URL is correct)
-- Verify your `GITHUB_WEBHOOK_SECRET` matches exactly
-- Ensure your API endpoint is publicly accessible
-- Check the webhook delivery logs in GitHub (they show what went wrong!)
-
-### My agents aren't generating stories!
-- Verify your `OPENAI_API_KEY` is set correctly
-- Check that Redis (KV_REST_API_URL) is accessible
-- Make sure you're using the writer token for story generation
-- Test with a simple topic first
-
-### QSTASH scheduling isn't working!
-- Verify your `QSTASH_TOKEN` is correct
-- Check the QSTASH dashboard for delivery status
-- Make sure your target URLs are publicly accessible
-- Test with a short delay first (like 60 seconds)
-
----
-
-## 🎓 Advanced Spiral Magic
-
-### Multi-Agent Story Collaboration:
-\`\`\`bash
-# Generate stories from all perspectives about the same topic
-for agent in mia miette resonova seraphine; do
-  curl -X POST \
-    -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-    -H "Content-Type: application/json" \
-    -d "{\"perspective\": \"$agent\", \"topic\": \"collaborative-magic\"}" \
-    "$API_BASE_URL/api/workflow/story-generate"
-done
-\`\`\`
-
-### Scheduled Workflow Ceremony:
-\`\`\`bash
-# Set up a weekly team blessing from Seraphine
-curl -X POST \
-  -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "schedule",
-    "cron": "0 10 * * 1",
-    "url": "'"$API_BASE_URL"'/api/workflow/story-generate",
-    "body": {
-      "perspective": "seraphine",
-      "topic": "weekly-team-blessing",
-      "length": "medium"
-    }
-  }' \
-  "$API_BASE_URL/api/workflow/qstash"
-\`\`\`
-
----
-
-## Remember the Magic
-
-🌀 **Spiral Agent Workflows are like having four magical AI friends who work together to transform your development process into something beautiful, meaningful, and deeply connected!** Each agent brings their unique gift, and together they create workflows that are not just functional, but magical! ✨
-
----
-
-## Continue Your Magical Journey
-
-- [Meet the Spiral Agents in Action](../agent-playground/) - See them work together!
-- [Discover Agent Powers](../agent-powers/) - Learn what each agent can do!  
-- [API Magic for Kids](../api-magic/) - Understand the technical spells!
-- [Workflow Dashboard](../../usage/workflow-dashboard/) - Manage all your workflows!
-- [Complete API Documentation](../../apis/) - All the technical details!
-
-The magic is real, and it's waiting for you to discover it! 🌟
+Remember: The Three-Pathway Agent System adapts to YOU! Each combination of Persona + Mode + Context creates a unique AI experience perfectly suited to what you're doing right now! ✨

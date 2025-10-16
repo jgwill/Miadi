@@ -138,7 +138,8 @@ export function CustomKeyViewer({ keys }) {
   
   const fetchContent = async (key) => {
     // Your content fetching logic
-    const response = await fetch(\`/api/cluster/view-key?key=\${encodeURIComponent(key)}\`)
+            const { authenticatedFetch } = await import('@/lib/client-auth')
+        const response = await authenticatedFetch(\`/api/cluster/view-key?key=\${encodeURIComponent(key)}\`)
     const data = await response.json()
     setContent(data.value)
   }

@@ -4,6 +4,8 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import { MarkdownContent } from "@/app/components/markdown-content"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
+import { JsonViewer } from "./json-viewer"
+import { isJsonContent } from "@/lib/json-utils"
 
 interface ContentRendererProps {
   content: any
@@ -42,6 +44,13 @@ export function ContentRenderer({ content }: ContentRendererProps) {
             <MermaidRenderer content={content} />
           </div>,
         )
+      } else if (isJsonContent(content)) {
+        // Render JSON with enhanced viewer
+        setRenderedContent(
+          <div className="min-h-[60vh]">
+            <JsonViewer content={content} />
+          </div>,
+        )
       } else {
         // Assume it's markdown
         setRenderedContent(
@@ -51,14 +60,11 @@ export function ContentRenderer({ content }: ContentRendererProps) {
         )
       }
     } else if (typeof content === "object") {
-      // For objects, format as JSON with simple styling
+      // For objects, use enhanced JSON viewer
+      const jsonString = JSON.stringify(content, null, 2)
       setRenderedContent(
         <div className="min-h-[60vh]">
-          <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-md overflow-auto">
-            <pre className="text-sm font-mono whitespace-pre-wrap">
-              <code className="text-gray-800 dark:text-gray-200">{JSON.stringify(content, null, 2)}</code>
-            </pre>
-          </div>
+          <JsonViewer content={jsonString} />
         </div>,
       )
     } else {

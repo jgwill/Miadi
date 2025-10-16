@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+     "miadi-platform-spiral-stuff": {
+      "command": "node",
+      "args": ["/src/coaia-spiral/dist/index.js", "--memory-path", "/src/Miadi-46/.coaia/"],
+      "autoapprove": [
+        "create_structural_tension_chart",
+        "telescope_action_step", 
+        "mark_action_complete",
+        "get_chart_progress",
+        "list_active_charts",
+        "create_entities",
+        "create_relations",
+        "add_observations"
+      ]
+    }
+
+  }
+}

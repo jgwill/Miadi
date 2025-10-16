@@ -10,6 +10,12 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+  /* Ensure readable default text color on dark background containers */
+  .dark .bg-gray-800,
+  .dark .bg-gray-900,
+  .dark .bg-gray-700 {
+    color: hsl(var(--foreground));
+  }
 }
 
 @layer base {

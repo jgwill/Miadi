@@ -31,6 +31,16 @@ interface PerformanceSession {
     voiceIntensity: number
     musicalPresence: number
     breathingCadence: number
+    agentClarity?: number
+    personaAdaptation?: number
+    cueEmphasis?: number
+    contextualGuidance?: number
+  }
+  personaContext?: string
+  agentEnhancements?: {
+    clarityMode: boolean
+    personaAdaptive: boolean
+    version: string
   }
   narrativeStructure?: NarrativeStructure
   audioUrl?: string
@@ -65,7 +75,7 @@ export class PerformanceOrchestrator {
       // Retrieve session from Redis
       let session: PerformanceSession | null = null
       try {
-        session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+        session = (await redis.get(sessionId)) as PerformanceSession | null
       } catch (redisError) {
         console.error(`Redis error retrieving session ${sessionId}:`, redisError)
         throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
@@ -97,7 +107,7 @@ export class PerformanceOrchestrator {
         }
 
         try {
-          await redis.set(`performance:session:${sessionId}`, updatedSession)
+          await redis.set(sessionId, updatedSession)
         } catch (redisError) {
           console.error(`Redis error updating session ${sessionId}:`, redisError)
         }
@@ -105,8 +115,9 @@ export class PerformanceOrchestrator {
         return updatedSession
       }
 
-      // Analyze narrative structure
-      const narrativeStructure = this.textProcessor.analyzeNarrativeStructure(narrativeContent)
+      // Analyze narrative structure with enhanced agent clarity
+      const personaContext = session.personaContext
+      const narrativeStructure = this.textProcessor.analyzeNarrativeStructure(narrativeContent, personaContext)
 
       // Update session with structure and status
       const updatedSession: PerformanceSession = {
@@ -118,7 +129,7 @@ export class PerformanceOrchestrator {
       }
 
       try {
-        await redis.set(`performance:session:${sessionId}`, updatedSession)
+        await redis.set(sessionId, updatedSession)
       } catch (redisError) {
         console.error(`Redis error updating session ${sessionId}:`, redisError)
         throw new Error(`Redis error: ${redisError instanceof Error ? redisError.message : "Unknown Redis error"}`)
@@ -133,7 +144,7 @@ export class PerformanceOrchestrator {
 
       // Update session with error
       try {
-        const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+        const session = (await redis.get(sessionId)) as PerformanceSession | null
 
         if (session) {
           const updatedSession: PerformanceSession = {
@@ -143,7 +154,7 @@ export class PerformanceOrchestrator {
             updatedAt: new Date().toISOString(),
           }
 
-          await redis.set(`performance:session:${sessionId}`, updatedSession)
+          await redis.set(sessionId, updatedSession)
           return updatedSession
         }
       } catch (redisError) {
@@ -160,7 +171,7 @@ export class PerformanceOrchestrator {
   public async applyPerformanceMode(sessionId: string, mode: PerformanceMode): Promise<PerformanceSession | null> {
     try {
       // Retrieve session from Redis
-      const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      const session = (await redis.get(`${sessionId}`)) as PerformanceSession | null
 
       if (!session) {
         console.error(`Session ${sessionId} not found`)
@@ -174,7 +185,7 @@ export class PerformanceOrchestrator {
         updatedAt: new Date().toISOString(),
       }
 
-      await redis.set(`performance:session:${sessionId}`, updatedSession)
+      await redis.set(`${sessionId}`, updatedSession)
 
       // Trigger audio regeneration if needed
       if (session.status === "ready" || session.status === "playing" || session.status === "paused") {
@@ -194,7 +205,7 @@ export class PerformanceOrchestrator {
   public async transitionToSection(sessionId: string, section: AVENSection): Promise<PerformanceSession | null> {
     try {
       // Retrieve session from Redis
-      const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      const session = (await redis.get(`${sessionId}`)) as PerformanceSession | null
 
       if (!session || !session.narrativeStructure) {
         console.error(`Session ${sessionId} not found or not initialized`)
@@ -215,7 +226,7 @@ export class PerformanceOrchestrator {
           updatedAt: new Date().toISOString(),
         }
 
-        await redis.set(`performance:session:${sessionId}`, updatedSession)
+        await redis.set(sessionId, updatedSession)
         return updatedSession
       }
 
@@ -229,7 +240,7 @@ export class PerformanceOrchestrator {
         updatedAt: new Date().toISOString(),
       }
 
-      await redis.set(`performance:session:${sessionId}`, updatedSession)
+      await redis.set(`${sessionId}`, updatedSession)
 
       return updatedSession
     } catch (error) {
@@ -244,7 +255,7 @@ export class PerformanceOrchestrator {
   public async highlightGlyphicMoment(sessionId: string, segmentId: string): Promise<PerformanceSession | null> {
     try {
       // Retrieve session from Redis
-      const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      const session = (await redis.get(`${sessionId}`)) as PerformanceSession | null
 
       if (!session || !session.narrativeStructure) {
         console.error(`Session ${sessionId} not found or not initialized`)
@@ -267,7 +278,7 @@ export class PerformanceOrchestrator {
         updatedAt: new Date().toISOString(),
       }
 
-      await redis.set(`performance:session:${sessionId}`, updatedSession)
+      await redis.set(`${sessionId}`, updatedSession)
 
       return updatedSession
     } catch (error) {
@@ -285,7 +296,7 @@ export class PerformanceOrchestrator {
   ): Promise<PerformanceSession | null> {
     try {
       // Retrieve session from Redis
-      const session = (await redis.get(`performance:session:${sessionId}`)) as PerformanceSession | null
+      const session = (await redis.get(`${sessionId}`)) as PerformanceSession | null
 
       if (!session) {
         console.error(`Session ${sessionId} not found`)
@@ -302,7 +313,7 @@ export class PerformanceOrchestrator {
         updatedAt: new Date().toISOString(),
       }
 
-      await redis.set(`performance:session:${sessionId}`, updatedSession)
+      await redis.set(`${sessionId}`, updatedSession)
 
       // Trigger audio regeneration if needed
       if (session.status === "ready" || session.status === "playing" || session.status === "paused") {

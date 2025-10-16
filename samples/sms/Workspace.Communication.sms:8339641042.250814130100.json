@@ -1,0 +1,37 @@
+{
+  "key": "Workspace.Communication.sms:8339641042.250814130100",
+  "type": "string",
+  "value": {
+    "originalEventId": "sms:webhook:250814130100",
+    "agentData": {
+      "eventType": "sms_webhook_received",
+      "eventId": 94014693,
+      "timestamp": "2025-08-14T17:01:00.867Z",
+      "communication": {
+        "type": "sms",
+        "from": "8339641042",
+        "to": "8195346604",
+        "receivedAt": "2025-08-14T17:01:00.000000+00:00",
+        "messageId": 94014693
+      },
+      "message": {
+        "content": "Sonia is nearby but is having a hard time finding your address. Try calling or texting them at +14314415718.",
+        "length": 108,
+        "hasMedia": false,
+        "mediaFiles": [],
+        "mediaCount": 0
+      },
+      "context": {
+        "isInbound": true,
+        "phoneNumberType": "domestic",
+        "timeOfDay": "afternoon",
+        "dayOfWeek": "Thursday",
+        "urgencyIndicators": [],
+        "sentimentHint": "neutral"
+      }
+    },
+    "processedAt": "250814130100",
+    "workflow": "sms-webhook-etl"
+  },
+  "timestamp": "2025-09-04T20:29:57.441Z"
+}

@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { trace } from "@/lib/tracer"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -16,8 +17,16 @@ function validateToken(request: Request): boolean {
   )
 }
 
+// Helper: safely extract nested value from object using dot-notation path
+function getNestedValue(obj: any, path: string): any {
+  return path
+    .split(".")
+    .reduce((acc: any, key: string) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj)
+}
+
 export async function POST(request: Request) {
   try {
+    trace("collect.req", { url: request.url })
     if (!validateToken(request)) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
@@ -44,14 +53,16 @@ export async function POST(request: Request) {
       })
     )
 
+    const resBody = {
+      items,
+      count: items.length,
+      total: keys.length,
+      limit,
+      timestamp: new Date().toISOString(),
+    }
+    trace("collect.res", { count: items.length })
     return new Response(
-      JSON.stringify({
-        items,
-        count: items.length,
-        total: keys.length,
-        limit,
-        timestamp: new Date().toISOString(),
-      }),
+      JSON.stringify(resBody),
       { status: 200, headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {

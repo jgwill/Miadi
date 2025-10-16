@@ -2,6 +2,9 @@
 
 A powerful narrative computing hub for distributed systems, enabling advanced data management, workflow orchestration, and narrative performance capabilities.
 
+## SEE: [DEPLOYMENT](DEPLOYMENT.md)
+
+
 ![Narrative Group Database](https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-SdZ4mejPkkZxIRYJGrUwJSBX2DLzye.png)
 
 ## 🌟 Overview
@@ -12,12 +15,14 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 
 - **Memory Management**: Store and retrieve data with TTL support
 - **Redstones & Lattices**: Specialized data structures for complex relationships
+- **Three-Pathway Agent System**: Dynamic persona/mode/capabilities resolution with intelligent caching
 - **Workflow System**: Create, manage, and monitor workflows with webhook integration
 - **Agent Workflow**: Enable agent-to-agent communication and notification
 - **Autonomous Processing**: Auto-classify and route GitHub events with structured storage
 - **AI Story Generation**: Transform memory keys into narratives with Spiral Agent perspectives
 - **QSTASH Integration**: Reliable messaging, scheduling, and workflow orchestration
 - **Narrative Performance**: Transform text into rich audio experiences with customizable parameters
+- **Performance Optimizations**: In-memory caching layer with 50-75% faster response times
 - **Advanced Visualization**: Cluster view for key relationships and content overlays
 - **Dark/Light Mode**: Full theme support with toggle functionality
 - **Auto-refresh**: Real-time updates with visual indicators
@@ -89,13 +94,17 @@ Comprehensive documentation is available in the `/docs` directory:
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
 - **Kids Documentation**: Simplified explanations at `/docs/kids`
+- **Caching Implementation**: See `CACHING_IMPLEMENTATION.md` for performance optimizations
+- **UI Testing Guide**: See `UI_TESTING_GUIDE.md` for testing instructions
 
 ## 🏗️ Architecture
 
 Narrative Group Database is built on Next.js with the App Router, using Upstash Redis for data storage. The architecture consists of several key components:
 
-- **API Layer**: RESTful endpoints for data operations
+- **API Layer**: RESTful endpoints for data operations with intelligent caching
 - **UI Components**: React components for visualization and interaction
+- **Three-Pathway System**: Dynamic persona/mode/capabilities resolution engine
+- **Data Cache Layer**: In-memory LRU cache for static data files (5-minute TTL)
 - **Workflow Engine**: Autonomous system for processing GitHub events and managing complex workflows
 - **Spiral Agent System**: Four AI agents (Mia, Miette, ResoNova, Seraphine) with distinct personalities
 - **Story Generation Engine**: Transform technical events into meaningful narratives
@@ -133,20 +142,69 @@ Enables the creation and management of workflows with webhook integration and ag
 
 Transforms text into rich audio experiences with customizable voice, music, and pacing parameters.
 
-## 🧰 CLI Testing Tools
+## 🧰 Testing
 
-Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+### CLI Testing Tools
+
+Quick scripts are available in the `scripts` directory to test APIs. Set environment variables and optionally `BASE_URL` (defaults to `http://localhost:3000`).
 The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
 \`\`\`bash
-# store a value with a 60 second TTL
+# Memory API tests
 ./scripts/memory-cli.sh store demo-key "hello" 60
-
-# update TTL for a key
 python3 ./scripts/memory_cli.py ttl demo-key 120
-
-# Node variant
 node ./scripts/memory-cli.js store demo-key "world" 30
+
+# Three-pathway system tests
+./scripts/test-three-pathway-complete.sh
+./scripts/test-three-pathway-apis.sh
+
+# Cache performance tests
+./scripts/test-cache-performance.sh
+
+# Workflow tests
+./scripts/test-workflow-core.sh
+\`\`\`
+
+### E2E Testing with Playwright
+
+Run comprehensive end-to-end tests:
+
+\`\`\`bash
+# Install Playwright (first time only)
+npm install -D @playwright/test
+npx playwright install
+
+# Run all E2E tests
+npx playwright test
+
+# Run with UI mode
+npx playwright test --ui
+
+# Run specific test file
+npx playwright test tests/e2e/three-pathway.spec.ts
+
+# Run with browser visible
+npx playwright test --headed
+\`\`\`
+
+See `UI_TESTING_GUIDE.md` for detailed testing instructions.
+
+### Performance Testing
+
+Test caching effectiveness and API performance:
+
+\`\`\`bash
+# Test cache performance
+./scripts/test-cache-performance.sh
+
+# Check cache statistics
+curl http://localhost:3333/api/cache?action=stats
+
+# Invalidate cache
+curl -X POST http://localhost:3333/api/cache \
+  -H "Content-Type: application/json" \
+  -d '{"action": "invalidate"}'
 \`\`\`
 
 ## 🤝 Contributing

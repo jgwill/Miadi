@@ -1,0 +1,223 @@
+/**
+ * Tool Registry System for Miadi MCP Server
+ * 
+ * Provides environment variable-based tool selection to allow selective exposure
+ * of MCP tools based on deployment requirements, security constraints, and use cases.
+ */
+
+import { z } from "zod";
+
+/**
+ * Definition of a tool that can be registered with the MCP server
+ */
+export interface ToolDefinition {
+  name: string;
+  category: string;
+  description: string;
+  schema: Record<string, z.ZodType<any>>;
+  handler: (args: any) => Promise<any>;
+  dependencies?: string[];
+}
+
+/**
+ * Configuration for tool registry behavior
+ */
+export interface ToolRegistryConfig {
+  enabledCategories?: string[];
+  enabledTools?: string[];
+  disabledCategories?: string[];
+  disabledTools?: string[];
+  defaultEnabled?: boolean;
+}
+
+/**
+ * Category mappings for tool organization
+ */
+export const TOOL_CATEGORIES = {
+  memory: [
+    'miadi-get-memory', 'miadi-store-memory', 'miadi-update-memory-ttl',
+    'miadi-get-memory-meta', 'miadi-scan-keys', 'miadi-gather-memory-values',
+    'miadi-collect-memory', 'miadi-view-key-content', 'miadi-search-cluster'
+  ],
+  session: [
+    'miadi-start-session', 'miadi-get-current-session', 'miadi-switch-mode',
+    'miadi-switch-persona', 'miadi-end-session', 'miadi-list-sessions'
+  ],
+  capability: [
+    'miadi-resolve-capabilities', 'miadi-get-agent-info', 'miadi-detect-cues'
+  ],
+  ai: ['miadi-openai-request', 'miadi-ai-request'],
+  workflow: [
+    'miadi-register-agent', 'miadi-get-agent-events', 'miadi-get-workflow-howto'
+  ],
+  forge: [
+    'miadi-get-forge-state', 'miadi-update-forge-state', 'miadi-get-glyph-map'
+  ]
+};
+
+/**
+ * Registry for managing MCP tool registration with environment-based selection
+ */
+export class ToolRegistry {
+  private tools: Map<string, ToolDefinition> = new Map();
+  private config: ToolRegistryConfig;
+
+  constructor(config: ToolRegistryConfig) {
+    this.config = config;
+    this.validateConfig();
+  }
+
+  /**
+   * Register a tool with the registry
+   */
+  register(tool: ToolDefinition): void {
+    this.tools.set(tool.name, tool);
+  }
+
+  /**
+   * Check if a specific tool should be enabled based on configuration
+   */
+  isToolEnabled(toolName: string): boolean {
+    const tool = this.tools.get(toolName);
+    if (!tool) return false;
+
+    // Check category-level enablement
+    const categoryEnabled = this.isCategoryEnabled(tool.category);
+    const toolSpecificallyDisabled = this.config.disabledTools?.includes(toolName);
+    const toolSpecificallyEnabled = this.config.enabledTools?.includes(toolName);
+
+    // Priority: specific tool settings > category settings > default
+    if (toolSpecificallyEnabled) return true;
+    if (toolSpecificallyDisabled) return false;
+    return categoryEnabled;
+  }
+
+  /**
+   * Check if a category should be enabled based on configuration
+   */
+  private isCategoryEnabled(category: string): boolean {
+    // If specific tools are enabled but no categories are specified,
+    // default to false for category-based enablement
+    if (this.config.enabledTools && !this.config.enabledCategories) {
+      return false;
+    }
+    
+    if (this.config.enabledCategories) {
+      return this.config.enabledCategories.includes(category);
+    }
+    if (this.config.disabledCategories) {
+      return !this.config.disabledCategories.includes(category);
+    }
+    return this.config.defaultEnabled ?? true;
+  }
+
+  /**
+   * Get all enabled tools
+   */
+  getEnabledTools(): ToolDefinition[] {
+    return Array.from(this.tools.values()).filter(tool => 
+      this.isToolEnabled(tool.name)
+    );
+  }
+
+  /**
+   * Get all registered tools (regardless of enabled status)
+   */
+  getAllTools(): ToolDefinition[] {
+    return Array.from(this.tools.values());
+  }
+
+  /**
+   * Validate the registry configuration
+   */
+  validateConfig(): void {
+    const validCategories = Object.keys(TOOL_CATEGORIES);
+    
+    const checkCategories = (categories?: string[], context: string = '') => {
+      categories?.forEach(cat => {
+        if (!validCategories.includes(cat)) {
+          console.error(`⚠️  Unknown category in ${context}: ${cat}`);
+          console.error(`   Valid categories: ${validCategories.join(', ')}`);
+        }
+      });
+    };
+
+    checkCategories(this.config.enabledCategories, 'enabledCategories');
+    checkCategories(this.config.disabledCategories, 'disabledCategories');
+
+    // Check for conflicting configuration
+    if (this.config.enabledCategories && this.config.disabledCategories) {
+      const conflict = this.config.enabledCategories.find(cat => 
+        this.config.disabledCategories?.includes(cat)
+      );
+      if (conflict) {
+        console.error(`⚠️  Category '${conflict}' is both enabled and disabled`);
+      }
+    }
+  }
+
+  /**
+   * Register all enabled tools with the MCP server
+   */
+  registerAllEnabledTools(server: any): void {
+    const enabledTools = this.getEnabledTools();
+    const totalTools = this.tools.size;
+    
+    console.error(`🔧 Tool Registry Configuration:`);
+    console.error(`   Total tools available: ${totalTools}`);
+    console.error(`   Tools to register: ${enabledTools.length}`);
+    
+    if (enabledTools.length < totalTools) {
+      const disabledCount = totalTools - enabledTools.length;
+      console.error(`   Tools disabled: ${disabledCount}`);
+    }
+
+    // Group enabled tools by category for logging
+    const enabledByCategory: Record<string, string[]> = {};
+    enabledTools.forEach(tool => {
+      if (!enabledByCategory[tool.category]) {
+        enabledByCategory[tool.category] = [];
+      }
+      enabledByCategory[tool.category].push(tool.name);
+    });
+
+    console.error(`📋 Enabled tool categories:`);
+    Object.entries(enabledByCategory).forEach(([category, tools]) => {
+      console.error(`   ${category}: ${tools.length} tools`);
+    });
+    
+    enabledTools.forEach(tool => {
+      server.tool(tool.name, tool.description, tool.schema, tool.handler);
+    });
+
+    console.error(`✅ ${enabledTools.length} tools registered successfully`);
+  }
+
+  /**
+   * Get configuration summary for debugging
+   */
+  getConfigSummary(): string {
+    const lines = ['Tool Registry Configuration:'];
+    
+    if (this.config.enabledCategories) {
+      lines.push(`  Enabled Categories: ${this.config.enabledCategories.join(', ')}`);
+    }
+    if (this.config.disabledCategories) {
+      lines.push(`  Disabled Categories: ${this.config.disabledCategories.join(', ')}`);
+    }
+    if (this.config.enabledTools) {
+      lines.push(`  Enabled Tools: ${this.config.enabledTools.join(', ')}`);
+    }
+    if (this.config.disabledTools) {
+      lines.push(`  Disabled Tools: ${this.config.disabledTools.join(', ')}`);
+    }
+    
+    lines.push(`  Default Enabled: ${this.config.defaultEnabled ?? true}`);
+    
+    const enabledCount = this.getEnabledTools().length;
+    const totalCount = this.tools.size;
+    lines.push(`  Result: ${enabledCount}/${totalCount} tools enabled`);
+    
+    return lines.join('\n');
+  }
+}

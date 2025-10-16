@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     }
 
     // Get session from Redis
-    const session = await redis.get(`performance:session:${body.sessionId}`)
+    const session = await redis.get(`${body.sessionId}`)
 
     if (!session) {
       return NextResponse.json(
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     }
 
     // Store updated session in Redis
-    await redis.set(`performance:session:${body.sessionId}`, updatedSession)
+    await redis.set(`${body.sessionId}`, updatedSession)
 
     return NextResponse.json({
       message: "Status updated",
