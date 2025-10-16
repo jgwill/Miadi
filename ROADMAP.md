@@ -13,11 +13,56 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **Audio Generation Engine**: Implement full audio generation capabilities ✅ **COMPLETED**
 - [x] **Voice Customization**: Add support for different voice profiles ✅ **COMPLETED**
 - [x] **Performance Export**: Allow exporting performances as audio files ✅ **COMPLETED**
+- [ ] **Narrative Performance Studio**: Create functional UI connecting sliders to API
 - [ ] **Real-time Preview**: Add real-time audio preview as sliders are adjusted
+- [ ] **Session Management Integration**: Connect performance sessions with three-pathway system
 
-### UI/UX Improvements
+### NCP Studio (Narrative Context Protocol) - NEW VISION
+
+- [ ] **Scene Builder with Four Directions**: Spatial organization (East/South/West/North)
+  - East (Emergence): New scenes, character introductions, vision
+  - South (Planning): Action sequences, relationship development
+  - West (Experience): Emotional depth, release, transformation
+  - North (Integration): Reflection, wisdom, documentation
+- [ ] **Character Generator System**: Multi-modal character creation
+  - Text-to-Image: Prompt-based visual generation
+  - Image-to-Sequence: Visuals produce action sequences
+  - Text-to-Speech: Synthesized character voices
+  - Visual + Audio sync: Characters speak with mouth movement
+  - Character evolution based on user interaction patterns
+- [ ] **Glyph System (Living Memory)**: Symbols that mutate through use
+  - SVG-based symbol library with transformation rules
+  - Mutation based on sentiment analysis + ceremonial context
+  - Version history preserving glyph lineage
+  - Visual clustering showing glyph families
+- [ ] **Echo Engine (Co-Authorship)**: System reads journals and writes back
+  - Semantic similarity matching across journal corpus
+  - Ceremonial framework filters (Four Directions, Eight Feelings)
+  - Narrative transformation rules (metaphor, paradox, questions)
+  - Timing algorithms based on developmental readiness
+- [ ] **Memory Architecture Enhancement**: NCP layer over MCP
+  - Thematic coherence across fragmented interactions
+  - Story beats tracking dramatic structure
+  - Character arc validation
+  - Conflict architecture (generative, not destructive)
+- [ ] **Auto-Ethnographic Documentation**: Research data from lived experience
+  - User journals seed future system patterns
+  - North Direction practice: reflection as wisdom integration
+
+### UI/UX Improvements - IMMEDIATE PRIORITY
 
 - [x] **JSON Key Enhanced Display**: Advanced JSON viewing with syntax highlighting, collapsible sections, and smart editing
+- [ ] **Narrative Performance Studio**: Validate existing UI is functional and connected to API
+  - Test slider controls connect to performance settings
+  - Test session creation and management
+  - Test audio generation workflow
+  - Add real-time preview capability
+- [ ] **UI Page Validation**: Test all documentation and interactive pages
+  - Agent Playground (/docs/kids/agent-playground)
+  - Narrative Performance pages (/narrative-performance, /docs/narrative-performance)
+  - Workflow Dashboard (/docs/usage/workflow-dashboard)
+  - Swagger UI (/docs/apis/swagger-ui)
+  - Cluster Search functionality
 - [ ] **Dashboard Redesign**: Create a more intuitive dashboard for key management
 - [ ] **Mobile Responsiveness**: Enhance mobile experience across all pages
 - [ ] **Accessibility Improvements**: Ensure WCAG 0.2 AA compliance

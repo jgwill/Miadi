@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
+import { CachedDataLoader } from "@/lib/data-cache"
 import { trace } from "@/lib/tracer"
 import type { SessionStartRequest, SessionStartResponse } from "@/types/agent-system"
 
@@ -16,13 +17,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Load persona/mode catalogs for helpful errors
-    const { promises: fs } = await import('fs')
-    const path = await import('path')
-    const personasPath = path.join(process.cwd(), 'data', 'personas.json')
-    const modesPath = path.join(process.cwd(), 'data', 'modes.json')
-    const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
-    const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
+    // Load persona/mode catalogs from cache for helpful errors
+    const personasData = await CachedDataLoader.loadPersonas()
+    const modesData = await CachedDataLoader.loadModes()
 
     const requestedSessionId = (body as any).sessionId as string | undefined
 

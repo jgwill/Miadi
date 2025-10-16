@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { CueDetector } from "@/lib/cue-detector"
+import { CachedDataLoader } from "@/lib/data-cache"
 import type { CueDetectRequest, CueDetectResponse } from "@/types/agent-system"
 
 export async function POST(request: NextRequest) {
@@ -14,13 +15,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Load available modes and personas if not provided
+    // Load available modes and personas from cache if not provided
     const availableModes = body.availableModes ? 
-      await loadModesByIds(body.availableModes) : 
+      await CachedDataLoader.getModesByIds(body.availableModes) : 
       undefined
       
     const availablePersonas = body.availablePersonas ? 
-      await loadPersonasByIds(body.availablePersonas) : 
+      await CachedDataLoader.getPersonasByIds(body.availablePersonas) : 
       undefined
 
     // Detect cues
@@ -45,32 +46,5 @@ export async function POST(request: NextRequest) {
       { error: "Internal server error" },
       { status: 500 }
     )
-  }
-}
-
-// Helper functions
-async function loadModesByIds(modeIds: string[]) {
-  try {
-    const { promises: fs } = await import('fs')
-    const path = await import('path')
-    const modesPath = path.join(process.cwd(), 'data', 'modes.json')
-    const modesData = JSON.parse(await fs.readFile(modesPath, 'utf-8'))
-    return modesData.modes.filter((m: any) => modeIds.includes(m.id))
-  } catch (error) {
-    console.error("Error loading modes:", error)
-    return []
-  }
-}
-
-async function loadPersonasByIds(personaIds: string[]) {
-  try {
-    const { promises: fs } = await import('fs')
-    const path = await import('path')
-    const personasPath = path.join(process.cwd(), 'data', 'personas.json')
-    const personasData = JSON.parse(await fs.readFile(personasPath, 'utf-8'))
-    return personasData.personas.filter((p: any) => personaIds.includes(p.id))
-  } catch (error) {
-    console.error("Error loading personas:", error)
-    return []
   }
 } 

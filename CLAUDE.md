@@ -71,3 +71,11 @@ For details on storyline extraction, narrative structuring, and ledger reproduct
 ## LLM Guidance
 
 For details on Gemini models and other LLM-related notes, refer to [LLM_GUIDANCE.md](./LLM_GUIDANCE.md).
+
+----
+folder ./rispecs/
+----
+
+in @__llms/llms-rise-framework.txt you have what we should build in parity with code feature in ./rispecs/
+
+
