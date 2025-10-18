@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "github_miadisabelle": {
+      "command": "npx",
+      "args": [
+	      "-y",
+	      "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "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"       
+      }
+    }
+  }
+}
