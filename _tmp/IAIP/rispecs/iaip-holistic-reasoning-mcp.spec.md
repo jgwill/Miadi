@@ -6,7 +6,7 @@
 **Last Updated**: 2025-10-17
 **Author**: Gemini AI (Mia, Miette, Ava8)
 
-> This document specifies a Master Control Program (MCP) designed to facilitate holistic, multi-perspective reasoning. It integrates the generative principles of Creative Orientation with the relational wisdom of Indigenous frameworks, enabling a human companion to transform complex inquiries into integrated wisdom and principled action.
+> This document specifies a Model Context Protocol (MCP) designed to facilitate holistic, multi-perspective reasoning. It integrates the generative principles of Creative Orientation with the relational wisdom of Indigenous frameworks, enabling a human companion to transform complex inquiries into integrated wisdom and principled action.
 
 ---
 
