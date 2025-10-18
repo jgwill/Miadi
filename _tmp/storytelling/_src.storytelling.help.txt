@@ -1,0 +1,100 @@
+usage: storytelling [-h] --prompt PROMPT_FILE [--output OUTPUT_FILE]
+                    [--initial-outline-model INITIAL_OUTLINE_MODEL]
+                    [--chapter-outline-model CHAPTER_OUTLINE_MODEL]
+                    [--chapter-s1-model CHAPTER_S1_MODEL]
+                    [--chapter-s2-model CHAPTER_S2_MODEL]
+                    [--chapter-s3-model CHAPTER_S3_MODEL]
+                    [--chapter-s4-model CHAPTER_S4_MODEL]
+                    [--chapter-revision-model CHAPTER_REVISION_MODEL]
+                    [--revision-model REVISION_MODEL]
+                    [--eval-model EVAL_MODEL] [--info-model INFO_MODEL]
+                    [--scrub-model SCRUB_MODEL]
+                    [--checker-model CHECKER_MODEL]
+                    [--translator-model TRANSLATOR_MODEL]
+                    [--knowledge-base-path KNOWLEDGE_BASE_PATH]
+                    [--embedding-model EMBEDDING_MODEL]
+                    [--ollama-base-url OLLAMA_BASE_URL]
+                    [--outline-rag-enabled | --no-outline-rag-enabled]
+                    [--outline-context-max-tokens OUTLINE_CONTEXT_MAX_TOKENS]
+                    [--outline-rag-top-k OUTLINE_RAG_TOP_K]
+                    [--outline-rag-similarity-threshold OUTLINE_RAG_SIMILARITY_THRESHOLD]
+                    [--expand-outline | --no-expand-outline]
+                    [--enable-final-edit-pass | --no-enable-final-edit-pass]
+                    [--no-scrub-chapters | --no-no-scrub-chapters]
+                    [--scene-generation-pipeline | --no-scene-generation-pipeline]
+                    [--outline-min-revisions OUTLINE_MIN_REVISIONS]
+                    [--outline-max-revisions OUTLINE_MAX_REVISIONS]
+                    [--chapter-min-revisions CHAPTER_MIN_REVISIONS]
+                    [--chapter-max-revisions CHAPTER_MAX_REVISIONS]
+                    [--no-chapter-revision | --no-no-chapter-revision]
+                    [--translate TRANSLATE]
+                    [--translate-prompt TRANSLATE_PROMPT] [--seed SEED]
+                    [--sleep-time SLEEP_TIME] [--debug | --no-debug]
+                    [--mock-mode | --no-mock-mode]
+
+WillWrite: A RISE-Based Story Generation Application
+
+options:
+  -h, --help            show this help message and exit
+  --prompt PROMPT_FILE  The file path to the initial user prompt for the
+                        story.
+  --output OUTPUT_FILE  An optional file path and name for the output files.
+  --initial-outline-model INITIAL_OUTLINE_MODEL
+  --chapter-outline-model CHAPTER_OUTLINE_MODEL
+  --chapter-s1-model CHAPTER_S1_MODEL
+  --chapter-s2-model CHAPTER_S2_MODEL
+  --chapter-s3-model CHAPTER_S3_MODEL
+  --chapter-s4-model CHAPTER_S4_MODEL
+  --chapter-revision-model CHAPTER_REVISION_MODEL
+  --revision-model REVISION_MODEL
+  --eval-model EVAL_MODEL
+  --info-model INFO_MODEL
+  --scrub-model SCRUB_MODEL
+  --checker-model CHECKER_MODEL
+  --translator-model TRANSLATOR_MODEL
+  --knowledge-base-path KNOWLEDGE_BASE_PATH
+                        The file path to a directory containing Markdown files
+                        that make up the knowledge base.
+  --embedding-model EMBEDDING_MODEL
+                        The model to be used for creating text embeddings.
+  --ollama-base-url OLLAMA_BASE_URL
+                        Base URL for Ollama API server.
+  --outline-rag-enabled, --no-outline-rag-enabled
+                        Enable RAG context injection during outline
+                        generation. (default: True)
+  --outline-context-max-tokens OUTLINE_CONTEXT_MAX_TOKENS
+                        Maximum tokens for outline-stage RAG context.
+  --outline-rag-top-k OUTLINE_RAG_TOP_K
+                        Number of documents to retrieve per query for outline
+                        stage.
+  --outline-rag-similarity-threshold OUTLINE_RAG_SIMILARITY_THRESHOLD
+                        Minimum similarity threshold for outline-stage
+                        document retrieval.
+  --expand-outline, --no-expand-outline
+  --enable-final-edit-pass, --no-enable-final-edit-pass
+  --no-scrub-chapters, --no-no-scrub-chapters
+  --scene-generation-pipeline, --no-scene-generation-pipeline
+  --outline-min-revisions OUTLINE_MIN_REVISIONS
+  --outline-max-revisions OUTLINE_MAX_REVISIONS
+  --chapter-min-revisions CHAPTER_MIN_REVISIONS
+  --chapter-max-revisions CHAPTER_MAX_REVISIONS
+  --no-chapter-revision, --no-no-chapter-revision
+  --translate TRANSLATE
+  --translate-prompt TRANSLATE_PROMPT
+  --seed SEED
+  --sleep-time SLEEP_TIME
+  --debug, --no-debug
+  --mock-mode, --no-mock-mode
+                        Use mock responses instead of actual LLM calls for
+                        testing (default: False)
+
+Session Management Commands:
+  --list-sessions           List available sessions
+  --session-info SESSION_ID Show information about a session
+  --resume SESSION_ID       Resume from session ID
+  --resume-from-node NODE   Resume from specific node
+  --migrate-session ID      Migrate existing session to new format
+Examples:
+  storytelling --prompt story.txt --output my_story
+  storytelling --list-sessions
+  storytelling --resume 2025-08-30_07-01-28-679308

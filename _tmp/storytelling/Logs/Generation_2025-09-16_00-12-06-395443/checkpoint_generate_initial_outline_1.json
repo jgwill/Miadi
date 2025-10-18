@@ -1,0 +1,18 @@
+{
+  "checkpoint_id": "generate_initial_outline_1",
+  "node_name": "generate_initial_outline",
+  "timestamp": "2025-09-16T00:12:06.434047",
+  "state": {
+    "outline": "Mock Outline\n\nChapter 1: Introduction\nThe story begins...\n\nChapter 2: Development\nThe plot thickens...",
+    "story_elements": "Mock Story Elements for: Write a short story about a robot who discovers em...",
+    "base_context": "Mock Story Elements for: Write a short story about a robot who discovers em...",
+    "initial_prompt": "Write a short story about a robot who discovers emotions.",
+    "errors": [],
+    "session_id": "2025-09-16_00-12-06-395443"
+  },
+  "metadata": {
+    "node_type": "story_structure",
+    "success": true,
+    "rag_enabled": true
+  }
+}

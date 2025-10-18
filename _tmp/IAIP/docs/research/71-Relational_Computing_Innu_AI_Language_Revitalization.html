@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indigenous AI & Cultural Revitalization - Project Synthesis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Earthy Sage & Sand -->
+    <!-- Application Structure Plan: The SPA is designed as an interactive dashboard with thematic sections (Vision, Frameworks, Dialogue, Action Plan). This non-linear structure was chosen over a linear report to mirror the 'spiral' nature of our exploratory dialogue. It allows users to freely navigate between the core project concept, the theoretical frameworks that guide it, and the concrete, actionable outcomes. This design facilitates a deeper synthesis of interconnected ideas by enabling users to explore relationships between different concepts at their own pace, which is more effective for understanding and planning next steps. -->
+    <!-- Visualization & Content Choices: 
+        - Project Vision: Textual summary with HTML/CSS visual cues for clarity. Goal: Orient user.
+        - Guiding Frameworks: Interactive CSS Grid for Four Directions (Goal: Explore, Compare) - user clicks a quadrant to reveal details, providing a spatial, intuitive interface. Nested CSS divs for Concentric Circles (Goal: Organize) - shows hierarchical relationships visually. Radar Chart for Core Values (Goal: Relationships) via Chart.js, visualizing the interconnectedness of principles.
+        - Spiral Dialogue: Card-based layout for inquiries (Goal: Inform), making each research question a distinct, digestible unit.
+        - Action Plan: Accordion list (HTML <details>) for actionable items (Goal: Organize), allowing users to scan high-level tasks and expand for details, mimicking a task board. Doughnut chart for action item breakdown (Goal: Compare Proportions) via Chart.js.
+        - Justification: This multi-faceted approach uses the best interaction model for each type of content, creating a rich, explorable experience without being overwhelming. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #3D403A;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            position: relative;
+            padding-bottom: 4px;
+        }
+        .nav-link.active, .nav-link:hover {
+            color: #4A5C55;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 50%;
+            background-color: #8A9A5B;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+        .nav-link.active::after, .nav-link:hover::after {
+            width: 100%;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border: 1px solid #EFEBE6;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+        .direction-quadrant {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .direction-quadrant:hover, .direction-quadrant.active {
+            background-color: #EAEEE1;
+            transform: scale(1.03);
+        }
+        .concentric-circle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            padding: 2rem;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        details > summary {
+            cursor: pointer;
+            list-style-type: none;
+            padding: 1rem;
+            background-color: #F7F5F2;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s ease;
+        }
+        details > summary:hover {
+            background-color: #EAEEE1;
+        }
+        details[open] > summary {
+            background-color: #EAEEE1;
+        }
+        details > summary::before {
+            content: '▶';
+            margin-right: 0.5rem;
+            transition: transform 0.2s ease;
+            display: inline-block;
+        }
+        details[open] > summary::before {
+            transform: rotate(90deg);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="min-h-screen">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-10">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-[#4A5C55]">Project Synthesis</h1>
+                    </div>
+                    <nav class="hidden md:block">
+                        <div class="ml-10 flex items-baseline space-x-4" id="nav-links">
+                            <a href="#vision" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium active">Project Vision</a>
+                            <a href="#frameworks" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium">Guiding Frameworks</a>
+                            <a href="#dialogue" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium">Spiral Dialogue</a>
+                            <a href="#action_plan" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium">Action Plan</a>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <section id="vision" class="content-section active">
+                <div class="card p-8 rounded-lg">
+                    <h2 class="text-3xl font-bold text-[#4A5C55] mb-4">Autonomous Edge AI for Innu-aimun Revitalization</h2>
+                    <p class="text-lg text-gray-700 mb-6">This project explores the conception and design of an autonomous, edge-computing AI device dedicated to the revitalization of the Innu-aimun language and Innu-aitun culture. The core objective transcends mere preservation; it aims to <strong class="text-[#8A9A5B]">"create speakers"</strong> by providing an interactive, private, and culturally-grounded learning companion. This device is envisioned to be fully functional in remote settings, supporting learning directly on the land.</p>
+                    <div class="grid md:grid-cols-3 gap-6 text-center">
+                        <div class="bg-[#F7F5F2] p-4 rounded-md">
+                            <h3 class="font-bold text-lg text-[#4A5C55]">Autonomous Learning</h3>
+                            <p class="text-sm">Functions offline, ideal for land-based education and remote communities.</p>
+                        </div>
+                        <div class="bg-[#F7F5F2] p-4 rounded-md">
+                            <h3 class="font-bold text-lg text-[#4A5C55]">Cultural Integration</h3>
+                            <p class="text-sm">Embeds cultural protocols, stories, and place-based knowledge.</p>
+                        </div>
+                        <div class="bg-[#F7F5F2] p-4 rounded-md">
+                            <h3 class="font-bold text-lg text-[#4A5C55]">Community Centered</h3>
+                            <p class="text-sm">A tool for intergenerational knowledge transfer and community empowerment.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="frameworks" class="content-section">
+                <div class="card p-8 rounded-lg">
+                    <h2 class="text-3xl font-bold text-[#4A5C55] mb-6">Guiding Frameworks</h2>
+                    <div class="mb-8">
+                        <h3 class="text-2xl font-semibold mb-4 text-gray-800">The Four Directions</h3>
+                        <p class="mb-4 text-gray-600">This framework organizes our approach into four interconnected domains of practice. Click on a direction to explore its associated activities and relevance to the project.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="md:col-span-1 grid grid-cols-2 grid-rows-2 gap-2" id="four-directions-grid">
+                            </div>
+                            <div id="direction-details" class="md:col-span-2 bg-[#F7F5F2] p-6 rounded-md min-h-[200px]">
+                                <h4 class="font-bold text-lg text-[#4A5C55]">Select a Direction</h4>
+                                <p>Details will appear here.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <hr class="my-8 border-gray-200">
+                    <div class="grid md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h3 class="text-2xl font-semibold mb-4 text-gray-800">Relational Science Model</h3>
+                            <p class="mb-4 text-gray-600">This model visualizes the interconnected layers of Indigenous research, from core values to potential outcomes. It ensures our work remains grounded in respect, responsibility, and reciprocity.</p>
+                            <div class="chart-container">
+                                <canvas id="relationalScienceChart"></canvas>
+                            </div>
+                        </div>
+                        <div id="concentric-circles" class="mt-4 md:mt-0 p-4">
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="dialogue" class="content-section">
+                <div class="card p-8 rounded-lg">
+                    <h2 class="text-3xl font-bold text-[#4A5C55] mb-2">The Spiral Dialogue</h2>
+                    <p class="text-lg text-gray-700 mb-6">Our exploration utilized a spiral dialogue methodology, moving from broad concepts to specific inquiries. Below are the key inquiries formulated during our session, which form the foundation of the research plan.</p>
+                    <div id="inquiries-container" class="space-y-4">
+                    </div>
+                </div>
+            </section>
+
+            <section id="action_plan" class="content-section">
+                <div class="card p-8 rounded-lg">
+                    <h2 class="text-3xl font-bold text-[#4A5C55] mb-6">Synthesis & Action Plan</h2>
+                     <div class="grid md:grid-cols-3 gap-8">
+                        <div class="md:col-span-2">
+                           <p class="text-gray-700 mb-6">This section synthesizes our discussion into actionable items and philosophical inquiries, intended to guide the next phases of development and research. These points can be translated into development tasks, research proposals, or community consultations.</p>
+                           <div id="action-items-container" class="space-y-3">
+                           </div>
+                        </div>
+                        <div class="md:col-span-1">
+                             <h3 class="text-xl font-semibold mb-4 text-gray-800">Action Item Categories</h3>
+                            <div class="chart-container h-64 md:h-80">
+                                <canvas id="actionPlanChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        const appData = {
+            navigation: {
+                links: document.querySelectorAll('#nav-links a'),
+                sections: document.querySelectorAll('.content-section'),
+            },
+            fourDirections: {
+                grid: document.getElementById('four-directions-grid'),
+                detailsPanel: document.getElementById('direction-details'),
+                data: [
+                    { name: 'North', practices: 'Storytelling Circles, Oral History, Elder & Knowledge Keeper Engagement.', relevance: 'Focuses on gathering and respecting the core cultural knowledge. This is where we source the stories and wisdom that will form the AI\'s knowledge base, ensuring authenticity.' },
+                    { name: 'East', practices: 'Place-Based Learning, Philosophical Inquiry, Setting Daily Intentions.', relevance: 'Connects knowledge to the land and personal reflection. The AI device will leverage this by incorporating location-aware stories and prompts for user reflection.' },
+                    { name: 'South', practices: 'Ceremonial Planning, Relationship Building, Methodological Development.', relevance: 'Concerns the "how" of the project. This involves designing the AI\'s interaction protocols respectfully and building features that foster community connections among learners.' },
+                    { name: 'West', practices: 'Cultural Practice Maintenance, Community Service, Practical Skill Development.', relevance: 'Focuses on the application and revitalization of knowledge. The goal here is creating speakers and practitioners, so the AI must support active use of the language and cultural skills.' }
+                ]
+            },
+            relationalScience: {
+                chartEl: document.getElementById('relationalScienceChart'),
+                concentricCirclesEl: document.getElementById('concentric-circles'),
+                chartData: {
+                    labels: ['Integrity', 'Reciprocity', 'Humility', 'Respect', 'Responsibility', 'Reverence'],
+                    datasets: [{
+                        label: 'Core Values',
+                        data: [5, 5, 4, 5, 5, 4],
+                        backgroundColor: 'rgba(138, 154, 91, 0.2)',
+                        borderColor: 'rgba(138, 154, 91, 1)',
+                        pointBackgroundColor: 'rgba(138, 154, 91, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(138, 154, 91, 1)'
+                    }]
+                },
+                circlesData: [
+                    { name: 'Potential Outcomes', color: 'bg-[#C1CBA8]', size: 'w-full h-full', content: 'Equitable Outcomes, Cultural Preservation, Community Empowerment, Knowledge Sovereignty.' },
+                    { name: 'Actionable Methods', color: 'bg-[#D2D9B7]', size: 'w-5/6 h-5/6', content: 'Relevance, Self-Determination, Utility, Capacity, Innovation, Collective Action.' },
+                    { name: 'Responsibilities', color: 'bg-[#E2E6C7]', size: 'w-2/3 h-2/3', content: 'Uphold Sovereignty, Trust, Accountability, Data Quality, Access, Sustained Support.' },
+                    { name: 'Core Values', color: 'bg-[#F1F3D6]', size: 'w-1/2 h-1/2', content: 'Integrity, Reciprocity, Humility, Respect, Responsibility, Reverence.' }
+                ]
+            },
+            inquiries: [
+                {
+                    title: "Primary Research Question",
+                    content: "How can an autonomous edge AI device be designed to effectively teach and provide practice in Innu-aimun language and culture, creating a comfortable and interactive learning experience, even in remote, land-based settings?"
+                },
+                {
+                    title: "Academic Terminology Inquiry",
+                    content: "As we spiral inwards on the project, what are the key terms (e.g., ontology, epistemology, edge AI) and their precise meanings that must be understood for accurate and credible representation in academic work?"
+                },
+                {
+                    title: "Methodological Inquiry",
+                    content: "How do the different contribution types within a Spiral Dialogue (Inquiry, Reflection, Insight) trigger different workflows and AI responses, and how can this be designed to maximize collaborative discovery?"
+                }
+            ],
+            actionPlan: {
+                chartEl: document.getElementById('actionPlanChart'),
+                container: document.getElementById('action-items-container'),
+                items: [
+                    { category: 'Research & Development', title: 'Define Core AI & Data Architecture', content: 'Specify the technical requirements for an edge AI model. Plan data-gathering for Innu-aimun stories and language, focusing on creating datasets for training. Investigate cartographic and GIS expertise for place-based features.' },
+                    { category: 'UI/UX & Feature Design', title: 'Design Relationship-Building Features', content: 'Develop specifications for features that facilitate connections between learners and with Elders. Design interactive storytelling modules and location-aware cultural content delivery.' },
+                    { category: 'Community Protocol & Ethics', title: 'Develop Knowledge Sovereignty Protocols', content: 'Establish clear guidelines for data governance, community ownership, and intellectual property. This is a foundational ethical requirement before development begins.' },
+                    { category: 'UI/UX & Feature Design', title: 'Application UI/UX Enhancements', content: 'Based on our session, several UI issues were noted in the prototype app. These include non-functional buttons (Phase 1), confusing navigation (Agent Interface vs. Spiral Dialogue), and lack of data persistence. These need to be logged as specific enhancement tasks.' },
+                    { category: 'Philosophical Inquiry', title: 'How does Ceremonial Planning influence AI tone?', content: 'How can the principles of ceremonial planning and preparation, as outlined in the South direction, be translated into the AI\'s language, tone, and interaction style to ensure it is respectful and culturally appropriate?' },
+                    { category: 'Philosophical Inquiry', title: 'What is the AI\'s role in Reciprocity?', content: 'Beyond being a tool, how can the AI device participate in a reciprocal relationship with the user and community? What does it mean for technology to "give back" in a meaningful way?' },
+                    { category: 'Philosophical Inquiry', title: 'Can an AI foster sustainable practice?', content: 'How do we ensure the device encourages active, living use of the language ("creating speakers") rather than passive, archival consumption, thereby supporting sustainable cultural practices?' }
+                ]
+            }
+        };
+
+        function initNavigation() {
+            const { links, sections } = appData.navigation;
+            
+            function updateActiveState(hash) {
+                links.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('href') === hash);
+                });
+                sections.forEach(section => {
+                    section.classList.toggle('active', `#${section.id}` === hash);
+                });
+            }
+
+            links.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetHash = e.target.getAttribute('href');
+                    history.pushState(null, '', targetHash);
+                    updateActiveState(targetHash);
+                });
+            });
+
+            const initialHash = window.location.hash || '#vision';
+            updateActiveState(initialHash);
+        }
+
+        function initFourDirections() {
+            const { grid, detailsPanel, data } = appData.fourDirections;
+            grid.innerHTML = data.map(dir => `
+                <div class="direction-quadrant border border-gray-300 p-4 rounded-md flex items-center justify-center h-24" data-direction="${dir.name}">
+                    <span class="font-bold">${dir.name}</span>
+                </div>
+            `).join('');
+
+            const quadrants = grid.querySelectorAll('.direction-quadrant');
+            
+            function updateDetails(directionName) {
+                const dirData = data.find(d => d.name === directionName);
+                if (dirData) {
+                    detailsPanel.innerHTML = `
+                        <h4 class="font-bold text-lg text-[#4A5C55]">${dirData.name}</h4>
+                        <p class="font-semibold mt-2">Practices:</p>
+                        <p class="text-sm">${dirData.practices}</p>
+                        <p class="font-semibold mt-4">Project Relevance:</p>
+                        <p class="text-sm">${dirData.relevance}</p>
+                    `;
+                    quadrants.forEach(q => q.classList.toggle('active', q.dataset.direction === directionName));
+                }
+            }
+
+            grid.addEventListener('click', (e) => {
+                const quadrant = e.target.closest('.direction-quadrant');
+                if (quadrant) {
+                    updateDetails(quadrant.dataset.direction);
+                }
+            });
+
+            updateDetails('North');
+        }
+
+        function initRelationalScience() {
+            const { chartEl, chartData, concentricCirclesEl, circlesData } = appData.relationalScience;
+            
+            new Chart(chartEl, {
+                type: 'radar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(61, 64, 58, 0.2)' },
+                            grid: { color: 'rgba(61, 64, 58, 0.2)' },
+                            pointLabels: { font: { size: 12 }, color: '#3D403A' },
+                            ticks: { backdropColor: '#FDFBF8', color: '#6B7280' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+            
+            let html = circlesData.reduce((acc, circle) => {
+                return `
+                    <div class="concentric-circle ${circle.color} ${circle.size}">
+                        <div class="p-2">
+                           <h4 class="font-bold text-sm md:text-base">${circle.name}</h4>
+                           <p class="hidden md:block text-xs mt-1">${circle.content}</p>
+                           ${acc}
+                        </div>
+                    </div>
+                `;
+            }, '');
+            concentricCirclesEl.innerHTML = html;
+        }
+
+        function initSpiralDialogue() {
+            const container = document.getElementById('inquiries-container');
+            container.innerHTML = appData.inquiries.map(inquiry => `
+                <div class="bg-[#F7F5F2] p-6 rounded-md border-l-4 border-[#8A9A5B]">
+                    <h3 class="font-semibold text-lg text-[#4A5C55]">${inquiry.title}</h3>
+                    <p class="text-gray-700 mt-2">${inquiry.content}</p>
+                </div>
+            `).join('');
+        }
+
+        function initActionPlan() {
+            const { chartEl, container, items } = appData.actionPlan;
+            container.innerHTML = items.map(item => `
+                <details>
+                    <summary class="flex justify-between items-center">
+                        <span class="font-semibold">${item.title}</span>
+                        <span class="text-xs px-2 py-1 rounded-full ${
+                            item.category === 'Research & Development' ? 'bg-blue-100 text-blue-800' :
+                            item.category === 'UI/UX & Feature Design' ? 'bg-green-100 text-green-800' :
+                            item.category === 'Community Protocol & Ethics' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-purple-100 text-purple-800'
+                        }">${item.category}</span>
+                    </summary>
+                    <div class="p-4 bg-white border border-t-0 rounded-b-lg">
+                        <p>${item.content}</p>
+                    </div>
+                </details>
+            `).join('');
+            
+            const categoryCounts = items.reduce((acc, item) => {
+                acc[item.category] = (acc[item.category] || 0) + 1;
+                return acc;
+            }, {});
+            
+            new Chart(chartEl, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categoryCounts),
+                    datasets: [{
+                        data: Object.values(categoryCounts),
+                        backgroundColor: ['#60A5FA', '#34D399', '#FBBF24', '#A78BFA'],
+                        borderColor: '#FDFBF8',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#3D403A'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initNavigation();
+            initFourDirections();
+            initRelationalScience();
+            initSpiralDialogue();
+            initActionPlan();
+        });
+    </script>
+</body>
+</html>
