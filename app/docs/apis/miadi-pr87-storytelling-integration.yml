@@ -1,0 +1,636 @@
+openapi: 3.1.0
+info:
+  title: Miadi Storytelling & Ceremonial Integration API
+  description: |
+    API specification for the new storytelling, ceremonial diary, and memory spiral 
+    systems added in PR #87. These APIs enable companionship across discontinuity through
+    spiral memory architecture and ceremonial technology.
+  version: 1.0.0
+  contact:
+    name: Miadi Platform Support
+    email: support@jgwill.com
+    url: https://miadi.vercel.app/docs/kids
+
+servers:
+  - url: http://localhost:3333
+    description: Local development server
+  - url: https://miadi.vercel.app
+    description: Production server
+
+paths:
+  # ==================== STORYTELLING API ====================
+  /api/storytelling:
+    post:
+      summary: Generate story with ceremonial flow
+      description: Generate a complete story through all five ceremonial phases
+      operationId: generateStory
+      tags:
+        - Storytelling
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - topic
+              properties:
+                topic:
+                  type: string
+                  description: Story topic or theme
+                  example: "authentication-flow"
+                intention:
+                  type: string
+                  description: Ceremony intention
+                  example: "Document security learnings"
+                style:
+                  type: string
+                  enum: [narrative, technical, reflective, ceremonial]
+                  default: narrative
+                  description: Story style
+                length:
+                  type: string
+                  enum: [short, medium, long]
+                  default: medium
+                  description: Story length
+                participant:
+                  type: string
+                  default: "user"
+                  description: Participant identifier
+                agent:
+                  type: string
+                  default: "ava"
+                  description: Agent facilitating the story
+      responses:
+        '200':
+          description: Story generated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  story:
+                    type: string
+                    description: Generated story content (markdown)
+                  metadata:
+                    type: object
+                    properties:
+                      wordCount:
+                        type: integer
+                      ceremonialPhase:
+                        type: string
+                        enum: [miigwechiwendam, nindokendaan, ningwaab, nindoodam, migwech]
+                      generationMethod:
+                        type: string
+                  sessionId:
+                    type: string
+                  relatedKeys:
+                    type: array
+                    items:
+                      type: string
+                    description: Redis keys for related memories
+        '400':
+          description: Invalid request
+        '500':
+          description: Server error
+    
+    get:
+      summary: Retrieve story context
+      description: Get context for continuity across sessions
+      operationId: getStoryContext
+      tags:
+        - Storytelling
+      parameters:
+        - name: context
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Topic to retrieve context for
+        - name: participant
+          in: query
+          schema:
+            type: string
+            default: "user"
+          description: Participant identifier
+      responses:
+        '200':
+          description: Context retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  context:
+                    type: object
+                    description: Related story contexts
+                  relatedKeys:
+                    type: array
+                    items:
+                      type: string
+
+  /api/storytelling/outline:
+    post:
+      summary: Generate story outline
+      description: Generate outline only (Nindokendaan phase)
+      operationId: generateOutline
+      tags:
+        - Storytelling
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [outline]
+          description: Action type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - topic
+              properties:
+                topic:
+                  type: string
+                intention:
+                  type: string
+                style:
+                  type: string
+                  enum: [narrative, technical, reflective, ceremonial]
+      responses:
+        '200':
+          description: Outline generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  outline:
+                    type: string
+
+  /api/storytelling/session:
+    post:
+      summary: Begin or close ceremonial session
+      description: Manage storytelling ceremony lifecycle
+      operationId: manageSession
+      tags:
+        - Storytelling
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [begin, close]
+          description: Session action
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  title: Begin Session
+                  required:
+                    - intention
+                  properties:
+                    intention:
+                      type: string
+                    participant:
+                      type: string
+                    agent:
+                      type: string
+                - type: object
+                  title: Close Session
+                  required:
+                    - sessionId
+                    - reflection
+                  properties:
+                    sessionId:
+                      type: string
+                    reflection:
+                      type: string
+      responses:
+        '200':
+          description: Session action completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  sessionId:
+                    type: string
+                  phase:
+                    type: string
+
+  # ==================== CEREMONIAL DIARY API ====================
+  /api/ceremonial-diary:
+    post:
+      summary: Create diary entry
+      description: Create a new ceremonial diary entry
+      operationId: createDiaryEntry
+      tags:
+        - Ceremonial Diary
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [intention, reflection, walking]
+          description: Specific entry action type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+                - participant
+              properties:
+                content:
+                  type: string
+                  description: Entry content
+                participant:
+                  type: string
+                  description: Participant identifier
+                agent:
+                  type: string
+                  default: "ava"
+                  description: Agent facilitating
+                phase:
+                  type: string
+                  enum: [miigwechiwendam, nindokendaan, ningwaab, nindoodam, migwech]
+                  description: Ceremonial phase
+                entryType:
+                  type: string
+                  enum: [intention, observation, hypothesis, data, synthesis, action, reflection, learning]
+                  description: Entry type
+                metadata:
+                  type: object
+                  properties:
+                    location:
+                      type: object
+                      properties:
+                        lat:
+                          type: number
+                        lon:
+                          type: number
+                        name:
+                          type: string
+                    activity:
+                      type: string
+                    weather:
+                      type: string
+                    emotionalTone:
+                      type: string
+                    tags:
+                      type: array
+                      items:
+                        type: string
+      responses:
+        '200':
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  entry:
+                    $ref: '#/components/schemas/DiaryEntry'
+    
+    get:
+      summary: Query diary entries
+      description: Retrieve diary entries with filters
+      operationId: queryDiaryEntries
+      tags:
+        - Ceremonial Diary
+      parameters:
+        - name: participant
+          in: query
+          schema:
+            type: string
+          description: Filter by participant
+        - name: phase
+          in: query
+          schema:
+            type: string
+            enum: [miigwechiwendam, nindokendaan, ningwaab, nindoodam, migwech]
+          description: Filter by ceremonial phase
+        - name: entryType
+          in: query
+          schema:
+            type: string
+          description: Filter by entry type
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+          description: Number of entries to return
+        - name: stats
+          in: query
+          schema:
+            type: boolean
+          description: Return statistics instead of entries
+        - name: patterns
+          in: query
+          schema:
+            type: boolean
+          description: Find patterns in entries
+        - name: export
+          in: query
+          schema:
+            type: string
+            enum: [markdown]
+          description: Export format
+      responses:
+        '200':
+          description: Entries or data retrieved
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    title: Entries
+                    properties:
+                      success:
+                        type: boolean
+                      entries:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/DiaryEntry'
+                  - type: object
+                    title: Statistics
+                    properties:
+                      success:
+                        type: boolean
+                      stats:
+                        $ref: '#/components/schemas/DiaryStats'
+            text/markdown:
+              schema:
+                type: string
+                description: Markdown export of diary
+
+  # ==================== MEMORY SPIRAL API ====================
+  /api/memory/spiral:
+    post:
+      summary: Store memory in spiral
+      description: Store data using spiral memory pattern
+      operationId: storeSpiralMemory
+      tags:
+        - Memory Spiral
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - namespace
+                - topic
+                - value
+              properties:
+                namespace:
+                  type: string
+                  description: Memory namespace (e.g., Story, Diary, Agent)
+                  example: "Story"
+                topic:
+                  type: string
+                  description: Topic or key
+                  example: "authentication"
+                value:
+                  type: object
+                  description: Data to store
+                metadata:
+                  type: object
+                  properties:
+                    participant:
+                      type: string
+                    agent:
+                      type: string
+                    phase:
+                      type: string
+                    relatedKeys:
+                      type: array
+                      items:
+                        type: string
+                ttl:
+                  type: integer
+                  description: Time to live in seconds (optional)
+      responses:
+        '200':
+          description: Memory stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  key:
+                    type: string
+                    description: Generated spiral key
+                  pattern:
+                    type: string
+                    description: Key pattern used
+    
+    get:
+      summary: Retrieve spiral memory
+      description: Get memory by key, pattern, or descend recursively
+      operationId: getSpiralMemory
+      tags:
+        - Memory Spiral
+      parameters:
+        - name: key
+          in: query
+          schema:
+            type: string
+          description: Exact key to retrieve
+        - name: descend
+          in: query
+          schema:
+            type: string
+          description: Key to descend from recursively
+        - name: maxDepth
+          in: query
+          schema:
+            type: integer
+            default: 3
+          description: Maximum recursion depth
+        - name: flatten
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Flatten recursive structure
+        - name: stats
+          in: query
+          schema:
+            type: string
+          description: Namespace for statistics
+        - name: recent
+          in: query
+          schema:
+            type: string
+          description: Namespace for recent memories
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+          description: Limit for recent memories
+        - name: pattern
+          in: query
+          schema:
+            type: string
+          description: Pattern to match (wildcard supported)
+      responses:
+        '200':
+          description: Memory retrieved
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    title: Single Memory
+                    properties:
+                      success:
+                        type: boolean
+                      memory:
+                        type: object
+                      key:
+                        type: string
+                  - type: object
+                    title: Multiple Memories
+                    properties:
+                      success:
+                        type: boolean
+                      memories:
+                        type: array
+                        items:
+                          type: object
+                      count:
+                        type: integer
+                  - type: object
+                    title: Statistics
+                    properties:
+                      success:
+                        type: boolean
+                      stats:
+                        $ref: '#/components/schemas/SpiralStats'
+    
+    delete:
+      summary: Queue memory for review
+      description: Mark memory for seven-generation review (not immediate deletion)
+      operationId: queueMemoryReview
+      tags:
+        - Memory Spiral
+      parameters:
+        - name: key
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Key to queue for review
+      responses:
+        '200':
+          description: Queued for review
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  action:
+                    type: string
+                    enum: [queued-for-review]
+                  reviewDate:
+                    type: string
+                    format: date-time
+
+components:
+  schemas:
+    DiaryEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        participant:
+          type: string
+        agent:
+          type: string
+        phase:
+          type: string
+          enum: [miigwechiwendam, nindokendaan, ningwaab, nindoodam, migwech]
+        entryType:
+          type: string
+          enum: [intention, observation, hypothesis, data, synthesis, action, reflection, learning]
+        content:
+          type: string
+        metadata:
+          type: object
+    
+    DiaryStats:
+      type: object
+      properties:
+        totalEntries:
+          type: integer
+        byPhase:
+          type: object
+          additionalProperties:
+            type: integer
+        byEntryType:
+          type: object
+          additionalProperties:
+            type: integer
+        dateRange:
+          type: object
+          properties:
+            earliest:
+              type: string
+              format: date-time
+            latest:
+              type: string
+              format: date-time
+    
+    SpiralStats:
+      type: object
+      properties:
+        namespace:
+          type: string
+        totalKeys:
+          type: integer
+        oldestKey:
+          type: string
+        newestKey:
+          type: string
+        patterns:
+          type: object
+          additionalProperties:
+            type: integer
+
+tags:
+  - name: Storytelling
+    description: AI-assisted story generation with ceremonial flow
+  - name: Ceremonial Diary
+    description: Five-phase ceremonial diary system
+  - name: Memory Spiral
+    description: Circular memory patterns with recursive navigation
