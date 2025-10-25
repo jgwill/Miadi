@@ -39,6 +39,21 @@ export const TOOL_CATEGORIES = {
     'miadi-get-memory-meta', 'miadi-scan-keys', 'miadi-gather-memory-values',
     'miadi-collect-memory', 'miadi-view-key-content', 'miadi-search-cluster'
   ],
+  spiral: [
+    'miadi-store-spiral', 'miadi-get-spiral', 'miadi-spiral-descent',
+    'miadi-recent-spiral', 'miadi-search-spiral', 'miadi-spiral-stats',
+    'miadi-queue-review', 'miadi-collect-spiral'
+  ],
+  diary: [
+    'miadi-create-diary', 'miadi-set-intention', 'miadi-add-reflection',
+    'miadi-walking-entry', 'miadi-query-diary', 'miadi-diary-stats',
+    'miadi-diary-patterns', 'miadi-export-diary', 'miadi-process-ceremony'
+  ],
+  storytelling: [
+    'miadi-begin-story-session', 'miadi-generate-outline', 'miadi-generate-story',
+    'miadi-close-story-session', 'miadi-story-context', 'miadi-remix-stories',
+    'miadi-active-sessions', 'miadi-store-story-spiral'
+  ],
   session: [
     'miadi-start-session', 'miadi-get-current-session', 'miadi-switch-mode',
     'miadi-switch-persona', 'miadi-end-session', 'miadi-list-sessions'

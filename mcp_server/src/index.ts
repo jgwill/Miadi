@@ -11,6 +11,9 @@ import { capabilityTools } from './tools/capability-tools';
 import { aiTools } from './tools/ai-tools';
 import { workflowTools } from './tools/workflow-tools';
 import { forgeTools } from './tools/forge-tools';
+import { spiralMemoryTools } from './tools/spiral-memory-tools';
+import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
+import { storytellingTools } from './tools/storytelling-tools';
 import { z } from "zod";
 
 // Enhanced environment loading with fallback to $HOME/.env
