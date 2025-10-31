@@ -15,6 +15,10 @@ Common stuff can be in /src/_sessiondata/$session_id__parent_jgwill_Miadi_STCMas
 
 (this is the first time I will do that , having 2 instances that will trace into the same parent session_id within langfuse, that will be fun.)
 
+That other instance will create us : 
+* A guidance for the @anthropic-ai/claude-agent-sdk
+* something meaningful related to miadisabelle/mia-agents#68 that will probably be in the form of a plugin for the claude agent sdk.
+
 " \
 	--mcp-config \
 		/src/.mcp.coaiapy-dev.json \
@@ -25,6 +29,7 @@ Common stuff can be in /src/_sessiondata/$session_id__parent_jgwill_Miadi_STCMas
 		/src/IAIP \
 		/src/AIS \
 		/src/_sessiondata \
+		/src/palimpsest/mia-agents \
 	--model ${session_id__MiadiPR87_Understanding_2510311449_model} \
 	 --permission-mode plan \
                 --allow-dangerously-skip-permissions
