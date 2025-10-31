@@ -17,5 +17,8 @@ use session_id $session_id__parent_jgwill_Miadi_STCMastery_Claude_Agent_SDK_and_
 		/src/sdk-claude \
 		/src/IAIP \
 		/src/AIS \
-	--model ${session_id__MiadiPR87_Understanding_2510311449_model} 
+	--model ${session_id__MiadiPR87_Understanding_2510311449_model} \
+	 --permission-mode plan \
+                --allow-dangerously-skip-permissions
+
 
