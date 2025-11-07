@@ -16,6 +16,7 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **Memory Management**: Store and retrieve data with TTL support
 - **Redstones & Lattices**: Specialized data structures for complex relationships
 - **Three-Pathway Agent System**: Dynamic persona/mode/capabilities resolution with intelligent caching
+- **Ceremony Spiral**: Indigenous relational accountability for development workflows ([see docs](docs/CEREMONY_SPIRAL_IMPLEMENTATION.md))
 - **Workflow System**: Create, manage, and monitor workflows with webhook integration
 - **Agent Workflow**: Enable agent-to-agent communication and notification
 - **Autonomous Processing**: Auto-classify and route GitHub events with structured storage
