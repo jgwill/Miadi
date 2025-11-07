@@ -291,7 +291,9 @@ export async function processPRReviewSubmitted(
       review.body
     );
   } catch (error) {
-    console.warn(`Could not update consensus for ${ceremonyId}:`, error);
+    // Sanitize ceremonyId for logging to prevent format string injection
+    const sanitizedId = String(ceremonyId).replace(/[^\w-]/g, '');
+    console.warn('Could not update consensus for ceremony:', sanitizedId, error);
   }
 }
 
