@@ -21,8 +21,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate commit hash (mock - in real implementation this would be from Git)
-    const commitHash = `${Math.random().toString(36).substring(2, 15)}`;
+    // Generate commit hash using timestamp and random component
+    // Format: 7-character hex string similar to Git short hashes
+    // Note: In production, this should come from actual Git operations
+    const commitHash = Date.now().toString(16).substring(4) + 
+                      Math.random().toString(16).substring(2, 5);
 
     // Store finalized ceremony
     const spiralKey = `Ceremony.Commit.${commitHash}.${Date.now()}`;

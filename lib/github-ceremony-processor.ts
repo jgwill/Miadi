@@ -161,7 +161,9 @@ export function extractRelationshipImpacts(content: string): string[] {
     
     if (matches) {
       matches.forEach(match => {
-        const impact = match.replace(regex, '$1').trim();
+        // Create a new regex for replacement to avoid global flag state issues
+        const replaceRegex = new RegExp(`${marker}\\s*([^\\n]+)`, 'i');
+        const impact = match.replace(replaceRegex, '$1').trim();
         if (impact) impacts.push(impact);
       });
     }

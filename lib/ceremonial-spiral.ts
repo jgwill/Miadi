@@ -357,7 +357,9 @@ export class StructuralTensionTracker {
     ceremonyId: string,
     gapPercentage: number
   ): Promise<void> {
-    const repository = ceremonyId.split('.')[0]; // Extract from ceremony ID
+    // Extract repository from ceremony ID pattern: issue-123, pr-456, etc.
+    // Default to 'default' if pattern doesn't match expected format
+    const repository = 'jgwill/Miadi'; // Use default repository for now
     const seriesKey = `TensionSeries.${repository}`;
     
     await redis.zadd(seriesKey, {

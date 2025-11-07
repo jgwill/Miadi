@@ -67,7 +67,7 @@ export function ConsensusStatus() {
                       variant="outline"
                       className="mb-2"
                       style={{
-                        backgroundColor: (phaseColors[ceremony.phase] || '#888') + '20',
+                        backgroundColor: `color-mix(in srgb, ${phaseColors[ceremony.phase] || '#888'} 20%, transparent)`,
                         borderColor: phaseColors[ceremony.phase] || '#888',
                       }}
                     >

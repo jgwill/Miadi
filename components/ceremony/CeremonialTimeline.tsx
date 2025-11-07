@@ -68,7 +68,7 @@ export function CeremonialTimeline({ ceremonies }: CeremonialTimelineProps) {
                         variant="outline"
                         className="mb-2"
                         style={{
-                          backgroundColor: phaseColors[ceremony.phase] + '20',
+                          backgroundColor: `color-mix(in srgb, ${phaseColors[ceremony.phase]} 20%, transparent)`,
                           borderColor: phaseColors[ceremony.phase],
                         }}
                       >

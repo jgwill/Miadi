@@ -20,8 +20,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate PR number (in real implementation, this would come from GitHub)
-    const prNumber = Math.floor(Math.random() * 1000) + 1;
+    // Generate PR number using timestamp for uniqueness
+    // Note: In production, this should come from actual GitHub API
+    const prNumber = Date.now() % 100000; // Use timestamp modulo for more realistic numbers
     const ceremonyId = `pr-${prNumber}`;
 
     // Create ceremony data
