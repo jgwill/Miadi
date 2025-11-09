@@ -14,10 +14,15 @@ export function validateToken(request: Request, requireWriter: boolean = false):
 
   // Check token based on requirements
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER
+    // Writer operations: accept ITERAX_TOKEN_WRITER or THREEWAY_TOKEN
+    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
   } else {
-    // Allow both reader and writer tokens
-    return token === process.env.ITERAX_TOKEN_READER || token === process.env.ITERAX_TOKEN_WRITER
+    // Read operations: accept reader, writer, or threeway tokens
+    return (
+      token === process.env.ITERAX_TOKEN_READER ||
+      token === process.env.ITERAX_TOKEN_WRITER ||
+      token === process.env.THREEWAY_TOKEN
+    )
   }
 }
 
