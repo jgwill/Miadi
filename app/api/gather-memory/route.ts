@@ -12,7 +12,7 @@ function validateToken(request: Request): { isValid: boolean; isWriter: boolean 
     return { isValid: false, isWriter: false }
   }
   const token = authHeader.substring(7)
-  if (token === process.env.ITERAX_TOKEN_WRITER) {
+  if (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN) {
     return { isValid: true, isWriter: true }
   }
   if (token === process.env.ITERAX_TOKEN) {

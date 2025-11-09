@@ -12,9 +12,9 @@ function validateToken(request: Request, requireWriter = false): boolean {
   }
   const token = authHeader.substring(7)
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER
+    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
   }
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
 }
 
 export async function POST(request: Request) {
