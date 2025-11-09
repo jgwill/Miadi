@@ -4,5 +4,6 @@ upstash-redis>=0.15.0
 httpx>=0.25.1
 python-multipart>=0.0.6
 coaiapy
+coaiapy-mcp
 claude-agent-sdk
 
