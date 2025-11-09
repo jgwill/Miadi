@@ -8,8 +8,35 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ceremonialSpiral } from '@/lib/ceremonial-spiral';
 import type { CeremonialPhase } from '@/types/ceremony';
 
+// Validate token function
+function validateToken(request: Request): boolean {
+  const authHeader = request.headers.get('Authorization');
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+  
+  const token = authHeader.substring(7);
+  return (
+    token === process.env.ITERAX_TOKEN ||
+    token === process.env.ITERAX_TOKEN_WRITER ||
+    token === process.env.THREEWAY_TOKEN
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
+    // Validate authentication
+    if (!validateToken(request)) {
+      return NextResponse.json(
+        {
+          error: 'Unauthorized',
+          message: 'Invalid or missing authentication token',
+        },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const spiralPattern = searchParams.get('spiralPattern') || '*';
     const phase = searchParams.get('phase') as CeremonialPhase | null;
