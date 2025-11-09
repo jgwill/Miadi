@@ -135,6 +135,8 @@ This guidance is primarily designed for generative AI models. When interacting w
 ### Best Practices for Generative Tracing
 
 *   **Tell a Story**: Your trace and observation names should tell a clear and compelling story of the process.
+*   **Anchor Your Trace**: Always populate the `user_id` to anchor the creative work to its originator. This is critical for long-term context and analysis.
+*   **Tag Your Work**: Use the `metadata` field to add high-level, queryable tags like `environment`, `task`, or `agent_version`. This makes your traces discoverable and easier to analyze later.
 *   **Content is King**: The `input_data` and `output_data` fields are where the real value lies. Fill them with the rich content of your work. Use `metadata` only for simple, non-essential tags.
 *   **Trace the "Why"**: In your observation names or outputs, briefly explain *why* you performed an action. This connects back to the **Creative Orientation**. (e.g., "Observation: Analyzed Mia's letter to understand the ceremonial constraints.").
 *   **Embrace Structure**: Use `parent_id` to nest observations and create a hierarchical narrative, just like the sections and chapters of a book. This is a direct application of the `llms-structural-distillation.txt` framework.
