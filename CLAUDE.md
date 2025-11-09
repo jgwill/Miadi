@@ -43,7 +43,8 @@ For a more detailed breakdown of the architecture, refer to the `app/api` and `l
 - `PORTAL_USER`
 - `PORTAL_PASSWORD`
 - `QSTASH_TOKEN`
-- `ITERAX_TOKEN_WRITER`
+- `ITERAX_TOKEN_WRITER` - Writer authentication token
+- `THREEWAY_TOKEN` - Alternative writer authentication token
 - `OPENAI_API_KEY` (optional)
 - `GITHUB_WEBHOOK_SECRET` (optional)
 

@@ -20,7 +20,7 @@ function validateWriterToken(request: Request): boolean {
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
   // For workflow operations, require writer permission
-  return token === process.env.ITERAX_TOKEN_WRITER
+  return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
 }
 
 // POST endpoint to update workflow status
