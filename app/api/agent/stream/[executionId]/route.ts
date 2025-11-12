@@ -12,9 +12,9 @@ import { kv } from '@vercel/kv';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { executionId: string } }
+  { params }: { params: Promise<{ executionId: string }> }
 ) {
-  const { executionId } = params;
+  const { executionId } = await params;
 
   if (!executionId) {
     return NextResponse.json(
