@@ -39,3 +39,4 @@ package-lock.json
 node_modules
 .mcp.json
 .mcp.json*
+medias/
