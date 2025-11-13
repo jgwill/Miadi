@@ -130,6 +130,14 @@ Phase 4: Implementation (BLOCKED - waiting for spec)
 
 ---
 
+## 🚨 PRE-LAUNCH STATUS
+
+**READ THIS FIRST**: [README_CURRENT_STATUS.md](./README_CURRENT_STATUS.md)
+
+Key Point: Docs #6-7 (Framework & Operations) are **⚠️ SPECULATIVE** and awaiting validation against actual IAIP/directions framework from local agent resource retrieval.
+
+---
+
 ## 🏗️ Architecture Overview
 
 ```
