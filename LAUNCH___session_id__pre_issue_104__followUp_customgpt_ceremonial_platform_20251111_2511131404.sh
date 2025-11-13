@@ -131,6 +131,7 @@ Begin execution now. Make this visible.
 	--mcp-config \
 	/src/.mcp.coaiapy.env.aetherial.json \
 	/src/.mcp.github.json \
+	--permission-mode plan \
 	--allow-dangerously-skip-permissions \
 	--add-dir \
 		/src \
