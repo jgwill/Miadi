@@ -138,7 +138,7 @@ Begin execution now. Make this visible.
 		/cesaret/book/_/tcc \
 		/src/palimpsest/mia-agents \
 		/src/miette/claude-plan-insights \
-		/home/user/Miadi/workspace/customgpt-ceremonial-platform-20251111 \
+		./workspace/customgpt-ceremonial-platform-20251111 \
 	--model $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404_model
 
 # Log session completion
