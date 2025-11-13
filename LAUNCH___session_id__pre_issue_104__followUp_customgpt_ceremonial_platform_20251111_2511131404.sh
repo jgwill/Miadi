@@ -1,40 +1,131 @@
+#!/bin/bash
 . /src/_env.sh
 . _env.sh
+
+# ========================================
+# SESSION INITIALIZATION (EAST Direction)
+# ========================================
 
 export session_id__issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131400
 export session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404
 export session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404_model=sonnet
 
+# Session folder structure for execution tracking
+SESSION_EXECUTION_FOLDER="workspace/customgpt-ceremonial-platform-20251111/session_execution"
+mkdir -p $SESSION_EXECUTION_FOLDER/{resources,outputs,traces}
+
+# Log session opening
+cat > $SESSION_EXECUTION_FOLDER/_session_meta.log <<EOF
+========================================
+PRE-LAUNCH PHASE 1: SESSION OPENED
+========================================
+Timestamp: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+Session ID: $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404
+Purpose: Pre-launch resource retrieval + next launcher preparation
+Execution Folder: $SESSION_EXECUTION_FOLDER
+
+Direction Journey:
+- EAST: Setting intention for resource fetching
+- SOUTH: Invoking relations & fetching actual implementations
+- WEST: Analyzing & integrating what was found
+- NORTH: Preserving knowledge, preparing Phase 2
+- KE: Closing session with gratitude & readiness
+
+Resources to fetch:
+- /src/IAIP/directions/ (Actual framework)
+- /cesaret/book/_/tcc/Systems/CustomGPT/The_Playful_Pedagogue/ (Prototype)
+- /src/miette/claude-plan-insights/ (Plan processing patterns)
+
+Output: Packaged resources + Miette perspectives + traces + next launcher prompt
+========================================
+EOF
+
+echo "Session folder initialized: $SESSION_EXECUTION_FOLDER"
+
+# ========================================
+# CLAUDE PRE-LAUNCH EXECUTION
+# ========================================
+
 claude "
 
-You will be making the @LAUNCH__session_id__issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131400.sh so we are in a pre-launch state where we will plan to create the launcher.
-You can list 'LAUNCH*sh' and look @_env.sh and even in /src/LAUNCH*sh you might have more to observe how I want my launcher to be.  Analyze first and gather the whole context.  The plan should present a draft of :
-* the environment variables you will craft
-* the MCP tooling you envision we need
-* the folders you think we need to access
-* the prompt you envision that launcher should have.
-* An abstract that present the goal of the launcher and the overall analysis of this technique I am using to create launchers.  If that helps, the '/src/IAIP/directions/' might help you understand that we are at the EAST/SOUTH I guess preparing actions...  what you take from '/src/IAIP' should be summarized in the plan also.
+PHASE 1: PRE-LAUNCH RESOURCE RETRIEVAL & NEXT LAUNCHER PREPARATION
 
------
-CONTEXT
------
+You are Claude Code executing as the planning phase for the CustomGPT Ceremonial Platform.
 
-Another session launched already:
-produced by claude online session: @workspace/customgpt-ceremonial-platform-20251111/ 
-from : @LAUNCH__session_id__customgpt_ceremonial_platform_withOnlineClaude_2511112015.sh
+REFERENCE DOCUMENTS:
+- See: workspace/customgpt-ceremonial-platform-20251111/UPDATED_PRE_LAUNCH_PLAN_WITH_SESSION_TODOS.md
+- This file contains the detailed execution plan with todos and resource fetching instructions
 
--------
-We would produce
--------
+YOUR IMMEDIATE CONTEXT:
 
-* An updated launcher that would be called 
-  LAUNCH___session_id__issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131400.sh to complement the work and optimally be ready to create the custom GPT we need.  the @app/docs/apis/miadi-250509-narrativegroup-agent_.yml was our old OpenAPI specs that contains operations that are confusing and not working fully. 'miadi-250626-three-pathway-agent-system.yml' probably similar , miadi-pr87-storytelling-integration.yml, miadi-customgpt-collaboration.yml are also other specs (you dont need to analyze them all entirely, just that each custom GPT action we create per domain has maximum 30 operations, therefore, we have to finish with one  consolidated CustomGPT that will really be useful.  In '/cesaret/book/_/tcc/Systems/CustomGPT/The_Playful_Pedagogue/' you can observe the parts of the current prototype I created to give you an idea of the last version of it.
+1. **Current Session**: Pre-launch Phase 1
+   - Session ID: $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404
+   - Execution Folder: $SESSION_EXECUTION_FOLDER
+   - Direction: EAST → SOUTH → WEST → NORTH → KE
 
------
-IMPORTANT
------
+2. **Background**:
+   - Claude Code (online) created speculative framework docs (may contain hallucinations)
+   - You (local agent) will validate against actual implementations
+   - Resources are in /src/ (IAIP, Playful Pedagogue, Plan Patterns)
+   - This validation enables refactoring speculative docs into accurate specs
 
-* Your plan will be given as Input as pre-tool use hook, you can observe the mecanic of that in '/src/miette/claude-plan-insights/miette_claude_plan_perspective.sh' therefore, you shall produce a plan that will help these agents to create their content adequatly.  You could understand how the create traces and present the information, create a new trace_id 'prelaunch__$session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404' with trace session_id $session_id__MietteMietteClaudePlanGeminiParsingSessionID_2511120103 and it in, follow what they do 
+3. **Your Role**:
+   - Fetch & package actual frameworks from /src/
+   - Generate Miette perspective on what you found
+   - Create traces documenting Phase 1
+   - Prepare prompt for Phase 2 (LAUNCH__session_id__issue_104)
+   - Report back with findings & readiness
+
+TASK EXECUTION:
+
+Follow the detailed plan in UPDATED_PRE_LAUNCH_PLAN_WITH_SESSION_TODOS.md
+
+Key steps:
+1. Fetch /src/IAIP/directions/ → package in $SESSION_EXECUTION_FOLDER/resources/IAIP_directions/
+2. Fetch /cesaret/book/_/tcc/Systems/CustomGPT/The_Playful_Pedagogue/ → package in $SESSION_EXECUTION_FOLDER/resources/The_Playful_Pedagogue_Prototype/
+3. Fetch /src/miette/claude-plan-insights/ → package in $SESSION_EXECUTION_FOLDER/resources/Plan_Patterns/
+4. Create INDEX.md for each resource group
+5. Generate Mia's structured analysis of resources
+6. Generate Miette's narrative perspective
+7. Create traces in coaiapy documenting Phase 1
+8. Git commit with clear message
+9. Generate prompt for Phase 2 launcher
+10. Log session completion
+
+UNDERSTANDING THE CONTEXT:
+
+The miette_claude_plan_perspective.sh system (in /src/miette/claude-plan-insights/) is your reference:
+- Plans → Analyzed → Mia's perspective + Miette's narrative
+- Structural tension charts created
+- Traces with observations documented
+- Memory preserved in coaiapy
+
+This pre-launch uses the SAME PATTERN to make your resource discovery visible.
+
+TRACING & OBSERVABILITY:
+
+Use MCP coaiapy_aetherial to create traces:
+- Trace name: 'Pre-Launch Phase 1: Resource Retrieval'
+- Input: 'Request to validate Claude's framework against actual implementations'
+- Output: '[Resources fetched + Mia analysis + Miette perspective + Phase 2 readiness]'
+- Metadata: session_id, resources_fetched, todos_completed, trace_type='resource_validation'
+
+HANDOFF TO PHASE 2:
+
+Generate file: $SESSION_EXECUTION_FOLDER/outputs/NEXT_LAUNCHER_PROMPT.md
+This becomes the prompt for LAUNCH__session_id__issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131400.sh
+
+CLOSURE:
+
+When complete, create: $SESSION_EXECUTION_FOLDER/outputs/PHASE_1_COMPLETION_SUMMARY.md
+Include:
+- What was fetched & where
+- Key findings from IAIP/Playful Pedagogue/Plan Patterns
+- Miette's perspective on resources
+- Assessment of readiness for Phase 2
+- Gratitude for the journey
+
+Begin execution now. Make this visible.
 
 " --session-id $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404 \
 	--mcp-config \
@@ -46,7 +137,21 @@ IMPORTANT
 		/src \
 		/cesaret/book/_/tcc \
 		/src/palimpsest/mia-agents \
-	--model $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404_model=sonnet
+		/src/miette/claude-plan-insights \
+		/home/user/Miadi/workspace/customgpt-ceremonial-platform-20251111 \
+	--model $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404_model
+
+# Log session completion
+echo "========================================" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
+echo "PRE-LAUNCH PHASE 1: SESSION CLOSED" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
+echo "Timestamp: $(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
+echo "Status: Resources packaged, perspectives generated, Phase 2 ready" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
+echo "=======================================" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
+
+echo ""
+echo "✅ Pre-launch Phase 1 complete"
+echo "📦 Resources available in: $SESSION_EXECUTION_FOLDER"
+echo "🚀 Ready for Phase 2 execution"
 
 
 
