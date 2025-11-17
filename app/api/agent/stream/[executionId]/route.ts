@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
+import { agentExecutor, AgentExecutionRequest } from '@/lib/agent-executor';
 
 /**
  * Agent Stream API
@@ -8,6 +9,8 @@ import { kv } from '@vercel/kv';
  *
  * Returns real-time status and results for an agent execution.
  * Uses Server-Sent Events (SSE) for streaming updates.
+ *
+ * Now directly executes the agent using AgentExecutor streaming.
  */
 
 export async function GET(
@@ -24,98 +27,83 @@ export async function GET(
   }
 
   // Check if execution exists
-  const executionData = await kv.get(`Agent.Execution.${executionId}`);
+  const executionDataStr = await kv.get(`Agent.Execution.${executionId}`);
 
-  if (!executionData) {
+  if (!executionDataStr) {
     return NextResponse.json(
       { error: 'Execution not found' },
       { status: 404 }
     );
   }
 
+  const executionData = JSON.parse(executionDataStr as string);
+
   // Set up Server-Sent Events stream
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
     async start(controller) {
-      let lastStatus = 'pending';
-      let attempts = 0;
-      const maxAttempts = 60; // Poll for 60 seconds max
+      try {
+        // Send initial connection message
+        const initialMessage = `data: ${JSON.stringify({
+          type: 'connected',
+          executionId,
+          timestamp: new Date().toISOString()
+        })}\n\n`;
+        controller.enqueue(encoder.encode(initialMessage));
 
-      const pollInterval = setInterval(async () => {
-        attempts++;
+        // Build agent request from stored execution data
+        const agentRequest: AgentExecutionRequest = {
+          agentType: executionData.agentType,
+          task: executionData.task,
+          context: executionData.context,
+          streaming: true,
+          options: executionData.options
+        };
 
-        try {
-          // Check result status
-          const resultData = await kv.get(`Agent.Result.${executionId}`);
+        // Execute agent with streaming
+        const streamingGenerator = agentExecutor.executeStreaming(agentRequest);
 
-          if (resultData) {
-            const result = JSON.parse(resultData as string);
+        // Stream events to client
+        for await (const event of streamingGenerator) {
+          const message = `data: ${JSON.stringify(event)}\n\n`;
+          controller.enqueue(encoder.encode(message));
 
-            if (result.status !== lastStatus) {
-              lastStatus = result.status;
+          // If error or completion, close stream
+          if (event.type === 'error' || (event.type === 'status' && event.status === 'completed')) {
+            // Store final result in Redis
+            await kv.set(`Agent.Result.${executionId}`, JSON.stringify({
+              status: event.status || 'completed',
+              result: event.content || event.result,
+              error: event.error,
+              completedAt: new Date().toISOString()
+            }), { ex: 3600 });
 
-              // Send status update
-              const message = `data: ${JSON.stringify({
-                type: 'status',
-                status: result.status,
-                timestamp: new Date().toISOString()
-              })}\n\n`;
-
-              controller.enqueue(encoder.encode(message));
-            }
-
-            // If completed or error, send final result
-            if (result.status === 'completed' || result.status === 'error') {
-              const finalMessage = `data: ${JSON.stringify({
-                type: 'result',
-                status: result.status,
-                result: result.result || null,
-                error: result.error || null,
-                completedAt: result.completedAt
-              })}\n\n`;
-
-              controller.enqueue(encoder.encode(finalMessage));
-              clearInterval(pollInterval);
-              controller.close();
-              return;
-            }
+            break;
           }
-
-          // Timeout check
-          if (attempts >= maxAttempts) {
-            const timeoutMessage = `data: ${JSON.stringify({
-              type: 'error',
-              error: 'Execution timeout after 60 seconds',
-              status: 'timeout'
-            })}\n\n`;
-
-            controller.enqueue(encoder.encode(timeoutMessage));
-            clearInterval(pollInterval);
-            controller.close();
-          }
-
-        } catch (error: any) {
-          const errorMessage = `data: ${JSON.stringify({
-            type: 'error',
-            error: error.message,
-            status: 'error'
-          })}\n\n`;
-
-          controller.enqueue(encoder.encode(errorMessage));
-          clearInterval(pollInterval);
-          controller.close();
         }
-      }, 1000); // Poll every second
 
-      // Send initial connection message
-      const initialMessage = `data: ${JSON.stringify({
-        type: 'connected',
-        executionId,
-        timestamp: new Date().toISOString()
-      })}\n\n`;
+        controller.close();
 
-      controller.enqueue(encoder.encode(initialMessage));
+      } catch (error: any) {
+        const errorMessage = `data: ${JSON.stringify({
+          type: 'error',
+          error: error.message || 'Unknown error occurred',
+          status: 'error',
+          timestamp: new Date().toISOString()
+        })}\n\n`;
+
+        controller.enqueue(encoder.encode(errorMessage));
+
+        // Store error result
+        await kv.set(`Agent.Result.${executionId}`, JSON.stringify({
+          status: 'error',
+          error: error.message,
+          completedAt: new Date().toISOString()
+        }), { ex: 3600 });
+
+        controller.close();
+      }
     }
   });
 
