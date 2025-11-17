@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
-import { agentExecutor, AgentExecutionRequest, AgentExecutionResponse } from '@/lib/agent-executor';
+import { claudeCodeExecutor, AgentExecutionRequest, AgentExecutionResponse } from '@/lib/claude-code-executor';
 
 /**
  * Agent Execution API
@@ -99,9 +99,9 @@ export async function POST(request: NextRequest) {
       } as AgentExecutionResponse);
     }
 
-    // Synchronous execution using AgentExecutor
+    // Synchronous execution using ClaudeCodeExecutor
     try {
-      const executionResponse = await agentExecutor.execute(validatedRequest);
+      const executionResponse = await claudeCodeExecutor.execute(validatedRequest);
 
       // Store result in Redis for potential later retrieval
       await kv.set(`Agent.Result.${executionResponse.executionId}`, JSON.stringify({

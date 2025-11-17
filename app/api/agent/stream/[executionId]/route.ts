@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
-import { agentExecutor, AgentExecutionRequest } from '@/lib/agent-executor';
+import { claudeCodeExecutor, AgentExecutionRequest } from '@/lib/claude-code-executor';
 
 /**
  * Agent Stream API
@@ -62,7 +62,7 @@ export async function GET(
         };
 
         // Execute agent with streaming
-        const streamingGenerator = agentExecutor.executeStreaming(agentRequest);
+        const streamingGenerator = claudeCodeExecutor.executeStreaming(agentRequest);
 
         // Stream events to client
         for await (const event of streamingGenerator) {
