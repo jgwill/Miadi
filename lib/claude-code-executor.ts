@@ -173,6 +173,8 @@ export class ClaudeCodeExecutor {
     const { agentType, task, context, options } = request;
     const executionId = `agent-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
+    console.log(`🚀 [ClaudeCodeExecutor] Starting execution:`, { executionId, agentType, task: task.substring(0, 50) });
+
     try {
       // Build system prompt
       const systemPrompt = this.getSystemPrompt(agentType, context);
