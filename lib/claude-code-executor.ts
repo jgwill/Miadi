@@ -314,5 +314,21 @@ export class ClaudeCodeExecutor {
   }
 }
 
-// Export singleton instance
-export const claudeCodeExecutor = new ClaudeCodeExecutor();
+// Export lazy singleton instance (initialized on first use to avoid hanging Next.js compilation)
+let _instance: ClaudeCodeExecutor | null = null;
+export const claudeCodeExecutor = {
+  execute: async (request: AgentExecutionRequest) => {
+    if (!_instance) {
+      console.log('🔧 Initializing ClaudeCodeExecutor singleton...');
+      _instance = new ClaudeCodeExecutor();
+    }
+    return _instance.execute(request);
+  },
+  executeStreaming: async function* (request: AgentExecutionRequest) {
+    if (!_instance) {
+      console.log('🔧 Initializing ClaudeCodeExecutor singleton...');
+      _instance = new ClaudeCodeExecutor();
+    }
+    yield* _instance.executeStreaming(request);
+  }
+};
