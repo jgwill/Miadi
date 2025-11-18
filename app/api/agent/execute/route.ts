@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import { claudeCodeExecutor, AgentExecutionRequest, AgentExecutionResponse } from '@/lib/claude-code-executor';
 
+// Increase API route timeout to 120 seconds for agent execution
+export const maxDuration = 120;
+
 /**
  * Agent Execution API
  *
