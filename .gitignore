@@ -40,3 +40,5 @@ node_modules
 .mcp.json
 .mcp.json*
 medias/
+.gemini/
+.mcp*

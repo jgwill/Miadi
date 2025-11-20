@@ -19,3 +19,13 @@ session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_25111
 session_id__followUp251115_TwinBro__so_we_will_go_for_a_walk_and_i_6hIQ3xe1Q5mAIxj9JUV6aA_2511161304=51aacd18-d04b-47c3-814a-f86421bcdafc
 
 
+  
+# Namespace: InventoryWebHooksAndNextSteps 
+session_id__InventoryWebHooksAndNextSteps_2511201729=2893dbfb-3436-44b3-903d-ded38cbcdea1
+alias cdInventoryWebHooksAndNextSteps="cd /src/_sessiondata/2893dbfb-3436-44b3-903d-ded38cbcdea1 && ls -ltra" 
+session_id__InventoryWebHooksAndNextSteps_2511201729__MCP_CONFIG="/src/tushellplatform/.gemini/settings.json /src/.mcp.coaiapy.env.aetherial.json"
+session_id__InventoryWebHooksAndNextSteps_2511201729__ADD_DIR="/src/tushellplatform/ /workspace/AetherialProject /workspace/edgehub"
+session_id__InventoryWebHooksAndNextSteps_2511201729__related_issues="avadisabelle/edgehub#3 jgwill/src#211 "
+
+
+  
