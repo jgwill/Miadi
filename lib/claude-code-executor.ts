@@ -207,8 +207,11 @@ export class ClaudeCodeExecutor {
             ...process.env,
             CLAUDE_SYSTEM_PROMPT: systemPrompt,
           },
-          stdio: ['pipe', 'pipe', 'pipe']
+          stdio: ['ignore', 'pipe', 'pipe']  // ignore stdin, pipe stdout/stderr
         });
+
+        // Close stdin immediately to prevent hanging
+        // claudeProcess.stdin is null when stdio[0] is 'ignore'
 
         let stdout = '';
         let stderr = '';
