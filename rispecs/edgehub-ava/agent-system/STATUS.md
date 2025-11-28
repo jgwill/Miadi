@@ -56,6 +56,7 @@ The agent system was designed as a sophisticated three-pathway architecture:
 - ❌ UI adapters never implemented
 - ❌ Voice integration incomplete
 - ❌ No actual multi-agent coordination
+- ❌ **NEW (Issue #103)**: MCP execution via web portal - Claude CLI subprocess hangs indefinitely (see `05-agent-mcp-execution.spec.md`)
 
 ### Why It Didn't Work
 
@@ -187,6 +188,7 @@ This directory contains:
 - **02-agent-modes.spec.md**: Mode system with context variables and UI adapters
 - **03-agent-capabilities.spec.md**: Capability resolution and permission system
 - **04-agent-session.spec.md**: Session management and state tracking
+- **05-agent-mcp-execution.spec.md**: ⚠️ BLOCKED - Web portal MCP agent execution (Issue #103 - subprocess hangs)
 
 Each specification follows RISE framework format but includes:
 - Prominent "NEVER ACHIEVED SATISFACTORY IMPLEMENTATION" warnings
