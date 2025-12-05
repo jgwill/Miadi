@@ -81,7 +81,7 @@ See `INSTALL.md` for a detailed setup guide.
    npm run dev
    \`\`\`
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3335](http://localhost:3335) in your browser
 6. Build and start in production on port 6666:
    \`\`\`bash
    ./scripts/launch-prod.sh
@@ -147,7 +147,7 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 
 ### CLI Testing Tools
 
-Quick scripts are available in the `scripts` directory to test APIs. Set environment variables and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+Quick scripts are available in the `scripts` directory to test APIs. Set environment variables and optionally `BASE_URL` (defaults to `http://localhost:3335`).
 The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
 \`\`\`bash
@@ -200,10 +200,10 @@ Test caching effectiveness and API performance:
 ./scripts/test-cache-performance.sh
 
 # Check cache statistics
-curl http://localhost:3333/api/cache?action=stats
+curl http://localhost:3335/api/cache?action=stats
 
 # Invalidate cache
-curl -X POST http://localhost:3333/api/cache \
+curl -X POST http://localhost:3335/api/cache \
   -H "Content-Type: application/json" \
   -d '{"action": "invalidate"}'
 \`\`\`

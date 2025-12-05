@@ -29,3 +29,12 @@ session_id__InventoryWebHooksAndNextSteps_2511201729__related_issues="avadisabel
 
 
   
+  
+# Namespace: issueDependenciesRelation 
+session_id__issueDependenciesRelation_2511260117=70bf3219-3258-4668-b421-30d054dbce7d
+alias cdissueDependenciesRelation="cd /src/_sessiondata/70bf3219-3258-4668-b421-30d054dbce7d && ls -ltra" 
+session_id__issueDependenciesRelation_2511260117__MCP_CONFIG=".gemini/settings.json"
+session_id__issueDependenciesRelation_2511260117__ADD_DIR="/cesaret/book/_/tcc/lighthouse/ /cesaret/book/_/tcc /src/llms /src/holisticagnostic-narrative-context-protocol/ /workspace/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121-rispecs/rispecs/"
+
+
+  

@@ -120,7 +120,7 @@ See `INSTALL.md` for a detailed setup guide.
 
 ### Development Commands
 
--   `npm run dev` - Start development server on port 3000
+-   `npm run dev` - Start development server on port 3335
 -   `npm run build` - Build production version
 -   `npm run start` - Start production server
 -   `npm run lint` - Run ESLint

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Development Commands
 
-- `npm run dev` - Start development server on port 3333
+- `npm run dev` - Start development server on port 3335
 - `npm run build` - Build production version
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint
