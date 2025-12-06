@@ -54,6 +54,10 @@ export const TOOL_CATEGORIES = {
     'miadi-close-story-session', 'miadi-story-context', 'miadi-remix-stories',
     'miadi-active-sessions', 'miadi-store-story-spiral'
   ],
+  'live-story-monitor': [
+    'miadi-lsm-generate-scene', 'miadi-lsm-archive-scene', 
+    'miadi-lsm-get-archives', 'miadi-lsm-get-events', 'miadi-lsm-get-reflections'
+  ],
   session: [
     'miadi-start-session', 'miadi-get-current-session', 'miadi-switch-mode',
     'miadi-switch-persona', 'miadi-end-session', 'miadi-list-sessions'
