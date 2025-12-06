@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   StoryScene, 
   ContextLog, 
@@ -17,7 +17,9 @@ import {
   Sparkles, 
   BookOpen,
   CheckCircle,
-  Info
+  Info,
+  Wifi,
+  WifiOff
 } from 'lucide-react';
 
 // Theme mapping
@@ -38,10 +40,12 @@ export function LiveStoryMonitor() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isBooting, setIsBooting] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const [useRealStream, setUseRealStream] = useState(true);
 
-  // Simulation State
+  // Refs
   const logCounter = useRef(INITIAL_LOGS.length);
-  const [simulationActive, setSimulationActive] = useState(true);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   const theme = getTheme(activeUniverse);
 
@@ -54,9 +58,46 @@ export function LiveStoryMonitor() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Live simulation effect
+  // Real-time SSE stream connection
   useEffect(() => {
-    if (!simulationActive || isBooting) return;
+    if (isBooting || !useRealStream) return;
+
+    const connectStream = () => {
+      const eventSource = new EventSource('/api/live-story-monitor/stream');
+      eventSourceRef.current = eventSource;
+
+      eventSource.onopen = () => {
+        setIsConnected(true);
+      };
+
+      eventSource.onmessage = (event) => {
+        try {
+          const log = JSON.parse(event.data) as ContextLog;
+          setLogs(prev => [log, ...prev.slice(0, 49)]);
+        } catch (e) {
+          console.error('Failed to parse stream message:', e);
+        }
+      };
+
+      eventSource.onerror = () => {
+        setIsConnected(false);
+        // Attempt reconnection after 5 seconds
+        setTimeout(connectStream, 5000);
+      };
+    };
+
+    connectStream();
+
+    return () => {
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+      }
+    };
+  }, [isBooting, useRealStream]);
+
+  // Fallback simulation when not using real stream
+  useEffect(() => {
+    if (useRealStream || isBooting) return;
 
     const interval = setInterval(() => {
       if (Math.random() > 0.7) {
@@ -77,7 +118,7 @@ export function LiveStoryMonitor() {
     }, 2000);
 
     return () => clearInterval(interval);
-  }, [simulationActive, isBooting]);
+  }, [useRealStream, isBooting]);
 
   // Toast management
   const addToast = (title: string, description: string, type: 'success' | 'info') => {
@@ -124,23 +165,47 @@ export function LiveStoryMonitor() {
     }, 800);
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsGenerating(true);
     
-    setTimeout(() => {
-      setCurrentScene(selectNextScene(activeUniverse));
-      setIsGenerating(false);
-      addToast('Scene Remixed', 'New narrative woven from context', 'success');
+    try {
+      // Call real scene generation API
+      const response = await fetch('/api/live-story-monitor/scene', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          universe: activeUniverse,
+          context: logs.slice(0, 5),
+          previousSceneId: currentScene.id
+        })
+      });
       
-      const newLog: ContextLog = {
-        id: `lf-${logCounter.current++}`,
-        timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
-        source: 'LANGFUSE',
-        content: `Trace: Scene regeneration complete. Tension: ${currentScene.tensionLevel}%`,
-        activeUniverse: activeUniverse
-      };
-      setLogs(prev => [newLog, ...prev.slice(0, 49)]);
-    }, 1200);
+      const data = await response.json();
+      
+      if (data.success && data.scene) {
+        setCurrentScene(data.scene);
+        addToast('Scene Remixed', 'New narrative woven from context', 'success');
+      } else {
+        // Fallback to local selection
+        setCurrentScene(selectNextScene(activeUniverse));
+        addToast('Scene Generated', 'Using local narrative cache', 'info');
+      }
+    } catch (error) {
+      console.error('Scene generation failed:', error);
+      setCurrentScene(selectNextScene(activeUniverse));
+      addToast('Fallback Scene', 'Using cached narrative', 'info');
+    }
+    
+    setIsGenerating(false);
+    
+    const newLog: ContextLog = {
+      id: `lf-${logCounter.current++}`,
+      timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+      source: 'LANGFUSE',
+      content: `Trace: Scene regeneration complete. Tension: ${currentScene.tensionLevel}%`,
+      activeUniverse: activeUniverse
+    };
+    setLogs(prev => [newLog, ...prev.slice(0, 49)]);
   };
 
   const handleManualReflection = (text: string) => {
@@ -155,9 +220,31 @@ export function LiveStoryMonitor() {
     addToast('Context Ingested', 'Walking reflection captured', 'success');
   };
 
-  const handleArchive = () => {
-    setLastArchivedSceneId(currentScene.id);
-    addToast('Scene Archived', 'Saved to Walkmemory™', 'success');
+  const handleArchive = async () => {
+    try {
+      const response = await fetch('/api/live-story-monitor/archive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scene: currentScene,
+          reflection: null // Could add reflection input later
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        setLastArchivedSceneId(currentScene.id);
+        addToast('Scene Archived', `Saved to Walkmemory™: ${data.spiralKey?.slice(-20) || 'memory spiral'}`, 'success');
+      } else {
+        addToast('Archive Failed', data.error || 'Could not save to memory spiral', 'info');
+      }
+    } catch (error) {
+      console.error('Archive failed:', error);
+      // Still mark as archived locally
+      setLastArchivedSceneId(currentScene.id);
+      addToast('Local Archive', 'Saved to local cache', 'info');
+    }
     
     const newLog: ContextLog = {
       id: `system-${logCounter.current++}`,
