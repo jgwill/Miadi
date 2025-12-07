@@ -1,0 +1,42 @@
+#!/bin/bash
+# .github-hooks/issues
+# Triggered on GitHub issue events
+
+PAYLOAD=$(cat)
+
+# Extract issue information
+ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
+ISSUE_STATE=$(echo "$PAYLOAD" | jq -r '.issue.state // "unknown"')
+ISSUE_AUTHOR=$(echo "$PAYLOAD" | jq -r '.issue.author // "unknown"')
+LABELS=$(echo "$PAYLOAD" | jq -r '.issue.labels | join(", ") // "none"')
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "📋 Issue Event Hook Triggered"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "📁 Repository: $WEBHOOK_REPOSITORY"
+echo "🔢 Issue #$ISSUE_NUMBER"
+echo "📝 Title: $ISSUE_TITLE"
+echo "🎯 Action: $WEBHOOK_ACTION"
+echo "📊 State: $ISSUE_STATE"
+echo "👤 Author: $ISSUE_AUTHOR"
+echo "🏷️  Labels: $LABELS"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"title\":\"$(echo "$ISSUE_TITLE" | head -c 50)\"}}" >> "$LOG_FILE"
+
+# Example: Auto-label based on content
+# if echo "$ISSUE_TITLE" | grep -iq "bug"; then
+#   gh issue edit "$ISSUE_NUMBER" --add-label "bug" -R "$WEBHOOK_REPOSITORY"
+# fi
+
+# Example: Trigger structural tension chart creation
+# if [[ "$WEBHOOK_ACTION" == "opened" ]]; then
+#   curl -X POST http://localhost:3335/api/ceremony/tension/chart \
+#     -H "Content-Type: application/json" \
+#     -d "{\"issueNumber\":$ISSUE_NUMBER,\"repository\":\"$WEBHOOK_REPOSITORY\"}"
+# fi
+
+exit 0

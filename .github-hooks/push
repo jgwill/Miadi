@@ -1,0 +1,37 @@
+#!/bin/bash
+# .github-hooks/push
+# Triggered on GitHub push events
+
+# Read webhook payload from stdin
+PAYLOAD=$(cat)
+
+# Extract key information using jq
+BRANCH=$(echo "$PAYLOAD" | jq -r '.push.branch // "unknown"')
+COMMIT_COUNT=$(echo "$PAYLOAD" | jq -r '.push.commits | length // 0')
+PUSHER=$(echo "$PAYLOAD" | jq -r '.push.pusher // "unknown"')
+FIRST_COMMIT_MSG=$(echo "$PAYLOAD" | jq -r '.push.commits[0].message // "No commits"')
+
+# Log to console (appears in trace logs)
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "🚀 Push Event Hook Triggered"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "📁 Repository: $WEBHOOK_REPOSITORY"
+echo "🌿 Branch: $BRANCH"
+echo "👤 Pusher: $PUSHER"
+echo "📝 Commits: $COMMIT_COUNT"
+echo "💬 First commit: $FIRST_COMMIT_MSG"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
+echo "🔑 Redis Key: $WEBHOOK_STRUCTURED_KEY"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# Example: Append to a custom log file
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.push\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"branch\":\"$BRANCH\",\"commits\":$COMMIT_COUNT,\"pusher\":\"$PUSHER\"}}" >> "$LOG_FILE"
+
+# Example: Trigger custom processing scripts
+# /a/src/Miadi-18/scripts/process-push.sh "$PAYLOAD"
+
+# Example: Send notification
+# curl -X POST https://example.com/notify -d "{\"event\":\"push\",\"repo\":\"$WEBHOOK_REPOSITORY\"}"
+
+exit 0

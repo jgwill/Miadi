@@ -1,0 +1,31 @@
+#!/bin/bash
+# .github-hooks/issue_comment
+# Triggered on GitHub issue comment events
+
+PAYLOAD=$(cat)
+
+ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 100)
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "💬 Issue Comment Hook Triggered"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "📁 Repository: $WEBHOOK_REPOSITORY"
+echo "🔢 Issue #$ISSUE_NUMBER"
+echo "👤 Author: $COMMENT_AUTHOR"
+echo "🎯 Action: $WEBHOOK_ACTION"
+echo "💬 Comment (preview): $COMMENT_BODY..."
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issue_comment\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"author\":\"$COMMENT_AUTHOR\",\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+
+# Example: Process commands in comments
+# if echo "$COMMENT_BODY" | grep -q "^/agent"; then
+#   # Trigger agent workflow
+#   echo "Agent command detected in comment"
+# fi
+
+exit 0

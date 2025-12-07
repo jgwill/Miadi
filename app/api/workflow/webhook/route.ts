@@ -3,6 +3,7 @@
 
 import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
+import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -187,6 +188,23 @@ export async function POST(request: Request) {
     // Note: Workflow engine integration removed to prevent duplicate keys
     // The new ETL parser above now handles all event processing and creates
     // clean agent-friendly data in the structured key format
+
+    // Execute local hooks (non-blocking)
+    GitHubWebhookHooks.executeHooks(
+      eventType || "unknown",
+      eventId,
+      structuredKey,
+      agentFriendlyData
+    ).then(hookResults => {
+      trace("webhook.hooks.executed", {
+        eventType,
+        hooksRun: hookResults.length,
+        successful: hookResults.filter(r => r.success).length,
+        failed: hookResults.filter(r => !r.success).length,
+      })
+    }).catch(error => {
+      trace("webhook.hooks.error", { error: String(error) })
+    })
 
     // Return success response
     const resBody = {

@@ -1,0 +1,29 @@
+#!/bin/bash
+# .github-hooks/sub_issues
+# Triggered on GitHub sub-issue dependency events (structural tension!)
+
+PAYLOAD=$(cat)
+
+PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.parent_issue.number // 0')
+SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.sub_issue.number // 0')
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "🔗 Sub-Issue Event Hook Triggered"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "📁 Repository: $WEBHOOK_REPOSITORY"
+echo "🎯 Action: $WEBHOOK_ACTION"
+echo "📊 Parent Issue: #$PARENT_ISSUE"
+echo "📎 Sub Issue: #$SUB_ISSUE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.sub_issues\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"parent\":$PARENT_ISSUE,\"sub\":$SUB_ISSUE,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+
+# Example: Update structural tension chart when dependencies change
+# This is CRITICAL for structural tension charting!
+# curl -X POST http://localhost:3335/api/ceremony/tension/chart/update \
+#   -H "Content-Type: application/json" \
+#   -d "{\"parentIssue\":$PARENT_ISSUE,\"subIssue\":$SUB_ISSUE,\"action\":\"$WEBHOOK_ACTION\"}"
+
+exit 0
