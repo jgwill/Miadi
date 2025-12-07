@@ -1,0 +1,36 @@
+## jgwill/Miadi
+
+```json
+{"ts":"2025-12-07T04:58:06.145Z","label":"webhook.received","data":{"headers":{"accept":"*/*","accept-encoding":"gzip","content-length":"10922","content-type":"application/json","host":"heartily-optimum-bobcat.ngrok-free.app","user-agent":"GitHub-Hookshot/fcd6532","x-forwarded-for":"140.82.115.168","x-forwarded-host":"heartily-optimum-bobcat.ngrok-free.app","x-forwarded-port":"3335","x-forwarded-proto":"https","x-github-delivery":"500b54a2-d329-11f0-95f0-3ecefbaf27a5","x-github-event":"push","x-github-hook-id":"555298916","x-github-hook-installation-target-id":"981719202","x-github-hook-installation-target-type":"repository","x-hub-signature":"sha1=7cd062c5180e2bc2f76655c9b16a240affa792ae","x-hub-signature-256":"sha256=4ea9de93800d2febfe5d64a08e13389dca891a1141161b774dde1f5365c8b88c"},"method":"POST"}}
+{"ts":"2025-12-07T04:58:06.146Z","label":"webhook.body.parsed","data":{"eventType":"push","size":10922}}
+{"ts":"2025-12-07T04:58:06.441Z","label":"webhook.raw.stored","data":{"eventId":"github:webhook:251206235806","ttl":604000}}
+{"ts":"2025-12-07T04:58:06.441Z","label":"webhook.etl.start","data":{"eventType":"push"}}
+{"ts":"2025-12-07T04:58:06.441Z","label":"etl.transform.start","data":{"eventType":"push","payloadSize":10922}}
+{"ts":"2025-12-07T04:58:06.441Z","label":"etl.transform.end","data":{"eventType":"push","pushCommits":6}}
+{"ts":"2025-12-07T04:58:06.441Z","label":"etl.key","data":{"key":"Workspace.jgwill.Miadi:push.251206235806"}}
+{"ts":"2025-12-07T04:58:06.441Z","label":"webhook.etl.fanout_check","data":{"eventType":"push"}}
+{"ts":"2025-12-07T04:58:06.626Z","label":"webhook.queue.pushed","data":{"eventId":"github:webhook:251206235806"}}
+{"ts":"2025-12-07T04:58:06.627Z","label":"webhook.response","data":{"message":"GitHub webhook received and stored","eventType":"push","eventId":"github:webhook:251206235806","structuredKey":"Workspace.jgwill.Miadi:push.251206235806","agentDataCreated":true,"timestamp":"2025-12-07T04:58:06.627Z"}}
+{"ts":"2025-12-07T04:58:06.671Z","label":"webhook.received","data":{"headers":{"accept":"*/*","accept-encoding":"gzip","content-length":"27128","content-type":"application/json","host":"heartily-optimum-bobcat.ngrok-free.app","user-agent":"GitHub-Hookshot/fcd6532","x-forwarded-for":"140.82.115.11","x-forwarded-host":"heartily-optimum-bobcat.ngrok-free.app","x-forwarded-port":"3335","x-forwarded-proto":"https","x-github-delivery":"503b9f90-d329-11f0-888d-7df92413f967","x-github-event":"pull_request","x-github-hook-id":"555298916","x-github-hook-installation-target-id":"981719202","x-github-hook-installation-target-type":"repository","x-hub-signature":"sha1=7115d58b6ef43c5e771455bc227fed32e56801c1","x-hub-signature-256":"sha256=20c148d47f8da9203eb152b7431757ad8588225d92846e90d409b5be34e145c8"},"method":"POST"}}
+{"ts":"2025-12-07T04:58:06.694Z","label":"webhook.body.parsed","data":{"eventType":"pull_request","size":25328}}
+{"ts":"2025-12-07T04:58:06.744Z","label":"webhook.raw.stored","data":{"eventId":"github:webhook:251206235806","ttl":604000}}
+{"ts":"2025-12-07T04:58:06.745Z","label":"webhook.etl.start","data":{"eventType":"pull_request"}}
+{"ts":"2025-12-07T04:58:06.745Z","label":"etl.transform.start","data":{"eventType":"pull_request","payloadSize":25328}}
+{"ts":"2025-12-07T04:58:06.745Z","label":"etl.transform.end","data":{"eventType":"pull_request","pullRequest":true,"hasComment":false}}
+{"ts":"2025-12-07T04:58:06.745Z","label":"etl.key","data":{"key":"Workspace.jgwill.Miadi:pr.111.251206235806"}}
+{"ts":"2025-12-07T04:58:06.745Z","label":"webhook.etl.fanout_check","data":{"eventType":"pull_request"}}
+{"ts":"2025-12-07T04:58:06.822Z","label":"webhook.queue.pushed","data":{"eventId":"github:webhook:251206235806"}}
+{"ts":"2025-12-07T04:58:06.822Z","label":"webhook.response","data":{"message":"GitHub webhook received and stored","eventType":"pull_request","eventId":"github:webhook:251206235806","structuredKey":"Workspace.jgwill.Miadi:pr.111.251206235806","agentDataCreated":true,"timestamp":"2025-12-07T04:58:06.822Z"}}
+{"ts":"2025-12-07T04:58:09.856Z","label":"webhook.received","data":{"headers":{"accept":"*/*","accept-encoding":"gzip","content-length":"19851","content-type":"application/json","host":"heartily-optimum-bobcat.ngrok-free.app","user-agent":"GitHub-Hookshot/fcd6532","x-forwarded-for":"140.82.115.9","x-forwarded-host":"heartily-optimum-bobcat.ngrok-free.app","x-forwarded-port":"3335","x-forwarded-proto":"https","x-github-delivery":"5245ee80-d329-11f0-8496-968568d8014b","x-github-event":"issue_comment","x-github-hook-id":"555298916","x-github-hook-installation-target-id":"981719202","x-github-hook-installation-target-type":"repository","x-hub-signature":"sha1=a231ef3ad0c9ff178effad792255adf9786b53a4","x-hub-signature-256":"sha256=6539739740ba2a9e25cf1c0835be127d6a810970ab517d514572e17984875f13"},"method":"POST"}}
+{"ts":"2025-12-07T04:58:09.857Z","label":"webhook.body.parsed","data":{"eventType":"issue_comment","size":18051}}
+{"ts":"2025-12-07T04:58:09.914Z","label":"webhook.raw.stored","data":{"eventId":"github:webhook:251206235809","ttl":604000}}
+{"ts":"2025-12-07T04:58:09.914Z","label":"webhook.etl.start","data":{"eventType":"issue_comment"}}
+{"ts":"2025-12-07T04:58:09.914Z","label":"etl.transform.start","data":{"eventType":"issue_comment","payloadSize":18051}}
+{"ts":"2025-12-07T04:58:09.914Z","label":"etl.transform.end","data":{"eventType":"issue_comment","issue":true,"hasComment":true}}
+{"ts":"2025-12-07T04:58:09.914Z","label":"etl.key","data":{"key":"Workspace.jgwill.Miadi:issue.111.251206235809"}}
+{"ts":"2025-12-07T04:58:09.914Z","label":"webhook.etl.fanout_check","data":{"eventType":"issue_comment"}}
+{"ts":"2025-12-07T04:58:10.026Z","label":"webhook.queue.pushed","data":{"eventId":"github:webhook:251206235809"}}
+{"ts":"2025-12-07T04:58:10.027Z","label":"webhook.response","data":{"message":"GitHub webhook received and stored","eventType":"issue_comment","eventId":"github:webhook:251206235809","structuredKey":"Workspace.jgwill.Miadi:issue.111.251206235809","agentDataCreated":true,"timestamp":"2025-12-07T04:58:10.027Z"}}
+
+
+```
