@@ -38,3 +38,11 @@ session_id__issueDependenciesRelation_2511260117__ADD_DIR="/cesaret/book/_/tcc/l
 
 
   
+  
+# Namespace: StoryIssue114_ProtypeAIStudio 
+session_id__StoryIssue114_ProtypeAIStudio_2512062035=3db2218f-6684-4b92-b985-06346d586ee0
+alias cdStoryIssue114_ProtypeAIStudio="cd /src/_sessiondata/3db2218f-6684-4b92-b985-06346d586ee0 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansStoryIssue114_ProtypeAIStudio='cd /src/_sessiondata/3db2218f-6684-4b92-b985-06346d586ee0/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__StoryIssue114_ProtypeAIStudio_2512062035__MCP_CONFIG="/src/.mcp.lighthouse.json /src/.mcp.iaip.json /src/.mcp.miawapascone.json /src/.mcp.github.miadisabelle.json"
+session_id__StoryIssue114_ProtypeAIStudio_2512062035__ADD_DIR="/src/holisticagnostic-narrative-context-protocol/ /src/llms/ /workspace/a1f8409e-1a36-495e-9ac2-84f617e6447c-Live-Story-Monitor-2512031750-rispecs/rispecs/"
+  
