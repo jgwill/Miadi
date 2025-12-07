@@ -46,3 +46,11 @@ alias cdPlansStoryIssue114_ProtypeAIStudio='cd /src/_sessiondata/3db2218f-6684-4
 session_id__StoryIssue114_ProtypeAIStudio_2512062035__MCP_CONFIG="/src/.mcp.lighthouse.json /src/.mcp.iaip.json /src/.mcp.miawapascone.json /src/.mcp.github.miadisabelle.json"
 session_id__StoryIssue114_ProtypeAIStudio_2512062035__ADD_DIR="/src/holisticagnostic-narrative-context-protocol/ /src/llms/ /workspace/a1f8409e-1a36-495e-9ac2-84f617e6447c-Live-Story-Monitor-2512031750-rispecs/rispecs/"
   
+  
+# Namespace: LocalHooking 
+session_id__LocalHooking_2512070233=f89536c6-fb61-45e7-a829-ba4d47a9e5dc
+alias cdLocalHooking="cd /src/_sessiondata/f89536c6-fb61-45e7-a829-ba4d47a9e5dc && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansLocalHooking='cd /src/_sessiondata/f89536c6-fb61-45e7-a829-ba4d47a9e5dc/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__LocalHooking_2512070233__MCP_CONFIG="/src/.mcp.github.jgwill.json /src/.mcp.iaip.json"
+session_id__LocalHooking_2512070233__ADD_DIR="/src/llms /a/src/llms"
+  
