@@ -58,9 +58,9 @@ export async function POST(request: NextRequest) {
     ];
 
     // Call Claude API with a stable model available in all tiers
-    // Using claude-opus-4-1 as it's more powerful and widely available
+    // Using claude-3-5-haiku which is faster and more available
     const response = await client.messages.create({
-      model: 'claude-opus-4-1',
+      model: 'claude-3-5-haiku-latest',
       max_tokens: 1024,
       system: `${AVA_SYSTEM_PROMPT}\n\nThis conversation is part of the "${memoryKey}" discussion thread. Honor the context and depth of this particular space.`,
       messages,
