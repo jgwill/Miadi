@@ -57,9 +57,10 @@ export async function POST(request: NextRequest) {
       { role: 'user' as const, content: message },
     ];
 
-    // Call Claude API for responses
+    // Call Claude API with a stable model available in all tiers
+    // Using claude-opus-4-1 as it's more powerful and widely available
     const response = await client.messages.create({
-      model: 'claude-3-5-sonnet-20241022',
+      model: 'claude-opus-4-1',
       max_tokens: 1024,
       system: `${AVA_SYSTEM_PROMPT}\n\nThis conversation is part of the "${memoryKey}" discussion thread. Honor the context and depth of this particular space.`,
       messages,
@@ -95,6 +96,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (error instanceof Error && error.message.includes('404')) {
+      return NextResponse.json(
+        { error: 'Model not available. Please check your API plan or try a different model.' },
+        { status: 503 }
+      );
+    }
+
     if (error instanceof Error && error.message.includes('API')) {
       return NextResponse.json(
         { error: 'API communication error: ' + error.message },
@@ -103,7 +111,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: 'Failed to process chat request' },
+      { error: 'Failed to process chat request: ' + (error instanceof Error ? error.message : 'Unknown error') },
       { status: 500 }
     );
   }
