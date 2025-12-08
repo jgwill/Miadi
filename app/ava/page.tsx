@@ -140,7 +140,7 @@ export default function AvaPage() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <div className="border-b border-purple-500/20 bg-slate-800/30 backdrop-blur-sm p-4">
+        <div className="border-b border-purple-500/20 bg-slate-800/30 backdrop-blur-sm p-4 flex-shrink-0">
           <h2 className="text-xl font-semibold">{selectedThread.title}</h2>
           <p className="text-sm text-slate-400 mt-1">
             Engage in meaningful dialogue with Ava about {selectedThread.title.toLowerCase()}
@@ -206,7 +206,7 @@ export default function AvaPage() {
         )}
 
         {/* Input Area */}
-        <div className="border-t border-purple-500/20 bg-slate-800/30 backdrop-blur-sm p-4">
+        <div className="border-t border-purple-500/20 bg-slate-800/30 backdrop-blur-sm p-4 flex-shrink-0">
           <form onSubmit={sendMessage} className="flex gap-3">
             <input
               type="text"

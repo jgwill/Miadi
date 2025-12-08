@@ -42,11 +42,13 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={`${inter.className} flex flex-col min-h-screen`}>
         <ThemeProvider>
           <Navbar forgeState={forgeState} />
-          <AutoRefreshScript forgeState={forgeState} />
-          {children}
+          <div className="flex-1 overflow-y-auto">
+            <AutoRefreshScript forgeState={forgeState} />
+            {children}
+          </div>
         </ThemeProvider>
       </body>
     </html>
