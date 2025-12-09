@@ -78,6 +78,16 @@ This framework transforms passive storytelling into an active, living system whe
 
 
 
+----
+jgwill/Miadi#115
+----
+
+Running : `LAUNCH__session_id__Issue115SubIssueHookNotReceivingIssueIDsParentChild_2512082157.sh`
+
+📊 Parent Issue: #0 📎 Sub Issue: #0
+
+Claude, make a llms-txt to guide all this work on receiving and triggering bash script for the whole context you started doing.  `./__llms/*` might guide you in creating that, keep it simple but that should give future instance of yourself knowledge of this whole issues/comment/subissues/milestone etc github webhook events JSON structure along with the how it is working within the jgwill/Miadi system (like which API, libraries, component are involved?) so you dont fuckin have to search everywhere like you are doing now.  (ex. `lib/github-webhook-etl.ts` does: "...").
+
 -----
 APPENDIX
 -----
