@@ -7,15 +7,17 @@ PAYLOAD=$(cat)
 PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.parent_issue.number // 0')
 SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.sub_issue.number // 0')
 
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "🔗 Sub-Issue Event Hook Triggered"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "📁 Repository: $WEBHOOK_REPOSITORY"
-echo "🎯 Action: $WEBHOOK_ACTION"
-echo "📊 Parent Issue: #$PARENT_ISSUE"
-echo "📎 Sub Issue: #$SUB_ISSUE"
-echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔗 Sub-Issue Event Hook Triggered" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: $WEBHOOK_REPOSITORY" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Action: $WEBHOOK_ACTION" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📊 Parent Issue: #$PARENT_ISSUE" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📎 Sub Issue: #$SUB_ISSUE" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" |tee -a "$WEBHOOK_OUTPUT_FILE"
 
 LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.sub_issues\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"parent\":$PARENT_ISSUE,\"sub\":$SUB_ISSUE,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
