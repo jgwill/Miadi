@@ -72,6 +72,10 @@ For details on storyline extraction, narrative structuring, and ledger reproduct
 
 For details on Gemini models and other LLM-related notes, refer to [LLM_GUIDANCE.md](./LLM_GUIDANCE.md).
 
+### GitHub Webhook Hooks System
+
+For working with GitHub webhook events, local hooks, and ETL transformation, refer to [llms/llms-jgwill-miadi-issue-115-github-hooks-issues-subissues.md](./llms/llms-jgwill-miadi-issue-115-github-hooks-issues-subissues.md). This guide provides complete context on webhook event structures, the ETL pipeline, and hook execution without requiring extensive codebase exploration.
+
 ----
 folder ./rispecs/
 ----
