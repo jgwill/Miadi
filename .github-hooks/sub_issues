@@ -4,8 +4,8 @@
 
 PAYLOAD=$(cat)
 
-PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.parent_issue.number // 0')
-SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.sub_issue.number // 0')
+PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number // 0')
+SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.subIssues.subIssue.number // 0')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 

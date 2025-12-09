@@ -109,7 +109,20 @@ export interface AgentFriendlyGitHubEvent {
     url: string
     publishedAt: string
   }
-  
+
+  subIssues?: {
+    parentIssue: {
+      number: number
+      title: string
+      url: string
+    }
+    subIssue: {
+      number: number
+      title: string
+      url: string
+    }
+  }
+
   // Action context (for events like issue.opened, pr.closed, etc.)
   action?: string
   
@@ -174,7 +187,15 @@ export class GitHubWebhookETL {
         }
         trace("etl.transform.end", { eventType, release: true })
         return result4
-      
+
+      case 'sub_issues':
+        const result5 = {
+          ...baseEvent,
+          subIssues: this.extractSubIssues(payload)
+        }
+        trace("etl.transform.end", { eventType, subIssues: true, action: payload.action })
+        return result5
+
       default:
         trace("etl.transform.end", { eventType, defaultHandled: true })
         return baseEvent
@@ -306,6 +327,27 @@ export class GitHubWebhookETL {
       isPrerelease: release.prerelease || false,
       url: release.html_url || '',
       publishedAt: release.published_at || new Date().toISOString()
+    }
+  }
+
+  /**
+   * Extract sub-issues information
+   */
+  private static extractSubIssues(payload: any) {
+    const parentIssue = payload.parent_issue || {}
+    const subIssue = payload.sub_issue || {}
+
+    return {
+      parentIssue: {
+        number: parentIssue.number || 0,
+        title: parentIssue.title || '',
+        url: parentIssue.html_url || ''
+      },
+      subIssue: {
+        number: subIssue.number || 0,
+        title: subIssue.title || '',
+        url: subIssue.html_url || ''
+      }
     }
   }
 
