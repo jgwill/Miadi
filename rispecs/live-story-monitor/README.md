@@ -3,7 +3,7 @@
 **Document ID**: live-story-monitor-specs-v1.0  
 **Status**: NEW - Ready for Implementation  
 **Issue Reference**: jgwill/Miadi#110  
-**Last Updated**: 2025-12-04
+**Last Updated**: 2025-12-09
 
 ---
 
@@ -60,10 +60,11 @@ The tension resolves through the **Narrative Remixing Pipeline**, which:
 |------|---------|
 | `00-live-story-monitor-master.spec.md` | System overview and architecture |
 | `01-types.spec.md` | TypeScript interfaces and data structures |
-| `02-context-stream.spec.md` | Left panel: Real-time context ingestion |
-| `03-narrative-mirror.spec.md` | Center panel: Scene display with tension meter |
-| `04-universe-navigation.spec.md` | Header: Three-universe tab switching |
-| `05-integration-points.spec.md` | Connections to existing Miadi systems |
+| `02-speclang-events-integration.spec.md` | ✅ Mock event system & scene templates (SpecLang Portal demo) |
+| `03-context-stream.spec.md` | Left panel: Real-time context ingestion |
+| `04-narrative-mirror.spec.md` | Center panel: Scene display with tension meter |
+| `05-universe-navigation.spec.md` | Header: Three-universe tab switching |
+| `06-integration-points.spec.md` | Connections to existing Miadi systems |
 
 ---
 

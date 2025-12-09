@@ -2,7 +2,7 @@
 
 **Status**: ✅ PRODUCTION READY - WORKS AS INTENDED
 **Version**: 1.0
-**Last Updated**: 2025-11-18
+**Last Updated**: 2025-12-09
 **Implementation**: `/app/api/workflow/webhook/route.ts`, `/lib/github-webhook-etl.ts`
 
 ---
@@ -72,6 +72,101 @@ A successful GitHub webhook ETL enables:
 8. **Queue for Agent Discovery**: Push event ID to `github:events:queue` list for agents to process.
 
 9. **Return Success**: Respond to GitHub with 200 OK + structured key info.
+
+### Sub-Issues Event Processing
+
+**Purpose:** Capture parent-child issue relationships when GitHub issues reference each other through task lists or special syntax.
+
+**Example Scenario:** Issue #100 "Redesign API" contains task list linking to sub-issues #101, #102, #103
+
+**GitHub Hook Sends:**
+```http
+POST /api/workflow/webhook
+x-github-event: sub_issues
+
+{
+  "action": "linked",
+  "parent_issue": {
+    "number": 100,
+    "title": "Redesign API architecture",
+    "html_url": "https://github.com/acme/api-server/issues/100"
+  },
+  "sub_issue": {
+    "number": 101,
+    "title": "Implement authentication layer",
+    "html_url": "https://github.com/acme/api-server/issues/101"
+  },
+  "repository": {
+    "name": "api-server",
+    "owner": {"login": "acme"},
+    "full_name": "acme/api-server"
+  },
+  "sender": {"login": "alice", "type": "User"}
+}
+```
+
+**We Transform To:**
+```json
+{
+  "eventType": "sub_issues",
+  "eventId": "github:sub_issues:1733729262000",
+  "timestamp": "2025-12-09T07:41:02Z",
+
+  "repository": {
+    "owner": "acme",
+    "name": "api-server",
+    "fullName": "acme/api-server",
+    "url": "https://github.com/acme/api-server",
+    "isPrivate": false
+  },
+
+  "subIssues": {
+    "parentIssue": {
+      "number": 100,
+      "title": "Redesign API architecture",
+      "url": "https://github.com/acme/api-server/issues/100"
+    },
+    "subIssue": {
+      "number": 101,
+      "title": "Implement authentication layer",
+      "url": "https://github.com/acme/api-server/issues/101"
+    }
+  },
+
+  "action": "linked",
+
+  "sender": {
+    "login": "alice",
+    "type": "User",
+    "url": "https://github.com/alice"
+  }
+}
+```
+
+**We Store At:**
+```
+Key: Workspace.acme.api-server:sub_issue.100.101.251209074102
+Value: {
+  originalEventId: "github:webhook:251209074102",
+  agentData: { /* transformed data above */ },
+  processedAt: "251209074102",
+  workflow: "webhook-etl"
+}
+TTL: 30 days
+```
+
+**Voice Agent Queries:**
+```
+"What sub-issues are under issue 100?"
+→ SCAN Workspace.acme.api-server:sub_issue.100.*
+→ Returns: sub_issue.100.101, sub_issue.100.102, sub_issue.100.103
+
+"Show me issue hierarchy for acme/api-server"
+→ SCAN Workspace.acme.api-server:sub_issue.*
+→ Reveals parent-child relationships across all issues
+```
+
+---
 
 ### Example Event Flow
 
@@ -303,6 +398,7 @@ static transform(eventType: string, payload: any): AgentFriendlyGitHubEvent
 - `extractPush(payload)` → Commit list (for push events)
 - `extractComment(payload)` → Comment details (for comment events)
 - `extractRelease(payload)` → Release details (for release events)
+- `extractSubIssues(payload)` → Parent-child issue relationships (for sub_issues events)
 - `extractReactions(reactions)` → Unified reaction summary
 
 **Key Generation:**
@@ -412,6 +508,7 @@ if (agentFriendlyData.eventType === "push" && agentFriendlyData.push?.commits) {
 | `pull_request_review_comment` | PR + review comment | `Workspace.{owner}.{repo}:pr.{number}.{ts}` + `:comment` |
 | `push` | Commits, branch, pusher | `Workspace.{owner}.{repo}:push.{ts}` + `:commit.{idx}` |
 | `release` | Release notes, tag, assets | `Workspace.{owner}.{repo}:release.{ts}` |
+| `sub_issues` | Parent-child issue relationships | `Workspace.{owner}.{repo}:sub_issue.{parent}.{child}.{ts}` |
 
 ### Redis Storage Details
 
