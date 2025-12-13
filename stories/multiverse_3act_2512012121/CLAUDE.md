@@ -9,4 +9,9 @@
 
 
 
+-----
+GUILLAUME's Notes
+-----
+
+* we would not necessarely call these Universe how they are called but for now, they are good for understanding the 3 types of Universe we might have).
 
