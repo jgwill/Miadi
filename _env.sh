@@ -62,3 +62,14 @@ alias cdPlansIssue115SubIssueHookNotReceivingIssueIDsParentChild='cd /src/_sessi
 session_id__Issue115SubIssueHookNotReceivingIssueIDsParentChild_2512082157__MCP_CONFIG="/src/.mcp.github.jgwill.json /src/.mcp.iaip.json"
 session_id__Issue115SubIssueHookNotReceivingIssueIDsParentChild_2512082157__ADD_DIR="/a/src/llms /src/stories /src/Miadi-46/stories/multiverse_3act_2512012121/"
   
+  
+# Namespace: issue_115_NewRepoWebHookAdded 
+session_id__issue_115_NewRepoWebHookAdded_2512102322=810428ec-4ca2-4175-afa5-03aec7256356
+alias cdissue_115_NewRepoWebHookAdded="cd /src/_sessiondata/810428ec-4ca2-4175-afa5-03aec7256356 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansissue_115_NewRepoWebHookAdded='cd /src/_sessiondata/810428ec-4ca2-4175-afa5-03aec7256356/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__issue_115_NewRepoWebHookAdded_2512102322__MCP_CONFIG="/src/.mcp.iaip.json /src/.mcp.lighthouse.json /src/.mcp.github.jgwill.json"
+session_id__issue_115_NewRepoWebHookAdded_2512102322__ADD_DIR="/src/llms /src/STPB/ /workspace/a1f8409e-1a36-495e-9ac2-84f617e6447c-Live-Story-Monitor-2512031750-rispecs/rispecs/"
+alias resume_issue_115_NewRepoWebHookAdded="claude --mcp-config $session_id__issue_115_NewRepoWebHookAdded_2512102322__MCP_CONFIG --add-dir $session_id__issue_115_NewRepoWebHookAdded_2512102322__ADD_DIR --resume $session_id__issue_115_NewRepoWebHookAdded_2512102322" 
+alias fork_issue_115_NewRepoWebHookAdded="claude --mcp-config $session_id__issue_115_NewRepoWebHookAdded_2512102322__MCP_CONFIG --add-dir $session_id__issue_115_NewRepoWebHookAdded_2512102322__ADD_DIR --resume $session_id__issue_115_NewRepoWebHookAdded_2512102322 --fork-session" 
+
+
