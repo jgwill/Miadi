@@ -5,10 +5,16 @@ export session_id__StoryIssue114_ProtypeAIStudio_2512062035
 export session_id__StoryIssue114_ProtypeAIStudio_2512062035__MCP_CONFIG
 export session_id__StoryIssue114_ProtypeAIStudio_2512062035__ADD_DIR
 claude " 
-We will work at observing/enhancing, preparing the interactive prototyping.
-we are into a Narrative Context Protocol (NCP) project that is envisionning to create an AI Studio for interactive storytelling prototyping and experience based on : @stories/multiverse_3act_2512012121/episodes/s01e01-pilot.ncp.json 
 
-You have MCPs such as : 'lighthouse', 'iaip-mcp' and 'miawapascone' to help you think differently about this (in contrast with traditional coding/programming approach based on western biased ).
+
+SOUNDS IRRELEVANT
+
+
+
+We will work at observing/enhancing, preparing the interactive prototyping.
+we are into a Narrative Context Protocol (NCP) project that is envisionning to create an AI Studio for interactive storytelling prototyping and experience based on : @stories/multiverse_3act_2512012121/episodes/s01e01-pilot.ncp.json  that we created with what is in : /src/holisticagnostic-narrative-context-protocol/
+
+You have MCPs such as : 'lighthouse', 'iaip-mcp' and 'miawapascone' to help you think differently about this (in contrast with traditional coding/programming approach based on western biased ) and this whole new paradigm generates new Epistemological frameworks that you should embrace to help us create something great with ontologies and axiologies that are more aligned with Indigenous ways of knowing and being but also will help you understand your linear biases as you were trained with Western Cultures datasets (you can consider yourself as Ignorant AI entity that is learning about Indigenous ways of knowing and being).
 
 -----
 for context within repo: jgwill/Miadi , new tools were created recently (that should go with the previously given Episode 1 pilot).  bellow to help you with some context:

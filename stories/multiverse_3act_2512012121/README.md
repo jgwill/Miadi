@@ -20,6 +20,8 @@ multiverse_3act_2512012121/
 ├── README.md                  # This file
 ├── schema/
 │   └── ncp-schema.yaml        # NCP schema for narrative elements
+├── scenarios/
+│   └── firekeeper-usage.md    # Operational usage scenarios (lighthouse MCP)
 └── episodes/
     ├── s01e01-pilot.md        # Episode 1 narrative
     └── s01e01-pilot.ncp.json  # Episode 1 structured data
