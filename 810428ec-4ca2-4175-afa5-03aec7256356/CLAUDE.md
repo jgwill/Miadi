@@ -1,3 +1,4 @@
 in `notes/iphone-notes.txt` is by notepad from iOS.  You need to look at the git log notes/iphone-notes.txt and you will see each of the versions.  You will look at each of the version because this is a way I found to push my notes from the redis key into the timeline.  ALl these notes that are relevant to clarify/inform the current session should be considered.
 
+in `notes/_*sh` you will see the bash script I use to run a loop that captures every minutes what is new in my iphone notes.  IN the future, we would create meaningful functions into `/src/scripts/fn_llm.sh` to accompagny the creation of new sessions (which you can observe the logics of it being created from `/src/scripts/fn_llm.sh` and many samples of using newsessionuuid left traces in many repos in /src/* (Read and search that to observe only if relevant to the task of enhancing the working with new sessions).
 
