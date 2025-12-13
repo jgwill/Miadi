@@ -1,5 +1,7 @@
 # Multiverse Three-Act Structure
 
+STATUS: Important note from William (the creator of this system): The 3 worlds we describe bellow can be considered as metaphors for different aspects of our realities, therefore, they are not direct stories/universes in themselves but more the abstract class types (in OOP terms).  As we progress, we would use stories such as "Tushell's Journey" and "Miadi Chronicles" and "Project Chimera" as concrete instances of these universes.  Because right now I have not fully assimilated (following Robert Fritz's delaying resolution principle) the full implications of these universes, I am keeping them at a high level of abstraction.  As we move forward, we will flesh them out more concretely with real stories that fit into these archetypes.  At least, this is my current thinking as of December 2025.
+
 This folder contains the narrative structure for the **Live Story Monitor Multi-Universe TV Series System**.
 
 ## Overview
