@@ -1,3 +1,2 @@
-There's an interesting goal year which is to map the registration of an event when there is a new repository to a narrative context protocol story beat sign postal progression and it would be something to see how it fits for the live story monitor architecture which is really something that I want us to explore here or we would delegate to another agent the construction of that mechanism here would be probably a more adequate ways to achieve this goal.
-I guess that if we look at this from one of of our agent perspective it's a new branch or a new garden that is growing or a new variation of a creation that is being explored or being validated or whatever that is that is going on inside of that new repository.
-
+Creating story beats really speaks to me when there's a new repository.
+There is a story Circle within the lighthouse in which we would publish these story beats
