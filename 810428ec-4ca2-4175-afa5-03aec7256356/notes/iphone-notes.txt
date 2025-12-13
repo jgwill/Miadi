@@ -1,1 +1,1 @@
-"I'm observing that there would be the creation or an upgrade of registration of the web book and not web book but the web hook like a hook when we are fishing. And somehow the ping event is the signal that there is a repository registration period"
+I'm observing that there would be the creation or an upgrade of registration of the web book and not web book but the web hook like a hook when we are fishing. And somehow the ping event is the signal that there is a repository registration period
