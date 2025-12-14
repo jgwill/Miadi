@@ -42,3 +42,4 @@ node_modules
 medias/
 .gemini/
 .mcp*
+mcp_server/dist/
