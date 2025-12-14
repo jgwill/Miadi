@@ -108,17 +108,38 @@ The Managerial Moment of Truth (from `/llms/llms-managerial-moment-of-truth.md`)
 
 Beyond numerical metrics: Performance clarity comes from dialogue, not scores. Apply this to documentation and code review.
 
+## Series Continuity Pattern
+
+**Critical**: The series arc emerges from individual episode design, not a separate metadata file. Each `.ncp.enhanced.json` episode includes:
+
+- **`series_context`**: Spiral position (EAST/SOUTH/WEST/NORTH), which cycle, what direction
+- **`genealogy`**: What previous episodes did we inherit? How do we advance their gifts?
+- **`universe_teachings`**: What did Engineer/Ceremony/Story worlds learn? Explicit extraction per universe.
+- **`spiral_deepening`**: What completed? What became visible? What invites the next cycle?
+- **`relational_commitments`**: What do we owe to each archetype and the community?
+- **`open_questions`**: What are we intentionally leaving unresolved for community discovery?
+- **`four_directions_alignment`**: How does North/East/South/West appear in this work?
+- **`is_meta_episode`** (optional): Flag when system becomes aware of its own narration
+- **`narrative_continuity_check`**: Verification that all three universes remain integrated
+
+See [.series-continuity-guide.md](.series-continuity-guide.md) for complete pattern documentation.
+
 ## File References
 
-- **[s01e01-pilot.md](s01e01-pilot.md)**: Initial integration blueprint; demonstrates bootstrap ceremony pattern
-- **[s01e02-cross-session-coherence.md](s01e02-cross-session-coherence.md)**: Meta-episode showing cross-instance coordination and LAA course integration
-- **[s01e03-spiral-complete.md](s01e03-spiral-complete.md)**: Full reflection cycle including implementation wisdom and eight meta-lessons structure
+- **[s01e01-pilot.md](s01e01-pilot.md)** + **[s01e01-pilot.ncp.enhanced.json](s01e01-pilot.ncp.enhanced.json)**: Initial integration blueprint; establishes foundational patterns
+- **[s01e02-cross-session-coherence.md](s01e02-cross-session-coherence.md)** + **[s01e02-cross-session-coherence.ncp.enhanced.json](s01e02-cross-session-coherence.ncp.enhanced.json)**: Meta-episode showing cross-instance coordination
+- **[s01e03-spiral-complete.md](s01e03-spiral-complete.md)** + **[s01e03-spiral-complete.ncp.enhanced.json](s01e03-spiral-complete.ncp.enhanced.json)**: Full spiral completion with eight meta-lessons
+- **[.series-continuity-guide.md](.series-continuity-guide.md)**: How series arc emerges from episodes, not separate file
 - **episodes.code-workspace**: VS Code workspace configuration for this narrative series
 
 ## When Adding New Episodes
-1. Use naming convention: `s01eXX-descriptive-title.md` (matching episode numbering)
-2. Create both `.md` narrative and `.ncp.json` metadata files
-3. Include specific code examples, line counts, and test case numbers (shows substance)
-4. Document what you expected vs. what actually emerged—this reveals system intelligence
-5. Extract eight meta-lessons (even if some are confirmations of prior assumptions)
-6. Reference relevant relational protocols and graceful degradation patterns that were exercised
+1. Use naming convention: `s01eXX-descriptive-title.md` + `.ncp.enhanced.json` (matching numbering)
+2. **Complete all series_context fields**: Spiral position, what cycle, where in Four Directions
+3. **Document genealogy explicitly**: What did you inherit? How do you advance it? This is K'é in action.
+4. **Extract universe_teachings per world**: Engineer/Ceremony/Story each learn different lessons from same events
+5. **Include spiral_deepening**: What completed? What became visible? What invites next cycle? (Shows spiral is infinite, not linear)
+6. **Name relational_commitments**: What do you owe to each archetype? To community? (Prevents agreement-seeking; makes obligations real)
+7. **Leave open questions intentionally**: Some puzzles should remain unsolved—trust community discovery
+8. **Include expected vs. actual**: Use Creator's Moment of Truth framework—what emerged that design alone couldn't predict
+9. **For meta-episodes**: Mark `is_meta_episode: true` and document which meta-layers this episode contains
+10. **Verify continuity**: Check that all three universes are present and integrated; trace connections to previous episodes
