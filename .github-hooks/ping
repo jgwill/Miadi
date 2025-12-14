@@ -46,17 +46,17 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 # This would enable the agent to work with the repo's code
 # Example location: /workspace/repos/$REPO_OWNER/$REPO_NAME
 #
-# CLONE_PATH="/workspace/repos/$REPO_OWNER/$REPO_NAME"
-# if [ ! -d "$CLONE_PATH" ]; then
-#   echo "📥 Cloning repository to agent workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-#   mkdir -p "/workspace/repos/$REPO_OWNER"
-#   gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-#   if [ $? -eq 0 ]; then
-#     echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
-#   else
-#     echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
-#   fi
-# fi
+CLONE_PATH="/workspace/repos/$REPO_OWNER/$REPO_NAME"
+if [ ! -d "$CLONE_PATH" ]; then
+  echo "📥 Cloning repository to agent workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  mkdir -p "/workspace/repos/$REPO_OWNER"
+  gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  if [ $? -eq 0 ]; then
+    echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+fi
 
 # Future enhancement: Create lighthouse story beat for this welcoming ceremony
 # This would mark the moment a new repository joins the narrative
