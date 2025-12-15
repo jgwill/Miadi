@@ -1,9 +1,9 @@
 /**
  * Data Cache Module
- * 
+ *
  * Implements in-memory caching for static data files to avoid repeated file system reads.
  * Addresses performance concerns identified in PR #79 code review.
- * 
+ *
  * Features:
  * - In-memory LRU-style cache with configurable TTL
  * - Cache warming on first access
@@ -11,8 +11,14 @@
  * - Thread-safe singleton pattern
  */
 
-import { promises as fs } from 'fs'
-import path from 'path'
+let fs: any = null
+let path: any = null
+
+// Lazy load Node.js modules only on server
+if (typeof window === 'undefined') {
+  fs = require('fs').promises
+  path = require('path')
+}
 
 interface CacheEntry<T> {
   data: T
