@@ -1,11 +1,20 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
+import type { WebhookEventType } from "@/types/live-story-monitor";
 
 /**
  * Live Story Monitor - Stream API (Server-Sent Events)
  * 
  * Polls Redis for recent workspace events and streams them to the client.
  * Sources: GitHub webhooks (Workspace.*), System events
+ * 
+ * Event Types from webhook ETL:
+ * - push: Code pushes to branches
+ * - issue: Issue opened/closed/labeled
+ * - issue_comment: Comments on issues/PRs
+ * - pull_request: PR activity
+ * - sub_issues: Parent/child issue relationships
+ * - ping: New repository webhook registration
  */
 
 const redis = new Redis({
@@ -15,9 +24,98 @@ const redis = new Redis({
 
 export const runtime = 'edge';
 
+// Event type to emoji mapping
+const EVENT_EMOJIS: Record<string, string> = {
+  push: '🚀',
+  issue: '📋',
+  issue_comment: '💬',
+  pull_request: '🔀',
+  sub_issues: '🔗',
+  ping: '🌊',
+  pr: '🔀',
+  create: '✨',
+  delete: '🗑️'
+};
+
+// Determine universe based on event type
+function getUniverse(eventType: string): string {
+  switch (eventType) {
+    case 'push':
+    case 'pr':
+    case 'pull_request':
+    case 'create':
+    case 'delete':
+      return 'ENGINEER';
+    case 'issue':
+    case 'issue_comment':
+      return Math.random() > 0.5 ? 'CEREMONY' : 'ENGINEER';
+    case 'sub_issues':
+    case 'ping':
+      return 'STORY_ENGINE';
+    default:
+      return 'ENGINEER';
+  }
+}
+
+// Format content based on event type and key structure
+function formatContent(eventType: string, eventNumber: string, repoName: string, redisKey: string): string {
+  const emoji = EVENT_EMOJIS[eventType] || '📨';
+  
+  // Extract owner/repo format
+  const repoDisplay = repoName.includes('.') 
+    ? repoName.replace(/\./g, '/') 
+    : repoName;
+  
+  switch (eventType) {
+    case 'issue':
+      return `${emoji} Issue #${eventNumber} activity on ${repoDisplay}`;
+    case 'pr':
+    case 'pull_request':
+      return `${emoji} PR #${eventNumber} update on ${repoDisplay}`;
+    case 'push':
+      // Extract timestamp from key for context
+      const pushTs = redisKey.split('.').pop() || '';
+      return `${emoji} Push on ${repoDisplay}`;
+    case 'sub_issues':
+      return `${emoji} Sub-issue relationship updated on ${repoDisplay}`;
+    case 'ping':
+      return `${emoji} New webhook registered: ${repoDisplay}`;
+    case 'issue_comment':
+      return `${emoji} Comment on #${eventNumber} on ${repoDisplay}`;
+    default:
+      return `📨 Event on ${repoDisplay}: ${eventType}`;
+  }
+}
+
+// Parse Redis key structure: Workspace.{owner}.{repo}:{eventType}.{number}.{timestamp}
+function parseRedisKey(key: string): { 
+  owner: string; 
+  repo: string; 
+  eventType: string; 
+  eventNumber: string;
+  timestamp: string;
+} {
+  const [workspacePart, eventPart] = key.split(':');
+  const workspaceParts = workspacePart.split('.');
+  
+  // Handle: Workspace.jgwill.Miadi or Workspace.miadisabelle.AetherialProject
+  const owner = workspaceParts[1] || '';
+  const repo = workspaceParts.slice(2).join('.') || '';
+  
+  // Handle: issue.111.251216163743 or push.251216163739 or sub_issue.72.73.251216
+  const eventParts = (eventPart || '').split('.');
+  const eventType = eventParts[0] || 'event';
+  
+  // For issues/PRs the second part is the number, for push it's timestamp
+  const eventNumber = eventParts[1] || '';
+  const timestamp = eventParts[eventParts.length - 1] || '';
+  
+  return { owner, repo, eventType, eventNumber, timestamp };
+}
+
 export async function GET(request: Request) {
   const encoder = new TextEncoder();
-  let lastEventTimestamp = Date.now();
+  let lastSentKeys = new Set<string>();
   
   const stream = new ReadableStream({
     async start(controller) {
@@ -26,80 +124,90 @@ export async function GET(request: Request) {
         id: `system-${Date.now()}`,
         timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
         source: 'SYSTEM',
-        content: 'Connected to narrative lattice. Streaming workspace events...',
+        content: '🌐 Connected to narrative lattice. Streaming webhook events...',
         activeUniverse: 'ENGINEER'
       };
       controller.enqueue(encoder.encode(`data: ${JSON.stringify(connectEvent)}\n\n`));
 
       const pollInterval = setInterval(async () => {
         try {
-          // Get recent workspace events from multiple repos
+          // Get recent workspace events from multiple repos/owners
           const patterns = [
-            'Workspace.jgwill.Miadi:*',
-            'Workspace.jgwill.IAIP:*',
-            'Workspace.jgwill.MiAICo:*'
+            'Workspace.jgwill.*:*',
+            'Workspace.miadisabelle.*:*',
+            'Workspace.avadisabelle.*:*'
           ];
           
           // Pick a random pattern to sample from
           const pattern = patterns[Math.floor(Math.random() * patterns.length)];
           
           // Get keys matching pattern
-          const scanResult = await redis.scan(0, { match: pattern, count: 20 });
+          const scanResult = await redis.scan(0, { match: pattern, count: 30 });
           const keys = scanResult[1] as string[];
           
           if (keys.length > 0) {
-            // Pick a random key
-            const randomKey = keys[Math.floor(Math.random() * keys.length)];
+            // Filter out recently sent keys to avoid duplicates
+            const newKeys = keys.filter(k => !lastSentKeys.has(k));
             
-            // Parse event type from key
-            const keyParts = randomKey.split(':');
-            const eventType = keyParts[1]?.split('.')[0] || 'event'; // issue, pr, push
-            const eventNumber = keyParts[1]?.split('.')[1] || '';
-            
-            // Determine universe based on event type
-            let universe = 'ENGINEER';
-            if (eventType === 'issue' && Math.random() > 0.5) {
-              universe = 'CEREMONY';
-            } else if (eventType === 'pr') {
-              universe = Math.random() > 0.5 ? 'ENGINEER' : 'STORY_ENGINE';
-            }
-            
-            // Format content
-            let content = '';
-            const repoName = keyParts[0].replace('Workspace.jgwill.', '');
-            
-            if (eventType === 'issue') {
-              content = `Issue #${eventNumber} activity on ${repoName}`;
-            } else if (eventType === 'pr') {
-              content = `Pull Request #${eventNumber} update on ${repoName}`;
-            } else if (eventType === 'push') {
-              content = `Push event on ${repoName}`;
-            } else {
-              content = `Workspace event: ${randomKey.slice(-40)}`;
-            }
-            
-            // Only send if we haven't sent recently (30% chance per poll)
-            if (Math.random() > 0.7) {
-              const log = {
-                id: `gh-${Date.now()}`,
-                timestamp: new Date().toLocaleTimeString('en-US', { 
-                  hour: 'numeric', 
-                  minute: '2-digit',
-                  hour12: true 
-                }),
-                source: 'GITHUB' as const,
-                content,
-                activeUniverse: universe,
-                key: randomKey
-              };
+            if (newKeys.length > 0) {
+              // Pick a random key from new keys
+              const randomKey = newKeys[Math.floor(Math.random() * newKeys.length)];
               
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify(log)}\n\n`));
+              // Parse the key structure
+              const { owner, repo, eventType, eventNumber, timestamp } = parseRedisKey(randomKey);
+              const repoName = `${owner}/${repo}`;
+              
+              // Determine universe based on event type
+              const universe = getUniverse(eventType);
+              
+              // Format content based on event type
+              const content = formatContent(eventType, eventNumber, repoName, randomKey);
+              
+              // Only send if we haven't sent recently (40% chance per poll for more activity)
+              if (Math.random() > 0.6) {
+                const log = {
+                  id: `gh-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+                  timestamp: new Date().toLocaleTimeString('en-US', { 
+                    hour: 'numeric', 
+                    minute: '2-digit',
+                    hour12: true 
+                  }),
+                  source: 'GITHUB' as const,
+                  content,
+                  activeUniverse: universe,
+                  eventType: eventType as WebhookEventType,
+                  repository: repoName,
+                  redisKey: randomKey,
+                  metadata: {
+                    ...(eventType === 'issue' || eventType === 'issue_comment' ? { issueNumber: parseInt(eventNumber) || undefined } : {}),
+                    ...(eventType === 'pr' || eventType === 'pull_request' ? { prNumber: parseInt(eventNumber) || undefined } : {})
+                  }
+                };
+                
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify(log)}\n\n`));
+                
+                // Track sent key (keep last 100)
+                lastSentKeys.add(randomKey);
+                if (lastSentKeys.size > 100) {
+                  const firstKey = lastSentKeys.values().next().value;
+                  lastSentKeys.delete(firstKey);
+                }
+              }
             }
           }
         } catch (error) {
           console.error('Stream polling error:', error);
+          // Send error as system event
+          const errorEvent = {
+            id: `system-err-${Date.now()}`,
+            timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+            source: 'SYSTEM',
+            content: '⚠️ Stream connection unstable. Reconnecting...',
+            activeUniverse: 'ENGINEER'
+          };
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(errorEvent)}\n\n`));
         }
-      }, 3000);
+      }, 2500); // Poll every 2.5 seconds for more real-time feel
 
       // Cleanup on abort
       request.signal.addEventListener('abort', () => {

@@ -53,6 +53,11 @@ export interface StoryScene {
 }
 
 /**
+ * GitHub webhook event types received from ETL
+ */
+export type WebhookEventType = 'push' | 'issue' | 'issue_comment' | 'pull_request' | 'sub_issues' | 'ping' | 'create' | 'delete';
+
+/**
  * Individual entries in the context ingestion stream.
  */
 export interface ContextLog {
@@ -70,6 +75,29 @@ export interface ContextLog {
   
   /** Which universe context this relates to */
   activeUniverse: UniverseType;
+  
+  /** Optional: Webhook event type (for GitHub events) */
+  eventType?: WebhookEventType;
+  
+  /** Optional: Repository name (owner/repo) */
+  repository?: string;
+  
+  /** Optional: Related Redis key */
+  redisKey?: string;
+  
+  /** Optional: Additional metadata */
+  metadata?: {
+    branch?: string;
+    commits?: number;
+    pusher?: string;
+    issueNumber?: number;
+    issueTitle?: string;
+    action?: string;
+    author?: string;
+    prNumber?: number;
+    parentIssue?: number;
+    subIssue?: number;
+  };
 }
 
 /**

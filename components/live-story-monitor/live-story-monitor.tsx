@@ -111,7 +111,10 @@ export function LiveStoryMonitor() {
           }),
           source: randomMsg.source,
           content: randomMsg.content,
-          activeUniverse: randomMsg.universe
+          activeUniverse: randomMsg.universe,
+          eventType: randomMsg.eventType,
+          repository: randomMsg.repository,
+          metadata: randomMsg.metadata
         };
         setLogs(prev => [newLog, ...prev.slice(0, 49)]);
       }
@@ -286,10 +289,18 @@ export function LiveStoryMonitor() {
           <div className="flex items-center gap-3">
             <BookOpen className="text-emerald-400" size={24} />
             <span className="font-bold text-lg tracking-tight hidden sm:block">Live Story Monitor</span>
-            <span className="flex h-2 w-2 relative ml-2" title="System Online">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
+            {/* Connection status indicator */}
+            <div className="flex items-center gap-1.5 ml-2" title={isConnected ? 'Connected to webhook stream' : 'Connecting...'}>
+              {isConnected ? (
+                <Wifi size={14} className="text-emerald-400" />
+              ) : (
+                <WifiOff size={14} className="text-slate-500 animate-pulse" />
+              )}
+              <span className="flex h-2 w-2 relative">
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-yellow-400'} opacity-75`}></span>
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${isConnected ? 'bg-emerald-500' : 'bg-yellow-500'}`}></span>
+              </span>
+            </div>
           </div>
 
           {/* Universe Tabs */}

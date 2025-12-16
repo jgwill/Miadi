@@ -2,72 +2,155 @@
  * Live Story Monitor - Mock Data
  * 
  * Scene variations and stream messages for demonstration.
- * Will be replaced with real data from GitHub webhooks and Langfuse traces.
+ * Now includes real webhook event patterns based on actual ETL logs.
  */
 
-import { StoryScene, ContextLog, UniverseType } from './live-story-monitor';
+import { StoryScene, ContextLog, UniverseType, WebhookEventType } from './live-story-monitor';
 
 // ============================================================================
-// Initial Logs
+// Initial Logs (Based on real webhook events from logs.miadi.log)
 // ============================================================================
 
 export const INITIAL_LOGS: ContextLog[] = [
   {
-    id: '1',
-    timestamp: '10:42 AM',
+    id: 'init-1',
+    timestamp: '4:58 PM',
     source: 'GITHUB',
-    content: 'Commit: Refactor context ingestion logic for narrative pipeline',
-    activeUniverse: 'ENGINEER'
+    content: '🚀 Push: jgwill/Miadi @ 110-live-story-monitor (6 commits)',
+    activeUniverse: 'ENGINEER',
+    eventType: 'push',
+    repository: 'jgwill/Miadi',
+    metadata: { branch: '110-live-story-monitor', commits: 6, pusher: 'jgwill' }
   },
   {
-    id: '2',
-    timestamp: '10:45 AM',
-    source: 'LANGFUSE',
-    content: 'Trace: Narrative generation latency spike detected (2.3s)',
-    activeUniverse: 'ENGINEER'
+    id: 'init-2',
+    timestamp: '5:00 PM',
+    source: 'SYSTEM',
+    content: 'Narrative lattice initialized. Webhook stream connected.',
+    activeUniverse: 'STORY_ENGINE'
   },
   {
-    id: '3',
-    timestamp: '11:00 AM',
-    source: 'REFLECTION',
-    content: 'Feeling resistance to the rigid API structure. Wonder if ceremony could help.',
-    activeUniverse: 'CEREMONY'
+    id: 'init-3',
+    timestamp: '5:05 PM',
+    source: 'GITHUB',
+    content: '📋 Issue #131 opened: "251216" on jgwill/Miadi',
+    activeUniverse: 'ENGINEER',
+    eventType: 'issue',
+    repository: 'jgwill/Miadi',
+    metadata: { issueNumber: 131, issueTitle: '251216', action: 'opened' }
   }
 ];
 
 // ============================================================================
-// Stream Messages (for simulation)
+// Stream Messages (Based on real webhook events)
 // ============================================================================
 
 export const STREAM_MESSAGES: Array<{
   source: 'GITHUB' | 'LANGFUSE' | 'REFLECTION' | 'SYSTEM';
   content: string;
   universe: UniverseType;
+  eventType?: WebhookEventType;
+  repository?: string;
+  metadata?: ContextLog['metadata'];
 }> = [
+  // Push events
   { 
     source: 'GITHUB', 
-    content: 'Pull Request #42: "Add emotional resonance field to NCP schema"', 
-    universe: 'ENGINEER' 
+    content: '🚀 Push: jgwill/Miadi @ 110-live-story-monitor (2 commits)', 
+    universe: 'ENGINEER',
+    eventType: 'push',
+    repository: 'jgwill/Miadi',
+    metadata: { branch: '110-live-story-monitor', commits: 2, pusher: 'jgwill' }
   },
+  { 
+    source: 'GITHUB', 
+    content: '🚀 Push: miadisabelle/AetherialProject @ main (1 commit)', 
+    universe: 'ENGINEER',
+    eventType: 'push',
+    repository: 'miadisabelle/AetherialProject',
+    metadata: { branch: 'main', commits: 1, pusher: 'miadisabelle' }
+  },
+  { 
+    source: 'GITHUB', 
+    content: '🚀 Push: jgwill/src @ main - "sync:llms"', 
+    universe: 'ENGINEER',
+    eventType: 'push',
+    repository: 'jgwill/src',
+    metadata: { branch: 'main', commits: 1, pusher: 'jgwill' }
+  },
+  // Issue events
+  { 
+    source: 'GITHUB', 
+    content: '📋 Issue #130 opened: "rispecs.prototypes" on jgwill/Miadi', 
+    universe: 'CEREMONY',
+    eventType: 'issue',
+    repository: 'jgwill/Miadi',
+    metadata: { issueNumber: 130, issueTitle: 'rispecs.prototypes', action: 'opened' }
+  },
+  { 
+    source: 'GITHUB', 
+    content: '📋 Issue #36 opened: "fork-34-narrative-weaver-mcp" on miadisabelle/AetherialProject', 
+    universe: 'CEREMONY',
+    eventType: 'issue',
+    repository: 'miadisabelle/AetherialProject',
+    metadata: { issueNumber: 36, issueTitle: 'fork-34-narrative-weaver-mcp', action: 'opened' }
+  },
+  { 
+    source: 'GITHUB', 
+    content: '📋 Issue #123 closed: "🐛 sub_issues webhook hook receiving #0"', 
+    universe: 'CEREMONY',
+    eventType: 'issue',
+    repository: 'jgwill/Miadi',
+    metadata: { issueNumber: 123, action: 'closed' }
+  },
+  // Issue comment events
+  { 
+    source: 'GITHUB', 
+    content: '💬 Comment on #111 by vercel[bot]: deployment updated', 
+    universe: 'ENGINEER',
+    eventType: 'issue_comment',
+    repository: 'jgwill/Miadi',
+    metadata: { issueNumber: 111, author: 'vercel[bot]', action: 'edited' }
+  },
+  { 
+    source: 'GITHUB', 
+    content: '💬 Comment on #119 by jgwill: "@avadisabelle, next step..."', 
+    universe: 'CEREMONY',
+    eventType: 'issue_comment',
+    repository: 'jgwill/Miadi',
+    metadata: { issueNumber: 119, author: 'jgwill', action: 'created' }
+  },
+  // Sub-issue events
+  { 
+    source: 'GITHUB', 
+    content: '🔗 Sub-issue: #73 added to parent #72 on miadisabelle/Etuaptmumk-RSM', 
+    universe: 'STORY_ENGINE',
+    eventType: 'sub_issues',
+    repository: 'miadisabelle/Etuaptmumk-RSM',
+    metadata: { parentIssue: 72, subIssue: 73, action: 'sub_issue_added' }
+  },
+  { 
+    source: 'GITHUB', 
+    content: '🔗 Parent #1 linked to sub-issue #2 on miadisabelle/...Chronicles-Presentation', 
+    universe: 'STORY_ENGINE',
+    eventType: 'sub_issues',
+    repository: 'miadisabelle/97e1e1b9-ce3f-42c5-9945-e719eefb5338--002-Miadi-Chronicles-Presentation',
+    metadata: { parentIssue: 1, subIssue: 2, action: 'parent_issue_added' }
+  },
+  // Pull request events
+  { 
+    source: 'GITHUB', 
+    content: '🔀 PR #111 updated on jgwill/Miadi: "110-live-story-monitor"', 
+    universe: 'ENGINEER',
+    eventType: 'pull_request',
+    repository: 'jgwill/Miadi',
+    metadata: { prNumber: 111 }
+  },
+  // System/Langfuse events
   { 
     source: 'LANGFUSE', 
     content: 'Trace: Story generation completed in 1.2s', 
     universe: 'STORY_ENGINE' 
-  },
-  { 
-    source: 'REFLECTION', 
-    content: 'Walking through the park, watching leaves fall like commits to main.', 
-    universe: 'CEREMONY' 
-  },
-  { 
-    source: 'SYSTEM', 
-    content: 'Narrative lattice recalibrated. Tension sensors online.', 
-    universe: 'STORY_ENGINE' 
-  },
-  { 
-    source: 'GITHUB', 
-    content: 'Issue #110: Live Story Monitor feature request', 
-    universe: 'ENGINEER' 
   },
   { 
     source: 'LANGFUSE', 
@@ -75,14 +158,38 @@ export const STREAM_MESSAGES: Array<{
     universe: 'CEREMONY' 
   },
   { 
-    source: 'REFLECTION', 
-    content: 'The code wants to breathe. Maybe step back and listen.', 
-    universe: 'CEREMONY' 
+    source: 'SYSTEM', 
+    content: 'ETL: webhook.queue.pushed - event stored to Redis', 
+    universe: 'ENGINEER' 
+  },
+  { 
+    source: 'SYSTEM', 
+    content: 'Hook executed: push hook completed successfully', 
+    universe: 'ENGINEER' 
   },
   { 
     source: 'SYSTEM', 
     content: 'Memory spiral descent to depth 3 complete.', 
     universe: 'STORY_ENGINE' 
+  },
+  // Reflections  
+  { 
+    source: 'REFLECTION', 
+    content: 'Walking through the park, watching leaves fall like commits to main.', 
+    universe: 'CEREMONY' 
+  },
+  { 
+    source: 'REFLECTION', 
+    content: 'The code wants to breathe. Maybe step back and listen.', 
+    universe: 'CEREMONY' 
+  },
+  // New repository webhook events
+  { 
+    source: 'GITHUB', 
+    content: '🌊 New repo webhook: miadisabelle/97e1e1b9...Miadi-Chronicles-Presentation', 
+    universe: 'STORY_ENGINE',
+    eventType: 'ping',
+    repository: 'miadisabelle/97e1e1b9-ce3f-42c5-9945-e719eefb5338--002-Miadi-Chronicles-Presentation'
   }
 ];
 
