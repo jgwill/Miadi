@@ -122,7 +122,7 @@ export function ContextStream({ logs, onAddReflection, onEventClick }: ContextSt
             onClick={() => onEventClick?.(log)}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && onEventClick?.(log)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onEventClick?.(log)}
           >
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="text-slate-500 text-[10px]">{log.timestamp}</span>

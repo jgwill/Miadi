@@ -173,7 +173,12 @@ export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalPro
                 {event.metadata.issueTitle && (
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400 text-sm">Issue Title</span>
-                    <span className="text-slate-200 font-mono text-sm truncate max-w-[200px]">{event.metadata.issueTitle}</span>
+                    <span 
+                      className="text-slate-200 font-mono text-sm truncate max-w-[200px]"
+                      title={event.metadata.issueTitle}
+                    >
+                      {event.metadata.issueTitle}
+                    </span>
                   </div>
                 )}
                 {event.metadata.prNumber !== undefined && (

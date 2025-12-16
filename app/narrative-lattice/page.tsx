@@ -25,6 +25,15 @@ import {
 } from 'lucide-react';
 
 // ============================================================================
+// Configuration Constants
+// ============================================================================
+
+const MAX_LOGS = 50;                    // Maximum number of logs to keep in state
+const MAX_ECHOES = 10;                  // Maximum echoes to render for performance
+const PLAYBACK_INTERVAL_MS = 2000;      // Timeline playback speed (2 seconds per action)
+const RECONNECT_DELAY_MS = 5000;        // Delay before reconnecting on stream error
+
+// ============================================================================
 // Types for Narrative Lattice Weaver
 // ============================================================================
 
@@ -406,14 +415,14 @@ export default function NarrativeLatticePage() {
       eventSource.onmessage = (event) => {
         try {
           const log = JSON.parse(event.data) as ContextLog;
-          setLogs(prev => [log, ...prev.slice(0, 49)]);
+          setLogs(prev => [log, ...prev.slice(0, MAX_LOGS - 1)]);
         } catch (e) {
           console.error('Failed to parse stream message:', e);
         }
       };
       eventSource.onerror = () => {
         setIsConnected(false);
-        setTimeout(connectStream, 5000);
+        setTimeout(connectStream, RECONNECT_DELAY_MS);
       };
     };
 
@@ -490,7 +499,7 @@ export default function NarrativeLatticePage() {
         }
       }
     }
-    return result.slice(0, 10); // Limit echoes for performance
+    return result.slice(0, MAX_ECHOES);
   }, [universeData]);
 
   // All actions flattened for timeline
@@ -515,7 +524,7 @@ export default function NarrativeLatticePage() {
           }
           return timelineActions[nextIndex].id;
         });
-      }, 2000);
+      }, PLAYBACK_INTERVAL_MS);
     } else {
       if (playbackIntervalRef.current) clearInterval(playbackIntervalRef.current);
     }
@@ -548,8 +557,11 @@ export default function NarrativeLatticePage() {
           });
           break;
         case ' ':
-          e.preventDefault();
-          setIsPlaying(p => !p);
+          // Only handle space if not in an input field
+          if (!isInput) {
+            e.preventDefault();
+            setIsPlaying(p => !p);
+          }
           break;
         case '/':
           e.preventDefault();
