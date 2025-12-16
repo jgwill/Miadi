@@ -33,8 +33,12 @@ if [ "$tool_name" = "ExitPlanMode" ]; then
         plan_file="$plans_dir/session_${session_id}_${timestamp}.md"
         echo "$plan_content" > "$plan_file"
 	 #Add the content of the Plan as observation to the trace
+	 #/src/miette/claude-plan-insights/miette_claude_plan_perspective_claude.sh
+	 #./miette_claude_plan_perspective.sh
+
         ((cd /src/miette/claude-plan-insights && \
-                ./miette_claude_plan_perspective.sh $plan_file) && echo "Plan content parsed thru Miette at $(tlid min)" >> "$output_dir/trace.log" || echo "Miette parsing failed at $(tlid min)" >> "$output_dir/trace.log" ) &
+                ./miette_claude_plan_perspective_claude.sh $plan_file) \
+			&& echo "Plan content parsed thru Miette at $(tlid min)" >> "$output_dir/trace.log" || echo "Miette parsing failed at $(tlid min)" >> "$output_dir/trace.log" ) &
 
     fi
 fi

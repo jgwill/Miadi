@@ -14,6 +14,7 @@ fi
 output_dir="$base_dir/_sessiondata/$session_id"
 mkdir -p "$output_dir"
 echo "$input" >> "$output_dir/_claude_PostToolUse.jsonl"
+echo "$input" >  "$output_dir/last_claude_PostToolUse.json"
 
 # Extract and save plans from ExitPlanMode (with acceptance status)
 tool_name=$(echo "$input" | jq -r .tool_name)
@@ -45,7 +46,7 @@ if [ "$tool_name" = "ExitPlanMode" ]; then
             echo ""
             echo "$plan_content"
         } > "$plan_file"
-	#Add the content of the Plan as observation to the trace
+	#Add the content of the Plan as observation to the trace ?
 	#((cd /src/miette/claude-plan-insights && \
 	#	./miette_claude_plan_perspective.sh $plan_file) && echo "Plan content parsed thru Miette at $(tlid min)" >> "$output_dir/trace.log" || echo "Miette parsing failed at $(tlid min)" >> "$output_dir/trace.log" ) &
 
