@@ -8236,3 +8236,292 @@ Fast-forward
  1 file changed, 75 insertions(+)
  create mode 100644 sacredava/diaries/2025-12-16_winter_solstice_dataset_reflection.md
 ✅ Repository updated successfully
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 Issue Event Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🔢 Issue #130
+📝 Title: rispecs.prototypes
+🎯 Action: opened
+📊 State: open
+👤 Author: jgwill
+🏷️  Labels: 
+⏰ Timestamp: 2025-12-16T21:37:27.894Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 Push Event Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🌿 Branch: 110-live-story-monitor
+👤 Pusher: jgwill
+📝 Commits: 11
+💬 First commit: updated notes 2512151733
+⏰ Timestamp: 2025-12-16T21:37:39.053Z
+🔑 Redis Key: Workspace.jgwill.Miadi:push.251216163739
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+From github.com:jgwill/Miadi
+   56d77ad..06bd846  110-live-story-monitor -> origin/110-live-story-monitor
+Updating 56d77ad..06bd846
+Fast-forward
+ .../notes/iphone-notes.txt                         |    1 -
+ __llms/llms-managerial-moment-of-truth.md          |   42 +
+ __llms/llms-rise-framework.txt                     |  414 +-
+ __llms/llms-structural-tension-charts.txt          |  287 +-
+ .../rispecs/README.md                              |  374 +
+ .../rispecs/app.specs.md                           |  362 +
+ .../rispecs/data-models.spec.md                    |  464 ++
+ .../rispecs/echo-detector.spec.md                  |  338 +
+ .../rispecs/mcp-bridges.spec.md                    |  438 ++
+ .../rispecs/observability.spec.md                  |  463 ++
+ .../rispecs/tools.spec.md                          |  640 ++
+ .../rispecs/ui.spec.md                             | 1177 +++
+ .../rispecs/universe-interpreter.spec.md           |  913 +++
+ .../rispecs/weaver-orchestrator.spec.md            |  352 +
+ .../IAIP/rispecs/agent-interface.spec.md           |   59 +
+ .../ai-feature-ceremonial-dialogue-suite.spec.md   |  632 ++
+ rispecs/prototypes/IAIP/rispecs/app.specs.md       |   91 +
+ .../IAIP/rispecs/ceremonial-technology.spec.md     |  118 +
+ .../continuous-companionship-architecture.spec.md  |  279 +
+ .../IAIP/rispecs/four-directions.spec.md           |  104 +
+ .../rispecs/iaip-holistic-reasoning-mcp.spec.md    |  118 +
+ ...adisabelle.TandT.issue.13.adequateEvaluation.md |  498 ++
+ .../IAIP/rispecs/relational-science.spec.md        |  109 +
+ .../STPB/rispecs/RISE_FRAMEWORK_PARITY_ANALYSIS.md |  277 +
+ .../STPB/rispecs/admin-api-tokens/app.spec.md      |  806 ++
+ .../STPB/rispecs/admin-ceremony-codes/app.spec.md  |  557 ++
+ .../ORIGIN.md                                      |    7 +
+ .../README.md                                      |  112 +
+ .../agent-interface.spec.md                        |  379 +
+ .../app.spec.md                                    |  276 +
+ .../gemini-service.spec.md                         |  354 +
+ .../graph-visualization.spec.md                    |  387 +
+ .../home-page.spec.md                              |  244 +
+ .../ncp-schema.spec.md                             |  401 +
+ .../state-management.spec.md                       |  431 +
+ .../story-studio.spec.md                           |  285 +
+ .../story-views.spec.md                            |  379 +
+ .../terminology-browser.spec.md                    |  291 +
+ .../STPB/rispecs/circle-management/app.spec.md     |  570 ++
+ .../prototypes/STPB/rispecs/lighthouse/ORIGIN.md   |   20 +
+ .../prototypes/STPB/rispecs/lighthouse/README.md   |  135 +
+ .../prototypes/STPB/rispecs/lighthouse/app.spec.md |  461 ++
+ .../rispecs/lighthouse/ceremony-service.spec.md    |  524 ++
+ .../rispecs/lighthouse/community-service.spec.md   |  452 ++
+ .../STPB/rispecs/lighthouse/data-model.spec.md     |  583 ++
+ .../rispecs/lighthouse/healing-service.spec.md     |  490 ++
+ .../STPB/rispecs/lighthouse/phase-forms.spec.md    |  508 ++
+ .../rispecs/lighthouse/seven-emerald-rings.data.md |  272 +
+ .../rispecs/lighthouse/wellbriety-service.spec.md  |  444 ++
+ .../STPB/rispecs/llms-rise-framework.txt           |  450 ++
+ .../prototypes/STPB/rispecs/sonic8/app.specs.md    |   84 +
+ .../STPB/rispecs/sonic8/audio_service.spec.md      |  168 +
+ .../STPB/rispecs/sonic8/control_panel.spec.md      |  134 +
+ .../STPB/rispecs/sonic8/feeling_wheel.spec.md      |  106 +
+ .../STPB/rispecs/sonic8/feelings_data.spec.md      |  171 +
+ .../STPB/rispecs/sonic8/guitar_tablature.spec.md   |  144 +
+ .../STPB/rispecs/sonic8/welcome_overlay.spec.md    |  123 +
+ .../STPB/rispecs/wound-tracker/PROJECT-SUMMARY.md  |  535 ++
+ .../STPB/rispecs/wound-tracker/README.md           |   54 +
+ .../wound-tracker/eight-feelings-tracker-brief.md  |  409 +
+ .../rispecs/wound-tracker/markdown-export.spec.md  |  749 ++
+ .../rispecs/wound-tracker/quick-entry-form.spec.md |  465 ++
+ .../rispecs/wound-tracker/v0-initial-prompt.md     |  487 ++
+ .../wound-tracker/wound-list-dashboard.spec.md     |  654 ++
+ .../storytelling/rispecs/AGENT_INSTRUCTIONS.md     |   58 +
+ .../storytelling/rispecs/ApplicationLogic.md       |  104 +
+ .../rispecs/ApplicationLogic_Diagrams.md           |  168 +
+ .../rispecs/Architect_Agent_Specification.md       |   59 +
+ .../storytelling/rispecs/CO_Lint_Spec.md           |  177 +
+ .../storytelling/rispecs/Configuration.md          |  161 +
+ .../rispecs/Creative_Environment_Serialization.md  |  289 +
+ .../Creative_Orientation_Operating_Guide.md        |   62 +
+ .../prototypes/storytelling/rispecs/DataSchemas.md |  156 +
+ .../Enhanced_Multi_Source_RAG_Specification.md     |  265 +
+ .../rispecs/IAIP_Integration_Specification.md      |  313 +
+ .../storytelling/rispecs/ImplementationNotes.md    |  108 +
+ .../rispecs/KnowledgeBase_Extension.md             |  129 +
+ .../rispecs/LLM_Provider_Specification.md          |   85 +
+ .../Logging_And_Traceability_Specification.md      |   95 +
+ ...utline_Level_RAG_Integration_SpecificationV1.md |  460 ++
+ ...utline_Level_RAG_Integration_SpecificationV3.md |  706 ++
+ .../rispecs/Outline_Stage_RAG_Injection.md         |   26 +
+ .../storytelling/rispecs/ProceduralLogic.md        |  131 +
+ rispecs/prototypes/storytelling/rispecs/Prompts.md |  710 ++
+ .../rispecs/RAG_Implementation_Specification.md    |  456 ++
+ .../prototypes/storytelling/rispecs/RISE_Spec.md   |  154 +
+ .../rispecs/Resume_Current_Session_Semantics.md    |   77 +
+ .../rispecs/Session_Management_Architecture.md     |  276 +
+ .../storytelling/rispecs/Terms_of_Agreement.md     |   33 +
+ .../storytelling/rispecs/TestPreset_3Chapter.md    |   25 +
+ .../rispecs/Tiered_Package_Architecture.md         |  406 +
+ samples/logs/logs-webhook-output.log               | 8238 ++++++++++++++++++++
+ samples/logs/logs.miadi.log                        | 5000 ++++++++++++
+ scripts/CLAUDE.md                                  |  311 +-
+ .../ava_mia_miette_launcher_with_gemini_as_mcp.sh  |   97 +
+ scripts/claude_hooks/post_tool_use_hook.sh         |    3 +-
+ scripts/claude_hooks/pre_tool_use_hook.sh          |    6 +-
+ scripts/fn_llm.sh                                  |  289 +
+ 98 files changed, 41957 insertions(+), 327 deletions(-)
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/README.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/app.specs.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/data-models.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/echo-detector.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/mcp-bridges.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/observability.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/tools.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/ui.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/universe-interpreter.spec.md
+ create mode 100644 rispecs/prototypes/AetherialProject.src.narrative-lattice-weaver/rispecs/weaver-orchestrator.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/agent-interface.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/ai-feature-ceremonial-dialogue-suite.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/app.specs.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/ceremonial-technology.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/continuous-companionship-architecture.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/four-directions.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/iaip-holistic-reasoning-mcp.spec.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/miadisabelle.TandT.issue.13.adequateEvaluation.md
+ create mode 100644 rispecs/prototypes/IAIP/rispecs/relational-science.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/RISE_FRAMEWORK_PARITY_ANALYSIS.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/admin-api-tokens/app.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/admin-ceremony-codes/app.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/ORIGIN.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/README.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/agent-interface.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/app.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/gemini-service.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/graph-visualization.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/home-page.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/ncp-schema.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/state-management.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/story-studio.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/story-views.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/b293fd58-dbb4-4660-b53b-421db21161c3-ncp-story-studio-251121/terminology-browser.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/circle-management/app.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/ORIGIN.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/README.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/app.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/ceremony-service.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/community-service.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/data-model.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/healing-service.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/phase-forms.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/seven-emerald-rings.data.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/lighthouse/wellbriety-service.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/llms-rise-framework.txt
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/app.specs.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/audio_service.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/control_panel.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/feeling_wheel.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/feelings_data.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/guitar_tablature.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/sonic8/welcome_overlay.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/PROJECT-SUMMARY.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/README.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/eight-feelings-tracker-brief.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/markdown-export.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/quick-entry-form.spec.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/v0-initial-prompt.md
+ create mode 100644 rispecs/prototypes/STPB/rispecs/wound-tracker/wound-list-dashboard.spec.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/AGENT_INSTRUCTIONS.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/ApplicationLogic.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/ApplicationLogic_Diagrams.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Architect_Agent_Specification.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/CO_Lint_Spec.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Configuration.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Creative_Environment_Serialization.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Creative_Orientation_Operating_Guide.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/DataSchemas.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Enhanced_Multi_Source_RAG_Specification.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/IAIP_Integration_Specification.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/ImplementationNotes.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/KnowledgeBase_Extension.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/LLM_Provider_Specification.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Logging_And_Traceability_Specification.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Outline_Level_RAG_Integration_SpecificationV1.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Outline_Level_RAG_Integration_SpecificationV3.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Outline_Stage_RAG_Injection.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/ProceduralLogic.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Prompts.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/RAG_Implementation_Specification.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/RISE_Spec.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Resume_Current_Session_Semantics.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Session_Management_Architecture.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Terms_of_Agreement.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/TestPreset_3Chapter.md
+ create mode 100644 rispecs/prototypes/storytelling/rispecs/Tiered_Package_Architecture.md
+ create mode 100644 samples/logs/logs-webhook-output.log
+ create mode 100644 samples/logs/logs.miadi.log
+ create mode 100755 scripts/claude_hooks/ava_mia_miette_launcher_with_gemini_as_mcp.sh
+ create mode 100644 scripts/fn_llm.sh
+✅ Repository updated successfully
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💬 Issue Comment Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🔢 Issue #111
+👤 Author: vercel[bot]
+🎯 Action: edited
+💬 Comment (preview): [vc]: #gSIykS4WsNt+RdAihaYaFE/WG7TJenvtnJNLKRs9Exs=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwi...
+⏰ Timestamp: 2025-12-16T21:37:43.501Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💬 Issue Comment Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🔢 Issue #111
+👤 Author: vercel[bot]
+🎯 Action: edited
+💬 Comment (preview): [vc]: #rd5grs/Jnj4W+taEGAK6XG24FbWZ+9FWK6tedU2Ilbs=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwi...
+⏰ Timestamp: 2025-12-16T21:38:55.942Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 Issue Event Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🔢 Issue #131
+📝 Title: 251216
+🎯 Action: opened
+📊 State: open
+👤 Author: jgwill
+🏷️  Labels: 
+⏰ Timestamp: 2025-12-16T21:40:29.602Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🚀 Push Event Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🌿 Branch: 110-live-story-monitor
+👤 Pusher: jgwill
+📝 Commits: 1
+💬 First commit: jgwill/Miadi#131
+⏰ Timestamp: 2025-12-16T21:40:35.589Z
+🔑 Redis Key: Workspace.jgwill.Miadi:push.251216164035
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+From github.com:jgwill/Miadi
+   06bd846..a9c8e5c  110-live-story-monitor -> origin/110-live-story-monitor
+Updating 06bd846..a9c8e5c
+Fast-forward
+ rispecs/251216.md | 7 +++++++
+ 1 file changed, 7 insertions(+)
+ create mode 100644 rispecs/251216.md
+✅ Repository updated successfully
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💬 Issue Comment Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🔢 Issue #111
+👤 Author: vercel[bot]
+🎯 Action: edited
+💬 Comment (preview): [vc]: #iyKWkIvvwpLOvLNgzN8IXlNlPhgsBb7ZSjCmvawLP5U=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwi...
+⏰ Timestamp: 2025-12-16T21:40:38.329Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💬 Issue Comment Hook Triggered
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📁 Repository: jgwill/Miadi
+🔢 Issue #111
+👤 Author: vercel[bot]
+🎯 Action: edited
+💬 Comment (preview): [vc]: #B+++0uqrX8n+wodUQ73boNFh/QYUw61HfPSJUK+sUEU=:eyJpc01vbm9yZXBvIjp0cnVlLCJ0eXBlIjoiZ2l0aHViIiwi...
+⏰ Timestamp: 2025-12-16T21:41:46.643Z
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
