@@ -20,9 +20,10 @@ import {
 interface ContextStreamProps {
   logs: ContextLog[];
   onAddReflection: (text: string) => void;
+  onEventClick?: (event: ContextLog) => void;
 }
 
-export function ContextStream({ logs, onAddReflection }: ContextStreamProps) {
+export function ContextStream({ logs, onAddReflection, onEventClick }: ContextStreamProps) {
   const [inputValue, setInputValue] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +118,11 @@ export function ContextStream({ logs, onAddReflection }: ContextStreamProps) {
         {logs.map((log) => (
           <div 
             key={log.id} 
-            className={`border-l-2 pl-3 py-1.5 hover:bg-slate-900/50 transition-colors group ${getBorderColor(log.activeUniverse)}`}
+            className={`border-l-2 pl-3 py-1.5 hover:bg-slate-900/50 transition-colors group cursor-pointer ${getBorderColor(log.activeUniverse)}`}
+            onClick={() => onEventClick?.(log)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onEventClick?.(log)}
           >
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="text-slate-500 text-[10px]">{log.timestamp}</span>

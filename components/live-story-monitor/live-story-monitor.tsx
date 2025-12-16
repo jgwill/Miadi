@@ -10,6 +10,7 @@ import {
 import { SCENE_VARIATIONS, INITIAL_LOGS, STREAM_MESSAGES } from '@/types/live-story-monitor-data';
 import { ContextStream } from '@/components/live-story-monitor/context-stream';
 import { NarrativeMirror } from '@/components/live-story-monitor/narrative-mirror';
+import { EventDetailModal } from '@/components/live-story-monitor/event-detail-modal';
 import { 
   Activity, 
   Code2, 
@@ -42,6 +43,10 @@ export function LiveStoryMonitor() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [useRealStream, setUseRealStream] = useState(true);
+  
+  // Event detail modal state
+  const [selectedEvent, setSelectedEvent] = useState<ContextLog | null>(null);
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
 
   // Refs
   const logCounter = useRef(INITIAL_LOGS.length);
@@ -345,7 +350,11 @@ export function LiveStoryMonitor() {
             <div className="lg:col-span-3 flex flex-col gap-4">
               <ContextStream 
                 logs={logs} 
-                onAddReflection={handleManualReflection} 
+                onAddReflection={handleManualReflection}
+                onEventClick={(event) => {
+                  setSelectedEvent(event);
+                  setIsEventModalOpen(true);
+                }}
               />
               
               {/* Mini Status */}
@@ -369,6 +378,16 @@ export function LiveStoryMonitor() {
           </div>
         </div>
       </main>
+
+      {/* Event Detail Modal */}
+      <EventDetailModal
+        event={selectedEvent}
+        isOpen={isEventModalOpen}
+        onClose={() => {
+          setIsEventModalOpen(false);
+          setSelectedEvent(null);
+        }}
+      />
 
       {/* Toast Container */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
