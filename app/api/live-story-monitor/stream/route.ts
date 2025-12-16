@@ -61,7 +61,8 @@ function getUniverse(eventType: string): string {
 function formatContent(eventType: string, eventNumber: string, repoName: string, redisKey: string): string {
   const emoji = EVENT_EMOJIS[eventType] || '📨';
   
-  // Extract owner/repo format
+  // Repository names in Redis keys use dots as separators (e.g., "jgwill.Miadi")
+  // Convert to standard owner/repo format for display
   const repoDisplay = repoName.includes('.') 
     ? repoName.replace(/\./g, '/') 
     : repoName;
@@ -179,18 +180,27 @@ export async function GET(request: Request) {
                   repository: repoName,
                   redisKey: randomKey,
                   metadata: {
-                    ...(eventType === 'issue' || eventType === 'issue_comment' ? { issueNumber: parseInt(eventNumber) || undefined } : {}),
-                    ...(eventType === 'pr' || eventType === 'pull_request' ? { prNumber: parseInt(eventNumber) || undefined } : {})
+                    // Use isNaN check to properly handle issue/PR number 0 as valid
+                    ...(eventType === 'issue' || eventType === 'issue_comment' 
+                      ? { issueNumber: !isNaN(parseInt(eventNumber)) ? parseInt(eventNumber) : undefined } 
+                      : {}),
+                    ...(eventType === 'pr' || eventType === 'pull_request' 
+                      ? { prNumber: !isNaN(parseInt(eventNumber)) ? parseInt(eventNumber) : undefined } 
+                      : {})
                   }
                 };
                 
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify(log)}\n\n`));
                 
-                // Track sent key (keep last 100)
+                // Track sent keys to avoid duplicates (maintain a sliding window of last 100)
                 lastSentKeys.add(randomKey);
                 if (lastSentKeys.size > 100) {
-                  const firstKey = lastSentKeys.values().next().value;
-                  lastSentKeys.delete(firstKey);
+                  // Remove oldest keys until we're back at 100
+                  const iterator = lastSentKeys.values();
+                  while (lastSentKeys.size > 100) {
+                    const firstKey = iterator.next().value;
+                    if (firstKey) lastSentKeys.delete(firstKey);
+                  }
                 }
               }
             }

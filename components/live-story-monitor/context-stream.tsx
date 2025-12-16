@@ -136,9 +136,9 @@ export function ContextStream({ logs, onAddReflection }: ContextStreamProps) {
               )}
               
               {/* Repository badge */}
-              {log.repository && (
+              {log.repository && log.repository.length > 0 && (
                 <span className="text-[9px] text-slate-500 truncate max-w-[150px]" title={log.repository}>
-                  {log.repository.split('/').pop()}
+                  {log.repository.split('/').pop() ?? log.repository}
                 </span>
               )}
             </div>
