@@ -73,3 +73,14 @@ alias resume_issue_115_NewRepoWebHookAdded="claude --mcp-config $session_id__iss
 alias fork_issue_115_NewRepoWebHookAdded="claude --mcp-config $session_id__issue_115_NewRepoWebHookAdded_2512102322__MCP_CONFIG --add-dir $session_id__issue_115_NewRepoWebHookAdded_2512102322__ADD_DIR --resume $session_id__issue_115_NewRepoWebHookAdded_2512102322 --fork-session" 
 
 
+  
+# Namespace: observe251216165552 
+session_id__observe251216165552_2512161705=98c18eda-7539-46a2-8d73-fd6dc7070f7b
+alias cdobserve251216165552="cd /src/_sessiondata/98c18eda-7539-46a2-8d73-fd6dc7070f7b && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansobserve251216165552='cd /src/_sessiondata/98c18eda-7539-46a2-8d73-fd6dc7070f7b/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__observe251216165552_2512161705__MCP_CONFIG="/src/.mcp.jgwill-miadi-pr-132.coaia-narrative.json /src/.mcp.coaiapy.env.aetherial.json /src/.mcp.github.jgwill.json /src/.mcp.iaip.json /src/.mcp.lighthouse.json /src/.mcp.miawapascone.json"
+session_id__observe251216165552_2512161705__ADD_DIR="/src/STPB/ /src/IAIP/ /workspace/ /src/llms/ /src/_sessiondata/"
+alias resume_observe251216165552="claude --mcp-config $session_id__observe251216165552_2512161705__MCP_CONFIG --add-dir $session_id__observe251216165552_2512161705__ADD_DIR --resume $session_id__observe251216165552_2512161705" 
+alias fork_observe251216165552="claude --mcp-config $session_id__observe251216165552_2512161705__MCP_CONFIG --add-dir $session_id__observe251216165552_2512161705__ADD_DIR --resume $session_id__observe251216165552_2512161705 --fork-session" 
+  
+alias vilauncher_observe251216165552="vi LAUNCH__session_id__observe251216165552_2512161705.sh" 
