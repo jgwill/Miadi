@@ -17,7 +17,10 @@ import {
   Clock,
   User,
   FileText,
-  Hash
+  Hash,
+  ExternalLink,
+  Copy,
+  Check
 } from 'lucide-react';
 
 interface EventDetailModalProps {
@@ -27,7 +30,43 @@ interface EventDetailModalProps {
 }
 
 export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalProps) {
+  const [copied, setCopied] = React.useState(false);
+  
   if (!isOpen || !event) return null;
+  
+  // Build GitHub URL based on event type
+  const getGitHubUrl = () => {
+    if (!event.repository) return null;
+    const baseUrl = `https://github.com/${event.repository}`;
+    
+    if (event.eventType === 'issue' || event.eventType === 'issue_comment') {
+      if (event.metadata?.issueNumber) {
+        return `${baseUrl}/issues/${event.metadata.issueNumber}`;
+      }
+    }
+    if (event.eventType === 'pull_request') {
+      if (event.metadata?.prNumber) {
+        return `${baseUrl}/pull/${event.metadata.prNumber}`;
+      }
+    }
+    if (event.eventType === 'push') {
+      if (event.metadata?.branch) {
+        return `${baseUrl}/tree/${event.metadata.branch}`;
+      }
+    }
+    return baseUrl;
+  };
+  
+  // Copy Redis key to clipboard
+  const copyRedisKey = async () => {
+    if (event.redisKey) {
+      await navigator.clipboard.writeText(event.redisKey);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+  
+  const githubUrl = getGitHubUrl();
 
   // Get icon based on event type
   const getEventIcon = () => {
@@ -220,8 +259,36 @@ export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalPro
           </details>
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-slate-700/50 bg-slate-800/30 flex justify-end">
+        {/* Footer with Action Buttons */}
+        <div className="p-4 border-t border-slate-700/50 bg-slate-800/30 flex items-center justify-between gap-3">
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2">
+            {/* Open in GitHub */}
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-colors"
+              >
+                <ExternalLink size={14} />
+                Open in GitHub
+              </a>
+            )}
+            
+            {/* Copy Redis Key */}
+            {event.redisKey && (
+              <button
+                onClick={copyRedisKey}
+                className="flex items-center gap-2 px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-colors"
+              >
+                {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                {copied ? 'Copied!' : 'Copy Key'}
+              </button>
+            )}
+          </div>
+          
+          {/* Close Button */}
           <button
             onClick={onClose}
             className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-colors"

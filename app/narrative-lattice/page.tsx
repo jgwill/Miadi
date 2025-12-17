@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { ContextLog, UniverseType } from '@/types/live-story-monitor';
 import { INITIAL_LOGS, STREAM_MESSAGES } from '@/types/live-story-monitor-data';
 import { EventDetailModal } from '@/components/live-story-monitor/event-detail-modal';
+import { AppMenu, loadMenuConfig, DEFAULT_MENU_CONFIG, type MenuConfig } from '@/components/menu-system';
 import {
   Code2,
   Feather,
@@ -390,6 +391,9 @@ function KeyboardHelpModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 // ============================================================================
 
 export default function NarrativeLatticePage() {
+  // Menu configuration
+  const [menuConfig, setMenuConfig] = useState<MenuConfig>(DEFAULT_MENU_CONFIG);
+  
   // Transform webhook events into universe actions for demo
   const [logs, setLogs] = useState<ContextLog[]>(INITIAL_LOGS);
   const [isConnected, setIsConnected] = useState(false);
@@ -404,6 +408,11 @@ export default function NarrativeLatticePage() {
   const playbackIntervalRef = useRef<number | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
   const logCounter = useRef(INITIAL_LOGS.length);
+  
+  // Load menu config from localStorage on mount
+  useEffect(() => {
+    setMenuConfig(loadMenuConfig());
+  }, []);
 
   // Connect to real-time stream
   useEffect(() => {
@@ -415,6 +424,12 @@ export default function NarrativeLatticePage() {
       eventSource.onmessage = (event) => {
         try {
           const log = JSON.parse(event.data) as ContextLog;
+          
+          // Filter system events if configured
+          if (!menuConfig.showSystemEvents && log.source === 'SYSTEM') {
+            return;
+          }
+          
           setLogs(prev => [log, ...prev.slice(0, MAX_LOGS - 1)]);
         } catch (e) {
           console.error('Failed to parse stream message:', e);
@@ -679,6 +694,15 @@ export default function NarrativeLatticePage() {
             >
               <Keyboard size={18} className="text-slate-400" />
             </button>
+            
+            {/* Menu */}
+            <div className="ml-2 border-l border-slate-700 pl-2">
+              <AppMenu 
+                config={menuConfig} 
+                onConfigChange={setMenuConfig}
+                currentPage="narrative-lattice"
+              />
+            </div>
           </div>
         </div>
       </header>
