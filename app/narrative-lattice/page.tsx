@@ -443,7 +443,7 @@ export default function NarrativeLatticePage() {
 
     connectStream();
     return () => eventSourceRef.current?.close();
-  }, []);
+  }, [menuConfig.showSystemEvents]);
 
   // Transform logs into universe data
   const universeData = useMemo(() => {
