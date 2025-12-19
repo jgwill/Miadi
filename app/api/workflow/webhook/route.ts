@@ -64,8 +64,24 @@ export async function POST(request: Request) {
       )
     }
 
-    // Parse the request body
-    const body = await request.json()
+    // Parse the request body - handle both JSON and form-urlencoded formats
+    let body: any
+    const contentType = request.headers.get("content-type") || ""
+
+    if (contentType.includes("application/x-www-form-urlencoded")) {
+      // Parse form-urlencoded data and extract the payload field
+      const text = await request.text()
+      const params = new URLSearchParams(text)
+      const payloadStr = params.get("payload")
+      if (!payloadStr) {
+        throw new Error("No payload field found in form data")
+      }
+      body = JSON.parse(payloadStr)
+    } else {
+      // Parse as JSON (default GitHub webhook format)
+      body = await request.json()
+    }
+
     trace("webhook.body.parsed", { eventType: request.headers.get("x-github-event"), size: JSON.stringify(body).length })
 
     // Get the GitHub event type from the headers
