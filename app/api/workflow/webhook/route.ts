@@ -87,6 +87,117 @@ export async function POST(request: Request) {
     // Get the GitHub event type from the headers
     const eventType = request.headers.get("x-github-event")
 
+    // Define hookEnv at an appropriate scope
+    let hookEnv: { [key: string]: string } = {};
+
+    // --- START: New Label Inventory Logic ---
+
+    if (eventType === 'label') {
+      const action = body.action; // created, edited, deleted
+      const label = body.label;
+      const repository = body.repository.full_name;
+      const [owner, repo] = repository.split('/');
+      const sender = body.sender?.login || 'unknown';
+      const timestamp = new Date().toISOString();
+
+      // Prepare label definition
+      const labelDef = {
+        name: label.name,
+        description: label.description || null,
+        color: label.color,
+        created_at: action === 'created' ? timestamp : undefined,
+        created_by: action === 'created' ? sender : undefined,
+        updated_at: action === 'edited' ? timestamp : undefined,
+        status: action === 'deleted' ? 'deleted' : 'active',
+      };
+
+      // Redis operations (atomic)
+      const pipeline = redis.pipeline();
+
+      if (action === 'created') {
+        pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, JSON.stringify(labelDef));
+        pipeline.sadd(`labels:index:${label.name}`, repository);
+      }
+
+      if (action === 'edited') {
+        const previousName = body.changes?.name?.from;
+        if (previousName) {
+          // Handle rename
+          pipeline.hdel(`labels:registry:${owner}:${repo}`, previousName);
+          pipeline.srem(`labels:index:${previousName}`, repository);
+          pipeline.lpush(`labels:renames:${owner}:${repo}`, JSON.stringify({
+            old_name: previousName,
+            new_name: label.name,
+            renamed_at: timestamp,
+            renamed_by: sender
+          }));
+        }
+        pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, JSON.stringify(labelDef));
+        pipeline.sadd(`labels:index:${label.name}`, repository);
+      }
+
+      if (action === 'deleted') {
+        const existing = await redis.hget(`labels:registry:${owner}:${repo}`, label.name);
+        if (existing) {
+          const updated = { ...JSON.parse(existing), status: 'deleted', updated_at: timestamp };
+          pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, JSON.stringify(updated));
+        }
+        pipeline.srem(`labels:index:${label.name}`, repository);
+      }
+
+      await pipeline.exec();
+
+      // Set environment for hook
+      hookEnv = {
+        ...hookEnv,
+        WEBHOOK_LABEL_NAME: label.name,
+        WEBHOOK_LABEL_DESCRIPTION: label.description || '',
+        WEBHOOK_LABEL_COLOR: label.color,
+        WEBHOOK_LABEL_PREVIOUS_NAME: body.changes?.name?.from || '',
+        WEBHOOK_SENDER: sender,
+      };
+    }
+
+    // Also handle issues.labeled and issues.unlabeled
+    if (eventType === 'issues' && ['labeled', 'unlabeled'].includes(body.action)) {
+      const label = body.label;
+      const issue = body.issue;
+      const repository = body.repository.full_name;
+      const [owner, repo] = repository.split('/');
+      const sender = body.sender?.login || 'unknown';
+      const timestamp = new Date().toISOString();
+
+      const applicationEvent = {
+        label: label.name,
+        issue_number: issue.number,
+        issue_title: issue.title,
+        action: body.action,
+        applied_at: timestamp,
+        applied_by: sender,
+        repository
+      };
+
+      const pipeline = redis.pipeline();
+      pipeline.lpush(`labels:applied:${owner}:${repo}`, JSON.stringify(applicationEvent));
+
+      if (body.action === 'labeled') {
+        pipeline.incr(`labels:usage:${owner}:${repo}:${label.name}`);
+      } else {
+        pipeline.decr(`labels:usage:${owner}:${repo}:${label.name}`);
+      }
+
+      await pipeline.exec();
+
+      // Set environment for hook
+      hookEnv = {
+        ...hookEnv,
+        WEBHOOK_LABEL_NAME: label.name,
+        WEBHOOK_SENDER: sender,
+      };
+    }
+
+    // --- END: New Label Inventory Logic ---
+
     // Store the webhook event in Redis - this creates a memory trace
     // that your agents can discover and process
     const timestamp = GitHubWebhookETL.createTimestamp()
@@ -210,7 +321,8 @@ export async function POST(request: Request) {
       eventType || "unknown",
       eventId,
       structuredKey,
-      agentFriendlyData
+      agentFriendlyData,
+      hookEnv // Pass the hookEnv object here
     ).then(hookResults => {
       trace("webhook.hooks.executed", {
         eventType,

@@ -30,7 +30,8 @@ export class GitHubWebhookHooks {
     eventType: string,
     eventId: string,
     structuredKey: string,
-    agentData: AgentFriendlyGitHubEvent
+    agentData: AgentFriendlyGitHubEvent,
+    customEnv: { [key: string]: string } = {} // New parameter
   ): Promise<HookExecutionResult[]> {
     const startTime = Date.now();
     trace('hooks.execute.start', { eventType, eventId });
@@ -54,7 +55,7 @@ export class GitHubWebhookHooks {
 
       // Execute each hook
       const results = await Promise.all(
-        hooks.map(hook => this.executeHook(hook, eventType, eventId, structuredKey, agentData))
+        hooks.map(hook => this.executeHook(hook, eventType, eventId, structuredKey, agentData, customEnv)) // Pass customEnv
       );
 
       const totalTime = Date.now() - startTime;
@@ -141,7 +142,8 @@ export class GitHubWebhookHooks {
     eventType: string,
     eventId: string,
     structuredKey: string,
-    agentData: AgentFriendlyGitHubEvent
+    agentData: AgentFriendlyGitHubEvent,
+    customEnv: { [key: string]: string } // New parameter
   ): Promise<HookExecutionResult> {
     const hookPath = join(this.HOOKS_DIR, hookName);
     const startTime = Date.now();
@@ -159,6 +161,7 @@ export class GitHubWebhookHooks {
         WEBHOOK_TIMESTAMP: agentData.timestamp,
         WEBHOOK_SENDER: agentData.sender.login,
         WEBHOOK_ACTION: agentData.action || '',
+        ...customEnv, // Merge customEnv
       };
 
       // Prepare payload (full agent-friendly data)

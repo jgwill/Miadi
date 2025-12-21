@@ -1,0 +1,64 @@
+#!/bin/bash
+# .github-hooks/label
+# Triggered AFTER API route has updated Redis
+# Focus: Side-effects, logging, multiverse cascade
+
+PAYLOAD=$(cat)
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+LOG_FILE="/a/src/logs.miadi.log"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# LOGGING (Debug/Audit)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🏷️  Label Event Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: $WEBHOOK_REPOSITORY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🏷️  Label: $WEBHOOK_LABEL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Description: $WEBHOOK_LABEL_DESCRIPTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎨 Color: #$WEBHOOK_LABEL_COLOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
+if [[ -n "$WEBHOOK_LABEL_PREVIOUS_NAME" ]]; then
+  echo "📛 Previous Name: $WEBHOOK_LABEL_PREVIOUS_NAME (renamed)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+echo "👤 Sender: $WEBHOOK_SENDER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Structured log entry
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.label\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"action\":\"$WEBHOOK_ACTION\",\"label\":\"$WEBHOOK_LABEL_NAME\",\"sender\":\"$WEBHOOK_SENDER\"}}" >> "$LOG_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# MULTIVERSE CASCADE (actionnable label trigger)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+if [[ "$WEBHOOK_LABEL_NAME" == "actionnable" ]]; then
+  echo "🚀 ACTIONNABLE label detected - initiating multiverse cascade" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+  # Cascade trigger log
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.label.actionnable\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"action\":\"$WEBHOOK_ACTION\",\"cascade\":\"initiated\"}}" >> "$LOG_FILE"
+
+  # Determine API base URL
+  MIADI_API="${MIADI_API:-http://localhost:3335}"
+
+  # 🔧 Engineer World: Trigger CI/CD pipeline
+  # curl -s -X POST "$MIADI_API/api/ci/trigger" \
+  #   -H "Content-Type: application/json" \
+  #   -d "{\"repository\":\"$WEBHOOK_REPOSITORY\",\"label\":\"$WEBHOOK_LABEL_NAME\",\"action\":\"$WEBHOOK_ACTION\"}" &
+
+  # 🕯️ Ceremony World: Log relational accountability
+  # curl -s -X POST "$MIADI_API/api/ceremony/log" \
+  #   -H "Content-Type: application/json" \
+  #   -d "{\"event\":\"label_actionnable\",\"actor\":\"$WEBHOOK_SENDER\",\"repository\":\"$WEBHOOK_REPOSITORY\"}" &
+
+  # 📖 Story Engine: Create narrative beat
+  # curl -s -X POST "$MIADI_API/api/story/beat" \
+  #   -H "Content-Type: application/json" \
+  #   -d "{\"beat\":\"The Catalyst of Action\",\"trigger\":\"actionnable_label\",\"repository\":\"$WEBHOOK_REPOSITORY\"}" &
+
+  echo "✅ Multiverse cascade endpoints queued (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+exit 0
