@@ -82,6 +82,8 @@ export async function POST(request: Request) {
       body = await request.json()
     }
 
+    console.log("Received Webhook Body:", JSON.stringify(body, null, 2));
+
     trace("webhook.body.parsed", { eventType: request.headers.get("x-github-event"), size: JSON.stringify(body).length })
 
     // Get the GitHub event type from the headers
