@@ -8,10 +8,10 @@ const redis = new Redis({
 
 export async function GET(
   request: Request,
-  { params }: { params: { owner: string; repo: string } }
+  { params }: { params: Promise<{ owner: string; repo: string }> }
 ) {
   try {
-    const { owner, repo } = params;
+    const { owner, repo } = await params;
     const key = `labels:registry:${owner}:${repo}`;
 
     const labelsData = await redis.hgetall(key);

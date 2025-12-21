@@ -1,7 +1,8 @@
 #!/bin/bash
 # .github-hooks/label
-# Triggered AFTER API route has updated Redis
-# Focus: Side-effects, logging, multiverse cascade
+# Triggered AFTER API route has updated Redis (labels:registry, labels:index, etc.)
+# Responsibility: Side-effects (logging, notifications, multiverse cascade)
+# See: 76792563-963c-4d00-ab09-124eac8b47cb/ARCHITECTURE.md for responsibility model
 
 PAYLOAD=$(cat)
 

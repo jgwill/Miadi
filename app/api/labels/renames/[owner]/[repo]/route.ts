@@ -8,10 +8,10 @@ const redis = new Redis({
 
 export async function GET(
   request: Request,
-  { params }: { params: { owner: string; repo: string } }
+  { params }: { params: Promise<{ owner: string; repo: string }> }
 ) {
   try {
-    const { owner, repo } = params;
+    const { owner, repo } = await params;
     const key = `labels:renames:${owner}:${repo}`;
 
     const rawRenames = await redis.lrange(key, 0, -1); // Get all renames

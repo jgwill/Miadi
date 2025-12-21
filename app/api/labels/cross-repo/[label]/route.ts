@@ -8,10 +8,10 @@ const redis = new Redis({
 
 export async function GET(
   request: Request,
-  { params }: { params: { label: string } }
+  { params }: { params: Promise<{ label: string }> }
 ) {
   try {
-    const { label } = params;
+    const { label } = await params;
     const key = `labels:index:${label}`;
 
     const repositories = await redis.smembers(key); // Get all members from the SET
