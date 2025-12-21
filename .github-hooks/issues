@@ -30,16 +30,38 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"title\":\"$(echo "$ISSUE_TITLE" | head -c 50)\"}}" >> "$LOG_FILE"
 
-# Example: Auto-label based on content
-# if echo "$ISSUE_TITLE" | grep -iq "bug"; then
-#   gh issue edit "$ISSUE_NUMBER" --add-label "bug" -R "$WEBHOOK_REPOSITORY"
-# fi
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ACTIONNABLE LABEL TRIGGER
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# Example: Trigger structural tension chart creation
-# if [[ "$WEBHOOK_ACTION" == "opened" ]]; then
-#   curl -X POST http://localhost:3335/api/ceremony/tension/chart \
-#     -H "Content-Type: application/json" \
-#     -d "{\"issueNumber\":$ISSUE_NUMBER,\"repository\":\"$WEBHOOK_REPOSITORY\"}"
-# fi
+# Extract the specific label that was just applied/removed (not all labels)
+APPLIED_LABEL=$(echo "$PAYLOAD" | jq -r '.label.name // ""')
+
+if [[ "$WEBHOOK_ACTION" == "labeled" && "$APPLIED_LABEL" == "actionnable" ]]; then
+  echo "🚀 ACTIONNABLE label applied to issue #$ISSUE_NUMBER - triggering automation" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+  # Log the trigger
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.actionnable\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"title\":\"$(echo "$ISSUE_TITLE" | head -c 50)\",\"trigger\":\"labeled\"}}" >> "$LOG_FILE"
+
+  # ════════════════════════════════════════════════════════════════
+  # YOUR AUTOMATION SCRIPT GOES HERE
+  # ════════════════════════════════════════════════════════════════
+  # Examples:
+  #
+  # Run a local script:
+  # /path/to/your/automation-script.sh "$WEBHOOK_REPOSITORY" "$ISSUE_NUMBER"
+  #
+  # Invoke Claude Code agent:
+  # claude --print "Handle issue #$ISSUE_NUMBER in $WEBHOOK_REPOSITORY" &
+  #
+  # Call an API endpoint:
+  # curl -s -X POST "http://localhost:3335/api/agent/invoke" \
+  #   -H "Content-Type: application/json" \
+  #   -d "{\"repository\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"trigger\":\"actionnable\"}" &
+  #
+  # ════════════════════════════════════════════════════════════════
+
+  echo "✅ Automation triggered for issue #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
 
 exit 0

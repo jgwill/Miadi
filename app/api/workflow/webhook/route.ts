@@ -118,7 +118,8 @@ export async function POST(request: Request) {
       const pipeline = redis.pipeline();
 
       if (action === 'created') {
-        pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, JSON.stringify(labelDef));
+        const labelDefString = JSON.stringify(labelDef);
+        pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, labelDefString);
         pipeline.sadd(`labels:index:${label.name}`, repository);
       }
 

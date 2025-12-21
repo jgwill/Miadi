@@ -74,6 +74,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Rate Limiting**: Implement more sophisticated rate limiting
 - [ ] **API Versioning**: Introduce formal API versioning
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
+- [ ] **GitHub Label Inventory**: Implemented core data structure, API route extension, and query API endpoints for GitHub label lifecycle management (registry, cross-repo, usage, applications, renames). Multiverse cascade trigger for 'actionnable' labels is in place. Full testing is currently blocked by a JSON parsing error during Redis data retrieval.
 
 ### Agent Workflow System
 

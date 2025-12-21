@@ -16,9 +16,24 @@ export async function GET(
 
     const labelsData = await redis.hgetall(key);
 
-    const labels = Object.entries(labelsData || {}).map(([name, jsonString]) =>
-      JSON.parse(jsonString as string)
-    );
+    const labels = Object.entries(labelsData || {}).map(([name, jsonString]) => {
+      try {
+        if (typeof jsonString === 'string' && jsonString.length > 0) {
+          return JSON.parse(jsonString);
+        }
+        // If jsonString is not a valid string or is empty, return null or an empty object
+        return null;
+      } catch (e) {
+        console.error(`Error parsing JSON for label '${name}':`, jsonString, e);
+        return null; // Skip malformed entry
+      }
+    }).filter(label => label !== null); // Remove any null entries resulting from parsing errors
+
+    return NextResponse.json({
+      repository: `${owner}/${repo}`,
+      labels,
+      count: labels.length,
+    });
 
     return NextResponse.json({
       repository: `${owner}/${repo}`,
