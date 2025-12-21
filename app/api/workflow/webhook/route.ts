@@ -102,6 +102,7 @@ export async function POST(request: Request) {
       const sender = body.sender?.login || 'unknown';
       const timestamp = new Date().toISOString();
 
+      console.log(`Processing label event: ${action} for ${owner}/${repo} - ${label.name}`);
       // Prepare label definition
       const labelDef = {
         name: label.name,
