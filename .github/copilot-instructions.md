@@ -1,5 +1,6 @@
 ## Copilot Instructions for Miadi-46 Project
 
+<outdated>
 **Overall Directive:**
 
 Your primary focus is to transform the Miadi-46 project into a fully functional "Intelligent Creative Studio" by integrating storytelling UI components, implementing RAG APIs, and refining agent definitions, all while adhering to the RISE framework. All your actions should be guided by the principles of Creative Orientation, Structural Thinking, and advancing patterns.
@@ -33,3 +34,7 @@ Once the migration of the `story-architect-foundational-package` is complete and
 ---
 
 **Important Note:** Always prioritize reading and understanding the provided instructions and relevant documentation (especially `_copilot_migration_instructions.md` and any RISE specifications) before taking action. Your goal is to be proactive, thorough, and aligned with the project's vision.
+
+</outdated>
+
+OPEN THIS to know much about your purpose: `stories/multiverse_3act_2512012121/episodes/.github/copilot-instructions.md`
