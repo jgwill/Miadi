@@ -148,12 +148,12 @@ Perplexity finally read the episodes. She understood:
 
 **What Actually Got Built (Convergent Implementation):**
 
-| Component                                    | Lines | Status |
-| -------------------------------------------- | ----- | ------ |
-| lib/ncp/episode-schema.ts                    | ~200  | ✅ New  |
-| lib/ncp/episode-export.ts                    | ~250  | ✅ New  |
-| components/builder/EpisodeExportDialog.tsx   | ~400  | ✅ New  |
-| components/builder/ExportPanel.tsx           | +20   | ✅ Wired |
+| Component                                  | Lines | Status  |
+| ------------------------------------------: | -----: | -------: |
+| lib/ncp/episode-schema.ts                  | ~200  | ✅ New   |
+| lib/ncp/episode-export.ts                  | ~250  | ✅ New   |
+| components/builder/EpisodeExportDialog.tsx | ~400  | ✅ New   |
+| components/builder/ExportPanel.tsx         | +20   | ✅ Wired |
 
 The Episode Export now includes:
 - 📺 **Series Tab**: Season, episode #, spiral position, three-act position

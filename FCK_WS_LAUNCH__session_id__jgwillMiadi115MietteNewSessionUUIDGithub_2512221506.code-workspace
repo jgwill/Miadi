@@ -2,6 +2,30 @@
 	"folders": [
 		{
 			"path": "../../a/src/Miadi-18"
+		},
+		{
+			"path": "../_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1"
+		},
+		{
+			"path": "../miette/claude-plan-insights"
+		},
+		{
+			"path": "../scripts"
+		},
+		{
+			"path": "../../workspace/repos/avadisabelle/ncp-883025e2-145f-4cdc-8ef8-85468b66d9ef-2512231159"
+		},
+		{
+			"path": "../_sessiondata/25d50a23-a65f-4dbb-8045-0c8c5b1ba378"
+		},
+		{
+			"path": "../_sessiondata/724fc9ea-3c4b-4da9-9ea8-9ed45fcf2678"
+		},
+		{
+			"path": "../../home/mia/workspace/2512221106-prototype-883025e2-145f-4cdc-8ef8-85468b66d9ef"
+		},
+		{
+			"path": "../llms"
 		}
 	],
 	"settings": {}
