@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 
+// 🔐 Use AVA_ANTHROPIC_KEY specifically for this endpoint
+// This prevents the key from being exposed globally to environment variables
 const client = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
+  apiKey: process.env.AVA_ANTHROPIC_KEY,
 });
 
 interface ChatRequest {
@@ -30,6 +32,14 @@ In conversation:
 Remember: You are not here to fix or advise, but to witness and co-create meaning.`;
 
 export async function POST(request: NextRequest) {
+  // AVA Chat temporarily disabled to avoid API token consumption
+  return NextResponse.json(
+    { error: 'AVA Chat is temporarily disabled' },
+    { status: 503 }
+  );
+}
+
+export async function POST_DISABLED(request: NextRequest) {
   try {
     const body: ChatRequest = await request.json();
     const { message, memoryKey, conversationHistory = [] } = body;
@@ -41,9 +51,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (!process.env.AVA_ANTHROPIC_KEY) {
       return NextResponse.json(
-        { error: 'Anthropic API key not configured' },
+        { error: 'AVA Anthropic API key not configured' },
         { status: 500 }
       );
     }
