@@ -41,6 +41,12 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.newsessionuuid\",\"data\":{\"sessionId\":\"$SESSION_ID\",\"namespace\":\"$NAMESPACE\",\"prompt\":\"$(echo "$PROMPT" | head -c 50 | sed 's/"/\\"/g')\",\"mcpConfigs\":\"$MCP_CONFIGS\",\"executedIn\":\"$EXECUTED_IN\"}}" >> "$LOG_FILE"
 
+# Call pre-launch context script (background process)
+(cd /src/miette/claude-plan-insights && \
+    echo "$PAYLOAD" | ./miette_newsession_context.sh 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
+
+echo "🎭 Pre-launch context generation triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
 # ════════════════════════════════════════════════════════════════
 # POTENTIAL AUTOMATIONS
 # ════════════════════════════════════════════════════════════════
