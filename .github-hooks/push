@@ -59,6 +59,8 @@ if [ -d "$CLONE_PATH" ]; then
   else
     echo "❌ Failed to update repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
   fi  )
+  sudo chmod -R g+rw /workspace/repos/ /src/_sessiondata & 
+  	#unlock the repo for group (workaround, user jgi:jgi sometime locks his files
 fi
 
 
