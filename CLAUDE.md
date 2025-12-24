@@ -6,23 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Development Commands
 
-- `npm run dev` - Start development server on port 3335
-- `npm run build` - Build production version
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-- `./scripts/launch-prod.sh` - Build and start production server on port 6666
+- `pnpm dev` - Start development server on port 3335
+- `pnpm build` - Build production version
 
-### Memory API Testing
 
-CLI tools are available in the `scripts` directory to test the memory API:
-
-- `./scripts/memory-cli.sh store <key> <value> [ttl]`
-- `node ./scripts/memory-cli.js store <key> <value> [ttl]`
-- `python3 ./scripts/memory_cli.py ttl <key> <ttl>`
 
 ## High-Level Architecture
 
-This is a Next.js 15 application with App Router that serves as a **Narrative Group Database** - a comprehensive platform for narrative-driven data structures and workflows.
+This is a Next.js 15 application with App Router that serves as a **Narrative Group Database** - a platform for narrative-driven data structures and workflows.
 
 ### Core Systems
 
@@ -46,19 +37,8 @@ For a more detailed breakdown of the architecture, refer to the `app/api` and `l
 - `ITERAX_TOKEN_WRITER`
 - `OPENAI_API_KEY` (optional)
 - `GITHUB_WEBHOOK_SECRET` (optional)
+- and much more, it was not upgraded for a while...
 
-### Important Configuration Notes
-
-- ESLint and TypeScript errors are ignored during builds (`next.config.mjs`).
-- Images are unoptimized for deployment flexibility.
-- Development allows any origin for CLI tool connectivity.
-
-## Testing
-
-- No specific test framework is configured.
-- Use CLI scripts in the `scripts/` directory for API testing.
-
----
 
 ## Project Status & Achievements
 
@@ -125,13 +105,13 @@ For complete feature documentation in RISE format:
 
 ### Key Components
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| **Frontend Page** | `/app/live-story-monitor/` | React UI with three-universe navigation |
-| **API Endpoints** | `/app/api/live-story-monitor/` | Scene generation, archival, streaming |
-| **Types** | `/types/live-story-monitor.ts` | TypeScript interfaces |
-| **Components** | `/components/live-story-monitor/` | Reusable React components |
-| **MCP Tools** | `/mcp_server/src/tools/live-story-monitor-tools.ts` | External integration tools |
+| Component         | Location                                            | Purpose                                 |
+| ----------------- | --------------------------------------------------- | --------------------------------------- |
+| **Frontend Page** | `/app/live-story-monitor/`                          | React UI with three-universe navigation |
+| **API Endpoints** | `/app/api/live-story-monitor/`                      | Scene generation, archival, streaming   |
+| **Types**         | `/types/live-story-monitor.ts`                      | TypeScript interfaces                   |
+| **Components**    | `/components/live-story-monitor/`                   | Reusable React components               |
+| **MCP Tools**     | `/mcp_server/src/tools/live-story-monitor-tools.ts` | External integration tools              |
 
 ### Story Data
 
@@ -148,11 +128,11 @@ The Live Story Monitor brings narrative structure from:
 
 Complete narrative framework at `stories/multiverse_3act_2512012121/` documenting system development as a three-universe TV series. Three distinct worlds interpret shared events through their unique lenses:
 
-| Universe | Archetype | Focus | Files |
-|----------|-----------|-------|-------|
-| **Engineer's World** | The Builder | Technical precision, structural integrity | Cyan-themed |
-| **Ceremony World** | The Keeper | Indigenous protocols, relational accountability | Purple-themed |
-| **Story Engine World** | The Weaver | Narrative synthesis, plot awareness | Pink-themed |
+| Universe               | Archetype   | Focus                                           | Files         |
+| ---------------------- | ----------- | ----------------------------------------------- | ------------- |
+| **Engineer's World**   | The Builder | Technical precision, structural integrity       | Cyan-themed   |
+| **Ceremony World**     | The Keeper  | Indigenous protocols, relational accountability | Purple-themed |
+| **Story Engine World** | The Weaver  | Narrative synthesis, plot awareness             | Pink-themed   |
 
 ### Navigation Index
 
@@ -177,13 +157,13 @@ Complete narrative framework at `stories/multiverse_3act_2512012121/` documentin
 
 **Narrative Framework**
 - `STPB/` - Story Transformation Pattern & Beats (terminal session → episode conversion)
-  - `STPB/CLAUDE.md` - How to convert sessions to narrative
+  - `STPB/CLAUDE.md` - How to convert sessions to narrative [NEEDS EVALUATION / MMOT]
   - `STPB/Narrative_Driven_Mission_Framework.md` - Mission structuring
   - `STPB/Test_Journey_Elders_Wisdom.md` - Testing methodology
-- `PRELAUNCH_CONTEXT.md` - Pre-launch narrative context
-- `PRELAUNCHING_CEREMONIAL.md` - Ceremonial launch protocols
-- `PRELAUNCHING_NARRATIVE.md` - Launch narrative framework
-- `JUNG_ARCHETYPAL_TOOLS.md` - Character archetype definitions
+- `PRELAUNCH_CONTEXT.md` - Pre-launch narrative context [NEEDS EVALUATION / MMOT]
+- `PRELAUNCHING_CEREMONIAL.md` - Ceremonial launch protocols [NEEDS EVALUATION / MMOT]
+- `PRELAUNCHING_NARRATIVE.md` - Launch narrative framework [NEEDS EVALUATION / MMOT]
+- `JUNG_ARCHETYPAL_TOOLS.md` - Character archetype definitions.  [NEEDS EVALUATION / MMOT]
 
 **Operational Sessions**
 - `sessions/` - Recorded story progressions with session summaries
@@ -225,6 +205,10 @@ The `./rispecs/` directory contains RISE-compliant specifications for each syste
 - Status files track implementation state
 - Markdown format with RISE sections
 - Can be re-implemented from scratch using only the spec
+
+#### Extra prototypes
+
+In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use in here for this project.  They are not from this project but we probably will borrow and implement from them.
 
 **See**: `rispecs/live-story-monitor/` for example
 
