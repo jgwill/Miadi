@@ -84,3 +84,25 @@ alias resume_observe251216165552="claude --mcp-config $session_id__observe251216
 alias fork_observe251216165552="claude --mcp-config $session_id__observe251216165552_2512161705__MCP_CONFIG --add-dir $session_id__observe251216165552_2512161705__ADD_DIR --resume $session_id__observe251216165552_2512161705 --fork-session" 
   
 alias vilauncher_observe251216165552="vi LAUNCH__session_id__observe251216165552_2512161705.sh" 
+  
+# Namespace: RepoLabelINventory 
+session_id__RepoLabelINventory_2512201107=76792563-963c-4d00-ab09-124eac8b47cb
+alias cdRepoLabelINventory="cd /src/_sessiondata/76792563-963c-4d00-ab09-124eac8b47cb && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansRepoLabelINventory='cd /src/_sessiondata/76792563-963c-4d00-ab09-124eac8b47cb/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__RepoLabelINventory_2512201107__MCP_CONFIG="/src/.mcp.github.jgwill.json /src/.mcp.coaiapy.env.aetherial.json"
+session_id__RepoLabelINventory_2512201107__ADD_DIR="/a/src/llms /workspace/repos/"
+alias resume_RepoLabelINventory="claude --mcp-config $session_id__RepoLabelINventory_2512201107__MCP_CONFIG --add-dir $session_id__RepoLabelINventory_2512201107__ADD_DIR --resume $session_id__RepoLabelINventory_2512201107" 
+alias fork_RepoLabelINventory="claude --mcp-config $session_id__RepoLabelINventory_2512201107__MCP_CONFIG --add-dir $session_id__RepoLabelINventory_2512201107__ADD_DIR --resume $session_id__RepoLabelINventory_2512201107 --fork-session" 
+  
+alias vilauncher_RepoLabelINventory="vi LAUNCH__session_id__RepoLabelINventory_2512201107.sh" 
+  
+# Namespace: jgwillMiadi115MietteNewSessionUUIDGithub 
+session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506=dd0b2070-4dd4-44c6-84fc-2d8617e50ff1
+alias cdjgwillMiadi115MietteNewSessionUUIDGithub="cd /src/_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansjgwillMiadi115MietteNewSessionUUIDGithub='cd /src/_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG="/src/Miadi-46/.gemini/settings.json"
+session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR="/src/scripts/ /src/llms /src/_sessiondata/ /workspace/repos/ /src/miette/claude-plan-insights/"
+alias resume_jgwillMiadi115MietteNewSessionUUIDGithub="claude --mcp-config $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG --add-dir $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR --resume $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506" 
+alias fork_jgwillMiadi115MietteNewSessionUUIDGithub="claude --mcp-config $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG --add-dir $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR --resume $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506 --fork-session" 
+  
+alias vilauncher_jgwillMiadi115MietteNewSessionUUIDGithub="vi LAUNCH__session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506.sh" 

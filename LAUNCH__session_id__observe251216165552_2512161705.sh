@@ -14,4 +14,4 @@ STATUS: currently, Opus online is working on task 5 of 22, therefore, the time y
 
 " --mcp-config $session_id__observe251216165552_2512161705__MCP_CONFIG --add-dir $session_id__observe251216165552_2512161705__ADD_DIR --session-id $session_id__observe251216165552_2512161705 \
 	--model opus
---permission-mode plan
+#--permission-mode plan
