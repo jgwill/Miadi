@@ -29,18 +29,26 @@ For a more detailed breakdown of the architecture, refer to the `app/api` and `l
 
 ### Environment Variables
 
+**Required:**
 - `KV_REST_API_URL`
 - `KV_REST_API_TOKEN`
 - `PORTAL_USER`
 - `PORTAL_PASSWORD`
+
+**Optional:**
+- `OPENAI_API_KEY`
+- `GITHUB_WEBHOOK_SECRET`
 - `QSTASH_TOKEN`
+- `ITERAX_TOKEN`
 - `ITERAX_TOKEN_WRITER`
-- `OPENAI_API_KEY` (optional)
-- `GITHUB_WEBHOOK_SECRET` (optional)
-- and much more, it was not upgraded for a while...
+
 
 
 ## Project Status & Achievements
+
+### Python API Feature Parity
+
+A major milestone has been reached with **100% feature parity** between the Node.js and Python API implementations. All 7 core endpoints, alongside over 35 additional Python endpoints, are fully functional. This comprehensive Python API now includes advanced capabilities such as GitHub-Narrative Integration, Database Intelligence, Spiral Agents Coordination, and robust MCP Protocol support, enabling seamless operation across both environments.
 
 For a detailed overview of completed features, packaging, and deployment status, refer to [ACHIEVEMENTS.md](./ACHIEVEMENTS.md).
 
@@ -55,6 +63,16 @@ For details on Gemini models and other LLM-related notes, refer to [LLM_GUIDANCE
 ---
 
 ## Event-Driven Architecture (GitHub Webhooks)
+
+### GitHub Label Management Enhancements
+
+Recent developments have significantly enhanced GitHub label management within the webhook processing. This includes:
+- **Actionable Label Triggers**: Implementation of actionable label triggers within the webhook processing scripts to automate responses and workflows.
+- **Label Inventory System**: A comprehensive system for managing and inventorying GitHub labels.
+- **Data Structure & Redis Schema**: Updated documentation to include label lifecycle events and their corresponding Redis schema.
+- **Robust API Routes**: Improved API routes for the label registry, gracefully handling JSON parsing errors.
+- **Consistent Redis Operations**: Enhanced webhook routes to ensure consistent Redis operations for label-related events.
+- **Multiverse Cascade Logic**: Integration of multiverse cascade logic for actionable labels, as outlined in the project roadmap.
 
 ### Overview
 
