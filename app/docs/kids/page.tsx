@@ -482,12 +482,13 @@ export default function KidsGarden() {
                     </div>
                   </div>
                   
-                  {/* Simple audio wave animation */}
-                  <div className="mt-6 flex items-center justify-center gap-1">
+                  {/* Simple audio wave animation - fixed height container to prevent layout shift */}
+                  <div className="mt-6 h-12 flex items-center justify-center gap-1">
                     {[...Array(8)].map((_, i) => (
                       <motion.div
                         key={i}
                         className="w-2 bg-indigo-400 rounded-full"
+                        style={{ alignSelf: 'flex-end' }}
                         animate={{
                           height: [8, 16 + Math.random() * 20, 8],
                         }}
@@ -499,7 +500,7 @@ export default function KidsGarden() {
                       />
                     ))}
                   </div>
-                  <div className="text-center text-xs text-gray-500 mt-2">🎧 "Once upon a time..."</div>
+                  <div className="text-center text-xs text-gray-500 mt-3">🎧 "Once upon a time..."</div>
                 </div>
               </div>
             </div>
