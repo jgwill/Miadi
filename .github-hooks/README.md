@@ -55,6 +55,24 @@ echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
 2. Script auto-executes when matching webhook received
 3. Check logs at `/a/src/logs.miadi.log` for execution traces
 
+## ⚙️ Environment Variables
+
+### GIT_USER
+Specifies the user account for git operations (clone, pull, push, etc.).
+
+**Default**: `jgi`
+**Location**: `.env` file
+**Usage**: Set `GIT_USER=<username>` to run git commands as a specific user.
+
+### System Requirements
+
+**Sudoers Configuration**: The webhook server user (e.g., `mia`) must have sudo permissions to run git commands as `GIT_USER` without password prompts.
+
+Add to `/etc/sudoers.d/webhook-git`:
+```
+mia ALL=(jgi) NOPASSWD: /usr/bin/git, /usr/bin/gh, /bin/mkdir
+```
+
 ## 🌊 Event Flow
 
 ```

@@ -13,6 +13,7 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 
 ## ✨ Key Features
 
+- **MCP Integration**: Connect AI clients like Claude.ai directly to Miadi APIs ([Quick Start](MCP_QUICKSTART.md))
 - **Memory Management**: Store and retrieve data with TTL support
 - **Redstones & Lattices**: Specialized data structures for complex relationships
 - **Three-Pathway Agent System**: Dynamic persona/mode/capabilities resolution with intelligent caching
@@ -23,6 +24,10 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **AI Story Generation**: Transform memory keys into narratives with Spiral Agent perspectives
 - **QSTASH Integration**: Reliable messaging, scheduling, and workflow orchestration
 - **Narrative Performance**: Transform text into rich audio experiences with customizable parameters
+- **Three-Universe Narrative Intelligence**: Analyze all events through Engineer, Ceremony, and Story Engine lenses ([docs](app/docs/NARRATIVE_INTELLIGENCE.md))
+- **Live Story Monitor**: Real-time event streaming across three universes with interactive visualization
+- **Narrative Lattice Weaver**: Pattern recognition and echo detection across temporal, semantic, and circular connections
+- **Story Beat Creation**: Automatic narrative generation and storage for episode generation
 - **Performance Optimizations**: In-memory caching layer with 50-75% faster response times
 - **Advanced Visualization**: Cluster view for key relationships and content overlays
 - **Dark/Light Mode**: Full theme support with toggle functionality
@@ -74,15 +79,27 @@ See `INSTALL.md` for a detailed setup guide.
 3. Install dependencies:
    \`\`\`bash
    npm install
+   # or
+   pnpm install
    \`\`\`
 
-4. Run the development server:
+4. **Setup MCP Integration (Optional)**:
+   \`\`\`bash
+   pnpm mcp:setup
+   # This generates .env.local with MCP_AUTH_TOKEN
+   # See MCP_QUICKSTART.md for details
+   \`\`\`
+
+5. Run the development server:
    \`\`\`bash
    npm run dev
+   # or
+   pnpm dev
    \`\`\`
 
-5. Open [http://localhost:3335](http://localhost:3335) in your browser
-6. Build and start in production on port 6666:
+6. Open [http://localhost:3335](http://localhost:3335) in your browser
+
+7. Build and start in production on port 6666:
    \`\`\`bash
    ./scripts/launch-prod.sh
    \`\`\`
@@ -92,6 +109,10 @@ See `INSTALL.md` for a detailed setup guide.
 
 Comprehensive documentation is available in the `/docs` directory:
 
+- **MCP Integration**: 
+  - [Quick Start Guide](MCP_QUICKSTART.md) - Get Claude.ai connected in 5 minutes
+  - [Integration Summary](MCP_INTEGRATION_SUMMARY.md) - Architecture and implementation details
+  - [API Route Documentation](app/api/mcp/README.md) - Technical reference
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
 - **Kids Documentation**: Simplified explanations at `/docs/kids`

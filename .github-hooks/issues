@@ -37,7 +37,7 @@ echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues\",\
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
   echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
+  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1) &
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -25,6 +25,17 @@ This is a Next.js 15 application with App Router that serves as a **Narrative Gr
 
 For a more detailed breakdown of the architecture, refer to the `app/api` and `lib` directories.
 
+## MCP Server
+
+### Current Implementation: Next.js API Route
+
+**Location**: `app/api/mcp/route.ts`
+**Endpoint**: `http://localhost:3335/api/mcp` (dev) or `https://yourdomain.com/api/mcp` (production)
+
+This is the **active MCP server** integrated into the Next.js application. It exposes MCP tools via HTTP for Claude Code and other MCP clients.
+
+⚠️ **Note**: The `mcp_server/` directory contains an old standalone server imported for reference only. **DO NOT confuse it with the active implementation.**
+
 ## Configuration
 
 ### Environment Variables
@@ -34,6 +45,7 @@ For a more detailed breakdown of the architecture, refer to the `app/api` and `l
 - `KV_REST_API_TOKEN`
 - `PORTAL_USER`
 - `PORTAL_PASSWORD`
+- `MCP_AUTH_TOKEN` or `EH_TOKEN` - MCP authentication
 
 **Optional:**
 - `OPENAI_API_KEY`

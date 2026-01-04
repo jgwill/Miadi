@@ -47,8 +47,15 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 # Example location: /workspace/repos/$REPO_OWNER/$REPO_NAME
 #
 CLONE_PATH="/workspace/repos/$REPO_OWNER/$REPO_NAME"
+
+# Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
+git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+
+# Configure gh CLI to use SSH protocol for cloning
+gh config set git_protocol ssh 2>/dev/null
+
 if [ ! -d "$CLONE_PATH" ]; then
-  echo "📥 Cloning repository to agent workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "📥 Cloning repository to agent workspace via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   mkdir -p "/workspace/repos/$REPO_OWNER"
   gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
   if [ $? -eq 0 ]; then

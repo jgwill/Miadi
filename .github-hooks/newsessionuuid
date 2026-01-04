@@ -48,12 +48,12 @@ echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.newsession
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
   echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
+  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1) &
 fi
 
 # Call pre-launch context script (background process)
 (cd /src/miette/claude-plan-insights && \
-    echo "$PAYLOAD" | ./miette_newsession_context.sh 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
+    echo "$PAYLOAD" | ./miette_newsession_context.sh 2>&1) &
 
 echo "🎭 Pre-launch context generation triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
 

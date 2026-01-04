@@ -18,7 +18,7 @@ The Agent Execution API Demo page (`/agent-demo`) **successfully loads and rende
 
 ### Test Results: ✅ PASS
 
-**Page Load**: Successfully navigated to `http://localhost:3333/agent-demo`
+**Page Load**: Successfully navigated to `http://localhost:3335/agent-demo`
 
 **UI Elements Present**:
 - Agent type selection buttons (Storytelling, Research, Analysis, Code-Review)
@@ -80,7 +80,7 @@ export async function GET(
 **Problem**: Agent execution API hangs indefinitely and times out after 120 seconds.
 
 **Diagnosis Method**:
-1. Direct cURL test: `curl -X POST http://localhost:3333/api/agent/execute ...` → Timeout
+1. Direct cURL test: `curl -X POST http://localhost:3335/api/agent/execute ...` → Timeout
 2. Browser test via demo page → "⏳ Executing Agent..." state never resolves
 3. Network monitoring → Request stays in-flight with no response
 

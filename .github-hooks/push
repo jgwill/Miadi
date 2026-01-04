@@ -39,21 +39,28 @@ echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.push\",\"d
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
   echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
+  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1) &
 fi
 
 #Auto git pull changes on push events
+GIT_USER="${GIT_USER:-jgi}"  # Git operations run as this user (default: jgi)
 REPO_OWNER="$PUSHER"
 #REPO_NAME=
 REPO_FULL_NAME="$WEBHOOK_REPOSITORY"
 CLONE_PATH="/workspace/repos/$REPO_FULL_NAME"
 
+# Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
+sudo -u "$GIT_USER" git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+
+# Configure gh CLI to use SSH protocol for cloning
+sudo -u "$GIT_USER" gh config set git_protocol ssh 2>/dev/null
+
 # CLONE it if not already present
 if [ ! -d "$CLONE_PATH" ]; then
-  echo "📥 Cloning repository to agent workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-  mkdir -p "/workspace/repos/$REPO_OWNER"
-  gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (cd $CLONE_PATH && git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "📥 Cloning repository to agent workspace (as user $GIT_USER) via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  sudo -u "$GIT_USER" mkdir -p "/workspace/repos/$REPO_OWNER"
+  sudo -u "$GIT_USER" gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  (cd $CLONE_PATH && sudo -u "$GIT_USER" git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
   if [ $? -eq 0 ]; then
     echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
   else
@@ -62,13 +69,13 @@ if [ ! -d "$CLONE_PATH" ]; then
 fi
 
 if [ -d "$CLONE_PATH" ]; then
-  (cd $CLONE_PATH && git pull 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  (cd $CLONE_PATH && sudo -u "$GIT_USER" git pull 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
   if [ $? -eq 0 ]; then
     echo "✅ Repository updated successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
   else
     echo "❌ Failed to update repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
   fi  )
-  sudo chmod -R g+rw /workspace/repos/ /src/_sessiondata & 
+  sudo chmod -R g+rw /workspace/repos/ /src/_sessiondata &
   	#unlock the repo for group (workaround, user jgi:jgi sometime locks his files
 fi
 

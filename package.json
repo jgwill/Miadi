@@ -16,13 +16,18 @@
     "prod": "./scripts/launch-prod.sh",
     "format": "prettier --write .",
     "type-check": "tsc --noEmit",
-    "health": "curl -s http://localhost:3335/api/health | jq ."
+    "health": "curl -s http://localhost:3335/api/health | jq .",
+    "mcp:setup": "./scripts/setup-mcp.sh",
+    "mcp:test": "curl -s http://localhost:3335/api/mcp?health=true | jq .",
+    "mcp:test:full": "./scripts/test-mcp.sh",
+    "mcp:deploy": "./scripts/deploy-mcp.sh"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.1.30",
     "@anthropic-ai/sdk": "^0.69.0",
     "@emotion/is-prop-valid": "latest",
     "@hookform/resolvers": "^3.9.1",
+    "@modelcontextprotocol/sdk": "^1.25.1",
     "@radix-ui/react-accordion": "latest",
     "@radix-ui/react-alert-dialog": "latest",
     "@radix-ui/react-aspect-ratio": "latest",
@@ -65,6 +70,7 @@
     "input-otp": "latest",
     "js-yaml": "latest",
     "lucide-react": "^0.454.0",
+    "mcp-handler": "^1.0.5",
     "mermaid": "latest",
     "next": "^16.0.7",
     "next-themes": "latest",

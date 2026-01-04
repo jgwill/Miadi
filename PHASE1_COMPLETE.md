@@ -211,19 +211,19 @@ API information endpoint:
 2. **Development Server Running:**
    ```bash
    npm run dev
-   # Server on http://localhost:3333
+   # Server on http://localhost:3335
    ```
 
 ### Test Commands
 
 #### 1. Test API Info
 ```bash
-curl http://localhost:3333/api/agent/execute
+curl http://localhost:3335/api/agent/execute
 ```
 
 #### 2. Test Storytelling Agent (Ava)
 ```bash
-curl -X POST http://localhost:3333/api/agent/execute \
+curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "storytelling",
@@ -233,7 +233,7 @@ curl -X POST http://localhost:3333/api/agent/execute \
 
 #### 3. Test Research Agent (William)
 ```bash
-curl -X POST http://localhost:3333/api/agent/execute \
+curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "research",
@@ -243,7 +243,7 @@ curl -X POST http://localhost:3333/api/agent/execute \
 
 #### 4. Test Analysis Agent (Mia)
 ```bash
-curl -X POST http://localhost:3333/api/agent/execute \
+curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "analysis",
@@ -253,7 +253,7 @@ curl -X POST http://localhost:3333/api/agent/execute \
 
 #### 5. Test Code Review Agent (Linka)
 ```bash
-curl -X POST http://localhost:3333/api/agent/execute \
+curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "code-review",
@@ -263,7 +263,7 @@ curl -X POST http://localhost:3333/api/agent/execute \
 
 #### 6. Test Streaming Mode
 ```bash
-curl -X POST http://localhost:3333/api/agent/execute \
+curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "storytelling",
@@ -272,7 +272,7 @@ curl -X POST http://localhost:3333/api/agent/execute \
   }'
 
 # Then connect to the stream URL returned
-curl -N http://localhost:3333/api/agent/stream/{executionId}
+curl -N http://localhost:3335/api/agent/stream/{executionId}
 ```
 
 ---
