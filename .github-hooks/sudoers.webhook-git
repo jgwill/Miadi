@@ -1,0 +1,15 @@
+# Sudoers configuration for webhook git operations
+#
+# This allows the webhook server user (mia) to run git commands
+# as the git operations user (jgi) without password prompts.
+#
+# INSTALLATION:
+# sudo cp .github-hooks/sudoers.webhook-git /etc/sudoers.d/webhook-git
+# sudo chmod 440 /etc/sudoers.d/webhook-git
+# sudo visudo -c  # Verify syntax
+#
+# SECURITY NOTE:
+# This grants limited sudo access only for specific git-related commands.
+# The webhook server user can only run git, gh, and mkdir as the git user.
+
+mia ALL=(jgi) NOPASSWD: /usr/bin/git, /usr/bin/gh, /bin/mkdir

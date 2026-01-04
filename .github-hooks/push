@@ -32,6 +32,15 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.push\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"branch\":\"$BRANCH\",\"commits\":$COMMIT_COUNT,\"pusher\":\"$PUSHER\"}}" >> "$LOG_FILE"
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# NARRATIVE INTELLIGENCE PROCESSING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Process through three-universe analysis (async, non-blocking)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
+  echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
+fi
 
 #Auto git pull changes on push events
 REPO_OWNER="$PUSHER"
