@@ -6,6 +6,89 @@ export interface ErrorResponse {
   code?: number;
 }
 
+// Narrative Bridge Types
+export interface UniversePerspective {
+  intent: string;
+  confidence: number;
+  suggested_flows: string[];
+  context: Record<string, unknown>;
+}
+
+export interface ThreeUniverseAnalysis {
+  engineer: UniversePerspective;
+  ceremony: UniversePerspective;
+  story_engine: UniversePerspective;
+  lead_universe: 'engineer' | 'ceremony' | 'story_engine';
+  coherence_score: number;
+}
+
+export interface NarrativeBridgeAnalyzeRequest {
+  event_type: string;
+  event_id: string;
+  repository: string;
+  action: string;
+  timestamp: string;
+  sender: string;
+  payload: Record<string, unknown>;
+}
+
+export interface NarrativeBridgeAnalyzeResponse {
+  engineer: UniversePerspective;
+  ceremony: UniversePerspective;
+  story_engine: UniversePerspective;
+  lead_universe: 'engineer' | 'ceremony' | 'story_engine';
+  coherence_score: number;
+}
+
+export interface StoryBeat {
+  id: string;
+  event_id: string;
+  timestamp: string;
+  sequence: number;
+  narrative_function: string;
+  act: number;
+  phase: string;
+  summary: string;
+  perspectives: {
+    engineer: string;
+    ceremony: string;
+    story_engine: string;
+  };
+  lead_universe: string;
+  coherence: number;
+  content: string;
+  tones: string[];
+  characters: string[];
+  metadata: Record<string, unknown>;
+}
+
+export interface CreateBeatRequest {
+  event_id: string;
+  analysis: ThreeUniverseAnalysis;
+  raw_payload: Record<string, unknown>;
+}
+
+export interface CreateBeatResponse {
+  beat_id: string;
+  beat: StoryBeat;
+  message: string;
+}
+
+export interface NarrativePosition {
+  current_act: number;
+  current_phase: 'setup' | 'confrontation' | 'resolution';
+  beat_count: number;
+  recent_beats: StoryBeat[];
+  universe_distribution: {
+    engineer: number;
+    ceremony: number;
+    story_engine: number;
+  };
+  narrative_functions: Record<string, number>;
+  average_coherence: number;
+  suggested_next: string;
+}
+
 // Memory Management Types
 export interface GetMemoryResponse {
   key?: string;

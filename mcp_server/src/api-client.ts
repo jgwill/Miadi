@@ -28,7 +28,12 @@ import {
   ForgeStateResponse,
   ForgeStateUpdateResponse,
   CueDetectRequest,
-  CueDetectResponse
+  CueDetectResponse,
+  NarrativeBridgeAnalyzeRequest,
+  NarrativeBridgeAnalyzeResponse,
+  CreateBeatRequest,
+  CreateBeatResponse,
+  NarrativePosition
 } from './types';
 
 dotenv.config();
@@ -247,6 +252,22 @@ export const miadiApi = {
   // Glyph Map
   getGlyphMap: async (): Promise<any> => {
     const response = await apiClient.get('/api/glyph-map');
+    return response.data;
+  },
+
+  // Narrative Bridge Operations
+  analyzeNarrativeEvent: async (data: NarrativeBridgeAnalyzeRequest): Promise<NarrativeBridgeAnalyzeResponse> => {
+    const response = await apiClient.post<NarrativeBridgeAnalyzeResponse>('/api/narrative-bridge/analyze', data);
+    return response.data;
+  },
+
+  createStoryBeat: async (data: CreateBeatRequest): Promise<CreateBeatResponse> => {
+    const response = await apiClient.post<CreateBeatResponse>('/api/narrative-bridge/create-beat', data);
+    return response.data;
+  },
+
+  getNarrativePosition: async (): Promise<NarrativePosition> => {
+    const response = await apiClient.get<NarrativePosition>('/api/narrative-bridge/get-position');
     return response.data;
   }
 };
