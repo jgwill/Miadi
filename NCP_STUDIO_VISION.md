@@ -1,5 +1,6 @@
 # NCP Studio Vision - Narrative Context Protocol
 
+
 ## Overview
 
 This document extracts requirements from the "Ceremonial Technical Fiction" concept and provides an implementation roadmap for building the NCP Studio within the Miadi platform.
