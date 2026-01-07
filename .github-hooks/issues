@@ -13,11 +13,15 @@ LABELS=$(echo "$PAYLOAD" | jq -r '.issue.labels | join(", ") // "none"')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 
+# Build clickable links
+REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
+ISSUE_URL="${REPO_URL}/issues/${ISSUE_NUMBER}"
+
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📋 Issue Event Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📁 Repository: $WEBHOOK_REPOSITORY" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🔢 Issue #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: [#$ISSUE_NUMBER]($ISSUE_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📝 Title: $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📊 State: $ISSUE_STATE" | tee -a "$WEBHOOK_OUTPUT_FILE"

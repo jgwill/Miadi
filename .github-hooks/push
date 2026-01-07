@@ -14,12 +14,15 @@ FIRST_COMMIT_MSG=$(echo "$PAYLOAD" | jq -r '.push.commits[0].message // "No comm
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 
+# Build clickable repo link
+REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
+
 # Log to console (appears in trace logs)
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🚀 Push Event Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-echo "📁 Repository: $WEBHOOK_REPOSITORY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🌿 Branch: $BRANCH" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Pusher: $PUSHER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📝 Commits: $COMMIT_COUNT" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -52,17 +55,17 @@ CLONE_PATH="/workspace/repos/$REPO_FULL_NAME"
 # Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
 sudo -u "$GIT_USER" git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
 
-# Configure gh CLI to use SSH protocol for cloning
-sudo -u "$GIT_USER" gh config set git_protocol ssh 2>/dev/null
-
 # CLONE it if not already present
 if [ ! -d "$CLONE_PATH" ]; then
   echo "📥 Cloning repository to agent workspace (as user $GIT_USER) via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   sudo -u "$GIT_USER" mkdir -p "/workspace/repos/$REPO_OWNER"
-  sudo -u "$GIT_USER" gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (cd $CLONE_PATH && sudo -u "$GIT_USER" git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  if [ $? -eq 0 ]; then
+  SSH_URL="git@github.com:${REPO_FULL_NAME}.git"
+  sudo -u "$GIT_USER" git clone "$SSH_URL" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  CLONE_RESULT=$?
+
+  if [ $CLONE_RESULT -eq 0 ]; then
     echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    (cd "$CLONE_PATH" && sudo -u "$GIT_USER" git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
   else
     echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
   fi
