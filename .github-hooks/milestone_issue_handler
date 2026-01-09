@@ -71,6 +71,10 @@ if [ ! -d "$REPO_WORKSPACE" ]; then
     exit 1
 fi
 
+# Configure git safe.directory to prevent dubious ownership errors in downstream processes
+echo "🔐 Configuring git safe.directory for narrative pipeline..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+sudo -u $GIT_USER git config --global --add safe.directory "$REPO_WORKSPACE" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+
 echo "✅ Repository workspace ready at $REPO_WORKSPACE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
