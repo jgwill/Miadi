@@ -106,3 +106,14 @@ alias resume_jgwillMiadi115MietteNewSessionUUIDGithub="claude --mcp-config $sess
 alias fork_jgwillMiadi115MietteNewSessionUUIDGithub="claude --mcp-config $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG --add-dir $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR --resume $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506 --fork-session" 
   
 alias vilauncher_jgwillMiadi115MietteNewSessionUUIDGithub="vi LAUNCH__session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506.sh" 
+  
+# Namespace: MiadiEventsClaudeSessionStartsHandler 
+session_id__MiadiEventsClaudeSessionStartsHandler_2601041852=7757b3a5-c64c-4bd6-b720-c2b72426bd7c
+alias cdMiadiEventsClaudeSessionStartsHandler="cd /src/_sessiondata/7757b3a5-c64c-4bd6-b720-c2b72426bd7c && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansMiadiEventsClaudeSessionStartsHandler='cd /src/_sessiondata/7757b3a5-c64c-4bd6-b720-c2b72426bd7c/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG="/src/.mcp.STC-Miadi-EDA-Webhooks.coaia-narrative.json"
+session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR="/src/_sessiondata/ /src/scripts/claude_hooks/ /src/miette/claude-plan-insights/ /src/scripts/ /src/memories/ /cesaret/book/_/tcc"
+alias resume_MiadiEventsClaudeSessionStartsHandler="claude --mcp-config $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG --add-dir $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR --resume $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852" 
+alias fork_MiadiEventsClaudeSessionStartsHandler="claude --mcp-config $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG --add-dir $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR --resume $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852 --fork-session" 
+  
+alias vilauncher_MiadiEventsClaudeSessionStartsHandler="vi LAUNCH__session_id__MiadiEventsClaudeSessionStartsHandler_2601041852.sh" 
