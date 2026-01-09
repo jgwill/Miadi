@@ -234,6 +234,15 @@ export class GitHubWebhookETL {
    */
   private static extractIssue(payload: any) {
     const issue = payload.issue || {}
+    const milestone = issue.milestone ? {
+      number: issue.milestone.number || 0,
+      title: issue.milestone.title || '',
+      description: issue.milestone.description || '',
+      state: issue.milestone.state || 'open',
+      due_on: issue.milestone.due_on || null,
+      html_url: issue.milestone.html_url || ''
+    } : null
+
     return {
       number: issue.number || 0,
       title: issue.title || '',
@@ -245,7 +254,8 @@ export class GitHubWebhookETL {
       url: issue.html_url || '',
       isPullRequest: !!issue.pull_request,
       commentsCount: issue.comments || 0,
-      reactions: this.extractReactions(issue.reactions)
+      reactions: this.extractReactions(issue.reactions),
+      milestone: milestone
     }
   }
 
