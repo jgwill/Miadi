@@ -6,15 +6,18 @@ Local hook system for GitHub webhook events, analogous to `.git/hooks`.
 
 ```
 .github-hooks/
-├── push                    # Triggered on push events
-├── issues                  # Triggered on issue events
-├── issue_comment          # Triggered on issue comment events
-├── pull_request           # Triggered on PR events
-├── pull_request_review    # Triggered on PR review events
-├── sub_issues             # Triggered on sub-issue events
-├── release                # Triggered on release events
-├── ping                   # Triggered on ping events
-└── *                      # Any event type
+├── push                      # Triggered on push events
+├── issues                    # Triggered on issue events (with narrative analysis)
+├── issue_comment             # Triggered on issue comment events
+├── pull_request              # Triggered on PR events
+├── pull_request_review       # Triggered on PR review events
+├── sub_issues                # Triggered on sub-issue events
+├── release                   # Triggered on release events
+├── newsessionuuid            # Triggered on new session events
+├── ping                      # Triggered on ping events
+├── milestone_issue_handler   # Invoked by issues hook for milestone-bound issues
+├── narrative_processor.sh    # Invoked by issue hooks for narrative intelligence
+└── *                         # Any event type
 ```
 
 ## 🎯 Hook Script Requirements
@@ -57,6 +60,23 @@ echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
 
 ## ⚙️ Environment Variables
 
+### Webhook Context Variables
+Set by the webhook receiver for all hooks:
+- `WEBHOOK_EVENT_TYPE` - GitHub event type (push, issues, pull_request, etc.)
+- `WEBHOOK_EVENT_ID` - Unique event ID (github:webhook:TIMESTAMP)
+- `WEBHOOK_STRUCTURED_KEY` - Redis key for agent-friendly data storage
+- `WEBHOOK_REPOSITORY` - Full repository name (owner/repo)
+- `WEBHOOK_TIMESTAMP` - Event timestamp (ISO 8601)
+- `WEBHOOK_SENDER` - User who triggered the event
+- `WEBHOOK_ACTION` - Event action (opened, closed, labeled, etc.)
+
+### Label-Related Variables
+Set when label events occur:
+- `WEBHOOK_LABEL_NAME` - Name of the label (for label and issues.labeled events)
+- `WEBHOOK_LABEL_DESCRIPTION` - Label description
+- `WEBHOOK_LABEL_COLOR` - Label color (hex)
+- `WEBHOOK_LABEL_PREVIOUS_NAME` - Previous name if label was renamed
+
 ### GIT_USER
 Specifies the user account for git operations (clone, pull, push, etc.).
 
@@ -78,6 +98,31 @@ mia ALL=(jgi) NOPASSWD: /usr/bin/git, /usr/bin/gh, /bin/mkdir
 ```
 GitHub → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Execution
 ```
+
+### Issue Event Processing with Narrative Intelligence
+
+When an issue event occurs, the `issues` hook orchestrates three-universe narrative analysis:
+
+```
+GitHub issue event
+    ↓
+issues hook triggered
+    ├→ Extract issue metadata
+    ├→ Log to structured log
+    ├→ [Async] Invoke narrative_processor.sh (three-universe analysis)
+    └→ [Async] Invoke milestone_issue_handler (if issue has milestone)
+        ├→ Clone/update repository
+        ├→ Configure git safe.directory
+        └→ Invoke orchestrator for milestone context generation
+            └→ Launch Claude Code for comprehensive analysis
+```
+
+**Three-Universe Perspectives:**
+- 🔧 **Engineer World (Mia)**: Technical classification, priority assessment
+- 🟣 **Ceremony World (Ava8)**: Relational implications, community impact
+- 🌸 **Story Engine World (Miette)**: Narrative function, story beats
+
+Story beats are created in Redis and traced in Langfuse for agent coordination.
 
 ## 🛠️ Testing Hooks
 
