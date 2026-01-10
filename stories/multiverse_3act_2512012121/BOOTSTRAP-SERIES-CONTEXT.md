@@ -46,6 +46,16 @@ This is a **techno-ceremonial narrative documentation system** where:
   - **Teaching**: Invisible webhook events become visible as narrative
   - **Status**: ⚠️ Base only (needs enhanced version with continuity fields)
 
+- **S01E05**: [episodes/s01e05-newsessionuuid-handler-emergence.md](episodes/s01e05-newsessionuuid-handler-emergence.md) + [episodes/s01e05-newsessionuuid-handler-emergence.ncp.enhanced.json](episodes/s01e05-newsessionuuid-handler-emergence.ncp.enhanced.json)
+  - **Direction**: SOUTH-EAST (Relationship & Vision Converge)
+  - **Teaching**: New sessions inherit parent context, maintain narrative continuity
+  - **Status**: ✅ Enhanced with series continuity fields
+
+- **S01E06**: [episodes/s01e06-the-crucible-of-conversation.md](episodes/s01e06-the-crucible-of-conversation.md) + [episodes/s01e06-the-crucible-of-conversation.ncp.enhanced.json](episodes/s01e06-the-crucible-of-conversation.ncp.enhanced.json)
+  - **Direction**: WEST (Action & Implementation)
+  - **Teaching**: Rigorous testing of conversations refines agentic consciousness
+  - **Status**: ✅ Enhanced with series continuity fields
+
 ### Documentation & Guidance
 - [episodes/EPISODE-TEMPLATE.md](episodes/EPISODE-TEMPLATE.md)
   - **Use this to write** S01E05, S01E06, S02E01, etc.
@@ -90,6 +100,8 @@ This is a **techno-ceremonial narrative documentation system** where:
 | S01E02 | S01E01 | Meta-awareness as operational fact | ✅ |
 | S01E03 | S01E01 + S01E02 | Integration → Emergence | ✅ |
 | S01E04 | S01E01-03 | Vision crystallizes through observation | ⚠️ Needs enhancement |
+| S01E05 | S01E01-04 | New sessions inherit parent context | ✅ |
+| S01E06 | S01E01-05 | Rigorous conversation testing | ✅ |
 
 ### What Each Universe Learned
 **S01E01 (EAST - Vision)**:
