@@ -33,7 +33,10 @@ import {
   NarrativeBridgeAnalyzeResponse,
   CreateBeatRequest,
   CreateBeatResponse,
-  NarrativePosition
+  NarrativePosition,
+  BeatsQuery,
+  BeatsListResponse,
+  BeatResponse
 } from './types';
 
 dotenv.config();
@@ -268,6 +271,28 @@ export const miadiApi = {
 
   getNarrativePosition: async (): Promise<NarrativePosition> => {
     const response = await apiClient.get<NarrativePosition>('/api/narrative-bridge/get-position');
+    return response.data;
+  },
+
+  getBeats: async (query?: BeatsQuery): Promise<BeatsListResponse> => {
+    const params: any = {};
+    if (query?.startDate) params.startDate = query.startDate;
+    if (query?.endDate) params.endDate = query.endDate;
+    if (query?.universe) params.universe = query.universe;
+    if (query?.act !== undefined) params.act = query.act.toString();
+    if (query?.narrativeFunction) params.narrativeFunction = query.narrativeFunction;
+    if (query?.limit !== undefined) params.limit = query.limit.toString();
+    if (query?.offset !== undefined) params.offset = query.offset.toString();
+    if (query?.beatId) params.beatId = query.beatId;
+
+    const response = await apiClient.get<BeatsListResponse>('/api/narrative-bridge/beats', { params });
+    return response.data;
+  },
+
+  getBeatById: async (beatId: string): Promise<BeatResponse> => {
+    const response = await apiClient.get<BeatResponse>('/api/narrative-bridge/beats', {
+      params: { beatId }
+    });
     return response.data;
   }
 };

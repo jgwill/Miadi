@@ -4,7 +4,9 @@ import {
   CreateBeatRequest,
   StoryBeat,
   NarrativePosition,
-  ThreeUniverseAnalysis
+  ThreeUniverseAnalysis,
+  BeatsQuery,
+  BeatsListResponse
 } from '../types';
 
 /**
@@ -176,6 +178,113 @@ export const narrativeBridgeTools = {
       };
     } catch (error: any) {
       throw new Error(`Failed to process webhook event: ${error.message}`);
+    }
+  },
+
+  /**
+   * List narrative beats with filtering and pagination
+   * Supports filtering by date range, universe, act, and narrative function
+   */
+  listBeats: async (
+    startDate?: string,
+    endDate?: string,
+    universe?: 'engineer' | 'ceremony' | 'story_engine',
+    act?: number,
+    narrativeFunction?: string,
+    limit?: number,
+    offset?: number
+  ): Promise<{
+    success: boolean;
+    beats: StoryBeat[];
+    total: number;
+    summary: string;
+  }> => {
+    try {
+      const query: BeatsQuery = {
+        startDate,
+        endDate,
+        universe,
+        act,
+        narrativeFunction,
+        limit: limit || 50,
+        offset: offset || 0
+      };
+
+      const response = await miadiApi.getBeats(query);
+
+      const summary = `Retrieved ${response.beats.length} of ${response.total} beats. ` +
+        `Filters: ${response.filters.startDate} to ${response.filters.endDate}` +
+        (universe ? `, universe=${universe}` : '') +
+        (act ? `, act=${act}` : '') +
+        (narrativeFunction ? `, function=${narrativeFunction}` : '');
+
+      return {
+        success: true,
+        beats: response.beats,
+        total: response.total,
+        summary
+      };
+    } catch (error: any) {
+      throw new Error(`Failed to list beats: ${error.message}`);
+    }
+  },
+
+  /**
+   * Get a specific beat by ID
+   */
+  getBeat: async (beatId: string): Promise<{
+    success: boolean;
+    beat: StoryBeat;
+    summary: string;
+  }> => {
+    try {
+      const response = await miadiApi.getBeatById(beatId);
+
+      const beat = response.beat;
+      const summary = `Beat ${beat.sequence}: ${beat.narrative_function} (Act ${beat.act}, ${beat.phase}). ` +
+        `Lead universe: ${beat.lead_universe}, coherence: ${beat.coherence}`;
+
+      return {
+        success: true,
+        beat,
+        summary
+      };
+    } catch (error: any) {
+      throw new Error(`Failed to get beat: ${error.message}`);
+    }
+  },
+
+  /**
+   * Get recent beats from the last N days
+   */
+  getRecentBeats: async (days: number = 7, limit: number = 20): Promise<{
+    success: boolean;
+    beats: StoryBeat[];
+    total: number;
+    summary: string;
+  }> => {
+    try {
+      const endDate = new Date();
+      const startDate = new Date(endDate.getTime() - days * 24 * 60 * 60 * 1000);
+
+      const query: BeatsQuery = {
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        limit
+      };
+
+      const response = await miadiApi.getBeats(query);
+
+      const summary = `Retrieved ${response.beats.length} beats from last ${days} days (${response.total} total).`;
+
+      return {
+        success: true,
+        beats: response.beats,
+        total: response.total,
+        summary
+      };
+    } catch (error: any) {
+      throw new Error(`Failed to get recent beats: ${error.message}`);
     }
   }
 };

@@ -89,6 +89,35 @@ export interface NarrativePosition {
   suggested_next: string;
 }
 
+export interface BeatsQuery {
+  startDate?: string;
+  endDate?: string;
+  universe?: 'engineer' | 'ceremony' | 'story_engine';
+  act?: number;
+  narrativeFunction?: string;
+  limit?: number;
+  offset?: number;
+  beatId?: string;
+}
+
+export interface BeatsListResponse {
+  beats: StoryBeat[];
+  total: number;
+  limit: number;
+  offset: number;
+  filters: {
+    startDate: string;
+    endDate: string;
+    universe?: string;
+    act?: number;
+    narrativeFunction?: string;
+  };
+}
+
+export interface BeatResponse {
+  beat: StoryBeat;
+}
+
 // Memory Management Types
 export interface GetMemoryResponse {
   key?: string;
