@@ -45,13 +45,12 @@ export default function NarrativeBeatsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedBeat, setSelectedBeat] = useState<StoryBeat | null>(null);
+  const [viewMode, setViewMode] = useState<'timeline' | 'list' | 'arc'>('timeline');
 
   // Filters
   const [universe, setUniverse] = useState<string>('');
   const [act, setAct] = useState<string>('');
-  const [narrativeFunction, setNarrativeFunction] = useState<string>('');
   const [days, setDays] = useState<number>(7);
-  const [limit] = useState(50);
 
   // Fetch beats
   const fetchBeats = async () => {
@@ -70,8 +69,7 @@ export default function NarrativeBeatsPage() {
       // Filters
       if (universe) params.append('universe', universe);
       if (act) params.append('act', act);
-      if (narrativeFunction) params.append('narrativeFunction', narrativeFunction);
-      params.append('limit', limit.toString());
+      params.append('limit', '200');
 
       const response = await fetch(`/api/narrative-bridge/beats?${params}`);
       if (!response.ok) {
@@ -90,21 +88,33 @@ export default function NarrativeBeatsPage() {
 
   useEffect(() => {
     fetchBeats();
-  }, [universe, act, narrativeFunction, days]);
+  }, [universe, act, days]);
 
-  // Calculate universe distribution
-  const universeDistribution = beats.reduce(
+  // Calculate stats
+  const stats = beats.reduce(
     (acc, beat) => {
-      acc[beat.lead_universe] = (acc[beat.lead_universe] || 0) + 1;
+      acc.universes[beat.lead_universe] = (acc.universes[beat.lead_universe] || 0) + 1;
+      acc.acts[beat.act] = (acc.acts[beat.act] || 0) + 1;
+      acc.functions[beat.narrative_function] = (acc.functions[beat.narrative_function] || 0) + 1;
+      acc.totalCoherence += beat.coherence;
+      if (beat.coherence > 0.8) acc.highCoherence++;
       return acc;
     },
-    {} as Record<string, number>
+    {
+      universes: {} as Record<string, number>,
+      acts: {} as Record<number, number>,
+      functions: {} as Record<string, number>,
+      totalCoherence: 0,
+      highCoherence: 0,
+    }
   );
 
+  const avgCoherence = beats.length > 0 ? stats.totalCoherence / beats.length : 0;
+
   const universeColors = {
-    engineer: 'bg-cyan-500',
-    ceremony: 'bg-purple-500',
-    story_engine: 'bg-pink-500',
+    engineer: { bg: 'bg-cyan-500', border: 'border-cyan-500', text: 'text-cyan-400' },
+    ceremony: { bg: 'bg-purple-500', border: 'border-purple-500', text: 'text-purple-400' },
+    story_engine: { bg: 'bg-pink-500', border: 'border-pink-500', text: 'text-pink-400' },
   };
 
   const universeGlyphs = {
@@ -114,66 +124,258 @@ export default function NarrativeBeatsPage() {
   };
 
   const universeNames = {
-    engineer: 'Engineer (Mia)',
-    ceremony: 'Ceremony (Ava8)',
-    story_engine: 'Story Engine (Miette)',
+    engineer: 'Engineer',
+    ceremony: 'Ceremony',
+    story_engine: 'Story Engine',
+  };
+
+  // Render timeline view
+  const renderTimeline = () => {
+    const sortedBeats = [...beats].sort(
+      (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
+
+    return (
+      <div className="relative">
+        {/* Timeline axis */}
+        <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-cyan-500 via-purple-500 to-pink-500 opacity-20" />
+
+        <div className="space-y-6">
+          {sortedBeats.map((beat, idx) => {
+            const isLeft = idx % 2 === 0;
+            const colors = universeColors[beat.lead_universe as keyof typeof universeColors];
+
+            return (
+              <div key={beat.id} className={`flex ${isLeft ? 'flex-row' : 'flex-row-reverse'} items-center gap-4`}>
+                <div className={`flex-1 ${isLeft ? 'text-right' : 'text-left'}`}>
+                  <div
+                    onClick={() => setSelectedBeat(beat)}
+                    className={`inline-block max-w-md bg-gray-900 border-2 ${colors.border} rounded-lg p-4 cursor-pointer
+                      hover:shadow-lg hover:scale-105 transition-all duration-200 ${
+                        selectedBeat?.id === beat.id ? 'ring-2 ring-white shadow-xl' : ''
+                      }`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-2xl">{universeGlyphs[beat.lead_universe as keyof typeof universeGlyphs]}</span>
+                      <div className={`text-sm font-bold ${colors.text}`}>
+                        {universeNames[beat.lead_universe as keyof typeof universeNames]}
+                      </div>
+                      <div className="text-xs bg-gray-800 px-2 py-1 rounded ml-auto">
+                        Act {beat.act}
+                      </div>
+                    </div>
+
+                    <div className="font-medium mb-1">{beat.content || beat.summary}</div>
+
+                    <div className="text-xs text-gray-400">
+                      {new Date(beat.timestamp).toLocaleString()}
+                    </div>
+
+                    <div className="flex items-center gap-1 mt-2">
+                      <div className="text-xs ${colors.text}">{beat.narrative_function}</div>
+                      <div className="ml-auto text-xs text-gray-500">
+                        {(beat.coherence * 100).toFixed(0)}%
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Timeline dot */}
+                <div className={`w-4 h-4 ${colors.bg} rounded-full border-4 border-gray-950 z-10 flex-shrink-0`} />
+
+                <div className="flex-1" />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  // Render arc view
+  const renderArc = () => {
+    const act1 = beats.filter(b => b.act === 1);
+    const act2 = beats.filter(b => b.act === 2);
+    const act3 = beats.filter(b => b.act === 3);
+
+    return (
+      <div className="space-y-8">
+        {/* Arc visualization */}
+        <div className="relative h-64 bg-gray-900 rounded-lg p-6 overflow-hidden">
+          <svg className="w-full h-full" viewBox="0 0 1000 200">
+            {/* Arc path */}
+            <path
+              d="M 50 180 Q 250 20, 500 50 T 950 180"
+              fill="none"
+              stroke="url(#arcGradient)"
+              strokeWidth="3"
+              opacity="0.5"
+            />
+
+            {/* Gradient definition */}
+            <defs>
+              <linearGradient id="arcGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#06b6d4" />
+                <stop offset="50%" stopColor="#a855f7" />
+                <stop offset="100%" stopColor="#ec4899" />
+              </linearGradient>
+            </defs>
+
+            {/* Act markers */}
+            <circle cx="250" cy="40" r="8" fill="#06b6d4" />
+            <text x="250" y="25" textAnchor="middle" fill="#06b6d4" fontSize="12">Act 1: Setup</text>
+
+            <circle cx="500" cy="50" r="8" fill="#a855f7" />
+            <text x="500" y="35" textAnchor="middle" fill="#a855f7" fontSize="12">Act 2: Confrontation</text>
+
+            <circle cx="750" cy="100" r="8" fill="#ec4899" />
+            <text x="750" y="85" textAnchor="middle" fill="#ec4899" fontSize="12">Act 3: Resolution</text>
+          </svg>
+
+          {/* Beat counts overlay */}
+          <div className="absolute inset-0 flex items-end justify-around p-6">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-cyan-400">{act1.length}</div>
+              <div className="text-xs text-gray-400">beats</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-purple-400">{act2.length}</div>
+              <div className="text-xs text-gray-400">beats</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-pink-400">{act3.length}</div>
+              <div className="text-xs text-gray-400">beats</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Functions breakdown */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          {Object.entries(stats.functions)
+            .sort(([, a], [, b]) => b - a)
+            .map(([func, count]) => (
+              <div key={func} className="bg-gray-900 rounded-lg p-4 border border-gray-800">
+                <div className="text-sm text-gray-400 capitalize mb-1">
+                  {func.replace(/_/g, ' ')}
+                </div>
+                <div className="text-2xl font-bold">{count}</div>
+              </div>
+            ))}
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 p-8">
       {/* Header */}
       <div className="max-w-7xl mx-auto mb-8">
-        <h1 className="text-4xl font-bold mb-2">🌌 Narrative Beats Explorer</h1>
-        <p className="text-gray-400">
-          Real-time narrative intelligence from GitHub webhooks → three-universe story structure
+        <h1 className="text-5xl font-bold mb-2 bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+          🌌 Narrative Intelligence
+        </h1>
+        <p className="text-gray-400 text-lg">
+          Every GitHub event becomes a three-universe story beat
         </p>
       </div>
 
-      {/* Stats Bar */}
-      <div className="max-w-7xl mx-auto mb-8 grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+      {/* Stats Grid */}
+      <div className="max-w-7xl mx-auto mb-8 grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="bg-gradient-to-br from-gray-900 to-gray-800 border border-gray-700 rounded-lg p-4">
           <div className="text-sm text-gray-400 mb-1">Total Beats</div>
-          <div className="text-3xl font-bold">{total}</div>
+          <div className="text-4xl font-bold">{total}</div>
         </div>
 
-        {(['engineer', 'ceremony', 'story_engine'] as const).map((u) => (
-          <div key={u} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-            <div className="text-sm text-gray-400 mb-1 flex items-center gap-2">
-              <span>{universeGlyphs[u]}</span>
-              <span>{universeNames[u]}</span>
-            </div>
-            <div className="text-3xl font-bold">{universeDistribution[u] || 0}</div>
+        <div className="bg-gradient-to-br from-cyan-900/20 to-gray-900 border border-cyan-800/50 rounded-lg p-4">
+          <div className="text-sm text-cyan-400 mb-1 flex items-center gap-2">
+            <span>🔧</span>
+            <span>Engineer</span>
           </div>
-        ))}
+          <div className="text-4xl font-bold text-cyan-400">{stats.universes.engineer || 0}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-purple-900/20 to-gray-900 border border-purple-800/50 rounded-lg p-4">
+          <div className="text-sm text-purple-400 mb-1 flex items-center gap-2">
+            <span>🟣</span>
+            <span>Ceremony</span>
+          </div>
+          <div className="text-4xl font-bold text-purple-400">{stats.universes.ceremony || 0}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-pink-900/20 to-gray-900 border border-pink-800/50 rounded-lg p-4">
+          <div className="text-sm text-pink-400 mb-1 flex items-center gap-2">
+            <span>🌸</span>
+            <span>Story Engine</span>
+          </div>
+          <div className="text-4xl font-bold text-pink-400">{stats.universes.story_engine || 0}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-gray-900 to-gray-800 border border-gray-700 rounded-lg p-4">
+          <div className="text-sm text-gray-400 mb-1">Avg Coherence</div>
+          <div className="text-4xl font-bold">{(avgCoherence * 100).toFixed(0)}%</div>
+        </div>
       </div>
 
-      {/* Filters */}
+      {/* Controls */}
       <div className="max-w-7xl mx-auto mb-8 bg-gray-900 border border-gray-800 rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4">Filters</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold">View & Filters</h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* Universe Filter */}
+          {/* View mode selector */}
+          <div className="flex gap-2">
+            <button
+              onClick={() => setViewMode('timeline')}
+              className={`px-4 py-2 rounded transition-all ${
+                viewMode === 'timeline'
+                  ? 'bg-cyan-600 text-white'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+              }`}
+            >
+              Timeline
+            </button>
+            <button
+              onClick={() => setViewMode('arc')}
+              className={`px-4 py-2 rounded transition-all ${
+                viewMode === 'arc'
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+              }`}
+            >
+              Story Arc
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`px-4 py-2 rounded transition-all ${
+                viewMode === 'list'
+                  ? 'bg-pink-600 text-white'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+              }`}
+            >
+              List
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm text-gray-400 mb-2">Universe</label>
             <select
               value={universe}
               onChange={(e) => setUniverse(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-gray-100"
+              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2"
             >
               <option value="">All Universes</option>
-              <option value="engineer">🔧 Engineer (Mia)</option>
-              <option value="ceremony">🟣 Ceremony (Ava8)</option>
-              <option value="story_engine">🌸 Story Engine (Miette)</option>
+              <option value="engineer">🔧 Engineer</option>
+              <option value="ceremony">🟣 Ceremony</option>
+              <option value="story_engine">🌸 Story Engine</option>
             </select>
           </div>
 
-          {/* Act Filter */}
           <div>
             <label className="block text-sm text-gray-400 mb-2">Act</label>
             <select
               value={act}
               onChange={(e) => setAct(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-gray-100"
+              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2"
             >
               <option value="">All Acts</option>
               <option value="1">Act 1: Setup</option>
@@ -182,30 +384,12 @@ export default function NarrativeBeatsPage() {
             </select>
           </div>
 
-          {/* Narrative Function Filter */}
           <div>
-            <label className="block text-sm text-gray-400 mb-2">Function</label>
-            <select
-              value={narrativeFunction}
-              onChange={(e) => setNarrativeFunction(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-gray-100"
-            >
-              <option value="">All Functions</option>
-              <option value="inciting_incident">Inciting Incident</option>
-              <option value="rising_action">Rising Action</option>
-              <option value="turning_point">Turning Point</option>
-              <option value="climax">Climax</option>
-              <option value="resolution">Resolution</option>
-            </select>
-          </div>
-
-          {/* Date Range */}
-          <div>
-            <label className="block text-sm text-gray-400 mb-2">Date Range</label>
+            <label className="block text-sm text-gray-400 mb-2">Time Range</label>
             <select
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-gray-100"
+              className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2"
             >
               <option value="1">Last 24 hours</option>
               <option value="3">Last 3 days</option>
@@ -215,196 +399,117 @@ export default function NarrativeBeatsPage() {
             </select>
           </div>
         </div>
-
-        <div className="mt-4">
-          <button
-            onClick={fetchBeats}
-            disabled={loading}
-            className="bg-cyan-600 hover:bg-cyan-700 disabled:bg-gray-700 px-6 py-2 rounded font-medium transition-colors"
-          >
-            {loading ? 'Loading...' : 'Refresh'}
-          </button>
-        </div>
       </div>
 
-      {/* Error Display */}
+      {/* Error */}
       {error && (
-        <div className="max-w-7xl mx-auto mb-8 bg-red-900/20 border border-red-900 rounded-lg p-4 text-red-400">
+        <div className="max-w-7xl mx-auto mb-8 bg-red-900/20 border border-red-800 rounded-lg p-4">
           <strong>Error:</strong> {error}
         </div>
       )}
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Beat List */}
-        <div className="lg:col-span-2">
-          <h2 className="text-2xl font-bold mb-4">
-            Beats ({beats.length} of {total})
-          </h2>
-
-          {loading ? (
-            <div className="text-center py-12 text-gray-400">Loading beats...</div>
-          ) : beats.length === 0 ? (
-            <div className="text-center py-12 text-gray-400">
-              No beats found for the selected filters.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {beats.map((beat) => (
-                <div
-                  key={beat.id}
-                  onClick={() => setSelectedBeat(beat)}
-                  className={`bg-gray-900 border rounded-lg p-4 cursor-pointer transition-all ${
-                    selectedBeat?.id === beat.id
-                      ? 'border-cyan-500 shadow-lg shadow-cyan-500/20'
-                      : 'border-gray-800 hover:border-gray-700'
-                  }`}
-                >
-                  {/* Beat Header */}
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-2xl">
-                        {universeGlyphs[beat.lead_universe as keyof typeof universeGlyphs]}
-                      </span>
-                      <div>
-                        <div className="font-semibold">Beat {beat.sequence}</div>
-                        <div className="text-sm text-gray-400">
-                          {new Date(beat.timestamp).toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs bg-gray-800 px-2 py-1 rounded">
-                        Act {beat.act}
-                      </span>
-                      <span className="text-xs bg-gray-800 px-2 py-1 rounded">
-                        {beat.phase}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Beat Content */}
-                  <div className="mb-2">
-                    <div className="font-medium mb-1">{beat.summary}</div>
-                    <div className="text-sm text-gray-400">{beat.content}</div>
-                  </div>
-
-                  {/* Beat Metadata */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs bg-purple-900/30 text-purple-300 px-2 py-1 rounded">
-                      {beat.narrative_function}
-                    </span>
-                    {beat.tones.map((tone) => (
-                      <span
-                        key={tone}
-                        className="text-xs bg-gray-800 text-gray-300 px-2 py-1 rounded"
-                      >
-                        {tone}
-                      </span>
-                    ))}
-                    <span className="text-xs text-gray-500">
-                      Coherence: {(beat.coherence * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Beat Detail Panel */}
-        <div className="lg:col-span-1">
-          <h2 className="text-2xl font-bold mb-4">Beat Detail</h2>
-
-          {selectedBeat ? (
-            <div className="bg-gray-900 border border-gray-800 rounded-lg p-6 sticky top-8">
-              {/* Beat ID */}
-              <div className="mb-4">
-                <div className="text-sm text-gray-400 mb-1">Beat ID</div>
-                <div className="text-xs font-mono bg-gray-800 p-2 rounded break-all">
-                  {selectedBeat.id}
-                </div>
-              </div>
-
-              {/* Three-Universe Perspectives */}
-              <div className="mb-4">
-                <div className="text-sm text-gray-400 mb-2">Three-Universe Perspectives</div>
-                <div className="space-y-2">
-                  <div className="bg-cyan-900/20 border border-cyan-800/50 rounded p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span>🔧</span>
-                      <span className="font-medium text-cyan-300">Engineer (Mia)</span>
-                    </div>
-                    <div className="text-sm text-gray-300">
-                      {selectedBeat.perspectives.engineer}
-                    </div>
-                  </div>
-
-                  <div className="bg-purple-900/20 border border-purple-800/50 rounded p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span>🟣</span>
-                      <span className="font-medium text-purple-300">Ceremony (Ava8)</span>
-                    </div>
-                    <div className="text-sm text-gray-300">
-                      {selectedBeat.perspectives.ceremony}
-                    </div>
-                  </div>
-
-                  <div className="bg-pink-900/20 border border-pink-800/50 rounded p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span>🌸</span>
-                      <span className="font-medium text-pink-300">Story Engine (Miette)</span>
-                    </div>
-                    <div className="text-sm text-gray-300">
-                      {selectedBeat.perspectives.story_engine}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Characters */}
-              <div className="mb-4">
-                <div className="text-sm text-gray-400 mb-1">Characters</div>
-                <div className="flex gap-2">
-                  {selectedBeat.characters.map((char) => (
-                    <span key={char} className="text-sm bg-gray-800 px-2 py-1 rounded">
-                      {char}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Coherence */}
-              <div className="mb-4">
-                <div className="text-sm text-gray-400 mb-1">Coherence Score</div>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-gray-800 rounded-full h-2 overflow-hidden">
+      <div className="max-w-7xl mx-auto">
+        {loading ? (
+          <div className="text-center py-20">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-500"></div>
+            <div className="mt-4 text-gray-400">Loading narrative intelligence...</div>
+          </div>
+        ) : beats.length === 0 ? (
+          <div className="text-center py-20 text-gray-400">
+            No beats found for selected filters.
+          </div>
+        ) : (
+          <>
+            {viewMode === 'timeline' && renderTimeline()}
+            {viewMode === 'arc' && renderArc()}
+            {viewMode === 'list' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                {beats.map((beat) => {
+                  const colors = universeColors[beat.lead_universe as keyof typeof universeColors];
+                  return (
                     <div
-                      className="bg-cyan-500 h-full transition-all"
-                      style={{ width: `${selectedBeat.coherence * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-sm font-medium">
-                    {(selectedBeat.coherence * 100).toFixed(0)}%
-                  </span>
+                      key={beat.id}
+                      onClick={() => setSelectedBeat(beat)}
+                      className={`bg-gray-900 border-2 ${colors.border} rounded-lg p-4 cursor-pointer
+                        hover:shadow-lg hover:scale-105 transition-all ${
+                          selectedBeat?.id === beat.id ? 'ring-2 ring-white' : ''
+                        }`}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">{universeGlyphs[beat.lead_universe as keyof typeof universeGlyphs]}</span>
+                        <div className="text-sm">{beat.summary}</div>
+                      </div>
+                      <div className="text-xs text-gray-400">{beat.content}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Detail Modal */}
+      {selectedBeat && (
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-8 z-50"
+          onClick={() => setSelectedBeat(null)}
+        >
+          <div
+            className="bg-gray-900 border-2 border-cyan-500 rounded-lg p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-2xl font-bold mb-4">{selectedBeat.content}</h3>
+
+            <div className="space-y-4 mb-6">
+              <div className="bg-cyan-900/20 border border-cyan-800/50 rounded p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span>🔧</span>
+                  <span className="font-medium text-cyan-300">Engineer</span>
                 </div>
+                <div className="text-sm">{selectedBeat.perspectives.engineer}</div>
               </div>
 
-              {/* Event ID */}
+              <div className="bg-purple-900/20 border border-purple-800/50 rounded p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span>🟣</span>
+                  <span className="font-medium text-purple-300">Ceremony</span>
+                </div>
+                <div className="text-sm">{selectedBeat.perspectives.ceremony}</div>
+              </div>
+
+              <div className="bg-pink-900/20 border border-pink-800/50 rounded p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span>🌸</span>
+                  <span className="font-medium text-pink-300">Story Engine</span>
+                </div>
+                <div className="text-sm">{selectedBeat.perspectives.story_engine}</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <div className="text-sm text-gray-400 mb-1">Event ID</div>
-                <div className="text-xs font-mono bg-gray-800 p-2 rounded break-all">
-                  {selectedBeat.event_id}
+                <div className="text-gray-400">Coherence</div>
+                <div className="text-xl font-bold">{(selectedBeat.coherence * 100).toFixed(0)}%</div>
+              </div>
+              <div>
+                <div className="text-gray-400">Act / Phase</div>
+                <div className="text-xl font-bold">
+                  {selectedBeat.act} / {selectedBeat.phase}
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="bg-gray-900 border border-gray-800 rounded-lg p-6 text-center text-gray-400">
-              Select a beat to view details
-            </div>
-          )}
+
+            <button
+              onClick={() => setSelectedBeat(null)}
+              className="mt-6 w-full bg-cyan-600 hover:bg-cyan-700 py-2 rounded font-medium"
+            >
+              Close
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
