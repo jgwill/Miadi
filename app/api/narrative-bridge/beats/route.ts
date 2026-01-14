@@ -87,18 +87,28 @@ async function getBeatsForDateRange(
   const beats: StoryBeat[] = [];
   const currentDate = new Date(startDate);
 
+  // Try to get beats from daily lists first
   while (currentDate <= endDate) {
     const dateKey = currentDate.toISOString().split('T')[0];
     const beatsListKey = `ncp:beats:${dateKey}`;
 
     try {
       // Get all beats for this date (Redis LRANGE 0 -1)
-      const beatJsons = await redis.lrange(beatsListKey, 0, -1) as string[];
+      const beatJsons = await redis.lrange(beatsListKey, 0, -1);
 
-      for (const beatJson of beatJsons) {
-        const beat = parseBeat(beatJson);
-        if (beat) {
-          beats.push(beat);
+      console.log(`Fetching ${beatsListKey}, got ${Array.isArray(beatJsons) ? beatJsons.length : 'non-array'} items`);
+
+      if (Array.isArray(beatJsons)) {
+        for (const beatJson of beatJsons) {
+          // Upstash returns objects directly, not JSON strings
+          if (typeof beatJson === 'object' && beatJson !== null) {
+            beats.push(beatJson as StoryBeat);
+          } else if (typeof beatJson === 'string') {
+            const beat = parseBeat(beatJson);
+            if (beat) {
+              beats.push(beat);
+            }
+          }
         }
       }
     } catch (error) {
@@ -109,6 +119,58 @@ async function getBeatsForDateRange(
     currentDate.setDate(currentDate.getDate() + 1);
   }
 
+  // If no beats found in daily lists, scan for individual beat hashes (legacy beats)
+  if (beats.length === 0) {
+    console.log('No beats in daily lists, scanning individual beat hashes...');
+    try {
+      const allBeats = await getAllBeatsFromHashes();
+
+      // Filter by date range
+      const filteredBeats = allBeats.filter(beat => {
+        const beatDate = new Date(beat.timestamp);
+        return beatDate >= startDate && beatDate <= endDate;
+      });
+
+      beats.push(...filteredBeats);
+    } catch (error) {
+      console.error('Error scanning individual beat hashes:', error);
+    }
+  }
+
+  return beats;
+}
+
+/**
+ * Get all beats by scanning individual beat hashes
+ * Fallback for legacy beats not in daily lists
+ */
+async function getAllBeatsFromHashes(): Promise<StoryBeat[]> {
+  const beats: StoryBeat[] = [];
+
+  try {
+    // Scan for all ncp:beat:* keys
+    const keys = await redis.keys('ncp:beat:*') as string[];
+
+    console.log(`Found ${keys.length} individual beat hashes`);
+
+    // Fetch each beat hash
+    for (const key of keys) {
+      try {
+        const beatHash = await redis.hgetall(key) as Record<string, string>;
+        if (beatHash && Object.keys(beatHash).length > 0) {
+          const beat = parseBeatHash(beatHash);
+          if (beat) {
+            beats.push(beat);
+          }
+        }
+      } catch (error) {
+        console.error(`Error fetching beat hash ${key}:`, error);
+      }
+    }
+  } catch (error) {
+    console.error('Error scanning beat keys:', error);
+  }
+
   return beats;
 }
 
@@ -117,11 +179,31 @@ async function getBeatsForDateRange(
  */
 async function getBeatById(beatId: string): Promise<StoryBeat | null> {
   try {
-    const beatHash = await redis.hgetall(`ncp:beat:${beatId}`) as Record<string, string>;
+    const beatHash = await redis.hgetall(`ncp:beat:${beatId}`);
+    console.log(`Fetching ncp:beat:${beatId}, got:`, typeof beatHash, Object.keys(beatHash || {}).length);
+
     if (!beatHash || Object.keys(beatHash).length === 0) {
       return null;
     }
-    return parseBeatHash(beatHash);
+
+    // Upstash returns objects directly with proper types
+    if (typeof beatHash === 'object') {
+      const beat = beatHash as any;
+
+      // Parse nested JSON fields if they're strings
+      return {
+        ...beat,
+        perspectives: typeof beat.perspectives === 'string' ? JSON.parse(beat.perspectives) : beat.perspectives,
+        tones: typeof beat.tones === 'string' ? JSON.parse(beat.tones) : beat.tones,
+        characters: typeof beat.characters === 'string' ? JSON.parse(beat.characters) : beat.characters,
+        metadata: typeof beat.metadata === 'string' ? JSON.parse(beat.metadata) : beat.metadata,
+        sequence: typeof beat.sequence === 'string' ? parseInt(beat.sequence, 10) : beat.sequence,
+        act: typeof beat.act === 'string' ? parseInt(beat.act, 10) : beat.act,
+        coherence: typeof beat.coherence === 'string' ? parseFloat(beat.coherence) : beat.coherence,
+      } as StoryBeat;
+    }
+
+    return parseBeatHash(beatHash as Record<string, string>);
   } catch (error) {
     console.error(`Error fetching beat ${beatId}:`, error);
     return null;
