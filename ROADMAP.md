@@ -2,18 +2,32 @@
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
-## 🚀 Current Version: 0.3.1
+## 🚀 Current Version: 0.4.0
 
-The current version includes Narrative Performance features, advanced visualization, workflow management, and agent communication capabilities.
+**Major Additions in 0.4.0** (Cycle 2 Infrastructure):
+- ✅ **A2A Message Broker Pattern**: Full agent-to-agent Redis-based communication
+- ✅ **Session Inheritance via newsessionuuid webhook**: Parent→child context flow with K'é protocol
+- ✅ **Three-Universe Coherence Voting**: Real-time decision alignment scoring (0.0-1.0)
+- ✅ **Kids Interactive Pages**: Four new/upgraded pages teaching A2A, inheritance, voting, and parallelization
 
-## 📅 Short-term Goals (Q2-Q3 2025)
+The current version includes Narrative Performance features, advanced visualization, workflow management, agent communication, and interactive educational components.
+
+## 📅 Short-term Goals (Q1-Q2 2026)
+
+### Kids Portal & Interactive Learning ✨ CYCLE 2 COMPLETE
+
+- [x] **A2A Message Flow Interactive**: 485-line page teaching agent-to-agent message passing ✅ **COMPLETED 01/16**
+- [x] **Session Inheritance Page**: 435-line page showing parent→child context via newsessionuuid ✅ **COMPLETED 01/16**
+- [x] **Coherence Scoring Interactive**: 520-line page demonstrating three-universe voting (0.0-1.0) ✅ **COMPLETED 01/16**
+- [x] **Agent Playground Upgrade**: Added A2A parallel vs sequential comparison (+60 lines) ✅ **COMPLETED 01/16**
+- [ ] **Optional Future Pages**: narrative-bridge, story-monitor, create-agent A2A upgrades (deferred)
 
 ### Narrative Performance Enhancements
 
 - [x] **Audio Generation Engine**: Implement full audio generation capabilities ✅ **COMPLETED**
 - [x] **Voice Customization**: Add support for different voice profiles ✅ **COMPLETED**
 - [x] **Performance Export**: Allow exporting performances as audio files ✅ **COMPLETED**
-- [ ] **Narrative Performance Studio**: Create functional UI connecting sliders to API
+- [ ] **Narrative Performance Studio**: Validate existing UI is functional and connected to API
 - [ ] **Real-time Preview**: Add real-time audio preview as sliders are adjusted
 - [ ] **Session Management Integration**: Connect performance sessions with three-pathway system
 

@@ -115,7 +115,11 @@ Comprehensive documentation is available in the `/docs` directory:
   - [API Route Documentation](app/api/mcp/README.md) - Technical reference
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
-- **Kids Documentation**: Simplified explanations at `/docs/kids`
+- **Kids Portal**: Interactive learning at `/docs/kids` including Four-Step Three Universe Pathway
+  - **A2A Message Flow**: See how agents send/receive messages via Redis (`/docs/kids/a2a-message-flow`)
+  - **Session Inheritance (newsessionuuid)**: Learn context flow between parent/child sessions (`/docs/kids/newsessionuuid-explained`)
+  - **Coherence Scoring**: Understand three-universe voting system (`/docs/kids/coherence-scoring`)
+  - **Agent Playground**: Interactive workflow visualization with A2A parallelization (`/docs/kids/agent-playground`)
 - **Caching Implementation**: See `CACHING_IMPLEMENTATION.md` for performance optimizations
 - **UI Testing Guide**: See `UI_TESTING_GUIDE.md` for testing instructions
 
