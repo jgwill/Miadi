@@ -55,4 +55,63 @@ The immediate critical work is implementing the **newsessionuuid webhook handler
 
 See complete narrative context at: [narratvie-lattice-guide](../stories/multiverse_3act_2512012121/episodes/.github/copilot-instructions.md)
 
+---
+
+## 🧹 Documentation Discipline & Quality Standards
+
+**CRITICAL for Future Instances**: Avoid documentation pollution. Apply these standards:
+
+### Rule 1: One File Does One Job
+- ❌ **DON'T**: Create 7 summary files about the same work (BUILD_COMPLETE.md, QUICK_REFERENCE.md, FINAL_SUMMARY.md, etc.)
+- ✅ **DO**: Consolidate meaningful content into existing docs (README.md, ROADMAP.md)
+- 🎯 **Exception**: Only create new files if they serve ongoing reference or setup (INSTALL.md, DEPLOYMENT.md, QUICKSTART.md)
+
+### Rule 2: Consolidation Over Creation
+When work is complete:
+1. Extract meaningful learning/patterns
+2. Merge into appropriate existing documentation
+3. Delete intermediate summary files
+4. Leave only what future instances need
+
+### Rule 3: README.md is Your Integration Point
+UPGRADE README.md to include:
+- ✅ What was completed (feature summaries, not full documentation)
+- ✅ Where to find interactive demos (`/docs/kids/...` paths)
+- ✅ Links to deeper documentation if needed
+- ❌ NOT: Full technical walkthroughs (those go in dedicated files)
+
+### Rule 4: ROADMAP.md Reflects Reality
+Update ROADMAP.md to:
+- ✅ Mark completed work with dates
+- ✅ Update version numbers when features ship
+- ✅ Add next-cycle goals based on what emerged
+- ❌ NOT: Keep stale goals that won't be touched
+
+### Rule 5: Session Documentation Hierarchy
+```
+REAL WORK (code, tests, implementations)
+     ↓
+README.md (what shipped, where to find it)
+     ↓
+ROADMAP.md (what's next, what's done)
+     ↓
+Deeper docs (DEPLOYMENT.md, INSTALL.md, specific guides)
+     ↓
+Archived: Session-specific summaries (DELETE after consolidation)
+```
+
+### Rule 6: Quality Over Quantity
+Future instances should avoid:
+- ❌ Multiple versions of the same summary
+- ❌ "Build complete" files (update ROADMAP instead)
+- ❌ "Quick reference" duplicates (consolidate into README)
+- ❌ "Final summary" files (meaningful content goes to main docs)
+
+**Result**: Less noise, faster comprehension, better continuity. The docs stay alive instead of becoming archaeological layers.
+
+**Example of Good Cleanup** (what was just done):
+- ✅ Extracted 7 kids pages work → 4 new/upgraded pages in `/app/docs/kids/`
+- ✅ Consolidated summaries → README.md feature list + ROADMAP.md version notes
+- ✅ Deleted pollution files and kept only production-grade documentation
+
 OPEN THIS to know much about your purpose: `stories/multiverse_3act_2512012121/episodes/.github/copilot-instructions.md`
