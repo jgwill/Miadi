@@ -133,8 +133,8 @@ export default function ChatbotPage() {
 
   // Use proxy endpoint to avoid CORS issues
   const proxyApiHost = typeof window !== 'undefined'
-    ? `${window.location.origin}/api/chatbot/proxy/${chatbot.chatflowid}`
-    : '/api/chatbot/proxy/' + chatbot.chatflowid;
+    ? `${window.location.origin}/api/flowise/${chatbot.chatflowid}`
+    : `/api/flowise/${chatbot.chatflowid}`;
 
   return (
     <div className="h-screen w-full">

@@ -65,6 +65,7 @@
     "cmdk": "latest",
     "date-fns": "4.1.0",
     "embla-carousel-react": "latest",
+    "flowise-embed-react": "^1.0.6",
     "framer-motion": "latest",
     "fs": "latest",
     "input-otp": "latest",
