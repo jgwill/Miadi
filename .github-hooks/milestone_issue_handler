@@ -31,6 +31,30 @@ if [ "$WEBHOOK_ACTION" != "opened" ] && [ "$WEBHOOK_ACTION" != "milestoned" ]; t
     exit 0
 fi
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DEDUPLICATION CHECK
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Prevent duplicate webhook events from spawning multiple sessions
+DEDUP_DIR="/a/src/_sessiondata/webhook_dedup"
+mkdir -p "$DEDUP_DIR"
+DEDUP_FILE="$DEDUP_DIR/${REPO_OWNER}_${REPO_NAME}_${ISSUE_NUMBER}_${WEBHOOK_ACTION}"
+
+# Check if this event was already processed recently (within 10 seconds)
+if [ -f "$DEDUP_FILE" ]; then
+    FILE_AGE=$(($(date +%s) - $(stat -c %Y "$DEDUP_FILE" 2>/dev/null || stat -f %m "$DEDUP_FILE" 2>/dev/null)))
+    if [ "$FILE_AGE" -lt 10 ]; then
+        echo "ℹ️  Duplicate webhook event detected (processed ${FILE_AGE}s ago) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        exit 0
+    fi
+fi
+
+# Mark this event as processed
+touch "$DEDUP_FILE"
+
+# Cleanup old dedup files (older than 1 minute)
+find "$DEDUP_DIR" -type f -mmin +1 -delete 2>/dev/null || true
+
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Milestone-Bound Issue Created" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
