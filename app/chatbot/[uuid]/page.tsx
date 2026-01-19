@@ -17,7 +17,7 @@ const DEFAULT_THEME: FlowiseTheme = {
     title: 'AI Assistant',
     welcomeMessage: 'Hello! How can I help you today?',
     backgroundColor: '#ffffff',
-    height: '100%',
+    height: '100vh',
     width: '100%',
     fontSize: 16,
     clearChatOnReload: false,
@@ -38,12 +38,6 @@ const DEFAULT_THEME: FlowiseTheme = {
       textColor: '#303235',
       sendButtonColor: '#3B81F6',
       autoFocus: true,
-    },
-    footer: {
-      textColor: '#303235',
-      text: 'Powered by',
-      company: 'Flowise',
-      companyLink: 'https://flowiseai.com',
     },
   },
 };
@@ -137,7 +131,7 @@ export default function ChatbotPage() {
     : `/api/flowise/${chatbot.chatflowid}`;
 
   return (
-    <div className="h-screen w-full">
+    <div className="fixed inset-0 w-screen h-screen overflow-hidden z-50">
       <FullPageChat
         chatflowid={chatbot.chatflowid}
         apiHost={proxyApiHost}
