@@ -1,0 +1,62 @@
+#!/bin/bash
+# .github-hooks/stcgoal.sh
+# Triggered when @stcgoal bot is mentioned or assigned
+# Handles Structural Tension Chart Goal tracking
+
+PAYLOAD=$(cat)
+
+# Extract event information
+EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
+REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
+REPO_URL="https://github.com/${REPO_FULL_NAME}"
+
+# Extract mention/assignment context
+MENTIONED_IN=$(echo "$PAYLOAD" | jq -r '.mention.context // "unknown"')
+ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+ASSIGNEE=$(echo "$PAYLOAD" | jq -r '.issue.assignee // "none"')
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+LOG_FILE="/a/src/logs.miadi.log"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 STCGoal Bot Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔔 Event Type: $EVENT_TYPE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Mentioned In: $MENTIONED_IN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "👤 Assignee: $ASSIGNEE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💬 Comment Author: $COMMENT_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer's World: Goal definition and tracking system activated" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony World: Intention clarified, structural tension acknowledged" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine World: Character's objective established in narrative arc" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Log to structured log file
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.stcgoal\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"eventType\":\"$EVENT_TYPE\",\"assignee\":\"$ASSIGNEE\"}}" >> "$LOG_FILE"
+
+# Trigger STCGoal-specific processing
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "🎯 Processing Structural Tension Chart Goal..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Future: Invoke goal tracking logic
+# - Parse goal from comment/issue
+# - Create or update structural tension chart
+# - Track progress metrics
+# - Link to related issues/milestones
+
+echo "✅ STCGoal bot processing initiated" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Call common STC handler
+if [ -x "$SCRIPT_DIR/stc.sh" ]; then
+  echo "$PAYLOAD" | "$SCRIPT_DIR/stc.sh" "stcgoal"
+fi
+
+exit 0

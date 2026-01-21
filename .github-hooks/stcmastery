@@ -1,0 +1,65 @@
+#!/bin/bash
+# .github-hooks/stcmastery.sh
+# Triggered when @stcmastery bot is mentioned or assigned
+# Handles mastery level assessment and learning progression
+
+PAYLOAD=$(cat)
+
+# Extract event information
+EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
+REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
+REPO_URL="https://github.com/${REPO_FULL_NAME}"
+
+# Extract mention/assignment context
+MENTIONED_IN=$(echo "$PAYLOAD" | jq -r '.mention.context // "unknown"')
+ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
+ASSIGNEE=$(echo "$PAYLOAD" | jq -r '.issue.assignee // .pullRequest.assignee // "none"')
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+LOG_FILE="/a/src/logs.miadi.log"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎓 STCMastery Bot Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔔 Event Type: $EVENT_TYPE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Mentioned In: $MENTIONED_IN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔀 PR: #$PR_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "👤 Assignee: $ASSIGNEE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💬 Comment Author: $COMMENT_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer's World: Competency assessment and progression tracking activated" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony World: Learning journey honored, growth potential recognized" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine World: Character development milestone marked in narrative" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Log to structured log file
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.stcmastery\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"pr\":$PR_NUMBER,\"eventType\":\"$EVENT_TYPE\",\"assignee\":\"$ASSIGNEE\"}}" >> "$LOG_FILE"
+
+# Trigger STCMastery-specific processing
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "🎓 Processing mastery level assessment..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Future: Invoke mastery tracking logic
+# - Assess code quality/complexity
+# - Track learning milestones
+# - Suggest skill development paths
+# - Generate competency reports
+# - Link to documentation/resources
+
+echo "✅ STCMastery bot processing initiated" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Call common STC handler
+if [ -x "$SCRIPT_DIR/stc.sh" ]; then
+  echo "$PAYLOAD" | "$SCRIPT_DIR/stc.sh" "stcmastery"
+fi
+
+exit 0
