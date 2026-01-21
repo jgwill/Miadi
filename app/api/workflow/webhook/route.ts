@@ -4,6 +4,7 @@
 import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
+import { STCBotDetector } from "@/lib/stc-bot-detector"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -319,6 +320,32 @@ export async function POST(request: Request) {
     // Note: Workflow engine integration removed to prevent duplicate keys
     // The new ETL parser above now handles all event processing and creates
     // clean agent-friendly data in the structured key format
+
+    // --- START: STC Bot Detection and Routing ---
+    const stcMentions = STCBotDetector.detectMentions(eventType || "unknown", body);
+    if (stcMentions.length > 0) {
+      trace("stc.bots.detected", { mentions: stcMentions });
+      
+      // Execute STC bot handlers for each detected mention
+      stcMentions.forEach(mention => {
+        const stcEnv = {
+          ...hookEnv,
+          ...STCBotDetector.getHookEnv(mention, body),
+        };
+        
+        // Execute specific STC bot handler
+        GitHubWebhookHooks.executeHooks(
+          mention.bot, // Use bot name as event type (e.g., "stcgoal")
+          eventId,
+          structuredKey,
+          agentFriendlyData,
+          stcEnv
+        ).catch(error => {
+          trace("stc.bot.handler.error", { bot: mention.bot, error: String(error) });
+        });
+      });
+    }
+    // --- END: STC Bot Detection and Routing ---
 
     // Execute local hooks (non-blocking)
     GitHubWebhookHooks.executeHooks(
