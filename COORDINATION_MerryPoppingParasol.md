@@ -1,5 +1,8 @@
 # COORDINATION: Merry Popping Parasol 🪂
 
+
+TODO, read what is in `./8d728a93-a1da-4a39-957d-49470f6e11f5` it is related to this file and what we would do, it is either deprecated or needs upgrading or establish a relationship with `/a/src/Miadi-18/8d728a93-a1da-4a39-957d-49470f6e11f5/MISSION_251231.md` and `./MISSION_251231.md`
+
 > **Target Project**: This is where NATS integration will be implemented  
 > **Chart ID**: `chart_1768753236950`  
 > **Primary Coordination**: `/src/coaia-planning/COORDINATION_MerryPoppingParasol.md`
