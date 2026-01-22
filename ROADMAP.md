@@ -2,7 +2,14 @@
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
-## 🚀 Current Version: 0.4.0
+## 🚀 Current Version: 0.4.1
+
+**Major Additions in 0.4.1** (STC Bot Monitoring):
+- ✅ **STC Bot Webhook Handlers**: @stcgoal, @stcissue, @stcmastery detection and processing
+- ✅ **Full Data Package API**: Single-query retrieval of mentions + webhooks + narrative beats
+- ✅ **Three-Universe Bot Interpretation**: Engineer/Ceremony/Story perspectives on all mentions
+- ✅ **Relational Redis Schema**: stc:mentions with temporal, bot-specific, and statistical indexes
+- ✅ **RISE Specification**: Complete RISE framework documentation in rispecs/
 
 **Major Additions in 0.4.0** (Cycle 2 Infrastructure):
 - ✅ **A2A Message Broker Pattern**: Full agent-to-agent Redis-based communication
@@ -10,7 +17,7 @@ This document outlines the development roadmap for the Narrative Group Database 
 - ✅ **Three-Universe Coherence Voting**: Real-time decision alignment scoring (0.0-1.0)
 - ✅ **Kids Interactive Pages**: Four new/upgraded pages teaching A2A, inheritance, voting, and parallelization
 
-The current version includes Narrative Performance features, advanced visualization, workflow management, agent communication, and interactive educational components.
+The current version includes Narrative Performance features, advanced visualization, workflow management, agent communication, STC bot monitoring, and interactive educational components.
 
 ## 📅 Short-term Goals (Q1-Q2 2026)
 
@@ -105,6 +112,18 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **Structured Event Storage**: Workspace-based key organization pattern
 - [x] **Auto-triggered Processing**: Webhook events automatically trigger workflows
 - [x] **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
+- [x] **STC Bot Monitoring** ✨ **NEW in 0.4.1**:
+  - [x] Bot Detection System: Scans webhooks for @stcgoal, @stcissue, @stcmastery mentions
+  - [x] Storage API (`/api/stc/store-mention`): Stores mentions in Redis with full context
+  - [x] Retrieval API (`/api/stc/mentions`): Returns full data packages (mention + webhook + beat)
+  - [x] Statistics API (`/api/stc/stats`): Bot activity metrics and daily breakdowns
+  - [x] Redis Schema: Relational structure with temporal, bot-specific, and statistical indexes
+  - [x] Three-Universe Interpretation: Engineer/Ceremony/Story perspectives on all mentions
+  - [x] Webhook Handler Integration: All STC handlers store mentions automatically
+  - [x] RISE Specification: Complete documentation in `rispecs/stc-bot-monitoring/`
+  - [ ] Monitoring Dashboard UI (`/app/stc-monitor`): Visual interface for viewing mentions
+  - [ ] Kids Documentation (`/app/docs/kids/stc-bots`): Educational pages on STC bots
+  - [ ] MCP Tools (`mcp_server/src/tools/stc-tools.ts`): Agent-accessible monitoring
 - [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
 - [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
