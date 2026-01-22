@@ -42,6 +42,91 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 # - Synchronize with narrative lattice
 # - Update Redis cache with STC data
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# REDIS STORAGE - Store mention for monitoring/reporting
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // ""')
+COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
+TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
+MENTION_ID="stc_$(date +%s)000_${BOT_NAME}"
+WEBHOOK_KEY="${WEBHOOK_STRUCTURED_KEY:-unknown}"
+
+# Determine context
+if [ "$EVENT_TYPE" = "issue_comment" ]; then
+  CONTEXT="comment"
+elif [ "$EVENT_TYPE" = "issues" ] && [ "$WEBHOOK_ACTION" = "assigned" ]; then
+  CONTEXT="assignment"
+elif [ "$EVENT_TYPE" = "pull_request" ] && [ "$WEBHOOK_ACTION" = "review_requested" ]; then
+  CONTEXT="review"
+elif [ "$EVENT_TYPE" = "member" ]; then
+  CONTEXT="member"
+elif [ "$EVENT_TYPE" = "issues" ]; then
+  CONTEXT="issue"
+else
+  CONTEXT="pr"
+fi
+
+# Three-universe interpretations
+case "$BOT_NAME" in
+  "stcgoal")
+    ENGINEER_INTERP="Goal tracking system activated"
+    CEREMONY_INTERP="Structural tension acknowledged"
+    STORY_INTERP="Character objective established"
+    ;;
+  "stcissue")
+    ENGINEER_INTERP="Issue management engaged"
+    CEREMONY_INTERP="Problem acknowledged"
+    STORY_INTERP="Conflict introduced"
+    ;;
+  "stcmastery")
+    ENGINEER_INTERP="Competency tracking activated"
+    CEREMONY_INTERP="Learning journey honored"
+    STORY_INTERP="Development milestone marked"
+    ;;
+  *)
+    ENGINEER_INTERP="STC processing"
+    CEREMONY_INTERP="Intention acknowledged"
+    STORY_INTERP="Moment captured"
+    ;;
+esac
+
+# Create mention JSON
+MENTION_JSON=$(cat <<EOF
+{
+  "id": "$MENTION_ID",
+  "bot": "$BOT_NAME",
+  "timestamp": "$TIMESTAMP",
+  "context": "$CONTEXT",
+  "event_type": "$EVENT_TYPE",
+  "event_id": "${WEBHOOK_EVENT_ID:-unknown}",
+  "repository": "$REPO_FULL_NAME",
+  "issue_number": $ISSUE_NUMBER,
+  "issue_title": "$(echo "$ISSUE_TITLE" | sed 's/"/\\"/g')",
+  "pr_number": $PR_NUMBER,
+  "comment_body": "$(echo "$COMMENT_BODY" | sed 's/"/\\"/g')",
+  "author": "$COMMENT_AUTHOR",
+  "webhook_key": "$WEBHOOK_KEY",
+  "interpretations": {
+    "engineer": "$ENGINEER_INTERP",
+    "ceremony": "$CEREMONY_INTERP",
+    "story_engine": "$STORY_INTERP"
+  },
+  "processed": true,
+  "actions_taken": ["logged", "stored"]
+}
+EOF
+)
+
+# Store via API (background)
+(curl -X POST http://localhost:3335/api/stc/store-mention \
+  -H "Content-Type: application/json" \
+  -d "$MENTION_JSON" 2>&1) &
+
+echo "💾 Stored mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
 echo "✅ Unified STC processing complete for @$BOT_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
