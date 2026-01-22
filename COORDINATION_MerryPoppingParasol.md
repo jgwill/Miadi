@@ -3,6 +3,7 @@
 > **Target Project**: This is where NATS integration will be implemented  
 > **Chart ID**: `chart_1768753236950`  
 > **Primary Coordination**: `/src/coaia-planning/COORDINATION_MerryPoppingParasol.md`
+> **slack channel**: `https://jgwill.slack.com/archives/C0AABQ17FUJ`
 
 ---
 
