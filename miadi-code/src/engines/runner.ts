@@ -5,6 +5,7 @@
 
 import { spawn, ChildProcess } from 'child_process';
 import { MiadiConfig, EngineEvent, EngineResult, Engine } from '../types.js';
+import { getModelForEngine } from '../config.js';
 
 export interface EngineOptions {
   prompt: string;
@@ -27,7 +28,7 @@ export async function runEngine(opts: EngineOptions): Promise<EngineResult> {
     case 'ollama':
       return runOllama(opts);
     default:
-      return runGemini(opts);
+      return runClaude(opts);
   }
 }
 
@@ -38,12 +39,13 @@ export async function runEngine(opts: EngineOptions): Promise<EngineResult> {
 async function runGemini(opts: EngineOptions): Promise<EngineResult> {
   const { prompt, config, sessionId, projectRoot, onEvent } = opts;
   
+  // Resolve model for this engine
+  const model = getModelForEngine('gemini', config.model);
+  
   const args: string[] = [prompt];
   args.push('--output-format', config.headlessOutputFormat);
+  args.push('--model', model);
   
-  if (config.model) {
-    args.push('--model', config.model);
-  }
   if (config.yoloMode) {
     args.push('--yolo');
   }
@@ -67,12 +69,13 @@ async function runGemini(opts: EngineOptions): Promise<EngineResult> {
 async function runClaude(opts: EngineOptions): Promise<EngineResult> {
   const { prompt, config, sessionId, projectRoot, onEvent } = opts;
   
+  // Resolve model for this engine
+  const model = getModelForEngine('claude', config.model);
+  
   const args: string[] = [prompt, '--print'];
   args.push('--output-format', 'json');
+  args.push('--model', model);
   
-  if (config.model) {
-    args.push('--model', config.model);
-  }
   if (config.yoloMode) {
     args.push('--dangerously-skip-permissions');
   }
@@ -96,11 +99,14 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
 async function runOllama(opts: EngineOptions): Promise<EngineResult> {
   const { prompt, config, onEvent } = opts;
   
+  // Resolve model for this engine
+  const model = getModelForEngine('ollama', config.model);
+  
   const response = await fetch(`${config.ollamaHost}/api/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: config.model || 'llama3.2',
+      model,
       prompt,
       stream: false,
     }),

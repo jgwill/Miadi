@@ -7,6 +7,8 @@ A terminal agent that processes all interactions through three interpretive lens
 - 🌸 **Miette** (Story) - Narrative structure and coherence  
 - 🌿 **Ava** (Ceremony) - Relational accountability
 
+**Default engine**: Claude (with `sonnet` model)
+
 ## Installation
 
 ```bash
@@ -35,9 +37,9 @@ miadi prompt "Create a TypeScript function to parse JSON"
 ### With Specific Engine
 
 ```bash
-miadi --claude "Explain this complex code..."
-miadi --gemini "Quick refactor..."
-miadi --ollama "Local private execution..."
+miadi --gemini "Quick refactor..."  # Use Gemini
+miadi --ollama "Local private execution..."  # Use Ollama (requires local Ollama)
+# Default is Claude, so no flag needed for Claude
 ```
 
 ### Webhook Processing

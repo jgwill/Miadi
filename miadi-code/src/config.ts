@@ -11,8 +11,8 @@ const CONFIG_DIR = join(homedir(), '.config', 'miadi-code');
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
 
 const DEFAULT_CONFIG: MiadiConfig = {
-  engine: 'gemini',
-  model: 'gemini-2.5-pro',
+  engine: 'claude',
+  model: 'sonnet',
   geminiBinary: 'gemini',
   claudeBinary: 'claude',
   ollamaHost: 'http://localhost:11434',
@@ -63,16 +63,34 @@ export function saveConfig(partial: Partial<MiadiConfig>): void {
 }
 
 export function getModelForEngine(engine: Engine, configModel?: string): string {
-  if (configModel) return configModel;
+  // If model is explicitly set and matches the engine family, use it
+  if (configModel) {
+    // Check if the model belongs to the right engine
+    const claudeModels = ['sonnet', 'opus', 'haiku', 'claude-'];
+    const geminiModels = ['gemini-', 'gemini'];
+    const ollamaModels = ['llama', 'mistral', 'codellama', 'deepseek'];
+    
+    const isClaudeModel = claudeModels.some(m => configModel.toLowerCase().includes(m.toLowerCase()));
+    const isGeminiModel = geminiModels.some(m => configModel.toLowerCase().startsWith(m.toLowerCase()));
+    const isOllamaModel = ollamaModels.some(m => configModel.toLowerCase().includes(m.toLowerCase()));
+    
+    // Only return the configured model if it matches the engine
+    if (engine === 'claude' && isClaudeModel) return configModel;
+    if (engine === 'gemini' && isGeminiModel) return configModel;
+    if (engine === 'ollama' && isOllamaModel) return configModel;
+    
+    // Model doesn't match engine, fall through to defaults
+  }
   
+  // Return default model for engine
   switch (engine) {
     case 'gemini':
       return 'gemini-2.5-pro';
     case 'claude':
-      return 'claude-sonnet-4-20250514';
+      return 'sonnet';
     case 'ollama':
       return 'llama3.2';
     default:
-      return 'gemini-2.5-pro';
+      return 'sonnet';
   }
 }
