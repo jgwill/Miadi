@@ -1,0 +1,508 @@
+/**
+ * Miadi-Code CLI
+ * Interactive terminal agent with Three-Universe processing
+ */
+
+import { createInterface, Interface } from 'readline';
+import chalk from 'chalk';
+import { loadConfig, saveConfig } from './config.js';
+import { runEngine } from './engines/runner.js';
+import { 
+  processThreeUniverse, 
+  createStoryBeatFromEvent,
+  createUserPromptEvent 
+} from './universes/processor.js';
+import { 
+  rememberSession, 
+  getLastSessionForProject, 
+  listSessions, 
+  clearSessions,
+  generateSessionId,
+  updateSessionUniverse
+} from './session.js';
+import { getCoaiaClient } from './mcp/coaia-client.js';
+import { getTracer } from './langchain/tracer.js';
+import {
+  formatHeader,
+  formatHelpText,
+  formatError,
+  formatSuccess,
+  formatUniverseAnalysis,
+  formatNarrativePosition,
+  formatStoryBeat,
+  renderEventsToText,
+  formatThinking,
+  formatProcessing,
+} from './formatting.js';
+import {
+  CliOptions,
+  MiadiConfig,
+  SessionMeta,
+  Universe,
+  NarrativePosition,
+  GLYPHS,
+} from './types.js';
+import path from 'path';
+
+// ═══════════════════════════════════════════════════════════════════
+// Session Picker
+// ═══════════════════════════════════════════════════════════════════
+
+async function pickSession(projectRoot: string): Promise<string | undefined> {
+  const sessions = listSessions().filter(s => s.projectRoot === projectRoot);
+  
+  if (sessions.length === 0) {
+    console.log(chalk.yellow('No saved sessions for this project.'));
+    return undefined;
+  }
+
+  console.log(chalk.bold('\nAvailable sessions:'));
+  sessions.forEach((s, idx) => {
+    console.log(chalk.dim(`  ${idx + 1}. ${s.id.slice(0, 12)}... (${s.engine}) ${s.startedAt}`));
+  });
+  console.log(chalk.dim(`  0. Start new session`));
+  console.log('');
+
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+
+  return new Promise((resolve) => {
+    rl.question(chalk.cyan('Select session (0-' + sessions.length + '): '), (answer) => {
+      rl.close();
+      const choice = parseInt(answer.trim(), 10);
+      
+      if (isNaN(choice) || choice < 0 || choice > sessions.length) {
+        console.log(chalk.yellow('Invalid choice. Starting new session.'));
+        resolve(undefined);
+      } else if (choice === 0) {
+        resolve(undefined);
+      } else {
+        resolve(sessions[choice - 1].id);
+      }
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Interactive CLI
+// ═══════════════════════════════════════════════════════════════════
+
+export async function runInteractiveCli(options: CliOptions = {}): Promise<void> {
+  const config = loadConfig();
+  const projectRoot = options.projectRoot
+    ? path.resolve(options.projectRoot)
+    : process.cwd();
+
+  // Apply option overrides
+  if (options.engine) config.engine = options.engine;
+  if (options.model) config.model = options.model;
+  if (options.yolo !== undefined) config.yoloMode = options.yolo;
+
+  const rawMode = options.raw ?? false;
+  const focusUniverse = options.universe;
+
+  // Initialize tracer
+  const tracer = getTracer({
+    langfusePublicKey: config.langfusePublicKey,
+    langfuseSecretKey: config.langfuseSecretKey,
+    langfuseHost: config.langfuseHost,
+  });
+
+  // Handle session resume
+  let currentSessionId: string | undefined;
+  
+  if (options.resume === true) {
+    currentSessionId = await pickSession(projectRoot);
+  } else if (typeof options.resume === 'string') {
+    currentSessionId = options.resume;
+  } else {
+    currentSessionId = getLastSessionForProject(projectRoot)?.id;
+  }
+
+  // Start trace
+  tracer.startTrace(currentSessionId || generateSessionId());
+
+  // Print header
+  console.log('');
+  console.log(formatHeader(projectRoot, currentSessionId, config.engine));
+  if (!currentSessionId) {
+    console.log(chalk.dim('new session will be created on first prompt'));
+  }
+  if (focusUniverse) {
+    console.log(chalk.dim(`focus: ${focusUniverse} universe`));
+  }
+  console.log(chalk.dim('type /help for commands, ctrl+c to exit'));
+  console.log('');
+
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    prompt: chalk.yellow(`${GLYPHS.miadi} you> `),
+    terminal: true,
+  });
+
+  const coaia = getCoaiaClient();
+
+  // ─────────────────────────────────────────────────────────────────
+  // Input Processing
+  // ─────────────────────────────────────────────────────────────────
+
+  const processInput = async (input: string): Promise<boolean> => {
+    const trimmed = input.trim();
+    if (!trimmed) {
+      rl.prompt();
+      return true;
+    }
+
+    // Handle slash commands
+    if (trimmed.startsWith('/')) {
+      return handleSlashCommand(trimmed, config, projectRoot, currentSessionId, rl, coaia, tracer);
+    }
+
+    // Process through Three Universes
+    console.log('');
+    console.log(formatThinking());
+
+    try {
+      // Create user event and analyze through three universes
+      const userEvent = createUserPromptEvent(trimmed);
+      const universeState = processThreeUniverse(userEvent);
+      
+      // Log to tracer
+      tracer.logUniverseAnalysis(universeState);
+
+      // Show universe analysis (unless raw mode)
+      if (!rawMode) {
+        process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
+        console.log(formatUniverseAnalysis(universeState));
+        console.log('');
+        console.log(formatProcessing(universeState.leadUniverse));
+      }
+
+      // Run engine
+      const result = await runEngine({
+        prompt: trimmed,
+        config,
+        sessionId: currentSessionId,
+        projectRoot,
+      });
+
+      // Clear processing line
+      process.stdout.write('\x1B[1A\x1B[2K');
+
+      // Update session
+      if (result.sessionId && result.sessionId !== currentSessionId) {
+        currentSessionId = result.sessionId;
+        const meta: SessionMeta = {
+          id: currentSessionId,
+          startedAt: new Date().toISOString(),
+          model: config.model,
+          engine: config.engine,
+          projectRoot,
+          universeState,
+        };
+        rememberSession(meta);
+        console.log(chalk.dim(`session: ${currentSessionId.slice(0, 12)}...`));
+      } else if (currentSessionId) {
+        updateSessionUniverse(currentSessionId, universeState);
+      }
+
+      // Create story beat from interaction
+      const beat = createStoryBeatFromEvent(userEvent, universeState);
+      tracer.logBeatCreation(beat);
+
+      // Display output
+      const rendered = renderEventsToText(result.events);
+      if (rendered) {
+        console.log(rendered);
+      }
+
+      console.log('');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.log(formatError(`engine error: ${message}`));
+      console.log('');
+    }
+
+    rl.prompt();
+    return true;
+  };
+
+  // ─────────────────────────────────────────────────────────────────
+  // Event Handlers
+  // ─────────────────────────────────────────────────────────────────
+
+  rl.on('line', async (line) => {
+    const shouldContinue = await processInput(line);
+    if (!shouldContinue) {
+      rl.close();
+    }
+  });
+
+  rl.on('close', () => {
+    console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
+    process.exit(0);
+  });
+
+  rl.prompt();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Slash Commands
+// ═══════════════════════════════════════════════════════════════════
+
+function handleSlashCommand(
+  command: string,
+  config: MiadiConfig,
+  projectRoot: string,
+  currentSessionId: string | undefined,
+  rl: Interface,
+  coaia: ReturnType<typeof getCoaiaClient>,
+  tracer: ReturnType<typeof getTracer>
+): boolean {
+  const [cmd, ...args] = command.slice(1).split(/\s+/);
+
+  switch (cmd.toLowerCase()) {
+    case 'exit':
+    case 'quit':
+    case 'q':
+      console.log(chalk.dim(`${GLYPHS.miadi} farewell.`));
+      return false;
+
+    case 'help':
+    case 'h':
+    case '?':
+      console.log(formatHelpText());
+      break;
+
+    case 'session':
+      if (currentSessionId) {
+        console.log(chalk.dim(`current session: ${currentSessionId}`));
+        console.log(chalk.dim(`project: ${projectRoot}`));
+        console.log(chalk.dim(`engine: ${config.engine}`));
+        console.log(chalk.dim(`model: ${config.model}`));
+      } else {
+        console.log(chalk.dim('no active session'));
+      }
+      break;
+
+    case 'sessions':
+      const sessions = listSessions();
+      if (sessions.length === 0) {
+        console.log(chalk.dim('no saved sessions'));
+      } else {
+        console.log(chalk.dim(`saved sessions (${sessions.length}):`));
+        for (const s of sessions.slice(-10)) {
+          const marker = s.id === currentSessionId ? chalk.green('→ ') : '  ';
+          console.log(chalk.dim(`${marker}${s.id.slice(0, 12)}... | ${s.engine} | ${s.startedAt}`));
+        }
+      }
+      break;
+
+    case 'universe':
+      const universe = args[0] as Universe | undefined;
+      if (universe && ['engineer', 'ceremony', 'story_engine'].includes(universe)) {
+        console.log(formatSuccess(`Focus set to ${universe} universe`));
+      } else {
+        console.log(chalk.dim('Available: engineer, ceremony, story_engine'));
+      }
+      break;
+
+    case 'position':
+      // Mock narrative position for now
+      const position: NarrativePosition = {
+        currentAct: 2,
+        currentPhase: 'confrontation',
+        beatCount: 5,
+        recentBeats: [],
+        activeThemes: ['integration', 'emergence'],
+        characterArcs: {},
+      };
+      console.log(formatNarrativePosition(position));
+      break;
+
+    case 'charts':
+      coaia.listActiveCharts().then(charts => {
+        if (charts.length === 0) {
+          console.log(chalk.dim('no active charts'));
+        } else {
+          console.log(chalk.dim(`active charts (${charts.length}):`));
+          charts.forEach(c => {
+            console.log(chalk.dim(`  ${GLYPHS.chart} ${c.name}: ${c.progress}%`));
+          });
+        }
+        console.log('');
+        rl.prompt();
+      });
+      return true; // Async handling
+
+    case 'beat':
+      const beatDesc = args.join(' ');
+      if (!beatDesc) {
+        console.log(formatError('Usage: /beat <description>'));
+      } else {
+        coaia.createNarrativeBeat({
+          chartId: 'default',
+          description: beatDesc,
+          act: 2,
+          drammaticType: 'rising_action',
+          universes: ['engineer', 'ceremony', 'story_engine'],
+        }).then(beat => {
+          console.log(formatSuccess(`Beat created: ${beat.id}`));
+          console.log('');
+          rl.prompt();
+        });
+        return true;
+      }
+      break;
+
+    case 'trace':
+      console.log(tracer.formatTraceForDisplay());
+      break;
+
+    case 'config':
+      console.log(chalk.dim('configuration:'));
+      console.log(chalk.dim(JSON.stringify(config, null, 2)));
+      break;
+
+    case 'clear':
+      clearSessions();
+      console.log(formatSuccess('sessions cleared'));
+      break;
+
+    default:
+      console.log(formatError(`unknown command: /${cmd}`));
+      console.log(formatHelpText());
+  }
+
+  console.log('');
+  rl.prompt();
+  return true;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Non-Interactive Mode (Single Prompt)
+// ═══════════════════════════════════════════════════════════════════
+
+export async function runSinglePrompt(prompt: string, options: CliOptions = {}): Promise<void> {
+  const config = loadConfig();
+  const projectRoot = options.projectRoot
+    ? path.resolve(options.projectRoot)
+    : process.cwd();
+
+  if (options.engine) config.engine = options.engine;
+  if (options.model) config.model = options.model;
+  if (options.yolo !== undefined) config.yoloMode = options.yolo;
+
+  const rawMode = options.raw ?? false;
+
+  // Initialize tracer
+  const tracer = getTracer({
+    langfusePublicKey: config.langfusePublicKey,
+    langfuseSecretKey: config.langfuseSecretKey,
+    langfuseHost: config.langfuseHost,
+  });
+
+  const sessionId = typeof options.resume === 'string' ? options.resume : undefined;
+  tracer.startTrace(sessionId || generateSessionId());
+
+  try {
+    // Process through Three Universes
+    const userEvent = createUserPromptEvent(prompt);
+    const universeState = processThreeUniverse(userEvent);
+    tracer.logUniverseAnalysis(universeState);
+
+    if (!rawMode) {
+      console.log(formatUniverseAnalysis(universeState));
+      console.log('');
+    }
+
+    // Run engine
+    const result = await runEngine({
+      prompt,
+      config,
+      sessionId,
+      projectRoot,
+    });
+
+    // Save session
+    if (result.sessionId) {
+      const meta: SessionMeta = {
+        id: result.sessionId,
+        startedAt: new Date().toISOString(),
+        model: config.model,
+        engine: config.engine,
+        projectRoot,
+        universeState,
+      };
+      rememberSession(meta);
+    }
+
+    // Create and log beat
+    const beat = createStoryBeatFromEvent(userEvent, universeState);
+    tracer.logBeatCreation(beat);
+
+    // Display output
+    const rendered = renderEventsToText(result.events);
+    console.log(rendered);
+
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(formatError(message));
+    process.exit(1);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Webhook Handler Mode (for .github-hooks integration)
+// ═══════════════════════════════════════════════════════════════════
+
+export async function handleWebhookPayload(
+  payload: string,
+  eventType: string,
+  options: CliOptions = {}
+): Promise<void> {
+  const config = loadConfig();
+  
+  // Initialize tracer
+  const tracer = getTracer({
+    langfusePublicKey: config.langfusePublicKey,
+    langfuseSecretKey: config.langfuseSecretKey,
+    langfuseHost: config.langfuseHost,
+  });
+
+  tracer.startTrace(generateSessionId());
+
+  try {
+    const parsedPayload = JSON.parse(payload);
+    
+    // Create webhook event
+    const webhookEvent = {
+      eventId: `webhook_${Date.now()}`,
+      eventType,
+      action: parsedPayload.action,
+      payload: parsedPayload,
+      timestamp: new Date().toISOString(),
+      source: 'webhook' as const,
+    };
+
+    // Process through three universes
+    const universeState = processThreeUniverse(webhookEvent);
+    tracer.logUniverseAnalysis(universeState);
+
+    // Display analysis
+    console.log(formatUniverseAnalysis(universeState));
+
+    // Create story beat
+    const beat = createStoryBeatFromEvent(webhookEvent, universeState);
+    tracer.logBeatCreation(beat);
+    console.log(formatStoryBeat(beat));
+
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(formatError(`Webhook processing error: ${message}`));
+    process.exit(1);
+  }
+}
