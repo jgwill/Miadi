@@ -41,12 +41,34 @@ program
   .option('-r, --resume [sessionId]', 'Resume a session (interactive picker if no ID)')
   .option('-y, --yolo', 'Enable YOLO mode (auto-approve all actions)')
   .option('--raw', 'Skip universe processing, show raw output')
-  .option('--gemini', 'Use Gemini engine (default)')
-  .option('--claude', 'Use Claude engine')
+  .option('--claude', 'Use Claude engine (default)')
+  .option('--gemini', 'Use Gemini engine')
   .option('--ollama', 'Use Ollama local engine')
   .option('-m, --model <model>', 'Model to use')
   .option('-u, --universe <universe>', 'Focus on specific universe (engineer|ceremony|story_engine)')
+  .option('--list-sessions', 'List available sessions and exit')
   .action(async (opts) => {
+    // Handle --list-sessions
+    if (opts.listSessions) {
+      const sessions = listSessions();
+      if (sessions.length === 0) {
+        console.log(chalk.dim('no saved sessions'));
+        return;
+      }
+      console.log(chalk.bold.cyan('━━━ Available Sessions ━━━\n'));
+      for (const s of sessions.slice(-20).reverse()) {
+        const universe = s.universeState?.leadUniverse || 'unknown';
+        const coherence = s.universeState?.coherenceScore 
+          ? `${Math.round(s.universeState.coherenceScore * 100)}%` 
+          : 'n/a';
+        console.log(chalk.white(`  ${s.id}`));
+        console.log(chalk.dim(`    engine: ${s.engine} | universe: ${universe} | coherence: ${coherence}`));
+        console.log(chalk.dim(`    started: ${s.startedAt} | project: ${s.projectRoot}`));
+        console.log('');
+      }
+      return;
+    }
+    
     const engine: Engine | undefined = opts.claude ? 'claude' 
                                      : opts.ollama ? 'ollama'
                                      : opts.gemini ? 'gemini' 
@@ -74,11 +96,43 @@ program
   .option('-r, --resume <sessionId>', 'Resume a specific session')
   .option('-y, --yolo', 'Enable YOLO mode')
   .option('--raw', 'Skip universe processing')
+  .option('--claude', 'Use Claude engine (default)')
   .option('--gemini', 'Use Gemini engine')
-  .option('--claude', 'Use Claude engine')
   .option('--ollama', 'Use Ollama engine')
   .option('-m, --model <model>', 'Model to use')
+  .option('--validate', 'Validate prompt before execution')
+  .option('--decompose', 'Show prompt decomposition into phases')
+  .option('--explain', 'Show full analysis (validation + decomposition + routing)')
+  .option('-c, --constraint <constraints...>', 'Add constraints (tone:technical, length:short, etc.)')
   .action(async (text, opts) => {
+    // Handle analysis-only modes
+    if (opts.validate || opts.decompose || opts.explain) {
+      const { analyzePrompt, formatValidation, formatDecomposition, formatRouting, formatFullAnalysis } = 
+        await import('./prompt/intelligence.js');
+      
+      const analysis = analyzePrompt(text, opts.constraint || []);
+      
+      if (opts.explain) {
+        console.log(formatFullAnalysis(analysis));
+      } else if (opts.decompose) {
+        console.log(formatDecomposition(analysis.decomposition));
+      } else if (opts.validate) {
+        console.log(formatValidation(analysis.validation));
+      }
+      
+      // If validation failed and not --yolo, stop
+      if (!analysis.validation.valid && !opts.yolo) {
+        console.log(chalk.yellow('\nPrompt has issues. Use --yolo to execute anyway.'));
+        return;
+      }
+      
+      // If only analyzing (not --yolo), don't execute
+      if (!opts.yolo) {
+        console.log(chalk.dim('\nAnalysis only. Add --yolo to also execute the prompt.'));
+        return;
+      }
+    }
+    
     const engine: Engine | undefined = opts.claude ? 'claude' 
                                      : opts.ollama ? 'ollama'
                                      : opts.gemini ? 'gemini' 
