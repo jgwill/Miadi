@@ -117,3 +117,17 @@ alias resume_MiadiEventsClaudeSessionStartsHandler="claude --mcp-config $session
 alias fork_MiadiEventsClaudeSessionStartsHandler="claude --mcp-config $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG --add-dir $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR --resume $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852 --fork-session" 
   
 alias vilauncher_MiadiEventsClaudeSessionStartsHandler="vi LAUNCH__session_id__MiadiEventsClaudeSessionStartsHandler_2601041852.sh" 
+  
+
+  
+# Namespace: STCBotsActivationAndRelationToMiadiCode 
+session_id__STCBotsActivationAndRelationToMiadiCode_2601231021=42548105-d3df-4116-8af9-3ef4dc8ba084
+alias cdSTCBotsActivationAndRelationToMiadiCode="cd /src/_sessiondata/42548105-d3df-4116-8af9-3ef4dc8ba084 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansSTCBotsActivationAndRelationToMiadiCode='cd /src/_sessiondata/42548105-d3df-4116-8af9-3ef4dc8ba084/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+ alias playnarrativebeats_STCBotsActivationAndRelationToMiadiCode=='playnarrativebeats 42548105-d3df-4116-8af9-3ef4dc8ba084'
+session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__MCP_CONFIG="/src/Miadi/feat-158-stcgoal-stcissue-stcmastery-handler-eef01cad-7b05-48b7-af3a-afe8225bc076--2601210637//mcp-config-coaia-narrative-42548105-d3df-4116-8af9-3ef4dc8ba084.json /src/.mcp.mw.json"
+session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__ADD_DIR="/src/scripts /src/miette /src/_sessiondata/eef01cad-7b05-48b7-af3a-afe8225bc076 /src/mia-code/ /src/Miadi/miadi-code/ /src/mcp-medicine-wheel/ /src/coaia-narrative/ /src/coaia-planning/ /workspace/langgraph/ /workspace/langchain/"
+alias resume_STCBotsActivationAndRelationToMiadiCode="claude --mcp-config $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__MCP_CONFIG --add-dir $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__ADD_DIR --resume $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021" 
+alias fork_STCBotsActivationAndRelationToMiadiCode="claude --mcp-config $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__MCP_CONFIG --add-dir $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__ADD_DIR --resume $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021 --fork-session" 
+  
+alias vilauncher_STCBotsActivationAndRelationToMiadiCode="vi LAUNCH__session_id__STCBotsActivationAndRelationToMiadiCode_2601231021.sh" 
