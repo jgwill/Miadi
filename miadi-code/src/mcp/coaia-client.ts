@@ -125,11 +125,14 @@ export class RemoteCoaiaClient implements CoaiaClient {
 
     const response = await this.client.callTool({ name, arguments: args });
 
+    const contentArray = response.content as any[];
+
     if (response.isError) {
-      throw new Error(`MCP tool error: ${JSON.stringify(response.content)}`);
+      // Extract error message without circular reference
+      const errorText = contentArray?.[0]?.text || 'Unknown MCP error';
+      throw new Error(`MCP tool error: ${errorText}`);
     }
 
-    const contentArray = response.content as any[];
     if (!contentArray || contentArray.length === 0) {
       throw new Error(`No content in response from tool: ${name}`);
     }
