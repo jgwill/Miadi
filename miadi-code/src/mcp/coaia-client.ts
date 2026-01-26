@@ -16,6 +16,7 @@ import path from 'path';
 import { loadConfig } from '../config.js';
 import { requiresFeature } from '../engines/features.js';
 import { resolveChartPath } from '../chart-paths.js';
+import { getChartRegistry } from '../registry/chart-registry.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // COAIA Memory Interface (works with coaia-visualizer MCP)
@@ -355,6 +356,7 @@ let currentMemoryPath: string | null = null;
 export function getCoaiaClient(options?: {
   sessionId?: string;
   projectRoot?: string;
+  chartId?: string;
 }): CoaiaClient {
   const config = loadConfig();
 
@@ -370,6 +372,17 @@ export function getCoaiaClient(options?: {
     projectRoot: options?.projectRoot,
   });
 
+  const registry = getChartRegistry();
+  const chartId = options?.chartId || options?.sessionId || 'default';
+
+  // Check if already registered
+  const existing = registry.getByMemoryPath(memoryPath);
+  if (existing && existing.client) {
+    globalClient = existing.client;
+    currentMemoryPath = memoryPath;
+    return existing.client;
+  }
+
   // Recreate client if memory path changed
   if (!globalClient || currentMemoryPath !== memoryPath) {
     if (globalClient) {
@@ -378,9 +391,20 @@ export function getCoaiaClient(options?: {
 
     globalClient = new RemoteCoaiaClient({
       memoryPath,
-      chartId: options?.sessionId || 'default'
+      chartId
     });
     currentMemoryPath = memoryPath;
+
+    // Register in registry
+    registry.register({
+      chartId,
+      memoryPath,
+      client: globalClient,
+      metadata: {
+        sessionId: options?.sessionId,
+        projectRoot: options?.projectRoot,
+      }
+    });
   }
 
   return globalClient;
@@ -389,4 +413,22 @@ export function getCoaiaClient(options?: {
 export function setCoaiaClient(client: CoaiaClient): void {
   globalClient = client;
   currentMemoryPath = null;
+}
+
+/**
+ * Get client for specific chart by ID (from registry)
+ */
+export function getChartClient(chartId: string): CoaiaClient | undefined {
+  const registry = getChartRegistry();
+  const session = registry.get(chartId);
+  return session?.client;
+}
+
+/**
+ * Get focused chart's client
+ */
+export function getFocusedClient(): CoaiaClient | undefined {
+  const registry = getChartRegistry();
+  const focused = registry.getFocused();
+  return focused?.client;
 }

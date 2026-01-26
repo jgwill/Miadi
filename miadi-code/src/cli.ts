@@ -21,10 +21,11 @@ import {
   generateSessionId,
   updateSessionUniverse
 } from './session.js';
-import { getCoaiaClient } from './mcp/coaia-client.js';
+import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
 import { resolveChartPath } from './chart-paths.js';
+import { getChartRegistry } from './registry/chart-registry.js';
 import {
   formatHeader,
   formatHelpText,
@@ -429,17 +430,35 @@ async function handleSlashCommand(
         try {
             requiresFeature(config.engine, 'webUI');
 
+            const registry = getChartRegistry();
             const chartPath = resolveChartPath({
               explicitPath: config.coaiaMemoryPath,
               sessionId: currentSessionId,
               projectRoot,
             });
 
+            // Check if visualizer already running for this chart
+            const existing = registry.getByMemoryPath(chartPath);
+            if (existing?.visualizerPid) {
+                const url = `http://localhost:${existing.port}`;
+                console.log(chalk.yellow(`📊 Chart visualizer already running at ${url}`));
+                // Reopen browser
+                const openCmd = process.platform === 'darwin' ? 'open' :
+                               process.platform === 'win32' ? 'start' : 'xdg-open';
+                spawn(openCmd, [url], { stdio: 'ignore', detached: true }).unref();
+                break;
+            }
+
             console.log(chalk.dim(`📊 Launching chart visualizer...`));
             console.log(chalk.dim(`   Chart: ${chartPath}`));
 
-            // Allocate port (starting at 3000)
-            const port = 3000; // TODO: Track allocated ports for multi-chart
+            // Register chart and allocate port
+            const chartId = currentSessionId || `chart-${Date.now()}`;
+            const session = registry.register({
+                chartId,
+                memoryPath: chartPath,
+                metadata: { sessionId: currentSessionId, projectRoot }
+            });
 
             // Spawn coaia-visualizer
             const visualizer = spawn('npx', [
@@ -448,7 +467,7 @@ async function handleSlashCommand(
               '--memory-path',
               chartPath,
               '--port',
-              port.toString()
+              session.port.toString()
             ], {
               stdio: 'inherit',
               detached: true,
@@ -457,11 +476,17 @@ async function handleSlashCommand(
 
             visualizer.unref(); // Allow parent to exit
 
+            // Track visualizer PID
+            if (visualizer.pid) {
+                registry.setVisualizerPid(chartId, visualizer.pid);
+            }
+
             // Wait a moment then open browser
             setTimeout(() => {
-              const url = `http://localhost:${port}`;
+              const url = `http://localhost:${session.port}`;
               console.log(chalk.cyan(`\n🌐 Chart visualizer running at ${url}`));
-              console.log(chalk.dim(`   Press Ctrl+C in visualizer terminal to stop\n`));
+              console.log(chalk.dim(`   Chart ID: ${chartId}`));
+              console.log(chalk.dim(`   Use /contexts to see all active charts\n`));
 
               // Auto-open browser (platform-specific)
               const openCmd = process.platform === 'darwin' ? 'open' :
@@ -603,6 +628,88 @@ async function handleSlashCommand(
 
     case 'trace':
       console.log(tracer.formatTraceForDisplay());
+      break;
+
+    case 'contexts':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const registry = getChartRegistry();
+            const sessions = registry.listAll();
+            const focused = registry.getFocused();
+
+            if (sessions.length === 0) {
+                console.log(chalk.dim('📊 No active chart contexts'));
+            } else {
+                console.log(chalk.cyan(`\n📊 Active Chart Contexts (${sessions.length}):\n`));
+                sessions.forEach((session, idx) => {
+                  const isFocused = focused?.chartId === session.chartId;
+                  const marker = isFocused ? chalk.green('→ ') : '  ';
+                  const status = isFocused ? chalk.green('[FOCUSED]') : '';
+
+                  console.log(`${marker}${idx + 1}. ${chalk.bold(session.chartId)} ${status}`);
+                  console.log(chalk.dim(`   Path: ${session.memoryPath}`));
+                  console.log(chalk.dim(`   Port: ${session.port}`));
+                  if (session.metadata.desiredOutcome) {
+                    console.log(chalk.dim(`   Outcome: ${session.metadata.desiredOutcome}`));
+                  }
+                  console.log('');
+                });
+            }
+        } catch(e: any) {
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'focus':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const chartIdToFocus = args[0];
+            if (!chartIdToFocus) {
+                console.log(formatError('Usage: /focus <chart-id>'));
+                break;
+            }
+
+            const registry = getChartRegistry();
+            registry.focus(chartIdToFocus);
+            console.log(formatSuccess(`Focused on chart: ${chartIdToFocus}`));
+        } catch(e: any) {
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'registry':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const registry = getChartRegistry();
+            const stats = registry.getStats();
+
+            console.log(chalk.cyan('\n📊 Chart Registry Status:\n'));
+            console.log(chalk.dim(`   Total Sessions: ${stats.totalSessions}`));
+            console.log(chalk.dim(`   Active Ports: ${stats.activePorts.join(', ') || 'none'}`));
+            console.log(chalk.dim(`   Focused Chart: ${stats.focusedChart || 'none'}`));
+            if (stats.oldestSession) {
+                console.log(chalk.dim(`   Oldest Session: ${stats.oldestSession}`));
+            }
+            console.log('');
+        } catch(e: any) {
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'link':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const [chartA, chartB] = args;
+            if (!chartA || !chartB) {
+                console.log(formatError('Usage: /link <chart-a> <chart-b>'));
+                break;
+            }
+
+            console.log(chalk.yellow(`🔗 Creating dependency link: ${chartA} → ${chartB}`));
+            console.log(chalk.dim(`   (Cross-chart dependency tracking planned)`));
+        } catch(e: any) {
+            console.log(formatError(e.message));
+        }
       break;
 
     case 'config':
