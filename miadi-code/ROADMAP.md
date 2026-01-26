@@ -78,29 +78,52 @@ This document outlines the planned features, enhancements, and architectural goa
   - Usage examples for /chart and /web
   - Chart workflow guide
 
-## Phase 3: Multi-Chart Context (Claude-Only) - Planned
+## Phase 3: Multi-Chart Context (Claude-Only) - 75% Complete
 
-### Components to Build
+### ✅ Completed
 
-- [ ] **Chart Registry** (`src/registry/chart-registry.ts`)
-  - Track all active chart sessions
-  - Port allocation (3000-3010)
-  - MCP client pool per chart
-  - Health monitoring and auto-recovery
-  - State persistence across restarts
+- [x] **Chart Registry** (`src/registry/chart-registry.ts`)
+  - Session tracking with metadata
+  - Port allocation pool (3000-3010)
+  - MCP client lifecycle management
+  - State persistence to `~/.config/miadi-code/chart-registry.json`
+  - Focus management for active chart
+  - Stale session cleanup (24h threshold)
+  - Visualizer PID tracking
 
-- [ ] **Multi-Chart Context Manager** (`src/context/multi-chart-context.ts`)
-  - Load multiple charts simultaneously
-  - Execute operations in specific contexts
-  - Cross-chart dependencies
+- [x] **Multi-Chart Context Manager** (`src/context/multi-chart-context.ts`)
+  - Dependency management with cycle detection
+  - Critical path analysis
   - Unified progress tracking
+  - Action copying between charts
+  - Progress merging (working → main)
+  - Cross-chart operation coordination
 
-- [ ] **Multi-Chart Commands**
-  - `/contexts` - List active chart sessions
+- [x] **Multi-Chart Commands**
+  - `/contexts` - List all active chart sessions
   - `/focus <chart>` - Switch active context
+  - `/registry` - Show registry statistics
   - `/link <a> <b>` - Create cross-chart dependency
-  - `/move <action> <from> <to>` - Move actions between charts
-  - `/merge <working> <main>` - Merge progress
+  - `/move <action> <from> <to>` - Copy action between charts
+  - `/merge <working> <main>` - Merge completed actions
+  - `/progress` - Unified progress across all charts
+  - `/deps [chart]` - Show dependencies, cycles, critical path
+
+- [x] **Dependency Tracking**
+  - Chart-to-chart relationships
+  - Cycle detection with DFS algorithm
+  - Critical path calculation (topological sort)
+  - Dependency graph generation
+  - Blocked/blocking chart queries
+
+### 🔨 In Progress
+
+- [ ] **Enhanced /web Integration**
+  - Registry-based duplicate detection ✅
+  - Multi-chart web launcher coordination
+  - Unified web dashboard at special port
+
+### 📝 Remaining
 
 - [ ] **Semantic Web Launcher Intelligence**
   - Detect when web UI would help user
@@ -108,17 +131,10 @@ This document outlines the planned features, enhancements, and architectural goa
   - Confidence-based offers vs auto-launch
   - Pattern learning from acceptance/rejection
 
-### Cross-Chart Features
-
-- [ ] **Dependency Tracking**
-  - Chart-to-chart relationships
-  - Blocked action step visualization
-  - Dependency resolution paths
-
-- [ ] **Unified Dashboard**
-  - Terminal: Multi-chart status table
-  - Web: Aggregated view at special port
-  - Real-time progress across all charts
+- [ ] **Testing & Documentation**
+  - Multi-chart workflow examples
+  - Dependency management guide
+  - Performance testing with 10+ charts
   - Timeline of operations
 
 ## Phase 4: Engine Expansion - Future
@@ -184,7 +200,7 @@ Only after Claude implementation is proven stable:
 |-----------|--------|--------|
 | Phase 1: Core CLI | ✅ Jan 2026 | Complete |
 | Phase 2: Chart Integration (Claude) | ✅ Jan 2026 | Complete |
-| Phase 3: Multi-Chart Context | 📋 Feb 2026 | Planned |
+| Phase 3: Multi-Chart Context | 🔨 Jan 2026 | 75% Complete |
 | Phase 4: Engine Expansion | 📋 TBD | Future |
 | Phase 5: Advanced Features | 📋 TBD | Future |
 
