@@ -26,6 +26,7 @@ import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
 import { resolveChartPath } from './chart-paths.js';
 import { getChartRegistry } from './registry/chart-registry.js';
+import { getMultiChartContext } from './context/multi-chart-context.js';
 import {
   formatHeader,
   formatHelpText,
@@ -705,8 +706,134 @@ async function handleSlashCommand(
                 break;
             }
 
-            console.log(chalk.yellow(`🔗 Creating dependency link: ${chartA} → ${chartB}`));
-            console.log(chalk.dim(`   (Cross-chart dependency tracking planned)`));
+            const contextManager = getMultiChartContext();
+            contextManager.addDependency(chartA, chartB);
+            console.log(formatSuccess(`Created dependency: ${chartA} → ${chartB}`));
+            console.log(chalk.dim(`   ${chartA} depends on ${chartB}`));
+        } catch(e: any) {
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'progress':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const contextManager = getMultiChartContext();
+            console.log(formatThinking());
+
+            const progress = await contextManager.getUnifiedProgress();
+            process.stdout.write('\x1B[1A\x1B[2K');
+
+            console.log(chalk.cyan('\n📊 Unified Progress Across All Charts:\n'));
+            console.log(chalk.dim(`   Total Charts: ${progress.totalCharts}`));
+            console.log(chalk.dim(`   Total Actions: ${progress.totalActions}`));
+            console.log(chalk.dim(`   Completed: ${progress.completedActions}`));
+            console.log(chalk.cyan(`   ${getProgressBar(progress.overallProgress)}`));
+            console.log('');
+
+            if (Object.keys(progress.byChart).length > 0) {
+                console.log(chalk.dim('Per-Chart Progress:'));
+                for (const [chartId, stats] of Object.entries(progress.byChart)) {
+                    console.log(chalk.dim(`   ${chartId}:`));
+                    console.log(chalk.cyan(`     ${getProgressBar(stats.progress)}`));
+                    console.log(chalk.dim(`     ${stats.completedCount}/${stats.actionCount} actions`));
+                }
+                console.log('');
+            }
+        } catch(e: any) {
+            process.stdout.write('\x1B[1A\x1B[2K');
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'move':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const [actionName, fromChart, toChart] = args;
+            if (!actionName || !fromChart || !toChart) {
+                console.log(formatError('Usage: /move <action> <from-chart> <to-chart>'));
+                break;
+            }
+
+            const contextManager = getMultiChartContext();
+            console.log(formatThinking());
+
+            await contextManager.copyAction(fromChart, toChart, actionName);
+            process.stdout.write('\x1B[1A\x1B[2K');
+
+            console.log(formatSuccess(`Copied action: ${actionName}`));
+            console.log(chalk.dim(`   From: ${fromChart}`));
+            console.log(chalk.dim(`   To: ${toChart}`));
+        } catch(e: any) {
+            process.stdout.write('\x1B[1A\x1B[2K');
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'merge':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const [workingChart, mainChart] = args;
+            if (!workingChart || !mainChart) {
+                console.log(formatError('Usage: /merge <working-chart> <main-chart>'));
+                break;
+            }
+
+            const contextManager = getMultiChartContext();
+            console.log(formatThinking());
+
+            const result = await contextManager.mergeProgress(workingChart, mainChart);
+            process.stdout.write('\x1B[1A\x1B[2K');
+
+            console.log(formatSuccess('Merge complete'));
+            console.log(chalk.dim(`   Merged: ${result.merged} actions`));
+            if (result.skipped > 0) {
+                console.log(chalk.yellow(`   Skipped: ${result.skipped} actions`));
+            }
+        } catch(e: any) {
+            process.stdout.write('\x1B[1A\x1B[2K');
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'deps':
+    case 'dependencies':
+        try {
+            requiresFeature(config.engine, 'multiChart');
+            const contextManager = getMultiChartContext();
+            const chartIdForDeps = args[0];
+
+            const deps = contextManager.getDependencies(chartIdForDeps);
+            if (deps.length === 0) {
+                console.log(chalk.dim('📊 No chart dependencies'));
+            } else {
+                console.log(chalk.cyan(`\n📊 Chart Dependencies (${deps.length}):\n`));
+                deps.forEach((dep, idx) => {
+                    console.log(`   ${idx + 1}. ${chalk.bold(dep.from)} → ${chalk.bold(dep.to)}`);
+                    if (dep.actionStep) {
+                        console.log(chalk.dim(`      Action: ${dep.actionStep}`));
+                    }
+                });
+                console.log('');
+
+                // Check for cycles
+                const cycles = contextManager.detectCycles();
+                if (cycles.length > 0) {
+                    console.log(chalk.red('⚠️  Dependency Cycles Detected:'));
+                    cycles.forEach(cycle => {
+                        console.log(chalk.red(`   ${cycle.join(' → ')}`));
+                    });
+                    console.log('');
+                }
+
+                // Show critical path
+                const criticalPath = contextManager.getCriticalPath();
+                if (criticalPath.length > 0) {
+                    console.log(chalk.cyan('Critical Path:'));
+                    console.log(chalk.dim(`   ${criticalPath.join(' → ')}`));
+                    console.log('');
+                }
+            }
         } catch(e: any) {
             console.log(formatError(e.message));
         }
