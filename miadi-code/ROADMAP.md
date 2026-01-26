@@ -12,9 +12,9 @@ This document outlines the planned features, enhancements, and architectural goa
 - [x] **Multi-Engine Support**: Gemini, Claude, Copilot, Ollama engines
 - [x] **Engine Feature Detection**: Capability matrix for feature gating
 
-## Phase 2: Chart Integration (Claude-Only) - 60% Complete
+## Phase 2: Chart Integration (Claude-Only) ✅ Complete
 
-### ✅ Completed
+### Core Features
 
 - [x] **Engine Feature Detection** (`src/engines/features.ts`)
   - Feature matrix for all engines
@@ -23,59 +23,60 @@ This document outlines the planned features, enhancements, and architectural goa
   - `supportsFeature()` and `requiresFeature()` utilities
 
 - [x] **MCP Client Foundation** (`src/mcp/coaia-client.ts`)
-  - Removed hard-coded paths, using npm packages
+  - Using npm packages (coaia-narrative, coaia-visualizer)
   - Full `RemoteCoaiaClient` with 11 core operations
   - `NoOpCoaiaClient` for unsupported engines
-  - Engine gating in `getCoaiaClient()`
-  - Tool mapping to coaia-narrative MCP server
+  - Session-aware client management
+  - Automatic reconnection on memory path changes
 
-- [x] **Dependencies**
-  - Added `coaia-narrative ^0.10.1`
-  - Added `coaia-visualizer ^1.4.3`
+- [x] **Session-Aware Memory Paths** (`src/chart-paths.ts`)
+  - Intelligent path resolution with fallback strategy
+  - Session-specific: `.miadi/sessions/{sessionId}/chart.jsonl`
+  - Project default: `.miadi/chart.jsonl`
+  - Auto-detection in project directories
+  - `coaiaMemoryPath` in SessionMeta
 
-- [x] **Default Engine**
-  - Set Claude as default engine
-  - Startup banner showing engine and available features
-
-### 🔨 In Progress
-
-- [ ] **Enhanced /charts Command**
-  - Update formatting (progress bars, due dates, hierarchy)
-  - Add engine feature check
-  - Display chart details with proper formatting
-  - Test with real chart files from `/src/memories`
-
-- [ ] **/web Launcher (Single Chart)**
-  - Create web launcher module
-  - Spawn `coaia-visualizer --memory-path <file>`
-  - Port allocation (starting at 3000)
-  - Browser auto-open
+- [x] **Enhanced /charts Command**
+  - Color-coded output with progress bars
+  - Due date formatting with urgency indicators
+  - Action step summary (X/Y complete)
+  - Hierarchical display
   - Engine feature gating
 
-### 📝 Remaining
+- [x] **/web Launcher**
+  - Spawns `coaia-visualizer` with session chart
+  - Port allocation at 3000
+  - Auto-opens browser (platform-specific)
+  - Detached process lifecycle
+  - Engine feature gating
 
-- [ ] **Session-Aware Memory Paths**
-  - Add `coaiaMemoryPath` to session config
-  - Auto-detect chart files in project
-  - Session-specific chart files (`.miadi/session_<id>/chart.jsonl`)
+- [x] **Chart CLI Operations**
+  - `/chart create <outcome> | <reality>` - Create new chart
+  - `/chart add-action <title> | <reality>` - Add action step
+  - `/chart complete <action-name>` - Toggle completion
+  - `/chart telescope <action-name>` - Placeholder for sub-charts
 
-- [ ] **Chart Operations in CLI**
-  - `/chart create` - Create new chart
-  - `/chart add-action` - Add action step
-  - `/chart complete` - Mark action complete
-  - `/chart telescope` - Expand action into sub-chart
+- [x] **Dependencies**
+  - `coaia-narrative ^0.10.1`
+  - `coaia-visualizer ^1.4.3`
 
-- [ ] **Testing & Validation**
+- [x] **Default Engine Configuration**
+  - Claude as default
+  - Startup banner showing features
+
+### Testing & Documentation (Remaining)
+
+- [ ] **Integration Testing**
   - Test MCP connection with real chart files
   - Verify all 11 tool operations
-  - Test with `/src/memories` chart collection
-  - Validate error messages for non-Claude engines
+  - Multi-session chart switching
+  - Error handling for non-Claude engines
 
 - [ ] **Documentation**
   - Update README with chart features
   - Document engine limitations
-  - Add usage examples
-  - Create chart workflow guide
+  - Usage examples for /chart and /web
+  - Chart workflow guide
 
 ## Phase 3: Multi-Chart Context (Claude-Only) - Planned
 
@@ -182,7 +183,7 @@ Only after Claude implementation is proven stable:
 | Milestone | Target | Status |
 |-----------|--------|--------|
 | Phase 1: Core CLI | ✅ Jan 2026 | Complete |
-| Phase 2: Chart Integration (Claude) | 🔨 Jan 2026 | 60% Complete |
+| Phase 2: Chart Integration (Claude) | ✅ Jan 2026 | Complete |
 | Phase 3: Multi-Chart Context | 📋 Feb 2026 | Planned |
 | Phase 4: Engine Expansion | 📋 TBD | Future |
 | Phase 5: Advanced Features | 📋 TBD | Future |
