@@ -13,7 +13,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { spawn, ChildProcess } from 'child_process';
 import path from 'path';
-import { getConfig } from '../config.js';
+import { loadConfig } from '../config.js';
 import { requiresFeature } from '../engines/features.js';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -41,8 +41,12 @@ export interface CoaiaClient {
   // Current reality operations
   updateCurrentReality(chartId: string, newObservations: string[]): Promise<any>;
 
+  // Narrative beat operations
+  createNarrativeBeat(params: CreateBeatParams): Promise<any>;
+  listNarrativeBeats(chartId?: string): Promise<any[]>;
+
   // Connection management
-  disconnect(): void;
+  disconnect(): Promise<void>;
   get serverPid(): number | undefined;
 }
 
@@ -66,7 +70,7 @@ export interface CreateBeatParams {
 
 export class RemoteCoaiaClient implements CoaiaClient {
   private client: Client;
-  private serverProcess: ChildProcess;
+  private transport: StdioClientTransport;
   private connected: boolean = false;
 
   constructor(config: {
@@ -75,23 +79,21 @@ export class RemoteCoaiaClient implements CoaiaClient {
   }) {
     const { memoryPath, chartId } = config;
 
-    // Spawn coaia-narrative MCP server (has direct JSONL access)
-    // Note: Will enhance coaia-visualizer-mcp later for direct file mode
-    this.serverProcess = spawn('npx', [
-      '-y',  // Auto-install if needed
-      'coaia-narrative',  // MCP server with STC tools
-      '--memory-path',
-      memoryPath
-    ], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      cwd: process.cwd(),
+    // Create transport with command parameters (SDK spawns process internally)
+    this.transport = new StdioClientTransport({
+      command: 'npx',
+      args: [
+        '-y',  // Auto-install if needed
+        'coaia-narrative',  // MCP server with STC tools
+        '--memory-path',
+        memoryPath
+      ],
       env: {
         ...process.env,
         COAIAV_MEMORY_PATH: memoryPath
       }
     });
 
-    const transport = new StdioClientTransport(this.serverProcess);
     this.client = new Client(
       {
         name: chartId ? `miadi-code-${chartId}` : 'miadi-code',
@@ -101,37 +103,17 @@ export class RemoteCoaiaClient implements CoaiaClient {
         capabilities: {}
       }
     );
-
-    // Error handling
-    this.serverProcess.stderr?.on('data', (data) => {
-      const msg = data.toString();
-      // Only log actual errors, not informational messages
-      if (msg.includes('Error') || msg.includes('error')) {
-        console.error(`MCP server error: ${msg}`);
-      }
-    });
-
-    this.serverProcess.on('exit', (code, signal) => {
-      this.connected = false;
-      if (code !== 0 && code !== null) {
-        console.error(`MCP server exited with code ${code}`);
-      }
-    });
-
-    this.serverProcess.on('error', (error) => {
-      console.error(`MCP server process error: ${error.message}`);
-    });
   }
 
   async connect(): Promise<void> {
     if (this.connected) return;
 
-    await this.client.connect(new StdioClientTransport(this.serverProcess));
+    await this.client.connect(this.transport);
     this.connected = true;
   }
 
   get serverPid(): number | undefined {
-    return this.serverProcess.pid;
+    return undefined; // SDK manages process internally
   }
 
   private async callTool(name: string, args: Record<string, any>): Promise<any> {
@@ -145,11 +127,12 @@ export class RemoteCoaiaClient implements CoaiaClient {
       throw new Error(`MCP tool error: ${JSON.stringify(response.content)}`);
     }
 
-    if (!response.content || response.content.length === 0) {
+    const contentArray = response.content as any[];
+    if (!contentArray || contentArray.length === 0) {
       throw new Error(`No content in response from tool: ${name}`);
     }
 
-    const content = response.content[0];
+    const content = contentArray[0];
     if (content.type !== 'text') {
       throw new Error(`Unexpected content type: ${content.type}`);
     }
@@ -321,11 +304,11 @@ export class RemoteCoaiaClient implements CoaiaClient {
   // Connection Management
   // ═══════════════════════════════════════════════════════════
 
-  disconnect(): void {
-    if (this.serverProcess && !this.serverProcess.killed) {
-      this.serverProcess.kill();
+  async disconnect(): Promise<void> {
+    if (this.connected) {
+      await this.transport.close();
+      this.connected = false;
     }
-    this.connected = false;
   }
 }
 
@@ -355,7 +338,9 @@ class NoOpCoaiaClient implements CoaiaClient {
   async toggleActionCompletion(chartId: string, actionName: string): Promise<void> { return this.throwError(); }
   async deleteActionStep(chartId: string, actionName: string): Promise<void> { return this.throwError(); }
   async updateCurrentReality(chartId: string, newObservations: string[]): Promise<any> { return this.throwError(); }
-  disconnect(): void {}
+  async createNarrativeBeat(params: CreateBeatParams): Promise<any> { return this.throwError(); }
+  async listNarrativeBeats(chartId?: string): Promise<any[]> { return this.throwError(); }
+  async disconnect(): Promise<void> {}
   get serverPid(): undefined { return undefined; }
 }
 
@@ -366,7 +351,7 @@ class NoOpCoaiaClient implements CoaiaClient {
 let globalClient: CoaiaClient | null = null;
 
 export function getCoaiaClient(): CoaiaClient {
-  const config = getConfig();
+  const config = loadConfig();
 
   // Only create MCP client for Claude engine
   if (config.engine !== 'claude') {

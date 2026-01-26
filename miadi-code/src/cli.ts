@@ -22,7 +22,7 @@ import {
 } from './session.js';
 import { getCoaiaClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
-import { getEngineCapabilities } from './engines/features.js';
+import { getEngineCapabilities, requiresFeature } from './engines/features.js';
 import {
   formatHeader,
   formatHelpText,
@@ -377,19 +377,38 @@ async function handleSlashCommand(
       break;
 
     case 'charts':
-        console.log(formatThinking("Retrieving charts from coaia-narrative..."));
         try {
+            requiresFeature(config.engine, 'charts');
+            console.log(formatThinking());
+
             const charts = await coaia.listActiveCharts();
             process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
-            
+
             if (charts.length === 0) {
-                console.log(chalk.dim('no active charts'));
+                console.log(chalk.dim('📊 No active charts'));
             } else {
-                console.log(chalk.dim(`active charts (${charts.length}):`));
-                charts.forEach(c => {
-                  const progress = c.progress > 0 ? `(${Math.round(c.progress * 100)}%)` : "";
-                  console.log(chalk.dim(`  ${GLYPHS.chart} ${c.desiredOutcome}${progress}`));
-                  console.log(chalk.dim(`    ID: ${c.chartId} | Due: ${formatDate(c.dueDate)} | Level: ${c.level}`));
+                console.log(chalk.cyan(`\n📊 Active Charts (${charts.length}):\n`));
+                charts.forEach((c, idx) => {
+                  // Chart header with outcome
+                  console.log(chalk.bold.white(`${idx + 1}. ${c.desiredOutcome}`));
+
+                  // Progress bar
+                  if (c.progress > 0) {
+                    console.log(chalk.cyan(`   ${getProgressBar(c.progress)}`));
+                  }
+
+                  // Metadata line
+                  const dueDate = formatDate(c.dueDate);
+                  console.log(chalk.dim(`   ${GLYPHS.chart} ${c.chartId} | ${dueDate} | Level ${c.level}`));
+
+                  // Action steps if available
+                  if (c.actionSteps && c.actionSteps.length > 0) {
+                    const completed = c.actionSteps.filter((a: any) => a.completed).length;
+                    const total = c.actionSteps.length;
+                    console.log(chalk.dim(`   Actions: ${completed}/${total} complete`));
+                  }
+
+                  console.log(''); // Spacing between charts
                 });
             }
         } catch(e: any) {
@@ -409,11 +428,11 @@ async function handleSlashCommand(
           act: 2,
           drammaticType: 'rising_action',
           universes: ['engineer', 'ceremony', 'story_engine'],
-        }).then(beat => {
+        }).then((beat: any) => {
           console.log(formatSuccess(`Beat created: ${beat.id}`));
           console.log('');
           rl.prompt();
-        }).catch(e => {
+        }).catch((e: any) => {
             console.log(formatError(e.message));
             rl.prompt();
         });
