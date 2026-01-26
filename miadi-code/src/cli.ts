@@ -22,6 +22,7 @@ import {
 } from './session.js';
 import { getCoaiaClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
+import { getEngineCapabilities } from './engines/features.js';
 import {
   formatHeader,
   formatHelpText,
@@ -174,6 +175,17 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
     console.log(chalk.dim(`focus: ${focusUniverse} universe`));
   }
   console.log(chalk.dim('type /help for commands, ctrl+c to exit'));
+
+  // Show engine and features
+  const engineFeatures = getEngineCapabilities(config.engine);
+  const chartStatus = engineFeatures.charts ? chalk.green('✓') : chalk.dim('✗');
+  const webStatus = engineFeatures.webUI ? chalk.green('✓') : chalk.dim('✗');
+
+  console.log(chalk.dim(`\nEngine: ${config.engine} | Model: ${config.model}`));
+  console.log(chalk.dim(`Features: Charts ${chartStatus} | Web UI ${webStatus}`));
+  if (!engineFeatures.charts) {
+    console.log(chalk.yellow(`⚠️  Chart features require --claude engine`));
+  }
   console.log('');
 
   const rl = createInterface({
