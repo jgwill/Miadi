@@ -51,15 +51,32 @@ ${chalk.bold('Commands:')}
   ${chalk.cyan('/sessions')}         List saved sessions
   ${chalk.cyan('/universe <u>')}     Focus on universe (engineer|ceremony|story)
   ${chalk.cyan('/position')}         Show narrative position
-  ${chalk.cyan('/charts')}           List active structural tension charts
-  ${chalk.cyan('/beat <desc>')}      Create a narrative beat
   ${chalk.cyan('/config')}           Show configuration
   ${chalk.cyan('/exit, /q')}         Exit miadi-code
 
+${chalk.bold('Chart Commands:' + chalk.dim(' (Claude engine only)'))}
+  ${chalk.cyan('/charts')}           List active structural tension charts
+  ${chalk.cyan('/chart create')}     Create new chart: outcome | reality
+  ${chalk.cyan('/chart add-action')} Add action step: title | reality
+  ${chalk.cyan('/chart complete')}   Toggle action completion
+  ${chalk.cyan('/web')}              Launch chart visualizer in browser
+  ${chalk.cyan('/beat <desc>')}      Create a narrative beat
+
+${chalk.bold('Multi-Chart:' + chalk.dim(' (Claude engine only)'))}
+  ${chalk.cyan('/contexts')}         List all active chart contexts
+  ${chalk.cyan('/focus <chart>')}    Switch to specific chart context
+  ${chalk.cyan('/registry')}         Show chart registry stats
+  ${chalk.cyan('/progress')}         Show unified progress across charts
+  ${chalk.cyan('/link <a> <b>')}     Create chart dependency
+  ${chalk.cyan('/move <act> <f> <t>')} Copy action between charts
+  ${chalk.cyan('/merge <w> <m>')}    Merge working chart to main
+  ${chalk.cyan('/deps [chart]')}     Show dependencies & critical path
+
 ${chalk.bold('Engines:')}
-  ${chalk.dim('--gemini')}   Use Gemini CLI (default)
-  ${chalk.dim('--claude')}   Use Claude CLI
-  ${chalk.dim('--ollama')}   Use Ollama local models
+  ${chalk.dim('--claude')}   Use Claude CLI (default, full features)
+  ${chalk.dim('--gemini')}   Use Gemini CLI (no charts)
+  ${chalk.dim('--copilot')}  Use GitHub Copilot (no charts)
+  ${chalk.dim('--ollama')}   Use Ollama local models (no charts)
 
 ${chalk.bold('Modes:')}
   ${chalk.dim('--yolo')}     Auto-approve all actions
