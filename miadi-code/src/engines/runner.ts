@@ -12,6 +12,7 @@ export interface EngineOptions {
   config: MiadiConfig;
   sessionId?: string;
   projectRoot?: string | null;
+  additionalDirs?: string[];
   onEvent?: (event: EngineEvent) => void;
 }
 
@@ -39,7 +40,7 @@ export async function runEngine(opts: EngineOptions): Promise<EngineResult> {
 // ═══════════════════════════════════════════════════════════════════
 
 async function runGemini(opts: EngineOptions): Promise<EngineResult> {
-  const { prompt, config, sessionId, projectRoot, onEvent } = opts;
+  const { prompt, config, sessionId, projectRoot, additionalDirs, onEvent } = opts;
   
   // Resolve model for this engine
   const model = getModelForEngine('gemini', config.model);
@@ -53,6 +54,12 @@ async function runGemini(opts: EngineOptions): Promise<EngineResult> {
   }
   if (sessionId) {
     args.push('--resume', sessionId);
+  }
+  
+  // Add additional directories
+  const allDirs = [...(config.additionalDirs || []), ...(additionalDirs || [])];
+  for (const dir of allDirs) {
+    args.push('--include-directories', dir);
   }
 
   return runBinaryEngine({
@@ -69,7 +76,7 @@ async function runGemini(opts: EngineOptions): Promise<EngineResult> {
 // ═══════════════════════════════════════════════════════════════════
 
 async function runClaude(opts: EngineOptions): Promise<EngineResult> {
-  const { prompt, config, sessionId, projectRoot, onEvent } = opts;
+  const { prompt, config, sessionId, projectRoot, additionalDirs, onEvent } = opts;
   
   // Resolve model for this engine
   const model = getModelForEngine('claude', config.model);
@@ -83,6 +90,12 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
   }
   if (sessionId) {
     args.push('--resume', sessionId);
+  }
+  
+  // Add additional directories
+  const allDirs = [...(config.additionalDirs || []), ...(additionalDirs || [])];
+  for (const dir of allDirs) {
+    args.push('--add-dir', dir);
   }
 
   return runBinaryEngine({
@@ -99,7 +112,7 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
 // ═══════════════════════════════════════════════════════════════════
 
 async function runCopilot(opts: EngineOptions): Promise<EngineResult> {
-  const { prompt, config, sessionId, projectRoot, onEvent } = opts;
+  const { prompt, config, sessionId, projectRoot, additionalDirs, onEvent } = opts;
 
   // Resolve model for this engine
   const model = getModelForEngine('copilot', config.model);
@@ -113,6 +126,12 @@ async function runCopilot(opts: EngineOptions): Promise<EngineResult> {
   }
   if (sessionId) {
     args.push('--continue');
+  }
+
+  // Add additional directories
+  const allDirs = [...(config.additionalDirs || []), ...(additionalDirs || [])];
+  for (const dir of allDirs) {
+    args.push('--add-dir', dir);
   }
 
   return runBinaryEngine({

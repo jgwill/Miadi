@@ -44,6 +44,46 @@ import {
 } from './types.js';
 import path from 'path';
 
+// COAIA-NARRATIVE FORMATTING UTILS - Integrated for /charts command
+function formatDate(dateStr?: string): string {
+  if (!dateStr) return "No due date";
+  const date = new Date(dateStr);
+  const now = new Date();
+  const days = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  
+  if (days < 0) return `⚠️  Overdue by ${Math.abs(days)} days`;
+  if (days === 0) return "📅 Due today";
+  if (days === 1) return "📅 Due tomorrow";
+  if (days <= 7) return `📅 Due in ${days} days`;
+  return `📅 ${date.toLocaleDateString()}`;
+}
+
+function getProgressBar(progress: number, width: number = 20): string {
+  const filled = Math.round(progress * width);
+  const empty = width - filled;
+  const bar = '█'.repeat(filled) + '░'.repeat(empty);
+  const percent = Math.round(progress * 100);
+  return `${bar} ${percent}%`;
+}
+
+function wordWrap(text: string, maxWidth: number): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let currentLine = '';
+
+  for (const word of words) {
+    if ((currentLine + word).length <= maxWidth) {
+      currentLine += (currentLine ? ' ' : '') + word;
+    } else {
+      if (currentLine) lines.push(currentLine);
+      currentLine = word;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+  return lines;
+}
+
+
 // ═══════════════════════════════════════════════════════════════════
 // Session Picker
 // ═══════════════════════════════════════════════════════════════════
@@ -187,6 +227,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
         config,
         sessionId: currentSessionId,
         projectRoot,
+        additionalDirs: options.addDirs,
       });
 
       // Clear processing line
@@ -243,6 +284,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
 
   rl.on('close', () => {
     console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
+    coaia.disconnect();
     process.exit(0);
   });
 
@@ -253,7 +295,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
 // Slash Commands
 // ═══════════════════════════════════════════════════════════════════
 
-function handleSlashCommand(
+async function handleSlashCommand(
   command: string,
   config: MiadiConfig,
   projectRoot: string,
@@ -261,15 +303,14 @@ function handleSlashCommand(
   rl: Interface,
   coaia: ReturnType<typeof getCoaiaClient>,
   tracer: ReturnType<typeof getTracer>
-): boolean {
+): Promise<boolean> {
   const [cmd, ...args] = command.slice(1).split(/\s+/);
 
   switch (cmd.toLowerCase()) {
     case 'exit':
     case 'quit':
     case 'q':
-      console.log(chalk.dim(`${GLYPHS.miadi} farewell.`));
-      return false;
+      return false; // This will trigger rl.close()
 
     case 'help':
     case 'h':
@@ -324,19 +365,26 @@ function handleSlashCommand(
       break;
 
     case 'charts':
-      coaia.listActiveCharts().then(charts => {
-        if (charts.length === 0) {
-          console.log(chalk.dim('no active charts'));
-        } else {
-          console.log(chalk.dim(`active charts (${charts.length}):`));
-          charts.forEach(c => {
-            console.log(chalk.dim(`  ${GLYPHS.chart} ${c.name}: ${c.progress}%`));
-          });
+        console.log(formatThinking("Retrieving charts from coaia-narrative..."));
+        try {
+            const charts = await coaia.listActiveCharts();
+            process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
+            
+            if (charts.length === 0) {
+                console.log(chalk.dim('no active charts'));
+            } else {
+                console.log(chalk.dim(`active charts (${charts.length}):`));
+                charts.forEach(c => {
+                  const progress = c.progress > 0 ? `(${Math.round(c.progress * 100)}%)` : "";
+                  console.log(chalk.dim(`  ${GLYPHS.chart} ${c.desiredOutcome}${progress}`));
+                  console.log(chalk.dim(`    ID: ${c.chartId} | Due: ${formatDate(c.dueDate)} | Level: ${c.level}`));
+                });
+            }
+        } catch(e: any) {
+            process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
+            console.log(formatError(e.message));
         }
-        console.log('');
-        rl.prompt();
-      });
-      return true; // Async handling
+      break;
 
     case 'beat':
       const beatDesc = args.join(' ');
@@ -353,6 +401,9 @@ function handleSlashCommand(
           console.log(formatSuccess(`Beat created: ${beat.id}`));
           console.log('');
           rl.prompt();
+        }).catch(e => {
+            console.log(formatError(e.message));
+            rl.prompt();
         });
         return true;
       }
@@ -381,6 +432,7 @@ function handleSlashCommand(
   rl.prompt();
   return true;
 }
+
 
 // ═══════════════════════════════════════════════════════════════════
 // Non-Interactive Mode (Single Prompt)
@@ -425,6 +477,7 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
       config,
       sessionId,
       projectRoot,
+      additionalDirs: options.addDirs,
     });
 
     // Save session

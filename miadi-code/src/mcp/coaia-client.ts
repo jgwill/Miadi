@@ -3,12 +3,16 @@
  * Provides structural tension charts and narrative beat functionality
  */
 
-import { 
-  CoaiaChart, 
-  CoaiaActionStep, 
+import {
+  CoaiaChart,
+  CoaiaActionStep,
   NarrativeBeat,
-  Universe 
+  Universe
 } from '../types.js';
+import { Client } from '@modelcontextprotocol/sdk';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { spawn } from 'child_process';
+import path from 'path';
 
 // ═══════════════════════════════════════════════════════════════════
 // COAIA Memory Interface (works with coaia-narrative MCP)
@@ -16,18 +20,19 @@ import {
 
 export interface CoaiaClient {
   // Chart operations
-  listActiveCharts(): Promise<CoaiaChart[]>;
-  createChart(name: string, desiredOutcome: string, currentReality: string): Promise<CoaiaChart>;
-  getChart(chartId: string): Promise<CoaiaChart | null>;
-  
+  listActiveCharts(): Promise<any[]>;
+  createChart(name: string, desiredOutcome: string, currentReality: string): Promise<any>;
+  getChart(chartId: string): Promise<any | null>;
+
   // Action step operations
-  addActionStep(chartId: string, description: string, dueDate?: string): Promise<CoaiaActionStep>;
+  addActionStep(chartId: string, description: string, dueDate?: string): Promise<any>;
   markActionComplete(chartId: string, stepId: string): Promise<void>;
-  telescopeActionStep(chartId: string, stepId: string): Promise<CoaiaChart>;
-  
+  telescopeActionStep(chartId: string, stepId: string): Promise<any>;
+
   // Narrative beat operations
-  createNarrativeBeat(params: CreateBeatParams): Promise<NarrativeBeat>;
-  listNarrativeBeats(chartId?: string): Promise<NarrativeBeat[]>;
+  createNarrativeBeat(params: CreateBeatParams): Promise<any>;
+  listNarrativeBeats(chartId?: string): Promise<any[]>;
+  disconnect(): void;
 }
 
 export interface CreateBeatParams {
@@ -45,157 +50,70 @@ export interface CreateBeatParams {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// In-Memory COAIA Client (works standalone, compatible with MCP)
+// Remote MCP COAIA Client
 // ═══════════════════════════════════════════════════════════════════
 
-export class LocalCoaiaClient implements CoaiaClient {
-  private charts: Map<string, CoaiaChart> = new Map();
-  private beats: Map<string, NarrativeBeat> = new Map();
+export class RemoteCoaiaClient implements CoaiaClient {
+    private client: Client;
+    private serverProcess: import('child_process').ChildProcess;
 
-  async listActiveCharts(): Promise<CoaiaChart[]> {
-    return Array.from(this.charts.values())
-      .filter(c => c.progress < 100)
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-  }
+    constructor(serverCommand: string, serverArgs: string[], serverCwd: string) {
+        this.serverProcess = spawn(serverCommand, serverArgs, {
+            stdio: ['pipe', 'pipe', 'pipe'],
+            cwd: serverCwd,
+            shell: true // Use shell to handle npx correctly on different systems
+        });
 
-  async createChart(
-    name: string, 
-    desiredOutcome: string, 
-    currentReality: string
-  ): Promise<CoaiaChart> {
-    const id = `chart_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const now = new Date().toISOString();
-    
-    const chart: CoaiaChart = {
-      id,
-      name,
-      desiredOutcome,
-      currentReality,
-      actionSteps: [],
-      progress: 0,
-      createdAt: now,
-      updatedAt: now,
-    };
-    
-    this.charts.set(id, chart);
-    return chart;
-  }
+        const transport = new StdioClientTransport(this.serverProcess);
+        this.client = new Client({
+            transport,
+            serverInfo: {
+                name: 'coaia-narrative',
+                version: '0.10.1', // This can be updated on handshake
+            }
+        });
 
-  async getChart(chartId: string): Promise<CoaiaChart | null> {
-    return this.charts.get(chartId) || null;
-  }
+        this.serverProcess.stderr?.on('data', (data) => {
+            // console.error(`coaia-narrative server stderr: ${data}`);
+        });
 
-  async addActionStep(
-    chartId: string, 
-    description: string, 
-    dueDate?: string
-  ): Promise<CoaiaActionStep> {
-    const chart = this.charts.get(chartId);
-    if (!chart) {
-      throw new Error(`Chart not found: ${chartId}`);
+        this.serverProcess.on('exit', (code) => {
+            // console.log(`coaia-narrative server exited with code ${code}`);
+        });
     }
 
-    const step: CoaiaActionStep = {
-      id: `step_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      description,
-      dueDate,
-      completed: false,
-      progress: 0,
-    };
-
-    chart.actionSteps.push(step);
-    chart.updatedAt = new Date().toISOString();
-    this.updateChartProgress(chart);
-    
-    return step;
-  }
-
-  async markActionComplete(chartId: string, stepId: string): Promise<void> {
-    const chart = this.charts.get(chartId);
-    if (!chart) {
-      throw new Error(`Chart not found: ${chartId}`);
+    private async callTool(name: string, args: Record<string, any>): Promise<any> {
+        const response = await this.client.tools.call(name, args);
+        if (response.isError || !response.content || response.content.length === 0 || response.content[0].type !== 'text') {
+            const errorText = (response.content && response.content[0]?.type === 'text') ? response.content[0].text : `Failed to call tool: ${name}`;
+            throw new Error(errorText);
+        }
+        try {
+            return JSON.parse(response.content[0].text);
+        } catch (e) {
+            // If it's not JSON, return the raw text.
+            return response.content[0].text;
+        }
     }
 
-    const step = chart.actionSteps.find(s => s.id === stepId);
-    if (!step) {
-      throw new Error(`Step not found: ${stepId}`);
+    async listActiveCharts(): Promise<any[]> {
+        return this.callTool('list_active_charts', {});
     }
 
-    step.completed = true;
-    step.progress = 100;
-    chart.updatedAt = new Date().toISOString();
-    this.updateChartProgress(chart);
-  }
-
-  async telescopeActionStep(chartId: string, stepId: string): Promise<CoaiaChart> {
-    const parentChart = this.charts.get(chartId);
-    if (!parentChart) {
-      throw new Error(`Chart not found: ${chartId}`);
+    disconnect() {
+        this.serverProcess.kill();
     }
 
-    const step = parentChart.actionSteps.find(s => s.id === stepId);
-    if (!step) {
-      throw new Error(`Step not found: ${stepId}`);
-    }
-
-    // Create sub-chart from action step
-    const subChart = await this.createChart(
-      `Sub: ${step.description}`,
-      step.description,
-      `Starting from parent chart: ${parentChart.name}`
-    );
-
-    step.subChart = subChart.id;
-    parentChart.updatedAt = new Date().toISOString();
-
-    return subChart;
-  }
-
-  async createNarrativeBeat(params: CreateBeatParams): Promise<NarrativeBeat> {
-    const id = `beat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    
-    const beat: NarrativeBeat = {
-      id,
-      chartId: params.chartId,
-      description: params.description,
-      act: params.act,
-      drammaticType: params.drammaticType,
-      universes: params.universes,
-      fourDirections: params.fourDirections ? {
-        north_vision: params.fourDirections.north_vision || null,
-        east_intention: params.fourDirections.east_intention || null,
-        south_emotion: params.fourDirections.south_emotion || null,
-        west_introspection: params.fourDirections.west_introspection || null,
-      } : undefined,
-      timestamp: new Date().toISOString(),
-    };
-
-    this.beats.set(id, beat);
-    return beat;
-  }
-
-  async listNarrativeBeats(chartId?: string): Promise<NarrativeBeat[]> {
-    const allBeats = Array.from(this.beats.values());
-    
-    if (chartId) {
-      return allBeats.filter(b => b.chartId === chartId);
-    }
-    
-    return allBeats.sort((a, b) => 
-      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    );
-  }
-
-  private updateChartProgress(chart: CoaiaChart): void {
-    if (chart.actionSteps.length === 0) {
-      chart.progress = 0;
-      return;
-    }
-    
-    const completedSteps = chart.actionSteps.filter(s => s.completed).length;
-    chart.progress = Math.round((completedSteps / chart.actionSteps.length) * 100);
-  }
+    // Implement other methods as needed, following the pattern above.
+    async createChart(name: string, desiredOutcome: string, currentReality: string): Promise<any> { throw new Error("Method not implemented."); }
+    async getChart(chartId: string): Promise<any | null> { throw new Error("Method not implemented."); }
+    async addActionStep(chartId: string, description: string, dueDate?: string): Promise<any> { throw new Error("Method not implemented."); }
+    async markActionComplete(chartId: string, stepId: string): Promise<void> { throw new Error("Method not implemented."); }
+    async telescopeActionStep(chartId: string, stepId: string): Promise<any> { throw new Error("Method not implemented."); }
+    async createNarrativeBeat(params: CreateBeatParams): Promise<any> { throw new Error("Method not implemented."); }
+    async listNarrativeBeats(chartId?: string): Promise<any[]> { throw new Error("Method not implemented."); }
 }
+
 
 // ═══════════════════════════════════════════════════════════════════
 // Global Client Instance
@@ -205,7 +123,19 @@ let globalClient: CoaiaClient | null = null;
 
 export function getCoaiaClient(): CoaiaClient {
   if (!globalClient) {
-    globalClient = new LocalCoaiaClient();
+    // This command is based on the coaia-narrative/.gemini/settings.json file
+    const serverCommand = 'npx';
+    // Resolve the path relative to the script's location
+    const serverPath = path.resolve('/a/src/coaia-narrative');
+    const memoryPath = path.resolve(serverPath, 'samples/kotd-251001a.jsonl');
+    
+    const serverArgs = [
+        'coaia-narrative',
+        '--memory-path',
+        memoryPath
+    ];
+
+    globalClient = new RemoteCoaiaClient(serverCommand, serverArgs, serverPath);
   }
   return globalClient;
 }

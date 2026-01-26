@@ -25,6 +25,7 @@ const DEFAULT_CONFIG: MiadiConfig = {
   langfuseHost: process.env.LANGFUSE_HOST || 'https://cloud.langfuse.com',
   miadiBackendUrl: process.env.MIADI_BACKEND_URL || 'http://localhost:3335',
   coaiaMemoryPath: process.env.COAIA_MEMORY_PATH || './miadi-memory.jsonl',
+  additionalDirs: [],
 };
 
 export function getConfigPath(): string {

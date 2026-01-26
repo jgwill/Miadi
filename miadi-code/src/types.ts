@@ -24,6 +24,7 @@ export interface MiadiConfig {
   langfuseHost?: string;
   miadiBackendUrl?: string;
   coaiaMemoryPath?: string;
+  additionalDirs?: string[];
 }
 
 // Copilot model cost tiers (multiplier)
@@ -231,6 +232,7 @@ export interface CliOptions {
   nonInteractive?: boolean;
   prompt?: string;
   webhookPayload?: string;
+  addDirs?: string[];
 }
 
 // ═══════════════════════════════════════════════════════════════════

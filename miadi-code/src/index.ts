@@ -47,6 +47,7 @@ program
   .option('--ollama', 'Use Ollama local engine')
   .option('-m, --model <model>', 'Model to use')
   .option('-u, --universe <universe>', 'Focus on specific universe (engineer|ceremony|story_engine)')
+  .option('--add-dir <dirs...>', 'Additional directories to allow tool access to')
   .option('--list-sessions', 'List available sessions and exit')
   .action(async (opts) => {
     // Handle --list-sessions
@@ -69,7 +70,7 @@ program
       }
       return;
     }
-    
+
     const engine: Engine | undefined = opts.claude ? 'claude'
                                      : opts.copilot ? 'copilot'
                                      : opts.ollama ? 'ollama'
@@ -84,6 +85,7 @@ program
       engine,
       model: opts.model,
       universe: opts.universe as Universe | undefined,
+      addDirs: opts.addDir,
     });
   });
 
@@ -103,6 +105,7 @@ program
   .option('--copilot', 'Use GitHub Copilot engine')
   .option('--ollama', 'Use Ollama engine')
   .option('-m, --model <model>', 'Model to use')
+  .option('--add-dir <dirs...>', 'Additional directories to allow tool access to')
   .option('--validate', 'Validate prompt before execution')
   .option('--decompose', 'Show prompt decomposition into phases')
   .option('--explain', 'Show full analysis (validation + decomposition + routing)')
@@ -135,7 +138,7 @@ program
         return;
       }
     }
-    
+
     const engine: Engine | undefined = opts.claude ? 'claude'
                                      : opts.copilot ? 'copilot'
                                      : opts.ollama ? 'ollama'
@@ -149,6 +152,7 @@ program
       raw: opts.raw,
       engine,
       model: opts.model,
+      addDirs: opts.addDir,
     });
   });
 
