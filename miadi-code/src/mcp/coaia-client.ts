@@ -102,7 +102,9 @@ export class RemoteCoaiaClient implements CoaiaClient {
         version: '0.1.0',
       },
       {
-        capabilities: {}
+        capabilities: {},
+        // Disable JSON schema validation to avoid circular reference errors
+        jsonSchemaValidator: undefined
       }
     );
   }
@@ -119,34 +121,42 @@ export class RemoteCoaiaClient implements CoaiaClient {
   }
 
   private async callTool(name: string, args: Record<string, any>): Promise<any> {
-    if (!this.connected) {
-      await this.connect();
-    }
-
-    const response = await this.client.callTool({ name, arguments: args });
-
-    const contentArray = response.content as any[];
-
-    if (response.isError) {
-      // Extract error message without circular reference
-      const errorText = contentArray?.[0]?.text || 'Unknown MCP error';
-      throw new Error(`MCP tool error: ${errorText}`);
-    }
-
-    if (!contentArray || contentArray.length === 0) {
-      throw new Error(`No content in response from tool: ${name}`);
-    }
-
-    const content = contentArray[0];
-    if (content.type !== 'text') {
-      throw new Error(`Unexpected content type: ${content.type}`);
-    }
-
     try {
-      return JSON.parse(content.text);
-    } catch (e) {
-      // If not JSON, return raw text
-      return content.text;
+      if (!this.connected) {
+        await this.connect();
+      }
+
+      const response = await this.client.callTool({ name, arguments: args });
+
+      const contentArray = response.content as any[];
+
+      if (response.isError) {
+        // Extract error message without circular reference
+        const errorText = contentArray?.[0]?.text || 'Unknown MCP error';
+        throw new Error(`MCP tool error: ${errorText}`);
+      }
+
+      if (!contentArray || contentArray.length === 0) {
+        throw new Error(`No content in response from tool: ${name}`);
+      }
+
+      const content = contentArray[0];
+      if (content.type !== 'text') {
+        throw new Error(`Unexpected content type: ${content.type}`);
+      }
+
+      try {
+        return JSON.parse(content.text);
+      } catch (e) {
+        // If not JSON, return raw text
+        return content.text;
+      }
+    } catch (error: any) {
+      // Handle circular reference errors from MCP SDK
+      if (error.message?.includes('circular')) {
+        throw new Error(`MCP connection error. Try restarting the CLI.`);
+      }
+      throw error;
     }
   }
 

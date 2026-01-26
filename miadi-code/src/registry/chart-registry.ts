@@ -77,7 +77,27 @@ export class ChartRegistry {
       mkdirSync(dir, { recursive: true });
     }
 
-    writeFileSync(REGISTRY_PATH, JSON.stringify(this.state, null, 2));
+    // Omit non-serializable fields (client instances) before saving
+    const serializableState = {
+      ...this.state,
+      sessions: Object.fromEntries(
+        Object.entries(this.state.sessions).map(([id, session]) => [
+          id,
+          {
+            chartId: session.chartId,
+            memoryPath: session.memoryPath,
+            port: session.port,
+            createdAt: session.createdAt,
+            lastAccessedAt: session.lastAccessedAt,
+            visualizerPid: session.visualizerPid,
+            metadata: session.metadata,
+            // Omit client - not serializable
+          }
+        ])
+      )
+    };
+
+    writeFileSync(REGISTRY_PATH, JSON.stringify(serializableState, null, 2));
   }
 
   // ─────────────────────────────────────────────────────────────────
