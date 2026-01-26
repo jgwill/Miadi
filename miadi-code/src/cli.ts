@@ -4,6 +4,7 @@
  */
 
 import { createInterface, Interface } from 'readline';
+import { spawn } from 'child_process';
 import chalk from 'chalk';
 import { loadConfig, saveConfig } from './config.js';
 import { runEngine } from './engines/runner.js';
@@ -420,6 +421,158 @@ async function handleSlashCommand(
             }
         } catch(e: any) {
             process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'web':
+        try {
+            requiresFeature(config.engine, 'webUI');
+
+            const chartPath = resolveChartPath({
+              explicitPath: config.coaiaMemoryPath,
+              sessionId: currentSessionId,
+              projectRoot,
+            });
+
+            console.log(chalk.dim(`📊 Launching chart visualizer...`));
+            console.log(chalk.dim(`   Chart: ${chartPath}`));
+
+            // Allocate port (starting at 3000)
+            const port = 3000; // TODO: Track allocated ports for multi-chart
+
+            // Spawn coaia-visualizer
+            const visualizer = spawn('npx', [
+              '-y',
+              'coaia-visualizer',
+              '--memory-path',
+              chartPath,
+              '--port',
+              port.toString()
+            ], {
+              stdio: 'inherit',
+              detached: true,
+              cwd: process.cwd()
+            });
+
+            visualizer.unref(); // Allow parent to exit
+
+            // Wait a moment then open browser
+            setTimeout(() => {
+              const url = `http://localhost:${port}`;
+              console.log(chalk.cyan(`\n🌐 Chart visualizer running at ${url}`));
+              console.log(chalk.dim(`   Press Ctrl+C in visualizer terminal to stop\n`));
+
+              // Auto-open browser (platform-specific)
+              const openCmd = process.platform === 'darwin' ? 'open' :
+                             process.platform === 'win32' ? 'start' : 'xdg-open';
+              spawn(openCmd, [url], { stdio: 'ignore', detached: true }).unref();
+            }, 2000);
+
+        } catch(e: any) {
+            console.log(formatError(e.message));
+        }
+      break;
+
+    case 'chart':
+        try {
+            requiresFeature(config.engine, 'charts');
+            const coaia = getCoaiaClient({ sessionId: currentSessionId, projectRoot });
+
+            const subCmd = args[0]?.toLowerCase();
+
+            switch (subCmd) {
+              case 'create':
+                // /chart create <outcome> | <reality>
+                const createArgs = args.slice(1).join(' ').split('|').map(s => s.trim());
+                if (createArgs.length < 2) {
+                  console.log(formatError('Usage: /chart create <desired outcome> | <current reality>'));
+                  break;
+                }
+
+                const [desiredOutcome, currentReality] = createArgs;
+                console.log(formatThinking());
+
+                const newChart = await coaia.createChart(desiredOutcome, currentReality);
+                process.stdout.write('\x1B[1A\x1B[2K');
+
+                console.log(formatSuccess(`Chart created: ${newChart.chartId}`));
+                console.log(chalk.dim(`   Outcome: ${desiredOutcome}`));
+                console.log(chalk.dim(`   Reality: ${currentReality}`));
+                break;
+
+              case 'add-action':
+              case 'action':
+                // /chart add-action <title> | <reality>
+                const actionArgs = args.slice(1).join(' ').split('|').map(s => s.trim());
+                if (actionArgs.length < 2) {
+                  console.log(formatError('Usage: /chart add-action <action title> | <current reality>'));
+                  break;
+                }
+
+                const [actionTitle, actionReality] = actionArgs;
+                const charts = await coaia.listActiveCharts();
+                if (charts.length === 0) {
+                  console.log(formatError('No active charts. Create one with /chart create'));
+                  break;
+                }
+
+                const targetChart = charts[0]; // Use first chart
+                console.log(formatThinking());
+
+                await coaia.addActionStep(targetChart.chartId, actionTitle, actionReality);
+                process.stdout.write('\x1B[1A\x1B[2K');
+
+                console.log(formatSuccess(`Action added to ${targetChart.chartId}`));
+                console.log(chalk.dim(`   Action: ${actionTitle}`));
+                break;
+
+              case 'complete':
+                // /chart complete <action-name>
+                const actionToComplete = args.slice(1).join(' ');
+                if (!actionToComplete) {
+                  console.log(formatError('Usage: /chart complete <action-name>'));
+                  break;
+                }
+
+                const activeCharts = await coaia.listActiveCharts();
+                if (activeCharts.length === 0) {
+                  console.log(formatError('No active charts'));
+                  break;
+                }
+
+                const chart = activeCharts[0];
+                console.log(formatThinking());
+
+                await coaia.toggleActionCompletion(chart.chartId, actionToComplete);
+                process.stdout.write('\x1B[1A\x1B[2K');
+
+                console.log(formatSuccess(`Toggled completion for: ${actionToComplete}`));
+                break;
+
+              case 'telescope':
+                // /chart telescope <action-name>
+                const actionToTelescope = args.slice(1).join(' ');
+                if (!actionToTelescope) {
+                  console.log(formatError('Usage: /chart telescope <action-name>'));
+                  break;
+                }
+
+                console.log(chalk.yellow(`🔭 Telescoping "${actionToTelescope}" into sub-chart...`));
+                console.log(chalk.dim(`   (Feature planned - will create hierarchical sub-chart)`));
+                break;
+
+              default:
+                console.log(formatError(
+                  'Usage:\n' +
+                  '  /chart create <outcome> | <reality>\n' +
+                  '  /chart add-action <title> | <reality>\n' +
+                  '  /chart complete <action-name>\n' +
+                  '  /chart telescope <action-name>'
+                ));
+            }
+        } catch(e: any) {
+            process.stdout.write('\x1B[1A\x1B[2K');
             console.log(formatError(e.message));
         }
       break;
