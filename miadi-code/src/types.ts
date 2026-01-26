@@ -7,13 +7,14 @@
 // Configuration Types
 // ═══════════════════════════════════════════════════════════════════
 
-export type Engine = 'gemini' | 'claude' | 'ollama';
+export type Engine = 'gemini' | 'claude' | 'ollama' | 'copilot';
 
 export interface MiadiConfig {
   engine: Engine;
   model: string;
   geminiBinary: string;
   claudeBinary: string;
+  copilotBinary: string;
   ollamaHost: string;
   yoloMode: boolean;
   headlessOutputFormat: 'stream-json' | 'json' | 'text';
@@ -23,6 +24,50 @@ export interface MiadiConfig {
   langfuseHost?: string;
   miadiBackendUrl?: string;
   coaiaMemoryPath?: string;
+}
+
+// Copilot model cost tiers (multiplier)
+export const COPILOT_MODEL_COSTS: Record<string, number> = {
+  // Free tier (0x)
+  'gpt-5-mini': 0,
+  'gpt-4.1': 0,
+  // Economy tier (0.33x)
+  'claude-haiku-4.5': 0.33,
+  'gpt-5.1-codex-mini': 0.33,
+  // Standard tier (1x)
+  'claude-sonnet-4.5': 1,
+  'claude-sonnet-4': 1,
+  'gpt-5.2-codex': 1,
+  'gpt-5.1-codex-max': 1,
+  'gpt-5.1-codex': 1,
+  'gpt-5.2': 1,
+  'gpt-5.1': 1,
+  'gpt-5': 1,
+  'gemini-3-pro-preview': 1,
+  // Premium tier (3x)
+  'claude-opus-4.5': 3,
+};
+
+export type CostTier = 'free' | 'economy' | 'standard' | 'premium';
+
+export function getModelCostTier(model: string): CostTier {
+  const cost = COPILOT_MODEL_COSTS[model] ?? 1;
+  if (cost === 0) return 'free';
+  if (cost < 1) return 'economy';
+  if (cost < 2) return 'standard';
+  return 'premium';
+}
+
+export function getFreeModels(): string[] {
+  return Object.entries(COPILOT_MODEL_COSTS)
+    .filter(([, cost]) => cost === 0)
+    .map(([model]) => model);
+}
+
+export function getEconomyModels(): string[] {
+  return Object.entries(COPILOT_MODEL_COSTS)
+    .filter(([, cost]) => cost > 0 && cost < 1)
+    .map(([model]) => model);
 }
 
 export interface SessionMeta {

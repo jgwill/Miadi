@@ -15,6 +15,7 @@ const DEFAULT_CONFIG: MiadiConfig = {
   model: 'sonnet',
   geminiBinary: 'gemini',
   claudeBinary: 'claude',
+  copilotBinary: 'copilot',
   ollamaHost: 'http://localhost:11434',
   yoloMode: false,
   headlessOutputFormat: 'stream-json',
@@ -69,15 +70,21 @@ export function getModelForEngine(engine: Engine, configModel?: string): string 
     const claudeModels = ['sonnet', 'opus', 'haiku', 'claude-'];
     const geminiModels = ['gemini-', 'gemini'];
     const ollamaModels = ['llama', 'mistral', 'codellama', 'deepseek'];
+    const copilotModels = [
+      'gpt-5', 'gpt-4.1', 'claude-sonnet-4.5', 'claude-haiku-4.5', 
+      'claude-opus-4.5', 'claude-sonnet-4', 'gemini-3-pro-preview'
+    ];
     
     const isClaudeModel = claudeModels.some(m => configModel.toLowerCase().includes(m.toLowerCase()));
     const isGeminiModel = geminiModels.some(m => configModel.toLowerCase().startsWith(m.toLowerCase()));
     const isOllamaModel = ollamaModels.some(m => configModel.toLowerCase().includes(m.toLowerCase()));
+    const isCopilotModel = copilotModels.some(m => configModel.toLowerCase().includes(m.toLowerCase()));
     
     // Only return the configured model if it matches the engine
     if (engine === 'claude' && isClaudeModel) return configModel;
     if (engine === 'gemini' && isGeminiModel) return configModel;
     if (engine === 'ollama' && isOllamaModel) return configModel;
+    if (engine === 'copilot' && isCopilotModel) return configModel;
     
     // Model doesn't match engine, fall through to defaults
   }
@@ -90,7 +97,23 @@ export function getModelForEngine(engine: Engine, configModel?: string): string 
       return 'sonnet';
     case 'ollama':
       return 'llama3.2';
+    case 'copilot':
+      return 'claude-sonnet-4.5';
     default:
       return 'sonnet';
+  }
+}
+
+// Get a cost-effective model for sub-agent tasks
+export function getSubAgentModel(taskComplexity: 'simple' | 'medium' | 'complex'): string {
+  switch (taskComplexity) {
+    case 'simple':
+      return 'gpt-5-mini'; // Free
+    case 'medium':
+      return 'claude-haiku-4.5'; // Economy (0.33x)
+    case 'complex':
+      return 'claude-sonnet-4.5'; // Standard (1x)
+    default:
+      return 'gpt-5-mini';
   }
 }

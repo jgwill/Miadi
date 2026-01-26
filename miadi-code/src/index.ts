@@ -43,6 +43,7 @@ program
   .option('--raw', 'Skip universe processing, show raw output')
   .option('--claude', 'Use Claude engine (default)')
   .option('--gemini', 'Use Gemini engine')
+  .option('--copilot', 'Use GitHub Copilot engine')
   .option('--ollama', 'Use Ollama local engine')
   .option('-m, --model <model>', 'Model to use')
   .option('-u, --universe <universe>', 'Focus on specific universe (engineer|ceremony|story_engine)')
@@ -69,9 +70,10 @@ program
       return;
     }
     
-    const engine: Engine | undefined = opts.claude ? 'claude' 
+    const engine: Engine | undefined = opts.claude ? 'claude'
+                                     : opts.copilot ? 'copilot'
                                      : opts.ollama ? 'ollama'
-                                     : opts.gemini ? 'gemini' 
+                                     : opts.gemini ? 'gemini'
                                      : undefined;
     
     await runInteractiveCli({
@@ -98,6 +100,7 @@ program
   .option('--raw', 'Skip universe processing')
   .option('--claude', 'Use Claude engine (default)')
   .option('--gemini', 'Use Gemini engine')
+  .option('--copilot', 'Use GitHub Copilot engine')
   .option('--ollama', 'Use Ollama engine')
   .option('-m, --model <model>', 'Model to use')
   .option('--validate', 'Validate prompt before execution')
@@ -133,9 +136,10 @@ program
       }
     }
     
-    const engine: Engine | undefined = opts.claude ? 'claude' 
+    const engine: Engine | undefined = opts.claude ? 'claude'
+                                     : opts.copilot ? 'copilot'
                                      : opts.ollama ? 'ollama'
-                                     : opts.gemini ? 'gemini' 
+                                     : opts.gemini ? 'gemini'
                                      : undefined;
     
     await runSinglePrompt(text, {

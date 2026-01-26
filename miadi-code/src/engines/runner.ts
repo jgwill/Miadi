@@ -25,6 +25,8 @@ export async function runEngine(opts: EngineOptions): Promise<EngineResult> {
       return runGemini(opts);
     case 'claude':
       return runClaude(opts);
+    case 'copilot':
+      return runCopilot(opts);
     case 'ollama':
       return runOllama(opts);
     default:
@@ -85,6 +87,36 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
 
   return runBinaryEngine({
     binary: config.claudeBinary,
+    args,
+    projectRoot: projectRoot || process.cwd(),
+    onEvent,
+    parseMode: 'json',
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Copilot Engine (GitHub Copilot CLI)
+// ═══════════════════════════════════════════════════════════════════
+
+async function runCopilot(opts: EngineOptions): Promise<EngineResult> {
+  const { prompt, config, sessionId, projectRoot, onEvent } = opts;
+
+  // Resolve model for this engine
+  const model = getModelForEngine('copilot', config.model);
+
+  // Copilot uses -i for interactive with initial prompt, or just positional
+  const args: string[] = ['-i', prompt];
+  args.push('--model', model);
+
+  if (config.yoloMode) {
+    args.push('--allow-all');
+  }
+  if (sessionId) {
+    args.push('--continue');
+  }
+
+  return runBinaryEngine({
+    binary: config.copilotBinary,
     args,
     projectRoot: projectRoot || process.cwd(),
     onEvent,
