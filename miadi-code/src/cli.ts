@@ -23,6 +23,7 @@ import {
 import { getCoaiaClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
+import { resolveChartPath } from './chart-paths.js';
 import {
   formatHeader,
   formatHelpText,
@@ -195,7 +196,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
     terminal: true,
   });
 
-  const coaia = getCoaiaClient();
+  // Coaia client will be session-aware (recreated per session)
 
   // ─────────────────────────────────────────────────────────────────
   // Input Processing
@@ -210,7 +211,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
 
     // Handle slash commands
     if (trimmed.startsWith('/')) {
-      return handleSlashCommand(trimmed, config, projectRoot, currentSessionId, rl, coaia, tracer);
+      return handleSlashCommand(trimmed, config, projectRoot, currentSessionId, rl, tracer);
     }
 
     // Process through Three Universes
@@ -248,6 +249,11 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
       // Update session
       if (result.sessionId && result.sessionId !== currentSessionId) {
         currentSessionId = result.sessionId;
+        const coaiaMemoryPath = resolveChartPath({
+          explicitPath: config.coaiaMemoryPath,
+          sessionId: currentSessionId,
+          projectRoot,
+        });
         const meta: SessionMeta = {
           id: currentSessionId,
           startedAt: new Date().toISOString(),
@@ -255,6 +261,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
           engine: config.engine,
           projectRoot,
           universeState,
+          coaiaMemoryPath,
         };
         rememberSession(meta);
         console.log(chalk.dim(`session: ${currentSessionId.slice(0, 12)}...`));
@@ -296,7 +303,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
 
   rl.on('close', () => {
     console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
-    coaia.disconnect();
+    getCoaiaClient().disconnect();
     process.exit(0);
   });
 
@@ -313,7 +320,6 @@ async function handleSlashCommand(
   projectRoot: string,
   currentSessionId: string | undefined,
   rl: Interface,
-  coaia: ReturnType<typeof getCoaiaClient>,
   tracer: ReturnType<typeof getTracer>
 ): Promise<boolean> {
   const [cmd, ...args] = command.slice(1).split(/\s+/);
@@ -381,6 +387,7 @@ async function handleSlashCommand(
             requiresFeature(config.engine, 'charts');
             console.log(formatThinking());
 
+            const coaia = getCoaiaClient({ sessionId: currentSessionId, projectRoot });
             const charts = await coaia.listActiveCharts();
             process.stdout.write('\x1B[1A\x1B[2K'); // Clear "thinking" line
 
@@ -422,6 +429,7 @@ async function handleSlashCommand(
       if (!beatDesc) {
         console.log(formatError('Usage: /beat <description>'));
       } else {
+        const coaia = getCoaiaClient({ sessionId: currentSessionId, projectRoot });
         coaia.createNarrativeBeat({
           chartId: 'default',
           description: beatDesc,
@@ -513,6 +521,11 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
 
     // Save session
     if (result.sessionId) {
+      const coaiaMemoryPath = resolveChartPath({
+        explicitPath: config.coaiaMemoryPath,
+        sessionId: result.sessionId,
+        projectRoot,
+      });
       const meta: SessionMeta = {
         id: result.sessionId,
         startedAt: new Date().toISOString(),
@@ -520,6 +533,7 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
         engine: config.engine,
         projectRoot,
         universeState,
+        coaiaMemoryPath,
       };
       rememberSession(meta);
     }

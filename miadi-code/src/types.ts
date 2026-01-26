@@ -78,6 +78,7 @@ export interface SessionMeta {
   engine: Engine;
   projectRoot: string;
   universeState?: ThreeUniverseState;
+  coaiaMemoryPath?: string;
 }
 
 // ═══════════════════════════════════════════════════════════════════

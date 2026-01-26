@@ -15,6 +15,7 @@ import { spawn, ChildProcess } from 'child_process';
 import path from 'path';
 import { loadConfig } from '../config.js';
 import { requiresFeature } from '../engines/features.js';
+import { resolveChartPath } from '../chart-paths.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // COAIA Memory Interface (works with coaia-visualizer MCP)
@@ -349,8 +350,12 @@ class NoOpCoaiaClient implements CoaiaClient {
 // ═══════════════════════════════════════════════════════════════════
 
 let globalClient: CoaiaClient | null = null;
+let currentMemoryPath: string | null = null;
 
-export function getCoaiaClient(): CoaiaClient {
+export function getCoaiaClient(options?: {
+  sessionId?: string;
+  projectRoot?: string;
+}): CoaiaClient {
   const config = loadConfig();
 
   // Only create MCP client for Claude engine
@@ -358,13 +363,24 @@ export function getCoaiaClient(): CoaiaClient {
     return new NoOpCoaiaClient();
   }
 
-  if (!globalClient) {
-    const memoryPath = config.coaiaMemoryPath || './miadi-charts.jsonl';
+  // Resolve chart path
+  const memoryPath = resolveChartPath({
+    explicitPath: config.coaiaMemoryPath,
+    sessionId: options?.sessionId,
+    projectRoot: options?.projectRoot,
+  });
+
+  // Recreate client if memory path changed
+  if (!globalClient || currentMemoryPath !== memoryPath) {
+    if (globalClient) {
+      globalClient.disconnect();
+    }
 
     globalClient = new RemoteCoaiaClient({
       memoryPath,
-      chartId: 'default'
+      chartId: options?.sessionId || 'default'
     });
+    currentMemoryPath = memoryPath;
   }
 
   return globalClient;
@@ -372,4 +388,5 @@ export function getCoaiaClient(): CoaiaClient {
 
 export function setCoaiaClient(client: CoaiaClient): void {
   globalClient = client;
+  currentMemoryPath = null;
 }
