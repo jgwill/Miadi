@@ -3,15 +3,13 @@
  * Manage coaia-narrative charts in workspaces
  */
 
+import { NextRequest, NextResponse } from 'next/server';
 import {
-  getFullWorkspaceChart,
-  listFullWorkspaceCharts, NextRequest, NextResponse } from 'next/server';
-import {
-  getFullWorkspaceChart,
-  listFullWorkspaceCharts,
   initializeWorkspaceChart,
   getWorkspaceChart,
   listWorkspaceCharts,
+  getFullWorkspaceChart,
+  listFullWorkspaceCharts,
   addChartObservation,
   addChartActionStep,
   addChartNarrativeBeat,
@@ -22,12 +20,14 @@ import {
  * Query params:
  *   - repository: Repository to list charts for (required)
  *   - name: Specific chart name (optional)
+ *   - full: Return full entity data (optional, default true for UI)
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const repository = searchParams.get('repository');
     const chartName = searchParams.get('name');
+    const full = searchParams.get('full') !== 'false'; // Default to full data
 
     if (!repository) {
       return NextResponse.json(
@@ -38,7 +38,10 @@ export async function GET(request: NextRequest) {
 
     if (chartName) {
       // Get specific chart
-      const chart = getWorkspaceChart(repository, chartName);
+      const chart = full
+        ? getFullWorkspaceChart(repository, chartName)
+        : getWorkspaceChart(repository, chartName);
+      
       if (!chart) {
         return NextResponse.json(
           { error: 'Chart not found', repository, name: chartName },
@@ -49,7 +52,10 @@ export async function GET(request: NextRequest) {
     }
 
     // List all charts
-    const charts = listWorkspaceCharts(repository);
+    const charts = full
+      ? listFullWorkspaceCharts(repository)
+      : listWorkspaceCharts(repository);
+    
     return NextResponse.json({
       success: true,
       repository,
