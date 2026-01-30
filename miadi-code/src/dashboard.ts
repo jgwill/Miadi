@@ -66,11 +66,13 @@ export class StructuralTensionDashboard {
             'Client logic imports ready'
         ],
         actionSteps: [
-            { id: '1', title: 'Integrate STCWorkspaceClient', status: 'pending' },
-            { id: '2', title: 'Implement PDE Visualization', status: 'pending' }
+            { id: '1', description: 'Integrate STCWorkspaceClient', completed: false, createdAt: new Date().toISOString() },
+            { id: '2', description: 'Implement PDE Visualization', completed: false, createdAt: new Date().toISOString() }
         ],
+        narrativeBeats: [],
         progress: 0.1,
-        stcFiles: { stc: true, stcgoal: true, stcissue: true, stcmastery: true }
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
     };
   }
 
@@ -110,8 +112,8 @@ export class StructuralTensionDashboard {
     console.log(chalk.bold(' 🗺️  PATH OF LEAST RESISTANCE (Action Steps):'));
     if (this.currentChart?.actionSteps) {
         this.currentChart.actionSteps.forEach(step => {
-            const icon = step.status === 'completed' ? '✅' : '⏳';
-            console.log(`   ${icon} ${step.title}`);
+            const icon = step.completed ? '✅' : '⏳';
+            console.log(`   ${icon} ${step.description}`);
         });
     }
     console.log('\n');
