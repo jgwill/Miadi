@@ -116,10 +116,11 @@ The `miadi-code/` terminal agent companion should:
 - [x] Add workspace form component
 - [x] Add STC file reference display
 
-### Phase 4: miadi-code Integration (Future)
-- [ ] Add STC workspace CLI commands to miadi-code
-- [ ] Implement API client for STC operations
-- [ ] Test end-to-end automation flow
+### Phase 4: miadi-code Integration ✅ (Completed 2026-01-30)
+- [x] Add STC workspace CLI commands to miadi-code (`/stc` family)
+- [x] Implement API client for STC operations (`src/stc/workspace-client.ts`)
+- [x] RISE specification created (`miadi-code/rispecs/SPEC.md`)
+- [ ] Test end-to-end automation flow (pending real workspace testing)
 
 ---
 
