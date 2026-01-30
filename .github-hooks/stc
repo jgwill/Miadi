@@ -314,6 +314,90 @@ EOF
 
 echo "💾 Stored mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# NARRATIVE BEAT GENERATION - Create story beat via narrative-bridge API
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+echo "🎭 Generating narrative beat..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Determine narrative function based on bot
+case "$BOT_NAME" in
+  "stcgoal")
+    NARRATIVE_FUNCTION="goal_established"
+    ACT=1
+    PHASE="setup"
+    ;;
+  "stcissue")
+    NARRATIVE_FUNCTION="conflict_introduced"
+    ACT=2
+    PHASE="confrontation"
+    ;;
+  "stcmastery")
+    NARRATIVE_FUNCTION="growth_milestone"
+    ACT=3
+    PHASE="resolution"
+    ;;
+  *)
+    NARRATIVE_FUNCTION="event_processed"
+    ACT=2
+    PHASE="development"
+    ;;
+esac
+
+# Create analysis JSON for narrative beat
+NARRATIVE_ANALYSIS=$(cat <<EOF
+{
+  "engineer": {
+    "intent": "$ENGINEER_INTERP",
+    "confidence": 0.85,
+    "suggested_flows": ["process_webhook", "update_stc_files"],
+    "context": {"workspace": "$WORKSPACE_PATH", "bot": "$BOT_NAME"}
+  },
+  "ceremony": {
+    "intent": "$CEREMONY_INTERP",
+    "confidence": 0.80,
+    "suggested_flows": ["honor_intention", "acknowledge_tension"],
+    "context": {"direction": "east", "medicine": "cedar"}
+  },
+  "story_engine": {
+    "intent": "$NARRATIVE_FUNCTION",
+    "confidence": 0.90,
+    "suggested_flows": ["advance_narrative", "capture_beat"],
+    "context": {"act": $ACT, "phase": "$PHASE"}
+  },
+  "lead_universe": "story_engine",
+  "coherence_score": 0.85
+}
+EOF
+)
+
+# Create beat request
+CREATE_BEAT_REQUEST=$(cat <<EOF
+{
+  "event_id": "$MENTION_ID",
+  "analysis": $NARRATIVE_ANALYSIS,
+  "raw_payload": {
+    "issue": {"number": $ISSUE_NUMBER, "title": "$(echo "$ISSUE_TITLE" | sed 's/"/\\"/g')"},
+    "repository": "$REPO_FULL_NAME",
+    "bot": "$BOT_NAME",
+    "comment": {"body": "$(echo "$COMMENT_BODY" | head -c 200 | sed 's/"/\\"/g')"}
+  }
+}
+EOF
+)
+
+# Call narrative-bridge API to create beat (background)
+BEAT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/narrative-bridge/create-beat \
+  -H "Content-Type: application/json" \
+  -d "$CREATE_BEAT_REQUEST" 2>/dev/null)
+
+BEAT_ID=$(echo "$BEAT_RESPONSE" | jq -r '.beat_id // "unknown"')
+if [ "$BEAT_ID" != "unknown" ] && [ "$BEAT_ID" != "null" ]; then
+  echo "   🎬 Created narrative beat: $BEAT_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+else
+  echo "   ⚠ Narrative beat creation skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
 echo "✅ Unified STC processing complete for @$BOT_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
