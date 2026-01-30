@@ -67,7 +67,235 @@ export interface CreateBeatParams {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Remote MCP COAIA Client (coaia-visualizer MCP server)
+// Direct Stdio MCP Client (bypasses SDK for reliability)
+// ═══════════════════════════════════════════════════════════════════
+
+export class DirectStdioCoaiaClient implements CoaiaClient {
+  private process: ChildProcess | null = null;
+  private requestId = 0;
+  private pendingRequests: Map<number, { resolve: (value: any) => void; reject: (error: any) => void }> = new Map();
+  private buffer = '';
+  private memoryPath: string;
+  private chartId: string;
+
+  constructor(config: {
+    memoryPath: string;
+    chartId?: string;
+  }) {
+    this.memoryPath = config.memoryPath;
+    this.chartId = config.chartId || 'default';
+  }
+
+  get serverPid(): number | undefined {
+    return this.process?.pid;
+  }
+
+  private async ensureConnected(): Promise<void> {
+    if (this.process) return;
+
+    console.error('[MCP] Starting direct stdio connection...');
+
+    this.process = spawn('npx', [
+      '-y',
+      'coaia-narrative',
+      '--memory-path',
+      this.memoryPath
+    ], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        COAIAV_MEMORY_PATH: this.memoryPath
+      }
+    });
+
+    // Handle stdout (JSON-RPC responses)
+    this.process.stdout?.on('data', (data) => {
+      this.buffer += data.toString();
+      const lines = this.buffer.split('\n');
+      this.buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const response = JSON.parse(line);
+          const pending = this.pendingRequests.get(response.id);
+          if (pending) {
+            this.pendingRequests.delete(response.id);
+            if (response.error) {
+              pending.reject(new Error(response.error.message || 'MCP error'));
+            } else {
+              pending.resolve(response.result);
+            }
+          }
+        } catch (e) {
+          console.error('[MCP] Failed to parse response:', line);
+        }
+      }
+    });
+
+    // Handle stderr (server logs)
+    this.process.stderr?.on('data', (data) => {
+      const msg = data.toString().trim();
+      if (msg) console.error('[MCP Server]', msg);
+    });
+
+    // Handle process exit
+    this.process.on('exit', (code) => {
+      console.error('[MCP] Server exited with code:', code);
+      this.process = null;
+      // Reject all pending requests
+      for (const [id, pending] of this.pendingRequests) {
+        pending.reject(new Error('MCP server exited'));
+      }
+      this.pendingRequests.clear();
+    });
+
+    // Wait for server to be ready
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    console.error('[MCP] Direct stdio connection established');
+  }
+
+  private async callTool(name: string, args: Record<string, any>): Promise<any> {
+    await this.ensureConnected();
+
+    const id = ++this.requestId;
+    const request = {
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: {
+        name,
+        arguments: args
+      }
+    };
+
+    return new Promise((resolve, reject) => {
+      this.pendingRequests.set(id, { resolve, reject });
+
+      setTimeout(() => {
+        if (this.pendingRequests.has(id)) {
+          this.pendingRequests.delete(id);
+          reject(new Error(`MCP request timeout: ${name}`));
+        }
+      }, 10000);
+
+      this.process!.stdin!.write(JSON.stringify(request) + '\n');
+    }).then((result: any) => {
+      // Extract content from MCP response
+      if (result.content?.[0]?.text) {
+        try {
+          return JSON.parse(result.content[0].text);
+        } catch {
+          return result.content[0].text;
+        }
+      }
+      return result;
+    });
+  }
+
+  // Chart operations
+  async listActiveCharts(): Promise<any[]> {
+    const result = await this.callTool('list_active_charts', {});
+    return result.charts || [];
+  }
+
+  async getChart(chartId: string): Promise<any | null> {
+    const result = await this.callTool('get_chart_details', { chartId });
+    return result.chart || null;
+  }
+
+  async createChart(desiredOutcome: string, currentReality: string, dueDate?: string): Promise<any> {
+    return this.callTool('create_structural_tension_chart', {
+      desiredOutcome,
+      currentReality,
+      dueDate
+    });
+  }
+
+  async updateChart(chartId: string, updates: any): Promise<any> {
+    throw new Error('updateChart not directly supported - use specific update methods');
+  }
+
+  async deleteChart(chartId: string): Promise<void> {
+    throw new Error('deleteChart not supported in coaia-narrative');
+  }
+
+  async searchCharts(query: string): Promise<any[]> {
+    const charts = await this.listActiveCharts();
+    return charts.filter((c: any) =>
+      JSON.stringify(c).toLowerCase().includes(query.toLowerCase())
+    );
+  }
+
+  async getChartProgress(chartId: string): Promise<number> {
+    const chart = await this.getChart(chartId);
+    return chart?.progress || 0;
+  }
+
+  // Action step operations
+  async addActionStep(chartId: string, actionStepTitle: string, currentReality: string, dueDate?: string): Promise<any> {
+    return this.callTool('manage_action_step', {
+      chartId,
+      actionDescription: actionStepTitle,
+      currentReality,
+      dueDate,
+      mode: 'add'
+    });
+  }
+
+  async updateActionStep(chartId: string, actionName: string, description: string): Promise<any> {
+    throw new Error('updateActionStep not directly supported');
+  }
+
+  async markActionComplete(chartId: string, actionStepName: string): Promise<void> {
+    await this.callTool('mark_action_complete', {
+      chartId,
+      actionStepId: actionStepName
+    });
+  }
+
+  async updateActionProgress(chartId: string, actionStepName: string, progressObservation: string): Promise<any> {
+    const chart = await this.getChart(chartId);
+    if (chart) {
+      return this.updateCurrentReality(chartId, [progressObservation]);
+    }
+    throw new Error('Chart not found');
+  }
+
+  async toggleActionCompletion(chartId: string, actionName: string): Promise<void> {
+    throw new Error('toggleActionCompletion not supported');
+  }
+
+  async deleteActionStep(chartId: string, actionName: string): Promise<void> {
+    throw new Error('deleteActionStep not supported');
+  }
+
+  async updateCurrentReality(chartId: string, newObservations: string[]): Promise<any> {
+    return this.callTool('add_current_reality_observation', {
+      chartId,
+      observations: newObservations
+    });
+  }
+
+  async createNarrativeBeat(params: CreateBeatParams): Promise<any> {
+    return this.callTool('create_narrative_beat', params);
+  }
+
+  async listNarrativeBeats(chartId?: string): Promise<any[]> {
+    const result = await this.callTool('list_narrative_beats', { chartId });
+    return result.beats || [];
+  }
+
+  async disconnect(): Promise<void> {
+    if (this.process) {
+      this.process.kill();
+      this.process = null;
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Remote MCP COAIA Client (coaia-visualizer MCP server) - DEPRECATED
 // ═══════════════════════════════════════════════════════════════════
 
 export class RemoteCoaiaClient implements CoaiaClient {
@@ -102,9 +330,8 @@ export class RemoteCoaiaClient implements CoaiaClient {
         version: '0.1.0',
       },
       {
-        capabilities: {},
-        // Disable JSON schema validation to avoid circular reference errors
-        jsonSchemaValidator: undefined
+        capabilities: {}
+        // Don't override jsonSchemaValidator - let SDK use default
       }
     );
   }
@@ -112,8 +339,30 @@ export class RemoteCoaiaClient implements CoaiaClient {
   async connect(): Promise<void> {
     if (this.connected) return;
 
-    await this.client.connect(this.transport);
-    this.connected = true;
+    console.error('[MCP] Connecting to MCP server...');
+    await this.transport.start();
+    console.error('[MCP] Transport started');
+
+    try {
+      // Add timeout to client.connect
+      await Promise.race([
+        this.client.connect(this.transport).then(() => {
+          console.error('[MCP] client.connect() resolved');
+        }),
+        new Promise((_, reject) =>
+          setTimeout(() => {
+            console.error('[MCP] Connect timeout triggered!');
+            reject(new Error('MCP connect timeout after 5s'));
+          }, 5000)
+        )
+      ]);
+
+      console.error('[MCP] Client connected');
+      this.connected = true;
+    } catch (error) {
+      console.error('[MCP] Connection error:', error);
+      throw error;
+    }
   }
 
   get serverPid(): number | undefined {
@@ -165,8 +414,16 @@ export class RemoteCoaiaClient implements CoaiaClient {
   // ═══════════════════════════════════════════════════════════
 
   async listActiveCharts(): Promise<any[]> {
-    const result = await this.callTool('list_active_charts', {});
-    return result.charts || [];
+    try {
+      const result = await Promise.race([
+        this.callTool('list_active_charts', {}),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('MCP timeout after 5s')), 5000))
+      ]);
+      return (result as any).charts || [];
+    } catch (error: any) {
+      console.error('[MCP] listActiveCharts error:', error.message);
+      throw error;
+    }
   }
 
   async getChart(chartId: string): Promise<any | null> {
@@ -402,7 +659,7 @@ export function getCoaiaClient(options?: {
       globalClient.disconnect();
     }
 
-    globalClient = new RemoteCoaiaClient({
+    globalClient = new DirectStdioCoaiaClient({
       memoryPath,
       chartId
     });
