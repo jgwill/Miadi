@@ -82,6 +82,36 @@ cat webhook_payload.json | miadi webhook --type issues.opened
 | `/config` | Show configuration |
 | `/exit` | Exit miadi-code |
 
+### STC Workspace Commands
+
+| Command | Description |
+|---------|-------------|
+| `/stc help` | Show all STC commands |
+| `/stc config list` | List workspace mappings |
+| `/stc config add <repo> <path>` | Add workspace mapping |
+| `/stc config remove <repo>` | Remove workspace |
+| `/stc load [repo]` | Load STC files |
+| `/stc status [repo]` | Show workspace status |
+| `/stc observe "<text>"` | Add observation to chart |
+| `/stc action add "<text>"` | Add action step |
+| `/stc action complete "<name>"` | Complete action |
+| `/stc goal` | Show STCGOAL.md |
+| `/stc issue` | Show STCISSUE.md |
+| `/stc mastery` | Show STCMASTERY.md |
+| `/stc sync` | Sync STC files to chart |
+| `/stc commit` | Commit chart changes |
+
+### Chart Commands (Claude only)
+
+| Command | Description |
+|---------|-------------|
+| `/chart create` | Create chart: `outcome | reality` |
+| `/chart add-action` | Add action: `title | reality` |
+| `/chart complete` | Toggle action completion |
+| `/web` | Launch chart visualizer |
+| `/contexts` | List active chart contexts |
+| `/focus <chart>` | Switch chart context |
+
 ## Configuration
 
 ```bash
