@@ -635,8 +635,8 @@ export function autoCommitChartChanges(
       return { success: true, error: 'No changes to commit' };
     }
     
-    // Commit changes
-    execSync(`git commit -m "${commitMessage}"`, {
+    // Commit ONLY .coaia/ changes (not other staged files)
+    execSync(`git commit -m "${commitMessage}" -- .coaia/`, {
       cwd: workspacePath,
       stdio: 'pipe'
     });
