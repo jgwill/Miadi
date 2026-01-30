@@ -30,7 +30,7 @@
   "dependencies": {
     "@langchain/core": "^0.3.0",
     "@langchain/langgraph": "^0.2.0",
-    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@modelcontextprotocol/sdk": "0.6.1",
     "chalk": "^5.3.0",
     "coaia-narrative": "^0.10.1",
     "coaia-visualizer": "^1.4.3",
