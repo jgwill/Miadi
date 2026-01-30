@@ -50,6 +50,7 @@ import {
 import path from 'path';
 import { handleSTCCommand } from './stc/stc-commands.js';
 import { handlePDECommand } from './pde/pde-commands.js';
+import { StructuralTensionDashboard } from './dashboard.js';
 
 // COAIA-NARRATIVE FORMATTING UTILS - Integrated for /charts command
 function formatDate(dateStr?: string): string {
@@ -849,6 +850,27 @@ async function handleSlashCommand(
     case 'stc':
       // Delegate to STC command handler
       await handleSTCCommand(command, projectRoot);
+      break;
+
+    case 'dashboard':
+    case 'ui':
+      try {
+        requiresFeature(config.engine, 'charts');
+        // Determine repo from project root or args
+        // For now, pass undefined to let dashboard auto-detect or fail gracefully
+        const dashboard = new StructuralTensionDashboard(); 
+        
+        // We need to pause the current RL to let dashboard take over stdout
+        rl.pause();
+        
+        await dashboard.start();
+        
+        // Resume after dashboard exit
+        rl.resume();
+        rl.prompt();
+      } catch (e: any) {
+        console.log(formatError(e.message));
+      }
       break;
 
     case 'pde':
