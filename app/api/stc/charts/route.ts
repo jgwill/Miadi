@@ -13,21 +13,19 @@ import {
   addChartObservation,
   addChartActionStep,
   addChartNarrativeBeat,
+  autoCommitChartChanges,
+  syncSTCFilesToChart,
 } from '@/lib/stc/chart-manager';
 
 /**
  * GET /api/stc/charts - List charts or get specific chart
- * Query params:
- *   - repository: Repository to list charts for (required)
- *   - name: Specific chart name (optional)
- *   - full: Return full entity data (optional, default true for UI)
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const repository = searchParams.get('repository');
     const chartName = searchParams.get('name');
-    const full = searchParams.get('full') !== 'false'; // Default to full data
+    const full = searchParams.get('full') !== 'false';
 
     if (!repository) {
       return NextResponse.json(
@@ -37,7 +35,6 @@ export async function GET(request: NextRequest) {
     }
 
     if (chartName) {
-      // Get specific chart
       const chart = full
         ? getFullWorkspaceChart(repository, chartName)
         : getWorkspaceChart(repository, chartName);
@@ -51,7 +48,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, chart });
     }
 
-    // List all charts
     const charts = full
       ? listFullWorkspaceCharts(repository)
       : listWorkspaceCharts(repository);
@@ -73,11 +69,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/stc/charts - Initialize chart or add content
- * Body:
- *   - action: 'initialize' | 'add-observation' | 'add-action' | 'add-beat'
- *   - repository: Repository (required)
- *   - name: Chart name (optional)
- *   - ...action-specific fields
+ * Actions: initialize, add-observation, add-action, add-beat, commit, sync
  */
 export async function POST(request: NextRequest) {
   try {
@@ -100,10 +92,7 @@ export async function POST(request: NextRequest) {
         });
         
         if (!result.success) {
-          return NextResponse.json(
-            { error: result.error },
-            { status: 500 }
-          );
+          return NextResponse.json({ error: result.error }, { status: 500 });
         }
         
         return NextResponse.json({
@@ -124,10 +113,12 @@ export async function POST(request: NextRequest) {
         const result = addChartObservation(repository, body.observation, name);
         
         if (!result.success) {
-          return NextResponse.json(
-            { error: result.error },
-            { status: 500 }
-          );
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        
+        // Auto-commit if requested
+        if (body.autoCommit) {
+          autoCommitChartChanges(repository, `[coaia] Observation: ${body.observation.substring(0, 50)}`);
         }
         
         return NextResponse.json({
@@ -151,10 +142,12 @@ export async function POST(request: NextRequest) {
         });
         
         if (!result.success) {
-          return NextResponse.json(
-            { error: result.error },
-            { status: 500 }
-          );
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        
+        // Auto-commit if requested
+        if (body.autoCommit) {
+          autoCommitChartChanges(repository, `[coaia] Action: ${body.title.substring(0, 50)}`);
         }
         
         return NextResponse.json({
@@ -186,10 +179,12 @@ export async function POST(request: NextRequest) {
         );
         
         if (!result.success) {
-          return NextResponse.json(
-            { error: result.error },
-            { status: 500 }
-          );
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        
+        // Auto-commit if requested
+        if (body.autoCommit) {
+          autoCommitChartChanges(repository, `[coaia] Beat: ${body.title.substring(0, 50)}`);
         }
         
         return NextResponse.json({
@@ -199,9 +194,36 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      case 'commit': {
+        const result = autoCommitChartChanges(repository, body.message);
+        
+        if (!result.success && result.error !== 'No changes to commit') {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        
+        return NextResponse.json({
+          success: true,
+          message: result.error === 'No changes to commit' ? 'No changes to commit' : 'Changes committed and pushed',
+        });
+      }
+
+      case 'sync': {
+        const result = syncSTCFilesToChart(repository);
+        
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        
+        return NextResponse.json({
+          success: true,
+          synced: result.synced,
+          message: `Synced ${result.synced.length} STC files`,
+        });
+      }
+
       default:
         return NextResponse.json(
-          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat` },
+          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, commit, sync` },
           { status: 400 }
         );
     }
