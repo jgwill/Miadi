@@ -12,6 +12,9 @@ LOG_FILE="/a/src/logs.miadi.log"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 
+# Configuration: Auto-commit charts (default: disabled)
+AUTO_COMMIT_CHARTS="${AUTO_COMMIT_CHARTS:-false}"
+
 # Extract common event information
 EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
@@ -253,18 +256,22 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
     
     echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
-    # Auto-commit and push chart changes
-    COMMIT_MSG="[coaia] @${BOT_NAME} Issue #${ISSUE_NUMBER} - ${EVENT_TYPE}"
-    COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
-      -H "Content-Type: application/json" \
-      -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"}" 2>/dev/null)
-    
-    COMMIT_SUCCESS=$(echo "$COMMIT_RESPONSE" | jq -r '.success // false')
-    COMMIT_MESSAGE=$(echo "$COMMIT_RESPONSE" | jq -r '.message // "unknown"')
-    if [ "$COMMIT_SUCCESS" = "true" ]; then
-      echo "   ✓ $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    # Auto-commit and push chart changes (if enabled)
+    if [ "$AUTO_COMMIT_CHARTS" = "true" ]; then
+      COMMIT_MSG="[coaia] @${BOT_NAME} Issue #${ISSUE_NUMBER} - ${EVENT_TYPE}"
+      COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
+        -H "Content-Type: application/json" \
+        -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"}" 2>/dev/null)
+      
+      COMMIT_SUCCESS=$(echo "$COMMIT_RESPONSE" | jq -r '.success // false')
+      COMMIT_MESSAGE=$(echo "$COMMIT_RESPONSE" | jq -r '.message // "unknown"')
+      if [ "$COMMIT_SUCCESS" = "true" ]; then
+        echo "   ✓ $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      else
+        echo "   ⚠ Auto-commit: $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
     else
-      echo "   ⚠ Auto-commit: $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      echo "   ⓘ Auto-commit disabled (set AUTO_COMMIT_CHARTS=true to enable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
   else
     echo "   ⚠ Chart initialization skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
