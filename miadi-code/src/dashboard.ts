@@ -107,7 +107,12 @@ export class StructuralTensionDashboard {
   }
 
   private renderHeader(): void {
-    const title = this.currentChart?.desiredOutcome || 'No Active Goal';
+    let title = 'No Active Goal';
+    if (this.currentChart?.desiredOutcome) {
+        const outcome = this.currentChart.desiredOutcome as any;
+        title = typeof outcome === 'string' ? outcome : 
+               (outcome.text || outcome.content || JSON.stringify(outcome));
+    }
     const width = process.stdout.columns || 80;
     
     console.log(chalk.bgCyan.black.bold(this.centerText(' STRUCTURAL TENSION INTERFACE ', width)));
@@ -131,7 +136,7 @@ export class StructuralTensionDashboard {
 
     // Action Steps (The Path)
     console.log(chalk.bold(' 🗺️  PATH OF LEAST RESISTANCE (Action Steps):'));
-    if (this.currentChart?.actionSteps) {
+    if (this.currentChart?.actionSteps && Array.isArray(this.currentChart.actionSteps)) {
         this.currentChart.actionSteps.forEach(step => {
             const icon = step.completed ? '✅' : '⏳';
             console.log(`   ${icon} ${step.description}`);
