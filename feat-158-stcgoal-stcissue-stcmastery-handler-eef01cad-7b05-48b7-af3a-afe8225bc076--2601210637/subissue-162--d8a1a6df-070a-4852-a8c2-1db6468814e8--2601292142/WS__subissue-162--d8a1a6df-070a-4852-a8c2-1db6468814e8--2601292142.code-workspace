@@ -17,6 +17,18 @@
 		},
 		{
 			"path": "../../../../../src/Miadi/app/docs"
+		},
+		{
+			"path": "../../../../../src/Miadi/scripts"
+		},
+		{
+			"path": "../../../../../workspace/repos/jgwill/stcdummy"
+		},
+		{
+			"path": "../../../../../src/Miadi/miadi-code"
+		},
+		{
+			"path": "../../../../../src/coaia-visualizer"
 		}
 	],
 	"settings": {
