@@ -64,18 +64,18 @@ export class STCWorkspaceClient {
 
       clearTimeout(timeoutId);
 
-      const data = await response.json();
+      const data = await response.json() as T;
 
       if (!response.ok) {
         return {
           success: false,
-          error: data.error || `HTTP ${response.status}: ${response.statusText}`,
+          error: (data as any).error || `HTTP ${response.status}: ${response.statusText}`,
         };
       }
 
       return {
         success: true,
-        data,
+        data: data as T,
       };
     } catch (error: any) {
       if (error.name === 'AbortError') {
