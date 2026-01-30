@@ -1,18 +1,48 @@
 #!/bin/bash
-# .github-hooks/stc.sh
+# .github-hooks/stc
 # Common handler for all STC bots (stcgoal, stcissue, stcmastery)
 # Processes unified STC bot logic and relational tracking
+# Resolves local workspace and processes STC files
 
 BOT_NAME=${1:-"unknown"}
 PAYLOAD=$(cat)
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 LOG_FILE="/a/src/logs.miadi.log"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 
 # Extract common event information
 EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "Untitled"')
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // .sender.login // "unknown"')
+COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 500)
+PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WORKSPACE RESOLUTION - Find local workspace for this repo
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Get workspace info from API
+WORKSPACE_INFO=$(curl -s "http://localhost:3335/api/stc/workspaces?repository=${REPO_FULL_NAME}" 2>/dev/null)
+WORKSPACE_PATH=$(echo "$WORKSPACE_INFO" | jq -r '.workspace.localPath // ""')
+WORKSPACE_EXISTS=$(echo "$WORKSPACE_INFO" | jq -r '.exists // false')
+
+# Export workspace environment variables
+export STC_WORKSPACE_REPO="$REPO_FULL_NAME"
+export STC_WORKSPACE_PATH="$WORKSPACE_PATH"
+export STC_WORKSPACE_EXISTS="$WORKSPACE_EXISTS"
+export STC_BOT_NAME="$BOT_NAME"
+
+# Check for STC files if workspace exists
+if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
+  export STC_FILE_STC_EXISTS=$([ -f "$WORKSPACE_PATH/STC.md" ] && echo "true" || echo "false")
+  export STC_FILE_STCGOAL_EXISTS=$([ -f "$WORKSPACE_PATH/STCGOAL.md" ] && echo "true" || echo "false")
+  export STC_FILE_STCISSUE_EXISTS=$([ -f "$WORKSPACE_PATH/STCISSUE.md" ] && echo "true" || echo "false")
+  export STC_FILE_STCMASTERY_EXISTS=$([ -f "$WORKSPACE_PATH/STCMASTERY.md" ] && echo "true" || echo "false")
+fi
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 Common STC Handler - Unified Processing" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -23,9 +53,20 @@ echo "🔔 Event: $EVENT_TYPE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "⏰ Timestamp: $(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📂 Workspace Resolution:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   📍 Path: $WORKSPACE_PATH" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   ✓ Exists: $WORKSPACE_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+if [ "$WORKSPACE_EXISTS" = "true" ]; then
+  echo "   📄 STC.md: $STC_FILE_STC_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "   🎯 STCGOAL.md: $STC_FILE_STCGOAL_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "   📋 STCISSUE.md: $STC_FILE_STCISSUE_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "   🎓 STCMASTERY.md: $STC_FILE_STCMASTERY_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # Log unified STC activity
-echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.stc.unified\",\"data\":{\"bot\":\"$BOT_NAME\",\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"eventType\":\"$EVENT_TYPE\"}}" >> "$LOG_FILE"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.stc.unified\",\"data\":{\"bot\":\"$BOT_NAME\",\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"eventType\":\"$EVENT_TYPE\",\"workspacePath\":\"$WORKSPACE_PATH\",\"workspaceExists\":$WORKSPACE_EXISTS}}" >> "$LOG_FILE"
 
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🌐 Unified STC Processing:" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -34,13 +75,159 @@ echo "   🔗 Linking $BOT_NAME activity to structural patterns" | tee -a "$WEBH
 echo "   📈 Updating collective STC metrics" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-# Future: Unified STC logic
-# - Cross-reference activity between all three bots
-# - Update unified structural tension charts
-# - Track relational patterns (goals ← issues ← mastery)
-# - Generate comprehensive reports
-# - Synchronize with narrative lattice
-# - Update Redis cache with STC data
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STC FILE PROCESSING - Load and process STC files if workspace exists
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
+  echo "📂 Processing STC files in: $WORKSPACE_PATH" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  
+  # Change to workspace directory
+  cd "$WORKSPACE_PATH"
+  
+  # Get auto-create setting from workspace config
+  WORKSPACE_AUTOCREATE=$(echo "$WORKSPACE_INFO" | jq -r '.workspace.stcFiles.autoCreate // false')
+  
+  # Bot-specific file operations - ACTUAL IMPLEMENTATION
+  case "$BOT_NAME" in
+    "stcgoal")
+      STC_FILE="STCGOAL.md"
+      if [ -f "$STC_FILE" ]; then
+        echo "   ✓ Found $STC_FILE - appending observation" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        # Append new goal observation from issue/comment
+        OBSERVATION_ENTRY="
+### Observation from GitHub Event ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+
+- **Issue**: #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+- **Event**: ${EVENT_TYPE}
+- **Author**: ${COMMENT_AUTHOR}
+- **Context**: ${COMMENT_BODY:-No comment body}
+"
+        echo "$OBSERVATION_ENTRY" >> "$STC_FILE"
+        echo "   ✓ Appended observation to $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      elif [ "$WORKSPACE_AUTOCREATE" = "true" ]; then
+        echo "   📝 Creating $STC_FILE (autoCreate enabled)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        cat > "$STC_FILE" <<STCGOAL_TEMPLATE
+# STC Goals
+
+## Goal from Issue #${ISSUE_NUMBER}
+
+${ISSUE_TITLE:-New Goal}
+
+### Desired Outcome
+Define the specific result you want to bring into being.
+
+### Current Reality
+${COMMENT_BODY:-Assess where you are now in relation to this goal.}
+
+### Action Steps
+- Step 1: Strategic secondary choice
+- Step 2: Another supporting action
+
+### Status: draft
+### Created: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+### GitHub Issue: #${ISSUE_NUMBER}
+STCGOAL_TEMPLATE
+        echo "   ✓ Created $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      else
+        echo "   ⚠ $STC_FILE not found - autoCreate disabled" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
+      ;;
+    "stcissue")
+      STC_FILE="STCISSUE.md"
+      if [ -f "$STC_FILE" ]; then
+        echo "   ✓ Found $STC_FILE - appending issue link" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        ISSUE_ENTRY="
+## Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+
+- **Repository**: ${REPO_FULL_NAME}
+- **State**: open
+- **Category**: technical
+- **Logged**: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+- **GitHub Link**: https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}
+
+### Current Reality
+${COMMENT_BODY:-Issue being tracked via @stcissue bot.}
+"
+        echo "$ISSUE_ENTRY" >> "$STC_FILE"
+        echo "   ✓ Appended issue to $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      elif [ "$WORKSPACE_AUTOCREATE" = "true" ]; then
+        echo "   📝 Creating $STC_FILE (autoCreate enabled)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        cat > "$STC_FILE" <<STCISSUE_TEMPLATE
+# STC Issues
+
+## Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+
+- **Repository**: ${REPO_FULL_NAME}
+- **State**: open
+- **Category**: technical
+- **Severity**: medium
+- **Status**: open
+- **Created**: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+- **GitHub Link**: https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}
+
+### Current Reality
+${COMMENT_BODY:-Issue being tracked via @stcissue bot.}
+STCISSUE_TEMPLATE
+        echo "   ✓ Created $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      else
+        echo "   ⚠ $STC_FILE not found - autoCreate disabled" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
+      ;;
+    "stcmastery")
+      STC_FILE="STCMASTERY.md"
+      if [ -f "$STC_FILE" ]; then
+        echo "   ✓ Found $STC_FILE - appending mastery observation" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        MASTERY_ENTRY="
+### Observation ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+
+- **Source**: Issue #${ISSUE_NUMBER} / PR #${PR_NUMBER}
+- **Author**: ${COMMENT_AUTHOR}
+- **Context**: ${COMMENT_BODY:-Mastery observation recorded via @stcmastery bot.}
+"
+        echo "$MASTERY_ENTRY" >> "$STC_FILE"
+        echo "   ✓ Appended observation to $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      elif [ "$WORKSPACE_AUTOCREATE" = "true" ]; then
+        echo "   📝 Creating $STC_FILE (autoCreate enabled)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        cat > "$STC_FILE" <<STCMASTERY_TEMPLATE
+# STC Mastery
+
+## Skill Development Log
+
+### Current Level: beginner
+### Target Level: intermediate
+
+### Observations
+- Initial mastery tracking started from Issue #${ISSUE_NUMBER}
+
+### Not Mastering Yet
+- ${COMMENT_BODY:-Areas for growth to be identified}
+
+### Practice Areas
+- To be defined through continued work
+
+### Created: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+STCMASTERY_TEMPLATE
+        echo "   ✓ Created $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      else
+        echo "   ⚠ $STC_FILE not found - autoCreate disabled" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
+      ;;
+  esac
+  
+  # Also update the master STC.md if it exists
+  if [ -f "STC.md" ]; then
+    echo "   ✓ Updating STC.md with activity log" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "
+## Activity Log Entry ($(date -u +%Y-%m-%dT%H:%M:%SZ))
+- **Bot**: @${BOT_NAME}
+- **Event**: ${EVENT_TYPE}
+- **Issue**: #${ISSUE_NUMBER}
+" >> "STC.md"
+  fi
+  
+  echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # REDIS STORAGE - Store mention for monitoring/reporting
