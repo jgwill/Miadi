@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { WorkspaceChartPanel } from '@/components/stc/workspace-chart-panel';
 
 interface STCWorkspace {
   id: string;
@@ -26,6 +27,7 @@ export default function STCConfigPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [expandedWorkspaces, setExpandedWorkspaces] = useState<Set<string>>(new Set());
   const [formData, setFormData] = useState({
     repository: '',
     localPath: '',
@@ -89,6 +91,16 @@ export default function STCConfigPage() {
     } catch (err) {
       setError('Failed to delete workspace');
     }
+  }
+
+  function toggleWorkspace(id: string) {
+    const newExpanded = new Set(expandedWorkspaces);
+    if (newExpanded.has(id)) {
+      newExpanded.delete(id);
+    } else {
+      newExpanded.add(id);
+    }
+    setExpandedWorkspaces(newExpanded);
   }
 
   return (
@@ -183,70 +195,91 @@ export default function STCConfigPage() {
             {workspaces.map((ws) => (
               <div
                 key={ws.id}
-                className="bg-gray-800 rounded-lg p-6 border border-gray-700"
+                className="bg-gray-800 rounded-lg border border-gray-700"
               >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-xl font-semibold text-cyan-400">
-                      {ws.repository}
-                    </h3>
-                    {ws.description && (
-                      <p className="text-gray-400 text-sm mt-1">{ws.description}</p>
-                    )}
+                {/* Workspace Header */}
+                <div className="p-6">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <h3 className="text-xl font-semibold text-cyan-400">
+                        {ws.repository}
+                      </h3>
+                      {ws.description && (
+                        <p className="text-gray-400 text-sm mt-1">{ws.description}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => toggleWorkspace(ws.id)}
+                        className="text-gray-400 hover:text-white text-sm px-3 py-1 rounded border border-gray-600"
+                      >
+                        {expandedWorkspaces.has(ws.id) ? '▼ Chart' : '▶ Chart'}
+                      </button>
+                      <button
+                        onClick={() => handleDelete(ws.id)}
+                        className="text-red-400 hover:text-red-300 text-sm"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => handleDelete(ws.id)}
-                    className="text-red-400 hover:text-red-300 text-sm"
-                  >
-                    Delete
-                  </button>
+
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-500">Local Path:</span>
+                      <code className="ml-2 bg-gray-700 px-2 py-1 rounded">
+                        {ws.localPath}
+                      </code>
+                    </div>
+                    <div>
+                      <span className="text-gray-500">STC Files:</span>
+                      <span className="ml-2">
+                        {ws.stcFiles.files.join(', ')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex gap-4">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          ws.bots.stcgoal.enabled ? 'bg-green-500' : 'bg-gray-500'
+                        }`}
+                      />
+                      <span className="text-sm">@stcgoal</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          ws.bots.stcissue.enabled ? 'bg-green-500' : 'bg-gray-500'
+                        }`}
+                      />
+                      <span className="text-sm">@stcissue</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          ws.bots.stcmastery.enabled ? 'bg-green-500' : 'bg-gray-500'
+                        }`}
+                      />
+                      <span className="text-sm">@stcmastery</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 text-xs text-gray-500">
+                    Updated: {new Date(ws.updatedAt).toLocaleString()}
+                  </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-gray-500">Local Path:</span>
-                    <code className="ml-2 bg-gray-700 px-2 py-1 rounded">
-                      {ws.localPath}
-                    </code>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">STC Files:</span>
-                    <span className="ml-2">
-                      {ws.stcFiles.files.join(', ')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex gap-4">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        ws.bots.stcgoal.enabled ? 'bg-green-500' : 'bg-gray-500'
-                      }`}
+                {/* Expandable Chart Panel */}
+                {expandedWorkspaces.has(ws.id) && (
+                  <div className="border-t border-gray-700 p-6">
+                    <WorkspaceChartPanel 
+                      repository={ws.repository} 
+                      localPath={ws.localPath}
                     />
-                    <span className="text-sm">@stcgoal</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        ws.bots.stcissue.enabled ? 'bg-green-500' : 'bg-gray-500'
-                      }`}
-                    />
-                    <span className="text-sm">@stcissue</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        ws.bots.stcmastery.enabled ? 'bg-green-500' : 'bg-gray-500'
-                      }`}
-                    />
-                    <span className="text-sm">@stcmastery</span>
-                  </div>
-                </div>
-
-                <div className="mt-3 text-xs text-gray-500">
-                  Updated: {new Date(ws.updatedAt).toLocaleString()}
-                </div>
+                )}
               </div>
             ))}
           </div>
