@@ -4,9 +4,13 @@
  */
 
 import chalk from 'chalk';
+import Enquirer from 'enquirer';
 import { getSTCClient } from './stc/workspace-client.js';
-import { STCChart, STCWorkspace } from './stc/stc-types.js';
+import { STCChart, STCActionStep } from './stc/stc-types.js';
 import { execSync } from 'child_process';
+
+// Enquirer types
+const { prompt } = Enquirer;
 
 export class StructuralTensionDashboard {
   private client = getSTCClient();
@@ -14,6 +18,7 @@ export class StructuralTensionDashboard {
   private currentRepo: string | null = null;
   private refreshInterval: NodeJS.Timeout | null = null;
   private isRunning: boolean = false;
+  private isPrompting: boolean = false;
 
   constructor(repo?: string) {
     this.currentRepo = repo || null;
@@ -54,16 +59,20 @@ export class StructuralTensionDashboard {
 
     // Refresh every 30 seconds
     this.refreshInterval = setInterval(() => {
-        this.refreshData().then(() => this.render());
+        if (!this.isPrompting) {
+            this.refreshData().then(() => this.render());
+        }
     }, 30000);
 
     // Input loop
-    this.handleInput();
+    await this.inputLoop();
   }
 
   public stop(): void {
     this.isRunning = false;
     if (this.refreshInterval) clearInterval(this.refreshInterval);
+    process.stdin.setRawMode(false);
+    process.stdin.pause();
   }
 
   private async refreshData(): Promise<void> {
@@ -98,7 +107,7 @@ export class StructuralTensionDashboard {
   }
 
   private render(): void {
-    if (!this.isRunning) return;
+    if (!this.isRunning || this.isPrompting) return;
     console.clear();
 
     this.renderHeader();
@@ -110,8 +119,27 @@ export class StructuralTensionDashboard {
     let title = 'No Active Goal';
     if (this.currentChart?.desiredOutcome) {
         const outcome = this.currentChart.desiredOutcome as any;
-        title = typeof outcome === 'string' ? outcome : 
-               (outcome.text || outcome.content || JSON.stringify(outcome));
+        
+        if (typeof outcome === 'string') {
+            try {
+                // Try to parse if it looks like JSON
+                if (outcome.trim().startsWith('{')) {
+                    const parsed = JSON.parse(outcome);
+                    title = parsed.observations?.[0] || parsed.name || outcome;
+                } else {
+                    title = outcome;
+                }
+            } catch {
+                title = outcome;
+            }
+        } else {
+            // Handle object directly
+            title = outcome.observations?.[0] || 
+                   outcome.name || 
+                   outcome.text || 
+                   outcome.content || 
+                   JSON.stringify(outcome);
+        }
     }
     const width = process.stdout.columns || 80;
     
@@ -164,7 +192,7 @@ export class StructuralTensionDashboard {
         }
     }
     console.log(chalk.gray('━'.repeat(width)));
-    console.log(chalk.dim(' Press [q] to quit, [r] to refresh'));
+    console.log(chalk.dim(' [q]uit | [r]efresh | [o]bserve | [a]ction | [c]omplete | [h]elp'));
   }
 
   private centerText(text: string, width: number): string {
@@ -172,21 +200,150 @@ export class StructuralTensionDashboard {
     return ' '.repeat(padding) + text + ' '.repeat(padding);
   }
 
-  private handleInput(): void {
-      // Basic mock input loop for testing render
-      // In production, use readline/enquirer
-      const { stdin } = process;
-      stdin.setRawMode(true);
-      stdin.resume();
-      stdin.setEncoding('utf8');
+  private async inputLoop(): Promise<void> {
+    const { stdin } = process;
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdin.setEncoding('utf8');
+
+    return new Promise<void>((resolve) => {
+        stdin.on('data', async (key: string) => {
+            if (this.isPrompting) return; // Ignore input while prompting
+
+            // Quit
+            if (key === 'q' || key === '\u0003') { 
+                this.stop();
+                resolve();
+                return;
+            }
+
+            // Refresh
+            if (key === 'r') {
+                await this.refreshData();
+                this.render();
+                return;
+            }
+
+            // Commands requiring prompts
+            if (['o', 'a', 'c', 'h'].includes(key)) {
+                this.isPrompting = true;
+                stdin.setRawMode(false); // Disable raw mode for Enquirer
+                
+                try {
+                    if (key === 'o') await this.promptObserve();
+                    if (key === 'a') await this.promptAction();
+                    if (key === 'c') await this.promptComplete();
+                    if (key === 'h') this.showHelp();
+                } catch (e) {
+                    // Ignore prompt cancellations
+                }
+                
+                // Resume
+                this.isPrompting = false;
+                stdin.setRawMode(true);
+                stdin.resume();
+                this.render();
+            }
+        });
+    });
+  }
+
+  private showHelp(): void {
+      console.clear();
+      console.log(chalk.bold.cyan('\n STI Dashboard Help'));
+      console.log(' ──────────────────');
+      console.log(' q - Quit the dashboard');
+      console.log(' r - Refresh data from server');
+      console.log(' o - Add an Observation to Current Reality');
+      console.log(' a - Add a new Action Step');
+      console.log(' c - Mark an Action Step as Complete');
+      console.log('\n Press any key to return...');
       
-      stdin.on('data', (key: string) => {
-          if (key === 'q' || key === '\u0003') { // q or Ctrl+C
-              this.stop();
-              process.exit(0);
-          } else if (key === 'r') {
-              this.refreshData().then(() => this.render());
-          }
-      });
+      // Wait for keypress logic would go here, but for simplicity relying on next render
+      // For now, just a pause
+      execSync('sleep 2'); 
+  }
+
+  private async promptObserve(): Promise<void> {
+    if (!this.currentRepo) return;
+
+    const response = await prompt<{
+        observation: string;
+    }>({
+        type: 'input',
+        name: 'observation',
+        message: '👁️  What do you observe in current reality?'
+    });
+
+    if (response.observation) {
+        console.log(chalk.dim('Saving...'));
+        await this.client.addObservation({
+            repository: this.currentRepo,
+            observation: response.observation,
+            autoCommit: true
+        });
+        await this.refreshData();
+    }
+  }
+
+  private async promptAction(): Promise<void> {
+    if (!this.currentRepo) return;
+
+    const response = await prompt<{
+        description: string;
+    }>({
+        type: 'input',
+        name: 'description',
+        message: '⚡ What is the next action step?'
+    });
+
+    if (response.description) {
+        console.log(chalk.dim('Saving...'));
+        await this.client.addAction({
+            repository: this.currentRepo,
+            actionDescription: response.description,
+            autoCommit: true
+        });
+        await this.refreshData();
+    }
+  }
+
+  private async promptComplete(): Promise<void> {
+    if (!this.currentRepo || !this.currentChart?.actionSteps?.length) {
+        console.log(chalk.yellow('No actions available to complete.'));
+        execSync('sleep 1');
+        return;
+    }
+
+    const incomplete = this.currentChart.actionSteps.filter(s => !s.completed);
+    
+    if (incomplete.length === 0) {
+         console.log(chalk.green('All actions completed! 🎉'));
+         execSync('sleep 1');
+         return;
+    }
+
+    const response = await prompt<{
+        actionId: string;
+    }>({
+        type: 'select',
+        name: 'actionId',
+        message: '✅ Select action to complete:',
+        choices: incomplete.map(s => ({
+            name: s.id, // Use ID as value
+            message: s.description, // Show description
+            value: s.id
+        }))
+    });
+
+    // Enquirer select returns the name (ID in our case)
+    if (response.actionId) {
+        const step = incomplete.find(s => s.id === response.actionId);
+        if (step) {
+            console.log(chalk.dim('Updating...'));
+            await this.client.completeAction(this.currentRepo, step.description, true);
+            await this.refreshData();
+        }
+    }
   }
 }
