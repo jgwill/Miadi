@@ -62,6 +62,18 @@ ${chalk.bold('Chart Commands:' + chalk.dim(' (Claude engine only)'))}
   ${chalk.cyan('/web')}              Launch chart visualizer in browser
   ${chalk.cyan('/beat <desc>')}      Create a narrative beat
 
+${chalk.bold('STC Workspace Commands:')}
+  ${chalk.cyan('/stc help')}         Show all STC commands
+  ${chalk.cyan('/stc config list')}  List workspace mappings
+  ${chalk.cyan('/stc config add')}   Add: /stc config add owner/repo /path
+  ${chalk.cyan('/stc load [repo]')}  Load STC files from workspace
+  ${chalk.cyan('/stc status')}       Show workspace status
+  ${chalk.cyan('/stc observe')}      Add observation to current reality
+  ${chalk.cyan('/stc action add')}   Add action step
+  ${chalk.cyan('/stc goal')}         Show STCGOAL.md contents
+  ${chalk.cyan('/stc issue')}        Show STCISSUE.md contents
+  ${chalk.cyan('/stc mastery')}      Show STCMASTERY.md contents
+
 ${chalk.bold('Multi-Chart:' + chalk.dim(' (Claude engine only)'))}
   ${chalk.cyan('/contexts')}         List all active chart contexts
   ${chalk.cyan('/focus <chart>')}    Switch to specific chart context
