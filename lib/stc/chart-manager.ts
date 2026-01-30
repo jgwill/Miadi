@@ -492,3 +492,104 @@ export function listWorkspaceCharts(repository: string): WorkspaceChart[] {
 
   return charts;
 }
+
+/**
+ * Get full workspace chart data for UI rendering
+ * Includes all entities and relations
+ */
+export interface FullWorkspaceChart {
+  chartId: string;
+  repository: string;
+  chartEntity?: ChartRecord;
+  desiredOutcome?: ChartRecord;
+  currentReality?: ChartRecord;
+  actions: ChartRecord[];
+  narrativeBeats: ChartRecord[];
+  relations: ChartRecord[];
+}
+
+export function getFullWorkspaceChart(
+  repository: string,
+  chartName?: string
+): FullWorkspaceChart | null {
+  const resolved = resolveWorkspace(repository);
+  
+  if (!resolved || !resolved.exists) {
+    return null;
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return null;
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+    
+    const chartEntity = records.find(
+      r => r.type === 'entity' && r.entityType === 'structural_tension_chart'
+    );
+    const desiredOutcome = records.find(
+      r => r.type === 'entity' && r.entityType === 'desired_outcome'
+    );
+    const currentReality = records.find(
+      r => r.type === 'entity' && r.entityType === 'current_reality'
+    );
+    const actions = records.filter(
+      r => r.type === 'entity' && r.entityType === 'action_step'
+    );
+    const narrativeBeats = records.filter(
+      r => r.type === 'entity' && r.entityType === 'narrative_beat'
+    );
+    const relations = records.filter(r => r.type === 'relation');
+
+    return {
+      chartId: chartEntity?.metadata?.chartId as string || 'unknown',
+      repository,
+      chartEntity,
+      desiredOutcome,
+      currentReality,
+      actions,
+      narrativeBeats,
+      relations,
+    };
+  } catch (error) {
+    console.error('Failed to read full workspace chart:', error);
+    return null;
+  }
+}
+
+/**
+ * List all charts in workspace with full data for UI
+ */
+export function listFullWorkspaceCharts(repository: string): FullWorkspaceChart[] {
+  const resolved = resolveWorkspace(repository);
+  
+  if (!resolved || !resolved.exists) {
+    return [];
+  }
+
+  const coaiaDir = getCoaiaDir(resolved.workspace.localPath);
+  
+  if (!fs.existsSync(coaiaDir)) {
+    return [];
+  }
+
+  const charts: FullWorkspaceChart[] = [];
+  const files = fs.readdirSync(coaiaDir).filter(f => f.endsWith('.jsonl'));
+  
+  for (const file of files) {
+    const chartName = file.replace('.jsonl', '');
+    const chart = getFullWorkspaceChart(repository, chartName);
+    if (chart) {
+      charts.push(chart);
+    }
+  }
+
+  return charts;
+}
