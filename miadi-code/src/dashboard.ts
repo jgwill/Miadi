@@ -141,8 +141,9 @@ export class StructuralTensionDashboard {
     console.log(` 🚀 PATH PROGRESS: [${chalk.cyan(bar)}] ${Math.round(progress * 100)}%`);
     console.log('\n');
 
+    // Action Steps
     console.log(chalk.bold(' 🗺️  PATH OF LEAST RESISTANCE (Action Steps):'));
-    if (this.currentChart?.actionSteps && Array.isArray(this.currentChart.actionSteps)) {
+    if (this.currentChart?.actionSteps && Array.isArray(this.currentChart.actionSteps) && this.currentChart.actionSteps.length > 0) {
         this.currentChart.actionSteps.slice(0, 10).forEach(step => {
             const icon = step.completed ? chalk.green('✅') : chalk.yellow('⏳');
             const desc = step.completed ? chalk.dim(step.description) : step.description;
@@ -151,6 +152,14 @@ export class StructuralTensionDashboard {
         if (this.currentChart.actionSteps.length > 10) console.log(chalk.dim('   ...'));
     } else {
         console.log(chalk.dim('   No action steps defined.'));
+    }
+
+    // Narrative Beats
+    if (this.currentChart?.narrativeBeats && Array.isArray(this.currentChart.narrativeBeats) && this.currentChart.narrativeBeats.length > 0) {
+        console.log('\n' + chalk.bold(' 🎭 NARRATIVE BEATS:'));
+        this.currentChart.narrativeBeats.slice(-3).forEach(beat => {
+            console.log(chalk.dim(`   ✨ [Act ${beat.act || '?'}] ${beat.description}`));
+        });
     }
     console.log('\n');
   }
@@ -182,7 +191,7 @@ export class StructuralTensionDashboard {
             { name: 'observe', message: '👁️  Add Observation', hint: 'Add to current reality' },
             { name: 'action', message: '⚡ Add Action Step', hint: 'Add to path' },
             { name: 'complete', message: '✅ Complete Action', hint: 'Mark step done' },
-            { name: 'refresh', message: '🔄 Refresh Data', hint: 'Sync with server' },
+            { name: 'sync', message: '🔄 Sync & Refresh', hint: 'Force file sync' },
             { name: 'quit', message: '❌ Quit Dashboard', hint: 'Return to chat' }
         ]
     });
@@ -191,7 +200,11 @@ export class StructuralTensionDashboard {
         case 'observe': await this.promptObserve(); break;
         case 'action': await this.promptAction(); break;
         case 'complete': await this.promptComplete(); break;
-        case 'refresh': await this.refreshData(); break;
+        case 'sync': 
+            console.log(chalk.dim('\nSyncing with files...'));
+            await this.client.syncChartWithFiles(this.currentRepo!);
+            await this.refreshData(); 
+            break;
         case 'quit': this.isRunning = false; break;
     }
   }
@@ -203,7 +216,10 @@ export class StructuralTensionDashboard {
         message: 'What do you observe?'
     });
     if (response.text && this.currentRepo) {
+        console.log(chalk.dim('Saving observation...'));
         await this.client.addObservation({ repository: this.currentRepo, observation: response.text });
+        await this.client.syncChartWithFiles(this.currentRepo);
+        await new Promise(r => setTimeout(r, 500)); // Settle time
         await this.refreshData();
     }
   }
@@ -215,7 +231,10 @@ export class StructuralTensionDashboard {
         message: 'Next action step?'
     });
     if (response.text && this.currentRepo) {
+        console.log(chalk.dim('Adding action step...'));
         await this.client.addAction({ repository: this.currentRepo, actionDescription: response.text });
+        await this.client.syncChartWithFiles(this.currentRepo);
+        await new Promise(r => setTimeout(r, 500)); // Settle time
         await this.refreshData();
     }
   }
@@ -223,7 +242,11 @@ export class StructuralTensionDashboard {
   private async promptComplete(): Promise<void> {
     if (!this.currentRepo || !this.currentChart?.actionSteps?.length) return;
     const incomplete = this.currentChart.actionSteps.filter(s => !s.completed);
-    if (incomplete.length === 0) return;
+    if (incomplete.length === 0) {
+        console.log(chalk.green('\nAll actions completed! 🎉'));
+        await new Promise(r => setTimeout(r, 1000));
+        return;
+    }
 
     const response = await prompt<{ actionDesc: string }>({
         type: 'select',
@@ -233,7 +256,10 @@ export class StructuralTensionDashboard {
     });
 
     if (response.actionDesc) {
+        console.log(chalk.dim('Completing action...'));
         await this.client.completeAction(this.currentRepo, response.actionDesc);
+        await this.client.syncChartWithFiles(this.currentRepo);
+        await new Promise(r => setTimeout(r, 500)); // Settle time
         await this.refreshData();
     }
   }
