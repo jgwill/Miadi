@@ -1,5 +1,19 @@
+# GUILLAUME
 
-##Create dynamic route directory 
+## 002
+
+* the instance in vscode is adding to the `/a/src/Miadi-18/.github-hooks/stc` : "feat: Add narrative beat generation for STC bots via narrative-bridge API"
+* The `/a/src/Miadi-18/feat-158-stcgoal-stcissue-stcmastery-handler-eef01cad-7b05-48b7-af3a-afe8225bc076--2601210637/subissue-162--d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142/.coaia/chart_issue_162__d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142.jsonl` stcchart has really interesting observations and action steps.
+### `.coaia/chart_issue_162__d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142.jsonl` exploring more....
+...
+
+* #162 #161
+
+* going further with these 
+
+
+## 001
+### Create dynamic route directory 
 /a/src/Miadi-18/app/api/stc/files/
 
 >Core Components Created:
