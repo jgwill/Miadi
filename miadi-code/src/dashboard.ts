@@ -6,6 +6,7 @@
 import chalk from 'chalk';
 import { getSTCClient } from './stc/workspace-client.js';
 import { STCChart, STCWorkspace } from './stc/stc-types.js';
+import { execSync } from 'child_process';
 
 export class StructuralTensionDashboard {
   private client = getSTCClient();
@@ -15,7 +16,7 @@ export class StructuralTensionDashboard {
   private isRunning: boolean = false;
 
   constructor(repo?: string) {
-    this.currentRepo = repo || null; // Auto-detection logic to be added if null
+    this.currentRepo = repo || null;
   }
 
   /**
@@ -24,21 +25,39 @@ export class StructuralTensionDashboard {
   public async start(): Promise<void> {
     this.isRunning = true;
     console.clear();
-    console.log(chalk.cyan('Initializing Structural Tension Interface...'));
+    
+    // Auto-detect repo if not provided
+    if (!this.currentRepo) {
+        this.currentRepo = this.detectRepositoryFromPath(process.cwd());
+    }
 
-    // Initial fetch
-    if (this.currentRepo) {
-        await this.refreshData();
-    } else {
-        // TODO: Auto-detect repo
-        console.log(chalk.yellow('No repository specified. Auto-detection not yet implemented in Dashboard.'));
+    if (!this.currentRepo) {
+        console.log(chalk.yellow('No repository specified and auto-detection failed.'));
+        console.log(chalk.dim('Please run in a git repository with a GitHub remote.'));
         this.stop();
         return;
     }
     
+    console.log(chalk.cyan(`Connecting to Miadi Platform for ${this.currentRepo}...`));
+
+    // Initial fetch
+    await this.refreshData();
+    
+    if (!this.currentChart) {
+        console.log(chalk.yellow('\nNo active chart found for this repository.'));
+        console.log(chalk.dim('Initialize one with: /stc sync'));
+        this.stop();
+        return;
+    }
+
     this.render();
 
-    // Input loop (placeholder for Enquirer)
+    // Refresh every 30 seconds
+    this.refreshInterval = setInterval(() => {
+        this.refreshData().then(() => this.render());
+    }, 30000);
+
+    // Input loop
     this.handleInput();
   }
 
@@ -50,30 +69,32 @@ export class StructuralTensionDashboard {
   private async refreshData(): Promise<void> {
     if (!this.currentRepo) return;
     
-    // Mocking fetch for scaffold - will replace with real client call
-    // const result = await this.client.getWorkspace(this.currentRepo);
-    // if (result.success && result.data?.chart) {
-    //   this.currentChart = result.data.chart;
-    // }
-    
-    // TEMPORARY MOCK DATA
-    this.currentChart = {
-        id: 'mock-chart-123',
-        desiredOutcome: 'A Unified Dashboard for Structural Tension',
-        currentReality: [
-            'Basic scaffold created',
-            'Dependencies checked',
-            'Client logic imports ready'
-        ],
-        actionSteps: [
-            { id: '1', description: 'Integrate STCWorkspaceClient', completed: false, createdAt: new Date().toISOString() },
-            { id: '2', description: 'Implement PDE Visualization', completed: false, createdAt: new Date().toISOString() }
-        ],
-        narrativeBeats: [],
-        progress: 0.1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-    };
+    try {
+        const result = await this.client.listCharts(this.currentRepo);
+        if (result.success && result.data?.charts && result.data.charts.length > 0) {
+            this.currentChart = result.data.charts[0];
+        }
+    } catch (error) {
+        // Keep previous chart if fetch fails
+    }
+  }
+
+  private detectRepositoryFromPath(projectRoot: string): string | undefined {
+    try {
+      const remote = execSync('git remote get-url origin', {
+        cwd: projectRoot,
+        encoding: 'utf-8',
+        stdio: ['pipe', 'pipe', 'pipe'],
+      }).trim();
+
+      const match = remote.match(/github\.com[:/]([^/]+\/[^/.]+)/);
+      if (match) {
+        return match[1].replace(/\.git$/, '');
+      }
+    } catch {
+      // Ignore errors
+    }
+    return undefined;
   }
 
   private render(): void {
