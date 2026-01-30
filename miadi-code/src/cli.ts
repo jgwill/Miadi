@@ -49,6 +49,7 @@ import {
 } from './types.js';
 import path from 'path';
 import { handleSTCCommand } from './stc/stc-commands.js';
+import { handlePDECommand } from './pde/pde-commands.js';
 
 // COAIA-NARRATIVE FORMATTING UTILS - Integrated for /charts command
 function formatDate(dateStr?: string): string {
@@ -848,6 +849,13 @@ async function handleSlashCommand(
     case 'stc':
       // Delegate to STC command handler
       await handleSTCCommand(command, projectRoot);
+      break;
+
+    case 'pde':
+    case 'decompose':
+      // Delegate to PDE command handler
+      const pdeResult = await handlePDECommand(command, projectRoot);
+      console.log(pdeResult);
       break;
 
     case 'clear':

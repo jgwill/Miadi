@@ -101,6 +101,23 @@ cat webhook_payload.json | miadi webhook --type issues.opened
 | `/stc sync` | Sync STC files to chart |
 | `/stc commit` | Commit chart changes |
 
+### PDE (Prompt Decomposition Engine)
+
+| Command | Description |
+|---------|-------------|
+| `/pde help` | Show all PDE commands |
+| `/pde decompose "<prompt>"` | Full 5-layer decomposition |
+| `/pde quick "<prompt>"` | Quick summary view |
+| `/pde intents "<prompt>"` | Layer 1: Intent extraction |
+| `/pde deps "<prompt>"` | Layer 2: Dependency graph |
+| `/pde wheel "<prompt>"` | Layer 3: Medicine Wheel mapping |
+| `/pde workflow "<prompt>"` | Layer 4: Workflow template |
+| `/pde plan "<prompt>"` | Layer 5: Execution plan |
+| `/pde check "<prompt>"` | Check prompt complexity |
+| `/pde ceremony [type]` | Show ceremony requirements |
+| `/pde export [format]` | Export last result (json/yaml/md) |
+| `/pde last` | Show last decomposition |
+
 ### Chart Commands (Claude only)
 
 | Command | Description |

@@ -74,6 +74,15 @@ ${chalk.bold('STC Workspace Commands:')}
   ${chalk.cyan('/stc issue')}        Show STCISSUE.md contents
   ${chalk.cyan('/stc mastery')}      Show STCMASTERY.md contents
 
+${chalk.bold('PDE (Prompt Decomposition Engine):')}
+  ${chalk.cyan('/pde help')}         Show all PDE commands
+  ${chalk.cyan('/pde decompose')}    Full 5-layer decomposition
+  ${chalk.cyan('/pde quick')}        Quick summary view
+  ${chalk.cyan('/pde intents')}      Extract intents only
+  ${chalk.cyan('/pde wheel')}        Medicine Wheel mapping
+  ${chalk.cyan('/pde plan')}         Generate execution plan
+  ${chalk.cyan('/pde check')}        Check prompt complexity
+
 ${chalk.bold('Multi-Chart:' + chalk.dim(' (Claude engine only)'))}
   ${chalk.cyan('/contexts')}         List all active chart contexts
   ${chalk.cyan('/focus <chart>')}    Switch to specific chart context
