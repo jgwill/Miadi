@@ -48,6 +48,7 @@ import {
   GLYPHS,
 } from './types.js';
 import path from 'path';
+import { handleSTCCommand } from './stc/stc-commands.js';
 
 // COAIA-NARRATIVE FORMATTING UTILS - Integrated for /charts command
 function formatDate(dateStr?: string): string {
@@ -842,6 +843,11 @@ async function handleSlashCommand(
     case 'config':
       console.log(chalk.dim('configuration:'));
       console.log(chalk.dim(JSON.stringify(config, null, 2)));
+      break;
+
+    case 'stc':
+      // Delegate to STC command handler
+      await handleSTCCommand(command, projectRoot);
       break;
 
     case 'clear':
