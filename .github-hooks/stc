@@ -230,6 +230,36 @@ STCMASTERY_TEMPLATE
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# WORKSPACE CHART MANAGEMENT - Initialize/update coaia-narrative chart
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
+  echo "📊 Managing workspace coaia-narrative chart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  
+  # Initialize chart if it doesn't exist
+  CHART_INIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
+    -H "Content-Type: application/json" \
+    -d "{\"action\": \"initialize\", \"repository\": \"$REPO_FULL_NAME\"}" 2>/dev/null)
+  
+  CHART_INIT_SUCCESS=$(echo "$CHART_INIT_RESPONSE" | jq -r '.success // false')
+  if [ "$CHART_INIT_SUCCESS" = "true" ]; then
+    echo "   ✓ Chart ready for $REPO_FULL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    
+    # Add observation about this webhook event
+    OBSERVATION="@${BOT_NAME} triggered: Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE} (${EVENT_TYPE})"
+    curl -s -X POST http://localhost:3335/api/stc/charts \
+      -H "Content-Type: application/json" \
+      -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"}" >/dev/null 2>&1
+    
+    echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    echo "   ⚠ Chart initialization skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+  
+  echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # REDIS STORAGE - Store mention for monitoring/reporting
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
