@@ -28,7 +28,7 @@ export class StructuralTensionDashboard {
     
     // Auto-detect repo if not provided
     if (!this.currentRepo) {
-        this.currentRepo = this.detectRepositoryFromPath(process.cwd());
+        this.currentRepo = this.detectRepositoryFromPath(process.cwd()) ?? null;
     }
 
     if (!this.currentRepo) {
