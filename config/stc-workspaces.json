@@ -66,6 +66,38 @@
       },
       "createdAt": "2026-01-30T04:22:52.519Z",
       "updatedAt": "2026-01-30T04:22:52.519Z"
+    },
+    {
+      "id": "jgwill-stcdummy",
+      "repository": "jgwill/stcdummy",
+      "localPath": "/workspace/repos/jgwill/stcdummy",
+      "description": "Test repository for STC bot webhook testing",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": true
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": true
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": true
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": true
+        }
+      },
+      "createdAt": "2026-01-30T06:02:29.156Z",
+      "updatedAt": "2026-01-30T06:02:29.156Z"
     }
   ],
   "defaults": {
