@@ -593,3 +593,112 @@ export function listFullWorkspaceCharts(repository: string): FullWorkspaceChart[
 
   return charts;
 }
+
+/**
+ * Auto-commit and push chart changes to GitHub
+ * Called after chart updates to sync .coaia/ folder
+ */
+export function autoCommitChartChanges(
+  repository: string,
+  message?: string
+): { success: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const coaiaDir = getCoaiaDir(workspacePath);
+  
+  if (!fs.existsSync(coaiaDir)) {
+    return { success: false, error: '.coaia directory not found' };
+  }
+
+  try {
+    const { execSync } = require('child_process');
+    const commitMessage = message || `[coaia] Auto-update structural tension chart`;
+    
+    // Stage .coaia folder changes
+    execSync(`git add .coaia/`, { 
+      cwd: workspacePath,
+      stdio: 'pipe'
+    });
+    
+    // Check if there are changes to commit
+    const status = execSync('git status --porcelain .coaia/', {
+      cwd: workspacePath,
+      encoding: 'utf-8'
+    });
+    
+    if (!status.trim()) {
+      return { success: true, error: 'No changes to commit' };
+    }
+    
+    // Commit changes
+    execSync(`git commit -m "${commitMessage}"`, {
+      cwd: workspacePath,
+      stdio: 'pipe'
+    });
+    
+    // Push to remote (background, non-blocking)
+    execSync('git push &', {
+      cwd: workspacePath,
+      shell: '/bin/bash',
+      stdio: 'pipe'
+    });
+    
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `Git operation failed: ${error}` };
+  }
+}
+
+/**
+ * Sync STC.md files with JSONL chart data
+ * Parses markdown and updates chart entities
+ */
+export function syncSTCFilesToChart(
+  repository: string
+): { success: boolean; synced: string[]; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  
+  if (!resolved || !resolved.exists) {
+    return { success: false, synced: [], error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const synced: string[] = [];
+  const stcFiles = ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md'];
+  
+  for (const stcFile of stcFiles) {
+    const filePath = path.join(workspacePath, stcFile);
+    if (fs.existsSync(filePath)) {
+      try {
+        const content = fs.readFileSync(filePath, 'utf-8');
+        
+        // Extract key sections from markdown
+        const sections: Record<string, string> = {};
+        const sectionRegex = /^###?\s+(.+?)\s*\n([\s\S]*?)(?=^###?\s+|\Z)/gm;
+        let match;
+        while ((match = sectionRegex.exec(content)) !== null) {
+          sections[match[1].trim().toLowerCase()] = match[2].trim();
+        }
+        
+        // Map to chart observations based on file type
+        if (stcFile === 'STCGOAL.md' && sections['desired outcome']) {
+          addChartObservation(repository, `[STCGOAL.md] ${sections['desired outcome'].substring(0, 200)}`);
+        }
+        if (stcFile === 'STCISSUE.md' && sections['current reality']) {
+          addChartObservation(repository, `[STCISSUE.md] ${sections['current reality'].substring(0, 200)}`);
+        }
+        
+        synced.push(stcFile);
+      } catch (err) {
+        console.error(`Failed to sync ${stcFile}:`, err);
+      }
+    }
+  }
+  
+  return { success: true, synced };
+}
