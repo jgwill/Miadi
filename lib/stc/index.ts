@@ -33,3 +33,16 @@ export {
   type STCIssue,
   type STCMastery,
 } from './file-parser';
+
+export {
+  initializeWorkspaceChart,
+  getWorkspaceChart,
+  listWorkspaceCharts,
+  addChartObservation,
+  addChartActionStep,
+  addChartNarrativeBeat,
+  getCoaiaDir,
+  getSTCChartPath,
+  type WorkspaceChart,
+  type ChartRecord,
+} from './chart-manager';
