@@ -152,9 +152,16 @@ export class StructuralTensionDashboard {
     // Current Reality
     console.log(chalk.bold.yellow(' 🧱 CURRENT REALITY:'));
     if (this.currentChart?.currentReality) {
-        this.currentChart.currentReality.slice(-3).forEach(obs => {
-             console.log(`   👁️  ${obs}`);
-        });
+        let reality = this.currentChart.currentReality;
+        if (typeof reality === 'string') {
+            reality = (reality as string).split('\n').filter(Boolean);
+        }
+        
+        if (Array.isArray(reality)) {
+            reality.slice(-3).forEach(obs => {
+                 console.log(`   👁️  ${obs}`);
+            });
+        }
     }
     console.log(chalk.gray('━'.repeat(width)));
     console.log(chalk.dim(' Press [q] to quit, [r] to refresh'));
