@@ -239,6 +239,9 @@ fi
 if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   echo "📊 Managing workspace coaia-narrative chart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   
+  # Check workspace autoSync config for this bot
+  WORKSPACE_AUTO_SYNC=$(echo "$WORKSPACE_INFO" | jq -r ".workspace.bots.${BOT_NAME}.autoSync // false")
+  
   # Initialize chart if it doesn't exist
   CHART_INIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
     -H "Content-Type: application/json" \
@@ -256,8 +259,15 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
     
     echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
-    # Auto-commit and push chart changes (if enabled)
+    # Auto-commit: enabled if env var is true OR workspace autoSync is true
+    SHOULD_COMMIT="false"
     if [ "$AUTO_COMMIT_CHARTS" = "true" ]; then
+      SHOULD_COMMIT="true"
+    elif [ "$WORKSPACE_AUTO_SYNC" = "true" ]; then
+      SHOULD_COMMIT="true"
+    fi
+    
+    if [ "$SHOULD_COMMIT" = "true" ]; then
       COMMIT_MSG="[coaia] @${BOT_NAME} Issue #${ISSUE_NUMBER} - ${EVENT_TYPE}"
       COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
         -H "Content-Type: application/json" \
@@ -271,7 +281,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
         echo "   ⚠ Auto-commit: $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
       fi
     else
-      echo "   ⓘ Auto-commit disabled (set AUTO_COMMIT_CHARTS=true to enable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      echo "   ⓘ Auto-commit disabled (workspace.bots.${BOT_NAME}.autoSync=false)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
   else
     echo "   ⚠ Chart initialization skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
