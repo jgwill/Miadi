@@ -57,20 +57,32 @@ export class StructuralTensionDashboard {
 
     this.render();
 
-    // Refresh every 30 seconds
-    this.refreshInterval = setInterval(() => {
-        if (!this.isPrompting) {
-            this.refreshData().then(() => this.render());
-        }
-    }, 30000);
+    // Start refresh loop
+    this.scheduleRefresh();
 
     // Input loop
     await this.inputLoop();
   }
 
+  private scheduleRefresh(): void {
+    if (this.refreshInterval) clearTimeout(this.refreshInterval);
+    
+    this.refreshInterval = setTimeout(() => {
+        if (this.isRunning && !this.isPrompting) {
+            this.refreshData().then(() => {
+                this.render();
+                this.scheduleRefresh();
+            });
+        } else if (this.isRunning) {
+            // Try again later if prompting
+            this.scheduleRefresh();
+        }
+    }, 30000);
+  }
+
   public stop(): void {
     this.isRunning = false;
-    if (this.refreshInterval) clearInterval(this.refreshInterval);
+    if (this.refreshInterval) clearTimeout(this.refreshInterval);
     process.stdin.setRawMode(false);
     process.stdin.pause();
   }
@@ -227,9 +239,12 @@ export class StructuralTensionDashboard {
             // Commands requiring prompts
             if (['o', 'a', 'c', 'h'].includes(key)) {
                 this.isPrompting = true;
+                if (this.refreshInterval) clearTimeout(this.refreshInterval); // Pause auto-refresh
+                
                 stdin.setRawMode(false); // Disable raw mode for Enquirer
                 
                 try {
+                    console.clear(); // Clear screen for clean prompt
                     if (key === 'o') await this.promptObserve();
                     if (key === 'a') await this.promptAction();
                     if (key === 'c') await this.promptComplete();
@@ -243,6 +258,7 @@ export class StructuralTensionDashboard {
                 stdin.setRawMode(true);
                 stdin.resume();
                 this.render();
+                this.scheduleRefresh(); // Restart auto-refresh
             }
         });
     });
