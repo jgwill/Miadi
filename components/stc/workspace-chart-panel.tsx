@@ -143,14 +143,14 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
           action: 'add-observation',
           repository,
           observation: newObservation,
-          autoCommit: true
+          // Let API decide based on workspace autoSync config
         })
       });
       const data = await res.json();
       if (data.success) {
         setNewObservation('');
         setShowAddObservation(false);
-        setCommitStatus('✓ Observation added and committed');
+        setCommitStatus(data.autoCommitted ? '✓ Observation added and committed' : '✓ Observation added');
         setTimeout(() => setCommitStatus(null), 3000);
         loadChart();
       }
@@ -172,14 +172,14 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
           action: 'add-action',
           repository,
           title: newActionTitle,
-          autoCommit: true
+          // Let API decide based on workspace autoSync config
         })
       });
       const data = await res.json();
       if (data.success) {
         setNewActionTitle('');
         setShowAddAction(false);
-        setCommitStatus('✓ Action added and committed');
+        setCommitStatus(data.autoCommitted ? '✓ Action added and committed' : '✓ Action added');
         setTimeout(() => setCommitStatus(null), 3000);
         loadChart();
       }

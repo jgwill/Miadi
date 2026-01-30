@@ -15,6 +15,7 @@ import {
   addChartNarrativeBeat,
   autoCommitChartChanges,
   syncSTCFilesToChart,
+  isAutoCommitEnabled,
 } from '@/lib/stc/chart-manager';
 
 /**
@@ -116,14 +117,17 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
         
-        // Auto-commit if requested
-        if (body.autoCommit) {
+        // Auto-commit if explicitly requested OR workspace has autoSync enabled
+        const shouldCommit = body.autoCommit === true || 
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommit) {
           autoCommitChartChanges(repository, `[coaia] Observation: ${body.observation.substring(0, 50)}`);
         }
         
         return NextResponse.json({
           success: true,
           message: 'Observation added successfully',
+          autoCommitted: shouldCommit,
         });
       }
 
@@ -145,8 +149,10 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
         
-        // Auto-commit if requested
-        if (body.autoCommit) {
+        // Auto-commit if explicitly requested OR workspace has autoSync enabled
+        const shouldCommit = body.autoCommit === true || 
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommit) {
           autoCommitChartChanges(repository, `[coaia] Action: ${body.title.substring(0, 50)}`);
         }
         
@@ -154,6 +160,7 @@ export async function POST(request: NextRequest) {
           success: true,
           actionId: result.actionId,
           message: 'Action step added successfully',
+          autoCommitted: shouldCommit,
         });
       }
 
@@ -182,8 +189,10 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
         
-        // Auto-commit if requested
-        if (body.autoCommit) {
+        // Auto-commit if explicitly requested OR workspace has autoSync enabled
+        const shouldCommit = body.autoCommit === true || 
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommit) {
           autoCommitChartChanges(repository, `[coaia] Beat: ${body.title.substring(0, 50)}`);
         }
         
@@ -191,6 +200,7 @@ export async function POST(request: NextRequest) {
           success: true,
           beatId: result.beatId,
           message: 'Narrative beat added successfully',
+          autoCommitted: shouldCommit,
         });
       }
 

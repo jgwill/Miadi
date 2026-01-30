@@ -595,8 +595,30 @@ export function listFullWorkspaceCharts(repository: string): FullWorkspaceChart[
 }
 
 /**
+ * Check if auto-commit is enabled for a workspace/bot
+ * Respects workspace.bots[botName].autoSync configuration
+ */
+export function isAutoCommitEnabled(
+  repository: string,
+  botName?: 'stcgoal' | 'stcissue' | 'stcmastery'
+): boolean {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved) return false;
+  
+  // If bot specified, check bot-specific autoSync
+  if (botName && resolved.workspace.bots[botName]) {
+    return resolved.workspace.bots[botName].autoSync;
+  }
+  
+  // Default: check if any bot has autoSync enabled
+  const bots = resolved.workspace.bots;
+  return bots.stcgoal.autoSync || bots.stcissue.autoSync || bots.stcmastery.autoSync;
+}
+
+/**
  * Auto-commit and push chart changes to GitHub
  * Called after chart updates to sync .coaia/ folder
+ * Only commits .coaia/ folder - does not affect other staged files
  */
 export function autoCommitChartChanges(
   repository: string,
