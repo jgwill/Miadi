@@ -30,14 +30,12 @@ echo "🏷️  Labels: $LABELS" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-
 LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"title\":\"$(echo "$ISSUE_TITLE" | head -c 50)\"}}" >> "$LOG_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # NARRATIVE INTELLIGENCE PROCESSING
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Process through three-universe analysis (async, non-blocking)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
   echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -47,48 +45,50 @@ fi
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ACTIONNABLE LABEL TRIGGER
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-# Extract the specific label that was just applied/removed (not all labels)
 APPLIED_LABEL=$(echo "$PAYLOAD" | jq -r '.label.name // ""')
 
 if [[ "$WEBHOOK_ACTION" == "labeled" && "$APPLIED_LABEL" == "actionnable" ]]; then
   echo "🚀 ACTIONNABLE label applied to issue #$ISSUE_NUMBER - triggering automation" | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-  # Log the trigger
   echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.actionnable\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"title\":\"$(echo "$ISSUE_TITLE" | head -c 50)\",\"trigger\":\"labeled\"}}" >> "$LOG_FILE"
-
-  # ════════════════════════════════════════════════════════════════
-  # YOUR AUTOMATION SCRIPT GOES HERE
-  # ════════════════════════════════════════════════════════════════
-  # Examples:
-  #
-  # Run a local script:
-  # /path/to/your/automation-script.sh "$WEBHOOK_REPOSITORY" "$ISSUE_NUMBER"
-  #
-  # Invoke Claude Code agent:
-  # claude --print "Handle issue #$ISSUE_NUMBER in $WEBHOOK_REPOSITORY" &
-  #
-  # Call an API endpoint:
-  # curl -s -X POST "http://localhost:3335/api/agent/invoke" \
-  #   -H "Content-Type: application/json" \
-  #   -d "{\"repository\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"trigger\":\"actionnable\"}" &
-  #
-  # ════════════════════════════════════════════════════════════════
-
   echo "✅ Automation triggered for issue #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # MILESTONE-BOUND ISSUE HANDLER DELEGATION
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-# Check if issue has a milestone and delegate to specialized handler
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // ""')
 MILESTONE_HANDLER="/a/src/Miadi/.github-hooks/milestone_issue_handler"
 
 if [ -n "$MILESTONE_TITLE" ] && [ -x "$MILESTONE_HANDLER" ]; then
   echo "🎯 Issue #$ISSUE_NUMBER has milestone '$MILESTONE_TITLE' - delegating to milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
   (echo "$PAYLOAD" | "$MILESTONE_HANDLER" 2>&1) &
+fi
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STC BOT AUTOMATIC PROCESSING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Check if this repository has an STC workspace configured
+# If so, automatically invoke STC processing for all issue events
+
+STC_HANDLER="$SCRIPT_DIR/stc"
+
+# Check if workspace is configured for this repo
+WORKSPACE_CHECK=$(curl -s "http://localhost:3335/api/stc/workspaces?repository=${WEBHOOK_REPOSITORY}" 2>/dev/null)
+WORKSPACE_EXISTS=$(echo "$WORKSPACE_CHECK" | jq -r '.exists // false')
+
+if [ "$WORKSPACE_EXISTS" = "true" ] && [ -x "$STC_HANDLER" ]; then
+  echo "🔧 STC Workspace found - invoking STC processing..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  
+  # Prepare enriched payload for STC handler
+  ENRICHED_PAYLOAD=$(echo "$PAYLOAD" | jq --arg et "issues.$WEBHOOK_ACTION" '. + {eventType: $et}')
+  
+  # Invoke STC handler in background with "stcissue" bot (issues create/update current reality)
+  (echo "$ENRICHED_PAYLOAD" | "$STC_HANDLER" "stcissue" 2>&1) &
+  
+  echo "✅ STC processing triggered for ${WEBHOOK_REPOSITORY}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  
+  # Log STC invocation
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.stc_triggered\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"workspaceExists\":true}}" >> "$LOG_FILE"
 fi
 
 exit 0
