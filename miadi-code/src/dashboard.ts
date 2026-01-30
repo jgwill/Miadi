@@ -17,6 +17,7 @@ export class StructuralTensionDashboard {
   private currentRepo: string | null = null;
   private isRunning: boolean = false;
   private errorMessage: string | null = null;
+  private statusMessage: string | null = null;
 
   constructor(repo?: string) {
     this.currentRepo = repo || null;
@@ -39,6 +40,14 @@ export class StructuralTensionDashboard {
         return;
     }
 
+    // Health Check
+    const isHealthy = await this.client.healthCheck();
+    if (!isHealthy) {
+        console.log(chalk.red(`\n❌ Miadi Platform not reachable at ${this.client.getBaseUrl()}`));
+        console.log(chalk.dim('Please ensure "npm run dev" is running in the background.'));
+        return;
+    }
+
     // Initial fetch
     await this.refreshData();
     
@@ -47,9 +56,10 @@ export class StructuralTensionDashboard {
         try {
             this.render();
             await this.showMenu();
-        } catch (e) {
-            // Handle Ctrl+C or Enquirer cancel
-            this.isRunning = false;
+        } catch (e: any) {
+            // Handle cancellations or interrupts
+            if (!this.isRunning) break;
+            this.statusMessage = chalk.yellow('Action cancelled.');
         }
     }
 
@@ -68,7 +78,7 @@ export class StructuralTensionDashboard {
         } else if (!result.success) {
             this.errorMessage = `Server Error: ${result.error}`;
         } else {
-            this.errorMessage = 'No active chart found for this repository. Run /stc sync first.';
+            this.errorMessage = 'No active chart found. Run /stc sync first.';
         }
     } catch (error: any) {
         this.errorMessage = `Connection Error: ${error.message}`;
@@ -87,9 +97,7 @@ export class StructuralTensionDashboard {
       if (match) {
         return match[1].replace(/\.git$/, '');
       }
-    } catch {
-      // Ignore
-    }
+    } catch { /* ignore */ }
     return undefined;
   }
 
@@ -103,6 +111,11 @@ export class StructuralTensionDashboard {
         this.renderTensionField();
         this.renderFooter();
     }
+
+    if (this.statusMessage) {
+        console.log('\n' + chalk.cyan(` ✨ ${this.statusMessage}`));
+        this.statusMessage = null; // Clear after render
+    }
     console.log('\n');
   }
 
@@ -115,9 +128,7 @@ export class StructuralTensionDashboard {
                 if (outcome.trim().startsWith('{')) {
                     const parsed = JSON.parse(outcome);
                     title = parsed.observations?.[0] || parsed.name || outcome;
-                } else {
-                    title = outcome;
-                }
+                } else { title = outcome; }
             } catch { title = outcome; }
         } else {
             title = outcome.observations?.[0] || outcome.name || outcome.text || JSON.stringify(outcome);
@@ -141,7 +152,6 @@ export class StructuralTensionDashboard {
     console.log(` 🚀 PATH PROGRESS: [${chalk.cyan(bar)}] ${Math.round(progress * 100)}%`);
     console.log('\n');
 
-    // Action Steps
     console.log(chalk.bold(' 🗺️  PATH OF LEAST RESISTANCE (Action Steps):'));
     if (this.currentChart?.actionSteps && Array.isArray(this.currentChart.actionSteps) && this.currentChart.actionSteps.length > 0) {
         this.currentChart.actionSteps.slice(0, 10).forEach(step => {
@@ -149,12 +159,10 @@ export class StructuralTensionDashboard {
             const desc = step.completed ? chalk.dim(step.description) : step.description;
             console.log(`   ${icon} ${desc}`);
         });
-        if (this.currentChart.actionSteps.length > 10) console.log(chalk.dim('   ...'));
     } else {
         console.log(chalk.dim('   No action steps defined.'));
     }
 
-    // Narrative Beats
     if (this.currentChart?.narrativeBeats && Array.isArray(this.currentChart.narrativeBeats) && this.currentChart.narrativeBeats.length > 0) {
         console.log('\n' + chalk.bold(' 🎭 NARRATIVE BEATS:'));
         this.currentChart.narrativeBeats.slice(-3).forEach(beat => {
@@ -201,9 +209,11 @@ export class StructuralTensionDashboard {
         case 'action': await this.promptAction(); break;
         case 'complete': await this.promptComplete(); break;
         case 'sync': 
-            console.log(chalk.dim('\nSyncing with files...'));
+            this.statusMessage = 'Syncing...';
+            this.render();
             await this.client.syncChartWithFiles(this.currentRepo!);
             await this.refreshData(); 
+            this.statusMessage = 'Synced.';
             break;
         case 'quit': this.isRunning = false; break;
     }
@@ -215,12 +225,19 @@ export class StructuralTensionDashboard {
         name: 'text',
         message: 'What do you observe?'
     });
+    
     if (response.text && this.currentRepo) {
-        console.log(chalk.dim('Saving observation...'));
-        await this.client.addObservation({ repository: this.currentRepo, observation: response.text });
-        await this.client.syncChartWithFiles(this.currentRepo);
-        await new Promise(r => setTimeout(r, 500)); // Settle time
-        await this.refreshData();
+        this.statusMessage = 'Saving observation...';
+        this.render();
+        const res = await this.client.addObservation({ repository: this.currentRepo, observation: response.text });
+        if (res.success) {
+            await this.client.syncChartWithFiles(this.currentRepo);
+            await new Promise(r => setTimeout(r, 800));
+            await this.refreshData();
+            this.statusMessage = 'Observation recorded.';
+        } else {
+            this.errorMessage = `Failed to save: ${res.error}`;
+        }
     }
   }
 
@@ -230,23 +247,26 @@ export class StructuralTensionDashboard {
         name: 'text',
         message: 'Next action step?'
     });
+    
     if (response.text && this.currentRepo) {
-        console.log(chalk.dim('Adding action step...'));
-        await this.client.addAction({ repository: this.currentRepo, actionDescription: response.text });
-        await this.client.syncChartWithFiles(this.currentRepo);
-        await new Promise(r => setTimeout(r, 500)); // Settle time
-        await this.refreshData();
+        this.statusMessage = 'Adding action step...';
+        this.render();
+        const res = await this.client.addAction({ repository: this.currentRepo, actionDescription: response.text });
+        if (res.success) {
+            await this.client.syncChartWithFiles(this.currentRepo);
+            await new Promise(r => setTimeout(r, 800));
+            await this.refreshData();
+            this.statusMessage = 'Action step added.';
+        } else {
+            this.errorMessage = `Failed to add action: ${res.error}`;
+        }
     }
   }
 
   private async promptComplete(): Promise<void> {
     if (!this.currentRepo || !this.currentChart?.actionSteps?.length) return;
     const incomplete = this.currentChart.actionSteps.filter(s => !s.completed);
-    if (incomplete.length === 0) {
-        console.log(chalk.green('\nAll actions completed! 🎉'));
-        await new Promise(r => setTimeout(r, 1000));
-        return;
-    }
+    if (incomplete.length === 0) return;
 
     const response = await prompt<{ actionDesc: string }>({
         type: 'select',
@@ -256,11 +276,17 @@ export class StructuralTensionDashboard {
     });
 
     if (response.actionDesc) {
-        console.log(chalk.dim('Completing action...'));
-        await this.client.completeAction(this.currentRepo, response.actionDesc);
-        await this.client.syncChartWithFiles(this.currentRepo);
-        await new Promise(r => setTimeout(r, 500)); // Settle time
-        await this.refreshData();
+        this.statusMessage = 'Completing action...';
+        this.render();
+        const res = await this.client.completeAction(this.currentRepo, response.actionDesc);
+        if (res.success) {
+            await this.client.syncChartWithFiles(this.currentRepo);
+            await new Promise(r => setTimeout(r, 800));
+            await this.refreshData();
+            this.statusMessage = 'Action completed.';
+        } else {
+            this.errorMessage = `Failed to complete: ${res.error}`;
+        }
     }
   }
 
