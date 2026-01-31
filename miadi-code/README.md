@@ -126,6 +126,8 @@ cat webhook_payload.json | miadi webhook --type issues.opened
 | `/chart add-action` | Add action: `title | reality` |
 | `/chart complete` | Toggle action completion |
 | `/web` | Launch chart visualizer |
+| `/dashboard` | Interactive STC dashboard (requires TTY) |
+| `/ui` | Alias for /dashboard |
 | `/contexts` | List active chart contexts |
 | `/focus <chart>` | Switch chart context |
 

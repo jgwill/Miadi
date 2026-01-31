@@ -8,6 +8,7 @@ import Enquirer from 'enquirer';
 import { getSTCClient } from './stc/workspace-client.js';
 import { STCChart } from './stc/stc-types.js';
 import { execSync } from 'child_process';
+import { createInterface } from 'readline';
 
 const { prompt } = Enquirer;
 
@@ -18,6 +19,7 @@ export class StructuralTensionDashboard {
   private isRunning: boolean = false;
   private errorMessage: string | null = null;
   private statusMessage: string | null = null;
+  private isTTY: boolean = process.stdin.isTTY ?? false;
 
   constructor(repo?: string) {
     this.currentRepo = repo || null;
@@ -48,6 +50,18 @@ export class StructuralTensionDashboard {
         return;
     }
 
+    // Check for TTY
+    if (!this.isTTY) {
+        console.log(chalk.yellow('\n⚠️  Dashboard requires an interactive terminal.'));
+        console.log(chalk.dim('The /dashboard command uses interactive menus that need a TTY.'));
+        console.log(chalk.dim('Run miadi-code directly (not through a pipe) to use the dashboard.'));
+        console.log('');
+        // Show a read-only view instead
+        await this.refreshData();
+        this.renderReadOnly();
+        return;
+    }
+
     // Initial fetch
     await this.refreshData();
     
@@ -59,12 +73,31 @@ export class StructuralTensionDashboard {
         } catch (e: any) {
             // Handle cancellations or interrupts
             if (!this.isRunning) break;
+            if (e.message?.includes('prompt') || e.message?.includes('cancelled')) {
+                this.isRunning = false;
+                break;
+            }
             this.statusMessage = chalk.yellow('Action cancelled.');
         }
     }
 
     console.clear();
     console.log(chalk.dim('Exiting Structural Tension Interface...'));
+  }
+
+  /**
+   * Render a read-only view when not in TTY mode
+   */
+  private renderReadOnly(): void {
+    this.renderHeader();
+    
+    if (this.errorMessage) {
+        console.log('\n' + chalk.bgRed.white.bold(` ERROR: ${this.errorMessage} `));
+    } else {
+        this.renderTensionField();
+        this.renderFooter();
+    }
+    console.log('\n' + chalk.dim('Use /stc commands to interact with charts in non-TTY mode.'));
   }
 
   private async refreshData(): Promise<void> {

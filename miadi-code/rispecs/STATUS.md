@@ -37,7 +37,9 @@
 - [x] Create `src/stc/stc-commands.test.ts` - 16 command parsing tests
 - [x] Create `src/dashboard.test.ts` - 19 dashboard adapter tests
 - [x] Create `src/integration.test.ts` - 13 integration tests
-- [x] All 68 tests passing
+- [x] Create `src/engines/features.test.ts` - 12 engine feature tests
+- [x] Create `src/pde/pde-commands.test.ts` - 26 PDE decomposition tests
+- [x] All 103 tests passing
 - [x] Fixed bug in `getSTCFiles` data mapping
 
 ### ✅ Phase 5: STI Dashboard (IMPLEMENTED - Prototype)
@@ -57,15 +59,18 @@
 | stc-commands.test.ts | 16 | ✅ Pass |
 | dashboard.test.ts | 19 | ✅ Pass |
 | integration.test.ts | 13 | ✅ Pass |
+| features.test.ts | 12 | ✅ Pass |
+| pde-commands.test.ts | 26 | ✅ Pass |
 | config.test.ts | 3 | ✅ Pass |
-| sample.test.ts | 3 | ✅ Pass |
-| **Total** | **68** | **✅ All Pass** |
+| **Total** | **103** | **✅ All Pass** |
 
 ### Test Categories
 - **API Client Tests**: Health check, workspace CRUD, file operations, chart operations, error handling
 - **Command Parsing Tests**: Command routing, subcommand extraction, argument parsing, repo detection
 - **Dashboard Adapter Tests**: Data transformation, progress calculation, edge cases, rendering helpers
 - **Integration Tests**: End-to-end workflows, API error handling, response consistency, performance
+- **Engine Features Tests**: Feature detection, capability checking, feature requirements
+- **PDE Tests**: Intent extraction, dependency graphs, medicine wheel mapping, complexity detection
 
 ---
 
@@ -88,6 +93,15 @@
 - `src/stc/workspace-client.ts` - HTTP client for Miadi Platform APIs
 - `src/stc/stc-commands.ts` - CLI command handlers
 - `src/stc/index.ts` - Module exports
+
+## Test Files Created
+
+- `src/stc/workspace-client.test.ts` - API client tests (14)
+- `src/stc/stc-commands.test.ts` - Command parsing tests (16)
+- `src/dashboard.test.ts` - Dashboard adapter tests (19)
+- `src/integration.test.ts` - End-to-end integration tests (13)
+- `src/engines/features.test.ts` - Engine feature detection tests (12)
+- `src/pde/pde-commands.test.ts` - PDE decomposition tests (26)
 
 ## Files Modified
 
@@ -128,4 +142,4 @@
 
 ---
 
-**Last Updated**: 2026-01-31T00:30:00Z
+**Last Updated**: 2026-01-31T00:50:00Z
