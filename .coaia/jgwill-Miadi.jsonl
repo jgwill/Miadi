@@ -10,3 +10,6 @@
 {"type":"entity","name":"chart_1769811416186_action_2","entityType":"action_step","observations":["have gratitude for where I am"],"metadata":{"chartId":"chart_1769811416186","completionStatus":false,"createdAt":"2026-01-31T00:07:32.642Z","updatedAt":"2026-01-31T00:07:32.642Z"}}
 {"type":"relation","from":"chart_1769811416186_chart","to":"chart_1769811416186_action_2","relationType":"contains","metadata":{"createdAt":"2026-01-31T00:07:32.642Z"}}
 {"type":"relation","from":"chart_1769811416186_action_2","to":"chart_1769811416186_desired_outcome","relationType":"advances_toward","metadata":{"createdAt":"2026-01-31T00:07:32.642Z"}}
+{"type":"entity","name":"chart_1769811416186_action_3","entityType":"action_step","observations":["Testing 1-2"],"metadata":{"chartId":"chart_1769811416186","completionStatus":false,"createdAt":"2026-01-31T00:14:03.782Z","updatedAt":"2026-01-31T00:14:03.782Z"}}
+{"type":"relation","from":"chart_1769811416186_chart","to":"chart_1769811416186_action_3","relationType":"contains","metadata":{"createdAt":"2026-01-31T00:14:03.782Z"}}
+{"type":"relation","from":"chart_1769811416186_action_3","to":"chart_1769811416186_desired_outcome","relationType":"advances_toward","metadata":{"createdAt":"2026-01-31T00:14:03.782Z"}}
