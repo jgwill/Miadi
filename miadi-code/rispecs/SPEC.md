@@ -1,7 +1,7 @@
 # Miadi-Code RISE Specification
 
-**Version**: 1.1
-**Document ID**: miadi-code-rise-spec-v1.1
+**Version**: 1.2
+**Document ID**: miadi-code-rise-spec-v1.2
 **Date**: 2026-01-31
 
 ---
@@ -17,6 +17,7 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
 | Specification | Path | Description |
 |--------------|------|-------------|
 | **Dashboard TUI** | `./dashboard/SPEC.md` | Interactive terminal dashboard pattern |
+| **Multiline Input** | `./multiline-input/SPEC.md` | Rich multiline input with Ctrl+J |
 | **PDE** | `./PDE_SPEC.md` | Prompt Decomposition Engine |
 | **Hierarchical Charting** | `./hierarchical-charting.rispecs.md` | Multi-chart context management |
 

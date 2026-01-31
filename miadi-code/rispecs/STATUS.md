@@ -1,6 +1,6 @@
 # Miadi-Code - Feature Parity STATUS
 
-**Version**: 1.1
+**Version**: 1.2
 **Date**: 2026-01-31
 **Status**: ✅ IMPLEMENTED (All Core Features)
 
@@ -12,6 +12,7 @@
 |---------|---------------|---------|--------|
 | STC Workspace Commands | `src/stc/` | `SPEC.md` | ✅ Complete |
 | Interactive Dashboard | `src/dashboard.ts` | `dashboard/SPEC.md` | ✅ Complete |
+| Multiline Input | `src/multiline-input.ts` | `multiline-input/SPEC.md` | ✅ Complete |
 | PDE (Prompt Decomposition) | `src/pde/` | `PDE_SPEC.md` | ✅ Complete |
 | Hierarchical Charting | `src/context/` | `hierarchical-charting.rispecs.md` | 📝 Documented |
 | Three-Universe Processor | `src/universes/` | `SPEC.md` (referenced) | ✅ Complete |
@@ -63,14 +64,25 @@
 - [x] Implement execution planning
 - [x] Create `PDE_SPEC.md` rispecs
 
-### ✅ Phase 6: Testing (COMPLETE)
+### ✅ Phase 6: Multiline Input (COMPLETE)
+- [x] Create `src/multiline-input.ts` - Raw mode handler
+- [x] Implement Ctrl+J for new line, Enter for submit
+- [x] Implement paste detection and collection
+- [x] Implement cursor navigation and editing
+- [x] Update `src/cli.ts` with multiline integration
+- [x] Implement TTY fallback to readline
+- [x] Create `multiline-input/SPEC.md` rispecs
+- [x] Create `multiline-input/STATUS.md` rispecs
+
+### ✅ Phase 7: Testing (COMPLETE)
 - [x] STC workspace client tests (14 tests)
 - [x] STC command parsing tests (16 tests)
 - [x] Dashboard adapter tests (19 tests)
 - [x] Integration tests (13 tests)
 - [x] Engine feature tests (12 tests)
 - [x] PDE decomposition tests (26 tests)
-- [x] **Total: 100+ tests passing**
+- [x] Multiline input tests (16 tests)
+- [x] **Total: 119 tests passing**
 
 ---
 
@@ -81,6 +93,8 @@
 miadi-code/src/
 ├── dashboard.ts              # Interactive TUI
 ├── dashboard.test.ts         # Dashboard tests
+├── multiline-input.ts        # Multiline input handler
+├── multiline-input.test.ts   # Multiline tests
 ├── cli.ts                    # Main CLI with command routing
 ├── formatting.ts             # Help text and display
 ├── stc/
@@ -108,9 +122,12 @@ rispecs/miadi-code/
 ├── STATUS.md                 # This file
 ├── PDE_SPEC.md               # Prompt Decomposition Engine
 ├── hierarchical-charting.rispecs.md  # Multi-chart management
-└── dashboard/
-    ├── SPEC.md               # TUI pattern specification
-    └── STATUS.md             # Dashboard implementation status
+├── dashboard/
+│   ├── SPEC.md               # TUI pattern specification
+│   └── STATUS.md             # Dashboard implementation status
+└── multiline-input/
+    ├── SPEC.md               # Multiline input specification
+    └── STATUS.md             # Multiline input status
 ```
 
 ---
