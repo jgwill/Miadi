@@ -984,7 +984,8 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
 export async function handleWebhookPayload(
   payload: string,
   eventType: string,
-  options: CliOptions = {}
+  options: CliOptions = {},
+  correlationHeaders?: Record<string, string>
 ): Promise<void> {
   const config = loadConfig();
   
@@ -995,7 +996,16 @@ export async function handleWebhookPayload(
     langfuseHost: config.langfuseHost,
   });
 
-  tracer.startTrace(generateSessionId());
+  // Use external trace ID if provided via correlation headers
+  const externalTraceId = correlationHeaders?.['X-Narrative-Trace-Id'] || correlationHeaders?.['x-narrative-trace-id'];
+  const storyId = correlationHeaders?.['X-Story-Id'] || correlationHeaders?.['x-story-id'];
+  const sessionId = correlationHeaders?.['X-Session-Id'] || correlationHeaders?.['x-session-id'] || generateSessionId();
+
+  if (externalTraceId) {
+    tracer.startTraceFromHeaders(externalTraceId, sessionId, storyId);
+  } else {
+    tracer.startTrace(sessionId, storyId);
+  }
 
   try {
     const parsedPayload = JSON.parse(payload);
@@ -1008,6 +1018,7 @@ export async function handleWebhookPayload(
       payload: parsedPayload,
       timestamp: new Date().toISOString(),
       source: 'webhook' as const,
+      correlationHeaders: correlationHeaders || {},
     };
 
     // Process through three universes

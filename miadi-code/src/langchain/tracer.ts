@@ -102,7 +102,22 @@ export class NarrativeTracer {
 
   startTrace(sessionId: string, storyId?: string): string {
     const traceId = `trace_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    
+    return this._initTrace(traceId, sessionId, storyId);
+  }
+
+  /**
+   * Start a trace using an external trace ID from correlation headers.
+   * This enables cross-system coordination via HTTP headers.
+   * 
+   * @param externalTraceId - Trace ID from X-Narrative-Trace-Id header
+   * @param sessionId - Session identifier
+   * @param storyId - Optional story identifier
+   */
+  startTraceFromHeaders(externalTraceId: string, sessionId: string, storyId?: string): string {
+    return this._initTrace(externalTraceId, sessionId, storyId, true);
+  }
+
+  private _initTrace(traceId: string, sessionId: string, storyId?: string, isExternal = false): string {
     const trace: NarrativeTrace = {
       id: traceId,
       sessionId,
@@ -111,7 +126,10 @@ export class NarrativeTracer {
       events: [],
       universeStates: [],
       beats: [],
-      metadata: {},
+      metadata: {
+        isExternalTrace: isExternal,
+        source: isExternal ? 'correlation_header' : 'local',
+      },
     };
 
     this.traces.set(traceId, trace);
@@ -120,9 +138,26 @@ export class NarrativeTracer {
     this.logEvent(NARRATIVE_EVENT_TYPES.SESSION_START, {
       sessionId,
       storyId,
+      isExternalTrace: isExternal,
     });
 
     return traceId;
+  }
+
+  /**
+   * Get correlation headers for outbound HTTP requests.
+   * Include these headers when calling downstream services
+   * to enable cross-system trace correlation.
+   */
+  getCorrelationHeaders(): Record<string, string> {
+    const trace = this.getCurrentTrace();
+    if (!trace) return {};
+
+    return {
+      'X-Narrative-Trace-Id': trace.id,
+      'X-Story-Id': trace.storyId || '',
+      'X-Session-Id': trace.sessionId,
+    };
   }
 
   endTrace(traceId: string, metrics?: Record<string, number>): void {
@@ -238,11 +273,65 @@ export class NarrativeTracer {
     }
   }
 
-  private flushToLangfuse(trace: NarrativeTrace): void {
-    // Would send trace to Langfuse
-    // For now, just log to console in debug mode
-    if (process.env.DEBUG) {
-      console.log('[Langfuse] Trace:', trace.id, 'Events:', trace.events.length);
+  private async flushToLangfuse(trace: NarrativeTrace): Promise<void> {
+    if (!this.langfuseEnabled || !this.langfuseClient) {
+      if (process.env.DEBUG) {
+        console.log('[Langfuse] Not enabled, trace:', trace.id, 'Events:', trace.events.length);
+      }
+      return;
+    }
+
+    try {
+      const client = this.langfuseClient as { 
+        trace: (params: Record<string, unknown>) => { 
+          span: (params: Record<string, unknown>) => void;
+          update: (params: Record<string, unknown>) => void;
+        };
+        flush: () => Promise<void>;
+      };
+
+      // Create Langfuse trace with our trace ID
+      const langfuseTrace = client.trace({
+        id: trace.id,
+        name: `narrative-${trace.storyId || trace.sessionId}`,
+        sessionId: trace.sessionId,
+        metadata: {
+          ...trace.metadata,
+          source: 'miadi-code',
+          storyId: trace.storyId,
+          beatsCount: trace.beats.length,
+          eventsCount: trace.events.length,
+        },
+      });
+
+      // Log each event as a span
+      for (const event of trace.events) {
+        langfuseTrace.span({
+          name: event.type,
+          startTime: event.timestamp,
+          metadata: {
+            glyph: event.glyph,
+            parentId: event.parentId,
+            ...event.data,
+          },
+        });
+      }
+
+      // Update trace with final metrics
+      langfuseTrace.update({
+        output: {
+          universeStates: trace.universeStates.length,
+          beats: trace.beats.map(b => ({ id: b.id, function: b.narrativeFunction })),
+        },
+      });
+
+      await client.flush();
+
+      if (process.env.DEBUG) {
+        console.log('[Langfuse] Flushed trace:', trace.id, 'Events:', trace.events.length);
+      }
+    } catch (err) {
+      console.error('[Langfuse] Flush error:', err);
     }
   }
 
