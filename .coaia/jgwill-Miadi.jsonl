@@ -4,3 +4,6 @@
 {"type":"relation","from":"chart_1769811416186_chart","to":"chart_1769811416186_desired_outcome","relationType":"contains","metadata":{"createdAt":"2026-01-30T22:16:56.186Z"}}
 {"type":"relation","from":"chart_1769811416186_chart","to":"chart_1769811416186_current_reality","relationType":"contains","metadata":{"createdAt":"2026-01-30T22:16:56.186Z"}}
 {"type":"relation","from":"chart_1769811416186_current_reality","to":"chart_1769811416186_desired_outcome","relationType":"creates_tension_with","metadata":{"createdAt":"2026-01-30T22:16:56.186Z"}}
+{"type":"entity","name":"chart_1769811416186_action_1","entityType":"action_step","observations":["Drafted prayer for courage"],"metadata":{"chartId":"chart_1769811416186","completionStatus":false,"createdAt":"2026-01-31T00:04:22.567Z","updatedAt":"2026-01-31T00:04:22.567Z"}}
+{"type":"relation","from":"chart_1769811416186_chart","to":"chart_1769811416186_action_1","relationType":"contains","metadata":{"createdAt":"2026-01-31T00:04:22.567Z"}}
+{"type":"relation","from":"chart_1769811416186_action_1","to":"chart_1769811416186_desired_outcome","relationType":"advances_toward","metadata":{"createdAt":"2026-01-31T00:04:22.567Z"}}
