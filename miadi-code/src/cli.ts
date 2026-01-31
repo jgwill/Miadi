@@ -856,17 +856,18 @@ async function handleSlashCommand(
     case 'ui':
       try {
         requiresFeature(config.engine, 'charts');
-        // Determine repo from project root or args
-        // For now, pass undefined to let dashboard auto-detect or fail gracefully
         const dashboard = new StructuralTensionDashboard(); 
         
-        // We need to pause the current RL to let dashboard take over stdout
+        // COMPLETELY ISOLATE STDIN
+        const listeners = rl.listeners('line');
+        rl.removeAllListeners('line');
         rl.pause();
         
         await dashboard.start();
         
-        // Resume after dashboard exit
+        // RESTORE LISTENERS
         rl.resume();
+        listeners.forEach(l => rl.on('line', l as any));
         rl.prompt();
       } catch (e: any) {
         console.log(formatError(e.message));

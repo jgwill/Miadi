@@ -190,6 +190,7 @@ export class STCWorkspaceClient {
       body: JSON.stringify({
         action: 'add-action',
         repository: request.repository,
+        title: request.actionDescription, // API expects 'title'
         actionDescription: request.actionDescription,
         currentReality: request.currentReality,
         dueDate: request.dueDate,
