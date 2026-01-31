@@ -18,8 +18,8 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
 |--------------|------|-------------|
 | **Dashboard TUI** | `./dashboard/SPEC.md` | Interactive terminal dashboard pattern |
 | **Multiline Input** | `./multiline-input/SPEC.md` | Rich multiline input with Ctrl+J |
-| **PDE** | `./PDE_SPEC.md` | Prompt Decomposition Engine |
-| **Hierarchical Charting** | `./hierarchical-charting.rispecs.md` | Multi-chart context management |
+| **PDE** | `./pde/SPEC.md` | Prompt Decomposition Engine |
+| **Structural Tension Charting** | `./stc/SPEC.md` | Multi-chart hierarchical context management |
 
 ---
 
@@ -75,7 +75,7 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
    - 5-layer decomposition extracts intents
    - Medicine Wheel mapping for ceremonial awareness
    - Workflow generation with execution plan
-   - See `./PDE_SPEC.md` for full specification
+   - See `./pde/SPEC.md` for full specification
 
 ### C. Feature Inventory
 
