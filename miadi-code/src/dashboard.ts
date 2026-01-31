@@ -182,20 +182,23 @@ export class StructuralTensionDashboard {
     console.log(` 🚀 PATH PROGRESS: [${chalk.cyan(bar)}] ${Math.round(progress * 100)}%`);
     console.log('\n');
 
-    console.log(chalk.bold(' 🗺️  PATH OF LEAST RESISTANCE (Action Steps):'));
+    console.log(chalk.bold(' 🗺️  PATH OF LEAST RESISTANCE (Latest Action Steps):'));
     if (this.currentChart?.actionSteps && Array.isArray(this.currentChart.actionSteps) && this.currentChart.actionSteps.length > 0) {
-        this.currentChart.actionSteps.slice(0, 10).forEach(step => {
+        // Show latest 10 actions, newest first
+        const latestActions = [...this.currentChart.actionSteps].reverse().slice(0, 10);
+        latestActions.forEach(step => {
             const icon = step.completed ? chalk.green('✅') : chalk.yellow('⏳');
             const desc = step.completed ? chalk.dim(step.description) : step.description;
             console.log(`   ${icon} ${desc}`);
         });
+        if (this.currentChart.actionSteps.length > 10) console.log(chalk.dim('   ... (and ' + (this.currentChart.actionSteps.length - 10) + ' more)'));
     } else {
         console.log(chalk.dim('   No action steps defined.'));
     }
 
     if (this.currentChart?.narrativeBeats && Array.isArray(this.currentChart.narrativeBeats) && this.currentChart.narrativeBeats.length > 0) {
-        console.log('\n' + chalk.bold(' 🎭 NARRATIVE BEATS:'));
-        this.currentChart.narrativeBeats.slice(-3).forEach(beat => {
+        console.log('\n' + chalk.bold(' 🎭 NARRATIVE BEATS (Latest):'));
+        [...this.currentChart.narrativeBeats].reverse().slice(0, 3).forEach(beat => {
             console.log(chalk.dim(`   ✨ [Act ${beat.act || '?'}] ${beat.description}`));
         });
     }
@@ -262,7 +265,7 @@ export class StructuralTensionDashboard {
         const res = await this.client.addObservation({ repository: this.currentRepo, observation: response.text });
         if (res.success) {
             await this.client.syncChartWithFiles(this.currentRepo);
-            await new Promise(r => setTimeout(r, 800));
+            await new Promise(r => setTimeout(r, 1500));
             await this.refreshData();
             this.statusMessage = 'Observation recorded.';
         } else {
@@ -284,7 +287,7 @@ export class StructuralTensionDashboard {
         const res = await this.client.addAction({ repository: this.currentRepo, actionDescription: response.text });
         if (res.success) {
             await this.client.syncChartWithFiles(this.currentRepo);
-            await new Promise(r => setTimeout(r, 800));
+            await new Promise(r => setTimeout(r, 1500));
             await this.refreshData();
             this.statusMessage = 'Action step added.';
         } else {
@@ -311,7 +314,7 @@ export class StructuralTensionDashboard {
         const res = await this.client.completeAction(this.currentRepo, response.actionDesc);
         if (res.success) {
             await this.client.syncChartWithFiles(this.currentRepo);
-            await new Promise(r => setTimeout(r, 800));
+            await new Promise(r => setTimeout(r, 1500));
             await this.refreshData();
             this.statusMessage = 'Action completed.';
         } else {
