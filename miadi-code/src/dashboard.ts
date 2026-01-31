@@ -73,7 +73,31 @@ export class StructuralTensionDashboard {
     try {
         const result = await this.client.listCharts(this.currentRepo);
         if (result.success && result.data?.charts && result.data.charts.length > 0) {
-            this.currentChart = result.data.charts[0];
+            const rawChart = result.data.charts[0] as any;
+            
+            // DATA ADAPTER: Map FullWorkspaceChart (server) to STCChart (UI)
+            this.currentChart = {
+                id: rawChart.chartId || 'unknown',
+                desiredOutcome: rawChart.desiredOutcome?.observations?.[0] || 'No Goal Set',
+                currentReality: rawChart.currentReality?.observations || [],
+                actionSteps: (rawChart.actions || []).map((a: any) => ({
+                    id: a.name,
+                    description: a.observations?.[0] || 'No description',
+                    completed: !!a.metadata?.completionStatus,
+                    createdAt: a.metadata?.createdAt || new Date().toISOString()
+                })),
+                narrativeBeats: (rawChart.narrativeBeats || []).map((b: any) => ({
+                    id: b.name,
+                    description: b.metadata?.narrative?.description || b.observations?.[0] || 'No description',
+                    act: b.metadata?.act,
+                    drammaticType: b.metadata?.type_dramatic,
+                    createdAt: b.metadata?.createdAt || new Date().toISOString()
+                })),
+                progress: this.calculateProgress(rawChart.actions || []),
+                createdAt: rawChart.chartEntity?.metadata?.createdAt || new Date().toISOString(),
+                updatedAt: rawChart.chartEntity?.metadata?.updatedAt || new Date().toISOString()
+            };
+            
             this.errorMessage = null;
         } else if (!result.success) {
             this.errorMessage = `Server Error: ${result.error}`;
@@ -83,6 +107,12 @@ export class StructuralTensionDashboard {
     } catch (error: any) {
         this.errorMessage = `Connection Error: ${error.message}`;
     }
+  }
+
+  private calculateProgress(actions: any[]): number {
+      if (!actions || actions.length === 0) return 0;
+      const completed = actions.filter(a => a.metadata?.completionStatus).length;
+      return completed / actions.length;
   }
 
   private detectRepositoryFromPath(projectRoot: string): string | undefined {
