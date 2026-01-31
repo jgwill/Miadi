@@ -1,14 +1,24 @@
 # Miadi-Code RISE Specification
 
-**Version**: 1.0
-**Document ID**: miadi-code-rise-spec-v1
-**Date**: 2026-01-30
+**Version**: 1.1
+**Document ID**: miadi-code-rise-spec-v1.1
+**Date**: 2026-01-31
 
 ---
 
 ## Core Creative Intent
 
 Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create code, manage structural tension charts, and maintain narrative continuity through an interpretive lens. Every interaction passes through Engineer (technical), Ceremony (relational), and Story Engine (narrative) perspectives before action.
+
+---
+
+## Related Specifications
+
+| Specification | Path | Description |
+|--------------|------|-------------|
+| **Dashboard TUI** | `./dashboard/SPEC.md` | Interactive terminal dashboard pattern |
+| **PDE** | `./PDE_SPEC.md` | Prompt Decomposition Engine |
+| **Hierarchical Charting** | `./hierarchical-charting.rispecs.md` | Multi-chart context management |
 
 ---
 
@@ -21,12 +31,14 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
 - Structural tension charts tracking desired outcomes vs current reality
 - Three-universe interpretations of coding tasks
 - STC file management (STC.md, STCGOAL.md, STCISSUE.md, STCMASTERY.md) in local workspaces
+- Interactive terminal dashboards for visual progress tracking
 
 **What desired outcomes does it facilitate?**
 - Coherent multi-session development with context preservation
 - Creative orientation (what to create) over reactive problem-solving
 - Skill mastery tracking through STCMASTERY.md
 - Goal clarification through STCGOAL.md
+- Visual progress monitoring via interactive TUI
 
 ### B. User Creation Flows
 
@@ -37,11 +49,11 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
    - Session state preserved
    - Story beat created
 
-2. **STC Workspace Flow** (TO BE IMPLEMENTED)
-   - User runs `/stc init` in miadi-code
+2. **STC Workspace Flow** ✅ IMPLEMENTED
+   - User runs `/stc config add` to map repo to local path
    - Local workspace mapped to GitHub repo
-   - STC files (STC.md, STCGOAL.md, etc.) loaded
-   - Actions tracked as chart observations
+   - STC files (STC.md, STCGOAL.md, etc.) loaded via `/stc load`
+   - Actions tracked as chart observations via `/stc observe`
    - Webhooks update chart automatically
 
 3. **Chart Management Flow**
@@ -50,22 +62,40 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
    - Action steps added/completed via CLI
    - Narrative beats created from chart activity
 
+4. **Dashboard Flow** ✅ IMPLEMENTED
+   - User runs `/dashboard` or `/ui`
+   - Full-screen TUI renders with progress visualization
+   - Interactive menu for adding observations, actions
+   - Sync with Miadi Platform API
+   - See `./dashboard/SPEC.md` for full specification
+
+5. **Prompt Decomposition Flow** ✅ IMPLEMENTED
+   - User runs `/pde decompose "complex prompt"`
+   - 5-layer decomposition extracts intents
+   - Medicine Wheel mapping for ceremonial awareness
+   - Workflow generation with execution plan
+   - See `./PDE_SPEC.md` for full specification
+
 ### C. Feature Inventory
 
 **Vision-Supporting Features** (enable users to clarify desired outcomes):
 - `/charts` - View active structural tension charts
+- `/dashboard` - Interactive TUI for visual progress
 - `STCGOAL.md` - Define desired creative outcomes
 - Three-universe analysis before action
+- `/pde wheel` - Medicine Wheel direction mapping
 
 **Tension-Resolving Features** (facilitate progression toward goals):
 - `STCISSUE.md` - Track current reality issues
 - Action step management (add, complete, telescope)
-- Chart progress visualization
+- Chart progress visualization (progress bars, action lists)
+- `/pde deps` - Dependency analysis for complex tasks
 
 **Manifestation Features** (support actual creation):
 - Engine execution (Claude, Gemini, Ollama)
 - Session memory persistence
 - Narrative beat creation
+- `/pde plan` - Execution plans with success criteria
 
 ### D. Structural Patterns Worth Preserving
 
@@ -74,6 +104,8 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
 3. **Registry Pattern**: ChartRegistry tracks active chart sessions
 4. **Three-Universe Processor**: Every event analyzed through engineer/ceremony/story lenses
 5. **Prompt Intelligence Layer**: Validation, decomposition, routing
+6. **TUI Pattern**: Full-screen dashboard with readline isolation (see `./dashboard/SPEC.md`)
+7. **Data Adapter Pattern**: Server→UI transformation for flexible rendering
 
 ---
 

@@ -61,6 +61,7 @@ ${chalk.bold('Chart Commands:' + chalk.dim(' (Claude engine only)'))}
   ${chalk.cyan('/chart complete')}   Toggle action completion
   ${chalk.cyan('/web')}              Launch chart visualizer in browser
   ${chalk.cyan('/beat <desc>')}      Create a narrative beat
+  ${chalk.cyan('/dashboard, /ui')}   Interactive TUI dashboard
 
 ${chalk.bold('STC Workspace Commands:')}
   ${chalk.cyan('/stc help')}         Show all STC commands
