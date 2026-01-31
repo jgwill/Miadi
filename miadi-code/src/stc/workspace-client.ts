@@ -139,7 +139,24 @@ export class STCWorkspaceClient {
     for (const filename of filenames) {
       const result = await this.getSTCFile(owner, repo, filename);
       if (result.success && result.data) {
-        files.push(result.data);
+        // API returns full response in data - extract what we need
+        const apiData = result.data as any;
+        if (apiData.exists && apiData.content) {
+          files.push({
+            filename,
+            content: apiData.content,
+            exists: true,
+            lastModified: apiData.lastModified,
+            path: apiData.path,
+          });
+        } else {
+          // File doesn't exist - use template as content hint or empty
+          files.push({
+            filename,
+            content: apiData.template || '',
+            exists: false,
+          });
+        }
       } else {
         files.push({
           filename,

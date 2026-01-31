@@ -10,7 +10,7 @@
     "build": "tsc",
     "dev": "npx tsx src/index.ts",
     "start": "node dist/index.js",
-    "test": "node --test dist/**/*.test.js"
+    "test": "node --test dist/**/*.test.js dist/*.test.js"
   },
   "type": "module",
   "author": "J.Guillaume D.-Isabelle <jgi@jgwill.com>",
