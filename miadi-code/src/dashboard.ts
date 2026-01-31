@@ -286,6 +286,12 @@ export class StructuralTensionDashboard {
   }
 
   private async promptObserve(): Promise<void> {
+    // Check prerequisites first
+    if (!this.currentChart) {
+      this.statusMessage = chalk.yellow('No chart loaded. Run /stc config add first to configure workspace.');
+      return;
+    }
+
     const response = await prompt<{ text: string }>({
         type: 'input',
         name: 'text',
@@ -308,6 +314,12 @@ export class StructuralTensionDashboard {
   }
 
   private async promptAction(): Promise<void> {
+    // Check prerequisites first
+    if (!this.currentChart) {
+      this.statusMessage = chalk.yellow('No chart loaded. Run /stc config add first to configure workspace.');
+      return;
+    }
+
     const response = await prompt<{ text: string }>({
         type: 'input',
         name: 'text',
