@@ -1,8 +1,8 @@
 # Interactive Terminal Dashboard (TUI) - STATUS
 
-**Version**: 1.0
+**Version**: 1.1
 **Date**: 2026-01-31
-**Status**: ✅ IMPLEMENTED
+**Status**: ✅ ENHANCED
 
 ---
 
@@ -23,13 +23,15 @@
 - [x] Footer with current reality observations
 - [x] Status/error message display
 
-### ✅ Phase 3: Interaction Layer (COMPLETE)
+### ✅ Phase 3: Interaction Layer (ENHANCED)
 - [x] Menu system with Enquirer
 - [x] Observe action (add observation)
 - [x] Action step addition
 - [x] Action completion via selection menu
 - [x] Sync & refresh operation
 - [x] Quit with graceful cleanup
+- [x] **NEW**: Dynamic menu hints showing operation availability
+- [x] **NEW**: Prerequisite checks before prompting
 
 ### ✅ Phase 4: Data Layer (COMPLETE)
 - [x] Data adapter: FullWorkspaceChart → STCChart
