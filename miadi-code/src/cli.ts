@@ -51,6 +51,7 @@ import path from 'path';
 import { handleSTCCommand } from './stc/stc-commands.js';
 import { handlePDECommand } from './pde/pde-commands.js';
 import { StructuralTensionDashboard } from './dashboard.js';
+import { MultilineInput, supportsMultilineInput } from './multiline-input.js';
 
 // COAIA-NARRATIVE FORMATTING UTILS - Integrated for /charts command
 function formatDate(dateStr?: string): string {
@@ -193,31 +194,32 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   if (!engineFeatures.charts) {
     console.log(chalk.yellow(`⚠️  Chart features require --claude engine`));
   }
+  
+  // Show multiline hint if supported
+  if (supportsMultilineInput()) {
+    console.log(chalk.dim(`Multiline: Ctrl+J for new line, Enter to send`));
+  }
   console.log('');
 
-  const rl = createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    prompt: chalk.yellow(`${GLYPHS.miadi} you> `),
-    terminal: true,
-  });
-
-  // Coaia client will be session-aware (recreated per session)
+  // ─────────────────────────────────────────────────────────────────
+  // Input Handler Reference (for dashboard isolation)
+  // ─────────────────────────────────────────────────────────────────
+  let multilineInput: MultilineInput | null = null;
+  let rl: Interface | null = null;
 
   // ─────────────────────────────────────────────────────────────────
-  // Input Processing
+  // Input Processing (shared between multiline and readline)
   // ─────────────────────────────────────────────────────────────────
 
   const processInput = async (input: string): Promise<boolean> => {
     const trimmed = input.trim();
     if (!trimmed) {
-      rl.prompt();
       return true;
     }
 
     // Handle slash commands
     if (trimmed.startsWith('/')) {
-      return handleSlashCommand(trimmed, config, projectRoot, currentSessionId, rl, tracer);
+      return handleSlashCommandNew(trimmed, config, projectRoot, currentSessionId, tracer, multilineInput, rl);
     }
 
     // Process through Three Universes
@@ -292,28 +294,63 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
       console.log('');
     }
 
-    rl.prompt();
     return true;
   };
 
   // ─────────────────────────────────────────────────────────────────
-  // Event Handlers
+  // Choose Input Mode: Multiline (TTY) or Readline (non-TTY)
   // ─────────────────────────────────────────────────────────────────
 
-  rl.on('line', async (line) => {
-    const shouldContinue = await processInput(line);
-    if (!shouldContinue) {
-      rl.close();
-    }
-  });
+  const prompt = chalk.yellow(`${GLYPHS.miadi} you> `);
 
-  rl.on('close', () => {
-    console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
-    getCoaiaClient().disconnect();
-    process.exit(0);
-  });
+  if (supportsMultilineInput()) {
+    // Use multiline input for TTY
+    multilineInput = new MultilineInput({
+      prompt,
+      continuationPrompt: chalk.dim('... '),
+      onSubmit: async (input) => {
+        const shouldContinue = await processInput(input);
+        if (!shouldContinue) {
+          multilineInput?.stop();
+          console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
+          getCoaiaClient().disconnect();
+          process.exit(0);
+        }
+      },
+      onClose: () => {
+        console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
+        getCoaiaClient().disconnect();
+        process.exit(0);
+      },
+    });
 
-  rl.prompt();
+    multilineInput.start();
+  } else {
+    // Fallback to readline for non-TTY
+    rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      prompt,
+      terminal: true,
+    });
+
+    rl.on('line', async (line) => {
+      const shouldContinue = await processInput(line);
+      if (!shouldContinue) {
+        rl?.close();
+      } else {
+        rl?.prompt();
+      }
+    });
+
+    rl.on('close', () => {
+      console.log(chalk.dim(`\n${GLYPHS.miadi} farewell.`));
+      getCoaiaClient().disconnect();
+      process.exit(0);
+    });
+
+    rl.prompt();
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -893,6 +930,168 @@ async function handleSlashCommand(
 
   console.log('');
   rl.prompt();
+  return true;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Slash Commands (New version supporting MultilineInput)
+// ═══════════════════════════════════════════════════════════════════
+
+async function handleSlashCommandNew(
+  command: string,
+  config: MiadiConfig,
+  projectRoot: string,
+  currentSessionId: string | undefined,
+  tracer: ReturnType<typeof getTracer>,
+  multilineInput: MultilineInput | null,
+  rl: Interface | null
+): Promise<boolean> {
+  const [cmd, ...args] = command.slice(1).split(/\s+/);
+
+  switch (cmd.toLowerCase()) {
+    case 'exit':
+    case 'quit':
+    case 'q':
+      return false;
+
+    case 'help':
+    case 'h':
+    case '?':
+      console.log(formatHelpText());
+      break;
+
+    case 'session':
+      if (currentSessionId) {
+        console.log(chalk.dim(`current session: ${currentSessionId}`));
+        console.log(chalk.dim(`project: ${projectRoot}`));
+        console.log(chalk.dim(`engine: ${config.engine}`));
+        console.log(chalk.dim(`model: ${config.model}`));
+      } else {
+        console.log(chalk.dim('no active session'));
+      }
+      break;
+
+    case 'sessions':
+      const sessions = listSessions();
+      if (sessions.length === 0) {
+        console.log(chalk.dim('no saved sessions'));
+      } else {
+        console.log(chalk.dim(`saved sessions (${sessions.length}):`));
+        for (const s of sessions.slice(-10)) {
+          const marker = s.id === currentSessionId ? chalk.green('→ ') : '  ';
+          console.log(chalk.dim(`${marker}${s.id.slice(0, 12)}... | ${s.engine} | ${s.startedAt}`));
+        }
+      }
+      break;
+
+    case 'universe':
+      const universe = args[0] as Universe | undefined;
+      if (universe && ['engineer', 'ceremony', 'story_engine'].includes(universe)) {
+        console.log(formatSuccess(`Focus set to ${universe} universe`));
+      } else {
+        console.log(chalk.dim('Available: engineer, ceremony, story_engine'));
+      }
+      break;
+
+    case 'position':
+      const position: NarrativePosition = {
+        currentAct: 2,
+        currentPhase: 'confrontation',
+        beatCount: 5,
+        recentBeats: [],
+        activeThemes: ['integration', 'emergence'],
+        characterArcs: {},
+      };
+      console.log(formatNarrativePosition(position));
+      break;
+
+    case 'charts':
+      try {
+        requiresFeature(config.engine, 'charts');
+        console.log(formatThinking());
+
+        const coaia = getCoaiaClient({ sessionId: currentSessionId, projectRoot });
+        const charts = await coaia.listActiveCharts();
+        process.stdout.write('\x1B[1A\x1B[2K');
+
+        if (charts.length === 0) {
+          console.log(chalk.dim('no active charts'));
+          console.log(chalk.dim('create one with: /chart create My Goal | Current reality'));
+        } else {
+          console.log(chalk.bold.cyan('📊 Active Charts:\n'));
+          for (const chart of charts) {
+            const outcome = chart.desiredOutcome.observation || 'Unnamed';
+            const progress = chart.progress?.overall || 0;
+            console.log(chalk.bold(`  ${outcome}`));
+            console.log(chalk.dim(`  Progress: ${getProgressBar(progress)}`));
+            console.log(chalk.dim(`  Actions: ${chart.actions?.length || 0}`));
+            console.log('');
+          }
+        }
+      } catch (e: any) {
+        console.log(formatError(e.message));
+      }
+      break;
+
+    case 'config':
+      console.log(chalk.dim('configuration:'));
+      console.log(chalk.dim(JSON.stringify(config, null, 2)));
+      break;
+
+    case 'stc':
+      await handleSTCCommand(command, projectRoot);
+      break;
+
+    case 'dashboard':
+    case 'ui':
+      try {
+        requiresFeature(config.engine, 'charts');
+        const dashboard = new StructuralTensionDashboard();
+        
+        // Pause the appropriate input handler
+        if (multilineInput) {
+          multilineInput.pause();
+        } else if (rl) {
+          const listeners = rl.listeners('line');
+          rl.removeAllListeners('line');
+          rl.pause();
+          
+          await dashboard.start();
+          
+          rl.resume();
+          listeners.forEach(l => rl.on('line', l as any));
+          rl.prompt();
+          break;
+        }
+        
+        await dashboard.start();
+        
+        // Resume multiline input
+        if (multilineInput) {
+          multilineInput.resume();
+        }
+      } catch (e: any) {
+        console.log(formatError(e.message));
+      }
+      break;
+
+    case 'pde':
+    case 'decompose':
+      const pdeResult = await handlePDECommand(command, projectRoot);
+      console.log(pdeResult);
+      break;
+
+    case 'clear':
+      clearSessions();
+      console.log(formatSuccess('sessions cleared'));
+      break;
+
+    default:
+      console.log(formatError(`unknown command: /${cmd}`));
+      console.log(formatHelpText());
+  }
+
+  console.log('');
   return true;
 }
 
