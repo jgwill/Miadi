@@ -34,6 +34,15 @@ from .routes import health
 # Import new parity routes (Dec 2024)
 from .routes import hooks, newsession, labels, storytelling, ceremonial_diary
 
+# Import STC routes (Jan 2026 parity)
+from .routes import stc_workspaces, stc_charts, stc_mentions, stc_stats
+
+# Import Narrative Bridge routes (Jan 2026 parity)
+from .routes import narrative_bridge, narrative_bridge_beats, narrative_bridge_create_beat
+
+# Import Chatbot and A2A routes (Jan 2026 parity)
+from .routes import chatbot, a2a_test
+
 app = FastAPI(
     title="Narrative Group Database API - Python Implementation",
     description="FastAPI implementation providing feature parity with Node.js version",
@@ -109,11 +118,26 @@ app.include_router(labels.router, prefix="/api/labels", tags=["Labels"])
 app.include_router(storytelling.router, prefix="/api/storytelling", tags=["Storytelling"])
 app.include_router(ceremonial_diary.router, prefix="/api/ceremonial-diary", tags=["Ceremonial Diary"])
 
+# STC routes (Jan 2026 parity)
+app.include_router(stc_workspaces.router, prefix="/api/stc/workspaces", tags=["STC"])
+app.include_router(stc_charts.router, prefix="/api/stc/charts", tags=["STC"])
+app.include_router(stc_mentions.router, prefix="/api/stc/mentions", tags=["STC"])
+app.include_router(stc_stats.router, prefix="/api/stc/stats", tags=["STC"])
+
+# Narrative Bridge routes (Jan 2026 parity)
+app.include_router(narrative_bridge.router, prefix="/api/narrative-bridge", tags=["Narrative Bridge"])
+app.include_router(narrative_bridge_beats.router, prefix="/api/narrative-bridge/beats", tags=["Narrative Bridge"])
+app.include_router(narrative_bridge_create_beat.router, prefix="/api/narrative-bridge/create-beat", tags=["Narrative Bridge"])
+
+# Chatbot and A2A routes (Jan 2026 parity)
+app.include_router(chatbot.router, prefix="/api/chatbot", tags=["Chatbot"])
+app.include_router(a2a_test.router, prefix="/api/a2a-test", tags=["A2A Testing"])
+
 @app.get("/", tags=["System"])
 async def root():
     return {
         "message": "Narrative Group Database API - Python Implementation",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "docs": "/docs",
         "status": "running",
         "features": {
@@ -134,7 +158,14 @@ async def root():
             "newsession_webhook": True,
             "labels": True,
             "storytelling": True,
-            "ceremonial_diary": True
+            "ceremonial_diary": True,
+            "stc_workspaces": True,
+            "stc_charts": True,
+            "stc_mentions": True,
+            "narrative_bridge": True,
+            "narrative_beats": True,
+            "chatbot": True,
+            "a2a_test": True
         }
     }
 
