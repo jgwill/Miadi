@@ -257,17 +257,35 @@ export class StructuralTensionDashboard {
   }
 
   private async showMenu(): Promise<void> {
+    const hasChart = !!this.currentChart;
+    const hasIncompleteActions = hasChart && 
+      this.currentChart!.actionSteps?.some(s => !s.completed);
+    
+    const choices = [
+      { 
+        name: 'observe', 
+        message: '👁️  Add Observation', 
+        hint: hasChart ? 'Add to current reality' : '(no chart loaded)'
+      },
+      { 
+        name: 'action', 
+        message: '⚡ Add Action Step', 
+        hint: hasChart ? 'Add to path' : '(no chart loaded)'
+      },
+      { 
+        name: 'complete', 
+        message: '✅ Complete Action', 
+        hint: hasIncompleteActions ? 'Mark step done' : '(no incomplete actions)'
+      },
+      { name: 'sync', message: '🔄 Sync & Refresh', hint: 'Force file sync' },
+      { name: 'quit', message: '❌ Quit Dashboard', hint: 'Return to chat' }
+    ];
+
     const response = await prompt<{ choice: string }>({
         type: 'select',
         name: 'choice',
         message: 'Actions:',
-        choices: [
-            { name: 'observe', message: '👁️  Add Observation', hint: 'Add to current reality' },
-            { name: 'action', message: '⚡ Add Action Step', hint: 'Add to path' },
-            { name: 'complete', message: '✅ Complete Action', hint: 'Mark step done' },
-            { name: 'sync', message: '🔄 Sync & Refresh', hint: 'Force file sync' },
-            { name: 'quit', message: '❌ Quit Dashboard', hint: 'Return to chat' }
-        ]
+        choices
     });
 
     switch (response.choice) {
