@@ -32,16 +32,28 @@
 - [x] Update help text in `formatting.ts`
 - [x] Build passes
 
-### ⏳ Phase 4: Testing & Documentation (PENDING)
-- [ ] Test with real workspaces
-- [ ] Test webhook → chart update flow
-- [ ] Update README.md
-- [ ] Update IMPLEMENTATION_PROGRESS.md
+### ✅ Phase 5: STI Dashboard (IMPLEMENTED - Prototype)
+- [x] Create `src/dashboard.ts` - Interactive TUI
+- [x] Implement menu-driven input loop
+- [x] Integrate `STCWorkspaceClient` with data adapter
+- [x] Add automated sync after mutations
+- [x] Implement terminal listener isolation in `cli.ts`
+
+---
+
+## Known Limitations & Technical Debt
+
+### STI Dashboard (CLI TUI)
+- **Persistence Race Conditions**: Mutations (Observe/Action) require a 1.5s settle delay for server-side file synchronization. Newly added items may occasionally require a manual refresh (`r`) if the filesystem is slow.
+- **Input Bleeding**: While `readline` listeners are isolated, certain terminal multiplexers or environments may still leak buffered input into the main CLI chat after dashboard exit.
+- **Refresh Artifacts**: The auto-refresh cycle can occasionally cause terminal flickering during menu transitions.
+- **Data Schema Drift**: The dashboard uses a manual adapter to map server `FullWorkspaceChart` objects to the UI `STCChart` interface; future API changes require manual synchronization.
 
 ---
 
 ## Files Created
 
+- `src/dashboard.ts` - Structural Tension Interface Dashboard
 - `rispecs/SPEC.md` - RISE specification
 - `rispecs/STATUS.md` - This file
 - `src/stc/stc-types.ts` - TypeScript interfaces for STC data
@@ -51,8 +63,9 @@
 
 ## Files Modified
 
-- `src/cli.ts` - Added /stc command handling
+- `src/cli.ts` - Added /stc and /dashboard command handling
 - `src/formatting.ts` - Added STC commands to help text
+- `src/stc/workspace-client.ts` - Fixed API field mapping (title vs actionDescription)
 
 ---
 
@@ -79,8 +92,12 @@
 # Sync Operations
 /stc sync                           - Sync STC files with chart
 /stc commit                         - Git commit and push chart changes
+
+# Visual Dashboard
+/dashboard                          - Launch interactive TUI
+/ui                                 - (Alias) Launch interactive TUI
 ```
 
 ---
 
-**Last Updated**: 2026-01-30T09:15:00Z
+**Last Updated**: 2026-01-30T23:45:00Z
