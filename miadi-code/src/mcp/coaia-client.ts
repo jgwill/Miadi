@@ -17,6 +17,7 @@ import { loadConfig } from '../config.js';
 import { requiresFeature } from '../engines/features.js';
 import { resolveChartPath } from '../chart-paths.js';
 import { getChartRegistry } from '../registry/chart-registry.js';
+import { FileChartClient } from './file-chart-client.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // COAIA Memory Interface (works with coaia-visualizer MCP)
@@ -121,6 +122,11 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
 
     console.error('[MCP] Process spawned, PID:', this.process.pid);
 
+    // Log spawn event
+    this.process.on('spawn', () => {
+      console.error('[MCP] Process spawn event fired');
+    });
+
     if (!this.process.stdout || !this.process.stderr || !this.process.stdin) {
       throw new Error('Process stdio streams not available');
     }
@@ -191,8 +197,12 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
     });
 
     // Handle process exit
-    this.process.on('exit', (code) => {
-      console.error('[MCP] Server exited with code:', code);
+    this.process.on('exit', (code, signal) => {
+      console.error('[MCP] Server exited with code:', code, 'signal:', signal);
+      console.error('[MCP] Exit timestamp:', new Date().toISOString());
+      if (this.serverReadyResolve) {
+        console.error('[MCP] Server exited before ready signal');
+      }
       this.process = null;
       // Reject all pending requests
       for (const [id, pending] of this.pendingRequests) {
@@ -725,7 +735,8 @@ export function getCoaiaClient(options?: {
       globalClient.disconnect();
     }
 
-    globalClient = new DirectStdioCoaiaClient({
+    // Use file-based client for now (MCP client has connection issues)
+    globalClient = new FileChartClient({
       memoryPath,
       chartId
     });
