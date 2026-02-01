@@ -489,15 +489,20 @@ else
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # Create session with coaia-narrative MCP integration
-# Usage: _newsession_with_narrative <namespace> <issue_workdir> [--prompt "..."] [--add-dir ...] [--uuid ...]
+# Usage: _newsession_with_narrative <namespace> <issue_workdir> [--prompt "..."] [--add-dir ...] [--uuid ...] [--prepare]
+# With --prepare: creates launcher script for editing before execution (does NOT run newsessionuuid)
+# Without --prepare: runs newsessionuuid directly
 _newsession_with_narrative() {
     local _namespace="$1"
     local _issue_workdir="$2"
     shift 2
     
-    # Generate or use provided session_id
+    # Parse all flags
     local _session_id=""
-    local _extra_args=()
+    local _prompt=""
+    local _prepare_only=false
+    local _add_dirs_array=()
+    local _extra_mcp_configs=()
     
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -505,8 +510,29 @@ _newsession_with_narrative() {
                 _session_id="$2"
                 shift 2
                 ;;
+            --prompt)
+                _prompt="$2"
+                shift 2
+                ;;
+            --prepare)
+                _prepare_only=true
+                shift
+                ;;
+            --add-dir)
+                shift
+                while [[ $# -gt 0 && "$1" != "--"* ]]; do
+                    _add_dirs_array+=("$1")
+                    shift
+                done
+                ;;
+            --mcp)
+                shift
+                while [[ $# -gt 0 && "$1" != "--"* ]]; do
+                    _extra_mcp_configs+=("$1")
+                    shift
+                done
+                ;;
             *)
-                _extra_args+=("$1")
                 shift
                 ;;
         esac
@@ -541,8 +567,124 @@ _newsession_with_narrative() {
     export COAIAN_MCP_MEMORYFILE="$_coaian_mcp_memoryfile"
     export SESSION_ID_ISSUE_WORKDIR="$_session_id_issue_workdir"
     
-    # Call newsessionuuid with narrative MCP in config
-    newsessionuuid "$_namespace" --uuid "$_session_id" --mcp "$_coaian_mcp_config" "${_extra_args[@]}"
+    # Build MCP configs: coaia-narrative + any extras
+    local _all_mcp_configs="$_coaian_mcp_config"
+    for cfg in "${_extra_mcp_configs[@]}"; do
+        _all_mcp_configs="$_all_mcp_configs $cfg"
+    done
+    
+    # Build add-dirs string
+    local _add_dirs_str="$_session_workdir"
+    for d in "${_add_dirs_array[@]}"; do
+        _add_dirs_str="$_add_dirs_str $d"
+    done
+    
+    if [ "$_prepare_only" = true ]; then
+        # Create launcher script for manual editing and execution
+        local _launcher_script="$_session_id_issue_workdir/LAUNCH_narrative_$_namespace.sh"
+        local _prompt_placeholder="${_prompt:-<YOUR_PROMPT_HERE>}"
+        
+        cat > "$_launcher_script" <<EOF
+#!/bin/bash
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 🎭 Narrative Session Launcher
+# Session: $_session_id
+# Namespace: $_namespace
+# Created: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# 📚 Coaia-narrative MCP already configured:
+#    Config: $_coaian_mcp_config
+#    Memory: $_coaian_mcp_memoryfile
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 📝 EDIT YOUR PROMPT BELOW (between the quotes)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+_PROMPT="$_prompt_placeholder"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Session Configuration (edit if needed)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+_NAMESPACE="$_namespace"
+_SESSION_ID="$_session_id"
+_MCP_CONFIGS="$_all_mcp_configs"
+_ADD_DIRS="$_add_dirs_str"
+
+# Export for coaia-narrative tools
+export COAIAN_MCP_CONFIG="$_coaian_mcp_config"
+export COAIAN_MCP_NAME="$_coaian_mcp_name"
+export COAIAN_MCP_MEMORYFILE="$_coaian_mcp_memoryfile"
+export SESSION_ID_ISSUE_WORKDIR="$_session_id_issue_workdir"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 🚀 Launch (calls newsessionuuid with all config)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cd "$_issue_workdir" || exit 1
+
+newsessionuuid "\$_NAMESPACE" \\
+    --uuid "\$_SESSION_ID" \\
+    --prompt "\$_PROMPT" \\
+    --mcp \$_MCP_CONFIGS \\
+    --add-dir \$_ADD_DIRS
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "🎭 Session launched with coaia-narrative MCP"
+echo "   Resume: cd $_session_workdir && . session_bash_func_aliases.sh"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+EOF
+        chmod +x "$_launcher_script"
+        
+        echo ""
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "🎭 Narrative session PREPARED (not launched)"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        echo "   Session ID: $_session_id"
+        echo "   Workdir:    $_session_id_issue_workdir"
+        echo ""
+        echo "📝 Edit your prompt:"
+        echo "   vi $_launcher_script"
+        echo ""
+        echo "🚀 Then launch:"
+        echo "   bash $_launcher_script"
+        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        
+        # Export launcher path
+        export NARRATIVE_LAUNCHER="$_launcher_script"
+    else
+        # Direct execution: build args and call newsessionuuid
+        local _args=("$_namespace" --uuid "$_session_id" --mcp $_all_mcp_configs)
+        
+        if [ -n "$_prompt" ]; then
+            _args+=(--prompt "$_prompt")
+        fi
+        
+        if [ ${#_add_dirs_array[@]} -gt 0 ]; then
+            _args+=(--add-dir "${_add_dirs_array[@]}")
+        else
+            _args+=(--add-dir "$_session_workdir")
+        fi
+        
+        newsessionuuid "${_args[@]}"
+    fi
+}
+
+# Print usage for _newsession_with_narrative
+_print_newsession_with_narrative_usage() {
+    echo "Usage: _newsession_with_narrative <namespace> <issue_workdir> [options]"
+    echo ""
+    echo "Options:"
+    echo "  --prompt \"<prompt>\"   : The claude prompt (required for direct run, editable with --prepare)"
+    echo "  --uuid <uuid>          : Specific UUID (auto-generated if not provided)"
+    echo "  --mcp <configs...>     : Additional MCP config files (coaia-narrative is always included)"
+    echo "  --add-dir <dirs...>    : Additional directories to include"
+    echo "  --prepare              : Create launcher script for editing instead of running directly"
+    echo ""
+    echo "Examples:"
+    echo "  # Prepare for editing:"
+    echo "  _newsession_with_narrative myproject /src/issues/123 --prepare"
+    echo ""
+    echo "  # Direct run with prompt:"
+    echo "  _newsession_with_narrative myproject /src/issues/123 --prompt \"Analyze the codebase\""
 }
 
 # Create KINSHIP.md for session location awareness (evolution of MISSION_251231.md)
