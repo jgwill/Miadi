@@ -77,6 +77,8 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
   private buffer = '';
   private memoryPath: string;
   private chartId: string;
+  private serverReady: Promise<void> | null = null;
+  private serverReadyResolve: (() => void) | null = null;
 
   constructor(config: {
     memoryPath: string;
@@ -91,9 +93,18 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
   }
 
   private async ensureConnected(): Promise<void> {
-    if (this.process) return;
+    if (this.process && this.serverReady) {
+      console.error('[MCP] Already connected, PID:', this.process.pid);
+      return this.serverReady;
+    }
 
     console.error('[MCP] Starting direct stdio connection...');
+    console.error('[MCP] Memory path:', this.memoryPath);
+
+    // Create promise that resolves when server is ready
+    this.serverReady = new Promise<void>((resolve) => {
+      this.serverReadyResolve = resolve;
+    });
 
     this.process = spawn('npx', [
       '-y',
@@ -108,16 +119,39 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
       }
     });
 
+    console.error('[MCP] Process spawned, PID:', this.process.pid);
+
+    if (!this.process.stdout || !this.process.stderr || !this.process.stdin) {
+      throw new Error('Process stdio streams not available');
+    }
+
+    console.error('[MCP] Stdio streams verified');
+
     // Handle stdout (JSON-RPC responses)
-    this.process.stdout?.on('data', (data) => {
-      this.buffer += data.toString();
+    this.process.stdout.on('data', (data) => {
+      const chunk = data.toString();
+      console.error('[MCP] Received data:', chunk.substring(0, 100));
+
+      this.buffer += chunk;
       const lines = this.buffer.split('\n');
       this.buffer = lines.pop() || '';
 
       for (const line of lines) {
         if (!line.trim()) continue;
+
+        // Server banner signals ready state
+        if (line.includes('COAIA Narrative')) {
+          console.error('[MCP] Server banner received - server ready');
+          if (this.serverReadyResolve) {
+            this.serverReadyResolve();
+            this.serverReadyResolve = null;
+          }
+          continue;
+        }
+
         try {
           const response = JSON.parse(line);
+          console.error('[MCP] Parsed response for ID:', response.id);
           const pending = this.pendingRequests.get(response.id);
           if (pending) {
             this.pendingRequests.delete(response.id);
@@ -126,17 +160,34 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
             } else {
               pending.resolve(response.result);
             }
+          } else {
+            console.error('[MCP] No pending request for ID:', response.id);
           }
         } catch (e) {
-          console.error('[MCP] Failed to parse response:', line);
+          console.error('[MCP] Failed to parse response:', line.substring(0, 100));
         }
       }
     });
 
-    // Handle stderr (server logs)
-    this.process.stderr?.on('data', (data) => {
+    // Handle stderr (server logs, errors, and banner)
+    this.process.stderr.on('data', (data) => {
       const msg = data.toString().trim();
-      if (msg) console.error('[MCP Server]', msg);
+      console.error('[MCP stderr] Received:', msg.substring(0, 100));
+      if (msg) {
+        console.error('[MCP Server]', msg);
+
+        // Server banner signals ready state
+        if (msg.includes('COAIA Narrative') && this.serverReadyResolve) {
+          console.error('[MCP] Server ready signal detected');
+          this.serverReadyResolve();
+          this.serverReadyResolve = null;
+        }
+      }
+    });
+
+    // Handle process errors
+    this.process.on('error', (err) => {
+      console.error('[MCP] Process error:', err);
     });
 
     // Handle process exit
@@ -150,8 +201,18 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
       this.pendingRequests.clear();
     });
 
-    // Wait for server to be ready
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    console.error('[MCP] Event handlers attached, waiting for server banner...');
+    console.error('[MCP] stderr readable:', this.process.stderr.readable);
+    console.error('[MCP] stderr paused:', this.process.stderr.isPaused());
+
+    // Wait for server banner (with timeout)
+    await Promise.race([
+      this.serverReady,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Server startup timeout')), 5000)
+      )
+    ]);
+
     console.error('[MCP] Direct stdio connection established');
   }
 
@@ -169,17 +230,22 @@ export class DirectStdioCoaiaClient implements CoaiaClient {
       }
     };
 
+    console.error('[MCP] Sending request:', id, name);
+
     return new Promise((resolve, reject) => {
       this.pendingRequests.set(id, { resolve, reject });
 
       setTimeout(() => {
         if (this.pendingRequests.has(id)) {
           this.pendingRequests.delete(id);
+          console.error('[MCP] Request timeout:', id, name);
           reject(new Error(`MCP request timeout: ${name}`));
         }
       }, 10000);
 
-      this.process!.stdin!.write(JSON.stringify(request) + '\n');
+      const requestStr = JSON.stringify(request) + '\n';
+      console.error('[MCP] Writing to stdin:', requestStr.substring(0, 100));
+      this.process!.stdin!.write(requestStr);
     }).then((result: any) => {
       // Extract content from MCP response
       if (result.content?.[0]?.text) {
