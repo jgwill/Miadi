@@ -6,6 +6,7 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  transpilePackages: ['coaia-visualizer'],
 }
 
 export default nextConfig

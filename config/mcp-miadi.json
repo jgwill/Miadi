@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "miadi-remote": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://heartily-optimum-bobcat.ngrok-free.app/",
+        "--header",
+        "Authorization: Bearer ${EH_TOKEN}"
+      ]
+    }
+  }
+}

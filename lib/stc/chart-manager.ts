@@ -677,6 +677,393 @@ export function autoCommitChartChanges(
 }
 
 /**
+ * Update desired outcome text for a workspace chart
+ */
+export function updateChartDesiredOutcome(
+  repository: string,
+  text: string,
+  chartName?: string
+): { success: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const idx = records.findIndex(
+      r => r.type === 'entity' && r.entityType === 'desired_outcome'
+    );
+    if (idx === -1) return { success: false, error: 'Desired outcome not found' };
+
+    records[idx].observations = [text];
+    if (records[idx].metadata) records[idx].metadata!.updatedAt = new Date().toISOString();
+
+    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `Failed to update desired outcome: ${error}` };
+  }
+}
+
+/**
+ * Update a specific current reality observation by index
+ */
+export function updateChartCurrentReality(
+  repository: string,
+  index: number,
+  text: string,
+  chartName?: string
+): { success: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const crIdx = records.findIndex(
+      r => r.type === 'entity' && r.entityType === 'current_reality'
+    );
+    if (crIdx === -1) return { success: false, error: 'Current reality not found' };
+
+    const cr = records[crIdx];
+    if (!cr.observations || index < 0 || index >= cr.observations.length) {
+      return { success: false, error: 'Invalid observation index' };
+    }
+
+    cr.observations[index] = text;
+    if (cr.metadata) cr.metadata.updatedAt = new Date().toISOString();
+
+    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `Failed to update current reality: ${error}` };
+  }
+}
+
+/**
+ * Delete a specific current reality observation by index
+ */
+export function deleteChartCurrentReality(
+  repository: string,
+  index: number,
+  chartName?: string
+): { success: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const crIdx = records.findIndex(
+      r => r.type === 'entity' && r.entityType === 'current_reality'
+    );
+    if (crIdx === -1) return { success: false, error: 'Current reality not found' };
+
+    const cr = records[crIdx];
+    if (!cr.observations || index < 0 || index >= cr.observations.length) {
+      return { success: false, error: 'Invalid observation index' };
+    }
+
+    cr.observations.splice(index, 1);
+    if (cr.metadata) cr.metadata.updatedAt = new Date().toISOString();
+
+    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `Failed to delete observation: ${error}` };
+  }
+}
+
+/**
+ * Update an action step's text
+ */
+export function updateChartActionStep(
+  repository: string,
+  actionId: string,
+  text: string,
+  chartName?: string
+): { success: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const actionIdx = records.findIndex(
+      r => r.type === 'entity' && r.entityType === 'action_step' && r.name === actionId
+    );
+    if (actionIdx === -1) return { success: false, error: 'Action step not found' };
+
+    records[actionIdx].observations = [text];
+    if (records[actionIdx].metadata) records[actionIdx].metadata!.updatedAt = new Date().toISOString();
+
+    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `Failed to update action step: ${error}` };
+  }
+}
+
+/**
+ * Delete an action step by ID
+ */
+export function deleteChartActionStep(
+  repository: string,
+  actionId: string,
+  chartName?: string
+): { success: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const filtered = records.filter(r => {
+      if (r.type === 'entity' && r.name === actionId) return false;
+      if (r.type === 'relation' && (r.from === actionId || r.to === actionId)) return false;
+      return true;
+    });
+
+    if (filtered.length === records.length) {
+      return { success: false, error: 'Action step not found' };
+    }
+
+    fs.writeFileSync(chartPath, filtered.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `Failed to delete action step: ${error}` };
+  }
+}
+
+/**
+ * Toggle action step completion status
+ */
+export function toggleChartActionStep(
+  repository: string,
+  actionId: string,
+  chartName?: string
+): { success: boolean; completed?: boolean; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const actionIdx = records.findIndex(
+      r => r.type === 'entity' && r.entityType === 'action_step' && r.name === actionId
+    );
+    if (actionIdx === -1) return { success: false, error: 'Action step not found' };
+
+    const action = records[actionIdx];
+    if (!action.metadata) action.metadata = {};
+    const newStatus = !action.metadata.completionStatus;
+    action.metadata.completionStatus = newStatus;
+    action.metadata.updatedAt = new Date().toISOString();
+    if (newStatus) {
+      action.metadata.completedAt = new Date().toISOString();
+    } else {
+      delete action.metadata.completedAt;
+    }
+
+    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true, completed: newStatus };
+  } catch (error) {
+    return { success: false, error: `Failed to toggle action: ${error}` };
+  }
+}
+
+/**
+ * Create a telescoped sub-chart from an action step
+ */
+export function telescopeChartActionStep(
+  repository: string,
+  actionId: string,
+  currentReality: string,
+  chartName?: string
+): { success: boolean; newChartId?: string; error?: string } {
+  const resolved = resolveWorkspace(repository);
+  if (!resolved || !resolved.exists) {
+    return { success: false, error: 'Workspace not found' };
+  }
+
+  const workspacePath = resolved.workspace.localPath;
+  const name = chartName || repository.replace('/', '-');
+  const chartPath = getSTCChartPath(workspacePath, name);
+
+  if (!fs.existsSync(chartPath)) {
+    return { success: false, error: 'Chart not found' };
+  }
+
+  try {
+    const content = fs.readFileSync(chartPath, 'utf-8');
+    const lines = content.trim().split('\n');
+    const records: ChartRecord[] = lines.map(l => JSON.parse(l));
+
+    const actionIdx = records.findIndex(
+      r => r.type === 'entity' && r.entityType === 'action_step' && r.name === actionId
+    );
+    if (actionIdx === -1) return { success: false, error: 'Action step not found' };
+
+    const action = records[actionIdx];
+    const actionTitle = action.observations?.[0] || 'Untitled Action';
+
+    const parentChart = records.find(
+      r => r.type === 'entity' && r.entityType === 'structural_tension_chart'
+    );
+    const parentChartId = parentChart?.metadata?.chartId as string;
+    const parentLevel = (parentChart?.metadata?.level as number) || 0;
+
+    const timestamp = new Date().toISOString();
+    const newChartId = `chart_${Date.now()}`;
+
+    // Mark original action as telescoped
+    if (!action.metadata) action.metadata = {};
+    action.metadata.isTelescopedChart = true;
+    action.metadata.telescopedChartId = newChartId;
+    action.metadata.updatedAt = timestamp;
+
+    // Create new sub-chart entities
+    const newRecords: ChartRecord[] = [
+      {
+        type: 'entity',
+        name: `${newChartId}_chart`,
+        entityType: 'structural_tension_chart',
+        observations: [`Telescoped chart for: ${actionTitle}`],
+        metadata: {
+          chartId: newChartId,
+          level: parentLevel + 1,
+          parentChart: parentChartId,
+          parentActionStep: actionId,
+          completionStatus: false,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        },
+      },
+      {
+        type: 'entity',
+        name: `${newChartId}_desired_outcome`,
+        entityType: 'desired_outcome',
+        observations: [actionTitle],
+        metadata: { chartId: newChartId, createdAt: timestamp, updatedAt: timestamp },
+      },
+      {
+        type: 'entity',
+        name: `${newChartId}_current_reality`,
+        entityType: 'current_reality',
+        observations: [currentReality || 'Starting work on this action step'],
+        metadata: { chartId: newChartId, createdAt: timestamp, updatedAt: timestamp },
+      },
+      {
+        type: 'relation',
+        from: `${newChartId}_chart`,
+        to: `${newChartId}_desired_outcome`,
+        relationType: 'contains',
+        metadata: { createdAt: timestamp },
+      },
+      {
+        type: 'relation',
+        from: `${newChartId}_chart`,
+        to: `${newChartId}_current_reality`,
+        relationType: 'contains',
+        metadata: { createdAt: timestamp },
+      },
+      {
+        type: 'relation',
+        from: `${newChartId}_current_reality`,
+        to: `${newChartId}_desired_outcome`,
+        relationType: 'creates_tension_with',
+        metadata: { createdAt: timestamp },
+      },
+      {
+        type: 'relation',
+        from: `${newChartId}_chart`,
+        to: `${parentChartId}_chart`,
+        relationType: 'telescoped_from',
+        metadata: { createdAt: timestamp },
+      },
+    ];
+
+    records.push(...newRecords);
+    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    return { success: true, newChartId };
+  } catch (error) {
+    return { success: false, error: `Failed to telescope action: ${error}` };
+  }
+}
+
+/**
  * Sync STC.md files with JSONL chart data
  * Parses markdown and updates chart entities
  */

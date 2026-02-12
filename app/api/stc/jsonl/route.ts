@@ -1,0 +1,91 @@
+/**
+ * Raw JSONL Content API for STC Charts
+ * GET: Read raw JSONL content for a workspace chart
+ * PUT: Write raw JSONL content back (used after ChartEditor mutations)
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import fs from 'fs';
+import path from 'path';
+import { resolveWorkspace } from '@/lib/stc/workspace-resolver';
+import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-manager';
+
+function getCoaiaDir(workspacePath: string): string {
+  return path.join(workspacePath, '.coaia');
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const repository = searchParams.get('repository');
+    const chartFile = searchParams.get('file');
+
+    if (!repository) {
+      return NextResponse.json({ error: 'Missing repository' }, { status: 400 });
+    }
+
+    const resolved = resolveWorkspace(repository);
+    if (!resolved?.exists) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
+    const coaiaDir = getCoaiaDir(resolved.workspace.localPath);
+    if (!fs.existsSync(coaiaDir)) {
+      return NextResponse.json({ success: true, files: [], content: '' });
+    }
+
+    // If specific file requested, return its content
+    if (chartFile) {
+      const filePath = path.join(coaiaDir, chartFile);
+      if (!fs.existsSync(filePath)) {
+        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+      }
+      const content = fs.readFileSync(filePath, 'utf-8');
+      return NextResponse.json({ success: true, file: chartFile, content });
+    }
+
+    // Otherwise list all JSONL files with their content
+    const files = fs.readdirSync(coaiaDir).filter(f => f.endsWith('.jsonl'));
+    const result = files.map(file => ({
+      file,
+      content: fs.readFileSync(path.join(coaiaDir, file), 'utf-8'),
+    }));
+
+    return NextResponse.json({ success: true, files: result });
+  } catch (error) {
+    return NextResponse.json({ error: `Failed: ${error}` }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { repository, file, content, commitMessage } = body;
+
+    if (!repository || !file || !content) {
+      return NextResponse.json({ error: 'Missing repository, file, or content' }, { status: 400 });
+    }
+
+    const resolved = resolveWorkspace(repository);
+    if (!resolved?.exists) {
+      return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
+    }
+
+    const coaiaDir = getCoaiaDir(resolved.workspace.localPath);
+    if (!fs.existsSync(coaiaDir)) {
+      fs.mkdirSync(coaiaDir, { recursive: true });
+    }
+
+    const filePath = path.join(coaiaDir, file);
+    fs.writeFileSync(filePath, content);
+
+    // Auto-commit if enabled
+    const shouldCommit = isAutoCommitEnabled(repository);
+    if (shouldCommit) {
+      autoCommitChartChanges(repository, commitMessage || '[coaia] Chart updated from UI');
+    }
+
+    return NextResponse.json({ success: true, autoCommitted: shouldCommit });
+  } catch (error) {
+    return NextResponse.json({ error: `Failed: ${error}` }, { status: 500 });
+  }
+}

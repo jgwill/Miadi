@@ -71,6 +71,11 @@ export const TOOL_CATEGORIES = {
   ],
   forge: [
     'miadi-get-forge-state', 'miadi-update-forge-state', 'miadi-get-glyph-map'
+  ],
+  stc: [
+    'miadi-stc-list-workspaces', 'miadi-stc-upsert-workspace', 'miadi-stc-delete-workspace',
+    'miadi-stc-get-stats', 'miadi-stc-get-mentions', 'miadi-stc-get-charts',
+    'miadi-stc-chart-action'
   ]
 };
 

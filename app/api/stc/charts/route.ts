@@ -16,6 +16,13 @@ import {
   autoCommitChartChanges,
   syncSTCFilesToChart,
   isAutoCommitEnabled,
+  updateChartDesiredOutcome,
+  updateChartCurrentReality,
+  deleteChartCurrentReality,
+  updateChartActionStep,
+  deleteChartActionStep,
+  toggleChartActionStep,
+  telescopeChartActionStep,
 } from '@/lib/stc/chart-manager';
 
 /**
@@ -86,10 +93,11 @@ export async function POST(request: NextRequest) {
 
     switch (action) {
       case 'initialize': {
+        const opts = body.options || {};
         const result = initializeWorkspaceChart(repository, {
           chartName: name,
-          desiredOutcome: body.desiredOutcome,
-          currentReality: body.currentReality,
+          desiredOutcome: opts.desiredOutcome || body.desiredOutcome,
+          currentReality: opts.currentReality || body.currentReality,
         });
         
         if (!result.success) {
@@ -231,9 +239,152 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      case 'update-desired-outcome': {
+        if (!body.text) {
+          return NextResponse.json(
+            { error: 'Missing required field: text' },
+            { status: 400 }
+          );
+        }
+        const result = updateChartDesiredOutcome(repository, body.text, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitDO = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitDO) {
+          autoCommitChartChanges(repository, `[coaia] Update desired outcome`);
+        }
+        return NextResponse.json({ success: true, message: 'Desired outcome updated', autoCommitted: shouldCommitDO });
+      }
+
+      case 'update-current-reality': {
+        if (body.index === undefined || !body.text) {
+          return NextResponse.json(
+            { error: 'Missing required fields: index, text' },
+            { status: 400 }
+          );
+        }
+        const result = updateChartCurrentReality(repository, body.index, body.text, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitCR = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitCR) {
+          autoCommitChartChanges(repository, `[coaia] Update current reality`);
+        }
+        return NextResponse.json({ success: true, message: 'Current reality updated', autoCommitted: shouldCommitCR });
+      }
+
+      case 'delete-current-reality': {
+        if (body.index === undefined) {
+          return NextResponse.json(
+            { error: 'Missing required field: index' },
+            { status: 400 }
+          );
+        }
+        const result = deleteChartCurrentReality(repository, body.index, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitDCR = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitDCR) {
+          autoCommitChartChanges(repository, `[coaia] Delete current reality observation`);
+        }
+        return NextResponse.json({ success: true, message: 'Observation deleted', autoCommitted: shouldCommitDCR });
+      }
+
+      case 'update-action': {
+        if (!body.actionId || !body.text) {
+          return NextResponse.json(
+            { error: 'Missing required fields: actionId, text' },
+            { status: 400 }
+          );
+        }
+        const result = updateChartActionStep(repository, body.actionId, body.text, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitUA = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitUA) {
+          autoCommitChartChanges(repository, `[coaia] Update action: ${body.text.substring(0, 50)}`);
+        }
+        return NextResponse.json({ success: true, message: 'Action step updated', autoCommitted: shouldCommitUA });
+      }
+
+      case 'delete-action': {
+        if (!body.actionId) {
+          return NextResponse.json(
+            { error: 'Missing required field: actionId' },
+            { status: 400 }
+          );
+        }
+        const result = deleteChartActionStep(repository, body.actionId, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitDA = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitDA) {
+          autoCommitChartChanges(repository, `[coaia] Delete action step`);
+        }
+        return NextResponse.json({ success: true, message: 'Action step deleted', autoCommitted: shouldCommitDA });
+      }
+
+      case 'toggle-action': {
+        if (!body.actionId) {
+          return NextResponse.json(
+            { error: 'Missing required field: actionId' },
+            { status: 400 }
+          );
+        }
+        const result = toggleChartActionStep(repository, body.actionId, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitTA = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitTA) {
+          autoCommitChartChanges(repository, `[coaia] Toggle action: ${body.actionId}`);
+        }
+        return NextResponse.json({ success: true, completed: result.completed, message: 'Action toggled', autoCommitted: shouldCommitTA });
+      }
+
+      case 'telescope-action': {
+        if (!body.actionId) {
+          return NextResponse.json(
+            { error: 'Missing required field: actionId' },
+            { status: 400 }
+          );
+        }
+        const result = telescopeChartActionStep(
+          repository,
+          body.actionId,
+          body.currentReality || 'Starting work on this action step',
+          name
+        );
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitTel = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitTel) {
+          autoCommitChartChanges(repository, `[coaia] Telescope action into sub-chart ${result.newChartId}`);
+        }
+        return NextResponse.json({
+          success: true,
+          newChartId: result.newChartId,
+          message: 'Telescoped chart created',
+          autoCommitted: shouldCommitTel,
+        });
+      }
+
       default:
         return NextResponse.json(
-          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, commit, sync` },
+          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, update-desired-outcome, update-current-reality, delete-current-reality, update-action, delete-action, toggle-action, telescope-action, commit, sync` },
           { status: 400 }
         );
     }

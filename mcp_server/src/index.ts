@@ -15,6 +15,7 @@ import { spiralMemoryTools } from './tools/spiral-memory-tools';
 import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
 import { storytellingTools } from './tools/storytelling-tools';
 import { narrativeBridgeTools } from './tools/narrative-bridge-tools';
+import { stcTools } from './tools/stc-tools';
 import { z } from "zod";
 
 // Enhanced environment loading with fallback to $HOME/.env
@@ -598,6 +599,126 @@ function defineAllTools(): void {
         payload
       );
       return createMCPResponse(result, 'miadi-process-webhook-event');
+    }
+  });
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // STC Bot Management Operations
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  toolRegistry.register({
+    name: 'miadi-stc-list-workspaces',
+    category: 'stc',
+    description: 'List all STC workspaces or resolve a specific repository workspace mapping',
+    schema: {
+      repository: z.string().optional().describe('Repository (owner/repo) to resolve; omit to list all')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-list-workspaces', args);
+      const result = await stcTools.listWorkspaces(args.repository);
+      return createMCPResponse(result, 'miadi-stc-list-workspaces');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-stc-upsert-workspace',
+    category: 'stc',
+    description: 'Create or update an STC workspace mapping (repository → local path)',
+    schema: {
+      repository: z.string().describe('Repository in owner/repo format'),
+      localPath: z.string().describe('Local filesystem path for workspace'),
+      description: z.string().optional().describe('Optional workspace description')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-upsert-workspace', args);
+      const result = await stcTools.upsertWorkspace(args.repository, args.localPath, args.description);
+      return createMCPResponse(result, 'miadi-stc-upsert-workspace');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-stc-delete-workspace',
+    category: 'stc',
+    description: 'Delete an STC workspace mapping by ID',
+    schema: {
+      id: z.string().describe('Workspace ID to delete')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-delete-workspace', args);
+      const result = await stcTools.deleteWorkspace(args.id);
+      return createMCPResponse(result, 'miadi-stc-delete-workspace');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-stc-get-stats',
+    category: 'stc',
+    description: 'Get STC bot activity statistics (mention counts, daily breakdown)',
+    schema: {
+      bot: z.enum(['stcgoal', 'stcissue', 'stcmastery']).optional().describe('Filter by bot; omit for all bots'),
+      period: z.enum(['day', 'week', 'month']).optional().describe('Stats period (default: week)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-get-stats', args);
+      const result = await stcTools.getStats(args.bot, args.period);
+      return createMCPResponse(result, 'miadi-stc-get-stats');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-stc-get-mentions',
+    category: 'stc',
+    description: 'Get STC bot mentions with full data packages (mention + webhook + beat)',
+    schema: {
+      bot: z.enum(['stcgoal', 'stcissue', 'stcmastery']).optional().describe('Filter by bot'),
+      repository: z.string().optional().describe('Filter by repository'),
+      context: z.enum(['issue', 'comment', 'pr', 'assignment', 'review', 'member']).optional().describe('Filter by context'),
+      limit: z.number().optional().describe('Max results (default 50)'),
+      startDate: z.string().optional().describe('Start date ISO 8601'),
+      endDate: z.string().optional().describe('End date ISO 8601')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-get-mentions', args);
+      const result = await stcTools.getMentions(args.bot, args.repository, args.context, args.limit, args.startDate, args.endDate);
+      return createMCPResponse(result, 'miadi-stc-get-mentions');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-stc-get-charts',
+    category: 'stc',
+    description: 'Get structural tension charts for a repository workspace',
+    schema: {
+      repository: z.string().describe('Repository in owner/repo format'),
+      full: z.boolean().optional().describe('Return full chart data (default true)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-get-charts', args);
+      const result = await stcTools.getCharts(args.repository, args.full);
+      return createMCPResponse(result, 'miadi-stc-get-charts');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-stc-chart-action',
+    category: 'stc',
+    description: 'Perform STC chart action: initialize, add-observation, add-action, add-beat, commit, sync',
+    schema: {
+      action: z.enum(['initialize', 'add-observation', 'add-action', 'add-beat', 'commit', 'sync']).describe('Chart action to perform'),
+      repository: z.string().describe('Repository in owner/repo format'),
+      observation: z.string().optional().describe('Observation text (for add-observation)'),
+      title: z.string().optional().describe('Action step title (for add-action) or beat title (for add-beat)'),
+      message: z.string().optional().describe('Commit message (for commit)'),
+      desiredOutcome: z.string().optional().describe('Desired outcome (for initialize)'),
+      currentReality: z.string().optional().describe('Current reality (for initialize/add-action)'),
+      act: z.number().optional().describe('Narrative act number (for add-beat)'),
+      type_dramatic: z.string().optional().describe('Dramatic type (for add-beat)'),
+      description: z.string().optional().describe('Description (for add-beat)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-stc-chart-action', args);
+      const { action, repository, ...payload } = args;
+      const result = await stcTools.chartAction(action, repository, payload);
+      return createMCPResponse(result, 'miadi-stc-chart-action');
     }
   });
 }
