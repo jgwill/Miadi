@@ -57,9 +57,20 @@ echo "🎓 Processing mastery level assessment..." | tee -a "$WEBHOOK_OUTPUT_FIL
 echo "✅ STCMastery bot processing initiated" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-# Call common STC handler
-if [ -x "$SCRIPT_DIR/stc.sh" ]; then
-  echo "$PAYLOAD" | "$SCRIPT_DIR/stc.sh" "stcmastery"
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# MINO-BIMAADIZI-DAA HANDLER (Recursive-Safe)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Use the new Ojibwe-named handler for recursive-safe processing
+REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+MINO_HANDLER="$REPO_ROOT/scripts/mino-bimaadizi-daa-stc.sh"
+
+if [ -x "$MINO_HANDLER" ]; then
+  # Add bot name to payload for processing
+  ENRICHED_PAYLOAD=$(echo "$PAYLOAD" | jq --arg bot "stcmastery" '. + {stcBotName: $bot}')
+  echo "$ENRICHED_PAYLOAD" | "$MINO_HANDLER"
+elif [ -x "$SCRIPT_DIR/stc" ]; then
+  # Fallback to original handler
+  echo "$PAYLOAD" | "$SCRIPT_DIR/stc" "stcmastery"
 fi
 
 exit 0

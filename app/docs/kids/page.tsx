@@ -140,6 +140,22 @@ export default function KidsGarden() {
       titleColor: "text-indigo-700",
       titleShadow: "drop-shadow-sm",
     },
+    {
+      id: "stc-bots",
+      title: "STC Bots & Medicine Wheel",
+      path: "/docs/kids/stc-bots",
+      icon: <Flower2 className="h-10 w-10 text-amber-600" />,
+      description: "Meet the bots that track goals, issues & mastery using the Medicine Wheel!",
+      color: "bg-gradient-to-br from-amber-100 to-orange-200",
+      hoverColor: "hover:from-amber-200 hover:to-orange-300",
+      borderColor: "border-amber-300",
+      shadowColor: "shadow-amber-200/50",
+      buttonColor: "bg-amber-500 hover:bg-amber-600 text-white",
+      category: "intermediate",
+      emoji: "🧭",
+      titleColor: "text-amber-800",
+      titleShadow: "drop-shadow-sm",
+    },
   ]
 
   if (!mounted) {

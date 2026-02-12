@@ -23,6 +23,7 @@ export interface ToolDefinition {
  * Configuration for tool registry behavior
  */
 export interface ToolRegistryConfig {
+  role?: string; // Predefined role (developer, storyteller, researcher, etc.)
   enabledCategories?: string[];
   enabledTools?: string[];
   disabledCategories?: string[];
@@ -71,7 +72,77 @@ export const TOOL_CATEGORIES = {
   ],
   forge: [
     'miadi-get-forge-state', 'miadi-update-forge-state', 'miadi-get-glyph-map'
+  ],
+  stc: [
+    'miadi-stc-list-workspaces', 'miadi-stc-upsert-workspace', 'miadi-stc-delete-workspace',
+    'miadi-stc-get-stats', 'miadi-stc-get-mentions', 'miadi-stc-get-charts',
+    'miadi-stc-chart-action'
+  ],
+  'narrative-performance': [
+    'miadi-create-performance', 'miadi-get-performance', 'miadi-delete-performance',
+    'miadi-list-performances'
+  ],
+  'data-structures': [
+    'miadi-get-lattice', 'miadi-store-lattice', 'miadi-delete-lattice', 'miadi-list-lattices',
+    'miadi-get-redstone', 'miadi-store-redstone', 'miadi-delete-redstone', 'miadi-list-redstones',
+    'miadi-get-cluster-visualization'
+  ],
+  rag: [
+    'miadi-rag-execute', 'miadi-rag-status', 'miadi-rag-results', 'miadi-rag-execute-and-wait'
+  ],
+  'database-intelligence': [
+    'miadi-db-threeways-summary', 'miadi-db-stats', 'miadi-db-health'
+  ],
+  integration: [
+    'miadi-get-labels', 'miadi-upsert-label', 'miadi-get-webhooks', 'miadi-configure-webhook',
+    'miadi-get-narrative-templates', 'miadi-upsert-narrative-template',
+    'miadi-execute-flowise', 'miadi-get-multiverse-state', 'miadi-sync-multiverse',
+    'miadi-get-cache-stats', 'miadi-clear-cache'
   ]
+};
+
+/**
+ * Role-based tool selection presets
+ * Define common usage patterns for different user roles
+ */
+export const TOOL_ROLES = {
+  developer: {
+    description: 'Full system access for development and debugging',
+    categories: ['memory', 'session', 'capability', 'ai', 'workflow', 'forge', 'stc', 
+                 'data-structures', 'rag', 'database-intelligence', 'integration']
+  },
+  storyteller: {
+    description: 'Narrative creation and performance tools',
+    categories: ['storytelling', 'narrative-performance', 'live-story-monitor', 'diary', 
+                 'memory', 'session', 'ai']
+  },
+  researcher: {
+    description: 'Research and analysis tools',
+    categories: ['rag', 'database-intelligence', 'memory', 'data-structures', 'spiral', 
+                 'session', 'ai']
+  },
+  agent: {
+    description: 'Agent workflow and coordination tools',
+    categories: ['session', 'workflow', 'capability', 'memory', 'spiral', 'ai']
+  },
+  administrator: {
+    description: 'System administration and configuration',
+    categories: ['integration', 'database-intelligence', 'forge', 'memory', 'session']
+  },
+  observer: {
+    description: 'Read-only access for monitoring',
+    enabledTools: [
+      'miadi-get-memory', 'miadi-scan-keys', 'miadi-gather-memory-values',
+      'miadi-get-current-session', 'miadi-list-sessions', 'miadi-get-agent-info',
+      'miadi-get-forge-state', 'miadi-get-spiral', 'miadi-query-diary',
+      'miadi-db-threeways-summary', 'miadi-db-stats', 'miadi-get-performance',
+      'miadi-get-lattice', 'miadi-get-redstone', 'miadi-rag-status', 'miadi-rag-results'
+    ]
+  },
+  minimal: {
+    description: 'Core memory and session operations only',
+    categories: ['memory', 'session']
+  }
 };
 
 /**
@@ -82,8 +153,34 @@ export class ToolRegistry {
   private config: ToolRegistryConfig;
 
   constructor(config: ToolRegistryConfig) {
-    this.config = config;
+    this.config = this.resolveRoleConfig(config);
     this.validateConfig();
+  }
+
+  /**
+   * Resolve role-based configuration into specific tool/category settings
+   */
+  private resolveRoleConfig(config: ToolRegistryConfig): ToolRegistryConfig {
+    if (!config.role) {
+      return config;
+    }
+
+    const role = TOOL_ROLES[config.role as keyof typeof TOOL_ROLES];
+    if (!role) {
+      console.error(`⚠️  Unknown role: ${config.role}`);
+      console.error(`   Valid roles: ${Object.keys(TOOL_ROLES).join(', ')}`);
+      return config;
+    }
+
+    // Role config takes precedence, but can be overridden by explicit settings
+    const resolvedConfig: ToolRegistryConfig = {
+      ...config,
+      enabledCategories: config.enabledCategories || role.categories,
+      enabledTools: config.enabledTools || (role as any).enabledTools,
+    };
+
+    console.error(`📋 Using role: ${config.role} - ${role.description}`);
+    return resolvedConfig;
   }
 
   /**

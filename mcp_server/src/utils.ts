@@ -226,11 +226,17 @@ export function createMCPResponse<T>(data: T, toolName: string): { content: Arra
  * Parse tool selection configuration from environment variables
  */
 export function parseToolSelection(): import('./tool-registry').ToolRegistryConfig {
+  const role = process.env.MIADI_TOOLS_ROLE;
   const enabled = process.env.MIADI_TOOLS_ENABLED;
   const disabled = process.env.MIADI_TOOLS_DISABLED;
   const defaultEnabled = process.env.MIADI_TOOLS_DEFAULT_ENABLED !== 'false';
 
   const config: import('./tool-registry').ToolRegistryConfig = { defaultEnabled };
+
+  // Role takes precedence if specified
+  if (role) {
+    config.role = role;
+  }
 
   if (enabled) {
     const items = enabled.split(',').map(s => s.trim()).filter(s => s.length > 0);
