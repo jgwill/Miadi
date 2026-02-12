@@ -17,6 +17,8 @@ export interface ToolDefinition {
   schema: Record<string, z.ZodType<any>>;
   handler: (args: any) => Promise<any>;
   dependencies?: string[];
+  status?: 'working' | 'broken' | 'partial' | 'untested'; // Tool status
+  statusNote?: string; // Details about status
 }
 
 /**
@@ -29,6 +31,7 @@ export interface ToolRegistryConfig {
   disabledCategories?: string[];
   disabledTools?: string[];
   defaultEnabled?: boolean;
+  hideUnacceptable?: boolean; // Hide tools with known issues (default: false for developer role)
 }
 
 /**
@@ -177,9 +180,19 @@ export class ToolRegistry {
       ...config,
       enabledCategories: config.enabledCategories || role.categories,
       enabledTools: config.enabledTools || (role as any).enabledTools,
+      // Developer role sees broken tools by default (unless explicitly hidden)
+      // All other roles hide broken tools by default
+      hideUnacceptable: config.hideUnacceptable !== undefined 
+        ? config.hideUnacceptable 
+        : config.role !== 'developer'
     };
 
     console.error(`📋 Using role: ${config.role} - ${role.description}`);
+    if (resolvedConfig.hideUnacceptable) {
+      console.error(`   🚫 Hiding broken/partial tools (MIADI_HIDE_UNACCEPTABLE=true)`);
+    } else {
+      console.error(`   ⚠️  Showing all tools including broken ones (developer mode)`);
+    }
     return resolvedConfig;
   }
 
@@ -196,6 +209,11 @@ export class ToolRegistry {
   isToolEnabled(toolName: string): boolean {
     const tool = this.tools.get(toolName);
     if (!tool) return false;
+
+    // If hideUnacceptable is enabled, hide broken/partial tools
+    if (this.config.hideUnacceptable && tool.status && ['broken', 'partial'].includes(tool.status)) {
+      return false;
+    }
 
     // Check category-level enablement
     const categoryEnabled = this.isCategoryEnabled(tool.category);
@@ -286,21 +304,43 @@ export class ToolRegistry {
     if (enabledTools.length < totalTools) {
       const disabledCount = totalTools - enabledTools.length;
       console.error(`   Tools disabled: ${disabledCount}`);
+      
+      // Count and report broken tools
+      const brokenTools = Array.from(this.tools.values()).filter(t => 
+        t.status === 'broken' && !this.isToolEnabled(t.name)
+      );
+      if (brokenTools.length > 0) {
+        console.error(`   ⚠️  Broken tools hidden: ${brokenTools.length}`);
+        if (!this.config.hideUnacceptable) {
+          console.error(`   💡 Set MIADI_HIDE_UNACCEPTABLE=true to hide broken tools`);
+        }
+      }
     }
 
     // Group enabled tools by category for logging
     const enabledByCategory: Record<string, string[]> = {};
+    const enabledWithIssues: string[] = [];
+    
     enabledTools.forEach(tool => {
       if (!enabledByCategory[tool.category]) {
         enabledByCategory[tool.category] = [];
       }
       enabledByCategory[tool.category].push(tool.name);
+      
+      if (tool.status && ['broken', 'partial'].includes(tool.status)) {
+        enabledWithIssues.push(`${tool.name} (${tool.status})`);
+      }
     });
 
     console.error(`📋 Enabled tool categories:`);
     Object.entries(enabledByCategory).forEach(([category, tools]) => {
       console.error(`   ${category}: ${tools.length} tools`);
     });
+    
+    if (enabledWithIssues.length > 0) {
+      console.error(`⚠️  Tools with known issues still enabled:`);
+      enabledWithIssues.forEach(tool => console.error(`   - ${tool}`));
+    }
     
     enabledTools.forEach(tool => {
       server.tool(tool.name, tool.description, tool.schema, tool.handler);

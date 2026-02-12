@@ -230,8 +230,12 @@ export function parseToolSelection(): import('./tool-registry').ToolRegistryConf
   const enabled = process.env.MIADI_TOOLS_ENABLED;
   const disabled = process.env.MIADI_TOOLS_DISABLED;
   const defaultEnabled = process.env.MIADI_TOOLS_DEFAULT_ENABLED !== 'false';
+  const hideUnacceptable = process.env.MIADI_HIDE_UNACCEPTABLE === 'true';
 
-  const config: import('./tool-registry').ToolRegistryConfig = { defaultEnabled };
+  const config: import('./tool-registry').ToolRegistryConfig = { 
+    defaultEnabled,
+    hideUnacceptable
+  };
 
   // Role takes precedence if specified
   if (role) {
