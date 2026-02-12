@@ -256,7 +256,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-switch-mode',
     category: 'session',
-    description: 'Switch mode in existing session',
+    description: '❌ BROKEN - DO NOT USE: Switch mode in existing session. Mode switching never reliably worked (see TOOL_STATUS.md for details).',
     schema: {
       sessionId: z.string().describe('Session ID to switch mode for'),
       newMode: z.string().describe('New mode ID to activate'),
@@ -272,13 +272,15 @@ function defineAllTools(): void {
       const { sessionId, newMode, contextOverrides } = args;
       const result = await sessionTools.switchMode(sessionId, newMode, contextOverrides);
       return createMCPResponse(result, 'miadi-switch-mode');
-    }
+    },
+    status: 'broken',
+    statusNote: 'Mode switching never reliably worked - see rispecs/edgehub-ava/agent-system/STATUS.md'
   });
 
   toolRegistry.register({
     name: 'miadi-switch-persona',
     category: 'session',
-    description: 'Switch persona in session',
+    description: '❌ BROKEN - DO NOT USE: Switch persona in session. Persona switching never functionally integrated (see TOOL_STATUS.md).',
     schema: {
       sessionId: z.string().describe('Session ID to switch persona for'),
       newPersona: z.string().describe('New persona ID to activate'),
@@ -289,7 +291,9 @@ function defineAllTools(): void {
       const { sessionId, newPersona, preserveMode } = args;
       const result = await sessionTools.switchPersona(sessionId, newPersona, preserveMode);
       return createMCPResponse(result, 'miadi-switch-persona');
-    }
+    },
+    status: 'broken',
+    statusNote: 'Persona switching never functionally integrated'
   });
 
   toolRegistry.register({
@@ -414,7 +418,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-register-agent',
     category: 'workflow',
-    description: 'Register agent for GitHub events',
+    description: '❌ BROKEN - DO NOT USE: Register agent for GitHub events. Agent subscription system never worked satisfactorily (see TOOL_STATUS.md). Use at your own risk.',
     schema: {
       agentId: z.string().describe('Agent ID to register'),
       eventTypes: z.array(z.string()).describe('Event types to register for'),
@@ -425,13 +429,15 @@ function defineAllTools(): void {
       const { agentId, eventTypes, callbackUrl } = args;
       const result = await workflowTools.registerAgent(agentId, eventTypes, callbackUrl);
       return createMCPResponse(result, 'miadi-register-agent');
-    }
+    },
+    status: 'broken',
+    statusNote: 'Agent subscription system never worked satisfactorily - see rispecs/edgehub-ava/agent-system/STATUS.md'
   });
 
   toolRegistry.register({
     name: 'miadi-get-agent-events',
     category: 'workflow',
-    description: 'Check for agent events',
+    description: '❌ BROKEN - DO NOT USE: Check for agent events. Part of broken agent subscription system (see TOOL_STATUS.md).',
     schema: {
       agentId: z.string().describe('Agent ID to check events for')
     },
@@ -440,7 +446,9 @@ function defineAllTools(): void {
       const { agentId } = args;
       const result = await workflowTools.getAgentEvents(agentId);
       return createMCPResponse(result, 'miadi-get-agent-events');
-    }
+    },
+    status: 'broken',
+    statusNote: 'Part of broken agent subscription system'
   });
 
   toolRegistry.register({
