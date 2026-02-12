@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "STC Workspaces Configuration - Maps GitHub repos to local working directories",
+  "version": "1.0.0",
+  "workspaces": [
+    {
+      "id": "jgwill-jgtsrc",
+      "repository": "jgwill/jgtsrc",
+      "localPath": "/b/trading",
+      "description": "Trading tools and scripts",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": true
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": true
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": true
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": true
+        }
+      },
+      "createdAt": "2026-01-30T03:00:00.000Z",
+      "updatedAt": "2026-01-30T03:00:00.000Z"
+    },
+    {
+      "id": "jgwill-src",
+      "repository": "jgwill/src",
+      "localPath": "/a/src",
+      "description": "Guillaume's (jgwill) sources work directory for source code.",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-01-30T04:22:52.519Z",
+      "updatedAt": "2026-01-30T04:22:52.519Z"
+    },
+    {
+      "id": "jgwill-stcdummy",
+      "repository": "jgwill/stcdummy",
+      "localPath": "/workspace/repos/jgwill/stcdummy",
+      "description": "Test repository for STC bot webhook testing",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": true
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": true
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": true
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": true
+        }
+      },
+      "createdAt": "2026-01-30T06:02:29.156Z",
+      "updatedAt": "2026-01-30T06:02:29.156Z"
+    }
+  ],
+  "defaults": {
+    "autoClonePath": "/workspace/repos",
+    "stcFiles": [
+      "STC.md",
+      "STCGOAL.md",
+      "STCISSUE.md",
+      "STCMASTERY.md"
+    ],
+    "bots": {
+      "stcgoal": {
+        "enabled": true,
+        "autoSync": false
+      },
+      "stcissue": {
+        "enabled": true,
+        "autoSync": false
+      },
+      "stcmastery": {
+        "enabled": true,
+        "autoSync": false
+      }
+    }
+  }
+}

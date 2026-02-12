@@ -1,0 +1,115 @@
+?  WriteFile Writing to ../scripts/claud...gemini_as_mcp.sh                                                    ← │
+│                                                                                                                  │
+│   1 #!/bin/bash                                                                                                  │
+│   2                                                                                                              │
+│   3 # scripts/ava_mia_miette_launcher_with_gemini_as_mcp.sh                                                      │
+│   4 # This script serves as a launcher for Claude, integrating Gemini as a                                       │
+│   5 # Micro-Controller Platform (MCP) for the purpose of advanced narrative tracing.                             │
+│   6                                                                                                              │
+│   7 # --- Configuration ---                                                                                      │
+│   8 # Absolute path to the root of the source directory.                                                         │
+│   9 SRC_DIR="/a/src"                                                                                             │
+│  10 # Directory of the Gemini MCP server.                                                                        │
+│  11 GEMINI_MCP_SERVER_DIR="$SRC_DIR/mcpfuse/gemini-as-mcp-in-claude/exercise_1_mcp_server_from_openapi_specs"    │
+│  12 # Log file for the MCP server's output.                                                                      │
+│  13 LOG_FILE="/tmp/gemini_mcp_server.log"                                                                        │
+│  14 # Port for the MCP server. Assumed, but should be confirmed.                                                 │
+│  15 MCP_PORT=3000                                                                                                │
+│  16 # Process ID of the backgrounded MCP server.                                                                 │
+│  17 GEMINI_MCP_PID=""                                                                                            │
+│  18                                                                                                              │
+│  19 # --- Cleanup Function ---                                                                                   │
+│  20 # This function is trapped on EXIT to ensure the MCP server is stopped.                                      │
+│  21 cleanup() {                                                                                                  │
+│  22     echo "Performing cleanup..."                                                                             │
+│  23     if [ -n "$GEMINI_MCP_PID" ] && ps -p $GEMINI_MCP_PID > /dev/null; then                                   │
+│  24         echo "Stopping Gemini MCP server (PID: $GEMINI_MCP_PID)..."                                          │
+│  25         # Kill the process group to ensure all child processes are terminated.                               │
+│  26         kill -- -$GEMINI_MCP_PID                                                                             │
+│  27     fi                                                                                                       │
+│  28     # Remove temporary files if they exist                                                                   │
+│  29     if [ -f "$TEMP_MCP_CONFIG" ]; then                                                                       │
+│  30         rm -f "$TEMP_MCP_CONFIG"                                                                             │
+│  31     fi                                                                                                       │
+│  32     echo "Cleanup complete."                                                                                 │
+│  33 }                                                                                                            │
+│  34                                                                                                              │
+│  35 # Trap EXIT signal to ensure cleanup runs, even on script error.                                             │
+│  36 trap cleanup EXIT                                                                                            │
+│  37                                                                                                              │
+│  38 # --- Main Script ---                                                                                        │
+│  39                                                                                                              │
+│  40 # 1. Start the Gemini MCP Server                                                                             │
+│  41 echo "Navigating to $GEMINI_MCP_SERVER_DIR to start Gemini MCP server..."                                    │
+│  42 cd "$GEMINI_MCP_SERVER_DIR" || { echo "Failed to navigate to server directory. Aborting."; exit 1; }         │
+│  43                                                                                                              │
+│  44 echo "Executing 'npm start' in the background. Logging to $LOG_FILE"                                         │
+│  45 # Start the server as a new process group leader so we can kill it and its children.                         │
+│  46 setsid npm start > "$LOG_FILE" 2>&1 &                                                                        │
+│  47 GEMINI_MCP_PID=$!                                                                                            │
+│  48                                                                                                              │
+│  49 # Give the server a moment to initialize.                                                                    │
+│  50 sleep 5                                                                                                      │
+│  51                                                                                                              │
+│  52 echo "Gemini MCP server potentially started with PID: $GEMINI_MCP_PID."                                      │
+│  53 echo "--- Last 10 lines of server log ---"                                                                   │
+│  54 tail -n 10 "$LOG_FILE"                                                                                       │
+│  55 echo "------------------------------------"                                                                  │
+│  56                                                                                                              │
+│  57 # A basic check to see if the process is running.                                                            │
+│  58 if ! ps -p $GEMINI_MCP_PID > /dev/null; then                                                                 │
+│  59     echo "Error: Gemini MCP server failed to start. Review the log file at $LOG_FILE"                        │
+│  60     exit 1                                                                                                   │
+│  61 fi                                                                                                           │
+│  62 echo "Server process is active."                                                                             │
+│  63                                                                                                              │
+│  64                                                                                                              │
+│  65 # 2. Generate Dynamic MCP Configuration                                                                      │
+│  66 echo "Generating temporary MCP configuration..."                                                             │
+│  67 TEMP_MCP_CONFIG=$(mktemp)                                                                                    │
+│  68 cat > "$TEMP_MCP_CONFIG" <<EOF                                                                               │
+│  69 {                                                                                                            │
+│  70   "mcpServers": {                                                                                            │
+│  71     "gemini_mcp": {                                                                                          │
+│  72       "type": "http",                                                                                        │
+│  73       "url": "http://localhost:${MCP_PORT}"                                                                  │
+│  74     }                                                                                                        │
+│  75   }                                                                                                          │
+│  76 }                                                                                                            │
+│  77 EOF                                                                                                          │
+│  78 echo "Dynamic MCP config created at: $TEMP_MCP_CONFIG"                                                       │
+│  79                                                                                                              │
+│  80                                                                                                              │
+│  81 # 3. Launch Claude with Gemini MCP                                                                           │
+│  82 # This section prepares and launches Claude with a prompt aimed at narrative tracing.                        │
+│  83 # The full prompt would be more dynamic, similar to the reference implementation.                            │
+│  84                                                                                                              │
+│  85 # Placeholder prompt for Claude to initiate interaction with the Gemini MCP.                                 │
+│  86 CLAUDE_PROMPT="You are an agent of narrative insight. A plan has been generated. Your task is to use the     │
+│     tools provided by the 'gemini_mcp' to analyze the plan, extract its narrative essence, and create a Langfuse │
+│     trace. Start by listing the tools available on the MCP."                                                     │
+│  87                                                                                                              │
+│  88 echo "Launching Claude with the Gemini MCP for narrative tracing..."                                         │
+│  89                                                                                                              │
+│  90 # The actual claude command invocation.                                                                      │
+│  91 # Note: Further arguments like --add-dir might be needed.                                                    │
+│  92 claude --model haiku \                                                                                       │
+│  93        --mcp-config "$TEMP_MCP_CONFIG" \                                                                     │
+│  94        -p "$CLAUDE_PROMPT"                                                                                   │
+│  95                                                                                                              │
+│  96 echo "Claude session finished."                                                                              │
+│  97                                                                                                              │
+│  98                                                                                                              │
+│  99 # 4. Consider Claude Hooks (Future Integration)                                                              │
+│ 100 # This script is designed to be triggered by a Claude hook, such as 'pre_tool_use_hook.sh'                   │
+│ 101 # or 'post_tool_use_hook.sh'.                                                                                │
+│ 102 #                                                                                                            │
+│ 103 # When a specific event occurs in a main Claude session (e.g., a plan is finalized),                         │
+│ 104 # the hook would call this script, passing the relevant session_id and data.                                 │
+│ 105 # This script would then launch a dedicated, short-lived Claude instance (as configured above)               │
+│ 106 # to perform the specialized task of narrative analysis and tracing, using Gemini as its tool provider.      │
+│ 107                                                                                                              │
+│ 108 # The script will now exit, and the 'trap' will trigger the cleanup function.                                │
+│ 109 echo "Script finished. Exiting."                                                                             │
+│                                                                                                                  │
+│ Apply this change?

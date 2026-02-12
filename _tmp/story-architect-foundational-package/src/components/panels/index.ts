@@ -1,5 +1,0 @@
-export { CharacterPanel } from "./CharacterPanel"
-export { DialoguePanel } from "./DialoguePanel"
-export { EditorPanel } from "./EditorPanel"
-export { MainPanel } from "./MainPanel"
-export { WorldPanel } from "./WorldPanel"

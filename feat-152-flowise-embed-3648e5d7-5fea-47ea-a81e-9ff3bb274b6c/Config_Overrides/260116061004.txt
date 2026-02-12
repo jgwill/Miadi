@@ -1,0 +1,33 @@
+Label	Name	Type	Override
+Messages	agentMessages	
+array
+
+Enabled
+Enable Memory	agentEnableMemory	boolean	
+Enabled
+Memory Type	agentMemoryType	allMessages, windowSize, conversationSummary, conversationSummaryBuffer	
+Enabled
+Window Size	agentMemoryWindowSize	number	
+Enabled
+Max Token Limit	agentMemoryMaxTokenLimit	number	
+Enabled
+Input Message	agentUserMessage	string	
+Enabled
+Return Response As	agentReturnResponseAs	userMessage, assistantMessage	
+Enabled
+Model Config	agentModelConfig	json	
+Disabled
+OpenAI Built-in Tools	agentToolsBuiltInOpenAI	multiOptions	
+Disabled
+Gemini Built-in Tools	agentToolsBuiltInGemini	multiOptions	
+Disabled
+Anthropic Built-in Tools	agentToolsBuiltInAnthropic	multiOptions	
+Disabled
+Tools	agentTools	array	
+Disabled
+Knowledge (Document Stores)	agentKnowledgeDocumentStores	array	
+Disabled
+Knowledge (Vector Embeddings)	agentKnowledgeVSEmbeddings	array	
+Disabled
+Update Flow State	agentUpdateState	array	
+Disabled

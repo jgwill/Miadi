@@ -1,1 +1,0 @@
-Great work so far, You can advance any UI components that needs further work, one little priority (along with advancing other things) is that on mobile, we dont see the menu (we do on desktop)

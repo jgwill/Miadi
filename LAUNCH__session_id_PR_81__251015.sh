@@ -1,5 +1,14 @@
 echo "session_id_PR_81__251015=$(uuidgen)">>_env.sh
 . _env.sh
+mkdir -p i/$session_id_PR_81__251015
+echo "# Session ID: $session_id_PR_81__251015" >> i/$session_id_PR_81__251015/README.md
+echo "## Pre Session ID: $pre_session_id_PR_81__251015" >> i/$session_id_PR_81__251015/README.md
+echo "### Files "
+for f in $(cd i/$pre_session_id_PR_81__251015 && ls *);do 
+	echo "#### [$f](../$pre_session_id_PR_81__251015/$f]" >> i/$session_id_PR_81__251015/README.md
+	echo "---" >> i/$session_id_PR_81__251015/README.md
+done 
+
 
 MCP_CONFIGS="/src/.mcp.dev.miadi.json /src/.mcp.github.miadisabelle.json"
 ADD_DIRS="/src/story-architect-foundational-package /src/storytelling /src/mianar-narrative-studio-250627b2/"
@@ -36,11 +45,21 @@ e engineer the platform components of '/src/story-architect-foundational-package
 * your folder ./i/$session_id_PR_81__251015 will be the whole story of what you have achived, not as technically boring passive description but as a story of what you have done that other LLM looking at your session will be inspired and know what you did.
 * In this app, we shall be capable to enter a Web UI module that you will have made from MiaNar borrowed from the rispecs created in '/src/mianar-narrative-studio-250627b2/rispecs' which is mostly what is in the app /Narrative pannel page (we can create narrative, generate titles, use LLM to work with the story, export etc.).  When we will export in the Miadi Narrative Studio, we will have the option to save that into a memory key and also to load our story from the memory key along with, of course, the capability to listen by audio what we created.  What you wil have done in '/src/story-architect-foundational-package/rispecs' should also be part of the studio, you will have to think of how to combine both to make something coherent that works and is the most simple possible (not some crap thought).
 
+----
+Few days later
+----
+
+* What is above was drafted few days ago, another instance has done what we call a SOUTH practices with this kind of EAST practices that is represented by the content above, in a file named 'STRATEGIC_GUIDANCE_FOR_NEXT_INSTANCE.md' you should find a pre-ingestion or something that is meant to be supportive of what you will do. it might be found in @i/08bcb8bf-7f89-4f0a-9581-815b57d10512/STRATEGIC_GUIDANCE_FOR_NEXT_INSTANCE.md with other files such as : RISE_FRAMEWORK_QUICK_REFERENCE.md , HANDOFF_SUMMARY.md , META_PROMPT_GENERATION_GUIDE.md, README.md which might have some biases injected by the whole Western culture.  The Session ID: 08bcb8bf-7f89-4f0a-9581-815b57d10512 of that instance that prepared your context (obviously it is the same as where are the files which make sense).
+* An additional end-results that you could do is probably a full generative prompt that we will give to another instance to recreate the full application (platform) intent so it would completly be regenerated from scratch (it would imply that you would have completly create all the parts of the app in rispecs so that another instance could use some meta-prompt (that file that referenced each of the other file) to recreate the whole app from scratch).
+
+------
+Few extra notes
+------
+
+
 
 "\
 	--permission-mode plan \
 	--add-dir $ADD_DIRS \
 	--mcp-config  $MCP_CONFIGS \
 	--session-id $session_id_PR_81__251015
-
-

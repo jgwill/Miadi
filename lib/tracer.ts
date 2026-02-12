@@ -1,5 +1,11 @@
-import { appendFileSync, mkdirSync, existsSync } from "fs"
-import path from "path"
+// Lazy load fs and path only on server
+let fs: any = null
+let path: any = null
+
+if (typeof window === 'undefined') {
+  fs = require('fs')
+  path = require('path')
+}
 
 // Tracing is ON by default. Disable by setting TRACE_MODE=0 / false / no
 const DISABLED_MARKERS = ["0", "false", "no"]
@@ -11,11 +17,11 @@ const LOG_PATH_ENV = process.env.TRACE_LOG_PATH
 const LOG_PATH = LOG_PATH_ENV && LOG_PATH_ENV.trim() !== "" ? LOG_PATH_ENV : DEFAULT_LOG_PATH
 
 // Ensure parent dir exists when tracing enabled
-if (ENABLED) {
+if (ENABLED && fs && path) {
   try {
     const dir = path.dirname(LOG_PATH)
-    if (!existsSync(dir)) {
-      mkdirSync(dir, { recursive: true })
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true })
     }
   } catch (e) {
     // eslint-disable-next-line no-console
@@ -29,16 +35,16 @@ if (ENABLED) {
  * @param data  any serialisable payload (kept small!)
  */
 export function trace(label: string, data?: any) {
-  if (!ENABLED) return
+  if (!ENABLED || !fs) return
   try {
     const entry = {
       ts: new Date().toISOString(),
       label,
       data,
     }
-    appendFileSync(LOG_PATH, JSON.stringify(entry) + "\n", { encoding: "utf8" })
+    fs.appendFileSync(LOG_PATH, JSON.stringify(entry) + "\n", { encoding: "utf8" })
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error("Trace write error", err)
   }
-} 
+}

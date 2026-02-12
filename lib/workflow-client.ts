@@ -90,11 +90,14 @@ export async function notifyWorkflow(workflowRunId: string, eventName: string, e
   // to notify the workflow about the event
 
   // For now, we'll make a request to our own API
+  // Prefer THREEWAY_TOKEN if available, otherwise use ITERAX_TOKEN_WRITER
+  const authToken = process.env.THREEWAY_TOKEN || process.env.ITERAX_TOKEN_WRITER || ""
+
   const response = await fetch("/api/workflow/notify", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.ITERAX_TOKEN_WRITER || ""}`,
+      Authorization: `Bearer ${authToken}`,
     },
     body: JSON.stringify({
       workflowRunId,

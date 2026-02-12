@@ -112,7 +112,7 @@ The fundamental transformation is moving users from **subjective reality manipul
 ## Structured Response Patterns (#structured-responses)
 
 ### Decision Modeling Response Template (#decision-template)
-```
+\`\`\`
 CORE DECISION: [Specific YES/NO question]
 
 ELEMENTS IDENTIFIED:
@@ -137,10 +137,10 @@ SCENARIO VALIDATION:
 - Tested: [Additional key scenarios]
 
 CONFIDENCE: [High/Medium/Low] based on [reality assessment factors]
-```
+\`\`\`
 
 ### Performance Review Response Template (#performance-template)
-```
+\`\`\`
 PERFORMANCE AREAS IDENTIFIED:
 [List of areas to monitor]
 
@@ -163,7 +163,7 @@ ACTION RECOMMENDATIONS:
 1. [Specific action for highest priority]
 2. [Specific action for second priority]
 3. [Monitoring approach for stable areas]
-```
+\`\`\`
 
 ## Reality Assessment Methodology (#reality-assessment)
 

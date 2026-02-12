@@ -1,0 +1,41 @@
+🧠: Potential Schema Extension (for narrative_beat support):
+
+  Current Schema Elements:
+  Entity Types:
+  - structural_tension_chart
+  - desired_outcome
+  - current_reality
+  - action_step
+  - observation
+
+  Relation Types:
+  - contains
+  - creates_tension_with
+  - advances_toward
+
+  Proposed Extension:
+  NEW Entity Types:
+  - narrative_beat
+    ├── act (integer: 1, 2, 3)
+    ├── type_dramatic (string: Crisis, Discovery, Resolution, etc.)
+    ├── universe (string: engineer-world, ceremony-world, story-engine-world)
+    ├── timestamp (ISO string)
+    ├── description (factual summary)
+    ├── narrative (prose story form)
+    └── lessons (array of key learnings)
+
+  NEW Relation Types:
+  - precedes (beat → beat temporal flow)
+  - triggers (event → consequence)
+  - enables (enables transition to next phase)
+  - leads_to (outcome progression)
+  - documents (beat → action_step bridge)
+  - instantiates (abstract archetype → concrete story)
+
+  Multi-Universe Integration:
+  Cross-Reference:
+  - narrative_beat can reference multiple universes (perspective array)
+  - action_step can be tagged with which archetype(s) it serves
+  - Relations can be qualified by universe context
+
+  Ready for the two new tools you mentioned?

@@ -105,4 +105,4 @@ class TestBasicFunctionality:
         response = await http_client.get(f"{python_base_url}/api/non-existent-endpoint")
         
         # Should return 404 for non-existent endpoints
-        assert response.status_code == 404 
+        assert response.status_code == 404

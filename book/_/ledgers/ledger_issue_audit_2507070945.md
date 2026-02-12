@@ -37,4 +37,4 @@ This session reviews the current state of open and recently closed issues in the
 4. Update `ROADMAP.md` & `README.md` to reflect new priorities.
 
 ## Follow-Up
-Progress will be logged in CURSOR.md Evolution section. Each completed PR will close/ reference issues above. 
+Progress will be logged in CURSOR.md Evolution section. Each completed PR will close/ reference issues above.

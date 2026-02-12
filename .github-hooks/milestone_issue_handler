@@ -1,0 +1,122 @@
+#!/bin/bash
+# .github-hooks/milestone_issue_handler
+# Triggered when a GitHub issue with a milestone is created or updated
+# Prepares repository-specific development context for milestone-driven work
+
+PAYLOAD=$(cat)
+
+# Extract issue and milestone information
+ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
+ISSUE_BODY=$(echo "$PAYLOAD" | jq -r '.issue.body // ""')
+ISSUE_LABELS=$(echo "$PAYLOAD" | jq -r '.issue.labels | join(", ") // "none"')
+MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // ""')
+MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.milestone.number // 0')
+MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.due_on // ""')
+REPO_OWNER=$(echo "$PAYLOAD" | jq -r '.repository.owner // "unknown"')
+REPO_NAME=$(echo "$PAYLOAD" | jq -r '.repository.name // "unknown"')
+REPO_DEFAULT_BRANCH=$(echo "$PAYLOAD" | jq -r '.repository.defaultBranch // "main"')
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+
+# Only proceed if this issue has a milestone
+if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ]; then
+    echo "ℹ️  Issue #$ISSUE_NUMBER has no milestone - skipping milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+fi
+
+# Only trigger on "opened" or "milestoned" actions
+if [ "$WEBHOOK_ACTION" != "opened" ] && [ "$WEBHOOK_ACTION" != "milestoned" ]; then
+    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not 'opened' or 'milestoned') - skipping milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+fi
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DEDUPLICATION CHECK
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Prevent duplicate webhook events from spawning multiple sessions
+DEDUP_DIR="/a/src/_sessiondata/webhook_dedup"
+mkdir -p "$DEDUP_DIR"
+DEDUP_FILE="$DEDUP_DIR/${REPO_OWNER}_${REPO_NAME}_${ISSUE_NUMBER}_${WEBHOOK_ACTION}"
+
+# Check if this event was already processed recently (within 10 seconds)
+if [ -f "$DEDUP_FILE" ]; then
+    FILE_AGE=$(($(date +%s) - $(stat -c %Y "$DEDUP_FILE" 2>/dev/null || stat -f %m "$DEDUP_FILE" 2>/dev/null)))
+    if [ "$FILE_AGE" -lt 10 ]; then
+        echo "ℹ️  Duplicate webhook event detected (processed ${FILE_AGE}s ago) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        exit 0
+    fi
+fi
+
+# Mark this event as processed
+touch "$DEDUP_FILE"
+
+# Cleanup old dedup files (older than 1 minute)
+find "$DEDUP_DIR" -type f -mmin +1 -delete 2>/dev/null || true
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Milestone-Bound Issue Created" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: $REPO_OWNER/$REPO_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Title: $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Milestone: $MILESTONE_TITLE (#$MILESTONE_NUMBER)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📅 Due Date: ${MILESTONE_DUE:-"No due date"}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🏷️  Labels: $ISSUE_LABELS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"milestone\":\"$MILESTONE_TITLE\",\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# REPOSITORY WORKSPACE PREPARATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+REPO_WORKSPACE="/workspace/repos/$REPO_OWNER/$REPO_NAME"
+
+echo "🔧 Preparing repository workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Ensure workspace directory exists
+mkdir -p "/workspace/repos/$REPO_OWNER"
+
+# Clone or update repository
+if [ ! -d "$REPO_WORKSPACE" ]; then
+    echo "📥 Cloning repository to $REPO_WORKSPACE..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    sudo -u $GIT_USER git clone "https://github.com/$REPO_OWNER/$REPO_NAME.git" "$REPO_WORKSPACE" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+else
+    echo "🔄 Updating repository at $REPO_WORKSPACE..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    (cd "$REPO_WORKSPACE" && sudo -u $GIT_USER git fetch origin && sudo -u $GIT_USER git checkout "$REPO_DEFAULT_BRANCH" && sudo -u $GIT_USER git pull origin "$REPO_DEFAULT_BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+if [ ! -d "$REPO_WORKSPACE" ]; then
+    echo "❌ Failed to prepare repository workspace" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 1
+fi
+
+# Configure git safe.directory to prevent dubious ownership errors in downstream processes
+echo "🔐 Configuring git safe.directory for narrative pipeline..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+sudo -u $GIT_USER git config --global --add safe.directory "$REPO_WORKSPACE" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+echo "✅ Repository workspace ready at $REPO_WORKSPACE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# MILESTONE CONTEXT PREPARATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+echo "🎭 Triggering milestone issue context generation..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Call orchestrator script (background process)
+ORCHESTRATOR_SCRIPT="/src/miette/claude-plan-insights/generate_milestone_context.sh"
+if [ -x "$ORCHESTRATOR_SCRIPT" ]; then
+    (cd "$REPO_WORKSPACE" && \
+        echo "$PAYLOAD" | "$ORCHESTRATOR_SCRIPT" 2>&1) &
+    echo "✅ Context generation triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+else
+    echo "⚠️  Orchestrator script not found: $ORCHESTRATOR_SCRIPT" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+exit 0

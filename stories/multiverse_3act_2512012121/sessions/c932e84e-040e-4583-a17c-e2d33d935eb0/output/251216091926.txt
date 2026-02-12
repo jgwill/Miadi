@@ -1,0 +1,81 @@
+?  WriteFile Writing to ../scripts/claud...gemini_as_mcp.sh                                                    ← │
+│                                                                                                                  │
+│  1 #!/bin/bash                                                                                                   │
+│  2                                                                                                               │
+│  3 # ava_mia_miette_launcher_with_gemini_as_mcp.sh                                                               │
+│  4 # Launches Claude with a dynamically started Gemini-based MCP server.                                         │
+│  5                                                                                                               │
+│  6 # --- Configuration ---                                                                                       │
+│  7 SRC_DIR="/a/src" # Using /a/src as the root for absolute paths                                                │
+│  8 GEMINI_MCP_SERVER_DIR="$SRC_DIR/mcpfuse/gemini-as-mcp-in-claude/exercise_1_mcp_server_from_openapi_specs"     │
+│  9 LOG_FILE="/tmp/gemini_mcp_server.log"                                                                         │
+│ 10 MCP_PORT=3000 # Assuming default port, will need to verify in server code.                                    │
+│ 11 GEMINI_MCP_PID=""                                                                                             │
+│ 12                                                                                                               │
+│ 13 # --- Cleanup Function ---                                                                                    │
+│ 14 cleanup() {                                                                                                   │
+│ 15     echo "Performing cleanup..."                                                                              │
+│ 16     if [ -n "$GEMINI_MCP_PID" ]; then                                                                         │
+│ 17         echo "Stopping Gemini MCP server (PID: $GEMINI_MCP_PID)..."                                           │
+│ 18         kill $GEMINI_MCP_PID                                                                                  │
+│ 19     fi                                                                                                        │
+│ 20     echo "Cleanup complete."                                                                                  │
+│ 21 }                                                                                                             │
+│ 22                                                                                                               │
+│ 23 # Trap EXIT signal to ensure cleanup runs                                                                     │
+│ 24 trap cleanup EXIT                                                                                             │
+│ 25                                                                                                               │
+│ 26 # --- Main Script ---                                                                                         │
+│ 27                                                                                                               │
+│ 28 # 1. Start the Gemini MCP Server in the background                                                            │
+│ 29 echo "Starting Gemini MCP server..."                                                                          │
+│ 30 cd "$GEMINI_MCP_SERVER_DIR"                                                                                   │
+│ 31 # Run npm start, redirect stdout/stderr to a log file, and run in the background                              │
+│ 32 npm start > "$LOG_FILE" 2>&1 &                                                                                │
+│ 33 GEMINI_MCP_PID=$!                                                                                             │
+│ 34                                                                                                               │
+│ 35 echo "Gemini MCP server started with PID: $GEMINI_MCP_PID. Tailing log for confirmation..."                   │
+│ 36 sleep 5 # Wait for the server to initialize. A more robust solution would be to poll the health endpoint.     │
+│ 37 tail "$LOG_FILE"                                                                                              │
+│ 38                                                                                                               │
+│ 39 # Check if the server started successfully                                                                    │
+│ 40 if ! ps -p $GEMINI_MCP_PID > /dev/null; then                                                                  │
+│ 41     echo "Error: Gemini MCP server failed to start. Check log file at $LOG_FILE"                              │
+│ 42     exit 1                                                                                                    │
+│ 43 fi                                                                                                            │
+│ 44 echo "Server appears to be running."                                                                          │
+│ 45                                                                                                               │
+│ 46 # 2. Create a dynamic MCP configuration for Claude                                                            │
+│ 47 # This config will point to our dynamically started Gemini MCP.                                               │
+│ 48 # We will enhance this part later to be more dynamic.                                                         │
+│ 49 TEMP_MCP_CONFIG=$(mktemp)                                                                                     │
+│ 50 cat > "$TEMP_MCP_CONFIG" <<EOF                                                                                │
+│ 51 {                                                                                                             │
+│ 52   "mcp_server_url": "http://localhost:${MCP_PORT}"                                                            │
+│ 53 }                                                                                                             │
+│ 54 EOF                                                                                                           │
+│ 55                                                                                                               │
+│ 56 echo "Dynamic MCP config created at: $TEMP_MCP_CONFIG"                                                        │
+│ 57                                                                                                               │
+│ 58 # 3. Prepare for Claude Launch                                                                                │
+│ 59 # This section will be expanded based on the hook integration.                                                │
+│ 60 # For now, it's a placeholder to show the structure.                                                          │
+│ 61 echo "Preparing to launch Claude..."                                                                          │
+│ 62                                                                                                               │
+│ 63 # The actual claude command will be similar to the reference script,                                          │
+│ 64 # using the --mcp-config flag with our $TEMP_MCP_CONFIG                                                       │
+│ 65 # Example:                                                                                                    │
+│ 66 # claude --model haiku --mcp-config "$TEMP_MCP_CONFIG" -p "Hello, world"                                      │
+│ 67                                                                                                               │
+│ 68 echo "Launcher script structure is in place."                                                                 │
+│ 69 echo "Next steps:"                                                                                            │
+│ 70 echo "1. Integrate a prompt generation mechanism like the reference script."                                  │
+│ 71 echo "2. Determine which Claude hook to use for triggering this launcher."                                    │
+│ 72 echo "3. Refine server health check and port detection."                                                      │
+│ 73 echo "4. Implement the logic from miette_claude_plan_perspective_claude.sh to create traces."                 │
+│ 74                                                                                                               │
+│ 75 # For this initial version, we will just wait and then exit to test the server lifecycle.                     │
+│ 76 sleep 10                                                                                                      │
+│ 77 echo "Script finished."                                                                                       │
+│                                                                                                                  │
+│ Apply this change?

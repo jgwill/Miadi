@@ -192,4 +192,4 @@ function calculateJsonDepth(obj: any): number {
   if (keys.length === 0) return 1
   
   return 1 + Math.max(...keys.map(key => calculateJsonDepth(obj[key])))
-} 
+}

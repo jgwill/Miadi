@@ -14,7 +14,7 @@ function validateToken(request: Request): boolean {
     return false
   }
   const token = authHeader.substring(7)
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
 }
 
 export async function GET(request: NextRequest) {

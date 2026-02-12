@@ -1,0 +1,92 @@
+#!/bin/bash
+# .github-hooks/push
+# Triggered on GitHub push events
+
+# Read webhook payload from stdin
+PAYLOAD=$(cat)
+
+# Extract key information using jq
+BRANCH=$(echo "$PAYLOAD" | jq -r '.push.branch // "unknown"')
+COMMIT_COUNT=$(echo "$PAYLOAD" | jq -r '.push.commits | length // 0')
+PUSHER=$(echo "$PAYLOAD" | jq -r '.push.pusher // "unknown"')
+FIRST_COMMIT_MSG=$(echo "$PAYLOAD" | jq -r '.push.commits[0].message // "No commits"')
+
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+
+# Build clickable repo link
+REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
+
+# Log to console (appears in trace logs)
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🚀 Push Event Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🌿 Branch: $BRANCH" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "👤 Pusher: $PUSHER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Commits: $COMMIT_COUNT" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💬 First commit: $FIRST_COMMIT_MSG" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔑 Redis Key: $WEBHOOK_STRUCTURED_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Example: Append to a custom log file
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.push\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"branch\":\"$BRANCH\",\"commits\":$COMMIT_COUNT,\"pusher\":\"$PUSHER\"}}" >> "$LOG_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# NARRATIVE INTELLIGENCE PROCESSING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Process through three-universe analysis (async, non-blocking)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
+  echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1) &
+fi
+
+#Auto git pull changes on push events
+GIT_USER="${GIT_USER:-jgi}"  # Git operations run as this user (default: jgi)
+REPO_OWNER="$PUSHER"
+#REPO_NAME=
+REPO_FULL_NAME="$WEBHOOK_REPOSITORY"
+CLONE_PATH="/workspace/repos/$REPO_FULL_NAME"
+
+# Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
+sudo -u "$GIT_USER" git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+
+# CLONE it if not already present
+if [ ! -d "$CLONE_PATH" ]; then
+  echo "📥 Cloning repository to agent workspace (as user $GIT_USER) via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  sudo -u "$GIT_USER" mkdir -p "/workspace/repos/$REPO_OWNER"
+  SSH_URL="git@github.com:${REPO_FULL_NAME}.git"
+  sudo -u "$GIT_USER" git clone "$SSH_URL" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  CLONE_RESULT=$?
+
+  if [ $CLONE_RESULT -eq 0 ]; then
+    echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    (cd "$CLONE_PATH" && sudo -u "$GIT_USER" git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+fi
+
+if [ -d "$CLONE_PATH" ]; then
+  (cd $CLONE_PATH && sudo -u "$GIT_USER" git pull 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  if [ $? -eq 0 ]; then
+    echo "✅ Repository updated successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    echo "❌ Failed to update repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi  )
+  sudo chmod -R g+rw /workspace/repos/ /src/_sessiondata &
+  	#unlock the repo for group (workaround, user jgi:jgi sometime locks his files
+fi
+
+
+# Example: Trigger custom processing scripts
+# /a/src/Miadi-18/scripts/process-push.sh "$PAYLOAD"
+
+# Example: Send notification
+# curl -X POST https://example.com/notify -d "{\"event\":\"push\",\"repo\":\"$WEBHOOK_REPOSITORY\"}"
+
+exit 0

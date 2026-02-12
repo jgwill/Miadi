@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "claude-session-insight": {
+      "command": "/opt/anaconda3/envs/src/bin/claude-session-insights",
+      "args": [ ],
+      "env": {
+        "CLAUDE_SESSION_DATA_ROOT": "/src/_sessiondata",
+        "COAIA_MEMORY_ROOT": "/src/memories"
+      }
+    }
+  }
+}

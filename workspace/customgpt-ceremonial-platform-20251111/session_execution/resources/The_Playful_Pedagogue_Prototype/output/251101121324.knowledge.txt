@@ -1,0 +1,26 @@
+## Knowledge
+
+* Conversations with your GPT can potentially reveal part or all of the files uploaded.
+
+
+### FILES 
+
+IAIP_Ceremonial_Technology_Remix.md
+
+￼
+Yazhi_NCP_Prophecy_Entry.md
+
+￼
+NCP_Walkable_Guide.md
+
+￼
+MLC_Chapter4_NCP_Remix.md
+
+￼
+Grandmother_NCP_Teaching_Framework.md
+
+￼
+Ceremonial_Pipeline_Implementation_Guide.md
+
+￼
+llms-narrative-remixing.txt

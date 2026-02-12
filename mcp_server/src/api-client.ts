@@ -28,7 +28,15 @@ import {
   ForgeStateResponse,
   ForgeStateUpdateResponse,
   CueDetectRequest,
-  CueDetectResponse
+  CueDetectResponse,
+  NarrativeBridgeAnalyzeRequest,
+  NarrativeBridgeAnalyzeResponse,
+  CreateBeatRequest,
+  CreateBeatResponse,
+  NarrativePosition,
+  BeatsQuery,
+  BeatsListResponse,
+  BeatResponse
 } from './types';
 
 dotenv.config();
@@ -247,6 +255,218 @@ export const miadiApi = {
   // Glyph Map
   getGlyphMap: async (): Promise<any> => {
     const response = await apiClient.get('/api/glyph-map');
+    return response.data;
+  },
+
+  // Narrative Bridge Operations
+  analyzeNarrativeEvent: async (data: NarrativeBridgeAnalyzeRequest): Promise<NarrativeBridgeAnalyzeResponse> => {
+    const response = await apiClient.post<NarrativeBridgeAnalyzeResponse>('/api/narrative-bridge/analyze', data);
+    return response.data;
+  },
+
+  createStoryBeat: async (data: CreateBeatRequest): Promise<CreateBeatResponse> => {
+    const response = await apiClient.post<CreateBeatResponse>('/api/narrative-bridge/create-beat', data);
+    return response.data;
+  },
+
+  getNarrativePosition: async (): Promise<NarrativePosition> => {
+    const response = await apiClient.get<NarrativePosition>('/api/narrative-bridge/get-position');
+    return response.data;
+  },
+
+  getBeats: async (query?: BeatsQuery): Promise<BeatsListResponse> => {
+    const params: any = {};
+    if (query?.startDate) params.startDate = query.startDate;
+    if (query?.endDate) params.endDate = query.endDate;
+    if (query?.universe) params.universe = query.universe;
+    if (query?.act !== undefined) params.act = query.act.toString();
+    if (query?.narrativeFunction) params.narrativeFunction = query.narrativeFunction;
+    if (query?.limit !== undefined) params.limit = query.limit.toString();
+    if (query?.offset !== undefined) params.offset = query.offset.toString();
+    if (query?.beatId) params.beatId = query.beatId;
+
+    const response = await apiClient.get<BeatsListResponse>('/api/narrative-bridge/beats', { params });
+    return response.data;
+  },
+
+  getBeatById: async (beatId: string): Promise<BeatResponse> => {
+    const response = await apiClient.get<BeatResponse>('/api/narrative-bridge/beats', {
+      params: { beatId }
+    });
+    return response.data;
+  },
+
+  // Narrative Performance Operations
+  createNarrativePerformance: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/narrative-performance', data);
+    return response.data;
+  },
+
+  getNarrativePerformance: async (sessionId: string): Promise<any> => {
+    const response = await apiClient.get('/api/narrative-performance', {
+      params: { sessionId }
+    });
+    return response.data;
+  },
+
+  deleteNarrativePerformance: async (sessionId: string): Promise<any> => {
+    const response = await apiClient.delete(`/api/narrative-performance?sessionId=${sessionId}`);
+    return response.data;
+  },
+
+  listNarrativePerformances: async (): Promise<any[]> => {
+    const response = await apiClient.get('/api/narrative-performance/list');
+    return response.data;
+  },
+
+  // Lattice Operations
+  getLattice: async (key: string): Promise<any> => {
+    const response = await apiClient.get(`/api/lattices/${encodeURIComponent(key)}`);
+    return response.data;
+  },
+
+  storeLattice: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/lattices', data);
+    return response.data;
+  },
+
+  deleteLattice: async (key: string): Promise<any> => {
+    const response = await apiClient.delete(`/api/lattices/${encodeURIComponent(key)}`);
+    return response.data;
+  },
+
+  listLattices: async (pattern?: string): Promise<string[]> => {
+    const params: any = {};
+    if (pattern) params.pattern = pattern;
+    const response = await apiClient.get('/api/lattices', { params });
+    return response.data;
+  },
+
+  // Redstone Operations
+  getRedstone: async (key: string): Promise<any> => {
+    const response = await apiClient.get(`/api/redstones/${encodeURIComponent(key)}`);
+    return response.data;
+  },
+
+  storeRedstone: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/redstones', data);
+    return response.data;
+  },
+
+  deleteRedstone: async (key: string): Promise<any> => {
+    const response = await apiClient.delete(`/api/redstones/${encodeURIComponent(key)}`);
+    return response.data;
+  },
+
+  listRedstones: async (pattern?: string): Promise<string[]> => {
+    const params: any = {};
+    if (pattern) params.pattern = pattern;
+    const response = await apiClient.get('/api/redstones', { params });
+    return response.data;
+  },
+
+  // Cluster Visualization (extending existing)
+  getClusterVisualization: async (centerKey: string, depth?: number): Promise<any> => {
+    const params: any = { key: centerKey };
+    if (depth) params.depth = depth;
+    const response = await apiClient.get('/api/cluster/visualize', { params });
+    return response.data;
+  },
+
+  // RAG Operations
+  executeRAGQuery: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/rag/execute', data);
+    return response.data;
+  },
+
+  getRAGStatus: async (uuid: string): Promise<any> => {
+    const response = await apiClient.get(`/api/rag/status/${uuid}`);
+    return response.data;
+  },
+
+  getRAGResults: async (uuid: string): Promise<any> => {
+    const response = await apiClient.get(`/api/rag/results/${uuid}`);
+    return response.data;
+  },
+
+  // Database Intelligence
+  getThreeWaysSummary: async (): Promise<any> => {
+    const response = await apiClient.get('/api/database-intelligence/three-ways-summary');
+    return response.data;
+  },
+
+  getDatabaseStats: async (): Promise<any> => {
+    const response = await apiClient.get('/api/database-intelligence/stats');
+    return response.data;
+  },
+
+  analyzeDatabaseHealth: async (): Promise<any> => {
+    const response = await apiClient.get('/api/database-intelligence/health');
+    return response.data;
+  },
+
+  // GitHub Integration
+  getGitHubLabels: async (repo?: string): Promise<any> => {
+    const params: any = {};
+    if (repo) params.repo = repo;
+    const response = await apiClient.get('/api/labels', { params });
+    return response.data;
+  },
+
+  upsertGitHubLabel: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/labels', data);
+    return response.data;
+  },
+
+  getWebhooks: async (): Promise<any> => {
+    const response = await apiClient.get('/api/hooks');
+    return response.data;
+  },
+
+  configureWebhook: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/hooks', data);
+    return response.data;
+  },
+
+  getNarrativeTemplates: async (): Promise<any> => {
+    const response = await apiClient.get('/api/github-narrative/narrative-templates');
+    return response.data;
+  },
+
+  upsertNarrativeTemplate: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/github-narrative/narrative-templates', data);
+    return response.data;
+  },
+
+  // Flowise Integration
+  executeFlowiseChatflow: async (chatflowId: string, question: string, sessionId?: string): Promise<any> => {
+    const data: any = { chatflowId, question };
+    if (sessionId) data.sessionId = sessionId;
+    const response = await apiClient.post('/api/flowise', data);
+    return response.data;
+  },
+
+  // Multiverse Integration
+  getMultiverseState: async (): Promise<any> => {
+    const response = await apiClient.get('/api/multiverse');
+    return response.data;
+  },
+
+  syncMultiverse: async (data: any): Promise<any> => {
+    const response = await apiClient.post('/api/multiverse/sync', data);
+    return response.data;
+  },
+
+  // Cache Management
+  getCacheStats: async (): Promise<any> => {
+    const response = await apiClient.get('/api/cache/stats');
+    return response.data;
+  },
+
+  clearCache: async (pattern?: string): Promise<any> => {
+    const data: any = {};
+    if (pattern) data.pattern = pattern;
+    const response = await apiClient.post('/api/cache/clear', data);
     return response.data;
   }
 };

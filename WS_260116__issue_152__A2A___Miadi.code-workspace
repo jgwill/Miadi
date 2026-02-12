@@ -1,0 +1,26 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../../workspace/langgraph"
+		},
+		{
+			"path": "../../../workspace/langchain"
+		},
+		{
+			"path": "../../../workspace/ava-Flowise"
+		},
+		{
+			"path": "../../../src/storytelling"
+		},
+		{
+			"path": "../../../src/miette/claude-plan-insights"
+		},
+		{
+			"path": "../../../src/scripts"
+		}
+	],
+	"settings": {}
+}

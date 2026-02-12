@@ -139,4 +139,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = ApiTester; 
+module.exports = ApiTester;

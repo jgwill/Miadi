@@ -1,0 +1,71 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../../../../src/llms"
+		},
+		{
+			"path": "../../../../../src/Miadi/.github-hooks"
+		},
+		{
+			"path": "../../../../../src/coaia-narrative"
+		},
+		{
+			"path": "../../../../../src/coaia-planning"
+		},
+		{
+			"path": "../../../../../src/Miadi/app/docs"
+		},
+		{
+			"path": "../../../../../src/Miadi/scripts"
+		},
+		{
+			"path": "../../../../../workspace/repos/jgwill/stcdummy"
+		},
+		{
+			"path": "../../../../../src/Miadi/miadi-code"
+		},
+		{
+			"path": "../../../../../src/coaia-visualizer"
+		},
+		{
+			"path": "../../../../../src/IAIP/prototypes/artefacts/PDE-generalization--caefee82-efb1-4dbb-8733-691b01581464--260130"
+		},
+		{
+			"path": "../../../../../src/mia-code"
+		}
+	],
+	"settings": {
+		"mcp": {
+			"servers": {
+				"chart_subissue-162--d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142": {
+					"command": "npx",
+					"args": [
+						"-y",
+						"coaia-narrative@0.10.1",
+						"--memory-path",
+						"${input:memoryPath}"
+					],
+					"env": {
+						"COAIA_TOOLS": "${input:coaiaTools}"
+					},
+					"type": "stdio"
+				}
+			},
+			"inputs": [
+				{
+					"id": "memoryPath",
+					"type": "promptString",
+					"description": "Memory file path for coaia-narrative"
+				},
+				{
+					"id": "coaiaTools",
+					"type": "promptString",
+					"description": "COAIA_TOOLS value (space/comma-separated tool sets or tool names)"
+				}
+			]
+		}
+	}
+}

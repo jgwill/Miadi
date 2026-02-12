@@ -224,4 +224,4 @@ echo "  -H 'Content-Type: application/json' \\"
 echo "  -d '{\"persona\": \"unified-collective\", \"mode\": \"desktop\"}'"
 
 echo ""
-success "Three-Pathway Agent System test completed!" 
+success "Three-Pathway Agent System test completed!"

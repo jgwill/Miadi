@@ -1,4 +1,4 @@
-# Claude Code SDK: A Gemini LLM Guide to Creative Agent Development
+# Claude Code SDK: A Gemini LLM Guide to Creative Agent Development (DEPRECATED, see: llms-claude-agent-sdk-v2.md)
 
 > A comprehensive guide for LLMs to understand, design, and generate creative, functional, and idiomatic agents using the Claude Code SDK, emphasizing a generative orientation and structural thinking.
 
@@ -119,7 +119,7 @@ The SDK offers flexible interfaces for agent interaction, each enabling differen
 - **Idiomatic Usage**: Always use `async with ClaudeSDKClient() as client:` for proper resource management and session handling.
 - **Example (Conceptual)**: An agent that iteratively refactors code, with each turn applying a new set of improvements based on previous analysis, driving towards a desired outcome of clean, robust code.
 
-```python
+\`\`\`python
 import asyncio
 from claude_code_sdk import ClaudeSDKClient, ClaudeCodeOptions
 
@@ -153,7 +153,7 @@ Refining architecture for fault tolerance...")
 
 if __name__ == "__main__":
     asyncio.run(create_optimized_system())
-```
+\`\`\`
 
 #### 3.1.2. `query` Function (For Atomic Creations) (#query-atomic)
 - **Purpose**: Simple, one-shot queries where the agent's creative output is a single, self-contained response.
@@ -165,7 +165,7 @@ if __name__ == "__main__":
 - **Purpose**: Primary interface for streaming messages and managing execution in web or Node.js environments.
 - **Creative Application**: Ideal for building interactive UIs where agents dynamically generate content, provide real-time insights, or assist users in creative tasks (e.g., a content generation assistant that streams article drafts, manifesting a desired outcome).
 
-```typescript
+\`\`\`typescript
 import { query } from "@anthropic-ai/claude-code";
 
 async function generateCreativeContent() {
@@ -185,7 +185,7 @@ async function generateCreativeContent() {
 }
 
 generateCreativeContent();
-```
+\`\`\`
 
 #### 3.2.2. Streaming Input Mode (For Collaborative Creation) (#streaming-input-collaborative)
 - **Purpose**: Enables multi-turn conversations and dynamic message generation via async iterables. This is the only way to attach images via messages in TypeScript.
@@ -315,3 +315,5 @@ Be vigilant against these common pitfalls that can lead to oscillating patterns 
     - `sdk-python.md`
     - `sdk-typescript.md`
     - `sdk-headless.md`
+
+DEPRECATED: see `llms-claude-agent-sdk-v2.md`

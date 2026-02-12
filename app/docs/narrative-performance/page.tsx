@@ -13,8 +13,10 @@ export default function NarrativePerformanceDocumentation() {
           <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-8 rounded-xl">
             <h1 className="text-3xl md:text-4xl font-bold text-white mb-4">Narrative Performance Magic</h1>
             <p className="text-xl text-purple-100 max-w-3xl">
-              Transform written narratives into immersive audio performances with customizable emotional modulation
+              Transform written narratives into immersive audio performances with customizable emotional modulation.
+                         
             </p>
+            <p>THIS WILL BE DEPRECATED AND REPLACED BY THE NCP OR AT LEAST REMADE TO </p>
           </div>
         </div>
 

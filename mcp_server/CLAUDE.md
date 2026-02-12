@@ -13,10 +13,10 @@ This is a **Model Context Protocol (MCP) server** that acts as a bridge between 
 ## Core Architecture
 
 ### Bridge Pattern
-```
+\`\`\`
 Claude.ai → MCP Tool Calls → Remote MCP Server → HTTP API → Miadi Agent System
                            ← Tool Results ←              ←               ←
-```
+\`\`\`
 
 ### Key Components
 - **Remote Server** (`src/index-remote.ts`): HTTP transport for Claude.ai remote connections  
@@ -32,7 +32,7 @@ The server requires these environment variables and will exit on startup if miss
 
 ## Development Commands
 
-```bash
+\`\`\`bash
 # Build the remote server (for Claude.ai HTTP connections)
 npm run build:remote
 
@@ -60,7 +60,7 @@ npm run start               # Local server for MCP clients
 ./tests/test-connectivity.sh        # API connection and auth
 ./tests/test-memory-operations.sh   # Memory tool testing
 ./tests/test-session-management.sh  # Session workflow testing
-```
+\`\`\`
 
 ## Tool Development Pattern
 
@@ -71,7 +71,7 @@ npm run start               # Local server for MCP clients
 4. **Register with Zod schema** in `src/index.ts`
 
 ### Tool Registration Format
-```typescript
+\`\`\`typescript
 server.tool(
   'tool-name',
   'Tool description',
@@ -86,7 +86,7 @@ server.tool(
     return createMCPResponse(result, 'tool-name');
   }
 );
-```
+\`\`\`
 
 ## Error Handling Architecture
 
@@ -97,9 +97,9 @@ server.tool(
 4. **Comprehensive Logging**: Request/response logging with `logToolUsage()`
 
 ### Error Flow
-```
+\`\`\`
 API Error → Axios Interceptor → Tool Error Handler → MCP Error Response → Claude
-```
+\`\`\`
 
 ## Testing Strategy
 
@@ -175,31 +175,31 @@ Distributed key search and content viewing
 The MCP server now supports flexible tool selection via environment variables:
 
 #### Category-based Selection
-```bash
+\`\`\`bash
 # Enable entire categories (recommended for simplicity)
 MIADI_TOOLS_ENABLED="memory,session,ai"
 
 # Alternative: Disable specific categories
 MIADI_TOOLS_DISABLED="workflow,forge"
-```
+\`\`\`
 
 #### Individual Tool Selection
-```bash
+\`\`\`bash
 # Enable only specific tools (fine-grained control)
 MIADI_TOOLS_ENABLED="miadi-get-memory,miadi-store-memory,miadi-start-session"
-```
+\`\`\`
 
 #### Hybrid Approach
-```bash
+\`\`\`bash
 # Enable categories with specific exclusions
 MIADI_TOOLS_ENABLED="memory,session,-miadi-collect-memory,-miadi-view-key-content"
-```
+\`\`\`
 
 #### Default Behavior Control
-```bash
+\`\`\`bash
 # Control default enablement when no configuration is provided
 MIADI_TOOLS_DEFAULT_ENABLED="false"  # Default is true
-```
+\`\`\`
 
 ### Tool Categories
 
@@ -229,32 +229,32 @@ MIADI_TOOLS_DEFAULT_ENABLED="false"  # Default is true
 ### Usage Examples
 
 #### Development Environment
-```bash
+\`\`\`bash
 # Only memory and session tools for lightweight development
 MIADI_TOOLS_ENABLED="memory,session"
 # Result: 15/26 tools enabled
-```
+\`\`\`
 
 #### Production Environment
-```bash
+\`\`\`bash
 # All tools except experimental/dangerous ones
 MIADI_TOOLS_DISABLED="workflow,forge"
 # Result: 18/26 tools enabled
-```
+\`\`\`
 
 #### Testing Environment
-```bash
+\`\`\`bash
 # Only specific tools needed for tests
 MIADI_TOOLS_ENABLED="miadi-get-memory,miadi-store-memory,miadi-start-session"
 # Result: 3/26 tools enabled
-```
+\`\`\`
 
 #### Security-Constrained Environment
-```bash
+\`\`\`bash
 # No AI integration or workflow tools
 MIADI_TOOLS_DISABLED="ai,workflow"
 # Result: 21/26 tools enabled
-```
+\`\`\`
 
 ## 📚 Documentation & Guides
 

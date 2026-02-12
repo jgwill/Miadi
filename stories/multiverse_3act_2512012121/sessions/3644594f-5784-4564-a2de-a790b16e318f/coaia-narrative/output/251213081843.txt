@@ -1,0 +1,1 @@
+Creative Orientation AI Agentic Memories - NCP/MCP server enabling persistent memory for Claude through a local structural tension chart knowledge graph Narrative Beat Extension based on NCP protocol- fork focused on local development

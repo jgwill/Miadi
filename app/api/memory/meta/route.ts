@@ -21,7 +21,7 @@ function validateToken(request: Request): boolean {
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
   // For metadata operations, either token is valid (read-only)
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
 }
 
 // Helper function to infer type from key pattern

@@ -1,7 +1,7 @@
 # Miadi Project - Unified Build and Deployment
 # ================================================
 
-.PHONY: help build build-nodejs build-python test test-nodejs test-python clean install install-nodejs install-python dev dev-nodejs dev-python start start-nodejs start-python stop health deploy parity format lint
+.PHONY: help build build-nodejs build-python test test-nodejs test-python clean install install-nodejs install-python dev dev-nodejs dev-python start start-nodejs start-python stop health deploy parity format lint type-check release upload upload-test bump test-release
 
 # Default target
 help: ## Show this help message
@@ -150,4 +150,50 @@ prod-deploy: clean install build test start ## Production deployment
 dist: build-python ## Create distribution packages
 	@echo "📦 Creating distribution packages..."
 	python -m build --wheel --sdist
-	@echo "✅ Distribution packages created in dist/" 
+	@echo "✅ Distribution packages created in dist/"
+
+# Type checking
+type-check: ## Run type checking on Python code
+	@echo "🔍 Running type checks..."
+	mypy miadi_py/
+	@echo "✅ Type checking completed"
+
+# Release targets
+bump: ## Bump Python package version
+	@echo "📈 Bumping version..."
+	python -c "import re; content = open('pyproject.toml').read(); version = re.search(r'version = \"([0-9.]+)\"', content).group(1); parts = version.split('.'); parts[-1] = str(int(parts[-1]) + 1); new_version = '.'.join(parts); open('pyproject.toml', 'w').write(re.sub(r'version = \"[0-9.]+\"', f'version = \"{new_version}\"', content)); print(f'✅ Bumped version to {new_version}')"
+
+upload: build-python ## Upload package to PyPI
+	@echo "📦 Publishing to PyPI..."
+	pip install twine
+	twine upload dist/*
+	@echo "✅ Package published to PyPI"
+
+upload-test: build-python ## Upload package to TestPyPI
+	@echo "📦 Publishing to TestPyPI..."
+	pip install twine
+	twine upload --repository testpypi dist/*
+	@echo "✅ Package published to TestPyPI"
+
+test-release: bump clean build-python ## Test release to TestPyPI
+	@set -a; [ -f $(HOME)/.env ] && . $(HOME)/.env; set +a; \
+	pip install twine; \
+	twine upload --repository testpypi dist/*; \
+	echo "✅ Test release complete - verify at https://test.pypi.org/project/miadi/"
+
+release: ## Full release pipeline (clean, bump, build, upload)
+	@echo "🚀 Starting release pipeline..."
+	@make clean
+	@make bump
+	@make build-python
+	@make upload
+	@VERSION=$$(grep -E '^\s*version\s*=' pyproject.toml | head -1 | sed -E 's/.*"([^"]+)".*/\1/'); \
+	git add pyproject.toml; \
+	git commit -m "v$$VERSION" || echo "No changes to commit"; \
+	git tag "v$$VERSION"; \
+	echo "✅ Release complete!"; \
+	echo "📋 Version: v$$VERSION"; \
+	echo "📋 Next steps:"; \
+	echo "   - git push origin main"; \
+	echo "   - git push origin v$$VERSION"; \
+	echo "   - Verify at: https://pypi.org/project/miadi/"

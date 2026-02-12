@@ -1,0 +1,10 @@
+import { BubbleChat } from 'flowise-embed-react'
+
+const App = () => {
+    return (
+        <BubbleChat
+            chatflowid="69618090-65f7-4547-a342-86c7428cd7ab"
+            apiHost="http://localhost:3222"
+        />
+    );
+};

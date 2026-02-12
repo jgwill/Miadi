@@ -1,0 +1,7 @@
+{"ts":"2026-01-20T12:00:05.123Z","label":"session.start","data":{"session_id":"8d728a93-a1da-4a39-957d-49470f6e11f5","mode":"issue_tracking","issue":"jgwill/Miadi#156","model":"haiku"}}
+{"ts":"2026-01-20T12:00:10.456Z","label":"workspace.initialized","data":{"workspace":"/src/_sessiondata/8d728a93-a1da-4a39-957d-49470f6e11f5","context_dir":"context","proposed_dir":"proposed"}}
+{"ts":"2026-01-20T12:02:30.789Z","label":"context.file.created","data":{"file":"context/issue-156-initial.md","size_bytes":5234}}
+{"ts":"2026-01-20T14:30:15.234Z","label":"session.resumed","data":{"session_id":"8d728a93-a1da-4a39-957d-49470f6e11f5","update_number":1,"update_type":"comment"}}
+{"ts":"2026-01-20T14:31:00.567Z","label":"context.file.created","data":{"file":"context/issue-156-update-1.md","size_bytes":2145}}
+{"ts":"2026-01-20T15:45:20.890Z","label":"session.resumed","data":{"session_id":"8d728a93-a1da-4a39-957d-49470f6e11f5","update_number":2,"update_type":"label"}}
+{"ts":"2026-01-20T15:46:05.123Z","label":"context.file.created","data":{"file":"context/issue-156-update-2.md","size_bytes":1876}}

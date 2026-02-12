@@ -1,0 +1,78 @@
+🧠 Mia: Analysis of fn_llm.sh is complete. The existing newsessionuuid function is for creating persistent,
+  user-managed sessions and is not suitable for our automated, transient sub-process. Its architecture is
+  fundamentally different from the stdio-based approach our launcher requires.
+
+  Therefore, I will not modify newsessionuuid. Instead, I will create a new, dedicated function,
+  claude_launch_stdio_mcp, within fn_llm.sh. This function will encapsulate the server build, stdio configuration
+  generation, and claude execution logic from our new launcher script. This promotes modularity and reusability.
+  Subsequently, the ava_mia_miette_launcher_with_gemini_as_mcp.sh script will be simplified to just source fn_llm.sh
+  and call this new function.
+
+  I will now prepare to add the claude_launch_stdio_mcp function to /a/src/scripts/fn_llm.sh.
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ?  Edit ../scripts/fn_llm.sh:  => ...                                                                          ← │
+│                                                                                                                  │
+│ 285                   --resume "$_session_id" --add-dir "$_add_dir"                                              │
+│ 286   }                                                                                                          │
+│ 287                                                                                                              │
+│ 288 + claude_launch_stdio_mcp() {                                                                                │
+│ 289 +     # Launches Claude with a stdio-based MCP server.                                                       │
+│ 290 +     # Usage: claude_launch_stdio_mcp <server_dir> <claude_prompt>                                          │
+│ 291 +     local server_dir="$1"                                                                                  │
+│ 292 +     local claude_prompt="$2"                                                                               │
+│ 293                                                                                                              │
+│ 294 +     if [ -z "$server_dir" ] || [ -z "$claude_prompt" ]; then                                               │
+│ 295 +         echo "Usage: claude_launch_stdio_mcp <server_dir> <claude_prompt>"                                 │
+│ 296 +         return 1                                                                                           │
+│ 297 +     fi                                                                                                     │
+│ 298                                                                                                              │
+│ 299 +     local server_entrypoint="$server_dir/dist/index.js"                                                    │
+│ 300 +     local temp_mcp_config=""                                                                               │
+│ 301 +                                                                                                            │
+│ 302 +     # Define a local cleanup function                                                                      │
+│ 303 +     _cleanup() {                                                                                           │
+│ 304 +         if [ -f "$temp_mcp_config" ]; then                                                                 │
+│ 305 +             # echo "Removing temporary MCP config: $temp_mcp_config" # Uncomment for debugging             │
+│ 306 +             rm -f "$temp_mcp_config"                                                                       │
+│ 307 +         fi                                                                                                 │
+│ 308 +     }                                                                                                      │
+│ 309 +                                                                                                            │
+│ 310 +     # Set up a local trap                                                                                  │
+│ 311 +     trap _cleanup RETURN                                                                                   │
+│ 312 +                                                                                                            │
+│ 313 +     # 1. Build the MCP Server if necessary                                                                 │
+│ 314 +     if [ ! -f "$server_entrypoint" ]; then                                                                 │
+│ 315 +         echo "Server entrypoint not found at $server_entrypoint. Building..."                              │
+│ 316 +         (cd "$server_dir" && npm install && npm run build)                                                 │
+│ 317 +         if [ ! -f "$server_entrypoint" ]; then                                                             │
+│ 318 +             echo "Server build failed in $server_dir. Aborting."                                           │
+│ 319 +             return 1                                                                                       │
+│ 320 +         fi                                                                                                 │
+│ 321 +     }                                                                                                      │
+│ 322 +                                                                                                            │
+│ 323 +     # 2. Generate Dynamic MCP Configuration                                                                │
+│ 324 +     temp_mcp_config=$(mktemp)                                                                              │
+│ 325 +     cat > "$temp_mcp_config" <<EOF                                                                         │
+│ 326 + {                                                                                                          │
+│ 327 +   "mcpServers": {                                                                                          │
+│ 328 +     "gemini_mcp": {                                                                                        │
+│ 329 +       "type": "stdio",                                                                                     │
+│ 330 +       "command": "node",                                                                                   │
+│ 331 +       "args": ["$server_entrypoint"],                                                                      │
+│ 332 +       "env": {}                                                                                            │
+│ 333 +     }                                                                                                      │
+│ 334 +   }                                                                                                        │
+│ 335 + }                                                                                                          │
+│ 336 + EOF                                                                                                        │
+│ 337 +                                                                                                            │
+│ 338 +     # 3. Launch Claude                                                                                     │
+│ 339 +     claude --model haiku \                                                                                 │
+│ 340 +            --mcp-config "$temp_mcp_config" \                                                               │
+│ 341 +            -p "$claude_prompt"                                                                             │
+│ 342 +                                                                                                            │
+│ 343 +     # _cleanup function will be called automatically on return                                             │
+│ 344 + }                                                                                                          │
+│ 345 +                                                                                                            │
+│ 346 +                                                                                                            │
+│                                                                                                                  │
+│ Apply this change?

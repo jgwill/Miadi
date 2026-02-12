@@ -1,0 +1,11 @@
+Framework/Platform,Primary Application,Key Features,Research Status
+LangChain,General RAG application development,"Modular architecture, 700+ integrations, LangGraph for agentic systems","Production-ready, actively developed"
+LlamaIndex,Enterprise-grade RAG with advanced indexing,"Advanced indexing, enterprise data integration, sophisticated retrieval","Production-ready, enterprise-focused"
+RAGFlow,"Visual, low-code RAG pipeline building","Visual DAG editor, quality-focused parsing, user-friendly interface","Emerging, user-friendly approach"
+DSPy,Programming-based RAG optimization,"Declarative programming, automatic prompt optimization","Research-focused, innovative paradigm"
+HM-RAG,Hierarchical multi-agent multimodal RAG,"Three-tier architecture, multimodal data handling","Research prototype, multimodal focus"
+ARAG,Personalized recommendation systems,"Multi-agent collaboration, personalized retrieval","Research stage, recommendation-specific"
+MultiFinRAG,Financial document analysis,"Multimodal financial data processing, tiered fallback strategies",Specialized financial applications
+AutoBnB-RAG,Cybersecurity incident response,"Simulated cybersecurity environments, collaborative investigation",Research simulation environment
+Narrative Context Protocol,AI-driven narrative storytelling,"JSON schema for narrative structure, authorial intent preservation","Open standard, USC collaboration"
+Model Context Protocol (MCP),Standardized context management,Universal connector for AI models and data sources,Industry standard for context management
