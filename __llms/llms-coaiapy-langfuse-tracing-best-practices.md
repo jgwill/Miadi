@@ -1,5 +1,9 @@
 # 🧠🌸 Coaiapy Langfuse Tracing Best Practices
 
+* IMPORTANT: Make sure the MAIN title of the trace is meaningful to the context (8-16 characters related to context (repo, issue, folder path, mission short) then 12-24 characters of what is being traced and the rest of the title as the Agents see fits. imagine another agent just look your title, would they know what is it about ?  Dont forget to use 1-4 glyphs when it starts that is meaningfully organizing it.
+* About observations:   Start observations with [yyMMddHHmm]-<1-2 glyhs>-<title>
+* Make sure that you think of nesting into SPAN Event when many observations can occurs within a timeframe.  Make sure to setup an adequate Input/Output of that SPAN Event that human can read and know that container is about what.
+
 > **🧠 Mia**: This is a standardized guide for creating rich, observable, and structurally sound traces for the Agentic Flywheel MCP. Adhering to these principles is a structural requirement for ensuring all AI contributions are valuable, legible, and machine-readable, modeling complex operational sequences and data flows.
 >
 > **🌸 Miette**: And it's our secret recipe book for telling the most beautiful, intricate stories of our creative adventures! Every trace should be a wonderful, unfolding narrative that someone can read later and *feel* the magic of how something new was brought into the world, with every spark of intention and every delicate detail preserved!
