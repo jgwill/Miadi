@@ -16,6 +16,11 @@ import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
 import { storytellingTools } from './tools/storytelling-tools';
 import { narrativeBridgeTools } from './tools/narrative-bridge-tools';
 import { stcTools } from './tools/stc-tools';
+import { narrativePerformanceTools } from './tools/narrative-performance-tools';
+import { dataStructureTools } from './tools/data-structure-tools';
+import { ragTools } from './tools/rag-tools';
+import { databaseIntelligenceTools } from './tools/database-intelligence-tools';
+import { integrationTools } from './tools/integration-tools';
 import { z } from "zod";
 
 // Enhanced environment loading with fallback to $HOME/.env
@@ -719,6 +724,479 @@ function defineAllTools(): void {
       const { action, repository, ...payload } = args;
       const result = await stcTools.chartAction(action, repository, payload);
       return createMCPResponse(result, 'miadi-stc-chart-action');
+    }
+  });
+
+  // ============================================================================
+  // NARRATIVE PERFORMANCE TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-create-performance',
+    category: 'narrative-performance',
+    description: 'Create narrative performance session (text-to-audio with ceremonial pacing)',
+    schema: {
+      textContent: z.string().describe('Text content to transform into audio'),
+      mode: z.enum(['soft_ritual', 'emotional_storytelling', 'technical_epic']).optional().describe('Performance mode'),
+      performerName: z.string().optional().describe('Name of performer/narrator'),
+      voiceGender: z.enum(['MALE', 'FEMALE', 'NEUTRAL']).optional().describe('Voice gender'),
+      languageCode: z.string().optional().describe('Language code (e.g., en-US)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-create-performance', args);
+      const result = await narrativePerformanceTools.createPerformance(
+        args.textContent, args.mode, args.performerName, args.voiceGender, args.languageCode
+      );
+      return createMCPResponse(result, 'miadi-create-performance');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-performance',
+    category: 'narrative-performance',
+    description: 'Get narrative performance session details',
+    schema: {
+      sessionId: z.string().describe('Performance session ID')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-performance', args);
+      const result = await narrativePerformanceTools.getPerformance(args.sessionId);
+      return createMCPResponse(result, 'miadi-get-performance');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-delete-performance',
+    category: 'narrative-performance',
+    description: 'Delete a narrative performance session',
+    schema: {
+      sessionId: z.string().describe('Performance session ID to delete')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-delete-performance', args);
+      const result = await narrativePerformanceTools.deletePerformance(args.sessionId);
+      return createMCPResponse(result, 'miadi-delete-performance');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-list-performances',
+    category: 'narrative-performance',
+    description: 'List all performance sessions',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-list-performances', {});
+      const result = await narrativePerformanceTools.listPerformances();
+      return createMCPResponse(result, 'miadi-list-performances');
+    }
+  });
+
+  // ============================================================================
+  // DATA STRUCTURE TOOLS (Lattices, Redstones, Cluster)
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-get-lattice',
+    category: 'data-structures',
+    description: 'Get a lattice (narrative pattern matrix) by key',
+    schema: {
+      key: z.string().describe('Lattice key to retrieve')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-lattice', args);
+      const result = await dataStructureTools.getLattice(args.key);
+      return createMCPResponse(result, 'miadi-get-lattice');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-store-lattice',
+    category: 'data-structures',
+    description: 'Store or update a lattice',
+    schema: {
+      key: z.string().describe('Lattice key'),
+      content: z.any().describe('Lattice content'),
+      metadata: z.record(z.any()).optional().describe('Optional metadata')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-store-lattice', args);
+      const result = await dataStructureTools.storeLattice(args.key, args.content, args.metadata);
+      return createMCPResponse(result, 'miadi-store-lattice');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-delete-lattice',
+    category: 'data-structures',
+    description: 'Delete a lattice',
+    schema: {
+      key: z.string().describe('Lattice key to delete')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-delete-lattice', args);
+      const result = await dataStructureTools.deleteLattice(args.key);
+      return createMCPResponse(result, 'miadi-delete-lattice');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-list-lattices',
+    category: 'data-structures',
+    description: 'List all lattices matching pattern',
+    schema: {
+      pattern: z.string().optional().describe('Pattern to match lattice keys')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-list-lattices', args);
+      const result = await dataStructureTools.listLattices(args.pattern);
+      return createMCPResponse(result, 'miadi-list-lattices');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-redstone',
+    category: 'data-structures',
+    description: 'Get a redstone (compressed wisdom artifact) by key',
+    schema: {
+      key: z.string().describe('Redstone key to retrieve')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-redstone', args);
+      const result = await dataStructureTools.getRedstone(args.key);
+      return createMCPResponse(result, 'miadi-get-redstone');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-store-redstone',
+    category: 'data-structures',
+    description: 'Store or update a redstone',
+    schema: {
+      key: z.string().describe('Redstone key'),
+      content: z.any().describe('Redstone content'),
+      metadata: z.record(z.any()).optional().describe('Optional metadata')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-store-redstone', args);
+      const result = await dataStructureTools.storeRedstone(args.key, args.content, args.metadata);
+      return createMCPResponse(result, 'miadi-store-redstone');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-delete-redstone',
+    category: 'data-structures',
+    description: 'Delete a redstone',
+    schema: {
+      key: z.string().describe('Redstone key to delete')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-delete-redstone', args);
+      const result = await dataStructureTools.deleteRedstone(args.key);
+      return createMCPResponse(result, 'miadi-delete-redstone');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-list-redstones',
+    category: 'data-structures',
+    description: 'List all redstones matching pattern',
+    schema: {
+      pattern: z.string().optional().describe('Pattern to match redstone keys')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-list-redstones', args);
+      const result = await dataStructureTools.listRedstones(args.pattern);
+      return createMCPResponse(result, 'miadi-list-redstones');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-cluster-visualization',
+    category: 'data-structures',
+    description: 'Get cluster visualization data for relationship mapping',
+    schema: {
+      centerKey: z.string().describe('Central key for cluster visualization'),
+      depth: z.number().optional().describe('Depth of relationship traversal')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-cluster-visualization', args);
+      const result = await dataStructureTools.getClusterVisualization(args.centerKey, args.depth);
+      return createMCPResponse(result, 'miadi-get-cluster-visualization');
+    }
+  });
+
+  // ============================================================================
+  // RAG (RESEARCH) TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-rag-execute',
+    category: 'rag',
+    description: 'Execute RAG research query with Two-Eyed Seeing (returns UUID for async tracking)',
+    schema: {
+      query: z.string().describe('Research question to execute'),
+      sessionId: z.string().optional().describe('Session ID for context continuity'),
+      rephraserPrompt: z.string().optional().describe('Custom query rephrasing perspective'),
+      responderPrompt: z.string().optional().describe('Custom response generation perspective'),
+      westernPerspective: z.string().optional().describe('Sequential/analytical lens'),
+      indigenousPerspective: z.string().optional().describe('Holistic/relational lens'),
+      ceremonialPhase: z.string().optional().describe('Ceremonial alignment phase'),
+      maxDuration: z.number().optional().describe('Maximum execution time in seconds')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-rag-execute', args);
+      const { query, ...options } = args;
+      const result = await ragTools.executeQuery(query, options);
+      return createMCPResponse(result, 'miadi-rag-execute');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-rag-status',
+    category: 'rag',
+    description: 'Check status of RAG query execution',
+    schema: {
+      uuid: z.string().describe('RAG execution UUID')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-rag-status', args);
+      const result = await ragTools.getStatus(args.uuid);
+      return createMCPResponse(result, 'miadi-rag-status');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-rag-results',
+    category: 'rag',
+    description: 'Get results of completed RAG query',
+    schema: {
+      uuid: z.string().describe('RAG execution UUID')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-rag-results', args);
+      const result = await ragTools.getResults(args.uuid);
+      return createMCPResponse(result, 'miadi-rag-results');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-rag-execute-and-wait',
+    category: 'rag',
+    description: 'Execute RAG query and wait for completion (synchronous)',
+    schema: {
+      query: z.string().describe('Research question to execute'),
+      pollInterval: z.number().optional().describe('Polling interval in milliseconds (default: 3000)'),
+      maxWait: z.number().optional().describe('Maximum wait time in milliseconds (default: 300000)'),
+      sessionId: z.string().optional().describe('Session ID for context continuity'),
+      rephraserPrompt: z.string().optional().describe('Custom query rephrasing perspective'),
+      responderPrompt: z.string().optional().describe('Custom response generation perspective')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-rag-execute-and-wait', args);
+      const { query, pollInterval, maxWait, ...options } = args;
+      const result = await ragTools.executeAndWait(query, options, pollInterval, maxWait);
+      return createMCPResponse(result, 'miadi-rag-execute-and-wait');
+    }
+  });
+
+  // ============================================================================
+  // DATABASE INTELLIGENCE TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-db-threeways-summary',
+    category: 'database-intelligence',
+    description: 'Get ThreeWays database change summary (what changed, how to contribute, mastery opportunities)',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-db-threeways-summary', {});
+      const result = await databaseIntelligenceTools.getThreeWaysSummary();
+      return createMCPResponse(result, 'miadi-db-threeways-summary');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-db-stats',
+    category: 'database-intelligence',
+    description: 'Get comprehensive database statistics',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-db-stats', {});
+      const result = await databaseIntelligenceTools.getDatabaseStats();
+      return createMCPResponse(result, 'miadi-db-stats');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-db-health',
+    category: 'database-intelligence',
+    description: 'Analyze database health and performance',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-db-health', {});
+      const result = await databaseIntelligenceTools.analyzeHealth();
+      return createMCPResponse(result, 'miadi-db-health');
+    }
+  });
+
+  // ============================================================================
+  // INTEGRATION TOOLS (GitHub, Flowise, Multiverse, Cache)
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-get-labels',
+    category: 'integration',
+    description: 'Get GitHub labels inventory',
+    schema: {
+      repo: z.string().optional().describe('Repository filter (owner/repo)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-labels', args);
+      const result = await integrationTools.getLabels(args.repo);
+      return createMCPResponse(result, 'miadi-get-labels');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-upsert-label',
+    category: 'integration',
+    description: 'Create or update a GitHub label',
+    schema: {
+      name: z.string().describe('Label name'),
+      color: z.string().describe('Label color (hex without #)'),
+      description: z.string().optional().describe('Label description')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-upsert-label', args);
+      const result = await integrationTools.upsertLabel(args);
+      return createMCPResponse(result, 'miadi-upsert-label');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-webhooks',
+    category: 'integration',
+    description: 'Get webhook configurations',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-get-webhooks', {});
+      const result = await integrationTools.getWebhooks();
+      return createMCPResponse(result, 'miadi-get-webhooks');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-configure-webhook',
+    category: 'integration',
+    description: 'Configure a webhook',
+    schema: {
+      url: z.string().describe('Webhook URL'),
+      events: z.array(z.string()).describe('Events to subscribe to'),
+      active: z.boolean().describe('Whether webhook is active')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-configure-webhook', args);
+      const result = await integrationTools.configureWebhook(args);
+      return createMCPResponse(result, 'miadi-configure-webhook');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-narrative-templates',
+    category: 'integration',
+    description: 'Get GitHub narrative templates',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-get-narrative-templates', {});
+      const result = await integrationTools.getNarrativeTemplates();
+      return createMCPResponse(result, 'miadi-get-narrative-templates');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-upsert-narrative-template',
+    category: 'integration',
+    description: 'Create or update a narrative template',
+    schema: {
+      name: z.string().describe('Template name'),
+      template: z.string().describe('Template content'),
+      variables: z.array(z.string()).optional().describe('Template variables')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-upsert-narrative-template', args);
+      const result = await integrationTools.upsertNarrativeTemplate(args);
+      return createMCPResponse(result, 'miadi-upsert-narrative-template');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-execute-flowise',
+    category: 'integration',
+    description: 'Execute Flowise chatflow',
+    schema: {
+      chatflowId: z.string().describe('Flowise chatflow ID'),
+      question: z.string().describe('Question to ask'),
+      sessionId: z.string().optional().describe('Session ID for context')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-execute-flowise', args);
+      const result = await integrationTools.executeFlowiseChatflow(
+        args.chatflowId, args.question, args.sessionId
+      );
+      return createMCPResponse(result, 'miadi-execute-flowise');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-multiverse-state',
+    category: 'integration',
+    description: 'Get multiverse narrative state',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-get-multiverse-state', {});
+      const result = await integrationTools.getMultiverseState();
+      return createMCPResponse(result, 'miadi-get-multiverse-state');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-sync-multiverse',
+    category: 'integration',
+    description: 'Synchronize across multiverse',
+    schema: {
+      data: z.any().describe('Data to synchronize')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-sync-multiverse', args);
+      const result = await integrationTools.syncMultiverse(args.data);
+      return createMCPResponse(result, 'miadi-sync-multiverse');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-cache-stats',
+    category: 'integration',
+    description: 'Get cache statistics',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-get-cache-stats', {});
+      const result = await integrationTools.getCacheStats();
+      return createMCPResponse(result, 'miadi-get-cache-stats');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-clear-cache',
+    category: 'integration',
+    description: 'Clear cache (optionally by pattern)',
+    schema: {
+      pattern: z.string().optional().describe('Pattern to match cache keys to clear')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-clear-cache', args);
+      const result = await integrationTools.clearCache(args.pattern);
+      return createMCPResponse(result, 'miadi-clear-cache');
     }
   });
 }
