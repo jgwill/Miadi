@@ -185,7 +185,7 @@ Users create **navigational awareness** and **structural comprehension** by:
 
 ### Props Interface
 
-```typescript
+\`\`\`typescript
 interface SubkeyNavigatorProps {
   subkeys: SubkeyInfo[]     // Array of sibling keys
   currentKey: string         // Full key with prefix (e.g., "redstones:story.chapter1")
@@ -198,30 +198,30 @@ interface SubkeyInfo {
   displayKey: string   // Clean key without prefix
   isActive: boolean    // Currently unused (always false)
 }
-```
+\`\`\`
 
 ### State Management
 
 **React State**:
-```typescript
+\`\`\`typescript
 const [touchStartX, setTouchStartX] = useState<number | null>(null)
 const [touchEndX, setTouchEndX] = useState<number | null>(null)
 const [currentIndex, setCurrentIndex] = useState<number>(0)
-```
+\`\`\`
 
 **State Purpose**:
 - `touchStartX/touchEndX`: Track swipe gesture coordinates
 - `currentIndex`: Current position in subkeys array
 
 **Index Calculation**:
-```typescript
+\`\`\`typescript
 useEffect(() => {
   const index = subkeys.findIndex((subkey) => subkey.key === currentKey)
   if (index !== -1) {
     setCurrentIndex(index)
   }
 }, [subkeys, currentKey])
-```
+\`\`\`
 
 ### Navigation Functions
 
@@ -239,7 +239,7 @@ useEffect(() => {
 4. Call `router.push(path)`
 
 **Example**:
-```typescript
+\`\`\`typescript
 const navigateToKey = (key: string) => {
   let navigateKey = key
   if (key.startsWith("redstones:")) {
@@ -253,7 +253,7 @@ const navigateToKey = (key: string) => {
     router.push(`/lattice/${encodeURIComponent(navigateKey)}`)
   }
 }
-```
+\`\`\`
 
 #### navigatePrevious()
 
@@ -292,21 +292,21 @@ const navigateToKey = (key: string) => {
 #### Event Handlers
 
 **handleTouchStart(e: React.TouchEvent)**:
-```typescript
+\`\`\`typescript
 const handleTouchStart = (e: React.TouchEvent) => {
   setTouchStartX(e.touches[0].clientX)
 }
-```
+\`\`\`
 
 **handleTouchMove(e: React.TouchEvent)**:
-```typescript
+\`\`\`typescript
 const handleTouchMove = (e: React.TouchEvent) => {
   setTouchEndX(e.touches[0].clientX)
 }
-```
+\`\`\`
 
 **handleTouchEnd()**:
-```typescript
+\`\`\`typescript
 const handleTouchEnd = () => {
   if (!touchStartX || !touchEndX) return
 
@@ -325,7 +325,7 @@ const handleTouchEnd = () => {
   setTouchStartX(null)
   setTouchEndX(null)
 }
-```
+\`\`\`
 
 **Swipe Direction Logic**:
 - `difference > 50`: Swipe left (finger moved right-to-left) → Next
@@ -335,7 +335,7 @@ const handleTouchEnd = () => {
 ### UI Rendering Structure
 
 **Component Layout**:
-```typescript
+\`\`\`typescript
 <div
   className="w-full bg-gray-50 dark:bg-gray-900 rounded-md mb-4 p-2"
   onTouchStart={handleTouchStart}
@@ -381,7 +381,7 @@ const handleTouchEnd = () => {
     </div>
   )}
 </div>
-```
+\`\`\`
 
 ### Styling Classes
 
@@ -416,11 +416,11 @@ const handleTouchEnd = () => {
 ### Conditional Rendering
 
 **Hide Component When**:
-```typescript
+\`\`\`typescript
 if (subkeys.length <= 1 && !parentKey) {
   return null
 }
-```
+\`\`\`
 
 **Rationale**:
 - No navigation needed if only one subkey and no parent

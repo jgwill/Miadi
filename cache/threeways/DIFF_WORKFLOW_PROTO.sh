@@ -36,6 +36,4 @@ echo "Posting diff from $DIFF_LIST_FILENAME  to key $LIB_DIFF_FULLKEYNAME " && $
 mkdir -m data && \
 echo "Entering the Loop to export the keys into $LIB_DIFF_CONTENT_PAYLOAD_FILE then to key $LIB_DIFF_FULLKEYNAME_CONTENT" && \
 for k in $(cat $DIFF_LIST_FILENAME | awk '{print $2}');do echo "# $k";echo '```json';(cd data && if [ ! -e "$k.json" ];then  $T get-memory --jkey "$k";else echo "$k already exported";fi)&>/dev/null && (cat "data/$k.json"|jq .value||cat "data/$k.json");echo '```  ';echo "  ";echo "----";echo "  ";done |tee $LIB_DIFF_CONTENT_PAYLOAD_FILE && \
-	$T post-memory --key "$LIB_DIFF_FULLKEYNAME_CONTENT" --file $LIB_DIFF_CONTENT_PAYLOAD_FILE 
-
-
+	$T post-memory --key "$LIB_DIFF_FULLKEYNAME_CONTENT" --file $LIB_DIFF_CONTENT_PAYLOAD_FILE

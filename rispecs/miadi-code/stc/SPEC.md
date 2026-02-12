@@ -39,7 +39,7 @@ The MultiChartContextManager empowers users to create complex, nested structural
 
 **Purpose:** Orchestrate navigation and operations across chart hierarchies.
 
-```typescript
+\`\`\`typescript
 interface MultiChartContextManager {
   // Hierarchy Management
   loadHierarchy(rootChartId: string): Promise<ChartHierarchy>;
@@ -86,13 +86,13 @@ interface RelatedChart {
   relationship: 'parent' | 'sibling' | 'child' | 'dependency';
   desiredOutcome: string;
 }
-```
+\`\`\`
 
 ### HierarchyRenderer
 
 **Purpose:** Generate visual representations of chart hierarchies.
 
-```typescript
+\`\`\`typescript
 interface HierarchyRenderer {
   // Terminal rendering
   renderTree(hierarchy: ChartHierarchy): string;
@@ -121,13 +121,13 @@ interface VisualizerData {
     totalProgress: number;
   };
 }
-```
+\`\`\`
 
 ### CrossChartDependencyTracker
 
 **Purpose:** Track and enforce dependencies between charts.
 
-```typescript
+\`\`\`typescript
 interface CrossChartDependencyTracker {
   // Define dependency
   addDependency(fromChart: string, toChart: string, type: DependencyType): void;
@@ -162,7 +162,7 @@ interface CascadeResult {
   updatedProgress: Map<string, number>;
   ceremonies: Ceremony[];
 }
-```
+\`\`\`
 
 ---
 
@@ -170,7 +170,7 @@ interface CascadeResult {
 
 ### Level-Aware Analysis
 
-```typescript
+\`\`\`typescript
 interface HierarchicalUniverseAnalysis {
   // Engineer Universe at hierarchy level
   engineer: {
@@ -210,7 +210,7 @@ function analyzePromptHierarchically(
     // ... ceremony and storyEngine
   };
 }
-```
+\`\`\`
 
 ---
 
@@ -218,7 +218,7 @@ function analyzePromptHierarchically(
 
 ### CLI Commands
 
-```bash
+\`\`\`bash
 # View chart hierarchy
 /charts tree
 
@@ -236,11 +236,11 @@ function analyzePromptHierarchically(
 # Dependency management
 /charts depend <fromChart> blocks <toChart>
 /charts check-deps
-```
+\`\`\`
 
 ### Interactive Navigation
 
-```typescript
+\`\`\`typescript
 // In cli.ts
 async function handleChartsCommand(args: string[], manager: MultiChartContextManager) {
   switch (args[0]) {
@@ -265,11 +265,11 @@ async function handleChartsCommand(args: string[], manager: MultiChartContextMan
       break;
   }
 }
-```
+\`\`\`
 
 ### coaia-visualizer Integration
 
-```typescript
+\`\`\`typescript
 // Launch visualizer with hierarchy context
 async function launchVisualizerWithHierarchy(manager: MultiChartContextManager) {
   const hierarchy = await manager.loadHierarchy(manager.getCurrentChart().chartId);
@@ -284,13 +284,13 @@ async function launchVisualizerWithHierarchy(manager: MultiChartContextManager) 
   // Open in browser
   exec(`open http://localhost:3336/hierarchy/${hierarchy.root.chartId}`);
 }
-```
+\`\`\`
 
 ---
 
 ## Ceremonies for Hierarchy Operations
 
-```typescript
+\`\`\`typescript
 // When creating a sub-chart
 const telescopeCeremony: Ceremony = {
   type: 'telescoped',
@@ -319,13 +319,13 @@ const cascadeCeremony: Ceremony = {
   ],
   timestamp: new Date().toISOString()
 };
-```
+\`\`\`
 
 ---
 
 ## API Surface
 
-```typescript
+\`\`\`typescript
 export class MultiChartContextManager {
   // Lifecycle
   static create(mcpClient: MCPClient, chartPath: string): MultiChartContextManager;
@@ -371,7 +371,7 @@ interface Obligation {
   description: string;
   type: 'dependency' | 'ceremony' | 'phase_gate';
 }
-```
+\`\`\`
 
 ---
 

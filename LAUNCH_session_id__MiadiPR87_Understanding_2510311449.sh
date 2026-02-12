@@ -33,5 +33,3 @@ That other instance will create us :
 	--model ${session_id__MiadiPR87_Understanding_2510311449_model} \
 	 --permission-mode plan \
                 --allow-dangerously-skip-permissions
-
-

@@ -40,7 +40,7 @@
 **Size**: ~60MB  
 **Target Users**: Full-featured story generation with cloud/Ollama embeddings
 
-```toml
+\`\`\`toml
 [project]
 dependencies = [
     # Core Creative Infrastructure
@@ -58,7 +58,7 @@ dependencies = [
     "python-dotenv>=1.0.0",       # Environment configuration
     "termcolor>=2.0.0",           # CLI user experience
 ]
-```
+\`\`\`
 
 **Complete Creative Capabilities**:
 - ✅ Complete story generation pipeline
@@ -81,7 +81,7 @@ dependencies = [
 **Additional Size**: ~3-5GB  
 **Target Users**: Offline generation, specialized embeddings, PyTorch ecosystem access
 
-```toml
+\`\`\`toml
 [project.optional-dependencies]
 local-ml = [
     # Heavy PyTorch-based Models
@@ -90,7 +90,7 @@ local-ml = [
     
     # Note: unstructured removed as identified unused dependency
 ]
-```
+\`\`\`
 
 **Advanced Creative Capabilities**:
 - ✅ **All Tier 1 capabilities** (full RAG already included)
@@ -102,7 +102,7 @@ local-ml = [
 ### Tier 3: Provider & Performance Extensions
 **Creative Intent**: Enable specialized creative environments
 
-```toml
+\`\`\`toml
 [project.optional-dependencies]
 # Provider-Specific Optimizations
 ollama = ["langchain-ollama>=0.0.1"]
@@ -121,14 +121,14 @@ cloud = [
 
 # Complete Installation
 all = ["storytelling[rag,ollama,google,openrouter,gpu,cloud]"]
-```
+\`\`\`
 
 ## Implementation Architecture
 
 ### Graceful Degradation Pattern
 **Creative Intent**: Enable users to create stories regardless of installed dependencies
 
-```python
+\`\`\`python
 # src/storytelling/rag.py - Enhanced with tiered architecture
 try:
     from sentence_transformers import SentenceTransformer
@@ -175,12 +175,12 @@ def initialize_knowledge_base(knowledge_base_path: str, embedding_model: str, ol
     
     # Proceed with existing implementation
     return initialize_knowledge_base_impl(knowledge_base_path, embedding_model, ollama_base_url)
-```
+\`\`\`
 
 ### Configuration Integration
 **Creative Intent**: Enable users to create appropriate configurations for their installation tier
 
-```python
+\`\`\`python
 # src/storytelling/config.py - Enhanced with tier awareness
 @dataclass
 class WillWriteConfig:
@@ -210,14 +210,14 @@ class WillWriteConfig:
         # Log capability adjustments
         if hasattr(self, 'logger'):
             self.logger.info(f"Detected capabilities: {capabilities}")
-```
+\`\`\`
 
 ### Session Management Integration
 **Creative Intent**: Session management works across all tiers
 
 The PHOENIX_WEAVE session architecture works seamlessly across all tiers:
 
-```python
+\`\`\`python
 # Session management tier compatibility
 class SessionManager:
     def save_checkpoint(self, session_id: str, node_name: str, state: Dict[str, Any], metadata: Dict[str, Any] = None):
@@ -251,21 +251,21 @@ class SessionManager:
             tier_requirements["gpu"] = True
             
         return tier_requirements
-```
+\`\`\`
 
 ## Installation & Usage Patterns
 
 ### Core Installation (Tier 1)
-```bash
+\`\`\`bash
 # Essential story generation (~50MB)
 pip install storytelling
 
 # Verify capabilities
 python -c "from src.storytelling.rag import RAGCapabilityManager; print(RAGCapabilityManager.check_rag_availability())"
-```
+\`\`\`
 
 **Creative Workflows Enabled**:
-```bash
+\`\`\`bash
 # Full story generation with external LLM providers
 python -m src.storytelling.main --prompt story.txt --output my_story
 
@@ -275,34 +275,34 @@ python -m src.storytelling.main --resume session_2025_08_30
 
 # All PHOENIX_WEAVE functionality
 python -m src.storytelling.main --session-info session_id
-```
+\`\`\`
 
 ### RAG-Enhanced Installation (Tier 2)
-```bash
+\`\`\`bash
 # With knowledge base support (~3-5GB additional)
 pip install storytelling[rag]
 
 # Verify RAG capabilities
 python -c "from src.storytelling.rag import initialize_knowledge_base; print('RAG Available')"
-```
+\`\`\`
 
 **Enhanced Creative Workflows**:
-```bash
+\`\`\`bash
 # Knowledge-enhanced generation
 python -m src.storytelling.main --prompt story.txt --knowledge-base ./lore/ --output enhanced_story
 
 # RAG-enhanced session resume
 python -m src.storytelling.main --resume session_id --knowledge-base ./updated_lore/
-```
+\`\`\`
 
 ### Specialized Installation (Tier 3)
-```bash
+\`\`\`bash
 # Provider-specific optimization
 pip install storytelling[rag,ollama,gpu]
 
 # Complete installation
 pip install storytelling[all]
-```
+\`\`\`
 
 ## Integration with Agent Architecture
 
@@ -325,7 +325,7 @@ The planned agent system (from `agents/` directory) benefits from tiered archite
 - **Cloud-Integrated Workflows**: Hybrid agent orchestration
 
 ### Agent Command Tier Awareness
-```bash
+\`\`\`bash
 # Core agent functionality (all tiers)
 /generate-story --prompt "story idea"
 /continue-chapter --session session_id
@@ -337,20 +337,20 @@ The planned agent system (from `agents/` directory) benefits from tiered archite
 # Specialized agent commands (Tier 3)
 /generate-story --provider ollama --gpu-accelerated
 /export-formats --cloud-storage --high-performance
-```
+\`\`\`
 
 ## Migration & Upgrade Paths
 
 ### Existing User Migration
 **For users with current full installation**:
-```bash
+\`\`\`bash
 # Maintain current behavior
 pip install storytelling[all]
 
 # Or migrate to minimal installation if RAG not needed
 pip uninstall storytelling  
 pip install storytelling  # Core only
-```
+\`\`\`
 
 ### Incremental Adoption
 **Natural progression for new users**:

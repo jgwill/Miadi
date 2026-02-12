@@ -96,15 +96,15 @@ The user requested implementation of an SMS/MMS callback route that:
 ## Technical Specifications
 
 ### SMS Data Transformation Pipeline
-```typescript
+\`\`\`typescript
 Raw SMS Parameters → SMS ETL Parser → Agent-Friendly Format → Redis Storage → Agent Queue
-```
+\`\`\`
 
 ### Key Format Structure
-```
+\`\`\`
 Workspace.Communication.sms:{cleaned_phone_number}.{YYmmDDHHmmss}
 Example: Workspace.Communication.sms:1234567890.250115141530
-```
+\`\`\`
 
 ### Environment Variables
 - `EH_SMS_TTL`: SMS message retention (default: 604800 = 7 days)
@@ -112,9 +112,9 @@ Example: Workspace.Communication.sms:1234567890.250115141530
 - `KV_REST_API_URL` / `KV_REST_API_TOKEN`: Redis connection
 
 ### DID Service Integration URL Format
-```
+\`\`\`
 https://yourdomain.com/api/workflow/smscallback?to={TO}&from={FROM}&message={MESSAGE}&files={MEDIA}&id={ID}&date={TIMESTAMP}
-```
+\`\`\`
 
 ## Completion Status
 
@@ -137,13 +137,13 @@ https://yourdomain.com/api/workflow/smscallback?to={TO}&from={FROM}&message={MES
 ## System Architecture
 
 ### Data Flow
-```
+\`\`\`
 DID Service → SMS Callback → ETL Parser → Redis Storage → Agent Queue → Spiral Agents
                 ↓
             Tracing System
                 ↓
          Monitoring/Logging
-```
+\`\`\`
 
 ### Integration Points
 - **Redis**: Shared storage with webhook system
@@ -210,4 +210,3 @@ RELATED RESOURCES
 https://chatgpt.com/g/g-685c6e39fa1c8191a4281863809425bb-personamodex/c/687a72a6-0820-8013-b335-cc2716d83e94
 
 [conversations/cursor_create_route_for_sms_mms_handling.g.g-685c6e39fa1c8191a4281863809425bb-personamodex.c.687a72a6-0820-8013-b335-cc2716d83e94.md](../../../conversations/cursor_create_route_for_sms_mms_handling.g.g-685c6e39fa1c8191a4281863809425bb-personamodex.c.687a72a6-0820-8013-b335-cc2716d83e94.md)
-

@@ -1,6 +1,6 @@
 # Agent System Master Specification
 
-```
+\`\`\`
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║                                                                          ║
 ║  ⚠️  IMPLEMENTATION STATUS: NEVER ACHIEVED SATISFACTORY IMPLEMENTATION  ║
@@ -13,7 +13,7 @@
 ║  RECOMMENDATION: COMPLETE REDESIGN REQUIRED, NOT INCREMENTAL FIXES      ║
 ║                                                                          ║
 ╚══════════════════════════════════════════════════════════════════════════╝
-```
+\`\`\`
 
 **Document ID**: `agent-system-master-v1.0-INTENDED`
 **Last Updated**: 2025-11-18
@@ -79,7 +79,7 @@ Users have sophisticated type definitions, data files, and API endpoints that ar
 
 The system was designed around three interconnected pathways that together create context-aware agent interactions:
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                     USER INTERACTION LAYER                      │
 │  (Voice, Text, Touch, Environmental Signals)                    │
@@ -130,7 +130,7 @@ The system was designed around three interconnected pathways that together creat
 │              AGENT RESPONSE TO USER                      │
 │  (Adapted Personality + Contextual Capabilities + UI)   │
 └─────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Pathway 1: Mode (Interaction Context)
 
@@ -303,7 +303,7 @@ Nothing. The system remained backend infrastructure without user-facing integrat
 5. **Incremental complexity** - Add abstraction layers only after validating value
 
 **Alternative Architecture (Simplified)**:
-```
+\`\`\`
 User Input
     ↓
 Device Detection (mobile vs. desktop) - Simple, reliable
@@ -313,7 +313,7 @@ Feature Availability (device-appropriate) - Static mapping
 UI Adaptation (mobile vs. desktop layout) - Two layouts, not seven
     ↓
 Agent Response (consistent personality)
-```
+\`\`\`
 
 **Questions That Should Have Been Asked**:
 - Do users want multiple agent personalities or one they can trust?
@@ -677,9 +677,9 @@ These specifications serve as reference for redesign discussions, not implementa
 **Next Action**: Redesign discussions using simplified alternatives
 **Last Updated**: 2025-11-18
 
-```
+\`\`\`
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║  These specifications document sophisticated intent that never became    ║
 ║  working reality. Learn from the ambition, but build something simpler.  ║
 ╚══════════════════════════════════════════════════════════════════════════╝
-```
+\`\`\`

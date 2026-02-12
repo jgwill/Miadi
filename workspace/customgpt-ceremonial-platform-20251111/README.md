@@ -115,7 +115,7 @@ This workspace documents the design and implementation of a CustomGPT Ceremonial
 
 ## 📊 Current Progress
 
-```
+\`\`\`
 Phase 1: Discovery & Analysis
 ├── [✅] Initial Assessment (COMPLETE)
 ├── [✅] Existing Endpoints Analysis (COMPLETE)
@@ -126,7 +126,7 @@ Phase 1: Discovery & Analysis
 Phase 2: OpenAPI Spec (BLOCKED - waiting for frameworks)
 Phase 3: CustomGPT Config (BLOCKED - waiting for frameworks)
 Phase 4: Implementation (BLOCKED - waiting for spec)
-```
+\`\`\`
 
 ---
 
@@ -140,7 +140,7 @@ Key Point: Docs #6-7 (Framework & Operations) are **⚠️ SPECULATIVE** and awa
 
 ## 🏗️ Architecture Overview
 
-```
+\`\`\`
 CustomGPT Ceremonial Platform
 │
 ├─ Infrastructure Prompt
@@ -165,7 +165,7 @@ CustomGPT Ceremonial Platform
    ├─ Session management patterns
    ├─ Directional framework reference
    └─ CustomGPT usage examples
-```
+\`\`\`
 
 ---
 

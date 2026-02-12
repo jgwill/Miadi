@@ -40,7 +40,7 @@ This is your command center! It shows:
 ### 2. 📊 The Universe Dashboard
 Three beautiful cards, one for each universe:
 
-```
+\`\`\`
 ┌─────────────┬─────────────┬─────────────┐
 │ 🔧 ENGINEER │ 🟣 CEREMONY │ 🌸 STORY    │
 │             │             │             │
@@ -51,7 +51,7 @@ Three beautiful cards, one for each universe:
 │ • Event 2   │ • Event 2   │ • Event 2   │
 │ • Event 3   │ • Event 3   │ • Event 3   │
 └─────────────┴─────────────┴─────────────┘
-```
+\`\`\`
 
 ### 3. 🎨 The Visual Timeline
 A beautiful graph showing:
@@ -97,7 +97,7 @@ The Live Story Monitor has superpowers! Press:
 Each event shows you lots of info:
 
 ### Event Card Details
-```
+\`\`\`
 ┌──────────────────────────────────┐
 │ ⏰ 2026-01-04 09:30:45           │
 │                                  │
@@ -111,7 +111,7 @@ Each event shows you lots of info:
 │ 🎯 Lead: story_engine            │
 │ ✨ Coherence: 87%                │
 └──────────────────────────────────┘
-```
+\`\`\`
 
 ### What It All Means
 
@@ -161,11 +161,11 @@ Each universe has a "resonance score" - think of it like:
 - **How much energy** it has
 - **How involved** it is in recent events
 
-```
+\`\`\`
 High (80-100%) ████████░░ Very active! Lots happening!
 Med  (50-79%)  █████░░░░░ Moderate activity
 Low  (0-49%)   ██░░░░░░░░ Quiet for now
-```
+\`\`\`
 
 ## 🔍 Using the Search
 
@@ -217,12 +217,12 @@ The monitor updates in REAL TIME! That means:
 ### How? Server-Sent Events! 📡
 
 The monitor uses special technology called "Server-Sent Events" (SSE):
-```
+\`\`\`
 Server ──────→ Browser
        (continuous stream)
 
 New event? ──→ Instantly appears!
-```
+\`\`\`
 
 It's like a radio station that never stops broadcasting! 📻
 
@@ -239,13 +239,13 @@ It's like a radio station that never stops broadcasting! 📻
 - **Processing**: Narrative processor script
 
 ### Data Flow
-```
+\`\`\`
 1. Webhook arrives (GitHub, etc.)
 2. Narrative processor analyzes
 3. Event stored in Redis
 4. Broadcast on SSE stream
 5. All monitors update instantly!
-```
+\`\`\`
 
 ### Persistence
 - Last 50 events kept in memory

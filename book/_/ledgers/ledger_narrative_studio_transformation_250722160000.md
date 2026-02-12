@@ -86,32 +86,32 @@ The user's platform vision is **"full cycle creation from inception to assimilat
 **Key Components:**
 
 1. **Intelligent Content Discovery**
-   ```typescript
+   \`\`\`typescript
    // Integrate cluster search directly into studio
    - Live key search with pattern matching
    - Content preview and analysis
    - Related key suggestions using LLM analysis
    - Recent GitHub webhook content surfacing
-   ```
+   \`\`\`
 
 2. **Context-Aware Content Assistant**
-   ```typescript
+   \`\`\`typescript
    // LLM-powered content intelligence
    - Analyze selected keys and suggest narrative themes
    - Auto-generate lattice configurations for multi-key stories
    - Recommend voice personas based on content sentiment
    - Walking session content integration
-   ```
+   \`\`\`
 
 3. **Unified Creative Workflow**
-   ```typescript
+   \`\`\`typescript
    // From conception to completion in single interface
    - Content gathering (cluster view integration)
    - Narrative structuring (lattice configuration)
    - AI generation (story creation with agent perspectives)
    - Voice synthesis (audio generation with persona voices)
    - Session management (save, iterate, walk with content)
-   ```
+   \`\`\`
 
 ### **Phase 2: Lattice-Driven Content Creation** (Medium Priority)
 
@@ -120,7 +120,7 @@ The user's platform vision is **"full cycle creation from inception to assimilat
 **Implementation Strategy:**
 
 1. **Smart Lattice Creation**
-   ```yaml
+   \`\`\`yaml
    # Example: /lattice/MyWalkingStory
    # If lattice:MyWalkingStory.yml doesn't exist, guided creation:
    
@@ -139,17 +139,17 @@ The user's platform vision is **"full cycle creation from inception to assimilat
      promptTemplate: "langfuse://narrative-development-journey"
      enrichment: true
      walkingContext: true
-   ```
+   \`\`\`
 
 2. **Lattice Processing Pipeline**
-   ```typescript
+   \`\`\`typescript
    // When user visits /lattice/MyWalkingStory:
    1. Check if lattice content exists → display
    2. If not, check if .yml definition exists → process
    3. If neither, guide user through definition creation
    4. Execute LLM processing with prompt templates
    5. Store result for immediate viewing
-   ```
+   \`\`\`
 
 3. **Reusable Lattice Templates**
    - Pre-built templates for common narrative patterns
@@ -165,31 +165,31 @@ The user's platform vision is **"full cycle creation from inception to assimilat
 **Implementation:**
 
 1. **Walking Content Preparation**
-   ```typescript
+   \`\`\`typescript
    // Before walk: intelligent content curation
    - Scan recent GitHub webhooks for interesting developments
    - Create walking-optimized summaries using LLM
    - Generate audio content with appropriate voice persona
    - Store in session namespace for mobile access
-   ```
+   \`\`\`
 
 2. **Walking Session Enhancement**
-   ```typescript
+   \`\`\`typescript
    // During walk: content interaction and generation
    - Voice-activated content review
    - Real-time narrative ideation recording
    - GPS-tagged inspiration capture
    - Agent persona conversations about content
-   ```
+   \`\`\`
 
 3. **Post-Walk Integration**
-   ```typescript
+   \`\`\`typescript
    // After walk: seamless studio integration  
    - Walking notes automatically available in studio
    - AI analysis of walking insights
    - Suggested narrative directions based on walk content
    - One-click lattice creation from walking sessions
-   ```
+   \`\`\`
 
 ### **Phase 4: Advanced Workflow Automation** (Lower Priority)
 
@@ -209,65 +209,65 @@ The user's platform vision is **"full cycle creation from inception to assimilat
 ### **Immediate Actions (Week 1)**
 
 1. **Studio Interface Foundation**
-   ```bash
+   \`\`\`bash
    # Create new comprehensive studio page
    cp app/docs/kids/narrative-performance/page.tsx app/narrative-performance/studio.tsx
    # Enhance with production features and cluster integration
-   ```
+   \`\`\`
 
 2. **Content Discovery Integration**
-   ```typescript
+   \`\`\`typescript
    // Integrate cluster search into studio
    - Add live key search component
    - Implement content preview system
    - Connect to existing /app/c/[term] functionality
-   ```
+   \`\`\`
 
 3. **Session Workflow Connection**
-   ```typescript
+   \`\`\`typescript
    // Connect studio to session management
    - Walking content surfacing
    - Session-based project management
    - Cross-session content continuity
-   ```
+   \`\`\`
 
 ### **Sprint 1 (Week 2-3)**
 
 1. **Lattice Intelligence System**
-   ```typescript
+   \`\`\`typescript
    // Smart lattice creation and processing
    - YAML definition parser
    - LLM-powered content analysis
    - Prompt template integration (Langfuse)
    - Auto-generation pipeline
-   ```
+   \`\`\`
 
 2. **Voice Persona Integration**
-   ```typescript
+   \`\`\`typescript
    // Complete voice persona system
    - Persona voice profile implementation
    - Context-aware voice selection
    - Audio generation studio integration
-   ```
+   \`\`\`
 
 ### **Sprint 2 (Week 4-5)**
 
 1. **Walking Workflow Integration**
-   ```typescript
+   \`\`\`typescript
    // End-to-end walking content pipeline
    - Pre-walk content preparation
    - Walking session enhancement
    - Post-walk studio integration
-   ```
+   \`\`\`
 
 2. **Advanced Studio Features**
-   ```typescript
+   \`\`\`typescript
    // Professional creative tools
    - Multi-key project management
    - Version control for narratives
    - Collaboration features
    - Export/sharing capabilities
-   ```
+   \`\`\`
 
 ---
 
@@ -360,4 +360,4 @@ This ledger documents a comprehensive strategy to transform the Miadi-18 narrati
 
 The approach prioritizes user experience while building on the solid technical foundation already in place, ensuring that the 80% of unused workflow APIs become discoverable and valuable tools in the creative process.
 
-**Implementation should begin immediately with Phase 1 to provide quick wins and validate the approach before proceeding to more complex integration phases.** 
+**Implementation should begin immediately with Phase 1 to provide quick wins and validate the approach before proceeding to more complex integration phases.**

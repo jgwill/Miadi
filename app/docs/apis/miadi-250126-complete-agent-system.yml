@@ -1170,4 +1170,4 @@ tags:
     description: AI model configuration and requests
 
 security:
-  - BearerAuth: [] 
+  - BearerAuth: []

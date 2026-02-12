@@ -64,4 +64,4 @@ INSTRUCTIONS:
 - Use the perspective style but stick to the actual content
 
 (do not introduce/frame or conclude your response, just output results)`
-} 
+}

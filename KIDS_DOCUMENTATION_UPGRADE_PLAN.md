@@ -11,7 +11,7 @@
 
 ### What Exists (✅ Inventory)
 
-```
+\`\`\`
 /app/docs/kids/
 ├─ index.md                              ✅ Landing page
 ├─ agent-api-guide.md                    ✅ API reference (but basic)
@@ -41,7 +41,7 @@
    ├─ story-live-monitor/
    ├─ three-universes/
    └─ tushell-cli/
-```
+\`\`\`
 
 ### Quality Assessment
 
@@ -63,7 +63,7 @@
 #### 1.1: `ISSUE_MAP.md` (NEW)
 **Purpose**: One-page reference linking docs to GitHub issues
 
-```markdown
+\`\`\`markdown
 # 📍 Kids Documentation → GitHub Issues Map
 
 Confused about what's what? Here's how docs connect to actual work:
@@ -100,12 +100,12 @@ Confused about what's what? Here's how docs connect to actual work:
 ## For Each Concept: The Journey
 
 Every kid's doc should show: **Learn this** → **See it in code** → **Try it yourself** → **Track progress on GitHub**
-```
+\`\`\`
 
 #### 1.2: `A2A_FOR_KIDS.md` (NEW)
 **Purpose**: Explain A2A message passing in simple terms
 
-```markdown
+\`\`\`markdown
 # 🤝 Agent-to-Agent Communication (A2A) for Kids
 
 ## The Problem: Agents in Isolation
@@ -148,7 +148,7 @@ Like a narrative thread through a story:
 
 ### Example: Three Agents Working Together
 
-```
+\`\`\`
 Session starts: Trace ID = "story-abc-123"
 
 Agent ANALYZER:
@@ -168,7 +168,7 @@ Agent STORYTELLER:
 
 Humans can see: ANALYZER → PROCESSOR → STORYTELLER
 AI agents can read: {"traceId": "story-abc-123", "chain": [...]}
-```
+\`\`\`
 
 ## See It In Action
 
@@ -185,12 +185,12 @@ Track progress: GitHub #[issue number]
 - [ ] Understand message structure
 - [ ] See trace in action
 - [ ] Build your own A2A agent
-```
+\`\`\`
 
 #### 1.3: `LEARNING_PATHS.md` (NEW)
 **Purpose**: Different routes based on learning goal
 
-```markdown
+\`\`\`markdown
 # 🛤️ Learning Paths (Pick Your Journey)
 
 ## Path 1: "I Want to Understand Agent Workflows"
@@ -261,7 +261,7 @@ Track progress: GitHub #[issue number]
 2. `LEARNING_PATHS.md` (where people are)
 3. `ISSUE_MAP.md` (what's being built)
 4. Glance at: `A2A_TEST_SCRIPTS_ANALYSIS.md` (timeline)
-```
+\`\`\`
 
 ---
 
@@ -276,7 +276,7 @@ Track progress: GitHub #[issue number]
 - Missing connection to newsessionuuid
 
 **Add sections**:
-```markdown
+\`\`\`markdown
 ## How Three Universes Talk: A2A (Agent-to-Agent Communication)
 
 [Explain how each universe's output becomes message for next universe]
@@ -296,7 +296,7 @@ Track progress: GitHub #[issue number]
 ## See It Yourself
 
 [Link to GitHub issues: #115, #148]
-```
+\`\`\`
 
 #### 2.2: Update `NarrativeBridge_for_Kids.md`
 
@@ -306,7 +306,7 @@ Track progress: GitHub #[issue number]
 - Missing phase/act structure
 
 **Add sections**:
-```markdown
+\`\`\`markdown
 ## From Event to Beat: The A2A Flow
 
 [Diagram: Webhook → 3-universe → A2A message → Beat creation]
@@ -326,7 +326,7 @@ Track progress: GitHub #[issue number]
 ## Related GitHub Issues
 
 [#115, #148, #20]
-```
+\`\`\`
 
 #### 2.3: Update `LiveStoryMonitor_for_Kids.md`
 
@@ -336,7 +336,7 @@ Track progress: GitHub #[issue number]
 - Missing real-time updates explanation
 
 **Add sections**:
-```markdown
+\`\`\`markdown
 ## Real-Time Updates: How Does It Work?
 
 [Explain WebSocket/SSE streaming]
@@ -352,7 +352,7 @@ Track progress: GitHub #[issue number]
 ## Interactive Exercise
 
 [Go to `/app/docs/kids/story-live-monitor/` and follow along]
-```
+\`\`\`
 
 ---
 
@@ -362,7 +362,7 @@ Track progress: GitHub #[issue number]
 
 **Purpose**: Explain "what happens when a new session starts"
 
-```markdown
+\`\`\`markdown
 # 🆕 New Sessions and Story Continuity
 
 ## What's a Session?
@@ -386,7 +386,7 @@ A session is one conversation with Claude Code. Each time you run a LAUNCH scrip
 
 ## How It Works
 
-```
+\`\`\`
 Parent Session (xyz-123)
   ├─ Does some work
   ├─ Sends message via A2A to child
@@ -400,7 +400,7 @@ Child Session (xyz-456)
   ├─ Continues work
   ├─ Sends message to next sibling (if needed)
   └─ Story continues seamlessly
-```
+\`\`\`
 
 ## Three-Universe Inheritance
 
@@ -421,13 +421,13 @@ Track: GitHub Issue #115, #136
 ## Try It Yourself
 
 Create a LAUNCH script and follow the trace ID through multiple sessions!
-```
+\`\`\`
 
 #### 3.2: `COHERENCE_EXPLAINED.md` (NEW)
 
 **Purpose**: Explain the 0-1 coherence score
 
-```markdown
+\`\`\`markdown
 # 🎯 Coherence Score: What It Means
 
 ## The Simple Version
@@ -467,7 +467,7 @@ If they completely disagree → Coherence = 0.3 🤔 Worth investigating!
 ## Examples
 
 ### Example 1: New Feature Request (High Coherence)
-```
+\`\`\`
 Engineer: "Feature request. Priority: HIGH. Risk: LOW" → 0.95
 Ceremony: "Community offering. Impact: MODERATE" → 0.88
 Story: "Inciting incident. Act 1 setup." → 0.92
@@ -475,10 +475,10 @@ Story: "Inciting incident. Act 1 setup." → 0.92
 Coherence = Average(0.95, 0.88, 0.92) = 0.92 ✅
 
 All three see this as the start of something important!
-```
+\`\`\`
 
 ### Example 2: Security Vulnerability (Medium Coherence)
-```
+\`\`\`
 Engineer: "Critical bug. Immediate action needed." → 0.98
 Ceremony: "Relational breach. Trust at stake." → 0.75
 Story: "Turning point. Crisis moment." → 0.88
@@ -489,7 +489,7 @@ Engineer is certain. Ceremony is worried about relationships.
 Story sees dramatic potential.
 
 This might need careful handling!
-```
+\`\`\`
 
 ## Improving Coherence
 
@@ -505,7 +505,7 @@ Visit: `/app/docs/kids/narrative-bridge-interactive/`
 Read: `ARCHITECTURE_A2A_UNIFIED_VISION.md` (Part 5: Coherence Scoring)
 
 Track: GitHub Issue #148
-```
+\`\`\`
 
 ---
 
@@ -516,7 +516,7 @@ Track: GitHub Issue #148
 **Current**: Generic intro  
 **New**: Progressive learning with clear paths
 
-```markdown
+\`\`\`markdown
 # 🌟 Kids' Guide to the Narrative Intelligence Platform
 
 Welcome! This guide helps you understand an AI system that tells stories about software development.
@@ -623,7 +623,7 @@ Can't just read about this stuff. Go try it:
 - Questions? Look for this symbol: 🔗 **[GitHub Issue]** - that's where to ask
 
 **Let's go!**
-```
+\`\`\`
 
 ---
 
@@ -676,4 +676,3 @@ After upgrade:
 **END PLAN**
 
 This upgrade makes the kids docs not just educational, but **actively useful for project navigation and contribution**.
-

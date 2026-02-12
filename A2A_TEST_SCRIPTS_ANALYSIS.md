@@ -22,18 +22,18 @@
 
 ### Current State (Lines 1-170)
 
-```bash
+\`\`\`bash
 # Tests inter-agent communication patterns
 
 # Key functions:
 test_agent_communication()        # Register 3 agents, simulate workflow
 test_event_polling()              # Agents polling for messages
 test_workflow_state()             # State management across agents
-```
+\`\`\`
 
 ### What It Tries to Do
 
-```
+\`\`\`
 Agent A (analyzer)
   → Stores analysis results in memory
   → Notifies Agent B via workflow notification
@@ -45,7 +45,7 @@ Agent B (processor)
     ↓
 Agent C (notifier)
   → Executes final step
-```
+\`\`\`
 
 ### Problems (Why It Never Fully Worked)
 
@@ -55,12 +55,12 @@ Agent C (notifier)
    - AI agents can't prove causality
 
 2. **Polling-based, not event-driven**:
-   ```bash
+   \`\`\`bash
    # Current pattern:
    Agent B: "Are there messages for me?"  (polling loop)
    Agent B: "Still waiting..."
    Agent B: "Got one!"
-   ```
+   \`\`\`
    - Inefficient (Agent B wastes resources)
    - No guaranteed ordering
    - Agent doesn't know when to stop polling
@@ -71,14 +71,14 @@ Agent C (notifier)
    - No way to filter by traceId
 
 4. **Memory keys are flat**:
-   ```bash
+   \`\`\`bash
    # Current: 
    agent:results:analysis:$timestamp     # Lost after TTL expires
    
    # Needed:
    ncp:message:{traceId}:{messageId}     # Queryable, persistent
    traceId:correlate:{agent_a}:{agent_b} # Links messages to trace
-   ```
+   \`\`\`
 
 ### How A2A Fixes This
 
@@ -92,17 +92,17 @@ Agent C (notifier)
 #### 1. Replace memory-based communication with A2A broker
 
 **Before**:
-```bash
+\`\`\`bash
 # Store result in memory
 curl -X POST "$API_BASE_URL/api/memory" \
   -d "{\"key\":\"agent:results:analysis:$timestamp\",\"value\":\"...\"}"
 
 # Agent B polls memory
 curl -X GET "$API_BASE_URL/api/memory?key=agent:results:analysis:$timestamp"
-```
+\`\`\`
 
 **After** (with A2A):
-```bash
+\`\`\`bash
 # Import A2A broker
 source ./lib/a2a-message-broker.sh
 
@@ -112,17 +112,17 @@ sendMessage "agent-alpha" "agent-beta" "analysis_complete" \
 
 # Agent B receives (no polling needed)
 getMessages "agent-beta"
-```
+\`\`\`
 
 #### 2. Add trace correlation
 
 **Before**:
-```bash
+\`\`\`bash
 # No tracing at all
-```
+\`\`\`
 
 **After** (with A2A):
-```bash
+\`\`\`bash
 source ./lib/a2a-tracer.sh
 
 TRACE_ID="workflow-$(uuidgen)"
@@ -137,11 +137,11 @@ logMessageSend "$TRACE_ID" "agent-alpha" "agent-beta" "analysis_complete" "$resu
 logMessageReceive "$TRACE_ID" "agent-beta" "$message_id" "analysis_complete"
 
 logTraceComplete "$TRACE_ID" "success" "$summary"
-```
+\`\`\`
 
 #### 3. Refactor test function
 
-```bash
+\`\`\`bash
 # Replace test_agent_communication() with A2A-native version
 
 test_a2a_agent_communication() {
@@ -173,7 +173,7 @@ test_a2a_agent_communication() {
   echo "✅ A2A flow complete. Trace ID: $TRACE_ID"
   echo "   View logs: grep '$TRACE_ID' /src/logs.miadi.log | jq"
 }
-```
+\`\`\`
 
 ---
 
@@ -181,7 +181,7 @@ test_a2a_agent_communication() {
 
 ### Current State (Lines 1-330)
 
-```bash
+\`\`\`bash
 # Tests 10 core workflow features:
 # 1. API Connectivity
 # 2. HOWTO Endpoint
@@ -193,7 +193,7 @@ test_a2a_agent_communication() {
 # 8. Memory API Integration
 # 9. Authentication Security
 # 10. Error Handling
-```
+\`\`\`
 
 ### Status: ✅ Still Relevant
 
@@ -211,7 +211,7 @@ This script tests the **infrastructure layer** that A2A depends on:
 
 After Test 10, add:
 
-```bash
+\`\`\`bash
 test_a2a_message_passing() {
   echo -e "${BLUE}Test 11: A2A Message Passing${NC}"
   
@@ -255,16 +255,16 @@ test_a2a_trace_correlation() {
     fail_test "A2A trace not found"
   fi
 }
-```
+\`\`\`
 
 #### 2. Update Test Results Summary
 
-```bash
+\`\`\`bash
 # Add to print_results():
 echo -e "${BLUE}A2A System:${NC}"
 echo -e "  Test 11: A2A Message Passing"
 echo -e "  Test 12: A2A Trace Correlation"
-```
+\`\`\`
 
 ---
 
@@ -272,14 +272,14 @@ echo -e "  Test 12: A2A Trace Correlation"
 
 ### Current State (Lines 1-380)
 
-```bash
+\`\`\`bash
 # Interactive CLI with menus:
 # 1. GitHub Webhook Setup Guide
 # 2. Agent Management
 # 3. View HOWTO Guides
 # 4. System Status
 # 5. Exit
-```
+\`\`\`
 
 ### Status: ✅ Still Relevant
 
@@ -291,11 +291,11 @@ This is a **user-facing tool** for interactive agent management. A2A doesn't con
 
 In `agent_management_menu()`, add new option:
 
-```bash
+\`\`\`bash
 5) test_a2a_workflow ;;
-```
+\`\`\`
 
-```bash
+\`\`\`bash
 test_a2a_workflow() {
     echo -e "${PURPLE}Test A2A Agent Workflow${NC}"
     echo "========================"
@@ -336,11 +336,11 @@ test_a2a_workflow() {
     echo -e "${GREEN}✅ A2A workflow complete!${NC}"
     echo "Trace ID: $TRACE_ID"
 }
-```
+\`\`\`
 
 #### 2. Add A2A Status to System Status
 
-```bash
+\`\`\`bash
 system_status() {
     # ... existing checks ...
     
@@ -355,7 +355,7 @@ system_status() {
         echo -e "   ${YELLOW}⚠ A2A broker status: HTTP $response${NC}"
     fi
 }
-```
+\`\`\`
 
 ---
 
@@ -391,7 +391,7 @@ system_status() {
 
 ### Before A2A (test-agent-communication.sh Original)
 
-```
+\`\`\`
 Agent A                          Agent B                          Agent C
   │                               │                               │
   ├─ Store in memory              │                               │
@@ -421,11 +421,11 @@ Agent A                          Agent B                          Agent C
   ❌ No visibility into what Agent A did for Agent B
   ❌ No way to prove A→B→C causality
   ❌ Agent B wastes resources polling
-```
+\`\`\`
 
 ### After A2A (Upgraded)
 
-```
+\`\`\`
 shared trace: trace-abc-123
 
 Agent A                          Agent B                          Agent C
@@ -459,7 +459,7 @@ Agent A                          Agent B                          Agent C
   ✅ AI agents can parse traceId + messageId
   ✅ No polling needed (event-driven)
   ✅ Causality is clear and provable
-```
+\`\`\`
 
 ---
 
@@ -482,4 +482,3 @@ Agent A                          Agent B                          Agent C
 - #25 - test-workflow-core.sh (this script)
 - #115 - newsessionuuid (benefits from A2A)
 - #148 - Narrative Bridge (produces messages for A2A)
-

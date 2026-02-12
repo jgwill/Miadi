@@ -29,11 +29,11 @@ A Spiral Agent attempted to start a session via `/api/session/start` using the O
 ## Validation Plan
 1. Enable tracing: `export TRACE_MODE=1`
 2. Re-run failing input:
-```bash
+\`\`\`bash
 curl -X POST https://server/api/session/start \
   -H 'Content-Type: application/json' \
   -d '{"persona":"mia-recursive-architect","mode":"desktop","userId":"test"}'
-```
+\`\`\`
 3. Inspect `/src/logs.miadi.log` for `session.create.*` and `api.session.start.*` entries.
 
 ## Expected Outcome
@@ -41,4 +41,4 @@ curl -X POST https://server/api/session/start \
 • If failure persists, trace reveals exact stage.
 
 ---
-End of ledger. 
+End of ledger.

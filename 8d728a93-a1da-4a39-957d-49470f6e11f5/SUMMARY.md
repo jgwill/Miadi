@@ -68,7 +68,7 @@ Create a STATE-driven webhook handler that watches specific repositories and cre
 
 ### Flow When STATE=1
 
-```
+\`\`\`
 GitHub Issue Event (watched repo)
     ↓
 Miadi-18 Webhook Receiver (/app/api/hooks/)
@@ -86,7 +86,7 @@ Session Registry Check
 JSONL Hooks Record Activity
     ↓
 Update Registry Metadata
-```
+\`\`\`
 
 ### Key Components
 

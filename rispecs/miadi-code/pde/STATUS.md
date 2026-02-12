@@ -30,7 +30,7 @@
 
 ## Commands Available
 
-```
+\`\`\`
 /pde decompose "prompt"  - Full 5-layer decomposition
 /pde quick "prompt"      - Summary workflow view  
 /pde intents "prompt"    - Intent extraction only
@@ -42,7 +42,7 @@
 /pde ceremony [type]     - Ceremony requirements
 /pde export [format]     - Export (json/yaml/md)
 /pde last                - Show last decomposition
-```
+\`\`\`
 
 ## Testing Status
 

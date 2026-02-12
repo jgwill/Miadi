@@ -35,7 +35,7 @@ A Model Context Protocol (MCP) server implementation that exposes the **Miadi Th
 
 ### Installation
 
-```bash
+\`\`\`bash
 # Clone or navigate to mcp_server directory
 cd mcp_server
 
@@ -44,23 +44,23 @@ npm install
 
 # Copy environment template
 cp .env.example .env
-```
+\`\`\`
 
 ### Configuration
 
 #### Required Environment Variables
 
-```bash
+\`\`\`bash
 EH_TOKEN=your_miadi_api_token_here
 EH_API_URL=https://your-miadi-instance.com
-```
+\`\`\`
 
 #### ⚠️ Tool Quality Control (v2.1+)
 
 **Hide Broken/Untested Tools:**
-```bash
+\`\`\`bash
 MIADI_HIDE_UNACCEPTABLE=true  # Recommended for production use
-```
+\`\`\`
 
 **Important**: Some tools have known issues:
 - ❌ **Broken**: Agent subscription, mode/persona switching (see `TOOL_STATUS.md`)
@@ -76,43 +76,43 @@ Read `TOOL_STATUS.md` for complete status of each tool.
 #### Optional: Role-Based Tool Selection
 
 **Using a predefined role** (simplest):
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=storyteller
-```
+\`\`\`
 
 **Using category selection**:
-```bash
+\`\`\`bash
 MIADI_TOOLS_ENABLED=memory,session,storytelling,ai
-```
+\`\`\`
 
 **Using specific tools**:
-```bash
+\`\`\`bash
 MIADI_TOOLS_ENABLED=miadi-get-memory,miadi-store-memory,miadi-start-session
-```
+\`\`\`
 
 **Combining approaches**:
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=researcher
 MIADI_TOOLS_ENABLED=narrative-performance  # Add extra category to role
 MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait  # Disable specific tool
-```
+\`\`\`
 
 ### Build and Run
 
-```bash
+\`\`\`bash
 # Development mode
 npm run dev
 
 # Production build
 npm run build
 npm start
-```
+\`\`\`
 
 ### Add to Claude Desktop
 
 Edit your Claude Desktop configuration (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
 
-```json
+\`\`\`json
 {
   "mcpServers": {
     "miadi": {
@@ -126,7 +126,7 @@ Edit your Claude Desktop configuration (`~/Library/Application Support/Claude/cl
     }
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -166,9 +166,9 @@ Edit your Claude Desktop configuration (`~/Library/Application Support/Claude/cl
 | **minimal** | 2 | Core memory + session only |
 
 **Set role via environment**:
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=storyteller
-```
+\`\`\`
 
 See [ROLES.md](./ROLES.md) for detailed role definitions.
 
@@ -183,7 +183,7 @@ See [ROLES.md](./ROLES.md) for detailed role definitions.
 ## Usage Examples
 
 ### Memory Operations
-```typescript
+\`\`\`typescript
 // Get memory by key
 await handleToolRequest('miadi-get-memory', { key: 'user:123' });
 
@@ -196,10 +196,10 @@ await handleToolRequest('miadi-store-memory', {
 
 // Scan keys with pattern
 await handleToolRequest('miadi-scan-keys', { pattern: 'session:*' });
-```
+\`\`\`
 
 ### Session Management
-```typescript
+\`\`\`typescript
 // Start new session
 await handleToolRequest('miadi-start-session', {
   persona: 'mia-recursive-architect',
@@ -212,10 +212,10 @@ await handleToolRequest('miadi-switch-mode', {
   sessionId: '550e8400-e29b-41d4-a716-446655440000',
   newMode: 'walking'
 });
-```
+\`\`\`
 
 ### AI Integration
-```typescript
+\`\`\`typescript
 // OpenAI request
 await handleToolRequest('miadi-openai-request', {
   prompt: 'Analyze this data...',
@@ -223,7 +223,7 @@ await handleToolRequest('miadi-openai-request', {
   maxTokens: 500,
   temperature: 0.7
 });
-```
+\`\`\`
 
 ## Environment Variables
 
@@ -237,7 +237,7 @@ await handleToolRequest('miadi-openai-request', {
 ## Development
 
 ### Project Structure
-```
+\`\`\`
 src/
 ├── index.ts                 # Main server entry point
 ├── api-client.ts            # HTTP client for Miadi API
@@ -250,7 +250,7 @@ src/
     ├── ai-tools.ts          # AI integration
     ├── workflow-tools.ts    # Workflow management
     └── forge-tools.ts       # Forge state operations
-```
+\`\`\`
 
 ### Adding New Tools
 
@@ -284,7 +284,7 @@ Built-in rate limiting (100 requests/minute per identifier) to prevent API abuse
 
 ## Testing
 
-```bash
+\`\`\`bash
 # Manual testing (development)
 npm run dev
 
@@ -293,7 +293,7 @@ node -e "
 const { handleToolRequest } = require('./dist/index.js');
 handleToolRequest('miadi-get-agent-info', {}).then(console.log);
 "
-```
+\`\`\`
 
 ## Deployment
 
@@ -322,9 +322,9 @@ handleToolRequest('miadi-get-agent-info', {}).then(console.log);
 
 Set `LOG_LEVEL=debug` to see detailed request/response logging:
 
-```bash
+\`\`\`bash
 LOG_LEVEL=debug npm run dev
-```
+\`\`\`
 
 ## License
 
@@ -357,41 +357,41 @@ For issues and questions:
 ## 🎯 Common Use Cases
 
 ### Use Case 1: Storyteller Setup
-```bash
+\`\`\`bash
 # .env configuration
 EH_TOKEN=your_token
 EH_API_URL=https://your-instance.com
 MIADI_TOOLS_ROLE=storyteller
-```
+\`\`\`
 
 **Enabled Tools**: Storytelling, narrative performance, ceremonial diary, live story monitor, memory, session, AI  
 **Total**: ~46 tools
 
 ### Use Case 2: Research & Analysis
-```bash
+\`\`\`bash
 # .env configuration
 MIADI_TOOLS_ROLE=researcher
 MIADI_TOOLS_ENABLED=narrative-performance  # Add extra category
-```
+\`\`\`
 
 **Enabled Tools**: RAG, database intelligence, data structures, spiral, memory, session, AI, narrative performance  
 **Total**: ~42 tools
 
 ### Use Case 3: Custom Developer Config
-```bash
+\`\`\`bash
 # Full access except dangerous operations
 MIADI_TOOLS_ROLE=developer
 MIADI_TOOLS_DISABLED=miadi-clear-cache,miadi-delete-lattice,miadi-delete-redstone
-```
+\`\`\`
 
 **Enabled Tools**: All except specified deletions  
 **Total**: 100 tools
 
 ### Use Case 4: Read-Only Monitoring
-```bash
+\`\`\`bash
 # Observer role for dashboards
 MIADI_TOOLS_ROLE=observer
-```
+\`\`\`
 
 **Enabled Tools**: 18 read-only query/get/list tools  
 **Total**: 18 tools
@@ -425,7 +425,7 @@ MIADI_TOOLS_ROLE=observer
 
 ### Combining Role with Custom Selection
 
-```bash
+\`\`\`bash
 # Start with researcher role
 MIADI_TOOLS_ROLE=researcher
 
@@ -434,28 +434,28 @@ MIADI_TOOLS_ENABLED=narrative-performance
 
 # But disable specific RAG tool if not needed
 MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait
-```
+\`\`\`
 
 Result: Researcher tools + narrative performance - synchronous RAG execution
 
 ### Category-Only Configuration
 
-```bash
+\`\`\`bash
 # No role, just specific categories
 MIADI_TOOLS_ENABLED=memory,session,ai,storytelling,narrative-performance
-```
+\`\`\`
 
 Result: Exactly those 5 categories enabled
 
 ### Minimal + Specific Tools
 
-```bash
+\`\`\`bash
 # Start minimal
 MIADI_TOOLS_ROLE=minimal
 
 # Add only what you need
 MIADI_TOOLS_ENABLED=miadi-rag-execute,miadi-create-performance,miadi-get-lattice
-```
+\`\`\`
 
 Result: Memory (9) + Session (6) + 3 specific tools = 18 tools
 
@@ -492,19 +492,19 @@ Result: Memory (9) + Session (6) + 3 specific tools = 18 tools
    - Only core memory + session operations
 
 3. **Disable Dangerous Tools in Production**
-   ```bash
+   \`\`\`bash
    MIADI_TOOLS_ROLE=developer
    MIADI_TOOLS_DISABLED=miadi-clear-cache,miadi-delete-*
-   ```
+   \`\`\`
 
 4. **Rotate API Tokens Regularly**
    - `EH_TOKEN` should be rotated on schedule
    - Use separate tokens for dev/staging/production
 
 5. **Log All Tool Usage**
-   ```bash
+   \`\`\`bash
    LOG_LEVEL=info  # Logs all tool calls
-   ```
+   \`\`\`
 
 ---
 
@@ -513,38 +513,38 @@ Result: Memory (9) + Session (6) + 3 specific tools = 18 tools
 ### Adding New Tools (Step-by-Step)
 
 1. **Check API Endpoint** - Verify the API works
-   ```bash
+   \`\`\`bash
    curl -H "Authorization: Bearer $EH_TOKEN" \
         $EH_API_URL/api/new-endpoint
-   ```
+   \`\`\`
 
 2. **Add Types** - In `src/types.ts`:
-   ```typescript
+   \`\`\`typescript
    export interface NewFeatureRequest {
      param1: string;
      param2?: number;
    }
-   ```
+   \`\`\`
 
 3. **Add API Client Method** - In `src/api-client.ts`:
-   ```typescript
+   \`\`\`typescript
    newFeature: async (data: NewFeatureRequest): Promise<Response> => {
      const response = await apiClient.post('/api/new-endpoint', data);
      return response.data;
    }
-   ```
+   \`\`\`
 
 4. **Create Tool Implementation** - In `src/tools/new-feature-tools.ts`:
-   ```typescript
+   \`\`\`typescript
    export const newFeatureTools = {
      performAction: async (param1: string, param2?: number) => {
        return await miadiApi.newFeature({ param1, param2 });
      }
    };
-   ```
+   \`\`\`
 
 5. **Register Tool** - In `src/index.ts`:
-   ```typescript
+   \`\`\`typescript
    import { newFeatureTools } from './tools/new-feature-tools';
    
    toolRegistry.register({
@@ -560,18 +560,18 @@ Result: Memory (9) + Session (6) + 3 specific tools = 18 tools
        return createMCPResponse(result, 'miadi-perform-action');
      }
    });
-   ```
+   \`\`\`
 
 6. **Update Tool Registry** - In `src/tool-registry.ts` add to `TOOL_CATEGORIES`:
-   ```typescript
+   \`\`\`typescript
    'new-feature': ['miadi-perform-action']
-   ```
+   \`\`\`
 
 7. **Build and Test**
-   ```bash
+   \`\`\`bash
    npm run build
    npm run dev
-   ```
+   \`\`\`
 
 ---
 
@@ -649,4 +649,3 @@ Result: Memory (9) + Session (6) + 3 specific tools = 18 tools
 **Last Updated**: 2025-02-12  
 **Version**: 2.0.0  
 **Maintainer**: Miadi Platform Team
-

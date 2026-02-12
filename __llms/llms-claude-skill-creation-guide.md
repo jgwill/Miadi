@@ -38,12 +38,12 @@ This file has two parts:
 #### 1. The YAML Frontmatter (The "What")
 This is a metadata block at the very top of the file, enclosed in `---`.
 
-```yaml
+\`\`\`yaml
 ---
 name: aistudio-scaffolder
 description: This skill helps bootstrap a new Google AI Studio project by generating the initial prompt and specification artifacts from a high-level idea.
 ---
-```
+\`\`\`
 
 -   `name`: A unique, concise, lowercase identifier for the skill.
 -   `description`: A clear and comprehensive explanation of what the skill does. This is **critical**, as Claude uses this description to determine when to use the skill.
@@ -66,13 +66,13 @@ Let's analyze the `aistudio-scaffolder` skill to see these principles in action.
 **Goal**: To generate the initial planning documents for a new Google AI Studio project.
 
 ### Directory Structure:
-```
+\`\`\`
 /aistudio-scaffolder/
 ├── SKILL.md
 └── scripts/
     ├── generate_initial_prompt.py
     └── generate_rise_specs.py
-```
+\`\`\`
 
 ### `SKILL.md` Analysis:
 

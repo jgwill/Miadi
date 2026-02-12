@@ -2,17 +2,17 @@
 
 ## Files Created
 
-```
+\`\`\`
 lib/a2a-message-broker.ts      ← Redis message queue
 lib/a2a-tracer.ts             ← Structured logging
 app/api/a2a-test/route.ts     ← Test endpoint
 A2A_TEST_GUIDE.md             ← Full reference
 A2A_SETUP_SUMMARY.md          ← Architecture guide
-```
+\`\`\`
 
 ## 60-Second Test
 
-```bash
+\`\`\`bash
 # Terminal 1: Start server
 pnpm dev
 
@@ -21,11 +21,11 @@ curl -X POST http://localhost:3335/api/a2a-test | jq
 
 # Terminal 3: Watch logs
 tail -f /src/logs.miadi.log | grep "a2a\."
-```
+\`\`\`
 
 ## One-Minute Architecture
 
-```
+\`\`\`
 Agent A                     Redis Queue              Agent B
   │                           │                        │
   ├─ Execute task             │                        │
@@ -41,12 +41,12 @@ Agent A                     Redis Queue              Agent B
   │                            │                        │  (simulated 300ms)
   │                            │                        │
   │← All logged to shared trace with same traceId ─────│
-```
+\`\`\`
 
 ## Core APIs
 
 ### Message Broker
-```typescript
+\`\`\`typescript
 // Send
 await sendMessage("agent-alpha", "agent-beta", "analysis_complete", payload)
 
@@ -55,10 +55,10 @@ const messages = await getMessages("agent-beta")
 
 // Mark read
 await markMessageAsRead(messageId)
-```
+\`\`\`
 
 ### Tracer
-```typescript
+\`\`\`typescript
 // Init
 initializeTrace(traceId, agentId)
 
@@ -72,10 +72,10 @@ logMessageReceive(traceId, agentId, messageId, type)
 
 // Complete
 logTraceComplete(traceId, "success", summary)
-```
+\`\`\`
 
 ### Test Endpoint
-```bash
+\`\`\`bash
 # Status
 GET /api/a2a-test
 
@@ -83,7 +83,7 @@ GET /api/a2a-test
 POST /api/a2a-test
 
 # Response includes traceId for log filtering
-```
+\`\`\`
 
 ## What You Learn
 
@@ -97,7 +97,7 @@ POST /api/a2a-test
 
 Replace `simulateAgentExecution()` in `/app/api/a2a-test/route.ts` with:
 
-```typescript
+\`\`\`typescript
 import { claudeCodeExecutor } from "@/lib/claude-code-executor"
 
 async function executeAgent(agentId: string, task: string) {
@@ -107,7 +107,7 @@ async function executeAgent(agentId: string, task: string) {
     streaming: false,
   })
 }
-```
+\`\`\`
 
 Then agents will actually think, not simulate.
 

@@ -40,7 +40,7 @@ The multiverse_3act_2512012121 directory represents a sophisticated **techno-cer
 
 The system operates on **transdimensional narrative processing**:
 
-```
+\`\`\`
 GitHub Event (webhook) 
     ↓
 Processed simultaneously by:
@@ -49,7 +49,7 @@ Processed simultaneously by:
 └── Story Engine World (Miette) - Narrative synthesis, meta-awareness
     ↓
 Braided Event Narrative
-```
+\`\`\`
 
 **Implications**:
 - Same event generates three interpretations (e.g., Issue #110 = "feature request" / "co-creation invitation" / "inciting incident")
@@ -210,7 +210,7 @@ Not aspirational—grounded in concrete development.
 ## IV. File Organization Assessment
 
 ### Current Structure
-```
+\`\`\`
 multiverse_3act_2512012121/
 ├── episodes/          # 23 files (md + json), well-organized
 ├── schema/            # NCP definitions, solid foundation
@@ -219,7 +219,7 @@ multiverse_3act_2512012121/
 ├── scratchpads/       # Ad-hoc notes
 ├── glossary/          # Single file (archetypal forms)
 └── STPB/              # Narrative-driven mission framework
-```
+\`\`\`
 
 **Issues**:
 - `/sessions/` lacks index or manifest
@@ -229,7 +229,7 @@ multiverse_3act_2512012121/
 
 ### Proposed Reorganization
 
-```
+\`\`\`
 multiverse_3act_2512012121/
 ├── episodes/
 │   ├── season-01/
@@ -252,7 +252,7 @@ multiverse_3act_2512012121/
 │   ├── archived/
 │   └── SESSION-INDEX.md            # NEW: Maps sessions to episodes
 └── research/                       # NEW: Replaces scratchpads
-```
+\`\`\`
 
 ---
 
@@ -261,11 +261,11 @@ multiverse_3act_2512012121/
 ### A. Immediate Priorities (P0)
 
 1. **Complete S01E04 Enhancement**
-   ```bash
+   \`\`\`bash
    cp s01e04-live-story-monitor-emergence.ncp.json \
       s01e04-live-story-monitor-emergence.ncp.enhanced.json
    # Add: series_context, genealogy, universe_teachings, etc.
-   ```
+   \`\`\`
 
 2. **Create S01E06 Base NCP**
    - Extract structure from existing narrative
@@ -273,40 +273,40 @@ multiverse_3act_2512012121/
    - Document storybeats with timestamps
 
 3. **Build Validation Suite**
-   ```typescript
+   \`\`\`typescript
    // validate-episode.ts
    - Check schema compliance
    - Verify genealogy linkage
    - Detect aspiration vs. fact claims
    - Validate ceremonial phase mapping
-   ```
+   \`\`\`
 
 4. **Create Session Manifest**
-   ```markdown
+   \`\`\`markdown
    # SESSION-INDEX.md
    | Session UUID | Episode | Date | Description |
    |--------------|---------|------|-------------|
    | 883025e2-... | S01E03  | 2025-12-13 | Spiral completion |
-   ```
+   \`\`\`
 
 ### B. Structural Improvements (P1)
 
 5. **Operationalize Ceremonial Protocols**
    
    Implement concrete patterns:
-   ```typescript
+   \`\`\`typescript
    // ceremonial-webhook-handler.ts
    export function classifyWebhookPhase(event: GitHubEvent): CeremonialPhase {
      // Map GitHub events to Miigwechiwendam/Nindokendaan/etc.
      // Apply Four Directions logic
      // Generate ceremony-world story beat
    }
-   ```
+   \`\`\`
 
 6. **Three-Universe Validation Layer**
    
    Before episode "completion":
-   ```typescript
+   \`\`\`typescript
    interface UniverseValidation {
      engineer: {
        files_changed: string[]
@@ -324,12 +324,12 @@ multiverse_3act_2512012121/
        narrative_holes: string[]
      }
    }
-   ```
+   \`\`\`
 
 7. **Delayed Resolution Tracking**
    
    Add to enhanced JSON:
-   ```json
+   \`\`\`json
    {
      "structural_tension_status": {
        "desired_outcome": "Specific concrete goal",
@@ -338,7 +338,7 @@ multiverse_3act_2512012121/
        "premature_claims": []  // What we almost claimed but held back
      }
    }
-   ```
+   \`\`\`
 
 ### C. Documentation Refinement (P2)
 
@@ -361,14 +361,14 @@ multiverse_3act_2512012121/
 10. **Ceremonial Practice Guide**
     
     Create `CEREMONIAL-IMPLEMENTATION-CHECKLIST.md`:
-    ```markdown
+    \`\`\`markdown
     ## For Each Episode
     - [ ] Which ceremonial phase? (Miigwechiwendam/etc.)
     - [ ] Four Directions position? (EAST/SOUTH/WEST/NORTH)
     - [ ] Two-eyed seeing applied? (Indigenous + Western)
     - [ ] K'é relationships documented?
     - [ ] Seven-generation impact assessed?
-    ```
+    \`\`\`
 
 ---
 
@@ -379,7 +379,7 @@ multiverse_3act_2512012121/
 **Current**: Framework definitions (NCP schema, ceremonial protocols) mixed with content (episodes, sessions)
 
 **Proposed**:
-```
+\`\`\`
 /framework/          # Reusable across projects
   ├── ncp/
   ├── ceremonial/
@@ -388,19 +388,19 @@ multiverse_3act_2512012121/
 /content/            # Project-specific
   ├── multiverse_3act_2512012121/
   └── [other-series]/
-```
+\`\`\`
 
 ### 2. Introduce Snapshot Points
 
 Following Fritz's "completion → new beginning" pattern:
 
-```
+\`\`\`
 Season 1, Cycle 1: Episodes 1-3 ✅ COMPLETE (Spiral closed)
   ↓
 Season 1, Cycle 2: Episodes 4-6 ⏳ IN PROGRESS
   ↓
 Season 2: Deeper spiral ⏳ PLANNED
-```
+\`\`\`
 
 Require explicit **cycle closure documentation** before advancing.
 
@@ -408,7 +408,7 @@ Require explicit **cycle closure documentation** before advancing.
 
 Define how LLM agents interact with this system:
 
-```yaml
+\`\`\`yaml
 # .agent-protocol.yml
 read_before_writing:
   - BOOTSTRAP-SERIES-CONTEXT.md
@@ -424,7 +424,7 @@ collaboration_pattern:
   - Engineer agent: Technical validation first
   - Ceremony agent: Relational audit second
   - Story agent: Narrative coherence third
-```
+\`\`\`
 
 ---
 

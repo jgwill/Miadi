@@ -18,22 +18,22 @@ The **Claude Agent SDK** (formerly Claude Code SDK) is a production-grade framew
 ## 📦 Installation & Package Names
 
 ### Python
-```bash
+\`\`\`bash
 # OLD (Deprecated)
 pip install claude-code-sdk
 
 # NEW (Current)
 pip install claude-agent-sdk
-```
+\`\`\`
 
 ### TypeScript/JavaScript
-```bash
+\`\`\`bash
 # OLD (Deprecated)
 npm install @anthropic-ai/claude-code
 
 # NEW (Current)
 npm install @anthropic-ai/claude-agent-sdk
-```
+\`\`\`
 
 ## 🔄 Breaking Changes Summary
 
@@ -53,7 +53,7 @@ npm install @anthropic-ai/claude-agent-sdk
 **Old Behavior**: Defaulted to Claude Code's system prompt automatically  
 **New Behavior**: Must explicitly specify system prompt or use preset
 
-```python
+\`\`\`python
 # OLD - Used Claude Code preset by default
 async with ClaudeSDKClient() as client:
     await client.query("Do something")
@@ -69,7 +69,7 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
     system_prompt={"type": "preset", "preset": "claude_code"}
 )) as client:
     await client.query("Do something")
-```
+\`\`\`
 
 **Why**: Better isolation and explicit control for deployed applications, CI/CD pipelines, and multi-tenant systems.
 
@@ -77,7 +77,7 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
 **Old Behavior**: Auto-loaded from filesystem (CLAUDE.md, settings.json, custom commands)  
 **New Behavior**: Requires explicit opt-in to load filesystem settings
 
-```python
+\`\`\`python
 # OLD - Auto-loaded all settings
 async with ClaudeSDKClient() as client:
     await client.query("Analyze this")
@@ -94,7 +94,7 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
     setting_sources=["project"]  # Only project-level settings
 )) as client:
     await client.query("Analyze this")
-```
+\`\`\`
 
 **Why**: 
 - **CI/CD**: Consistent behavior independent of local filesystem
@@ -109,7 +109,7 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
 ### System Prompts
 Define your agent's role, expertise, and behavior. Always explicit in v2:
 
-```python
+\`\`\`python
 from claude_agent_sdk import ClaudeSDKClient, ClaudeAgentOptions
 
 system_prompt = """You are a creative storytelling assistant specializing in narrative structure.
@@ -126,12 +126,12 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
     max_turns=5
 )) as client:
     await client.query("Help me develop a character arc...")
-```
+\`\`\`
 
 ### Tool Permissions
 Fine-grained control over agent capabilities:
 
-```python
+\`\`\`python
 options = ClaudeAgentOptions(
     # Explicit tool allowlist
     allowed_tools=["Read", "Write", "Grep"],
@@ -142,12 +142,12 @@ options = ClaudeAgentOptions(
     # Permission strategy: "acceptEdits" or "plan"
     permission_mode="acceptEdits"
 )
-```
+\`\`\`
 
 ### Multi-turn Conversations
 Maintain context across multiple agent turns:
 
-```python
+\`\`\`python
 async with ClaudeSDKClient(options=ClaudeAgentOptions(
     system_prompt="You remember previous interactions",
     max_turns=10
@@ -161,12 +161,12 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
     await client.query("Make the protagonist a reluctant hero")
     async for message in client.receive_response():
         print(message)
-```
+\`\`\`
 
 ### Streaming Input (Recommended)
 Persistent session with dynamic message queuing:
 
-```python
+\`\`\`python
 async def message_generator():
     # First message
     yield {
@@ -202,7 +202,7 @@ async for message in query({
 }):
     if message.type == "result":
         print(message.result)
-```
+\`\`\`
 
 ---
 
@@ -217,7 +217,7 @@ The Claude Agent SDK is designed with creative-first principles:
 4. **No Problem Elimination**: Reframe "fixing problems" as "creating desired states"
 
 ### Example: Storytelling Use Case
-```python
+\`\`\`python
 # NOT: "Help me fix my plot holes"
 # YES: "Help me create a cohesive plot structure"
 
@@ -233,7 +233,7 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
     setting_sources=["project"]  # Load project context
 )) as client:
     await client.query(prompt)
-```
+\`\`\`
 
 ---
 
@@ -241,7 +241,7 @@ async with ClaudeSDKClient(options=ClaudeAgentOptions(
 
 Extend agents with custom tools and external integrations:
 
-```python
+\`\`\`python
 options = ClaudeAgentOptions(
     mcp_servers={
         "my_database": {
@@ -252,14 +252,14 @@ options = ClaudeAgentOptions(
     },
     allowed_tools=["custom_db_query", "custom_db_write"]
 )
-```
+\`\`\`
 
 ---
 
 ## 🎭 Agent Types for Storytelling
 
 ### Story Architect Agent
-```python
+\`\`\`python
 storytelling_agent = ClaudeAgentOptions(
     system_prompt="""You are a Story Architect specializing in narrative structure.
     
@@ -273,10 +273,10 @@ Always ask: 'What story are you creating?'""",
     allowed_tools=["Read", "Write"],
     max_turns=10
 )
-```
+\`\`\`
 
 ### Character Development Agent
-```python
+\`\`\`python
 character_agent = ClaudeAgentOptions(
     system_prompt="""You are a Character Specialist focused on creating authentic, compelling characters.
     
@@ -290,10 +290,10 @@ Guide users to create characters they love.""",
     allowed_tools=["Write"],
     max_turns=8
 )
-```
+\`\`\`
 
 ### Scene Visualization Agent
-```python
+\`\`\`python
 scene_agent = ClaudeAgentOptions(
     system_prompt="""You are a Scene Visualizer creating vivid, sensory-rich narrative descriptions.
     
@@ -307,7 +307,7 @@ Create scenes readers will visualize.""",
     allowed_tools=["Write"],
     max_turns=6
 )
-```
+\`\`\`
 
 ---
 
@@ -315,7 +315,7 @@ Create scenes readers will visualize.""",
 
 For complex narrative work, orchestrate multiple specialized agents:
 
-```python
+\`\`\`python
 class StoryOrchestrator:
     def __init__(self):
         self.architect = StoryArchitectAgent()
@@ -343,7 +343,7 @@ class StoryOrchestrator:
             "characters": characters,
             "scenes": scenes
         }
-```
+\`\`\`
 
 ---
 
@@ -352,7 +352,7 @@ class StoryOrchestrator:
 Apply structural tension methodology to agent interactions:
 
 ### Desired Outcome → Current Reality → Action
-```python
+\`\`\`python
 class StructuralAgent:
     async def create_with_structure(self, user_request: str):
         # Establish structural foundation
@@ -371,7 +371,7 @@ class StructuralAgent:
             system_prompt=prompt
         )) as client:
             await client.query(user_request)
-```
+\`\`\`
 
 ---
 
@@ -381,7 +381,7 @@ class StructuralAgent:
 
 The mia-agents framework can be exposed as Claude Code plugins:
 
-```python
+\`\`\`python
 # Plugin manifest structure
 {
     "name": "storytelling-agents",
@@ -403,10 +403,10 @@ The mia-agents framework can be exposed as Claude Code plugins:
         }
     ]
 }
-```
+\`\`\`
 
 ### Using Plugins in Agent Options
-```python
+\`\`\`python
 options = ClaudeAgentOptions(
     plugins=["jgwill/storytelling-agents"],
     agents={
@@ -416,14 +416,14 @@ options = ClaudeAgentOptions(
         }
     }
 )
-```
+\`\`\`
 
 ---
 
 ## 🔒 Security & Best Practices
 
 ### 1. Never Use Default Settings in Production
-```python
+\`\`\`python
 # DON'T - Inherits local filesystem settings
 options = ClaudeAgentOptions(system_prompt="...")
 
@@ -432,10 +432,10 @@ options = ClaudeAgentOptions(
     system_prompt="...",
     setting_sources=[]  # No filesystem settings
 )
-```
+\`\`\`
 
 ### 2. Restrict Tools Appropriately
-```python
+\`\`\`python
 # Different permission levels for different agents
 read_only_agent = ClaudeAgentOptions(
     allowed_tools=["Read", "Grep"],
@@ -446,10 +446,10 @@ creation_agent = ClaudeAgentOptions(
     allowed_tools=["Read", "Write", "Execute"],
     permission_mode="acceptEdits"  # Execute immediately
 )
-```
+\`\`\`
 
 ### 3. Handle Errors Gracefully
-```python
+\`\`\`python
 async def safe_agent_execution():
     try:
         async with ClaudeSDKClient(options=options) as client:
@@ -460,14 +460,14 @@ async def safe_agent_execution():
     except Exception as e:
         logger.error(f"Agent execution failed: {e}")
         # Implement fallback strategy
-```
+\`\`\`
 
 ---
 
 ## 📊 Common Patterns
 
 ### Pattern 1: Question-Answer with Context
-```python
+\`\`\`python
 async def qa_agent(question: str, context: str):
     async with ClaudeSDKClient(options=ClaudeAgentOptions(
         system_prompt="Answer questions based on provided context",
@@ -475,10 +475,10 @@ async def qa_agent(question: str, context: str):
     )) as client:
         prompt = f"Context: {context}\n\nQuestion: {question}"
         await client.query(prompt)
-```
+\`\`\`
 
 ### Pattern 2: Iterative Refinement
-```python
+\`\`\`python
 async def iterative_refinement(initial_idea: str):
     async with ClaudeSDKClient(options=ClaudeAgentOptions(
         system_prompt="Help refine and improve ideas",
@@ -488,10 +488,10 @@ async def iterative_refinement(initial_idea: str):
         for i in range(3):
             await client.query(f"Refine this: {version}")
             # Collect response and update version
-```
+\`\`\`
 
 ### Pattern 3: Multi-Perspective Analysis
-```python
+\`\`\`python
 async def multi_perspective_analysis(topic: str):
     perspectives = ["technical", "creative", "business", "user"]
     results = {}
@@ -506,7 +506,7 @@ async def multi_perspective_analysis(topic: str):
             results[perspective] = collect_response()
     
     return results
-```
+\`\`\`
 
 ---
 

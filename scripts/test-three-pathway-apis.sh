@@ -81,4 +81,4 @@ echo "7. Testing session end..."
 END_RESPONSE=$(curl -s -X DELETE "$API_BASE/api/session/end?sessionId=$SESSION_ID")
 echo "Session end response: $END_RESPONSE"
 
-echo "🎉 All API tests completed!" 
+echo "🎉 All API tests completed!"

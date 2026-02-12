@@ -19,11 +19,11 @@ This document serves as a complete reference for understanding and working with 
 
 ### High-Level Flow {#architecture-flow}
 
-```
+\`\`\`
 GitHub Webhook → Next.js API Route → ETL Transform → Redis Storage → Local Hooks Execution
                                                     ↓
                                             Agent-Friendly JSON
-```
+\`\`\`
 
 1. **GitHub sends webhook** to `https://[domain]/api/workflow/webhook`
 2. **Next.js route** validates signature and parses payload
@@ -49,7 +49,7 @@ GitHub Webhook → Next.js API Route → ETL Transform → Redis Storage → Loc
 
 The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
 
-```javascript
+\`\`\`javascript
 [
   "commit_comment",
   "create",
@@ -71,13 +71,13 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
   "sub_issues",       // ← NEW, requires special handling
   "watch"
 ]
-```
+\`\`\`
 
 ### Event JSON Structure Patterns {#event-types-json}
 
 **Common Pattern**: All GitHub webhooks share these base fields:
 
-```json
+\`\`\`json
 {
   "action": "opened|closed|edited|created|deleted|...",
   "sender": {
@@ -94,13 +94,13 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
     "default_branch": "main"
   }
 }
-```
+\`\`\`
 
 ### Specific Event Structures {#event-types-specific}
 
 #### Issues Event {#event-types-issues}
 
-```json
+\`\`\`json
 {
   "action": "opened|closed|edited|labeled|assigned|...",
   "issue": {
@@ -121,11 +121,11 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
     }
   }
 }
-```
+\`\`\`
 
 #### Issue Comment Event {#event-types-issue-comment}
 
-```json
+\`\`\`json
 {
   "action": "created|edited|deleted",
   "issue": { /* same as issues event */ },
@@ -138,13 +138,13 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
     "reactions": { /* same structure as issue */ }
   }
 }
-```
+\`\`\`
 
 #### Sub-Issues Event {#event-types-sub-issues}
 
 **CRITICAL**: This event type was initially broken due to missing ETL handling. See [Bug Fix](#bug-fix-sub-issues) section.
 
-```json
+\`\`\`json
 {
   "action": "sub_issue_added|sub_issue_removed|parent_issue_added|parent_issue_removed",
   "parent_issue": {
@@ -158,7 +158,7 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
     "html_url": "https://github.com/owner/repo/issues/123"
   }
 }
-```
+\`\`\`
 
 **Important**: GitHub's sub_issues feature is in public preview (as of 2025). It requires:
 - Webhook subscription to `sub_issues` event type
@@ -167,7 +167,7 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
 
 #### Push Event {#event-types-push}
 
-```json
+\`\`\`json
 {
   "ref": "refs/heads/main",
   "commits": [
@@ -189,7 +189,7 @@ The Miadi webhook is subscribed to these GitHub events (as of 2025-12-08):
   "forced": false,
   "compare": "https://github.com/owner/repo/compare/old...new"
 }
-```
+\`\`\`
 
 ## ETL Transformation System {#etl}
 
@@ -205,7 +205,7 @@ The `lib/github-webhook-etl.ts` module transforms verbose GitHub webhook payload
 
 ### ETL Interface Structure {#etl-interface}
 
-```typescript
+\`\`\`typescript
 export interface AgentFriendlyGitHubEvent {
   // Core identification
   eventType: string              // "issues", "push", "sub_issues", etc.
@@ -240,11 +240,11 @@ export interface AgentFriendlyGitHubEvent {
     url: string
   }
 }
-```
+\`\`\`
 
 ### ETL Transform Flow {#etl-flow}
 
-```typescript
+\`\`\`typescript
 // 1. Main entry point
 GitHubWebhookETL.transform(eventType: string, payload: any): AgentFriendlyGitHubEvent
 
@@ -270,7 +270,7 @@ switch (eventType) {
 // 3. Extract specific fields using private static methods
 extractIssue(payload) → { number, title, body, state, labels, assignees, ... }
 extractSubIssues(payload) → { parentIssue: {...}, subIssue: {...} }
-```
+\`\`\`
 
 ### Critical ETL Methods {#etl-methods}
 
@@ -288,7 +288,7 @@ Extracts issue data from either `payload.issue` or `payload.pull_request`:
 
 **ADDED IN BUG FIX** - This method was missing, causing sub_issues events to fall through to default handler:
 
-```typescript
+\`\`\`typescript
 private static extractSubIssues(payload: any) {
   const parentIssue = payload.parent_issue || {}
   const subIssue = payload.sub_issue || {}
@@ -306,7 +306,7 @@ private static extractSubIssues(payload: any) {
     }
   }
 }
-```
+\`\`\`
 
 **Key Pattern**: GitHub sends fields as `parent_issue` and `sub_issue` (snake_case), but ETL transforms to `parentIssue` and `subIssue` (camelCase).
 
@@ -314,7 +314,7 @@ private static extractSubIssues(payload: any) {
 
 The ETL creates structured Redis keys for agent access:
 
-```typescript
+\`\`\`typescript
 // Format: Workspace.[owner].[repo]:[event].[timestamp]
 createStructuredKey(agentData: AgentFriendlyGitHubEvent): string
 
@@ -322,7 +322,7 @@ createStructuredKey(agentData: AgentFriendlyGitHubEvent): string
 "Workspace.jgwill.Miadi:issues.251208033120"
 "Workspace.jgwill.Miadi:push.251208034500"
 "Workspace.jgwill.Miadi:sub_issues.251208035000"
-```
+\`\`\`
 
 Timestamp format: `YYmmDDHHMMSS` (2-digit year, zero-padded)
 
@@ -343,7 +343,7 @@ When a webhook is received, the system automatically executes matching bash scri
 
 **Standard Pattern** (all hooks should follow this):
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/[event_type]
 # Description of what this hook does
@@ -371,13 +371,13 @@ LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.$WEBHOOK_EVENT_TYPE\",\"data\":{...}}" >> "$LOG_FILE"
 
 exit 0
-```
+\`\`\`
 
 ### Hook Execution Flow {#hooks-flow}
 
 **Location**: `lib/github-webhook-hooks.ts`
 
-```typescript
+\`\`\`typescript
 // 1. Find applicable hooks
 findApplicableHooks(eventType: string): Promise<string[]>
 // Checks for exact match (.github-hooks/issues) and wildcard (.github-hooks/*)
@@ -394,13 +394,13 @@ executeHook(hookName, eventType, eventId, structuredKey, agentData)
 // 3. Parallel execution
 Promise.all(hooks.map(hook => executeHook(...)))
 // All matching hooks run simultaneously
-```
+\`\`\`
 
 ### Hook Testing {#hooks-testing}
 
 **Test Script**: `scripts/test-hook.sh`
 
-```bash
+\`\`\`bash
 # Test specific hook with generated payload
 ./scripts/test-hook.sh push
 
@@ -409,7 +409,7 @@ Promise.all(hooks.map(hook => executeHook(...)))
 
 # Test sub_issues hook
 ./scripts/test-hook.sh sub_issues
-```
+\`\`\`
 
 The test script:
 1. Generates sample agent-friendly JSON payload
@@ -426,22 +426,22 @@ The test script:
 
 The `.github-hooks/sub_issues` hook was receiving `#0` for both parent and sub-issue numbers:
 
-```
+\`\`\`
 📊 Parent Issue: #0
 📎 Sub Issue: #0
-```
+\`\`\`
 
 **Root Cause**: The ETL transformer (`lib/github-webhook-etl.ts`) had no case handler for `sub_issues` events, causing them to fall through to the default handler which only returns base event fields without extracting `parent_issue` and `sub_issue` from the GitHub payload.
 
 ### Original Hook Code (Broken) {#bug-fix-original}
 
-```bash
+\`\`\`bash
 # .github-hooks/sub_issues (BEFORE FIX)
 PAYLOAD=$(cat)
 
 PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.parent_issue.number // 0')
 SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.sub_issue.number // 0')
-```
+\`\`\`
 
 **Why This Failed**:
 - GitHub sends fields as `parent_issue` and `sub_issue` in raw webhook
@@ -455,7 +455,7 @@ SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.sub_issue.number // 0')
 **Three-part fix**:
 
 1. **Added interface fields** (`lib/github-webhook-etl.ts:113-124`):
-```typescript
+\`\`\`typescript
 subIssues?: {
   parentIssue: {
     number: number
@@ -468,10 +468,10 @@ subIssues?: {
     url: string
   }
 }
-```
+\`\`\`
 
 2. **Added ETL case handler** (`lib/github-webhook-etl.ts:191-197`):
-```typescript
+\`\`\`typescript
 case 'sub_issues':
   const result5 = {
     ...baseEvent,
@@ -479,10 +479,10 @@ case 'sub_issues':
   }
   trace("etl.transform.end", { eventType, subIssues: true, action: payload.action })
   return result5
-```
+\`\`\`
 
 3. **Created extraction method** (`lib/github-webhook-etl.ts:333-352`):
-```typescript
+\`\`\`typescript
 private static extractSubIssues(payload: any) {
   const parentIssue = payload.parent_issue || {}  // ← GitHub's snake_case
   const subIssue = payload.sub_issue || {}
@@ -500,23 +500,23 @@ private static extractSubIssues(payload: any) {
     }
   }
 }
-```
+\`\`\`
 
 4. **Updated hook script** (`.github-hooks/sub_issues:7-8`):
-```bash
+\`\`\`bash
 # AFTER FIX - Use ETL-transformed paths
 PARENT_ISSUE=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number // 0')
 SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.subIssues.subIssue.number // 0')
-```
+\`\`\`
 
 ### Verification Status {#bug-fix-verification}
 
 ✅ **Fix Confirmed Working** - Sub-issue webhook events now correctly display actual issue numbers:
 
-```
+\`\`\`
 📊 Parent Issue: #115
 📎 Sub Issue: #123
-```
+\`\`\`
 
 The hook successfully extracts parent and sub-issue numbers from the ETL-transformed payload using the corrected JSON paths. The fix resolves the original issue where both values showed as `#0`.
 
@@ -536,26 +536,26 @@ The hook successfully extracts parent and sub-issue numbers from the ETL-transfo
 ### 1. Using GitHub Field Names Instead of ETL Names {#anti-pattern-field-names}
 
 ❌ **Wrong**:
-```bash
+\`\`\`bash
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number')
 PARENT=$(echo "$PAYLOAD" | jq -r '.parent_issue.number')
-```
+\`\`\`
 
 ✅ **Correct**: Hook receives **agent-friendly** transformed data:
-```bash
+\`\`\`bash
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number')  # ← Still works, issue is same
 PARENT=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number')  # ← ETL transformed
-```
+\`\`\`
 
 ### 2. Forgetting to Add ETL Case Handler {#anti-pattern-missing-etl}
 
 ❌ **Symptom**: Hook receives minimal data, fields are missing
 
 **Diagnosis**:
-```bash
+\`\`\`bash
 # Check ETL transform switch statement
 grep -A 5 "case '$EVENT_TYPE'" lib/github-webhook-etl.ts
-```
+\`\`\`
 
 If not found, event falls through to default handler which only provides:
 - `eventType`, `eventId`, `timestamp`
@@ -567,15 +567,15 @@ If not found, event falls through to default handler which only provides:
 ❌ **Symptom**: Hook exists but doesn't run
 
 **Check**:
-```bash
+\`\`\`bash
 ls -la .github-hooks/sub_issues
 # Should show: -rwxr-xr-x (executable bits)
-```
+\`\`\`
 
 **Fix**:
-```bash
+\`\`\`bash
 chmod +x .github-hooks/sub_issues
-```
+\`\`\`
 
 ### 4. Expecting Synchronous Execution {#anti-pattern-sync}
 
@@ -590,16 +590,16 @@ chmod +x .github-hooks/sub_issues
 ### 5. Not Handling Default Values {#anti-pattern-no-defaults}
 
 ❌ **Wrong**:
-```bash
+\`\`\`bash
 PARENT=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number')
 # If field missing, jq returns "null" string, not 0
-```
+\`\`\`
 
 ✅ **Correct**:
-```bash
+\`\`\`bash
 PARENT=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number // 0')
 # JQ's // operator provides default when null/missing
-```
+\`\`\`
 
 ### 6. Building Without Testing ETL Changes {#anti-pattern-no-test}
 
@@ -634,7 +634,7 @@ PARENT=$(echo "$PAYLOAD" | jq -r '.subIssues.parentIssue.number // 0')
 
 ### Trace Labels {#debugging-trace-labels}
 
-```bash
+\`\`\`bash
 # View all webhook-related traces
 tail -f /a/src/logs.miadi.log | grep webhook
 
@@ -649,50 +649,50 @@ hook.execute.start         # Individual hook starts
 hook.execute.success       # Hook completed successfully
 hook.execute.failed        # Hook failed
 webhook.hooks.executed     # All hooks completed
-```
+\`\`\`
 
 ### Debugging Workflow {#debugging-workflow}
 
 **When webhook seems broken**:
 
 1. **Check if webhook received**:
-```bash
+\`\`\`bash
 tail -20 /src/logs-webhook-output.log
 # Should show recent events with emoji headers
-```
+\`\`\`
 
 2. **Check ETL transformation**:
-```bash
+\`\`\`bash
 grep "etl.transform.end" /a/src/logs.miadi.log | tail -5 | jq .
 # Look for your event type and verify fields present
-```
+\`\`\`
 
 3. **Check hook execution**:
-```bash
+\`\`\`bash
 grep "hook.execute" /a/src/logs.miadi.log | tail -10 | jq .
 # Verify hook was found and executed
-```
+\`\`\`
 
 4. **Check Redis storage**:
-```bash
+\`\`\`bash
 # List recent webhook keys
 redis-cli --raw KEYS "github:webhook:*" | tail -5
 
 # View specific event
 redis-cli --raw GET "github:webhook:251208033120" | jq .
-```
+\`\`\`
 
 5. **Test hook directly**:
-```bash
+\`\`\`bash
 ./scripts/test-hook.sh sub_issues
 # Simulates webhook payload delivery to hook
-```
+\`\`\`
 
 ## Redis Data Structure {#redis}
 
 ### Key Patterns {#redis-keys}
 
-```
+\`\`\`
 # Raw webhook data (original GitHub payload)
 github:webhook:[timestamp]
 TTL: 604800 seconds (1 week) via EH_WEBHOOK_GITHUB_TTL
@@ -704,34 +704,34 @@ TTL: 2592000 seconds (30 days) via EH_STORY_TTL
 # Event processing queue
 github:events:queue
 Type: List (LPUSH/RPOP)
-```
+\`\`\`
 
 ### Data Formats {#redis-formats}
 
 **Raw Webhook**:
-```json
+\`\`\`json
 {
   "type": "sub_issues",
   "payload": { /* full GitHub webhook JSON */ },
   "timestamp": "2025-12-08T12:00:00.000Z"
 }
-```
+\`\`\`
 
 **Agent-Friendly Data**:
-```json
+\`\`\`json
 {
   "originalEventId": "github:webhook:251208033120",
   "agentData": { /* transformed AgentFriendlyGitHubEvent */ },
   "processedAt": "251208033120",
   "workflow": "webhook-etl"
 }
-```
+\`\`\`
 
 ## Environment Variables {#environment}
 
 ### Required for Webhook System {#environment-required}
 
-```bash
+\`\`\`bash
 # Redis/Upstash
 KV_REST_API_URL="https://[instance].upstash.io"
 KV_REST_API_TOKEN="[token]"
@@ -741,13 +741,13 @@ GITHUB_WEBHOOK_SECRET="[secret]"  # For signature validation
 EH_WEBHOOK_GITHUB_TTL="604800"    # Raw webhook TTL (default 1 week)
 EH_STORY_TTL="2592000"             # Agent data TTL (default 30 days)
 NODE_ENV="production|development"  # Affects validation strictness
-```
+\`\`\`
 
 ### Hook Script Environment {#environment-hooks}
 
 Every hook receives these environment variables:
 
-```bash
+\`\`\`bash
 WEBHOOK_EVENT_TYPE="issues"
 WEBHOOK_EVENT_ID="github:webhook:251208033120"
 WEBHOOK_STRUCTURED_KEY="Workspace.jgwill.Miadi:issues.251208033120"
@@ -755,22 +755,22 @@ WEBHOOK_REPOSITORY="jgwill/Miadi"
 WEBHOOK_TIMESTAMP="2025-12-08T12:00:00.000Z"
 WEBHOOK_SENDER="jgwill"
 WEBHOOK_ACTION="opened"
-```
+\`\`\`
 
 ## API Endpoints {#api}
 
 ### Webhook Receiver {#api-webhook}
 
-```
+\`\`\`
 POST /api/workflow/webhook
-```
+\`\`\`
 
 **Headers**:
 - `x-github-event`: Event type (issues, push, sub_issues, etc.)
 - `x-hub-signature-256`: GitHub webhook signature (SHA256 HMAC)
 
 **Response**:
-```json
+\`\`\`json
 {
   "message": "GitHub webhook received and stored",
   "eventType": "sub_issues",
@@ -779,40 +779,40 @@ POST /api/workflow/webhook
   "agentDataCreated": true,
   "timestamp": "2025-12-08T12:00:00.000Z"
 }
-```
+\`\`\`
 
 ### Hooks List {#api-hooks-list}
 
-```
+\`\`\`
 GET /api/hooks/list
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "hooksDirectory": "/a/src/Miadi-18/.github-hooks",
   "installedHooks": ["push", "issues", "issue_comment", "sub_issues"],
   "count": 4,
   "description": "Hooks are executed when matching GitHub webhook events are received"
 }
-```
+\`\`\`
 
 ## Testing GitHub Webhooks {#testing}
 
 ### Using GitHub CLI {#testing-gh-cli}
 
-```bash
+\`\`\`bash
 # Get recent webhook deliveries
 gh api repos/jgwill/Miadi/hooks
 gh api repos/jgwill/Miadi/hooks/[hook_id]/deliveries
 
 # Redeliver a webhook
 gh api -X POST repos/jgwill/Miadi/hooks/[hook_id]/deliveries/[delivery_id]/attempts
-```
+\`\`\`
 
 ### Local Testing Without GitHub {#testing-local}
 
-```bash
+\`\`\`bash
 # Test hook script directly
 ./scripts/test-hook.sh sub_issues
 
@@ -830,11 +830,11 @@ cat > test-payload.json <<EOF
 EOF
 
 cat test-payload.json | ./.github-hooks/sub_issues
-```
+\`\`\`
 
 ### Monitoring Webhook Deliveries {#testing-monitor}
 
-```bash
+\`\`\`bash
 # Watch webhook output log in real-time
 tail -f /src/logs-webhook-output.log
 
@@ -843,7 +843,7 @@ tail -f /a/src/logs.miadi.log | grep "sub_issues"
 
 # Count recent webhook events
 grep "webhook.received" /a/src/logs.miadi.log | tail -50 | wc -l
-```
+\`\`\`
 
 ## Lessons Learned and Failure Analysis {#lessons}
 
@@ -900,7 +900,7 @@ grep "webhook.received" /a/src/logs.miadi.log | tail -50 | wc -l
 
 ### Adding Support for New GitHub Event Type {#cheat-sheet-new-event}
 
-```bash
+\`\`\`bash
 # 1. Add to lib/github-webhook-etl.ts interface
 subIssues?: { ... }
 
@@ -917,11 +917,11 @@ chmod +x .github-hooks/sub_issues
 
 # 5. Test
 ./scripts/test-hook.sh sub_issues
-```
+\`\`\`
 
 ### Debugging Hook Not Working {#cheat-sheet-debug}
 
-```bash
+\`\`\`bash
 # Check hook exists and is executable
 ls -la .github-hooks/sub_issues
 
@@ -936,11 +936,11 @@ tail -50 /src/logs-webhook-output.log | grep -A 10 "Sub-Issue"
 
 # Check trace
 grep "hook.execute" /a/src/logs.miadi.log | tail -10 | jq .
-```
+\`\`\`
 
 ### Common JQ Patterns for Hooks {#cheat-sheet-jq}
 
-```bash
+\`\`\`bash
 # Extract with default
 FIELD=$(echo "$PAYLOAD" | jq -r '.path.to.field // "default"')
 
@@ -955,7 +955,7 @@ AUTHOR=$(echo "$PAYLOAD" | jq -r '.issue.user.login // "unknown"')
 
 # Extract first element of array
 LABEL=$(echo "$PAYLOAD" | jq -r '.issue.labels[0].name // "none"')
-```
+\`\`\`
 
 ## Related Documentation {#related}
 

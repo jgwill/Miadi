@@ -177,4 +177,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = E2ETester; 
+module.exports = E2ETester;

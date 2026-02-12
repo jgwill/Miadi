@@ -21,13 +21,13 @@ Main script for executing RAG queries with Flowise integration.
 - PostgreSQL vector store integration
 
 **Usage**:
-```bash
+\`\`\`bash
 ./flowise-query.sh <uuid> <sessionId> <query> <flowiseUrl> <chatflowId> <traceId> \
                    <westernLens> <indigenousLens> <rephraserPrompt> <responderPrompt> <maxDuration>
-```
+\`\`\`
 
 **Example**:
-```bash
+\`\`\`bash
 ./flowise-query.sh \
   "rag-1730229600000-abc123" \
   "session-123" \
@@ -40,7 +40,7 @@ Main script for executing RAG queries with Flowise integration.
   "" \
   "" \
   "300"
-```
+\`\`\`
 
 **Environment Variables**:
 - `UPSTASH_REDIS_REST_URL` - Redis REST API URL (required)
@@ -54,7 +54,7 @@ Main script for executing RAG queries with Flowise integration.
 
 ### Execute RAG Query
 
-```bash
+\`\`\`bash
 POST /api/rag/execute
 Content-Type: application/json
 
@@ -69,10 +69,10 @@ Content-Type: application/json
   "flowiseUrl": "http://localhost:3000/api/v1/prediction",
   "maxDuration": 300
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "uuid": "rag-1730229600000-abc123",
   "status": "running",
@@ -81,16 +81,16 @@ Content-Type: application/json
   "startedAt": "2024-10-29T18:00:00.000Z",
   "sessionId": "session-123"
 }
-```
+\`\`\`
 
 ### Poll Status
 
-```bash
+\`\`\`bash
 GET /api/rag/status/{uuid}
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "uuid": "rag-1730229600000-abc123",
   "status": "running",
@@ -100,16 +100,16 @@ GET /api/rag/status/{uuid}
   "startedAt": "2024-10-29T18:00:00.000Z",
   "sessionId": "session-123"
 }
-```
+\`\`\`
 
 ### Retrieve Results
 
-```bash
+\`\`\`bash
 GET /api/rag/results/{uuid}
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "uuid": "rag-1730229600000-abc123",
   "status": "completed",
@@ -139,7 +139,7 @@ GET /api/rag/results/{uuid}
   "completedAt": "2024-10-29T18:03:00.000Z",
   "sessionId": "session-123"
 }
-```
+\`\`\`
 
 ## Two-Eyed Seeing Integration
 
@@ -178,14 +178,14 @@ Both perspectives are synthesized in the final results, honoring the principle o
 ### Custom Prompts:
 
 **Rephraser Prompt Example**:
-```
+\`\`\`
 Rephrase the user's question using both sequential (Western) and holistic (Indigenous) thinking patterns. Consider technical precision AND relational context.
-```
+\`\`\`
 
 **Responder Prompt Example**:
-```
+\`\`\`
 Synthesize retrieved information through Two-Eyed Seeing. Present findings from both analytical and relational perspectives, then integrate them for comprehensive understanding.
-```
+\`\`\`
 
 ## Redis Data Layer
 
@@ -200,14 +200,14 @@ Synthesize retrieved information through Two-Eyed Seeing. Present findings from 
 
 The system supports connecting to the same PostgreSQL vector database used by Flowise:
 
-```typescript
+\`\`\`typescript
 // Example vector store query
 const vectorResults = await pgvector.similaritySearch(
   query,
   k: 5,
   filter: { sessionId }
 );
-```
+\`\`\`
 
 ## Langfuse Integration
 

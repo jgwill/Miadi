@@ -14,9 +14,9 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Categories**: All 16 categories  
 **Total Tools**: 103 tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=developer
-```
+\`\`\`
 
 **Enabled Categories**:
 - memory
@@ -50,9 +50,9 @@ MIADI_TOOLS_ROLE=developer
 **Categories**: 7 categories  
 **Total Tools**: ~46 tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=storyteller
-```
+\`\`\`
 
 **Enabled Categories**:
 - storytelling (story sessions, generation, outlines)
@@ -85,9 +85,9 @@ MIADI_TOOLS_ROLE=storyteller
 **Categories**: 7 categories  
 **Total Tools**: ~38 tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=researcher
-```
+\`\`\`
 
 **Enabled Categories**:
 - rag (Two-Eyed Seeing research queries)
@@ -120,9 +120,9 @@ MIADI_TOOLS_ROLE=researcher
 **Categories**: 6 categories  
 **Total Tools**: ~31 tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=agent
-```
+\`\`\`
 
 **Enabled Categories**:
 - session (session lifecycle management)
@@ -154,9 +154,9 @@ MIADI_TOOLS_ROLE=agent
 **Categories**: 5 categories  
 **Total Tools**: ~27 tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=administrator
-```
+\`\`\`
 
 **Enabled Categories**:
 - integration (webhooks, labels, cache, Flowise)
@@ -187,9 +187,9 @@ MIADI_TOOLS_ROLE=administrator
 **Mode**: Specific tool selection (not category-based)  
 **Total Tools**: 18 read-only tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=observer
-```
+\`\`\`
 
 **Enabled Tools** (read-only operations):
 - `miadi-get-memory`
@@ -227,9 +227,9 @@ MIADI_TOOLS_ROLE=observer
 **Categories**: 2 categories  
 **Total Tools**: ~15 tools
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=minimal
-```
+\`\`\`
 
 **Enabled Categories**:
 - memory (basic storage operations)
@@ -255,31 +255,31 @@ You can extend or restrict roles using additional environment variables:
 
 ### Add Categories to a Role
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=storyteller
 MIADI_TOOLS_ENABLED=rag,database-intelligence  # Add research capabilities
-```
+\`\`\`
 
 ### Add Specific Tools to a Role
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=minimal
 MIADI_TOOLS_ENABLED=miadi-rag-execute,miadi-get-lattice  # Add specific tools
-```
+\`\`\`
 
 ### Remove Tools from a Role
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=developer
 MIADI_TOOLS_DISABLED=miadi-delete-performance,miadi-clear-cache  # Restrict deletions
-```
+\`\`\`
 
 ### Disable Entire Categories
 
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=developer
 MIADI_TOOLS_DISABLED=integration  # Remove integration category
-```
+\`\`\`
 
 ---
 
@@ -294,11 +294,11 @@ When multiple configuration methods are used, they are applied in this order:
 5. **Tool Disablement** (`MIADI_TOOLS_DISABLED` with tool names)
 
 **Example with Priority**:
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=storyteller              # Base: 7 categories
 MIADI_TOOLS_ENABLED=rag                    # Add rag category
 MIADI_TOOLS_DISABLED=miadi-store-memory    # Remove specific tool
-```
+\`\`\`
 
 Result: Storyteller tools + RAG tools - memory storage
 
@@ -323,7 +323,7 @@ Result: Storyteller tools + RAG tools - memory storage
 
 After starting the MCP server, check the console output to see which tools are enabled:
 
-```
+\`\`\`
 🔧 Tool Registry Configuration:
    Total tools available: 103
    Tools to register: 46
@@ -338,7 +338,7 @@ After starting the MCP server, check the console output to see which tools are e
    ai: 2 tools
 
 ✅ 46 tools registered successfully
-```
+\`\`\`
 
 ---
 

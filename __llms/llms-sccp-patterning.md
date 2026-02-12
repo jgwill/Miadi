@@ -88,16 +88,16 @@ For pattern development, stories must meet specific criteria:
 - Let the pattern emerge from the data
 
 **Wrong:**
-```
+\`\`\`
 User: "I keep having relationship problems"
 LLM: "This sounds like an attachment style issue. Let me help you fix your avoidant tendencies..."
-```
+\`\`\`
 
 **Right:**
-```
+\`\`\`
 User: "I keep having relationship problems"
 LLM: "Tell me about a specific relationship that ended. What was the desire? What happened step by step? How did it end?"
-```
+\`\`\`
 
 ### 2. Picture the Story
 
@@ -275,7 +275,7 @@ LLM: "Tell me about a specific relationship that ended. What was the desire? Wha
 
 ### Good LLM Interaction
 
-```
+\`\`\`
 User: "I keep starting projects but never finishing them"
 
 LLM: "Tell me about a specific project that didn't finish. What was the project, and what happened from beginning to end?"
@@ -304,7 +304,7 @@ LLM: "Let me summarize the sequence:
 7. Stopping
 
 Is this typical of other projects? Does a similar sequence happen elsewhere?"
-```
+\`\`\`
 
 ## Structural Dynamics vs Problem Solving
 

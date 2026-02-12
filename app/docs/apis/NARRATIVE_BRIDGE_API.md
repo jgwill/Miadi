@@ -22,7 +22,7 @@ Analyzes a webhook event through all three universes in parallel.
 **Endpoint**: `POST /api/narrative-bridge/analyze`
 
 **Request**:
-```json
+\`\`\`json
 {
   "event_type": "issues.opened",
   "event_id": "evt-12345",
@@ -39,10 +39,10 @@ Analyzes a webhook event through all three universes in parallel.
     }
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "engineer": {
     "intent": "feature_request",
@@ -75,7 +75,7 @@ Analyzes a webhook event through all three universes in parallel.
   "lead_universe": "story_engine",
   "coherence_score": 0.92
 }
-```
+\`\`\`
 
 **Status Codes**:
 - `200`: Analysis successful
@@ -89,16 +89,16 @@ Generates a story beat from an analyzed event.
 **Endpoint**: `POST /api/narrative-bridge/create-beat`
 
 **Request**:
-```json
+\`\`\`json
 {
   "event_id": "evt-12345",
   "analysis": { /* ThreeUniverseAnalysis from analyze endpoint */ },
   "raw_payload": { /* original webhook payload */ }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "beat_id": "beat-evt-12345",
   "message": "Story beat created successfully",
@@ -123,7 +123,7 @@ Generates a story beat from an analyzed event.
     "content": "Issue #42 opens a new chapter..."
   }
 }
-```
+\`\`\`
 
 ### 3. Get Narrative Position
 
@@ -132,7 +132,7 @@ Returns current narrative progress.
 **Endpoint**: `GET /api/narrative-bridge/get-position?event_id=evt-12345`
 
 **Response**:
-```json
+\`\`\`json
 {
   "act": 1,
   "phase": "setup",
@@ -141,13 +141,13 @@ Returns current narrative progress.
   "total_beats": 42,
   "progress_percentage": 15
 }
-```
+\`\`\`
 
 ## Event Type Classifications
 
 ### Engineer Universe Intent Map
 
-```
+\`\`\`
 issues.opened           → feature_request
 issues.closed           → task_complete
 issues.labeled          → task_categorization
@@ -156,11 +156,11 @@ pull_request.opened     → review_request
 pull_request.merged     → integration_complete
 newsessionuuid          → session_initialization
 sub_issues.added        → dependency_creation
-```
+\`\`\`
 
 ### Ceremony Universe Intent Map
 
-```
+\`\`\`
 issues.opened           → co_creation_invitation
 issues.closed           → completion_acknowledgment
 issue_comment.created   → dialogue_offering
@@ -168,11 +168,11 @@ pull_request.opened     → contribution_offering
 pull_request.merged     → integration_celebration
 newsessionuuid          → journey_beginning
 sub_issues.added        → kinship_weaving
-```
+\`\`\`
 
 ### Story Engine Intent Map
 
-```
+\`\`\`
 issues.opened           → inciting_incident
 push                    → rising_action
 pull_request.opened     → turning_point
@@ -180,7 +180,7 @@ pull_request.merged     → resolution
 newsessionuuid          → new_chapter
 issue_comment.created   → subplot_development
 sub_issues.added        → character_introduction
-```
+\`\`\`
 
 ## Coherence Scoring
 
@@ -201,7 +201,7 @@ High coherence indicates clean, well-understood events. Low coherence indicates 
 
 In your GitHub webhook receiver, call the narrative processor:
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/custom-hook
 
@@ -219,11 +219,11 @@ curl -s -X POST "http://localhost:3335/api/narrative-bridge/analyze" \
     \"sender\": \"$WEBHOOK_SENDER\",
     \"payload\": $PAYLOAD
   }"
-```
+\`\`\`
 
 ### JavaScript Client
 
-```javascript
+\`\`\`javascript
 // Analyze an event
 async function analyzeEvent(eventPayload) {
   const response = await fetch('/api/narrative-bridge/analyze', {
@@ -249,13 +249,13 @@ async function createBeat(eventId, analysis, rawPayload) {
   
   return response.json()
 }
-```
+\`\`\`
 
 ## Real-Time Streaming
 
 Events are broadcast via Server-Sent Events (SSE) at `/api/live-story-monitor/stream`:
 
-```javascript
+\`\`\`javascript
 const eventSource = new EventSource('/api/live-story-monitor/stream')
 
 eventSource.onmessage = (event) => {
@@ -267,7 +267,7 @@ eventSource.onerror = () => {
   console.error('Connection lost')
   eventSource.close()
 }
-```
+\`\`\`
 
 ## Performance Considerations
 
@@ -281,25 +281,25 @@ eventSource.onerror = () => {
 
 ### Common Errors
 
-```json
+\`\`\`json
 {
   "error": "Missing required fields: event_type, event_id"
 }
-```
+\`\`\`
 
-```json
+\`\`\`json
 {
   "error": "Invalid event payload",
   "details": "payload.issue is undefined"
 }
-```
+\`\`\`
 
-```json
+\`\`\`json
 {
   "error": "Failed to analyze event",
   "details": "Analysis API timeout"
 }
-```
+\`\`\`
 
 ### Retry Strategy
 

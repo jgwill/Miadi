@@ -190,14 +190,14 @@ Create detailed specifications for the remixed narrative that preserve emotional
 
 #### Thematic Integration Framework
 **1. Theme Mapping Process**
-```
+\`\`\`
 Original Theme → Universal Principle → New Domain Expression
 
 Example:
 Creative authenticity vs. perfectionism → 
 Quality consciousness vs. paralysis → 
 Creative-oriented development vs. problem-solving bias
-```
+\`\`\`
 
 **2. Message Preservation Strategy**
 - Identify core wisdom that transcends domain context
@@ -323,13 +323,13 @@ When approaching story transformation, LLMs should:
 - Maintain growth patterns that enable reader identification and learning
 
 **Character Archetype Mapping**:
-```
+\`\`\`
 Universal Archetype → Original Context → New Context → Preserved Elements
 
 Mentor Figure → Creative Writing Teacher → Technical Architecture Guide → Wisdom, encouragement, guidance style
 Student/Seeker → Aspiring Writer → Developing Developer → Curiosity, vulnerability, growth capacity
 Community → Writing Group → Development Team → Support, feedback, collaborative validation
-```
+\`\`\`
 
 ### Thematic Bridge Building
 
@@ -341,7 +341,7 @@ Community → Writing Group → Development Team → Support, feedback, collabor
 5. **Validate Transformation**: Does the new expression maintain transformative power?
 
 **Example Theme Bridges**:
-```
+\`\`\`
 Creative Authenticity → Quality Consciousness → Technical Craftsmanship
 - Universal: Desire to create meaningful, authentic work
 - Original: Writer finding authentic voice vs. formulaic approaches
@@ -353,7 +353,7 @@ Finding Voice → Discovering Methodology → Technical Identity Development
 - Original: Learning to express unique creative perspective
 - Transformed: Learning to apply RISE framework with personal understanding
 - Preserved: Confusion to clarity progression, mentor guidance, peer recognition
-```
+\`\`\`
 
 ### Discovery Object Transformation Framework
 
@@ -556,7 +556,7 @@ Technical language and professional contexts integrate naturally without disrupt
 # Resources for Further Development
 
 ### Testing Narrative Remixing Understanding
-```bash
+\`\`\`bash
 # Test contextual transposition analysis
 llm prompt -m [model] "Apply the three-layer contextual transposition model to analyze how [source story] could be adapted for [target domain]"
 
@@ -571,7 +571,7 @@ llm prompt -m [model] "Create a transformation plan to adapt [original story] fo
 
 # Test character archetype mapping
 llm prompt -m [model] "Map the character archetypes in [source narrative] to equivalent roles in [target domain] while preserving relationship dynamics"
-```
+\`\`\`
 
 ### Integration Projects
 - **Technical Documentation Enhancement**: Transform dry manuals into engaging learning narratives using contextual transposition

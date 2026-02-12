@@ -119,7 +119,7 @@ You asked for analysis of:
 
 ## 🗂️ How the Documents Relate
 
-```
+\`\`\`
 EXECUTIVE SUMMARY (this overview)
   ↓
   ├─ READ: ARCHITECTURE_A2A_UNIFIED_VISION.md (full vision)
@@ -130,7 +130,7 @@ EXECUTIVE SUMMARY (this overview)
   │
   └─ READ: KIDS_DOCUMENTATION_UPGRADE_PLAN.md (education)
       └─ THEN: Plan doc updates + learning paths
-```
+\`\`\`
 
 ---
 
@@ -350,4 +350,3 @@ All in `/a/src/Miadi-18/`:
 **Questions**: See GitHub issues #20, #22, #23, #25, #115, #148  
 
 **Time Investment**: ~10,000 words of strategic analysis → Ready to execute
-

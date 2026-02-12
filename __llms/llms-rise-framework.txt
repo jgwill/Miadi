@@ -140,13 +140,13 @@ Transform reverse-engineered understanding into precise specifications by identi
 **3. Creative Advancement Scenarios**
 Replace traditional BDD scenarios with Creative Advancement Scenarios:
 
-```
+\`\`\`
 **Creative Advancement Scenario**: [Scenario Name]
 **Desired Outcome**: [What the user wants to create]
 **Current Reality**: [Starting structural state]
 **Natural Progression**: [How structural dynamics enable advancement]
 **Resolution**: [Achieved desired outcome]
-```
+\`\`\`
 
 **4. Supporting Structures**
 - What application features enable this natural progression?
@@ -159,7 +159,7 @@ RISE specifications follow SpecLang's structured Markdown format. This provides 
 
 #### Document Structure
 
-```markdown
+\`\`\`markdown
 # ApplicationName
 Brief description of what the application enables users to create.
 
@@ -179,7 +179,7 @@ Description of the component's purpose.
 ## Data
 ### ModelName
 Description of data structure and relationships.
-```
+\`\`\`
 
 #### Key Syntax Elements
 
@@ -206,19 +206,19 @@ The hierarchy (`## Screens` → `## Components` → `### ComponentName`) mirrors
 #### Detail Level Examples
 
 **Minimal (context-inferred)**:
-```markdown
+\`\`\`markdown
 - At the bottom show two buttons "Cancel" and "Submit"
-```
+\`\`\`
 
 **Detailed (precise behavior)**:
-```markdown
+\`\`\`markdown
 - Continuously poll the server on progress on the route `/progress?taskId=$id`
 - The server responds with a JSON object with the following fields:
   - progress: number
   - output: string
   - errors: string
 - When progress reaches 100%, redirect to `/success?taskId=$id`
-```
+\`\`\`
 
 ### Specification Autonomy and Implementation Agnosticism
 
@@ -278,7 +278,7 @@ For implementation teams:
 - Testing Frameworks: Validating creative advancement patterns
 
 #### Creative Advancement Scenario Format
-```
+\`\`\`
 **Creative Advancement Scenario**: [Scenario Name]
 
 **User Intent**: [Desired outcome they want to create]
@@ -289,7 +289,7 @@ For implementation teams:
   3. [User advances toward...]
 **Achieved Outcome**: [Manifested desired result]
 **Supporting Features**: [Application capabilities enabling this advancement]
-```
+\`\`\`
 
 ## Implementation Guidelines for LLMs
 
@@ -495,7 +495,7 @@ This creative orientation approach ensures that specifications become living doc
 
 ### Testing Creative Orientation Understanding
 Use these commands to validate LLM creative orientation:
-```bash
+\`\`\`bash
 # Test RISE understanding
 llm prompt -m [model] "Apply the RISE framework to analyze a todo list application, focusing on what it enables users to create"
 
@@ -504,7 +504,7 @@ llm prompt -m [model] "Explain structural tension in software architecture throu
 
 # Test creative advancement scenarios
 llm prompt -m [model] "Create a Creative Advancement Scenario for user authentication that focuses on desired outcomes through creative enablement"
-```
+\`\`\`
 
 ### Integration Projects
 - **Knowledge Graph Development**: Apply RISE to create semantic networks of software relationships
@@ -606,7 +606,7 @@ Enable continuous upgrade of existing rispecs as codebases evolve, maintaining s
 
 **Commands**:
 
-```bash
+\`\`\`bash
 # Identify rispecs last modification times
 ls -ltra ./rispecs/
 
@@ -614,11 +614,11 @@ ls -ltra ./rispecs/
 # -rw-r--r-- 1 user group  704 Dec 15 05:05 ui.spec.md
 # -rw-r--r-- 1 user group  452 Dec 15 05:05 tools.spec.md
 # -rw-r--r-- 1 user group  290 Dec 15 05:05 data-models.spec.md
-```
+\`\`\`
 
 **Analysis Pattern**:
 
-```bash
+\`\`\`bash
 # Get commits since last rispec update
 LAST_SPEC_DATE="2025-12-15"  # From ls -ltra output
 git log --since="$LAST_SPEC_DATE" --pretty=format:"%h - %s (%ar)" --no-merges
@@ -627,7 +627,7 @@ git log --since="$LAST_SPEC_DATE" --pretty=format:"%h - %s (%ar)" --no-merges
 # cc73aec - Responsive Implementation (2 days ago)
 # a247fd8 - Restored Gemini, was not leading anymore (2 days ago)
 # 4859929 - SDK removal (2 days ago)
-```
+\`\`\`
 
 **What This Reveals**:
 - **Time Gap**: How many days/hours between last spec edit and latest commit
@@ -642,7 +642,7 @@ git log --since="$LAST_SPEC_DATE" --pretty=format:"%h - %s (%ar)" --no-merges
 
 **Command**:
 
-```bash
+\`\`\`bash
 # Extract commit messages from gap period
 git log --since="$LAST_SPEC_DATE" --pretty=format:"%h|%s|%an|%ar" --no-merges
 
@@ -650,7 +650,7 @@ git log --since="$LAST_SPEC_DATE" --pretty=format:"%h|%s|%an|%ar" --no-merges
 # cc73aec|Responsive Implementation|Mia|2 days ago
 # a247fd8|Restored Gemini, was not leading anymore|Mia|2 days ago
 # 4859929|SDK removal|Mia|2 days ago
-```
+\`\`\`
 
 **Analysis Pattern**:
 
@@ -676,7 +676,7 @@ git log --since="$LAST_SPEC_DATE" --pretty=format:"%h|%s|%an|%ar" --no-merges
 
 **Commands**:
 
-```bash
+\`\`\`bash
 # See all changed files in gap period
 git diff --name-only $LAST_SPEC_DATE..HEAD
 
@@ -690,7 +690,7 @@ git diff --name-only $LAST_SPEC_DATE..HEAD
 
 # See actual code changes
 git diff $LAST_SPEC_DATE..HEAD -- src/App.tsx
-```
+\`\`\`
 
 **Mapping Pattern**:
 
@@ -704,7 +704,7 @@ git diff $LAST_SPEC_DATE..HEAD -- src/App.tsx
 
 **Cross-Repository Tracking**: If rispecs live in separate repository from source code:
 
-```bash
+\`\`\`bash
 # In source repo
 cd /path/to/source-code
 git log --since="2025-12-15"
@@ -713,7 +713,7 @@ git log --since="2025-12-15"
 cd /path/to/rispecs-repo
 ls -ltra ./rispecs/
 # Compare timestamps across repos
-```
+\`\`\`
 
 ---
 
@@ -735,7 +735,7 @@ For each affected rispec file:
 
 **Example (from Narrative Lattice Weaver upgrade)**:
 
-```markdown
+\`\`\`markdown
 ## Part 8H: Responsive Canvas with ResizeObserver (Iteration 14-15)
 
 **Creative Intent**: Users create lattice explorations on any device—mobile, tablet, desktop—without fixed-size limitations.
@@ -772,7 +772,7 @@ useEffect(() => {
 - **Projection Mode**: Fullscreen presentation adjusts to any screen aspect ratio
 
 **Implementation Reference**: Commit cc73aec "Responsive Implementation"
-```
+\`\`\`
 
 **Key Characteristics**:
 - ✅ Creative orientation: "Users create lattice explorations"
@@ -885,7 +885,7 @@ useEffect(() => {
 
 **Step 1: Temporal Gap Analysis**
 
-```bash
+\`\`\`bash
 $ ls -ltra /workspace/.../rispecs/
 # All files: Dec 15 05:05
 
@@ -896,7 +896,7 @@ a247fd8 Restored Gemini, was not leading anymore
 [9 more commits...]
 
 # Result: 12 commits in 2-day gap
-```
+\`\`\`
 
 **Step 2: Commit Message Mining**
 
@@ -909,7 +909,7 @@ Key commits identified:
 
 **Step 3: Differential Analysis**
 
-```bash
+\`\`\`bash
 $ git diff --name-only 2025-12-13..HEAD
 src/App.tsx  # → ui.spec.md (persistence, keyboard, export)
 services/latticeWeaver.ts  # → tools.spec.md (new tool: lattice_weave_generative)
@@ -917,7 +917,7 @@ components/LatticeVisualizer.tsx  # → ui.spec.md (ResizeObserver responsive)
 components/ShortcutHelp.tsx  # → ui.spec.md (new component)
 components/ResonanceMeter.tsx  # → ui.spec.md (new component)
 public/manifest.json  # → data-models.spec.md (PWA schema)
-```
+\`\`\`
 
 **Step 4: Specification Update**
 
@@ -988,4 +988,3 @@ Phase 4 transforms RISE from a one-time specification creation framework into a 
 The result: Specifications that evolve with code, maintaining their role as **codebase-agnostic blueprints** while honoring the beloved qualities that emerge through iteration.
 
 ---
-

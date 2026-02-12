@@ -3,22 +3,22 @@
 ## Quick Start
 
 ### Run the test
-```bash
+\`\`\`bash
 # Start development server
 pnpm dev
 
 # In another terminal
 curl -X POST http://localhost:3335/api/a2a-test
-```
+\`\`\`
 
 ### Check trace logs
-```bash
+\`\`\`bash
 # View real-time trace
 tail -f /src/logs.miadi.log | grep "a2a\."
 
 # Or after test completes
 grep "a2a\." /src/logs.miadi.log
-```
+\`\`\`
 
 ---
 
@@ -49,7 +49,7 @@ grep "a2a\." /src/logs.miadi.log
 
 ## Current Flow (with simulated agents)
 
-```
+\`\`\`
 POST /api/a2a-test
   ↓
 Initialize trace (a2a-{uuid})
@@ -73,7 +73,7 @@ Mark message as read
 Log trace complete
   ↓
 Return flow summary + trace location
-```
+\`\`\`
 
 ---
 
@@ -82,7 +82,7 @@ Return flow summary + trace location
 Once this test works (you can run it), replace `simulateAgentExecution()` with real agent calls.
 
 ### Option A: Use existing AgentExecutor
-```typescript
+\`\`\`typescript
 import { claudeCodeExecutor } from "@/lib/claude-code-executor"
 
 async function executeAgent(agentId: string, task: string, context?: any) {
@@ -98,10 +98,10 @@ async function executeAgent(agentId: string, task: string, context?: any) {
   })
   return response
 }
-```
+\`\`\`
 
 ### Option B: Use Agent SDK directly (if available)
-```typescript
+\`\`\`typescript
 import Anthropic from "@anthropic-ai/sdk"
 
 // Build persona system prompt
@@ -114,7 +114,7 @@ const response = await client.messages.create({
   system: systemPrompt,
   messages: [{ role: "user", content: task }],
 })
-```
+\`\`\`
 
 ---
 
@@ -133,16 +133,16 @@ By running this simple flow, you practice:
 ## Extending the Test
 
 ### Add another agent
-```typescript
+\`\`\`typescript
 const agentCId = "agent-gamma"
 const messages = await getMessages(agentBId)
 await sendMessage(agentBId, agentCId, "reflection_complete", {
   reflections: resultB.output,
 })
-```
+\`\`\`
 
 ### Add K'é (sacred pause) metadata
-```typescript
+\`\`\`typescript
 const message = await sendMessage(agentAId, agentBId, "analysis_complete", {
   payload: messagePayload,
   sacredPause: {
@@ -151,16 +151,16 @@ const message = await sendMessage(agentAId, agentBId, "analysis_complete", {
     timestamp: new Date().toISOString(),
   },
 })
-```
+\`\`\`
 
 ### Add decision points
-```typescript
+\`\`\`typescript
 const messages = await getMessages(agentBId)
 const shouldProceed = messages.some(m => m.type === "approved")
 if (shouldProceed) {
   // Continue to next phase
 }
-```
+\`\`\`
 
 ---
 

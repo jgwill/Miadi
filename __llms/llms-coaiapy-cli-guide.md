@@ -195,7 +195,7 @@ CoaiAPy enables users to manifest intelligent audio processing and workflow auto
 **Scenario**: A storytelling application tracking narrative creation from initial prompt to final story
 
 **CLI Usage Pattern**:
-```bash
+\`\`\`bash
 # Initialize storytelling session
 coaia fuse sessions create story_session_2025_09_08
 
@@ -210,10 +210,10 @@ coaia fuse traces add-observation revision_complete narrative_trace_001
 # Add evaluative insights
 coaia fuse scores add narrative_trace_001 "creativity: 8/10"
 coaia fuse comments add narrative_trace_001 "Strong character development in Act 2"
-```
+\`\`\`
 
 **Library Integration Pattern**:
-```python
+\`\`\`python
 from coaiapy.cofuse import create_session, create_trace, add_observation
 
 # Programmatic storytelling tracking
@@ -224,7 +224,7 @@ trace_id = create_trace("narrative_trace_001")
 add_observation(trace_id, "outline_created", metadata={"chapters": 12})
 add_observation(trace_id, "chapter1_drafted", metadata={"word_count": 2500})
 add_observation(trace_id, "revision_complete", metadata={"revisions": 3})
-```
+\`\`\`
 
 **Other Application Types**: Novel writing, screenplay development, podcast production, content creation workflows, research documentation, educational content development
 
@@ -354,7 +354,7 @@ Templates discovered in priority order:
 **Scenario**: Story development with automated quality assessment
 
 **CLI Usage**:
-```bash
+\`\`\`bash
 # Create story development pipeline with judge evaluation
 coaia pipeline create llm-chain \
   --var chain_name="story_chapter_1" \
@@ -369,10 +369,10 @@ coaia pipeline create judge-evaluation \
   --var content_name="chapter_draft" \
   --var content_to_evaluate="$(cat chapter1.txt)" \
   --var evaluation_criteria="narrative_quality"
-```
+\`\`\`
 
 **Library Integration**:
-```python
+\`\`\`python
 from coaiapy.pipeline import TemplateLoader, TemplateRenderer
 from coaiapy.cofuse import create_trace
 
@@ -391,7 +391,7 @@ observations = renderer.render_template(template, {
 # Execute rendered observations through cofuse
 for obs in observations:
     create_observation(obs)
-```
+\`\`\`
 
 - **`env`**: Manage creative context variables
   - Persist and manipulate workflow environment
@@ -447,7 +447,7 @@ for obs in observations:
 - **Error Handling**: Graceful fallbacks and detailed error messages
 
 ### Example: MCP Usage in Claude Code {#mcp-example}
-```python
+\`\`\`python
 # Create trace with observation
 await mcp__coaiapy__coaia_fuse_trace_create({
     "trace_id": "story-trace-001",
@@ -467,7 +467,7 @@ comments = await mcp__coaiapy__coaia_fuse_comments_list({
     "object_type": "trace",
     "object_id": "story-trace-001"
 })
-```
+\`\`\`
 
 ### Configuration Requirements {#mcp-configuration}
 - **Config File**: `~/.coaia` or `.coaia` in project directory

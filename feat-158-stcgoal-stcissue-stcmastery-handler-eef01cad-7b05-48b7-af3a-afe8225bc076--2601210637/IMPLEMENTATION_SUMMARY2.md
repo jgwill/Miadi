@@ -30,7 +30,7 @@
 ## 📦 Deliverables
 
 ### Core Implementation (Production Ready)
-```
+\`\`\`
 lib/
 └── stc-bot-detector.ts                ✅ Bot mention detection
 
@@ -44,10 +44,10 @@ app/api/stc/
 ├── stcissue                           ✅ @stcissue handler
 ├── stcmastery                         ✅ @stcmastery handler
 └── stc                                ✅ Common handler (with Redis)
-```
+\`\`\`
 
 ### Documentation (Complete)
-```
+\`\`\`
 feat-158.../
 ├── MISSION.md                         ✅ Requirements (iteration 1)
 ├── PLAN.md                            ✅ Implementation plan (iteration 1)
@@ -64,24 +64,24 @@ rispecs/stc-bot-monitoring/
 
 stories/.../sessions/eef01.../
 └── NCPSESSION.md                      ✅ Narrative documentation
-```
+\`\`\`
 
 ### Testing (Functional)
-```
+\`\`\`
 feat-158.../
 ├── simulate-stcgoal-mention.sh        ✅ Test @stcgoal
 ├── simulate-stcissue-assign.sh        ✅ Test @stcissue
 ├── simulate-stcmastery-pr.sh          ✅ Test @stcmastery
 ├── test-all-bots.sh                   ✅ Integration test
 └── test-payload-*.json                ✅ Sample data
-```
+\`\`\`
 
 ---
 
 ## 🏗️ Architecture
 
 ### Data Flow
-```
+\`\`\`
 GitHub Event
     ↓
 Webhook Endpoint (/api/workflow/webhook)
@@ -99,19 +99,19 @@ Redis (stc:mentions:*, stc:mention:*, stc:stats:*)
 Retrieval API (/api/stc/mentions) → Full Data Package
     ↓
 UI Dashboard (planned) | MCP Tools (planned)
-```
+\`\`\`
 
 ### Redis Schema
-```
+\`\`\`
 stc:mentions:2026-01-21               # Daily list (JSON array)
 stc:mention:{id}                      # Individual hash
 stc:mentions:bot:stcgoal              # Bot-specific index
 stc:mentions:latest                   # Latest pointer
 stc:stats:stcgoal:2026-01-21          # Daily statistics
-```
+\`\`\`
 
 ### Full Data Package Pattern
-```typescript
+\`\`\`typescript
 // Single API call returns EVERYTHING
 {
   // Mention data
@@ -135,7 +135,7 @@ stc:stats:stcgoal:2026-01-21          # Daily statistics
     perspectives: { ... }
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -166,7 +166,7 @@ Every STC bot mention is interpreted through three lenses:
 **Purpose**: Store STC bot mentions (internal, called by handlers)
 
 **Request**:
-```json
+\`\`\`json
 {
   "id": "stc_1769012345678_stcgoal",
   "bot": "stcgoal",
@@ -181,10 +181,10 @@ Every STC bot mention is interpreted through three lenses:
   },
   // ... additional fields
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "success": true,
   "mention_id": "stc_1769012345678_stcgoal",
@@ -194,7 +194,7 @@ Every STC bot mention is interpreted through three lenses:
     "bot_index": "stc:mentions:bot:stcgoal"
   }
 }
-```
+\`\`\`
 
 ### `GET /api/stc/mentions`
 **Purpose**: Retrieve mentions with full data packages
@@ -209,7 +209,7 @@ Every STC bot mention is interpreted through three lenses:
 - `offset` - Number (default: 0)
 
 **Response**:
-```json
+\`\`\`json
 {
   "mentions": [
     {
@@ -225,7 +225,7 @@ Every STC bot mention is interpreted through three lenses:
   "offset": 0,
   "filters": { ... }
 }
-```
+\`\`\`
 
 ### `GET /api/stc/stats`
 **Purpose**: Bot activity statistics
@@ -235,7 +235,7 @@ Every STC bot mention is interpreted through three lenses:
 - `period` - day|week|month (default: week)
 
 **Response**:
-```json
+\`\`\`json
 {
   "period": "week",
   "startDate": "2026-01-14T...",
@@ -259,7 +259,7 @@ Every STC bot mention is interpreted through three lenses:
   },
   "total_all_bots": 42
 }
-```
+\`\`\`
 
 ---
 

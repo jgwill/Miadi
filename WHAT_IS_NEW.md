@@ -29,4 +29,3 @@ A new visual layer, the **Structural Tension Interface (STI) Dashboard**, has be
 *   **Full Listener Isolation**: The CLI engine now correctly pauses and isolates `stdin` while the dashboard is active.
 *   **Data Adapter Layer**: Implemented server-to-client data mapping to handle complex graph-based chart structures.
 *   **Enhanced PDE Granularity**: Refined the Prompt Decomposition Engine to capture multi-word targets and filter non-descriptive pronouns.
-

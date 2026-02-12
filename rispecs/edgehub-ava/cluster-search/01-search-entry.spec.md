@@ -226,7 +226,7 @@ All interface elements adapt to dark theme:
 
 ### User Input → Navigation
 
-```
+\`\`\`
 User types "config"
   ↓
 State updates: searchTerm = "config"
@@ -244,11 +244,11 @@ Encodes for URL: encodeURIComponent("config")
 Navigates to: /c/config
   ↓
 Cluster visualization page loads with term "config"
-```
+\`\`\`
 
 ### Glyph Selection → Combined Search
 
-```
+\`\`\`
 User clicks glyph 🎨
   ↓
 Glyph added to selectedGlyphs array
@@ -266,7 +266,7 @@ User submits search
 Navigates to: /c/%F0%9F%8E%A8%F0%9F%A7%A0
   ↓
 Cluster view searches for keys containing these glyphs
-```
+\`\`\`
 
 ## Quality Criteria Validation
 

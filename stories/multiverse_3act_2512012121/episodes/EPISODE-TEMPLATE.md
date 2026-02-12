@@ -4,7 +4,7 @@ Use this template when creating s01e04, s01e05, s02e01, or future episodes.
 
 ## Step 1: Create the Narrative Markdown File
 
-```markdown
+\`\`\`markdown
 # S01EXX: [Episode Title]
 ## [Directional Focus] Direction Episode
 
@@ -51,11 +51,11 @@ Use this template when creating s01e04, s01e05, s02e01, or future episodes.
 [How do we resolve the tension? What wisdom emerges? What do we teach the community?]
 
 ---
-```
+\`\`\`
 
 ## Step 2: Create the Enhanced NCP JSON
 
-```json
+\`\`\`json
 {
   "schema_version": "1.1",
   "series_continuity": true,
@@ -193,7 +193,7 @@ Use this template when creating s01e04, s01e05, s02e01, or future episodes.
     ]
   }
 }
-```
+\`\`\`
 
 ---
 

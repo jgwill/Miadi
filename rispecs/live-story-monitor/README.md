@@ -141,7 +141,7 @@ The tension resolves through the **Narrative Remixing Pipeline**, which:
 - `GET /api/live-story-monitor/scene?universe=X` - Get scene for universe
 
 ### Data Flow
-```
+\`\`\`
 GitHub Webhook → workflow/webhook/route.ts
                      ↓
               Redis Queue (github:events:queue)
@@ -155,7 +155,7 @@ GitHub Webhook → workflow/webhook/route.ts
             Narrative Mirror UI
                      ↓
          Memory Spiral (archival)
-```
+\`\`\`
 
 ---
 
@@ -171,14 +171,14 @@ GitHub Webhook → workflow/webhook/route.ts
 ## Prototype Reference
 
 A working prototype exists at:
-```
+\`\`\`
 /workspace/a1f8409e-1a36-495e-9ac2-84f617e6447c-Live-Story-Monitor-2512031750-rispecs/
-```
+\`\`\`
 
 Complete RISE specifications for this prototype are in:
-```
+\`\`\`
 /workspace/a1f8409e-1a36-495e-9ac2-84f617e6447c-Live-Story-Monitor-2512031750-rispecs/rispecs/
-```
+\`\`\`
 
 These specifications should be adapted for Miadi's existing architecture.
 

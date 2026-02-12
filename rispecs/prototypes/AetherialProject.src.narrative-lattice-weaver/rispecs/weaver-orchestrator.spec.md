@@ -19,7 +19,7 @@
 
 **Purpose**: Central orchestration component coordinating entire lattice weaving pipeline.
 
-```python
+\`\`\`python
 class LatticeWeaver:
     """
     Orchestrates parallel universe interpretation, echo detection, MCP validation,
@@ -330,7 +330,7 @@ class LatticeWeaver:
         os.makedirs(os.path.dirname(coaia_path), exist_ok=True)
         with open(coaia_path, "a") as f:
             f.write(json.dumps(memory_entry) + "\n")
-```
+\`\`\`
 
 ---
 

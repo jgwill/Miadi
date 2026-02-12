@@ -3,7 +3,3 @@ In academic literature, particularly in philosophy, social sciences, and researc
 ## Samples
 
 * `llms-pollution-critique-arxiv-2311.01937v1.md` is a first example created by grok applying this potential new type of paper that I would write (it critique paper `arxiv-2311.01937v1`). the creator thread is `https://grok.com/c/5f2a3c9f-e175-48d7-9f53-332f24f66c7f?rid=fffb3ac7-9965-476b-8f57-9e60faec859a` under mia@jgwill.com if needed.
-
-
-
-

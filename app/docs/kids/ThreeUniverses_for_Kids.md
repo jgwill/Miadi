@@ -48,7 +48,7 @@ When an issue is opened, Mia thinks:
 - **Priority Detection** - "Should we do this now or later?"
 
 ### Example
-```
+\`\`\`
 Event: "Add dark mode to the app"
 Mia sees: 
   - Type: feature_request
@@ -56,7 +56,7 @@ Mia sees:
   - Risk: LOW
   - Priority: NORMAL
   - Suggested flows: ["ui_designer", "theme_manager"]
-```
+\`\`\`
 
 ## 🟣 Universe 2: The Ceremony World (Ava8)
 
@@ -79,7 +79,7 @@ When an issue is opened, Ava8 thinks:
 - **Relational Implications** - "Who does this affect?"
 
 ### Example
-```
+\`\`\`
 Event: "Add dark mode to the app"
 Ava8 sees:
   - Type: co_creation_invitation
@@ -87,7 +87,7 @@ Ava8 sees:
   - Seven Gen Impact: MODERATE (affects future users)
   - Relational: [end_users, developers]
   - Suggested flows: ["intention_clarifier", "gift_acknowledger"]
-```
+\`\`\`
 
 ## 🌸 Universe 3: The Story Engine World (Miette)
 
@@ -111,7 +111,7 @@ When an issue is opened, Miette thinks:
 - **Thoughline Connection** - "How does this connect to our big theme?"
 
 ### Example
-```
+\`\`\`
 Event: "Add dark mode to the app"
 Miette sees:
   - Type: inciting_incident
@@ -119,7 +119,7 @@ Miette sees:
   - Characters: [Mia, Miette] (technical + experience)
   - Thoughline: "Three worlds must learn to see together"
   - Suggested flows: ["narrative_analyzer", "arc_initiator"]
-```
+\`\`\`
 
 ## 🌈 The Magic of Three
 
@@ -186,7 +186,7 @@ Together, they're UNSTOPPABLE! 💪
 
 When webhook events come in, the Narrative Bridge runs them through all three universes:
 
-```javascript
+\`\`\`javascript
 // Simplified concept
 function analyzeEvent(event) {
   const miaView = classifyAsEngineer(event)      // Technical
@@ -204,7 +204,7 @@ function analyzeEvent(event) {
     coherence_score: coherence
   }
 }
-```
+\`\`\`
 
 ## 💡 Secret Wisdom
 

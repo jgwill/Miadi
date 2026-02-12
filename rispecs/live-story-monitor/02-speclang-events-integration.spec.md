@@ -74,7 +74,7 @@ Users want to create **demonstration-quality narrative scenes** that showcase th
 - Development becomes immersive, meaningful experience
 
 **Natural Progression Path:**
-```
+\`\`\`
 Raw Development Events (commits, file changes)
   ↓
 Context Log Entries (timestamped, source-tagged)
@@ -88,7 +88,7 @@ Immersive Scene Composition (second-person narrative)
 Scene Display (with tension meter, reflections, seeds)
   ↓
 User Engagement (refresh, archive, reflect)
-```
+\`\`\`
 
 This is an **advancing pattern** - each step builds narrative depth, moving from raw data toward immersive experience.
 
@@ -101,51 +101,51 @@ This is an **advancing pattern** - each step builds narrative depth, moving from
 **Purpose**: Mock context log entries demonstrating SpecLang Portal creation workflow
 
 **Type Signature**:
-```typescript
+\`\`\`typescript
 export const SPECLANG_PORTAL_EVENTS: Array<{
   source: 'GITHUB' | 'LANGFUSE' | 'REFLECTION' | 'SYSTEM';
   content: string;
   universe: UniverseType;
 }>
-```
+\`\`\`
 
 **Event Categories**:
 
 1. **RISE Framework Application Events** (ENGINEER focus)
-   ```typescript
+   \`\`\`typescript
    {
      source: 'GITHUB',
      content: 'Created rispecs/speclang-portal/ directory - RISE specifications initialized',
      universe: 'ENGINEER'
    }
-   ```
+   \`\`\`
 
 2. **Phase Completion Traces** (STORY_ENGINE focus)
-   ```typescript
+   \`\`\`typescript
    {
      source: 'LANGFUSE',
      content: 'Trace: RISE Phase 1 (Reverse-Engineering) complete. 7 pages analyzed.',
      universe: 'STORY_ENGINE'
    }
-   ```
+   \`\`\`
 
 3. **Creative Reflections** (CEREMONY focus)
-   ```typescript
+   \`\`\`typescript
    {
      source: 'REFLECTION',
      content: 'The specifications capture intent, not implementation. This feels like the right abstraction level.',
      universe: 'CEREMONY'
    }
-   ```
+   \`\`\`
 
 4. **System Notifications** (STORY_ENGINE focus)
-   ```typescript
+   \`\`\`typescript
    {
      source: 'SYSTEM',
      content: 'SpecLang Portal rispecs: 6 specification files generated.',
      universe: 'STORY_ENGINE'
    }
-   ```
+   \`\`\`
 
 **Total Events**: 26 entries covering complete RISE framework application cycle
 
@@ -156,9 +156,9 @@ export const SPECLANG_PORTAL_EVENTS: Array<{
 **Purpose**: Pre-crafted story scenes demonstrating universe-specific narrative styles
 
 **Type Signature**:
-```typescript
+\`\`\`typescript
 export const SPECLANG_PORTAL_SCENES: Record<UniverseType, StoryScene[]>
-```
+\`\`\`
 
 **Scene Structure Per Universe**:
 
@@ -235,12 +235,12 @@ export const SPECLANG_PORTAL_SCENES: Record<UniverseType, StoryScene[]>
 **Purpose**: Bootstrap context stream with realistic opening entries
 
 **Type Signature**:
-```typescript
+\`\`\`typescript
 export const SPECLANG_INITIAL_LOGS: ContextLog[]
-```
+\`\`\`
 
 **Example Entries**:
-```typescript
+\`\`\`typescript
 [
   {
     id: 'spec-1',
@@ -271,7 +271,7 @@ export const SPECLANG_INITIAL_LOGS: ContextLog[]
     activeUniverse: 'CEREMONY'
   }
 ]
-```
+\`\`\`
 
 **Total Initial Logs**: 4 entries establishing narrative context
 
@@ -284,12 +284,12 @@ export const SPECLANG_INITIAL_LOGS: ContextLog[]
 When Live Story Monitor loads without real-time data:
 
 1. **Initialize Context Stream**:
-   ```typescript
+   \`\`\`typescript
    const [logs, setLogs] = useState<ContextLog[]>(SPECLANG_INITIAL_LOGS)
-   ```
+   \`\`\`
 
 2. **Simulate Real-Time Ingestion**:
-   ```typescript
+   \`\`\`typescript
    useEffect(() => {
      const interval = setInterval(() => {
        const nextEvent = SPECLANG_PORTAL_EVENTS[currentIndex]
@@ -305,25 +305,25 @@ When Live Story Monitor loads without real-time data:
      }, 3000) // Event every 3 seconds
      return () => clearInterval(interval)
    }, [])
-   ```
+   \`\`\`
 
 3. **Load Universe-Specific Scenes**:
-   ```typescript
+   \`\`\`typescript
    const currentScene = SPECLANG_PORTAL_SCENES[activeUniverse][sceneIndex]
-   ```
+   \`\`\`
 
 4. **Cycle Through Scene Variations**:
-   ```typescript
+   \`\`\`typescript
    function handleRefresh() {
      setSceneIndex(prev =>
        (prev + 1) % SPECLANG_PORTAL_SCENES[activeUniverse].length
      )
    }
-   ```
+   \`\`\`
 
 ### Demo Advancement Flow
 
-```
+\`\`\`
 User loads /live-story-monitor
   ↓
 Initial 4 logs populate Context Stream
@@ -343,7 +343,7 @@ Next CEREMONY scene "The Seven Pages" displays
 User clicks Archive → Toast confirmation
   ↓
 Scene preserved to Memory Spiral (future implementation)
-```
+\`\`\`
 
 ---
 

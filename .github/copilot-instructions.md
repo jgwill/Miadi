@@ -88,7 +88,7 @@ Update ROADMAP.md to:
 - ❌ NOT: Keep stale goals that won't be touched
 
 ### Rule 5: Session Documentation Hierarchy
-```
+\`\`\`
 REAL WORK (code, tests, implementations)
      ↓
 README.md (what shipped, where to find it)
@@ -98,7 +98,7 @@ ROADMAP.md (what's next, what's done)
 Deeper docs (DEPLOYMENT.md, INSTALL.md, specific guides)
      ↓
 Archived: Session-specific summaries (DELETE after consolidation)
-```
+\`\`\`
 
 ### Rule 6: Quality Over Quantity
 Future instances should avoid:

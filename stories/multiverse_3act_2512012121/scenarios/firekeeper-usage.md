@@ -10,68 +10,68 @@
 ## Scenarios
 
 ### 1. Story Beat Creation
-```
+\`\`\`
 Tool: create_story_beat
 Phase: yellow | violet | white-gold | emerald
 → Personal reflection becomes narrative material
-```
+\`\`\`
 
 ### 2. Circle Management
-```
+\`\`\`
 Tools: create_story_circle, get_story_circles, join_story_circle
 → Ceremonial container for community gathering
-```
+\`\`\`
 
 ### 3. Ceremony Initiation
-```
+\`\`\`
 Tool: initiate_ceremony
 Types: group_reflection | seasonal | healing_circle | wisdom_sharing
 → Four-movement ceremonial container
-```
+\`\`\`
 
 ### 4. Role Recognition
-```
+\`\`\`
 Tools: admin_grant_role, admin_list_users
 Roles: participant → ceremony_facilitator → firekeeper → lighthouse_admin
 → Character arc progression
-```
+\`\`\`
 
 ### 5. Governance Monitoring
-```
+\`\`\`
 Tools: admin_get_audit_logs, admin_get_stats, admin_toggle_registration
 → Transparent administrative record
-```
+\`\`\`
 
 ### 6. Content Moderation
-```
+\`\`\`
 Tool: admin_moderate_content
 Actions: hide | remove | restore | flag
 → Boundary maintenance with accountability
-```
+\`\`\`
 
 ### 7. Eva Analysis
-```
+\`\`\`
 Tools: eva_analyze, eva_suggest_phase, eva_detect_insight
 → AI-assisted narrative interpretation
-```
+\`\`\`
 
 ### 8. Narrative Arc Tracking
-```
+\`\`\`
 Tools: get_narrative_arc, validate_coherence, get_storyform
 → Meta-plot detection across events
-```
+\`\`\`
 
 ### 9. Witnessing
-```
+\`\`\`
 Tools: witness_story, get_companionship_guidelines
 → Sacred acknowledgment without fixing
-```
+\`\`\`
 
 ### 10. Wisdom Retrieval
-```
+\`\`\`
 Tools: get_wisdom, get_ceremony_stages
 → Learning from completed ceremonies
-```
+\`\`\`
 
 ---
 

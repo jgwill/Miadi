@@ -28,7 +28,7 @@
 
 ## 📊 Content Statistics
 
-```
+\`\`\`
 NEW DOCUMENTATION:
   Kids Guides (4)                 29.7 KB
   Technical Docs (2)              25.5 KB
@@ -40,7 +40,7 @@ NEW DOCUMENTATION:
 UPDATED FILES:
   kids/index.md                 (✓ Enhanced)
   README.md                     (✓ Enhanced)
-```
+\`\`\`
 
 ## 🎯 Feature Coverage
 

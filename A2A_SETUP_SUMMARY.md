@@ -7,7 +7,7 @@ Three files to learn A2A (Agent-to-Agent) communication:
 ### 1. **Message Broker** (`lib/a2a-message-broker.ts`)
 Redis-backed message queue for agents to communicate.
 
-```typescript
+\`\`\`typescript
 // Send message: Agent A → Agent B
 await sendMessage("agent-alpha", "agent-beta", "analysis_complete", {
   result: "...",
@@ -19,20 +19,20 @@ const messages = await getMessages("agent-beta")
 
 // Mark as read when processed
 await markMessageAsRead(messageId)
-```
+\`\`\`
 
 **Redis Schema**:
-```
+\`\`\`
 agent:message:{messageId}            → Full message object
 agent:messages:{agentId}:queue       → List of message IDs for agent
-```
+\`\`\`
 
 ---
 
 ### 2. **Tracer** (`lib/a2a-tracer.ts`)
 Structured logging for observability.
 
-```typescript
+\`\`\`typescript
 // Initialize: creates trace context
 initializeTrace("a2a-xyz-123", "system")
 
@@ -46,13 +46,13 @@ logMessageReceive(traceId, agentId, messageId, type)
 
 // Complete trace
 logTraceComplete(traceId, "success", summary)
-```
+\`\`\`
 
 **Log Format**:
-```
+\`\`\`
 {"ts":"2026-01-15T10:30:45Z","label":"a2a.{traceId}.agent.start","data":{...}}
 {"ts":"2026-01-15T10:30:46Z","label":"a2a.{traceId}.message.send","data":{...}}
-```
+\`\`\`
 
 Logs to: `/src/logs.miadi.log` (configurable via `TRACE_LOG_PATH`)
 
@@ -61,26 +61,26 @@ Logs to: `/src/logs.miadi.log` (configurable via `TRACE_LOG_PATH`)
 ### 3. **Test Endpoint** (`app/api/a2a-test/route.ts`)
 Learning endpoint that demonstrates the flow.
 
-```bash
+\`\`\`bash
 # Check status
 GET http://localhost:3335/api/a2a-test
 
 # Run full A2A flow
 POST http://localhost:3335/api/a2a-test
-```
+\`\`\`
 
 **Current Flow** (with simulated agents):
-```
+\`\`\`
 1. Initialize trace (a2a-{uuid})
 2. Agent A executes task → simulateAgentExecution() (mocks real execution)
 3. Agent A sends message to Agent B → sendMessage() + logMessageSend()
 4. Agent B retrieves messages → getMessages() + logMessageReceive()
 5. Agent B executes based on message → simulateAgentExecution()
 6. Log completion → logTraceComplete()
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "success": true,
   "traceId": "a2a-abc-123",
@@ -93,31 +93,31 @@ POST http://localhost:3335/api/a2a-test
   "traceLocation": "/src/logs.miadi.log",
   "tracePrefix": "a2a.abc-123.*"
 }
-```
+\`\`\`
 
 ---
 
 ## How to Test Locally
 
 ### Prerequisites
-```bash
+\`\`\`bash
 cd /a/src/Miadi-18
 
 # Ensure .env.local has:
 # KV_REST_API_URL=... (Upstash Redis)
 # KV_REST_API_TOKEN=...
 # TRACE_LOG_PATH=/src/logs.miadi.log (or wherever you want logs)
-```
+\`\`\`
 
 ### Step 1: Start Dev Server
-```bash
+\`\`\`bash
 pnpm dev
 # Waits for: ✓ Compiled successfully
 # Server runs on http://localhost:3335
-```
+\`\`\`
 
 ### Step 2: Test Endpoint
-```bash
+\`\`\`bash
 # Option A: Check endpoint status
 curl http://localhost:3335/api/a2a-test | jq
 
@@ -126,10 +126,10 @@ curl -X POST http://localhost:3335/api/a2a-test | jq
 
 # Option C: Use test script
 bash /tmp/a2a-test.sh
-```
+\`\`\`
 
 ### Step 3: Check Trace Logs
-```bash
+\`\`\`bash
 # Real-time monitoring
 tail -f /src/logs.miadi.log | grep "a2a\."
 
@@ -138,7 +138,7 @@ grep "a2a\." /src/logs.miadi.log | jq .
 
 # Filter by trace ID
 grep "a2a.abc-123" /src/logs.miadi.log | jq .
-```
+\`\`\`
 
 ---
 
@@ -149,7 +149,7 @@ The test currently uses `simulateAgentExecution()` (simulated 300ms delay).
 To use real agents, replace with one of:
 
 ### Option 1: Use ClaudeCodeExecutor (existing pattern)
-```typescript
+\`\`\`typescript
 import { claudeCodeExecutor } from "@/lib/claude-code-executor"
 
 async function executeAgent(agentId: string, task: string) {
@@ -164,19 +164,19 @@ async function executeAgent(agentId: string, task: string) {
   })
   return response
 }
-```
+\`\`\`
 
 Then replace `simulateAgentExecution()` calls in `route.ts`:
-```typescript
+\`\`\`typescript
 // Replace this:
 const resultA = await simulateAgentExecution(agentAId, taskForA)
 
 // With this:
 const resultA = await executeAgent(agentAId, taskForA)
-```
+\`\`\`
 
 ### Option 2: Use AgentExecutor directly
-```typescript
+\`\`\`typescript
 import { AgentExecutor } from "@/lib/agent-executor"
 
 const executor = new AgentExecutor()
@@ -186,10 +186,10 @@ const result = await executor.execute({
   context: { phase: "yellow" },
   streaming: false,
 })
-```
+\`\`\`
 
 ### Option 3: Call Claude API directly with persona system prompt
-```typescript
+\`\`\`typescript
 import Anthropic from "@anthropic-ai/sdk"
 
 const client = new Anthropic({
@@ -202,7 +202,7 @@ const response = await client.messages.create({
   system: `You are Mia, a systematic recursive architect...`,
   messages: [{ role: "user", content: taskDescription }],
 })
-```
+\`\`\`
 
 ---
 

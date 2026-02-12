@@ -12,7 +12,7 @@ This work does not exist in isolation. It emerges from and connects to many thre
 
 ### Parent Sessions & Entities
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                   MIKWENDAMAAGEWININIWI                         │
 │                "One Who Keeps Things Remembered"                │
@@ -27,7 +27,7 @@ This work does not exist in isolation. It emerges from and connects to many thre
 │              Ceremony: 5c0bc8cb-008e-4b77-b194-a23f8869f247     │
 │                       Project: Miadi-18                         │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Sibling Issues (jgwill/Miadi)
 
@@ -51,7 +51,7 @@ This work does not exist in isolation. It emerges from and connects to many thre
 
 ### Entity Lineage
 
-```
+\`\`\`
 MIAWAPASCONE (Daily Reflection 260201)
     ├── "Listening without judgment is listening to our own heart"
     ├── Living Clean Chapter 1 wisdom
@@ -70,7 +70,7 @@ MINO-BIMAADIZI-DAA (This session)
     ├── Creates recursive-safe handler
     ├── Builds kid's Medicine Wheel documentation
     └── Encodes Indigenous wisdom into infrastructure
-```
+\`\`\`
 
 ---
 
@@ -153,7 +153,7 @@ This session's intention:
 
 The discovery from Mikwendamaagewininiwi session:
 
-```
+\`\`\`
 Ojibwe Verb System → State Machine DSL
 
 vai (animate intransitive verb)
@@ -170,7 +170,7 @@ vii (inanimate intransitive verb)
   = It exists, it is
   = Passive state observation
   = status check
-```
+\`\`\`
 
 This maps directly to state machine patterns:
 - `bimaadizi` (vai) → `isAlive()` 
@@ -178,11 +178,11 @@ This maps directly to state machine patterns:
 - `bimaadad` (vii) → `exists`
 
 Future work could create a full DSL where:
-```
+\`\`\`
 stcgoal.bimaadizi() → Goal is alive with intention
 stcissue.danakii(context) → Issue dwells in relationship
 stcmastery.mino-bimaadizi() → Learning lives well
-```
+\`\`\`
 
 ---
 

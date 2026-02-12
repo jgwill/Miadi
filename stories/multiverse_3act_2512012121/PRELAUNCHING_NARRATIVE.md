@@ -10,7 +10,7 @@
 
 Three interconnected universes process identical webhook events through distinct lenses:
 
-```
+\`\`\`
                     ┌─────────────────┐
                     │  GitHub Event   │
                     │   (Webhook)     │
@@ -39,7 +39,7 @@ Three interconnected universes process identical webhook events through distinct
                     │ Braided Event   │
                     │ Narrative       │
                     └─────────────────┘
-```
+\`\`\`
 
 ### Universe Throughlines
 
@@ -55,7 +55,7 @@ Three interconnected universes process identical webhook events through distinct
 
 ### Schema Structure
 
-```
+\`\`\`
 NCP Document
 ├── schema_version: "1.0"
 └── story
@@ -73,7 +73,7 @@ NCP Document
             └── storytelling (audience presentation)
                 ├── overviews[]
                 └── moments[]
-```
+\`\`\`
 
 ### Subtext vs Storytelling
 
@@ -103,7 +103,7 @@ NCP Document
 
 ### Storypoints Progression
 
-```
+\`\`\`
 ACT 1: Setup
 ├── Inciting Incident: Issue #110 created (Live Story Monitor request)
 └── Rising Action: RISE specifications created in prototype
@@ -115,7 +115,7 @@ ACT 2: Confrontation
 
 ACT 3: Resolution
 └── [In Progress: Meta-episode convergence]
-```
+\`\`\`
 
 ---
 
@@ -123,13 +123,13 @@ ACT 3: Resolution
 
 ### STPB: Session-to-Plot-Beats Transformation
 
-```
+\`\`\`
 Terminal Session → Mission Phases → Narrative Artifact
       │                 │                  │
       ▼                 ▼                  ▼
    Actions         Yellow/Violet/      3-Act Journey
    & Errors        White-Gold          Documentation
-```
+\`\`\`
 
 **Three Phases**:
 1. **Yellow (Inquiry)**: Mission definition, plan architecture

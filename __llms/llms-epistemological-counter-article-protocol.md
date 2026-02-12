@@ -145,7 +145,7 @@ When you encounter academic sources with embedded biases, document them using th
 
 ### Template: Counter-Article Resource
 
-```
+\`\`\`
 # Source Analysis: [Citation]
 ## Problem Identified
 [What bias, assumption, or epistemological violation did you notice?]
@@ -177,7 +177,7 @@ Example: "Structural tension from relational ontology produces advancing pattern
 ## Keywords to Track
 [Terms this source uses that need careful handling in your writing]
 Example: "Creative Problem-Solving" (carries hidden bias), "innovation" (assumes novelty over sustainability)
-```
+\`\`\`
 
 ---
 

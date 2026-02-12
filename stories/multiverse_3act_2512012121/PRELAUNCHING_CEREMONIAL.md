@@ -8,7 +8,7 @@
 
 ## 🌀 Four Directions Framework
 
-```
+\`\`\`
                         NORTH (Wohpe)
                      Assessment & Integration
                             ▲
@@ -25,7 +25,7 @@
                             ▼
                         SOUTH (Nahat'a)
                      Methodological Development
-```
+\`\`\`
 
 | Direction | Navajo Name | Domain | Application |
 |-----------|-------------|--------|-------------|
@@ -39,7 +39,7 @@
 
 ## 🔮 Ceremony Spiral: Five Phases
 
-```
+\`\`\`
     ┌─────────────────────────────────────────────────┐
     │                                                 │
     │   1. MIIGWECHIWENDAM ──► 2. NINDOKENDAAN       │
@@ -60,7 +60,7 @@
     │         🟡                  🟢                  │
     │                                                 │
     └─────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Phase Details
 
@@ -78,7 +78,7 @@
 
 Dual epistemic framework honoring both knowledge systems:
 
-```
+\`\`\`
 ┌────────────────────┐     ┌────────────────────┐
 │   INDIGENOUS       │     │   WESTERN          │
 │   KNOWLEDGE        │     │   KNOWLEDGE        │
@@ -100,7 +100,7 @@ Dual epistemic framework honoring both knowledge systems:
           │ Seeing with both │
           │ eyes together    │
           └──────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -108,13 +108,13 @@ Dual epistemic framework honoring both knowledge systems:
 
 ### Consensus Status Flow
 
-```
+\`\`\`
 REVIEW → DIALOGUE → SYNTHESIS → AGREEMENT
    │         │          │           │
    ▼         ▼          ▼           ▼
  Gather    Share      Weave       Commit
  input   perspectives patterns   together
-```
+\`\`\`
 
 ### Perspective Requirements
 
@@ -126,7 +126,7 @@ REVIEW → DIALOGUE → SYNTHESIS → AGREEMENT
 
 ### Structural Tension Model
 
-```
+\`\`\`
 ┌─────────────────┐                    ┌─────────────────┐
 │ CURRENT STATE   │ ═══════════════════│ DESIRED STATE   │
 │                 │    Tension Gap     │                 │
@@ -138,7 +138,7 @@ REVIEW → DIALOGUE → SYNTHESIS → AGREEMENT
                          │
                          ▼
               Collective Contributions
-```
+\`\`\`
 
 ---
 
@@ -164,12 +164,12 @@ REVIEW → DIALOGUE → SYNTHESIS → AGREEMENT
 
 ### Reciprocity Tracking
 
-```
+\`\`\`
 GIVE ←→ RECEIVE ←→ GIVE ←→ RECEIVE
   │         │         │         │
   ▼         ▼         ▼         ▼
 Code    Feedback   Code      Wisdom
-```
+\`\`\`
 
 ### Community Sovereignty Principles
 
@@ -182,24 +182,24 @@ Code    Feedback   Code      Wisdom
 
 ## 💾 Storage: Spiral Key Patterns
 
-```
+\`\`\`
 Ceremony.{type}.{id}.{timestamp}    → Main ceremony data
 Consensus.{ceremonyId}              → Consensus workflow state
 Tension.{ceremonyId}                → Structural tension data
 TensionSeries.{repository}          → Time-series progress
 Ceremony.Index.{type}               → Quick lookup indices
-```
+\`\`\`
 
 ### Seven-Generation Preservation
 
-```json
+\`\`\`json
 {
   "sevenGenerationPreservation": true,
   "preservationPeriod": "permanent",
   "relationalLinksPreserved": true,
   "communityAccessMaintained": true
 }
-```
+\`\`\`
 
 ---
 
@@ -215,7 +215,7 @@ Ceremony.Index.{type}               → Quick lookup indices
 
 ### Mission → Narrative Transformation
 
-```
+\`\`\`
 Terminal Session
       │
       ▼
@@ -229,7 +229,7 @@ Narrative Artifact: [Mission]_Journey.md
       │
       ▼
 Episode Integration
-```
+\`\`\`
 
 ---
 
@@ -248,7 +248,7 @@ Episode Integration
 
 ## 🌊 Ceremonial Webhook Flow
 
-```
+\`\`\`
 GitHub Event
      │
      ▼
@@ -273,7 +273,7 @@ GitHub Event
 │ • Review → Update consensus │
 │ • Merge → Close ceremony    │
 └─────────────────────────────┘
-```
+\`\`\`
 
 ---
 

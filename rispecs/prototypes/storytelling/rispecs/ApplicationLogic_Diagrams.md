@@ -6,7 +6,7 @@ This document provides visual representations of the Storytelling package workfl
 
 This diagram shows the currently implemented workflow in `storytelling/graph.py`:
 
-```mermaid
+\`\`\`mermaid
 graph TD
     Start([User Prompt]) --> Config[Initialize Configuration]
     Config --> RAG{RAG Enabled?}
@@ -49,13 +49,13 @@ graph TD
     style Outline fill:#fff4e1
     style GenChapter fill:#fff4e1
     style FinalStory fill:#fff4e1
-```
+\`\`\`
 
 ## Envisioned Workflow: With Critique and Revision Loops
 
 This diagram shows the intended workflow with critique and revision loops (specified but not yet implemented):
 
-```mermaid
+\`\`\`mermaid
 graph TD
     Start([User Prompt]) --> Config[Initialize Configuration]
     Config --> PromptAnalysis[Prompt Analysis<br/>GET_IMPORTANT_BASE_PROMPT_INFO<br/>⏳ NOT IMPLEMENTED]
@@ -117,7 +117,7 @@ graph TD
     style ChapterCritique fill:#ffe1e1
     style ChapterComplete fill:#ffe1e1
     style ChapterRevision fill:#ffe1e1
-```
+\`\`\`
 
 ## Node Comparison Table
 

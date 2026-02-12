@@ -44,7 +44,7 @@ Enables developers to create data access patterns that **naturally preserve** da
 **File**: `lib/redis-smart.ts`
 
 **Exports**:
-```typescript
+\`\`\`typescript
 export type RedisDataType = "string" | "hash" | "list" | "set" | "zset" | "none"
 
 export async function smartGet(
@@ -52,7 +52,7 @@ export async function smartGet(
   key: string,
   preferType: RedisDataType | "auto" = "auto"
 ): Promise<{ type: RedisDataType; value: any }>
-```
+\`\`\`
 
 ### Function Specification: smartGet
 
@@ -62,12 +62,12 @@ export async function smartGet(
 - `preferType` (RedisDataType | "auto"): Preferred type hint (default: "auto")
 
 **Returns**:
-```typescript
+\`\`\`typescript
 {
   type: RedisDataType    // Actual type of the key
   value: any             // Deserialized value (format depends on type)
 }
-```
+\`\`\`
 
 **Behavior**:
 1. Determine target type:
@@ -89,7 +89,7 @@ export async function smartGet(
 - If Redis operation fails: Propagate error to caller
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { Redis } from "@upstash/redis"
 import { smartGet } from "@/lib/redis-smart"
 
@@ -106,7 +106,7 @@ if (type === "hash") {
 // Prefer specific type (with fallback)
 const { type, value } = await smartGet(redis, "users:list", "list")
 // If key is actually a set, will fallback and return set members
-```
+\`\`\`
 
 **Type Preservation**:
 - Hash → JavaScript object
@@ -116,17 +116,17 @@ const { type, value } = await smartGet(redis, "users:list", "list")
 - String → string (caller must parse JSON if needed)
 
 **Implementation Algorithm**:
-```
+\`\`\`
 1. actualType = await redis.type(key)
 2. targetType = preferType === "auto" ? actualType : preferType
 3. If preferType !== "auto" && preferType !== actualType && actualType !== "none":
      targetType = actualType  // Fallback to actual
 4. value = await fetchByType(targetType)
 5. Return { type: targetType, value }
-```
+\`\`\`
 
 **Helper Function** (internal):
-```typescript
+\`\`\`typescript
 async function fetchByType(type: RedisDataType) {
   switch (type) {
     case "string": return await redis.get(key)
@@ -137,7 +137,7 @@ async function fetchByType(type: RedisDataType) {
     default: return null
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -156,7 +156,7 @@ Enables developers to create discovery workflows that **naturally find related k
 **File**: `lib/scan-subkeys.ts`
 
 **Exports**:
-```typescript
+\`\`\`typescript
 export interface SubkeyInfo {
   key: string           // Full key name
   displayKey: string    // Key without prefix
@@ -171,7 +171,7 @@ export async function scanSubkeys(
 export function getParentKey(key: string): string | null
 
 export async function scanKeys(pattern: string): Promise<string[]>
-```
+\`\`\`
 
 ### Function Specification: scanKeys
 
@@ -181,9 +181,9 @@ export async function scanKeys(pattern: string): Promise<string[]>
 - `pattern` (string): Search term (text or glyphs)
 
 **Returns**:
-```typescript
+\`\`\`typescript
 string[]  // Array of matching key names
-```
+\`\`\`
 
 **Behavior**:
 1. Construct wildcard pattern: `*${pattern}*`
@@ -191,7 +191,7 @@ string[]  // Array of matching key names
 3. Return complete array of matching keys
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { scanKeys } from "@/lib/scan-subkeys"
 
 // Find all config keys
@@ -201,7 +201,7 @@ const keys = await scanKeys("config")
 // Find all glyph-tagged keys
 const keys = await scanKeys("🧠")
 // Returns: ["persona:🧠", "mode:🧠:strategic", ...]
-```
+\`\`\`
 
 **Performance Considerations**:
 - Uses `kv.keys(pattern)` which may use SCAN internally (Upstash/Vercel KV)
@@ -210,7 +210,7 @@ const keys = await scanKeys("🧠")
 - For larger sets, consider adding pagination parameter
 
 **Implementation**:
-```typescript
+\`\`\`typescript
 export async function scanKeys(pattern: string): Promise<string[]> {
   try {
     const keys = await kv.keys(`*${pattern}*`)
@@ -220,7 +220,7 @@ export async function scanKeys(pattern: string): Promise<string[]> {
     return []
   }
 }
-```
+\`\`\`
 
 ### Function Specification: scanSubkeys
 
@@ -231,9 +231,9 @@ export async function scanKeys(pattern: string): Promise<string[]> {
 - `currentKey` (string): Current position in hierarchy
 
 **Returns**:
-```typescript
+\`\`\`typescript
 SubkeyInfo[]  // Array of subkey information objects
-```
+\`\`\`
 
 **Behavior**:
 1. Detect prefix (`redstones:`, `lattices:`, `lattice:`)
@@ -242,7 +242,7 @@ SubkeyInfo[]  // Array of subkey information objects
 4. Return as SubkeyInfo objects with prefix removed for display
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { scanSubkeys } from "@/lib/scan-subkeys"
 
 const subkeys = await scanSubkeys("redstones:story", "story")
@@ -251,7 +251,7 @@ const subkeys = await scanSubkeys("redstones:story", "story")
 //   { key: "redstones:story.intro", displayKey: "story.intro", isActive: false },
 //   { key: "redstones:story.chapter1", displayKey: "story.chapter1", isActive: false }
 // ]
-```
+\`\`\`
 
 ### Function Specification: getParentKey
 
@@ -261,9 +261,9 @@ const subkeys = await scanSubkeys("redstones:story", "story")
 - `key` (string): Full key (e.g., `redstones:story.chapter1.scene2`)
 
 **Returns**:
-```typescript
+\`\`\`typescript
 string | null  // Parent key or null if no parent
-```
+\`\`\`
 
 **Behavior**:
 1. Extract prefix (`redstones:`, `lattices:`, `lattice:`)
@@ -272,7 +272,7 @@ string | null  // Parent key or null if no parent
 4. Return null if no dots (top-level key)
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { getParentKey } from "@/lib/scan-subkeys"
 
 const parent = getParentKey("redstones:story.chapter1.scene2")
@@ -280,10 +280,10 @@ const parent = getParentKey("redstones:story.chapter1.scene2")
 
 const parent = getParentKey("redstones:story")
 // Returns: null (no parent)
-```
+\`\`\`
 
 **Implementation**:
-```typescript
+\`\`\`typescript
 export function getParentKey(key: string): string | null {
   let prefix = ""
   let keyWithoutPrefix = key
@@ -306,7 +306,7 @@ export function getParentKey(key: string): string | null {
   const parentKey = keyWithoutPrefix.substring(0, lastDotIndex)
   return `${prefix}${parentKey}`
 }
-```
+\`\`\`
 
 ---
 
@@ -325,7 +325,7 @@ Enables developers to create semantic search capabilities that **naturally bridg
 **File**: `lib/glyph-map.ts`
 
 **Type Definitions**:
-```typescript
+\`\`\`typescript
 export interface Agent {
   name: string           // Agent name (e.g., "Mia - Strategic Architect")
   role: string           // Role description
@@ -352,17 +352,17 @@ export interface GlyphMap {
     resonanceHarmony: Record<string, string[]>           // Glyph → Related glyphs
   }
 }
-```
+\`\`\`
 
 **Exports**:
-```typescript
+\`\`\`typescript
 export async function loadGlyphMap(): Promise<GlyphMap>
 export function getGlyphMap(): GlyphMap
 export function getAllGlyphs(): string[]
 export function getAgentForGlyph(glyph: string): Agent | null
 export function getGlyphPatterns(glyphs: string[]): string[]
 export function getSuggestedGlyphCombinations(): Record<string, string[]>
-```
+\`\`\`
 
 ### Function Specification: loadGlyphMap
 
@@ -380,12 +380,12 @@ export function getSuggestedGlyphCombinations(): Record<string, string[]>
 5. Return data
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { loadGlyphMap } from "@/lib/glyph-map"
 
 // In app initialization or first use
 const glyphMap = await loadGlyphMap()
-```
+\`\`\`
 
 ### Function Specification: getGlyphMap
 
@@ -408,12 +408,12 @@ const glyphMap = await loadGlyphMap()
 **Behavior**: Return `Object.keys(glyphMapData.agents)`
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { getAllGlyphs } from "@/lib/glyph-map"
 
 const glyphs = getAllGlyphs()
 // Returns: ["🧠", "🌸", "🎵", "🌿", "🎨", "⚔️", ...]
-```
+\`\`\`
 
 ### Function Specification: getAgentForGlyph
 
@@ -427,12 +427,12 @@ const glyphs = getAllGlyphs()
 **Behavior**: Return agent object from `glyphMapData.agents[glyph]` or null
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { getAgentForGlyph } from "@/lib/glyph-map"
 
 const agent = getAgentForGlyph("🧠")
 // Returns: { name: "Mia - Strategic Architect", role: "...", domain: "...", resonance: "..." }
-```
+\`\`\`
 
 ### Function Specification: getGlyphPatterns
 
@@ -450,15 +450,15 @@ const agent = getAgentForGlyph("🧠")
 4. Return array of matching pattern identifiers
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { getGlyphPatterns } from "@/lib/glyph-map"
 
 const patterns = getGlyphPatterns(["🧠", "🎨"])
 // Returns: ["routing:creative-strategy", "pulseSequence:innovation"]
-```
+\`\`\`
 
 **Implementation**:
-```typescript
+\`\`\`typescript
 export function getGlyphPatterns(glyphs: string[]): string[] {
   const patterns: string[] = []
 
@@ -485,7 +485,7 @@ export function getGlyphPatterns(glyphs: string[]): string[] {
 
   return patterns
 }
-```
+\`\`\`
 
 ### Function Specification: getSuggestedGlyphCombinations
 
@@ -501,7 +501,7 @@ export function getGlyphPatterns(glyphs: string[]): string[] {
 3. Return combined object
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { getSuggestedGlyphCombinations } from "@/lib/glyph-map"
 
 const suggestions = getSuggestedGlyphCombinations()
@@ -511,7 +511,7 @@ const suggestions = getSuggestedGlyphCombinations()
 //   "strategic sequence": ["🧠", "⚔️"],
 //   ...
 // }
-```
+\`\`\`
 
 ---
 
@@ -530,7 +530,7 @@ Enables developers to create secure API calls that **naturally include authentic
 **File**: `lib/client-auth.ts`
 
 **Exports**:
-```typescript
+\`\`\`typescript
 export async function authenticatedFetch(
   url: string,
   options?: RequestInit
@@ -539,7 +539,7 @@ export async function authenticatedFetch(
 export function setAuthToken(token: string): void
 export function clearAuthToken(): void
 export async function hasAuthToken(): Promise<boolean>
-```
+\`\`\`
 
 ### Function Specification: authenticatedFetch
 
@@ -559,7 +559,7 @@ export async function hasAuthToken(): Promise<boolean>
 5. Return response
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { authenticatedFetch } from "@/lib/client-auth"
 
 // Simple GET
@@ -572,10 +572,10 @@ const response = await authenticatedFetch("/api/update-key", {
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ key: "test", value: "data" })
 })
-```
+\`\`\`
 
 **Implementation**:
-```typescript
+\`\`\`typescript
 export async function authenticatedFetch(
   url: string,
   options: RequestInit = {}
@@ -595,7 +595,7 @@ export async function authenticatedFetch(
     headers
   })
 }
-```
+\`\`\`
 
 **Security Note**:
 - Token retrieved via server action (not exposed in client bundle)
@@ -616,12 +616,12 @@ export async function authenticatedFetch(
 2. Store token: `localStorage.setItem("iterax_token", token)`
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { setAuthToken } from "@/lib/client-auth"
 
 // After user provides token via UI
 setAuthToken("user-provided-token-value")
-```
+\`\`\`
 
 ### Function Specification: clearAuthToken
 
@@ -636,12 +636,12 @@ setAuthToken("user-provided-token-value")
 2. Remove token: `localStorage.removeItem("iterax_token")`
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { clearAuthToken } from "@/lib/client-auth"
 
 // On logout
 clearAuthToken()
-```
+\`\`\`
 
 ### Function Specification: hasAuthToken
 
@@ -656,7 +656,7 @@ clearAuthToken()
 2. Return `token.length > 0`
 
 **Example Usage**:
-```typescript
+\`\`\`typescript
 import { hasAuthToken } from "@/lib/client-auth"
 
 if (await hasAuthToken()) {
@@ -664,7 +664,7 @@ if (await hasAuthToken()) {
 } else {
   // Show token input prompt
 }
-```
+\`\`\`
 
 ---
 
@@ -675,28 +675,28 @@ if (await hasAuthToken()) {
 All libraries expect Upstash Redis or Vercel KV clients:
 
 **Upstash Redis** (used in `redis-smart`):
-```typescript
+\`\`\`typescript
 import { Redis } from "@upstash/redis"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!
 })
-```
+\`\`\`
 
 **Vercel KV** (used in `scan-subkeys`):
-```typescript
+\`\`\`typescript
 import { kv } from "@vercel/kv"
 
 // Uses environment variables automatically
 // KV_REST_API_URL, KV_REST_API_TOKEN
-```
+\`\`\`
 
 ### Server Actions Dependency
 
 **client-auth** requires server action:
 
-```typescript
+\`\`\`typescript
 // lib/server-auth.ts
 "use server"
 
@@ -704,7 +704,7 @@ export async function getServerAuthToken(): Promise<string> {
   // Return token from environment or user storage
   // Implementation depends on auth strategy
 }
-```
+\`\`\`
 
 ---
 
@@ -712,7 +712,7 @@ export async function getServerAuthToken(): Promise<string> {
 
 ### Testing redis-smart
 
-```typescript
+\`\`\`typescript
 import { smartGet } from "@/lib/redis-smart"
 
 // Test string value
@@ -728,11 +728,11 @@ assert(value.host === "localhost")
 // Test type fallback
 const { type, value } = await smartGet(redis, "config:database", "string")
 assert(type === "hash")  // Falls back to actual type
-```
+\`\`\`
 
 ### Testing scanKeys
 
-```typescript
+\`\`\`typescript
 import { scanKeys } from "@/lib/scan-subkeys"
 
 // Test pattern matching
@@ -744,11 +744,11 @@ assert(keys.includes("api:config"))
 const keys = await scanKeys("🧠")
 assert(keys.length > 0)
 assert(keys.some(k => k.includes("🧠")))
-```
+\`\`\`
 
 ### Testing getGlyphPatterns
 
-```typescript
+\`\`\`typescript
 import { getGlyphPatterns, loadGlyphMap } from "@/lib/glyph-map"
 
 await loadGlyphMap()
@@ -756,11 +756,11 @@ await loadGlyphMap()
 const patterns = getGlyphPatterns(["🧠", "🎨"])
 assert(patterns.length > 0)
 assert(patterns.some(p => p.startsWith("routing:")))
-```
+\`\`\`
 
 ### Testing authenticatedFetch
 
-```typescript
+\`\`\`typescript
 import { authenticatedFetch, setAuthToken } from "@/lib/client-auth"
 
 setAuthToken("test-token")
@@ -768,7 +768,7 @@ setAuthToken("test-token")
 const response = await authenticatedFetch("/api/test")
 // Verify Authorization header was added
 assert(response.ok)
-```
+\`\`\`
 
 ---
 

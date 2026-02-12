@@ -27,13 +27,13 @@ Our favorite way is the **webhook method**—like a magical doorbell that rings 
 
 📮 Address:
 
-```http
+\`\`\`http
 POST /api/workflow/smswebhook
-```
+\`\`\`
 
 When VoIP.ms sends a message, it looks like this:
 
-```json
+\`\`\`json
 {
   "data": {
     "event_type": "message.received",
@@ -47,7 +47,7 @@ When VoIP.ms sends a message, it looks like this:
     }
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -79,7 +79,7 @@ Then it saves all that info in a tidy notebook (our Redis system 📒)!
 
 ## 🧠 What Do the Agents See?
 
-```json
+\`\`\`json
 {
   "eventType": "sms_received",
   "timestamp": "2025-01-15T14:15:30Z",
@@ -102,7 +102,7 @@ Then it saves all that info in a tidy notebook (our Redis system 📒)!
     "sentimentHint": "negative"
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -151,5 +151,3 @@ Coming soon:
 
 So go ahead—**send a message** to your magic number and let the agents do their thing!
 ✨📲💡
-
-

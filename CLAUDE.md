@@ -97,9 +97,9 @@ The system processes GitHub webhooks through `.github-hooks/` - a local hook sys
 
 ### How It Works
 
-```
+\`\`\`
 GitHub Event → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Execution
-```
+\`\`\`
 
 ### Hook Documentation
 
@@ -115,9 +115,9 @@ For complete webhook event structures, ETL transformation pipeline, and hook exe
 3. Access event metadata via environment variables (see README)
 
 **Test a hook**:
-```bash
+\`\`\`bash
 cat sample-payload.json | WEBHOOK_EVENT_TYPE=push ./.github-hooks/push
-```
+\`\`\`
 
 ---
 
@@ -241,5 +241,3 @@ The `./rispecs/` directory contains RISE-compliant specifications for each syste
 In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use in here for this project.  They are not from this project but we probably will borrow and implement from them.
 
 **See**: `rispecs/live-story-monitor/` for example
-
-

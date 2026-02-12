@@ -22,4 +22,4 @@ Record the resolution of the build blocking `fs/promises` issue and outline next
 - [ ] Address bundle optimisation target (<90 kB first load JS).
 
 ## Outcome (to be filled at completion)
-TBD 
+TBD

@@ -1,4 +1,4 @@
-  I've successfully implemented webhook handlers and scripts for the three STC bot users (@stcgoal, @stcissue, @stcmastery) as requested in
+I've successfully implemented webhook handlers and scripts for the three STC bot users (@stcgoal, @stcissue, @stcmastery) as requested in
    issue #158.
 
    What Was Built:
@@ -44,4 +44,3 @@
 
  ● Session shared successfully to secret gist:
    https://gist.github.com/jgwill/5711ffeb0234e11f912e3b2249abcc9f
-

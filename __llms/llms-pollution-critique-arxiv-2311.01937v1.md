@@ -60,4 +60,3 @@ Reimagine "Supermind Ideator" as a ceremonial tool: Enter sacred space via struc
 ---
 
 *End of Critique Document.*
-

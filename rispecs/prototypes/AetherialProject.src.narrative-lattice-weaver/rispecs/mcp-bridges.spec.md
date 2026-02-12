@@ -18,7 +18,7 @@ Integrates Narrative Context Protocol (NCP) story beat creation, analysis, and v
 
 ### Implementation
 
-```python
+\`\`\`python
 class LighthouseBridge:
     """Bridge to Lighthouse MCP for NCP operations"""
 
@@ -175,7 +175,7 @@ class LighthouseBridge:
     def _extract_rs(self, ncp_story: Dict) -> str:
         """Extract Relationship Story."""
         return "Developer-system relationship transformation"
-```
+\`\`\`
 
 ---
 
@@ -184,7 +184,7 @@ class LighthouseBridge:
 ### Purpose
 Integrates Indigenous-AI Collaborative Platform for Four Directions mapping and relational alignment assessment.
 
-```python
+\`\`\`python
 class IAIPBridge:
     """Bridge to IAIP MCP for relational science operations"""
 
@@ -258,7 +258,7 @@ class IAIPBridge:
         """Describe project for relational alignment."""
         markers = metadata.get("markers", [])
         return f"Technical work with markers: {', '.join(markers[:3])}"
-```
+\`\`\`
 
 ---
 
@@ -267,7 +267,7 @@ class IAIPBridge:
 ### Purpose
 Ceremonial orchestration for batch session processing.
 
-```python
+\`\`\`python
 class MiawapasconeBridge:
     """Bridge to Miawapascone MCP for ceremonial operations"""
 
@@ -290,7 +290,7 @@ class MiawapasconeBridge:
         })
 
         return result
-```
+\`\`\`
 
 ---
 
@@ -299,7 +299,7 @@ class MiawapasconeBridge:
 ### Purpose
 Observability substrate providing Langfuse tracing and Redis memory persistence for all lattice weaving operations.
 
-```python
+\`\`\`python
 class CoaiapyBridge:
     """Bridge to Coaiapy MCP for observability operations"""
 
@@ -380,7 +380,7 @@ class CoaiapyBridge:
             "key": key
         })
         return result.get("value")
-```
+\`\`\`
 
 ---
 
@@ -388,7 +388,7 @@ class CoaiapyBridge:
 
 ### Implementation Pattern
 
-```python
+\`\`\`python
 class MCPBridges:
     """Container for all MCP bridges"""
 
@@ -413,7 +413,7 @@ class MCPBridges:
         elif bridge_name == "coaiapy":
             return self.coaiapy
         return None
-```
+\`\`\`
 
 ---
 

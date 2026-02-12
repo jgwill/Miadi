@@ -69,7 +69,7 @@ Fixed `.github-hooks/issues`:
 
 ## 📊 Test Results
 
-```
+\`\`\`
 🧪 Testing Chart Integration
 ===========================
 Test 1: Full chart data API... ✅ PASS
@@ -80,7 +80,7 @@ Test 5: JSONL file integrity... ✅ PASS
 Test 6: Actions in response... ✅ PASS (2 actions)
 
 ✅ Chart Integration Tests Complete
-```
+\`\`\`
 
 ## 🔗 Files Created/Modified
 
@@ -104,7 +104,7 @@ Test 6: Actions in response... ✅ PASS (2 actions)
 
 ## 🏗️ Architecture
 
-```
+\`\`\`
 GitHub Webhook → .github-hooks/stc
                       │
                       ├─→ Resolve workspace (config/stc-workspaces.json)
@@ -117,7 +117,7 @@ GitHub Webhook → .github-hooks/stc
                                   │
                                   ↓
                       /stc-config UI (WorkspaceChartPanel)
-```
+\`\`\`
 
 ## 🎯 Vision Achieved
 

@@ -12,7 +12,7 @@ This document defines the structure of the key data objects, particularly the JS
 **Implementation:** `src/storytelling/session_manager.py`
 
 **Schema:**
-```python
+\`\`\`python
 @dataclass
 class SessionCheckpoint:
     checkpoint_id: str          # Unique identifier for this creative moment
@@ -20,7 +20,7 @@ class SessionCheckpoint:
     timestamp: str             # When this creative state was preserved
     state: Dict[str, Any]      # Complete creative state for restoration
     metadata: Dict[str, Any]   # Additional context for creative consciousness
-```
+\`\`\`
 
 ### SessionInfo  
 **Purpose:** Complete session information for creative portfolio management  
@@ -28,7 +28,7 @@ class SessionCheckpoint:
 **Implementation:** `src/storytelling/session_manager.py`
 
 **Schema:**
-```python
+\`\`\`python
 @dataclass
 class SessionInfo:
     session_id: str                    # Unique creative workspace identifier
@@ -39,7 +39,7 @@ class SessionInfo:
     output_file: str                   # Target creative manifestation
     checkpoints: List[SessionCheckpoint] # Complete creative progression history
     configuration: Dict[str, Any]       # Technical creative environment
-```
+\`\`\`
 
 **Status Values:**
 - `in_progress`: Creative work actively advancing
@@ -54,18 +54,18 @@ class SessionInfo:
 **Prompt:** `CHAPTER_COUNT_PROMPT`
 
 **Schema:**
-```json
+\`\`\`json
 {
   "TotalChapters": "number"
 }
-```
+\`\`\`
 
 **Example:**
-```json
+\`\`\`json
 {
   "TotalChapters": 10
 }
-```
+\`\`\`
 
 ## 2. Outline and Chapter Completion
 
@@ -74,18 +74,18 @@ class SessionInfo:
 **Prompts:** `OUTLINE_COMPLETE_PROMPT`, `CHAPTER_COMPLETE_PROMPT`
 
 **Schema:**
-```json
+\`\`\`json
 {
   "IsComplete": "boolean"
 }
-```
+\`\`\`
 
 **Example:**
-```json
+\`\`\`json
 {
   "IsComplete": true
 }
-```
+\`\`\`
 
 ## 3. Chapter Summary Check
 
@@ -94,22 +94,22 @@ class SessionInfo:
 **Prompt:** `SUMMARY_COMPARE_PROMPT`
 
 **Schema:**
-```json
+\`\`\`json
 {
   "DidFollowOutline": "boolean",
   "Suggestions": "string"
 }
-```
+\`\`\`
 
 **Example:**
-```json
+\`\`\`json
 {
   "DidFollowOutline": true,
   "Suggestions": "Important things to keep in mind as you write: 
 - Ensure the protagonist's motivation remains clear.
 - The pacing in the second half could be slightly faster."
 }
-```
+\`\`\`
 
 ## 4. Story Info / Metadata
 
@@ -118,24 +118,24 @@ class SessionInfo:
 **Prompt:** `STATS_PROMPT`
 
 **Schema:**
-```json
+\`\`\`json
 {
   "Title": "string",
   "Summary": "string",
   "Tags": "string",
   "OverallRating": "number"
 }
-```
+\`\`\`
 
 **Example:**
-```json
+\`\`\`json
 {
   "Title": "The Last Echo",
   "Summary": "In a world where silence is a commodity, a young woman discovers a device that can replay lost sounds, forcing her to confront a past that the world has chosen to forget.",
   "Tags": "sci-fi, dystopia, mystery, sound",
   "OverallRating": 88
 }
-```
+\`\`\`
 
 ## 5. Scene List (from Scene-by-Scene Generation)
 
@@ -147,10 +147,10 @@ class SessionInfo:
 A JSON array of strings, where each string is the detailed outline for a single scene.
 
 **Example:**
-```json
+\`\`\`json
 [
     "Scene 1: The protagonist, Anya, discovers the sound device in her grandfather's attic. The mood is dusty and nostalgic. Key event: The device accidentally activates, playing a snippet of a forgotten song.",
     "Scene 2: Anya experiments with the device, replaying sounds from her childhood. The tone is one of wonder and discovery. Conflict: She realizes the device is picking up sounds that are not from her own past.",
     "Scene 3: Anya is confronted by a mysterious stranger who seems to know about the device. The tone is tense and suspicious. Resolution: The stranger warns her to stop using the device, leading into the next chapter."
 ]
-```
+\`\`\`

@@ -167,16 +167,16 @@ All notable changes to the Miadi MCP Server will be documented in this file.
 All existing configurations continue to work. New features are opt-in.
 
 #### To Use New Roles
-```bash
+\`\`\`bash
 # Old way (still works)
 MIADI_TOOLS_ENABLED=memory,session,storytelling
 
 # New way (simpler)
 MIADI_TOOLS_ROLE=storyteller
-```
+\`\`\`
 
 #### To Access New Tools
-```bash
+\`\`\`bash
 # Enable by role
 MIADI_TOOLS_ROLE=researcher  # Includes RAG tools
 
@@ -185,7 +185,7 @@ MIADI_TOOLS_ENABLED=rag,database-intelligence
 
 # Or enable specific tools
 MIADI_TOOLS_ENABLED=miadi-rag-execute,miadi-db-stats
-```
+\`\`\`
 
 ### 🎯 Next Steps (Future Versions)
 

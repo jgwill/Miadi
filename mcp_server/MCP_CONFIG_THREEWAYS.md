@@ -1,5 +1,4 @@
-
-```json
+\`\`\`json
 {
   "mcpServers": {
      "miadi-threeways-mcp": {
@@ -16,4 +15,4 @@
     }
   }
 }
-```
+\`\`\`

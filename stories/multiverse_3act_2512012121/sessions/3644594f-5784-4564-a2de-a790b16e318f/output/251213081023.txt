@@ -38,4 +38,4 @@
   - action_step can be tagged with which archetype(s) it serves
   - Relations can be qualified by universe context
 
-  Ready for the two new tools you mentioned? 
+  Ready for the two new tools you mentioned?

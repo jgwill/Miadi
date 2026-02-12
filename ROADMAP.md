@@ -124,7 +124,18 @@ The current version includes Narrative Performance features, advanced visualizat
   - [ ] Monitoring Dashboard UI (`/app/stc-monitor`): Visual interface for viewing mentions
   - [ ] Kids Documentation (`/app/docs/kids/stc-bots`): Educational pages on STC bots
   - [ ] MCP Tools (`mcp_server/src/tools/stc-tools.ts`): Agent-accessible monitoring
-- [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
+- [ ] **Hybrid Cloud/Local Webhook System** 🔮 **ENVISIONED in Issue #171**:
+  - [ ] Action Queue Infrastructure: Redis-based persistent queue for webhook actions
+  - [ ] Local Agent Heartbeat: Track online/offline status of local processing agents
+  - [ ] Queue Polling Service: Local agent polls cloud queue for pending actions
+  - [ ] Dual-Mode Processing: Cloud receives webhooks, local processes when available
+  - [ ] Offline Resilience: Actions queue when local offline, process when back online
+  - [ ] Real-Time Coordination: Priority to online local agents, cloud fallback when offline
+  - [ ] Action Status Tracking: Monitor action processing lifecycle (pending/processing/completed/failed)
+  - [ ] Retry Logic: Automatic retry on transient failures with exponential backoff
+  - [ ] Monitoring Dashboard: Visual monitoring of queue health and agent status
+  - [ ] See `issue-171--f016dc81-605f-4fd0-8e02-4690675a6b65--2602120807/` for detailed vision
+- [ ] **QSTASH Integration**: ❌ Previously attempted, never functional - considering replacement with action queue system
 - [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
 - [ ] **Performance Optimization**: Optimize Redis operations and event processing

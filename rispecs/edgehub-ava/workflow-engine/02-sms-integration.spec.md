@@ -50,11 +50,11 @@ A successful SMS integration enables:
    - Gracefully handle unknown formats by storing raw data
 
 4. **Store Raw SMS**: Save complete payload to Redis:
-   ```
+   \`\`\`
    Key: sms:callback:251118143022
    Value: {type: "sms_received", payload: {...}, timestamp: "..."}
    TTL: 7 days
-   ```
+   \`\`\`
 
 5. **Transform to Agent-Friendly Format**: SMSCallbackETL class adds:
    - **Communication metadata**: Type (SMS vs MMS), direction, participants
@@ -67,9 +67,9 @@ A successful SMS integration enables:
      - Phone number type (domestic/international)
 
 6. **Generate Structured Key**:
-   ```
+   \`\`\`
    Workspace.Communication.sms:{phoneNumber}.{timestamp}
-   ```
+   \`\`\`
 
 7. **Queue for Agent Discovery**: Push to `sms:events:queue` for agent processing.
 
@@ -80,7 +80,7 @@ A successful SMS integration enables:
 **Scenario**: Customer "+15551234567" texts support number with "Urgent: Can't access my account"
 
 **VoIP.ms sends (nested JSON):**
-```http
+\`\`\`http
 POST /api/workflow/smswebhook
 Content-Type: application/json
 
@@ -103,15 +103,15 @@ Content-Type: application/json
     }
   }
 }
-```
+\`\`\`
 
 **Alternative provider sends (URL params):**
-```http
+\`\`\`http
 GET /api/workflow/smscallback?from=15551234567&to=15559999999&message=Urgent%3A+Can%27t+access+my+account&id=msg_abc123
-```
+\`\`\`
 
 **Both transform to:**
-```json
+\`\`\`json
 {
   "eventType": "sms_received",
   "eventId": "msg_abc123",
@@ -142,10 +142,10 @@ GET /api/workflow/smscallback?from=15551234567&to=15559999999&message=Urgent%3A+
     "sentimentHint": "negative"
   }
 }
-```
+\`\`\`
 
 **We store at:**
-```
+\`\`\`
 Key: Workspace.Communication.sms:15551234567.251118143022
 Value: {
   originalEventId: "sms:callback:251118143022",
@@ -154,10 +154,10 @@ Value: {
   workflow: "sms-etl"
 }
 TTL: 30 days
-```
+\`\`\`
 
 **Voice agent can now understand:**
-```
+\`\`\`
 "Show me urgent customer messages"
 → SCAN Workspace.Communication.sms:*
 → Filter: context.urgencyIndicators.length > 0
@@ -167,7 +167,7 @@ TTL: 30 days
 → SCAN Workspace.Communication.sms:*
 → Aggregate: context.sentimentHint
 → Returns: "2 positive, 1 negative, 3 inquiry, 1 neutral"
-```
+\`\`\`
 
 ---
 
@@ -190,7 +190,7 @@ TTL: 30 days
 - Ready for voice agent consumption
 
 **Natural Progression Path:**
-```
+\`\`\`
 Provider-specific format
   ↓
 Multi-strategy parsing
@@ -208,7 +208,7 @@ Redis storage (persistent memory)
 Queue notification (agent alert)
   ↓
 Agent analysis (conversation understanding)
-```
+\`\`\`
 
 This is an **advancing pattern** - messages move through progressive enrichment stages. No provider-specific branching logic in agents.
 
@@ -223,15 +223,15 @@ This is an **advancing pattern** - messages move through progressive enrichment 
 **Purpose:** Receive JSON-formatted SMS webhooks (VoIP.ms, Telnyx, etc.)
 
 **Request Headers:**
-```http
+\`\`\`http
 Content-Type: application/json
 User-Agent: {provider-specific}
-```
+\`\`\`
 
 **Request Body Examples:**
 
 **VoIP.ms Format:**
-```json
+\`\`\`json
 {
   "data": {
     "event_type": "sms.received",
@@ -243,10 +243,10 @@ User-Agent: {provider-specific}
     }
   }
 }
-```
+\`\`\`
 
 **Generic JSON Format:**
-```json
+\`\`\`json
 {
   "id": "msg_123",
   "from": "+15551234567",
@@ -254,10 +254,10 @@ User-Agent: {provider-specific}
   "message": "Hello world",
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **Response:**
-```json
+\`\`\`json
 {
   "message": "SMS webhook received and stored",
   "eventType": "sms_webhook_received",
@@ -266,7 +266,7 @@ User-Agent: {provider-specific}
   "agentDataCreated": true,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 #### 2. GET/POST /api/workflow/smscallback (URL/Form Callbacks)
 
@@ -275,17 +275,17 @@ User-Agent: {provider-specific}
 **Request Formats:**
 
 **URL Parameters:**
-```http
+\`\`\`http
 GET /api/workflow/smscallback?from=15551234567&to=15559999999&message=Hello+world&id=msg_123&date=2025-11-18
-```
+\`\`\`
 
 **Form Data:**
-```http
+\`\`\`http
 POST /api/workflow/smscallback
 Content-Type: application/x-www-form-urlencoded
 
 from=15551234567&to=15559999999&message=Hello+world&id=msg_123
-```
+\`\`\`
 
 **Supported Parameter Names:**
 
@@ -299,7 +299,7 @@ from=15551234567&to=15559999999&message=Hello+world&id=msg_123
 | Media | `files`, `MEDIA`, `media`, `attachments` |
 
 **Response:**
-```json
+\`\`\`json
 {
   "message": "SMS callback received and stored",
   "eventType": "sms_received",
@@ -308,16 +308,16 @@ from=15551234567&to=15559999999&message=Hello+world&id=msg_123
   "agentDataCreated": true,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 ### SMSCallbackETL Class
 
 Located in `/app/api/workflow/smscallback/route.ts`, this class provides:
 
 **Main Method:**
-```typescript
+\`\`\`typescript
 static transform(smsData: any): AgentFriendlySMSEvent
-```
+\`\`\`
 
 **Context Analysis Methods:**
 - `analyzePhoneNumber(phone)` → domestic/international classification
@@ -326,16 +326,16 @@ static transform(smsData: any): AgentFriendlySMSEvent
 - `detectSentimentHints(message)` → positive/negative/inquiry/neutral
 
 **Key Generation:**
-```typescript
+\`\`\`typescript
 static createStructuredKey(smsData: AgentFriendlySMSEvent): string {
   const timestamp = this.createTimestamp()
   const fromNumber = smsData.communication.from.replace(/[^\d]/g, '')
   return `Workspace.Communication.sms:${fromNumber}.${timestamp}`
 }
-```
+\`\`\`
 
 **Timestamp Format:**
-```typescript
+\`\`\`typescript
 static createTimestamp(): string {
   // Format: YYMMDDHHmmss (e.g., 251118143022)
   const now = new Date()
@@ -347,14 +347,14 @@ static createTimestamp(): string {
   const second = now.getSeconds().toString().padStart(2, '0')
   return `${year}${month}${day}${hour}${minute}${second}`
 }
-```
+\`\`\`
 
 ### Multi-Format Parsing Strategy
 
 **Priority Order:**
 
 1. **VoIP.ms Nested Structure**:
-   ```typescript
+   \`\`\`typescript
    if (jsonPayload.data && jsonPayload.data.payload) {
      const payload = jsonPayload.data.payload
      smsData = {
@@ -366,10 +366,10 @@ static createTimestamp(): string {
        media: payload.media
      }
    }
-   ```
+   \`\`\`
 
 2. **Generic Nested `payload` Field**:
-   ```typescript
+   \`\`\`typescript
    if (jsonPayload.payload && !smsData.from) {
      smsData = {
        id: jsonPayload.payload.id,
@@ -377,10 +377,10 @@ static createTimestamp(): string {
        ...
      }
    }
-   ```
+   \`\`\`
 
 3. **Top-Level JSON Fields**:
-   ```typescript
+   \`\`\`typescript
    smsData = {
      id: jsonPayload.id || jsonPayload.ID,
      from: jsonPayload.from || jsonPayload.FROM,
@@ -388,42 +388,42 @@ static createTimestamp(): string {
      message: jsonPayload.message || jsonPayload.MESSAGE,
      ...
    }
-   ```
+   \`\`\`
 
 4. **URL Parameters** (smscallback endpoint):
-   ```typescript
+   \`\`\`typescript
    const searchParams = new URL(request.url).searchParams
    smsData = {
      id: searchParams.get('id') || searchParams.get('ID'),
      from: searchParams.get('from') || searchParams.get('FROM'),
      ...
    }
-   ```
+   \`\`\`
 
 5. **Form Data** (POST body):
-   ```typescript
+   \`\`\`typescript
    const formData = await request.formData()
    smsData = {
      id: formData.get('id'),
      from: formData.get('from'),
      ...
    }
-   ```
+   \`\`\`
 
 6. **Fallback (Debugging Mode)**:
-   ```typescript
+   \`\`\`typescript
    if (!smsData.from && !smsData.to && searchParams.size === 0) {
      smsData.from = "unknown"
      smsData.to = "unknown"
      smsData.message = "No message received - debugging mode"
      smsData.id = `debug_${Date.now()}`
    }
-   ```
+   \`\`\`
 
 ### Context Enrichment Logic
 
 **Sentiment Detection:**
-```typescript
+\`\`\`typescript
 private static detectSentimentHints(message: string): string {
   const lowerMessage = message.toLowerCase()
 
@@ -441,10 +441,10 @@ private static detectSentimentHints(message: string): string {
 
   return 'neutral'
 }
-```
+\`\`\`
 
 **Urgency Detection:**
-```typescript
+\`\`\`typescript
 private static detectUrgencyIndicators(message: string): string[] {
   const urgentWords = [
     'urgent', 'emergency', 'asap', 'immediately',
@@ -454,10 +454,10 @@ private static detectUrgencyIndicators(message: string): string[] {
   const lowerMessage = message.toLowerCase()
   return urgentWords.filter(word => lowerMessage.includes(word))
 }
-```
+\`\`\`
 
 **Phone Number Analysis:**
-```typescript
+\`\`\`typescript
 private static analyzePhoneNumber(phoneNumber: string): string {
   if (!phoneNumber) return 'unknown'
   const cleaned = phoneNumber.replace(/[^\d]/g, '')
@@ -467,10 +467,10 @@ private static analyzePhoneNumber(phoneNumber: string): string {
 
   return 'international'
 }
-```
+\`\`\`
 
 **Time of Day:**
-```typescript
+\`\`\`typescript
 private static getTimeOfDay(): string {
   const hour = new Date().getHours()
   if (hour < 6) return 'night'
@@ -479,12 +479,12 @@ private static getTimeOfDay(): string {
   if (hour < 21) return 'evening'
   return 'night'
 }
-```
+\`\`\`
 
 ### Redis Storage Details
 
 **Raw SMS Storage:**
-```
+\`\`\`
 Key: sms:callback:{timestamp}
     OR sms:webhook:{timestamp}
 Value: {
@@ -493,10 +493,10 @@ Value: {
   timestamp: "2025-11-18T14:30:42Z"
 }
 TTL: process.env.EH_SMS_TTL (default: 604800 = 7 days)
-```
+\`\`\`
 
 **Processed SMS Storage:**
-```
+\`\`\`
 Key: Workspace.Communication.sms:{phoneNumber}.{timestamp}
 Value: {
   originalEventId: "sms:callback:251118143022",
@@ -505,14 +505,14 @@ Value: {
   workflow: "sms-etl"
 }
 TTL: process.env.EH_STORY_TTL (default: 2592000 = 30 days)
-```
+\`\`\`
 
 **Queue Notification:**
-```
+\`\`\`
 Key: sms:events:queue
 Operation: LPUSH
 Value: "sms:callback:251118143022"
-```
+\`\`\`
 
 ---
 
@@ -520,7 +520,7 @@ Value: "sms:callback:251118143022"
 
 ### Environment Variables
 
-```bash
+\`\`\`bash
 # Redis connection (required)
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=...
@@ -528,7 +528,7 @@ KV_REST_API_TOKEN=...
 # Optional TTL settings (defaults shown)
 EH_SMS_TTL=604800           # Raw SMS retention: 7 days
 EH_STORY_TTL=2592000        # Processed SMS retention: 30 days
-```
+\`\`\`
 
 ### SMS Provider Setup Examples
 
@@ -565,9 +565,9 @@ EH_STORY_TTL=2592000        # Processed SMS retention: 30 days
 #### Generic Provider (URL Callback)
 
 If provider only supports URL callbacks:
-```
+\`\`\`
 https://your-domain.com/api/workflow/smscallback?from={FROM}&to={TO}&message={MESSAGE}&id={ID}&date={TIMESTAMP}
-```
+\`\`\`
 
 Replace `{FROM}`, `{TO}`, etc. with provider's placeholder syntax.
 
@@ -578,23 +578,23 @@ Replace `{FROM}`, `{TO}`, etc. with provider's placeholder syntax.
 ### How Agents Query SMS
 
 **List all SMS from a phone number:**
-```redis
+\`\`\`redis
 SCAN 0 MATCH Workspace.Communication.sms:15551234567.*
-```
+\`\`\`
 
 **Get specific SMS:**
-```redis
+\`\`\`redis
 GET Workspace.Communication.sms:15551234567.251118143022
-```
+\`\`\`
 
 **Find all SMS in timeframe:**
-```redis
+\`\`\`redis
 # November 18, 2025 messages
 SCAN 0 MATCH Workspace.Communication.sms:*.251118*
-```
+\`\`\`
 
 **Find urgent messages:**
-```javascript
+\`\`\`javascript
 const allSMS = await redis.scan("Workspace.Communication.sms:*")
 const urgent = []
 for (const key of allSMS) {
@@ -604,10 +604,10 @@ for (const key of allSMS) {
   }
 }
 // Returns: Messages with urgent keywords
-```
+\`\`\`
 
 **Sentiment analysis:**
-```javascript
+\`\`\`javascript
 const allSMS = await redis.scan("Workspace.Communication.sms:*")
 const sentiments = { positive: 0, negative: 0, inquiry: 0, neutral: 0 }
 for (const key of allSMS) {
@@ -615,12 +615,12 @@ for (const key of allSMS) {
   sentiments[sms.agentData.context.sentimentHint]++
 }
 // Returns: {positive: 12, negative: 3, inquiry: 8, neutral: 5}
-```
+\`\`\`
 
 ### Voice Agent Example Queries
 
 **Agent: "Any urgent customer texts today?"**
-```javascript
+\`\`\`javascript
 const today = "251118"
 const keys = await redis.scan(`Workspace.Communication.sms:*.${today}*`)
 const messages = await Promise.all(keys.map(k => redis.get(k)))
@@ -628,24 +628,24 @@ const urgent = messages.filter(m =>
   m.agentData.context.urgencyIndicators.length > 0
 )
 // Returns: "1 urgent message from 15551234567: Urgent: Can't access my account"
-```
+\`\`\`
 
 **Agent: "Show me conversation with 15551234567"**
-```javascript
+\`\`\`javascript
 const keys = await redis.scan("Workspace.Communication.sms:15551234567.*")
 keys.sort() // Chronological order
 const conversation = await Promise.all(keys.map(k => redis.get(k)))
 // Returns: All messages from that number in order
-```
+\`\`\`
 
 **Agent: "What's the mood of customer messages today?"**
-```javascript
+\`\`\`javascript
 const today = "251118"
 const keys = await redis.scan(`Workspace.Communication.sms:*.${today}*`)
 const messages = await Promise.all(keys.map(k => redis.get(k)))
 const sentiments = messages.map(m => m.agentData.context.sentimentHint)
 // Returns: "Mostly positive (8), some inquiries (4), 2 negative"
-```
+\`\`\`
 
 ---
 
@@ -656,7 +656,7 @@ const sentiments = messages.map(m => m.agentData.context.sentimentHint)
 Both endpoints use `/lib/tracer.ts` for detailed logging:
 
 **smswebhook/route.ts:**
-```typescript
+\`\`\`typescript
 trace("sms.webhook.received", { method, url, contentType, headers })
 trace("sms.webhook.raw.body", { rawBody, bodyLength })
 trace("sms.webhook.json.parsed", { jsonPayload, payloadKeys })
@@ -664,15 +664,15 @@ trace("sms.webhook.voipms.detected", { eventType, recordType })
 trace("sms.webhook.data.extracted", { smsData, hasFrom, hasTo })
 trace("sms.webhook.etl.transform.complete", { eventType, urgencyIndicators })
 trace("sms.webhook.agent_data.stored", { structuredKey, messageContent })
-```
+\`\`\`
 
 **smscallback/route.ts:**
-```typescript
+\`\`\`typescript
 trace("sms.callback.received", { searchParams, method, paramCount })
 trace("sms.parameters.extracted", { hasFrom, hasTo, messageLength })
 trace("sms.etl.transform.complete", { sentimentHint, phoneNumberType })
 trace("sms.agent_data.stored", { structuredKey, fromNumber })
-```
+\`\`\`
 
 ### Common Issues & Solutions
 
@@ -713,23 +713,23 @@ trace("sms.agent_data.stored", { structuredKey, fromNumber })
    - Should see 200 OK response
 
 2. **Redis Key Creation:**
-   ```bash
+   \`\`\`bash
    redis-cli SCAN 0 MATCH Workspace.Communication.sms:*
    # Should return keys with phone numbers
-   ```
+   \`\`\`
 
 3. **Context Enrichment:**
-   ```javascript
+   \`\`\`javascript
    const sms = await redis.get("Workspace.Communication.sms:15551234567.*")
    console.log(sms.agentData.context)
    // Should show: urgencyIndicators, sentimentHint, timeOfDay, etc.
-   ```
+   \`\`\`
 
 4. **Queue Population:**
-   ```bash
+   \`\`\`bash
    redis-cli LLEN sms:events:queue
    # Should increment with each SMS
-   ```
+   \`\`\`
 
 5. **Multi-Format Compatibility:**
    - Test with VoIP.ms format

@@ -9,10 +9,10 @@ Based on Robert Fritz's structural tension methodology, the COAIA Memory system 
 When creating structural tension charts, LLMs often jump to "solving" the tension by providing default values that eliminate the discrepancy between current reality and desired outcome. This **destroys the structural tension** that drives creative advancement.
 
 **Current Problematic Code:**
-```typescript
+\`\`\`typescript
 // This PREMATURELY RESOLVES tension
 const actionCurrentReality = currentReality || `Ready to begin: ${actionStepTitle}`;
-```
+\`\`\`
 
 **Why This Violates Fritz's Principle:**
 - Creates artificial readiness where none exists

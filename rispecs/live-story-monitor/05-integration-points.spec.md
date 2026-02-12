@@ -14,7 +14,7 @@ Connect the Live Story Monitor to existing Miadi platform systems, enabling real
 
 ## Integration Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                        EXTERNAL SOURCES                                  │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐                  │
@@ -56,7 +56,7 @@ Connect the Live Story Monitor to existing Miadi platform systems, enabling real
 │  │                                                                    │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -67,17 +67,17 @@ Connect the Live Story Monitor to existing Miadi platform systems, enabling real
 **Status**: ✅ PRODUCTION READY (per workflow-engine STATUS.md)
 
 ### Data Available
-```typescript
+\`\`\`typescript
 // Redis keys produced by GitHub ETL
 "github:webhook:{timestamp}"                        // Raw webhooks (7d TTL)
 "Workspace.{owner}.{repo}:issue.{number}.{timestamp}" // Issues (30d TTL)
 "Workspace.{owner}.{repo}:pr.{number}.{timestamp}"    // Pull requests
 "Workspace.{owner}.{repo}:push.{timestamp}"          // Pushes
 "github:events:queue"                               // Event queue (list)
-```
+\`\`\`
 
 ### Integration Approach
-```typescript
+\`\`\`typescript
 // In /api/live-story-monitor/stream/route.ts
 
 import { Redis } from "@upstash/redis";
@@ -149,7 +149,7 @@ function classifyUniverse(event: any): UniverseType {
   }
   return 'ENGINEER'; // Default for technical events
 }
-```
+\`\`\`
 
 ---
 
@@ -159,7 +159,7 @@ function classifyUniverse(event: any): UniverseType {
 Langfuse tracing exists but is not directly exposed via API.
 
 ### Integration Approach
-```typescript
+\`\`\`typescript
 // Option 1: Poll Langfuse API (if configured)
 // Option 2: Subscribe to internal trace events
 // Option 3: Use MCP coaia_fuse tools
@@ -185,7 +185,7 @@ async function pollLangfuseTraces(): Promise<ContextLog[]> {
     activeUniverse: 'ENGINEER' as UniverseType
   }));
 }
-```
+\`\`\`
 
 ---
 
@@ -196,7 +196,7 @@ async function pollLangfuseTraces(): Promise<ContextLog[]> {
 **Status**: 📋 Specified, patterns established
 
 ### Key Patterns for Live Story Monitor
-```typescript
+\`\`\`typescript
 // Scene archival
 const spiralKey = `Story.live-monitor.${universe}.${Date.now()}`;
 
@@ -205,10 +205,10 @@ const pattern = "Story.live-monitor.*";
 
 // Reflection archival
 const reflectionKey = `Diary.live-monitor.reflection.${Date.now()}`;
-```
+\`\`\`
 
 ### Archive API Implementation
-```typescript
+\`\`\`typescript
 // /api/live-story-monitor/archive/route.ts
 
 import { Redis } from "@upstash/redis";
@@ -252,7 +252,7 @@ export async function POST(request: Request) {
     archivedAt: archiveData.archivedAt
   });
 }
-```
+\`\`\`
 
 ---
 
@@ -263,7 +263,7 @@ export async function POST(request: Request) {
 **Status**: ✅ Working
 
 ### Enhancement for Live Story Monitor
-```typescript
+\`\`\`typescript
 // /api/live-story-monitor/scene/route.ts
 
 import { NextResponse } from "next/server";
@@ -395,7 +395,7 @@ function generateReflections(universe: UniverseType, context: ContextLog[]): str
   const pool = baseReflections[universe];
   return [pool[Math.floor(Math.random() * pool.length)]];
 }
-```
+\`\`\`
 
 ---
 
@@ -405,7 +405,7 @@ function generateReflections(universe: UniverseType, context: ContextLog[]): str
 Don't use the complex agent-system architecture (per STATUS.md warning).
 Instead, use agent personas only for scene generation flavor.
 
-```typescript
+\`\`\`typescript
 // Simple agent context for prompts
 const AGENT_VOICES = {
   ENGINEER: {
@@ -424,14 +424,14 @@ const AGENT_VOICES = {
     voice: 'playful and narrative-aware, weaving meaning from events'
   }
 };
-```
+\`\`\`
 
 ---
 
 ## 6. Frontend Client Integration
 
 ### SSE Connection Hook
-```typescript
+\`\`\`typescript
 // hooks/useLiveStoryStream.ts
 
 import { useState, useEffect, useRef } from 'react';
@@ -466,10 +466,10 @@ export function useLiveStoryStream() {
 
   return { logs, isConnected };
 }
-```
+\`\`\`
 
 ### Scene Generation Hook
-```typescript
+\`\`\`typescript
 // hooks/useLiveStoryScene.ts
 
 import { useState, useCallback } from 'react';
@@ -512,13 +512,13 @@ export function useLiveStoryScene() {
 
   return { scene, isGenerating, generateScene, archiveScene };
 }
-```
+\`\`\`
 
 ---
 
 ## Environment Variables Required
 
-```bash
+\`\`\`bash
 # Existing (already configured)
 KV_REST_API_URL=         # Upstash Redis URL
 KV_REST_API_TOKEN=       # Upstash Redis token
@@ -531,13 +531,13 @@ LANGFUSE_API_KEY=        # Langfuse API key
 # For AI scene generation
 AI_MODEL_ID=             # e.g., gemini-2.5-flash
 EH_API_URL=              # AI API endpoint
-```
+\`\`\`
 
 ---
 
 ## File Structure
 
-```
+\`\`\`
 app/
 ├── api/
 │   └── live-story-monitor/
@@ -552,7 +552,7 @@ hooks/
 └── useLiveStoryScene.ts
 types/
 └── live-story-monitor.ts        # TypeScript interfaces
-```
+\`\`\`
 
 ---
 

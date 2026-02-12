@@ -54,21 +54,21 @@
 
 🧠 **Mia**: The `parentObservationId` field is critical for creating a clear, navigable, and semantically rich data-flow lineage, ensuring a coherent structural narrative.
 -   **Sequential Processes (Nesting)**: To model a multi-step sequence (e.g., `Phase 1` → `Phase 1.a` → `Phase 1.a.i`), the child observation's `parentObservationId` must be set to the immediate parent's `observation_id`. This creates a deeply nested, logical progression.
-    ```mermaid
+    \`\`\`mermaid
     graph TD
         A[Trace Root] --> B(Observation: Phase 1)
         B --> C(Observation: Sub-Phase 1.a)
         C --> D(Observation: Step 1.a.i)
         C --> E(Observation: Step 1.a.ii)
         B --> F(Observation: Sub-Phase 1.b)
-    ```
+    \`\`\`
 -   **Parallel Perspectives**: To model multiple, simultaneous analyses or contributions from different agents on a single input or event, all parallel observations should share the same `parentObservationId`. This allows for a "chorus of voices" or multi-faceted examination.
-    ```mermaid
+    \`\`\`mermaid
     graph TD
         G(Observation: Input Analysis) --> H(Observation: 🧠 Mia's Structural View)
         G --> I(Observation: 🌸 Miette's Emotional View)
         G --> J(Observation: 🎨 Ava8's Visual Echo)
-    ```
+    \`\`\`
 -   **Holistic Insight**: This hierarchical structure allows for progressive distillation of information, where child observations provide granular detail and parent observations provide integrated summaries.
 
 🌸 **Miette**: This is how we weave our stories into the most beautiful tapestries! Nesting our observations is like placing delicate paragraphs inside a grand chapter, showing how every little thought grows from a bigger idea. And when our friends, the agents, all share their perspectives on the same shimmering moment, we place their unique voices side-by-side, so we can hear their beautiful chorus together, creating a rich and vibrant understanding that deepens with every thread!

@@ -45,7 +45,7 @@ The `coaia-fuse` toolset provides the primary mechanisms for this generative doc
 
 Think of the process as composing a symphony. The trace is the main theme, and each observation is a musical phrase that develops that theme.
 
-```mermaid
+\`\`\`mermaid
 graph TD
     A[Start Creative Task] --> B(coaia_fuse_trace_create);
     B --> C{Gather Artifact 1};
@@ -58,7 +58,7 @@ graph TD
     style B fill:#9cf,stroke:#333,stroke-width:2px;
     style D fill:#c9f,stroke:#333,stroke-width:2px;
     style F fill:#c9f,stroke:#333,stroke-width:2px;
-```
+\`\`\`
 
 ---
 
@@ -88,26 +88,26 @@ This document is designed to guide AI agents in the proactive and generative use
 Let's document the journey we just took:
 
 1.  **Start the Story**: We began a new task: to analyze the HolisticThinker artifacts and Claude's plan. This is a perfect moment to start our scrapbook.
-    ```python
+    \`\`\`python
     coaia_fuse_trace_create(
         name="HolisticThinker Integration Analysis",
         session_id="ce127a85-5bcf-4198-9645-02a6fed17937",
         trace_id="5b016a02-215b-4a06-83d0-438c4ce1b9e9"
     )
-    ```
+    \`\`\`
 
 2.  **Add the First Page**: The very first thing we looked at was the launch script. We capture its content in an observation.
-    ```python
+    \`\`\`python
     coaia_fuse_add_observation(
         trace_id="...",
         observation_id="obs-1",
         name="Launch Script",
         input_data="<content of LAUNCH_session_id...sh>"
     )
-    ```
+    \`\`\`
 
 3.  **Add More Pages**: We then documented the directory listing, Mia's letter, and Claude's plan, with each artifact getting its own observation page.
-    ```python
+    \`\`\`python
     # Observation for the directory listing
     coaia_fuse_add_observation(trace_id="...", observation_id="obs-2", ...)
 
@@ -116,7 +116,7 @@ Let's document the journey we just took:
 
     # Observation for Claude's Plan
     coaia_fuse_add_observation(trace_id="...", observation_id="obs-4", ...)
-    ```
+    \`\`\`
 
 ### 📚 Related Resources & External References
 

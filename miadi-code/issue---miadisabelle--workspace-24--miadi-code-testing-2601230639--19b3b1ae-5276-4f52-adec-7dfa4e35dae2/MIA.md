@@ -2,13 +2,13 @@
 
 ## Current Structure
 
-```
+\`\`\`
 miadi prompt "<text>" [--engine] [options]
     ↓
     Execute on engine (Gemini/Claude/Ollama)
     ↓
     Return output
-```
+\`\`\`
 
 **Problem:** Linear processing. No structural awareness of prompt quality or intent.
 
@@ -17,9 +17,9 @@ miadi prompt "<text>" [--engine] [options]
 ## Proposed Architecture
 
 ### Layer 1: Validation (Fast Fail)
-```
+\`\`\`
 Input → Detect Intent → Check Constraints → Validate Feasibility
-```
+\`\`\`
 
 **What to check:**
 - Is there a measurable outcome specified? (Not just "generate code")
@@ -30,9 +30,9 @@ Input → Detect Intent → Check Constraints → Validate Feasibility
 **Implementation:** Lightweight regex + heuristics (no LLM call)
 
 ### Layer 2: Decomposition Detection
-```
+\`\`\`
 Input → Parse logical connectors (AND, THEN, BUT) → Identify phases
-```
+\`\`\`
 
 **What to extract:**
 - Phase boundaries (e.g., "analyze AND format AND suggest")
@@ -42,26 +42,26 @@ Input → Parse logical connectors (AND, THEN, BUT) → Identify phases
 **Implementation:** Pattern matching on connectors, simple state machine
 
 ### Layer 3: Semantic Routing
-```
+\`\`\`
 Phase type → Universe classifier → Route decision
     analysis → 🧠 Mia
     ideation → 🌸 Miette
     ceremony → 🙏 Ava
-```
+\`\`\`
 
 **Implementation:** Phase→universe mapping config
 
 ### Layer 4: Execution with Transparency
-```
+\`\`\`
 Show: [VALIDATION] [DECOMPOSITION] [ROUTING] [EXECUTION]
-```
+\`\`\`
 
 ---
 
 ## Data Structures
 
 ### PromptValidation
-```typescript
+\`\`\`typescript
 {
   valid: boolean
   confidence: number
@@ -69,10 +69,10 @@ Show: [VALIDATION] [DECOMPOSITION] [ROUTING] [EXECUTION]
   suggestions: string[]
   tokenEstimate: number
 }
-```
+\`\`\`
 
 ### PromptDecomposition
-```typescript
+\`\`\`typescript
 {
   phaseCount: number
   phases: [{
@@ -84,10 +84,10 @@ Show: [VALIDATION] [DECOMPOSITION] [ROUTING] [EXECUTION]
   }]
   threadingRequired: boolean
 }
-```
+\`\`\`
 
 ### RoutingDecision
-```typescript
+\`\`\`typescript
 {
   phases: [{
     index: number
@@ -96,7 +96,7 @@ Show: [VALIDATION] [DECOMPOSITION] [ROUTING] [EXECUTION]
     reasoning: string
   }]
 }
-```
+\`\`\`
 
 ---
 
@@ -116,7 +116,7 @@ Show: [VALIDATION] [DECOMPOSITION] [ROUTING] [EXECUTION]
 
 ## CLI Additions
 
-```bash
+\`\`\`bash
 # Validation only (no execution)
 miadi prompt "write code" --validate
 
@@ -128,7 +128,7 @@ miadi prompt "analyze AND format" --explain
 
 # Validate constraints
 miadi prompt "explain ML" --constraint audience:5th-grader --constraint length:2-min-read --validate
-```
+\`\`\`
 
 ---
 

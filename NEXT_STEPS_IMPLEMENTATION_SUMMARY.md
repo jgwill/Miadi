@@ -89,7 +89,7 @@ Based on recent git commits and tracing data, I have successfully implemented co
 6. **Database Intelligence** → Pattern analysis and optimization
 
 ### **Cross-System Data Flow**:
-```
+\`\`\`
 GitHub Repository Activity
     ↓
 Webhook Processing (signature verified)
@@ -103,7 +103,7 @@ Multiple Integration Paths:
     ├── Spiral Agents Coordination
     ├── Database Intelligence Analysis
     └── MCP Protocol Communication
-```
+\`\`\`
 
 ## 📊 **Current System State Analysis**
 

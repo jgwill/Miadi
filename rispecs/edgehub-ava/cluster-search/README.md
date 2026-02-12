@@ -146,7 +146,7 @@ The dynamic relationship between:
 
 Replace traditional BDD (Given-When-Then) with focus on creation:
 
-```
+\`\`\`
 **Creative Advancement Scenario**: [Scenario Name]
 **User Intent**: [Desired outcome they want to create]
 **Current Structural Reality**: [Starting state/context]
@@ -156,7 +156,7 @@ Replace traditional BDD (Given-When-Then) with focus on creation:
   3. [User advances toward...]
 **Achieved Outcome**: [Manifested desired result]
 **Supporting Features**: [Application capabilities enabling advancement]
-```
+\`\`\`
 
 ## Implementation Guidelines
 

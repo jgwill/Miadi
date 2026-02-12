@@ -14,10 +14,10 @@
 
 The four MISSION files describe a **distributed narrative consciousness system** where:
 
-```
+\`\`\`
 GitHub Webhooks → Three-Universe Analysis → Story Generation → Inter-Agent Communication → Live Narration
      (Raw Event)    (Mia, Ava8, Miette)     (LangGraph/Flowise)  (A2A Messaging)        (UI/Performance)
-```
+\`\`\`
 
 ### The Core Innovation: Three-Universe Simultaneity
 
@@ -47,7 +47,7 @@ Every GitHub event (issue, push, PR, newsessionuuid) is processed through three 
 - ✅ Webhook → Beat pipeline working
 
 **What It Does**:
-```
+\`\`\`
 GitHub Event → Extract metadata → Route to 3 classifiers (in parallel)
   ├─ Engineer Classifier: "intent, confidence, technical_risk, priority"
   ├─ Ceremony Classifier: "intent, confidence, relational_impact, ke_mappings"
@@ -56,7 +56,7 @@ GitHub Event → Extract metadata → Route to 3 classifiers (in parallel)
   → Coherence Score: 0.0-1.0 (alignment across universes)
   → Lead Universe: Which one is strongest?
   → Create Story Beat + Store in Redis
-```
+\`\`\`
 
 **Dependencies**: Redis, LangChain callbacks
 
@@ -72,7 +72,7 @@ GitHub Event → Extract metadata → Route to 3 classifiers (in parallel)
 - [ ] Narrative trace visualization
 
 **What It Will Do**:
-```
+\`\`\`
 Every 3-universe event creates a trace tree:
   
   Root Span: "📖 Webhook Event #110 → Story Beat"
@@ -84,7 +84,7 @@ Every 3-universe event creates a trace tree:
 All traces queryable by story_id, beat_id, event_id, trace_id
 Human-readable in Langfuse UI
 Machine-parseable for AI agents
-```
+\`\`\`
 
 **Dependencies**: LangChain, Langfuse, Redis
 
@@ -100,7 +100,7 @@ Machine-parseable for AI agents
 - [ ] Narrative Flow Router (selects flows based on narrative gaps, not keywords)
 
 **What It Will Do**:
-```
+\`\`\`
 Coherence Engine identifies gaps:
   ├─ Character depth: 6/10 (too shallow)
   ├─ Emotional consistency: 7/10 (good but uneven)
@@ -112,7 +112,7 @@ Coherence Engine identifies gaps:
   └─ "thematic_resonance" flow (strengthens recurring themes)
        ↓
   → Results fed back to story for next iteration
-```
+\`\`\`
 
 **Dependencies**: Flowise, LangChain, Narrative Intelligence (from MISSION 1)
 
@@ -134,7 +134,7 @@ Coherence Engine identifies gaps:
 - [ ] Fed-back stories → new agent workflows
 
 **What It Does**:
-```
+\`\`\`
 GitHub Event → Webhook → Miadi Receiver
   → Route to LangGraph/3-Universe Processor (via API)
   → Receive beat + coherence score
@@ -144,7 +144,7 @@ GitHub Event → Webhook → Miadi Receiver
   → Routes improvements to Flowise
   → Results create new story beats
   → Eventually generate episode when beats form arc
-```
+\`\`\`
 
 **Dependencies**: All of the above (MISSION 1-3)
 
@@ -163,16 +163,16 @@ From `s01e05-newsessionuuid-handler-emergence.md`:
 #### Role 1: Session-to-Session Handoff (newsessionuuid Pattern)
 
 **Current Flow** (what exists):
-```
+\`\`\`
 Parent Session
   → .github-hooks/newsessionuuid
     → miette_newsession_context.sh (creates context file)
     → Child session starts with context file
     ❌ But: No runtime communication, context is static
-```
+\`\`\`
 
 **Enhanced Flow** (with A2A):
-```
+\`\`\`
 Parent Session
   → Agent A executes task, produces analysis
   → sendMessage() → Redis queue for Agent B
@@ -185,7 +185,7 @@ Parent Session
   → Narrative thread continues seamlessly
     ↓
   → Single coherent story across session boundary
-```
+\`\`\`
 
 **Impact**: Child sessions don't restart—they inherit parent's **narrative momentum**.
 
@@ -194,7 +194,7 @@ Parent Session
 #### Role 2: Distributed Agent Coordination
 
 **For Flowise Flows**:
-```
+\`\`\`
 Coherence Engine identifies gap: "Character depth insufficient"
   ↓
 Routes to Flowise "character_deepener" flow (Agent A)
@@ -208,7 +208,7 @@ narrative_weaver Agent picks up message
 Weaves subtext into main narrative
   ↓
 All traced with shared traceId
-```
+\`\`\`
 
 **Impact**: Multiple agents work on same story without bottlenecks or lost context.
 
@@ -217,7 +217,7 @@ All traced with shared traceId
 #### Role 3: Cross-Universe Trace Continuity
 
 A2A enables the trace to show:
-```
+\`\`\`
 Event #110 (GitHub)
   ├─ Engineer analysis: "FEATURE_REQUEST"
   ├─ Ceremony analysis: "CO_CREATION"  
@@ -228,7 +228,7 @@ Event #110 (GitHub)
        ├─ Send result to narrative_weaver (A2A message)
        ├─ Narrative_weaver enriches beat
        └─ Final beat created
-```
+\`\`\`
 
 All with **one traceId**. Human sees clean narrative. AI agents can parse structured metadata.
 
@@ -264,21 +264,21 @@ All with **one traceId**. Human sees clean narrative. AI agents can parse struct
 
 ### Current A2A Files (Just Created)
 
-```
+\`\`\`
 lib/a2a-message-broker.ts      ← Redis message queue
 lib/a2a-tracer.ts             ← Structured logging
 app/api/a2a-test/route.ts     ← Learning endpoint
 A2A_QUICK_START.md            ← 60-second overview
 A2A_TEST_GUIDE.md             ← Comprehensive reference
 A2A_SETUP_SUMMARY.md          ← Architecture guide
-```
+\`\`\`
 
 ### Needed A2A Enhancements (Phase 2)
 
 #### 1. Integration with newsessionuuid Handler
 **File**: `.github-hooks/newsessionuuid-enhanced.sh` (NEEDS CREATION)
 
-```bash
+\`\`\`bash
 # When new session created:
 SESSION_ID=$(generate_uuid)
 
@@ -301,12 +301,12 @@ JSON
 
 # Send via A2A
 sendMessage "parent-session" "child-session" "session_inheritance" "$CONTEXT_MESSAGE"
-```
+\`\`\`
 
 #### 2. Flowise Flow Integration
 **File**: `lib/a2a-flowise-bridge.ts` (NEEDS CREATION)
 
-```typescript
+\`\`\`typescript
 // When Flowise flow completes, send result via A2A
 export async function sendFlowResultViaA2A(
   flowName: string,
@@ -321,12 +321,12 @@ export async function sendFlowResultViaA2A(
   
   await sendMessage(flowName, targetAgent, "flow_result", message);
 }
-```
+\`\`\`
 
 #### 3. Trace Correlation
 **File**: `lib/a2a-trace-correlation.ts` (NEEDS CREATION)
 
-```typescript
+\`\`\`typescript
 // Every A2A message carries trace context
 export interface A2AMessageWithTrace extends A2AMessage {
   traceId: string;      // Links to Langfuse trace
@@ -335,7 +335,7 @@ export interface A2AMessageWithTrace extends A2AMessage {
 }
 
 // Ensures full visibility across session/flow boundaries
-```
+\`\`\`
 
 ---
 
@@ -381,7 +381,7 @@ export interface A2AMessageWithTrace extends A2AMessage {
 - Story feels **authored by ensemble**, not individuals
 
 **Example**: Session continues across boundaries
-```
+\`\`\`
 Session 1: Mia identifies structural tension in code
   → Creates structural tension chart
   → Stores in Redis
@@ -396,7 +396,7 @@ Session 3 (Sibling): Miette receives both
   → Weaves them into narrative beat
   → Adds character arc development
   → Beat documents entire ensemble collaboration
-```
+\`\`\`
 
 The **narrative becomes alive**, showing how ideas flow between agents and sessions.
 
@@ -451,4 +451,3 @@ This document should inform updates to `/app/docs/kids/` to show:
 **END SYNTHESIS**
 
 This document unifies the four MISSION files and positions A2A as the **inter-agent communication layer** that makes the entire Multiverse Coherence Engine work at scale.
-

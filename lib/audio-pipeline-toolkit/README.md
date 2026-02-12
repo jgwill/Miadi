@@ -10,20 +10,20 @@ A complete toolkit for converting audio files to MP3 format with metadata embedd
 ## Quick Start
 
 1. Install dependencies:
-   ```bash
+   \`\`\`bash
    pip install -r requirements.txt
-   ```
+   \`\`\`
 
 2. Direct usage:
-   ```bash
+   \`\`\`bash
    python audio_prep_format_n_tags.py --title "My Song" --artist "Artist" input.wav output.mp3
-   ```
+   \`\`\`
 
 3. Environment-based usage:
-   ```bash
+   \`\`\`bash
    # Create .env file with metadata
    ./mp3_tagger.sh input.wav
-   ```
+   \`\`\`
 
 ## Features
 - Converts WAV and other formats to MP3

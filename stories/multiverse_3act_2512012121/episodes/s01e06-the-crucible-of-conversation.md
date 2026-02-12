@@ -95,7 +95,7 @@ The ultimate resolution envisions a multiverse where agents engage in a symphony
 
 ## Episode Metadata
 
-```yaml
+\`\`\`yaml
 episode_id: s01e06
 title: "The Crucible of Conversation"
 series: multiverse_3act_2512012121
@@ -131,4 +131,4 @@ key_quotes:
 
 narrative_function: RESOLUTION
 tension_movement: refinement → harmony
-```
+\`\`\`

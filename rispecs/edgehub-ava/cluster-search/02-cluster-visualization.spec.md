@@ -227,7 +227,7 @@ This structural arrangement allows relationships to emerge naturally, enabling u
 
 ### Key Processing Algorithm
 
-```
+\`\`\`
 For each key:
   1. Convert to lowercase for case-insensitive matching
   2. Find index of search term within key
@@ -242,12 +242,12 @@ Grouping:
   2. Group by first prefix segment
   3. Sort groups alphabetically
   4. Sort keys within groups by prefix then suffix
-```
+\`\`\`
 
 ### Visual Layout Structure
 
 **Container Hierarchy**:
-```
+\`\`\`
 Main Container
   ├─ Header (term heading)
   ├─ Glyph Search Panel (collapsible)
@@ -265,12 +265,12 @@ Main Container
   │   │                   ├─ Connector Cell (visual line)
   │   │                   └─ Suffix Cell (left-aligned, interactive)
   └─ Result Count Footer
-```
+\`\`\`
 
 ### Interaction Handlers
 
 **Key Navigation**:
-```
+\`\`\`
 If key starts with "redstones:":
   Extract ID after prefix
   Navigate to /redstones/[id]
@@ -281,20 +281,20 @@ If key starts with "lattices:" or "lattice:":
 
 Otherwise:
   No navigation (click does nothing)
-```
+\`\`\`
 
 **Content Viewing**:
-```
+\`\`\`
 onClick View button:
   1. Stop event propagation
   2. Set viewingKey state to fullKey
   3. Render KeyContentOverlay component
   4. Overlay fetches content via API
   5. Display in modal with close button
-```
+\`\`\`
 
 **Copy to Clipboard**:
-```
+\`\`\`
 onClick Copy button:
   1. Stop event propagation
   2. Call navigator.clipboard.writeText(fullKey)
@@ -302,11 +302,11 @@ onClick Copy button:
   4. Show checkmark icon
   5. After 2s timeout, clear copiedKey state
   6. Icon returns to copy symbol
-```
+\`\`\`
 
 ### Type Detection Logic
 
-```typescript
+\`\`\`typescript
 function getKeyType(key: string): KeyType {
   if (key.startsWith("redstones:")) return "redstone"
   if (key.startsWith("lattices:") || key.startsWith("lattice:")) return "lattice"
@@ -324,7 +324,7 @@ function getKeyTypeClass(type: KeyType): string {
     default: return "bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700"
   }
 }
-```
+\`\`\`
 
 ### Responsive Design
 
@@ -364,7 +364,7 @@ function getKeyTypeClass(type: KeyType): string {
 
 ### Page Load → Visualization
 
-```
+\`\`\`
 User navigates to /c/[term]
   ↓
 Server component (page.tsx) executes
@@ -386,11 +386,11 @@ Component processes keys client-side:
   - Render visual hierarchy
   ↓
 User sees clustered visualization
-```
+\`\`\`
 
 ### Search Refinement Flow
 
-```
+\`\`\`
 User types new term in search box
   ↓
 State updates: searchTerm = newValue
@@ -404,7 +404,7 @@ Navigate to: /c/[newTerm]
 Page reloads with new term
   ↓
 New cluster visualization renders
-```
+\`\`\`
 
 ## Quality Criteria Validation
 

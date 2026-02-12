@@ -1,4 +1,3 @@
-
 * output tlid=251207 gave a good output in Perplexity has very interesting results from the given 'output' bellow from an Academic perspective.
 
 <output tlid=251207>
@@ -95,7 +94,7 @@ jgwill/Miadi#110
 ----
 * Excerpt of logs to help next steps:
 
-```
+\`\`\`
  Next Steps (Issue #110)                                                                  │
 │                                                                                                 │
 │          - Connect to real data: Replace mock data with GitHub webhook queue                    │
@@ -113,7 +112,7 @@ jgwill/Miadi#110
   The "Live Story Monitor" is a narrative intelligence dashboard designed to translate raw
   development events into a rich, multi-perspective story. Its architecture is co....
 
-```
+\`\`\`
 
 
 
@@ -211,5 +210,3 @@ This was produced in previous meeting we had """# Transdimensional Echoes and Mu
 
 You will use current topics, concepts, context etc from what was discussed to extend its scope (all should come from what you already have)
 </followup>
-
-

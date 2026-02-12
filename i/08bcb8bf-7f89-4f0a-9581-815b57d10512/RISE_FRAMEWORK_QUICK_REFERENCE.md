@@ -37,14 +37,14 @@
 
 ### Template for Documentation
 
-```
+\`\`\`
 **Structural Tension Block**
 
 **Current Reality**: [Factual starting state]
 **Desired Outcome**: [Specific result to create]
 **Natural Progression**: [How structural dynamics advance toward outcome]
 **Supporting Features**: [What enables this advancement]
-```
+\`\`\`
 
 ---
 
@@ -148,7 +148,7 @@
 
 Replace BDD scenarios with this:
 
-```
+\`\`\`
 **Creative Advancement Scenario**: [Scenario Name]
 
 **User Intent**: [Desired outcome they want to create]
@@ -163,7 +163,7 @@ Replace BDD scenarios with this:
 **Achieved Outcome**: [Manifested desired result]
 
 **Supporting Features**: [Capabilities enabling advancement]
-```
+\`\`\`
 
 ---
 

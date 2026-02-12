@@ -24,7 +24,7 @@
 - ✅ Automatic sorting (most recent first)
 
 **Query Parameters**:
-```typescript
+\`\`\`typescript
 {
   startDate?: string;        // ISO date
   endDate?: string;          // ISO date
@@ -35,7 +35,7 @@
   offset?: number;           // Default: 0
   beatId?: string;           // For single beat retrieval
 }
-```
+\`\`\`
 
 ### 2. MCP Tools (Remote Access Layer)
 
@@ -53,11 +53,11 @@
 **File**: `mcp_server/src/types.ts`
 
 **New Types**:
-```typescript
+\`\`\`typescript
 interface BeatsQuery { ... }           // Query parameters
 interface BeatsListResponse { ... }    // List response structure
 interface BeatResponse { ... }         // Single beat response
-```
+\`\`\`
 
 ### 4. API Client Extensions
 
@@ -98,7 +98,7 @@ interface BeatResponse { ... }         // Single beat response
 
 ## Architecture Overview
 
-```
+\`\`\`
 ┌─────────────────────┐
 │  GitHub Webhook     │
 └──────────┬──────────┘
@@ -149,13 +149,13 @@ interface BeatResponse { ... }         // Single beat response
     │  MCP Tools  │   │  REST API   │   │  UI (/narrative-beats) │
     │  (Remote)   │   │  (Direct)   │   │  (Browser)  │
     └─────────────┘   └─────────────┘   └─────────────┘
-```
+\`\`\`
 
 ---
 
 ## Redis Schema
 
-```
+\`\`\`
 Key Structure:
   ncp:beats:2026-01-13          → LIST of JSON beat objects (daily)
   ncp:beat:beat_1768299464022   → HASH of beat fields (individual)
@@ -167,7 +167,7 @@ Storage Pattern:
   - Daily lists (LPUSH for append)
   - Individual hashes (HSET for structured access)
   - Latest pointer (SET for quick reference)
-```
+\`\`\`
 
 ---
 
@@ -175,7 +175,7 @@ Storage Pattern:
 
 ### REST API
 
-```bash
+\`\`\`bash
 # Get all beats from last 7 days
 curl "http://localhost:3335/api/narrative-bridge/beats"
 
@@ -187,11 +187,11 @@ curl "http://localhost:3335/api/narrative-bridge/beats?beatId=beat_1768299464022
 
 # Custom date range with pagination
 curl "http://localhost:3335/api/narrative-bridge/beats?startDate=2026-01-01T00:00:00Z&limit=20&offset=0"
-```
+\`\`\`
 
 ### MCP Tools
 
-```typescript
+\`\`\`typescript
 // List engineer-led beats from Act 2
 const engineerBeats = await narrativeBridgeTools.listBeats(
   undefined,        // startDate (default: 7 days ago)
@@ -215,7 +215,7 @@ console.log(beat.summary);
 const recent = await narrativeBridgeTools.getRecentBeats(3, 10);
 console.log(recent.summary);
 // "Retrieved 10 beats from last 3 days (47 total)."
-```
+\`\`\`
 
 ### UI Navigation
 
@@ -234,7 +234,7 @@ console.log(recent.summary);
 
 ### Original STC Context
 
-```
+\`\`\`
 Desired Outcome:
   Fully patented Multi-Universe Narrative System
   - Claims integrated with implementation
@@ -255,11 +255,11 @@ Action Steps (BEFORE):
   3. Document dependent claims tree
   4. Build integration test suite
   5. Prepare patent filing package
-```
+\`\`\`
 
 ### Updated Current Reality (AFTER Implementation)
 
-```
+\`\`\`
 Current Reality (AFTER):
   - Patent claims complete ✅
   - Implementation specs documented ✅
@@ -270,12 +270,12 @@ Current Reality (AFTER):
   - Interactive UI for visualization ✅
   ⚠️ Claims not yet woven into implementation
   ⚠️ No clear path to prototype → filing → defensibility
-```
+\`\`\`
 
 ### Validation Pathways Enabled
 
 **1. Three-Universe Coherence Validation**
-```typescript
+\`\`\`typescript
 const engineer = await narrativeBridgeTools.listBeats(undefined, undefined, 'engineer');
 const ceremony = await narrativeBridgeTools.listBeats(undefined, undefined, 'ceremony');
 const story = await narrativeBridgeTools.listBeats(undefined, undefined, 'story_engine');
@@ -283,10 +283,10 @@ const story = await narrativeBridgeTools.listBeats(undefined, undefined, 'story_
 // Patent claim evidence:
 // "System demonstrates three-universe coherence with
 //  N engineer beats, M ceremony beats, K story beats"
-```
+\`\`\`
 
 **2. Narrative Progression Validation**
-```typescript
+\`\`\`typescript
 const act1 = await narrativeBridgeTools.listBeats(undefined, undefined, undefined, 1);
 const act2 = await narrativeBridgeTools.listBeats(undefined, undefined, undefined, 2);
 const act3 = await narrativeBridgeTools.listBeats(undefined, undefined, undefined, 3);
@@ -294,16 +294,16 @@ const act3 = await narrativeBridgeTools.listBeats(undefined, undefined, undefine
 // Patent claim evidence:
 // "System progresses through three-act structure with
 //  X setup beats, Y confrontation beats, Z resolution beats"
-```
+\`\`\`
 
 **3. Coherence Score Analysis**
-```typescript
+\`\`\`typescript
 const beats = await narrativeBridgeTools.listBeats();
 const avgCoherence = beats.beats.reduce((sum, b) => sum + b.coherence, 0) / beats.total;
 
 // Patent claim evidence:
 // "System maintains cross-universe coherence at X.XX average score"
-```
+\`\`\`
 
 ---
 
@@ -345,17 +345,17 @@ const avgCoherence = beats.beats.reduce((sum, b) => sum + b.coherence, 0) / beat
 
 ### Watch Beat Creation (Real-time)
 
-```bash
+\`\`\`bash
 # Webhook processor output
 tail -f /src/logs-webhook-output.log
 
 # Structured JSON logs
 tail -f /a/src/logs.miadi.log | jq 'select(.label=="narrative.processor")'
-```
+\`\`\`
 
 ### Query Redis Directly
 
-```bash
+\`\`\`bash
 # Via threeways MCP
 miadi-scan-keys pattern="ncp:beats:*"
 miadi-get-memory key="ncp:beats:2026-01-13" type="list"
@@ -364,11 +364,11 @@ miadi-get-memory key="ncp:beats:2026-01-13" type="list"
 redis-cli LRANGE ncp:beats:2026-01-13 0 -1
 redis-cli HGETALL ncp:beat:beat_1768299464022_github:w
 redis-cli GET ncp:beats:current:latest
-```
+\`\`\`
 
 ### Test API Endpoints
 
-```bash
+\`\`\`bash
 # Health check
 curl http://localhost:3335/api/narrative-bridge/beats | jq '.total'
 
@@ -378,7 +378,7 @@ curl "http://localhost:3335/api/narrative-bridge/beats?universe=engineer&act=2" 
 # Beat retrieval test
 BEAT_ID=$(curl -s http://localhost:3335/api/narrative-bridge/beats | jq -r '.beats[0].id')
 curl "http://localhost:3335/api/narrative-bridge/beats?beatId=$BEAT_ID" | jq '.beat.summary'
-```
+\`\`\`
 
 ---
 
@@ -387,15 +387,15 @@ curl "http://localhost:3335/api/narrative-bridge/beats?beatId=$BEAT_ID" | jq '.b
 ### Immediate (Operational)
 
 1. **Run Development Server**
-   ```bash
+   \`\`\`bash
    cd /a/src/Miadi
    pnpm dev
-   ```
+   \`\`\`
 
 2. **Navigate to UI**
-   ```
+   \`\`\`
    http://localhost:3335/narrative-beats
-   ```
+   \`\`\`
 
 3. **Trigger Some Beats**
    - Open/close GitHub issues
@@ -471,18 +471,18 @@ curl "http://localhost:3335/api/narrative-bridge/beats?beatId=$BEAT_ID" | jq '.b
 ## Technical Debt & Known Issues
 
 ### TypeScript Errors (Non-blocking)
-```
+\`\`\`
 route.ts:8:43 - Cannot find module 'next/server'
 route.ts:9:23 - Cannot find module '@upstash/redis'
-```
+\`\`\`
 
 **Resolution**: Run `pnpm install` to install dependencies. These are build-time checks that don't affect runtime.
 
 ### Unused Import Warnings (Non-blocking)
-```
+\`\`\`
 api-client.ts - 'BeatsQuery', 'BeatsListResponse', 'BeatResponse' declared but never read
 narrative-bridge-tools.ts - 'BeatsQuery', 'BeatsListResponse' declared but never read
-```
+\`\`\`
 
 **Resolution**: These are false positives. Types are used in function signatures but TypeScript doesn't recognize that as "usage".
 

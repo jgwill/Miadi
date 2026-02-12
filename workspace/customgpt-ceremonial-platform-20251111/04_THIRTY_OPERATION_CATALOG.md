@@ -7,7 +7,7 @@
 
 ## Overview: Operation Organization
 
-```
+\`\`\`
 🌅 EAST (Vision & Intention) .................. 8 operations
 🔥 SOUTH (Relationship & Participation) ...... 8 operations
 🌊 WEST (Reflection & Integration) ........... 8 operations
@@ -17,7 +17,7 @@
 🔗 INTEGRATION (Langfuse/External) .......... 5 operations
 
 TOTAL: 51 operations → Prioritize to 30 (shown below)
-```
+\`\`\`
 
 ---
 
@@ -166,7 +166,7 @@ TOTAL: 51 operations → Prioritize to 30 (shown below)
 
 ## The 30-Operation Final List
 
-```
+\`\`\`
 CRITICAL TIER (20):
 🌅 EAST: 1, 2, 4, 5, 6 (Open direction, Set intention, Clear space, Retrieve visions, Validate)
 🔥 SOUTH: 9, 10, 11, 14, 15 (Invoke relations, Create ceremony, Open consensus, Participation health, Talking stick)
@@ -179,7 +179,7 @@ IMPORTANT TIER (10):
 🔗 INTEGRATION: 47, 49 (Create trace, Evaluate ceremony)
 
 TOTAL: 30 Operations
-```
+\`\`\`
 
 ---
 

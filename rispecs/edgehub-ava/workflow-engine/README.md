@@ -39,7 +39,7 @@
 
 ### Prerequisites
 
-```bash
+\`\`\`bash
 # Required environment variables
 KV_REST_API_URL=https://your-redis-url
 KV_REST_API_TOKEN=your-redis-token
@@ -50,11 +50,11 @@ GITHUB_WEBHOOK_SECRET=your-github-secret
 EH_WEBHOOK_GITHUB_TTL=604800    # 7 days
 EH_SMS_TTL=604800                # 7 days
 EH_STORY_TTL=2592000             # 30 days
-```
+\`\`\`
 
 ### Quick Test
 
-```bash
+\`\`\`bash
 # 1. Send test GitHub webhook
 curl -X POST http://localhost:3333/api/workflow/webhook \
   -H "Content-Type: application/json" \
@@ -69,7 +69,7 @@ curl "http://localhost:3333/api/workflow/smscallback?from=15551234567&to=1555999
 
 # 4. Check SMS storage
 redis-cli SCAN 0 MATCH Workspace.Communication.sms:*
-```
+\`\`\`
 
 ---
 
@@ -95,15 +95,15 @@ redis-cli SCAN 0 MATCH Workspace.Communication.sms:*
 6. Agents discover via pattern matching
 
 **Key patterns**:
-```
+\`\`\`
 Workspace.{owner}.{repo}:issue.{number}.{timestamp}
 Workspace.{owner}.{repo}:pr.{number}.{timestamp}
 Workspace.{owner}.{repo}:push.{timestamp}
 Workspace.{owner}.{repo}:push.{timestamp}:commit.{index}
-```
+\`\`\`
 
 **Agent queries**:
-```redis
+\`\`\`redis
 # Recent issues in acme/api-server
 SCAN 0 MATCH Workspace.acme.api-server:issue.*
 
@@ -112,7 +112,7 @@ GET Workspace.acme.api-server:issue.42.*
 
 # All PRs
 SCAN 0 MATCH Workspace.acme.api-server:pr.*
-```
+\`\`\`
 
 **See**: [01-github-webhook-etl.spec.md](./01-github-webhook-etl.spec.md)
 
@@ -136,9 +136,9 @@ SCAN 0 MATCH Workspace.acme.api-server:pr.*
 3. **Method**: POST
 
 **Generic webhook**:
-```
+\`\`\`
 https://your-domain.com/api/workflow/smscallback?from={FROM}&to={TO}&message={MESSAGE}
-```
+\`\`\`
 
 **How it works**:
 1. SMS arrives → Multi-format parsing (JSON, form data, URL params)
@@ -152,18 +152,18 @@ https://your-domain.com/api/workflow/smscallback?from={FROM}&to={TO}&message={ME
 5. Event pushed to queue: `sms:events:queue`
 
 **Key pattern**:
-```
+\`\`\`
 Workspace.Communication.sms:{phoneNumber}.{timestamp}
-```
+\`\`\`
 
 **Agent queries**:
-```redis
+\`\`\`redis
 # All messages from phone number
 SCAN 0 MATCH Workspace.Communication.sms:15551234567.*
 
 # All SMS today
 SCAN 0 MATCH Workspace.Communication.sms:*.251118*
-```
+\`\`\`
 
 **See**: [02-sms-integration.spec.md](./02-sms-integration.spec.md)
 
@@ -188,7 +188,7 @@ SCAN 0 MATCH Workspace.Communication.sms:*.251118*
 **Authentication**: All endpoints require `ITERAX_TOKEN_WRITER` bearer token
 
 **Example usage**:
-```bash
+\`\`\`bash
 # Trigger workflow
 curl -X POST http://localhost:3333/api/workflow \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
@@ -208,7 +208,7 @@ curl -X POST http://localhost:3333/api/workflow/agent-notify \
 # Agent polls events
 curl "http://localhost:3333/api/workflow/agent-notify?agentId=Mia" \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER"
-```
+\`\`\`
 
 **See**: [05-workflow-management-api.spec.md](./05-workflow-management-api.spec.md)
 
@@ -260,7 +260,7 @@ curl "http://localhost:3333/api/workflow/agent-notify?agentId=Mia" \
 
 ### Environment Variables
 
-```bash
+\`\`\`bash
 # === REQUIRED ===
 
 # Redis connection
@@ -289,42 +289,42 @@ API_BASE_URL=http://localhost:3333
 
 # QSTASH (feature broken, not recommended)
 QSTASH_TOKEN=your-qstash-token
-```
+\`\`\`
 
 ### Redis Key Patterns
 
 **GitHub Events**:
-```
+\`\`\`
 github:webhook:{YYMMDDHHmmss}                         # Raw webhook (7d)
 Workspace.{owner}.{repo}:issue.{number}.{timestamp}   # Issue (30d)
 Workspace.{owner}.{repo}:pr.{number}.{timestamp}      # PR (30d)
 Workspace.{owner}.{repo}:push.{timestamp}             # Push summary (30d)
 Workspace.{owner}.{repo}:push.{timestamp}:commit.{n}  # Individual commit (30d)
 github:events:queue                                   # Event list
-```
+\`\`\`
 
 **SMS Events**:
-```
+\`\`\`
 sms:callback:{timestamp}                              # Raw SMS callback (7d)
 sms:webhook:{timestamp}                               # Raw SMS webhook (7d)
 Workspace.Communication.sms:{phoneNumber}.{timestamp} # Processed SMS (30d)
 sms:events:queue                                      # SMS list
-```
+\`\`\`
 
 **Workflows**:
-```
+\`\`\`
 workflow:run:{workflowRunId}                          # Workflow tracking
 workflow:event:{workflowRunId}:{eventId}              # Workflow events
 workflow:log:{workflowId}:{timestamp}                 # Workflow logs (7d)
-```
+\`\`\`
 
 **Agents**:
-```
+\`\`\`
 agent:subscription:{agentId}                          # Agent preferences
 agent:lastProcessed:{agentId}                         # Last event ID seen
 workflow:notification:{agentId}:{timestamp}           # Agent notifications (1h)
 github:subscribers:{eventType}                        # Agent sets
-```
+\`\`\`
 
 ---
 
@@ -337,14 +337,14 @@ github:subscribers:{eventType}                        # Agent sets
 Receives GitHub webhooks, validates signature, transforms to agent-friendly format.
 
 **Headers**:
-```
+\`\`\`
 x-github-event: issues|pull_request|push|...
 x-hub-signature-256: sha256={hmac}
 Content-Type: application/json
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "message": "GitHub webhook received and stored",
   "eventType": "issues",
@@ -353,7 +353,7 @@ Content-Type: application/json
   "agentDataCreated": true,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 ---
 
@@ -366,7 +366,7 @@ Content-Type: application/json
 Receives SMS/MMS from providers, enriches with context, stores.
 
 **Response**:
-```json
+\`\`\`json
 {
   "message": "SMS webhook received and stored",
   "eventType": "sms_webhook_received",
@@ -375,7 +375,7 @@ Receives SMS/MMS from providers, enriches with context, stores.
   "agentDataCreated": true,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 ---
 
@@ -383,7 +383,7 @@ Receives SMS/MMS from providers, enriches with context, stores.
 
 **POST /api/workflow** - Trigger workflow
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3333/api/workflow \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
   -H "Content-Type: application/json" \
@@ -392,7 +392,7 @@ curl -X POST http://localhost:3333/api/workflow \
     "body": {"action": "process"},
     "retries": 3
   }'
-```
+\`\`\`
 
 **GET /api/workflow?workflowRunId=X** - Get status
 
@@ -402,7 +402,7 @@ curl -X POST http://localhost:3333/api/workflow \
 
 **POST /api/workflow/update** - Update status
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3333/api/workflow/update \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
   -H "Content-Type: application/json" \
@@ -411,7 +411,7 @@ curl -X POST http://localhost:3333/api/workflow/update \
     "status": "completed",
     "result": {"processedEvents": 5}
   }'
-```
+\`\`\`
 
 ---
 
@@ -419,7 +419,7 @@ curl -X POST http://localhost:3333/api/workflow/update \
 
 **POST /api/workflow/agent-notify** - Subscribe
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3333/api/workflow/agent-notify \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER" \
   -H "Content-Type: application/json" \
@@ -428,14 +428,14 @@ curl -X POST http://localhost:3333/api/workflow/agent-notify \
     "eventTypes": ["issues", "pull_request", "push"],
     "callbackUrl": "https://mia-agent.com/webhook"
   }'
-```
+\`\`\`
 
 **GET /api/workflow/agent-notify?agentId=X** - Poll events
 
-```bash
+\`\`\`bash
 curl "http://localhost:3333/api/workflow/agent-notify?agentId=Mia" \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER"
-```
+\`\`\`
 
 ---
 
@@ -443,7 +443,7 @@ curl "http://localhost:3333/api/workflow/agent-notify?agentId=Mia" \
 
 ### Example 1: Track GitHub Issues
 
-```bash
+\`\`\`bash
 # 1. Configure GitHub webhook (one-time setup)
 # In GitHub: Settings → Webhooks → Add webhook
 # URL: https://your-domain.com/api/workflow/webhook
@@ -462,11 +462,11 @@ redis-cli SCAN 0 MATCH "Workspace.acme.api-server:issue.*"
 # 5. Agent retrieves issue details
 redis-cli GET "Workspace.acme.api-server:issue.42.251118143022"
 # Returns: agent-friendly JSON with title, body, labels, author, etc.
-```
+\`\`\`
 
 ### Example 2: Process Customer SMS
 
-```bash
+\`\`\`bash
 # 1. Configure SMS provider (one-time setup)
 # In VoIP.ms: DID Settings → SMS URL
 # URL: https://your-domain.com/api/workflow/smswebhook
@@ -492,11 +492,11 @@ redis-cli GET "Workspace.Communication.sms:15551234567.251118143022"
 #     "timeOfDay": "afternoon"
 #   }
 # }
-```
+\`\`\`
 
 ### Example 3: Agent Event Subscription
 
-```typescript
+\`\`\`typescript
 // Agent registration (once)
 await fetch('/api/workflow/agent-notify', {
   method: 'POST',
@@ -528,7 +528,7 @@ setInterval(async () => {
     }
   }
 }, 30000)
-```
+\`\`\`
 
 ---
 
@@ -537,103 +537,103 @@ setInterval(async () => {
 ### GitHub Webhooks Not Arriving
 
 **Check 1: Webhook configuration**
-```bash
+\`\`\`bash
 # In GitHub: Settings → Webhooks → Recent Deliveries
 # Should show 200 OK responses
-```
+\`\`\`
 
 **Check 2: Signature validation**
-```bash
+\`\`\`bash
 # Verify GITHUB_WEBHOOK_SECRET is set
 echo $GITHUB_WEBHOOK_SECRET
 
 # Check server logs for "Invalid GitHub webhook signature"
-```
+\`\`\`
 
 **Check 3: Redis storage**
-```bash
+\`\`\`bash
 # Should have raw webhooks
 redis-cli SCAN 0 MATCH "github:webhook:*"
 
 # Should have processed events
 redis-cli SCAN 0 MATCH "Workspace.*"
-```
+\`\`\`
 
 **Check 4: Development mode**
-```bash
+\`\`\`bash
 # In development, unsigned webhooks are allowed
 NODE_ENV=development
-```
+\`\`\`
 
 ---
 
 ### SMS Not Being Received
 
 **Check 1: Provider webhook configuration**
-```bash
+\`\`\`bash
 # Verify webhook URL is publicly accessible
 curl https://your-domain.com/api/workflow/smswebhook
 # Should return 200 OK (even for GET)
-```
+\`\`\`
 
 **Check 2: Test with manual request**
-```bash
+\`\`\`bash
 curl "http://localhost:3333/api/workflow/smscallback?from=15551234567&to=15559999999&message=Test"
 # Should return 200 OK with structuredKey
-```
+\`\`\`
 
 **Check 3: Check logs for parsing**
-```bash
+\`\`\`bash
 # Look for trace logs:
 # sms.callback.received
 # sms.parameters.extracted
 # sms.agent_data.stored
-```
+\`\`\`
 
 **Check 4: Redis storage**
-```bash
+\`\`\`bash
 redis-cli SCAN 0 MATCH "Workspace.Communication.sms:*"
-```
+\`\`\`
 
 ---
 
 ### Agent Not Receiving Events
 
 **Check 1: Agent subscription**
-```bash
+\`\`\`bash
 # Verify agent is subscribed
 redis-cli GET "agent:subscription:Mia"
 # Should return subscription data
-```
+\`\`\`
 
 **Check 2: Event queue population**
-```bash
+\`\`\`bash
 # Check if events are in queue
 redis-cli LLEN github:events:queue
 
 # View queue contents
 redis-cli LRANGE github:events:queue 0 10
-```
+\`\`\`
 
 **Check 3: Last processed tracking**
-```bash
+\`\`\`bash
 # Check agent's last processed event
 redis-cli GET "agent:lastProcessed:Mia"
-```
+\`\`\`
 
 **Check 4: Manual event retrieval**
-```bash
+\`\`\`bash
 curl "http://localhost:3333/api/workflow/agent-notify?agentId=Mia" \
   -H "Authorization: Bearer $ITERAX_TOKEN_WRITER"
 # Should return events array
-```
+\`\`\`
 
 ---
 
 ### Redis Keys Not Created
 
 **Check 1: Redis connection**
-```bash
+\`\`\`bash
 # Verify environment variables
 echo $KV_REST_API_URL
 echo $KV_REST_API_TOKEN
@@ -641,10 +641,10 @@ echo $KV_REST_API_TOKEN
 # Test connection
 redis-cli PING
 # Should return PONG
-```
+\`\`\`
 
 **Check 2: TTL expiration**
-```bash
+\`\`\`bash
 # Check if keys expired
 # Raw webhooks: 7 days (default)
 # Processed events: 30 days (default)
@@ -652,13 +652,13 @@ redis-cli PING
 # Adjust TTL if needed
 export EH_WEBHOOK_GITHUB_TTL=1209600  # 14 days
 export EH_STORY_TTL=5184000            # 60 days
-```
+\`\`\`
 
 **Check 3: Key patterns**
-```bash
+\`\`\`bash
 # List all workflow-related keys
 redis-cli SCAN 0 MATCH "*"
-```
+\`\`\`
 
 ---
 
@@ -688,7 +688,7 @@ For comprehensive implementation details, see individual specification files:
 
 ## Architecture Summary
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────┐
 │                     WORKFLOW ENGINE                          │
 ├─────────────────────────────────────────────────────────────┤
@@ -768,7 +768,7 @@ For comprehensive implementation details, see individual specification files:
               │  GET specific keys  │
               │  Poll via API       │
               └─────────────────────┘
-```
+\`\`\`
 
 ---
 

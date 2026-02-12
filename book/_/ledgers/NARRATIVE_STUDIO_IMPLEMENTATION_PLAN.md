@@ -89,7 +89,7 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
 ### **Phase 1: Foundation Studio (Goal A Core) - Weeks 1-3**
 
 #### **Week 1: Studio Interface Creation**
-```typescript
+\`\`\`typescript
 // Immediate Actions
 1. Create comprehensive studio interface
    - Base on engaging /docs/kids/narrative-performance design patterns  
@@ -102,7 +102,7 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
    - Add intelligent key search with pattern matching
    - Implement content preview and analysis
    - Surface recent GitHub webhook content
-```
+\`\`\`
 
 **Key Files to Create/Modify**:
 - `app/narrative-performance/studio.tsx` - Main studio interface
@@ -111,7 +111,7 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
 - `lib/studio-content-intelligence.ts` - LLM-powered content analysis
 
 #### **Week 2: Session Workflow Integration**
-```typescript
+\`\`\`typescript
 // Connect existing session management to studio
 1. Session-based project management
    - Link studio projects to agent sessions
@@ -122,7 +122,7 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
    - Surface workflow-cli.sh capabilities through UI
    - Agent registration and management interface
    - Story generation with UI controls
-```
+\`\`\`
 
 **Integration Points**:
 - Session API (`/api/session/*`) → Studio project management
@@ -130,7 +130,7 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
 - Walking notes → Studio content feeds
 
 #### **Week 3: Audio Generation Integration**
-```typescript
+\`\`\`typescript
 // Complete voice persona system
 1. Voice Profile Implementation
    - Complete personas.json voice profile extensions
@@ -141,12 +141,12 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
    - Text → Voice generation with persona selection
    - Session-based audio project management
    - Walking audio preparation and consumption
-```
+\`\`\`
 
 ### **Phase 2: Creative Intelligence (Goal B Core) - Weeks 4-6**
 
 #### **Week 4: Lattice Intelligence System**
-```yaml
+\`\`\`yaml
 # Smart lattice creation and processing
 1. YAML-Driven Content Processing
    - lattice:MyWalkingStory.yml configurations
@@ -157,10 +157,10 @@ Based on comprehensive system analysis, the Miadi-46 platform has remarkable but
    - LLM analysis of GitHub webhook content
    - Automatic narrative theme suggestions
    - Multi-key story assembly recommendations
-```
+\`\`\`
 
 **Example Lattice Configuration**:
-```yaml
+\`\`\`yaml
 # lattice:DevelopmentJourney.yml
 sourceKeys:
   patterns: ["Workspace.jgwill.*", "github:webhook:*"]
@@ -182,10 +182,10 @@ output:
   audioGeneration: true
   sessionIntegration: true
   walkingPreparation: true
-```
+\`\`\`
 
 #### **Week 5: GitHub → Walking Pipeline**
-```typescript
+\`\`\`typescript
 // Complete creative cycle implementation
 1. Webhook Content Processing
    - Enhanced payload summarization for narrative use
@@ -196,10 +196,10 @@ output:
    - Pre-walk content curation and audio generation
    - GPS-optimized narrative chunking
    - Multi-persona conversation preparation
-```
+\`\`\`
 
 #### **Week 6: Advanced Workflow Automation**
-```typescript
+\`\`\`typescript
 // Surface the powerful but unused workflow engine
 1. Visual Workflow Designer
    - UI for creating custom automation pipelines
@@ -210,7 +210,7 @@ output:
    - UI for agent collaboration scenarios
    - Cross-persona narrative development
    - Automated content evolution workflows
-```
+\`\`\`
 
 ### **Phase 3: Platform Sophistication (Goal B + C Elements) - Weeks 7-9**
 
@@ -239,7 +239,7 @@ output:
 ### **Core Integration Strategy**
 
 1. **Studio Hub Architecture**
-```typescript
+\`\`\`typescript
 // Central studio orchestrates all subsystems
 StudioHub {
   contentDiscovery: ClusterSearchEngine,
@@ -249,10 +249,10 @@ StudioHub {
   audio: AudioGenerationEngine,
   workflows: WorkflowOrchestrator
 }
-```
+\`\`\`
 
 2. **Content Intelligence Layer**
-```typescript
+\`\`\`typescript
 // LLM-powered content analysis and suggestions
 ContentIntelligence {
   analyzeKeys(keys: string[]): NarrativeThemes,
@@ -260,21 +260,21 @@ ContentIntelligence {
   optimizeForWalking(content: string): WalkingNarrative,
   generateAudio(content: string, persona: Persona): AudioAsset
 }
-```
+\`\`\`
 
 3. **Session-Content Bridge**
-```typescript
+\`\`\`typescript
 // Seamless integration between sessions and studio
 SessionContentBridge {
   surfaceWalkingContent(sessionId: string): StudioContent[],
   prepareWalkingNarrative(studioProject: Project): WalkingSession,
   integratePostWalk(walkingNotes: Notes): StudioUpdates
 }
-```
+\`\`\`
 
 ### **Data Flow Architecture**
 
-```mermaid
+\`\`\`mermaid
 graph TD
     A[GitHub Webhook] --> B[ETL Processing]
     B --> C[Memory Storage]
@@ -287,7 +287,7 @@ graph TD
     I --> J[Walking Workflow]
     J --> K[Post-Walk Integration]
     K --> E
-```
+\`\`\`
 
 ---
 
@@ -430,4 +430,4 @@ This plan addresses the core user frustration while building on the remarkable i
 
 The phased approach ensures continuous value delivery while managing complexity, and the success metrics provide clear validation criteria for each milestone.
 
-**Recommendation**: Begin immediate implementation of Phase 1 to provide quick wins while validating the approach for subsequent phases. 
+**Recommendation**: Begin immediate implementation of Phase 1 to provide quick wins while validating the approach for subsequent phases.

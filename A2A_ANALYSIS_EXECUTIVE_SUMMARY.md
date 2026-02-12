@@ -20,7 +20,7 @@ You have **four parallel architectural visions** that need integration:
 
 **A2A Implementation** sits at the heart of **inter-component communication**:
 
-```
+\`\`\`
 GitHub Webhook
     ↓
 Miadi (Event receiver)
@@ -32,7 +32,7 @@ Flowise (Gap-fixing flows) → A2A Message
 LangChain (Trace coordination)
     ↓
 Live Story Monitor (Real-time display)
-```
+\`\`\`
 
 **A2A's Role**: The nervous system connecting all components without blocking or losing context.
 
@@ -338,4 +338,3 @@ A2A is just the plumbing. But it's the plumbing that makes the poetry work.
 ---
 
 *This analysis was prepared to synthesize four separate MISSION files and one nascent A2A implementation into a unified strategic vision. The documents provided are ready for team planning, developer implementation, and educational outreach.*
-

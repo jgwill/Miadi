@@ -54,13 +54,13 @@ Creates a new narrative beat documenting a story event across the three universe
 - `initiateFourDirectionsInquiry` (optional): Boolean—invoke iaip-mcp for Four Directions guidance
 
 **Example**:
-```
+\`\`\`
 Create a narrative beat titled "The Sacred Object Violation"
 Act 2, Crisis/Antagonist Force
 Engineer-world: Technical boundary crossed (direct file editing)
 Ceremony-world: Sacred artifact dishonored
 Story-engine-world: Character reveals flaw through action
-```
+\`\`\`
 
 **Result**: Beat created with:
 - ID automatically generated
@@ -81,12 +81,12 @@ Breaks down a narrative beat into detailed sub-beats for deeper exploration.
   - Each has: title, type_dramatic, description, prose, lessons
 
 **Example**:
-```
+\`\`\`
 Telescope "The Integrity Test" into:
   - Sub-beat 1: "Question Asked" (Discovery)
   - Sub-beat 2: "Truth Avoidance Attempted" (Crisis)
   - Sub-beat 3: "Direct Admission" (Turning Point)
-```
+\`\`\`
 
 **Result**: Parent beat now has detailed sub-structure showing how the larger moment unfolds.
 

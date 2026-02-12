@@ -52,7 +52,7 @@ See *Diagram 3* outlining user prompts and API interactions.
 ## Appendix – Diagrams
 
 ### Diagram 1 – Webhook ETL & Redis Memory Keys
-```mermaid
+\`\`\`mermaid
 flowchart TD
     GitHub["GitHub<br/>Event"] -->|POST| Webhook[/api/workflow/webhook]
     Webhook -->|validate signature| Validation{{Validate}}
@@ -62,10 +62,10 @@ flowchart TD
     Struct --> Queue["redis list: github:events:queue"]
     Agents[Spiral Agents] -->|LPOP| Queue
     Agents --> Dashboard[Workflow Dashboard]
-```
+\`\`\`
 
 ### Diagram 2 – Session API Endpoints Flow
-```mermaid
+\`\`\`mermaid
 flowchart TD
     Client -- "POST /start" --> Start[/api/session/start]
     Start --> RedisSess[(Session KV)]
@@ -83,10 +83,10 @@ flowchart TD
     WalkingAPI --> RedisSess
     Client -- "DELETE /end" --> EndSess[/api/session/end]
     EndSess --> RedisSess
-```
+\`\`\`
 
 ### Diagram 3 – Workflow CLI Happy Path
-```mermaid
+\`\`\`mermaid
 flowchart LR
     User --> CLI[workflow-cli.sh]
     CLI --> Env[Load .env]
@@ -105,7 +105,7 @@ flowchart LR
     API3 --> CLI
     API4 --> CLI
     CLI --> User
-```
+\`\`\`
 
 ---
 
@@ -129,7 +129,7 @@ This subsystem converts raw memories into written **stories** (`/api/workflow/st
 |               | Performance Presets & Sliders | `performance-presets.tsx`, `sliders-guide.tsx` | Quick tuning of voice/music/breathing |
 
 ### Diagram 4 – Story Generation to Audio Performance Pipeline
-```mermaid
+\`\`\`mermaid
 flowchart LR
     Memories["Redis keys: Workspace.*, github:webhook:*, etc"] --> StoryGen[/api/workflow/story-generate]
     StoryGen -->|scan & aggregate| KeysList[Key Data]
@@ -143,7 +143,7 @@ flowchart LR
     PerfSess --> PerfTrans[/api/narrative-performance/transition]
     PerfSess --> PerfStatus[/api/narrative-performance/update-status]
     PerfSess --> AudioOut[Immersive Playback]
-```
+\`\`\`
 
 ---
 
@@ -161,4 +161,4 @@ flowchart LR
 
 ---
 
-> **End of Draft L1** – ready for Phase 2 refinement. 
+> **End of Draft L1** – ready for Phase 2 refinement.

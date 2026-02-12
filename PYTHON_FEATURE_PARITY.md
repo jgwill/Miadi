@@ -91,24 +91,24 @@ This document tracks feature parity between the Node.js and Python implementatio
 ## Environment Setup
 
 ### Conda Environment
-```bash
+\`\`\`bash
 # Environment created as requested
 conda create -n Miadi-18 python=3.11
 conda activate Miadi-18
 pip install -r requirements.txt
-```
+\`\`\`
 
 ### Dependencies
-```
+\`\`\`
 fastapi>=0.104.1
 uvicorn[standard]>=0.24.0
 upstash-redis>=0.15.0
 httpx>=0.25.1
 python-multipart>=0.0.6
-```
+\`\`\`
 
 ### Running the Server
-```bash
+\`\`\`bash
 # Method 1: Direct Python
 python -m miadi_py.main --host 0.0.0.0 --port 8000 --reload
 
@@ -117,7 +117,7 @@ uvicorn miadi_py.main:app --reload --host 0.0.0.0 --port 8000
 
 # Method 3: Setup script
 ./setup-python-env.sh
-```
+\`\`\`
 
 ## API Documentation
 - Interactive docs available at `http://localhost:8000/docs`

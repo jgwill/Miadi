@@ -66,14 +66,14 @@ This feature implements webhook handlers for three specialized GitHub bot users 
 **Naming**: No file extensions (matches existing convention: `ping`, `issues`, `newsessionuuid`)
 
 **Execution Pattern**:
-```bash
+\`\`\`bash
 # Specific bot handler receives payload via stdin
 cat payload.json | .github-hooks/stcgoal
 
 # Handler logs three-universe interpretation
 # Handler calls common handler
 cat payload.json | .github-hooks/stc "stcgoal"
-```
+\`\`\`
 
 ---
 
@@ -116,13 +116,13 @@ All located in feature folder with `.sh` extension:
 
 ### Validation
 Check logs after running tests:
-```bash
+\`\`\`bash
 # Human-readable webhook activity
 tail -30 /src/logs-webhook-output.log | grep "STC"
 
 # Structured JSON logs
 tail -10 /a/src/logs.miadi.log | grep "stc"
-```
+\`\`\`
 
 ---
 
