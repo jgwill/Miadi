@@ -2,6 +2,54 @@
 
 All notable changes to the Miadi MCP Server will be documented in this file.
 
+## [2.1.0] - 2025-02-12
+
+### 🔍 Tool Quality & Transparency
+
+#### Tool Status Tracking System
+- **NEW**: Every tool now has a `status` field (working ✅, broken ❌, partial ⚠️, untested ❔)
+- **NEW**: Tool descriptions include visible status warnings for LLMs and developers
+- **NEW**: `statusNote` field provides specific details about issues
+
+#### Production-Ready Filtering
+- **NEW**: `MIADI_HIDE_UNACCEPTABLE` environment variable
+  - Set to `true` to hide broken/partial tools from available tools list
+  - Automatically enabled for non-developer roles (storyteller, researcher, etc.)
+  - Developer role default: `false` (see all tools for debugging)
+- **ENHANCED**: ToolRegistry now filters tools based on status during registration
+- **ENHANCED**: Logging reports hidden broken tools on startup
+
+#### Documentation & Transparency
+- **NEW**: `TOOL_STATUS.md` - Complete tool status reference based on rispec analysis
+  - Lists all broken tools with reasons
+  - Documents partially working tools
+  - Identifies untested v2.0 tools
+  - Provides recommendations by role
+- **ENHANCED**: README.md includes tool quality warnings
+- **ENHANCED**: .env.example warns about broken tools
+- **ENHANCED**: ROLES.md updated with status considerations
+
+#### Known Issues Documented
+- ❌ **Broken**: 
+  - `miadi-register-agent`, `miadi-get-agent-events` (agent subscription never worked)
+  - `miadi-switch-mode`, `miadi-switch-persona` (persona/mode system non-functional)
+- ⚠️ **Partial**: 
+  - `miadi-start-session`, `miadi-get-current-session`, `miadi-end-session` (basic lifecycle works but limited value)
+  - `miadi-resolve-capabilities`, `miadi-detect-cues` (not connected to actual behaviors)
+- ❔ **Untested**: 
+  - All narrative-performance tools (v2.0 additions need API validation)
+  - All data-structures tools (implementation complete but not tested)
+  - All rag tools (endpoints exist but unvalidated)
+  - All database-intelligence tools (untested)
+  - Most integration tools (need validation)
+
+### 🛡️ Developer Experience
+- **IMPROVED**: Tool registry startup logging now reports broken tool counts
+- **IMPROVED**: Role resolution warns when broken tools are visible
+- **IMPROVED**: Clear separation between production and debug configurations
+
+---
+
 ## [2.0.0] - 2025-02-12
 
 ### 🌟 Major Features

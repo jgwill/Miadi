@@ -218,7 +218,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-start-session',
     category: 'session',
-    description: 'Start new agent session',
+    description: '⚠️ PARTIAL: Start new agent session. Infrastructure exists but persona/mode system does not deliver expected value (see TOOL_STATUS.md). Basic session lifecycle works.',
     schema: {
       persona: z.string().describe('Persona ID to activate (e.g., "mia-recursive-architect")'),
       mode: z.string().describe('Mode ID to activate (e.g., "desktop", "walking")'),
@@ -235,13 +235,15 @@ function defineAllTools(): void {
       const { persona, mode, userId, contextOverrides } = args;
       const result = await sessionTools.startSession(persona, mode, userId, contextOverrides);
       return createMCPResponse(result, 'miadi-start-session');
-    }
+    },
+    status: 'partial',
+    statusNote: 'Basic session lifecycle works but persona/mode system unsatisfactory'
   });
 
   toolRegistry.register({
     name: 'miadi-get-current-session',
     category: 'session',
-    description: 'Get current session details',
+    description: '⚠️ PARTIAL: Get current session details. Returns session data but persona/mode system meaningless (see TOOL_STATUS.md).',
     schema: {
       sessionId: z.string().optional().describe('Session ID to retrieve details for')
     },
@@ -250,7 +252,9 @@ function defineAllTools(): void {
       const { sessionId } = args;
       const result = await sessionTools.getCurrentSession(sessionId);
       return createMCPResponse(result, 'miadi-get-current-session');
-    }
+    },
+    status: 'partial',
+    statusNote: 'Returns data but without working persona/mode system'
   });
 
   toolRegistry.register({
@@ -299,7 +303,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-end-session',
     category: 'session',
-    description: 'End active session',
+    description: '⚠️ PARTIAL: End active session. Works but part of unsatisfactory agent system (see TOOL_STATUS.md).',
     schema: {
       sessionId: z.string().describe('Session ID to end')
     },
@@ -308,7 +312,9 @@ function defineAllTools(): void {
       const { sessionId } = args;
       const result = await sessionTools.endSession(sessionId);
       return createMCPResponse(result, 'miadi-end-session');
-    }
+    },
+    status: 'partial',
+    statusNote: 'Works but part of unsatisfactory agent system'
   });
 
   toolRegistry.register({
@@ -332,7 +338,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-resolve-capabilities',
     category: 'capability',
-    description: 'Resolve capabilities for persona/mode',
+    description: '⚠️ PARTIAL: Resolve capabilities for persona/mode. Resolves capabilities but not connected to actual agent behaviors (see TOOL_STATUS.md).',
     schema: {
       persona: z.string().describe('Persona ID to resolve capabilities for'),
       mode: z.string().describe('Mode ID to resolve capabilities for'),
@@ -343,7 +349,9 @@ function defineAllTools(): void {
       const { persona, mode, context } = args;
       const result = await capabilityTools.resolveCapabilities(persona, mode, context);
       return createMCPResponse(result, 'miadi-resolve-capabilities');
-    }
+    },
+    status: 'partial',
+    statusNote: 'Resolves capabilities but not connected to actual agent behaviors'
   });
 
   toolRegistry.register({
@@ -361,7 +369,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-detect-cues',
     category: 'capability',
-    description: 'Detect mode/persona switch cues from text',
+    description: '⚠️ PARTIAL: Detect mode/persona switch cues from text. Detects cues but auto-switching created unexpected transitions (see TOOL_STATUS.md).',
     schema: {
       text: z.string().describe('Text to analyze for cues'),
       currentSession: z.record(z.any()).optional().describe('Current session context'),
@@ -373,7 +381,9 @@ function defineAllTools(): void {
       const { text, currentSession, availableModes, availablePersonas } = args;
       const result = await capabilityTools.detectCues(text, currentSession, availableModes, availablePersonas);
       return createMCPResponse(result, 'miadi-detect-cues');
-    }
+    },
+    status: 'partial',
+    statusNote: 'Detects cues but auto-switching created unexpected transitions'
   });
 
   // AI Integration
@@ -742,7 +752,7 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-create-performance',
     category: 'narrative-performance',
-    description: 'Create narrative performance session (text-to-audio with ceremonial pacing)',
+    description: '❔ UNTESTED (v2.0): Create narrative performance session (text-to-audio with ceremonial pacing). Implementation complete but not validated against live API.',
     schema: {
       textContent: z.string().describe('Text content to transform into audio'),
       mode: z.enum(['soft_ritual', 'emotional_storytelling', 'technical_epic']).optional().describe('Performance mode'),
@@ -756,13 +766,15 @@ function defineAllTools(): void {
         args.textContent, args.mode, args.performerName, args.voiceGender, args.languageCode
       );
       return createMCPResponse(result, 'miadi-create-performance');
-    }
+    },
+    status: 'untested',
+    statusNote: 'New v2.0 tool - needs validation against live API'
   });
 
   toolRegistry.register({
     name: 'miadi-get-performance',
     category: 'narrative-performance',
-    description: 'Get narrative performance session details',
+    description: '❔ UNTESTED (v2.0): Get narrative performance session details. Implementation complete but not validated against live API.',
     schema: {
       sessionId: z.string().describe('Performance session ID')
     },
@@ -770,13 +782,15 @@ function defineAllTools(): void {
       logToolUsage('miadi-get-performance', args);
       const result = await narrativePerformanceTools.getPerformance(args.sessionId);
       return createMCPResponse(result, 'miadi-get-performance');
-    }
+    },
+    status: 'untested',
+    statusNote: 'New v2.0 tool - needs validation against live API'
   });
 
   toolRegistry.register({
     name: 'miadi-delete-performance',
     category: 'narrative-performance',
-    description: 'Delete a narrative performance session',
+    description: '❔ UNTESTED (v2.0): Delete a narrative performance session. Implementation complete but not validated against live API.',
     schema: {
       sessionId: z.string().describe('Performance session ID to delete')
     },
@@ -784,19 +798,23 @@ function defineAllTools(): void {
       logToolUsage('miadi-delete-performance', args);
       const result = await narrativePerformanceTools.deletePerformance(args.sessionId);
       return createMCPResponse(result, 'miadi-delete-performance');
-    }
+    },
+    status: 'untested',
+    statusNote: 'New v2.0 tool - needs validation against live API'
   });
 
   toolRegistry.register({
     name: 'miadi-list-performances',
     category: 'narrative-performance',
-    description: 'List all performance sessions',
+    description: '❔ UNTESTED (v2.0): List all performance sessions. Implementation complete but not validated against live API.',
     schema: {},
     handler: async (_args: any) => {
       logToolUsage('miadi-list-performances', {});
       const result = await narrativePerformanceTools.listPerformances();
       return createMCPResponse(result, 'miadi-list-performances');
-    }
+    },
+    status: 'untested',
+    statusNote: 'New v2.0 tool - needs validation against live API'
   });
 
   // ============================================================================
