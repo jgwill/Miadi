@@ -1,14 +1,47 @@
 # RISE Framework for LLMs
 > A comprehensive framework for creative-oriented reverse engineering, intent extraction, specification creation, and export optimization that transforms how LLMs understand, analyze, and generate code architectures through structural tension dynamics.
 
-**Version**: 1.1
-**Document ID**: llms-rise-framework-v1.1
-**Last Updated**: 2025-12-16  
+**Version**: 1.2
+**Document ID**: llms-rise-framework-v1.2
+**Last Updated**: 2025-12-28  
 **Content Source**: Synthesized from speclangportal250529, rise-framework-250713a3b, and creative orientation principles  
 **Attribution**: Built upon SpecLang methodology by Johan Rosenkilde, Russell Horton, Krzysztof Cieślak, and Jonathan Carter at GitHubNext  
 **Composed by**: Guillaume D.Isabelle, 2025
 
 The RISE framework enables LLMs to move beyond reactive approaches to embrace creative archaeology - extracting and preserving the beloved qualities that make prototypes valuable while focusing on desired outcomes through creative manifestation.
+
+## SpecLang Foundation: Prose Code {#speclang-foundation}
+
+RISE builds upon SpecLang's core insight: **specifications are "prose code"** - natural language representations of computation behavior that still require you to "think like a programmer."
+
+### Key SpecLang Principles
+
+**Spec as Source of Truth**
+- The specification is what you maintain; executable code is secondary
+- You rarely need to inspect generated code directly
+- The spec captures *what you want* at the necessary level of detail
+
+**Variable Detail Levels**
+- Detail varies based on context and precision needs
+- Offhand remarks may translate into dozens of boilerplate lines
+- Exact protocol steps when precise behavior is critical
+- The model infers idiomatic implementation from context
+
+**"Creating and Adjust"**
+- Start simple, refine against running output
+- Only detail the parts that need to change
+- Stop when what you see matches what you want
+- Leverage the model's ability to infer intent
+
+**Bi-directional Ideation**
+- The model "yes-ands" your intent, extending ideas naturally
+- The model provides feedback on where to increase precision
+- This empowers creative process while freeing you from specifying common-sense requirements
+
+**Intent-based Expression**
+- Focus on behavior, let toolchain handle plumbing
+- Setup, dependencies, and compilation are managed automatically
+- You get robust, real-world applications while focusing on your spec
 
 ## Core Principles {#core-principles}
 
@@ -120,6 +153,73 @@ Replace traditional BDD scenarios with Creative Advancement Scenarios:
 - How do these features support advancing rather than oscillating patterns?
 - What structural relationships ensure inevitable movement toward desired outcomes?
 
+### SpecLang Specification Syntax {#speclang-syntax}
+
+RISE specifications follow SpecLang's structured Markdown format. This provides consistent organization while maintaining natural language expressiveness.
+
+#### Document Structure
+
+```markdown
+# ApplicationName
+Brief description of what the application enables users to create.
+
+## Screens
+### ScreenName
+Description of what users accomplish on this screen.
+- **Behavior:** What happens, how data flows
+- **Layout:** Contains `ComponentA` and `ComponentB`
+
+## Components
+### ComponentName
+Description of the component's purpose.
+- **Behavior:** User interactions and responses
+- **Styling:** Visual presentation details
+- **Layout:** Child component arrangement (if applicable)
+
+## Data
+### ModelName
+Description of data structure and relationships.
+```
+
+#### Key Syntax Elements
+
+| Element | Purpose | Example |
+|---------|---------|---------|
+| `# Title` | Application/spec name | `# SpecNews` |
+| `## Section` | Major groupings | `## Screens`, `## Components`, `## Data` |
+| `### Name` | Individual screens/components | `### Home Page`, `### Header` |
+| `**Behavior:**` | Actions, interactions, data flow | `On tap, triggers the \`PostList\` to refresh` |
+| `**Styling:**` | Visual presentation | `Fixed at top, large font, background color` |
+| `**Layout:**` | Component composition | `Contains a \`Header\` and a \`PostList\`` |
+| \`BacktickRef\` | Cross-component references | `Renders a list of \`PostItem\` components` |
+
+#### Structural Tension in Spec Elements
+
+The `**Behavior:**`, `**Styling:**`, and `**Layout:**` sections map directly to structural tension dynamics:
+
+- **Behavior** defines the *underlying structure* that determines how the application functions - this is the primary driver of structural tension resolution. When reverse-engineering, behavior reveals the structural dynamics that enable users to advance toward desired outcomes.
+
+- **Styling** and **Layout** represent the *manifestation layer* - they must be explicitly reverse-engineered because they encode design decisions that support (or hinder) the user's natural progression through the application.
+
+The hierarchy (`## Screens` → `## Components` → `### ComponentName`) mirrors how structural tension flows through an application: from high-level user outcomes (screens) to the building blocks (components) that enable those outcomes.
+
+#### Detail Level Examples
+
+**Minimal (context-inferred)**:
+```markdown
+- At the bottom show two buttons "Cancel" and "Submit"
+```
+
+**Detailed (precise behavior)**:
+```markdown
+- Continuously poll the server on progress on the route `/progress?taskId=$id`
+- The server responds with a JSON object with the following fields:
+  - progress: number
+  - output: string
+  - errors: string
+- When progress reaches 100%, redirect to `/success?taskId=$id`
+```
+
 ### Specification Autonomy and Implementation Agnosticism
 
 RISE specifications are **completely autonomous from any specific codebase**. They serve as a conceptual blueprint, describing the system's desired behavior, structural dynamics, and creative intent in a manner that is independent of its implementation language, framework, or existing code.
@@ -182,7 +282,7 @@ For implementation teams:
 **Creative Advancement Scenario**: [Scenario Name]
 
 **User Intent**: [Desired outcome they want to create]
-**Current Structural Reality**: [Starting state/context]
+**Current Reality**: [Starting state/context]
 **Natural Progression Steps**: 
   1. [Structural dynamic enables...]
   2. [System responds by...]
@@ -192,6 +292,37 @@ For implementation teams:
 ```
 
 ## Implementation Guidelines for LLMs
+
+### Iterative Refinement Workflow ("Creating and Adjust")
+
+Iterative specification development through the MMOT planning → executing → learning loop (see `llms-managerial-moment-of-truth.md`).
+
+**1. Start Minimal** (Planning)
+- Begin with high-level desired outcome description
+- Let structural tension guide what needs specification
+- Trust context inference for common patterns
+
+**2. Observe Current Reality** (Executing + Acknowledging Truth)
+- Generate/compile specification
+- Observe what emerges
+- Identify tension between vision and reality
+- This is the "Moment of Truth" - either lead (refine) or overlook
+
+**3. Refine Selectively** (Analyze + Action Plan)
+- Only add detail where the output diverges from intent
+- Analyze *how* the divergence occurred (structural dynamics)
+- Preserve successful inferences (don't over-specify)
+- Each refinement should resolve specific structural tension
+
+**4. Stop When Aligned** (Learning Complete)
+- What you see matches what you want
+- Specification captures intent at necessary detail level
+- Further specification would create unnecessary rigidity
+- Document the achieved state for future reference
+
+**Connection to MMOT**: Each iteration is a "moment of truth" where you acknowledge tension between desired outcome and current reality, analyze the dynamics that produced the current state, and refine to advance toward alignment.
+
+**Anti-pattern**: Exhaustive up-front specification before any feedback loop (reactive "fix everything first" orientation).
 
 ### Language Patterns for Creative Orientation
 
@@ -396,6 +527,7 @@ The RISE framework represents a fundamental shift in how we understand the relat
 - `llms-creative-orientation.txt`: Deep dive into creative vs reactive approaches and structural thinking
 - `llms-narrative-remixing.txt`: Methods for transforming technical content into engaging narratives
 - `llms-structural-thinking.gemini.txt`: Core principles of structural dynamics and tension-based progress
+- `llms-managerial-moment-of-truth.md`: MMOT framework for iterative refinement through planning → executing → learning loops
 
 ### Implementation Examples {#implementation-examples}
 
