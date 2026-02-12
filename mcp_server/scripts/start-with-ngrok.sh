@@ -54,14 +54,14 @@ load_environment() {
 load_environment
 
 # Build the working server
-echo "🔨 Building working server with REAL TOOLS..."
+echo "🔨 Building remote MCP server with REAL TOOLS..."
 cd "$PROJECT_DIR"
-npm run build:working
+npm run build
 
 # Start the working server in background
-echo "🖥️ Starting working server on port $PORT..."
+echo "🖥️ Starting remote MCP server on port $PORT..."
 export MCP_PORT="$PORT"
-node dist/index-working.js &
+node dist/index-remote.js &
 SERVER_PID=$!
 
 # Wait for server to start

@@ -14,6 +14,10 @@ import { capabilityTools } from './tools/capability-tools.js';
 import { aiTools } from './tools/ai-tools.js';
 import { workflowTools } from './tools/workflow-tools.js';
 import { forgeTools } from './tools/forge-tools.js';
+import { spiralMemoryTools } from './tools/spiral-memory-tools.js';
+import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools.js';
+import { storytellingTools } from './tools/storytelling-tools.js';
+import { liveStoryMonitorTools } from './tools/live-story-monitor-tools.js';
 
 // Validate required environment variables
 try {
@@ -249,14 +253,88 @@ Object.entries(forgeTools).forEach(([name, handler]) => {
   );
 });
 
+// Spiral memory tools
+Object.entries(spiralMemoryTools).forEach(([name, handler]) => {
+  registerMiadiTool(
+    name,
+    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
+    {
+      namespace: z.string().optional().describe('Spiral namespace'),
+      topic: z.string().optional().describe('Spiral topic'),
+      value: z.any().optional().describe('Value to store'),
+      ceremonialPhase: z.string().optional().describe('Ceremonial phase'),
+      metadata: z.any().optional().describe('Additional metadata'),
+      limit: z.number().optional().describe('Limit results'),
+      depth: z.number().optional().describe('Descent depth')
+    },
+    handler
+  );
+});
+
+// Ceremonial diary tools
+Object.entries(ceremonialDiaryTools).forEach(([name, handler]) => {
+  registerMiadiTool(
+    name,
+    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
+    {
+      participant: z.string().optional().describe('Participant name'),
+      intention: z.string().optional().describe('Ceremony intention'),
+      reflection: z.string().optional().describe('Reflection text'),
+      location: z.string().optional().describe('Walking location'),
+      duration: z.number().optional().describe('Duration in minutes'),
+      query: z.string().optional().describe('Search query'),
+      format: z.string().optional().describe('Export format')
+    },
+    handler
+  );
+});
+
+// Storytelling tools
+Object.entries(storytellingTools).forEach(([name, handler]) => {
+  registerMiadiTool(
+    name,
+    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
+    {
+      sessionId: z.string().optional().describe('Story session ID'),
+      context: z.string().optional().describe('Story context'),
+      outline: z.any().optional().describe('Story outline'),
+      styleGuide: z.any().optional().describe('Style guide'),
+      remixParams: z.any().optional().describe('Remix parameters')
+    },
+    handler
+  );
+});
+
+// Live story monitor tools
+Object.entries(liveStoryMonitorTools).forEach(([name, handler]) => {
+  registerMiadiTool(
+    name,
+    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
+    {
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Universe type'),
+      context: z.array(z.any()).optional().describe('Context logs'),
+      previousSceneId: z.string().optional().describe('Previous scene ID'),
+      scene: z.any().optional().describe('Story scene'),
+      reflection: z.string().optional().describe('Scene reflection'),
+      limit: z.number().optional().describe('Limit results'),
+      pattern: z.string().optional().describe('Event pattern')
+    },
+    handler
+  );
+});
+
 // Count registered tools
 const allTools = {
   ...memoryTools,
-  ...sessionTools, 
+  ...sessionTools,
   ...capabilityTools,
   ...aiTools,
   ...workflowTools,
-  ...forgeTools
+  ...forgeTools,
+  ...spiralMemoryTools,
+  ...ceremonialDiaryTools,
+  ...storytellingTools,
+  ...liveStoryMonitorTools
 };
 
 console.log(`✅ Registered ${Object.keys(allTools).length} Miadi tools`);

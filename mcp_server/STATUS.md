@@ -1,7 +1,7 @@
 # 🎯 Miadi MCP Server - Current Status
 
 **Generated**: 2025-07-25  
-**Updated**: 2025-07-30  
+**Updated**: 2025-12-06  
 **Status**: ✅ **WORKING** - Server builds and starts successfully
 
 ## ✅ Completed Implementation
@@ -16,10 +16,10 @@
 ### API Client & Type System
 - ✅ **Complete HTTP client** with axios, authentication, and error handling
 - ✅ **Comprehensive TypeScript types** derived from OpenAPI specification
-- ✅ **Request/response mapping** for all 26 API endpoints
+- ✅ **Request/response mapping** for all API endpoints
 - ✅ **Rate limiting** and timeout handling
 
-### MCP Tools Implemented (26 tools)
+### MCP Tools Implemented (31 tools)
 
 #### Memory Operations (9 tools)
 - ✅ `miadi-get-memory` - Retrieve memory data from Redis
@@ -48,6 +48,13 @@
 #### AI Integration (2 tools)
 - ✅ `miadi-openai-request` - Make OpenAI API requests
 - ✅ `miadi-ai-request` - Make generic AI requests
+
+#### Live Story Monitor (5 tools) 🆕
+- ✅ `miadi-lsm-generate-scene` - Generate narrative scene for universe
+- ✅ `miadi-lsm-archive-scene` - Archive scene to Walkmemory™
+- ✅ `miadi-lsm-get-archives` - Retrieve archived scenes
+- ✅ `miadi-lsm-get-events` - Get recent workspace events
+- ✅ `miadi-lsm-get-reflections` - Get reflection prompts by universe
 
 #### Workflow Management (3 tools)
 - ✅ `miadi-register-agent` - Register agent for GitHub events

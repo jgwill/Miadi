@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { MarkdownContent } from "./components/markdown-content"
 import AutoRefreshIndicator from "@/components/auto-refresh-indicator"
+import { DiscussionSelector } from "@/components/discussion-selector"
 import { extractTitle } from "@/lib/extract-title"
 import type { Metadata } from "next"
 
@@ -70,6 +71,9 @@ export default async function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-start p-2 sm:p-4 md:p-6">
       <div className="w-full max-w-5xl bg-white dark:bg-gray-800 p-3 sm:p-4 md:p-6 rounded-lg shadow-md">
+        {/* Discussion Thread Selector */}
+        <DiscussionSelector />
+        
         {error ? (
           <div className="text-red-500 dark:text-red-400 text-center">{error}</div>
         ) : content ? (

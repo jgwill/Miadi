@@ -2,18 +2,39 @@
 
 This document outlines the development roadmap for the Narrative Group Database project, highlighting planned features, improvements, and strategic direction.
 
-## 🚀 Current Version: 0.3.1
+## 🚀 Current Version: 0.4.1
 
-The current version includes Narrative Performance features, advanced visualization, workflow management, and agent communication capabilities.
+**Major Additions in 0.4.1** (STC Bot Monitoring):
+- ✅ **STC Bot Webhook Handlers**: @stcgoal, @stcissue, @stcmastery detection and processing
+- ✅ **Full Data Package API**: Single-query retrieval of mentions + webhooks + narrative beats
+- ✅ **Three-Universe Bot Interpretation**: Engineer/Ceremony/Story perspectives on all mentions
+- ✅ **Relational Redis Schema**: stc:mentions with temporal, bot-specific, and statistical indexes
+- ✅ **RISE Specification**: Complete RISE framework documentation in rispecs/
 
-## 📅 Short-term Goals (Q2-Q3 2025)
+**Major Additions in 0.4.0** (Cycle 2 Infrastructure):
+- ✅ **A2A Message Broker Pattern**: Full agent-to-agent Redis-based communication
+- ✅ **Session Inheritance via newsessionuuid webhook**: Parent→child context flow with K'é protocol
+- ✅ **Three-Universe Coherence Voting**: Real-time decision alignment scoring (0.0-1.0)
+- ✅ **Kids Interactive Pages**: Four new/upgraded pages teaching A2A, inheritance, voting, and parallelization
+
+The current version includes Narrative Performance features, advanced visualization, workflow management, agent communication, STC bot monitoring, and interactive educational components.
+
+## 📅 Short-term Goals (Q1-Q2 2026)
+
+### Kids Portal & Interactive Learning ✨ CYCLE 2 COMPLETE
+
+- [x] **A2A Message Flow Interactive**: 485-line page teaching agent-to-agent message passing ✅ **COMPLETED 01/16**
+- [x] **Session Inheritance Page**: 435-line page showing parent→child context via newsessionuuid ✅ **COMPLETED 01/16**
+- [x] **Coherence Scoring Interactive**: 520-line page demonstrating three-universe voting (0.0-1.0) ✅ **COMPLETED 01/16**
+- [x] **Agent Playground Upgrade**: Added A2A parallel vs sequential comparison (+60 lines) ✅ **COMPLETED 01/16**
+- [ ] **Optional Future Pages**: narrative-bridge, story-monitor, create-agent A2A upgrades (deferred)
 
 ### Narrative Performance Enhancements
 
 - [x] **Audio Generation Engine**: Implement full audio generation capabilities ✅ **COMPLETED**
 - [x] **Voice Customization**: Add support for different voice profiles ✅ **COMPLETED**
 - [x] **Performance Export**: Allow exporting performances as audio files ✅ **COMPLETED**
-- [ ] **Narrative Performance Studio**: Create functional UI connecting sliders to API
+- [ ] **Narrative Performance Studio**: Validate existing UI is functional and connected to API
 - [ ] **Real-time Preview**: Add real-time audio preview as sliders are adjusted
 - [ ] **Session Management Integration**: Connect performance sessions with three-pathway system
 
@@ -74,6 +95,7 @@ The current version includes Narrative Performance features, advanced visualizat
 - [ ] **Rate Limiting**: Implement more sophisticated rate limiting
 - [ ] **API Versioning**: Introduce formal API versioning
 - [ ] **Enhanced Documentation**: Expand API documentation with more examples
+- [ ] **GitHub Label Inventory**: Implemented core data structure, API route extension, and query API endpoints for GitHub label lifecycle management (registry, cross-repo, usage, applications, renames). Multiverse cascade trigger for 'actionnable' labels is in place. Full testing is currently blocked by a JSON parsing error during Redis data retrieval.
 
 ### Agent Workflow System
 
@@ -90,6 +112,18 @@ The current version includes Narrative Performance features, advanced visualizat
 - [x] **Structured Event Storage**: Workspace-based key organization pattern
 - [x] **Auto-triggered Processing**: Webhook events automatically trigger workflows
 - [x] **SMS/MMS Callback Integration**: Complete SMS callback endpoint implementation (`/api/workflow/smscallback`)
+- [x] **STC Bot Monitoring** ✨ **NEW in 0.4.1**:
+  - [x] Bot Detection System: Scans webhooks for @stcgoal, @stcissue, @stcmastery mentions
+  - [x] Storage API (`/api/stc/store-mention`): Stores mentions in Redis with full context
+  - [x] Retrieval API (`/api/stc/mentions`): Returns full data packages (mention + webhook + beat)
+  - [x] Statistics API (`/api/stc/stats`): Bot activity metrics and daily breakdowns
+  - [x] Redis Schema: Relational structure with temporal, bot-specific, and statistical indexes
+  - [x] Three-Universe Interpretation: Engineer/Ceremony/Story perspectives on all mentions
+  - [x] Webhook Handler Integration: All STC handlers store mentions automatically
+  - [x] RISE Specification: Complete documentation in `rispecs/stc-bot-monitoring/`
+  - [ ] Monitoring Dashboard UI (`/app/stc-monitor`): Visual interface for viewing mentions
+  - [ ] Kids Documentation (`/app/docs/kids/stc-bots`): Educational pages on STC bots
+  - [ ] MCP Tools (`mcp_server/src/tools/stc-tools.ts`): Agent-accessible monitoring
 - [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
 - [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events

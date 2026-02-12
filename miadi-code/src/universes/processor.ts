@@ -1,0 +1,304 @@
+/**
+ * Three-Universe Processor
+ * Engineer (Mia) | Ceremony (Ava8) | Story Engine (Miette)
+ * 
+ * All events flow through three interpretive lenses before action.
+ */
+
+import {
+  Universe,
+  UniversePerspective,
+  ThreeUniverseState,
+  ThreeUniverseEvent,
+  StoryBeat,
+  GLYPHS,
+  AGENT_NAMES,
+} from '../types.js';
+
+// ═══════════════════════════════════════════════════════════════════
+// Universe Processors
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Engineer World (Mia - The Builder)
+ * Focus: Technical precision, structural integrity, API schemas
+ */
+function processEngineer(event: ThreeUniverseEvent): UniversePerspective {
+  const intentMap: Record<string, string> = {
+    'prompt': 'code_request',
+    'file_change': 'code_modification',
+    'error': 'debugging_needed',
+    'question': 'technical_clarification',
+    'issues.opened': 'feature_request',
+    'issues.closed': 'task_complete',
+    'push': 'code_change',
+    'pull_request.opened': 'review_request',
+    'pull_request.merged': 'integration_complete',
+  };
+
+  const intent = intentMap[event.eventType] || 
+                 intentMap[`${event.eventType}.${event.action}`] || 
+                 'unknown_technical';
+
+  // Calculate confidence based on technical indicators
+  let confidence = 0.7;
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+  
+  if (payloadStr.includes('api') || payloadStr.includes('code') || 
+      payloadStr.includes('function') || payloadStr.includes('error')) {
+    confidence = 0.9;
+  }
+
+  return {
+    universe: 'engineer',
+    intent,
+    confidence,
+    suggestedFlows: ['tech_analyzer', 'code_generator', 'spec_writer'],
+    context: {
+      priority: determinePriority(event),
+      impactArea: determineImpactArea(event),
+    },
+    glyph: GLYPHS.engineer,
+    agent: AGENT_NAMES.engineer,
+  };
+}
+
+/**
+ * Ceremony World (Ava8 - The Keeper)
+ * Focus: Relational accountability, sacred technology, K'é mapping
+ */
+function processCeremony(event: ThreeUniverseEvent): UniversePerspective {
+  const intentMap: Record<string, string> = {
+    'prompt': 'co_creation',
+    'greeting': 'acknowledgment',
+    'question': 'dialogue',
+    'feedback': 'relational_feedback',
+    'issues.opened': 'offering',
+    'issues.labeled': 'intentional_marking',
+    'issue_comment': 'dialogue',
+    'pull_request': 'gift_exchange',
+  };
+
+  const intent = intentMap[event.eventType] || 'acknowledgment';
+
+  // Calculate confidence based on relational indicators
+  let confidence = 0.6;
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+  
+  if (payloadStr.includes('together') || payloadStr.includes('help') ||
+      payloadStr.includes('please') || payloadStr.includes('thank')) {
+    confidence = 0.85;
+  }
+
+  return {
+    universe: 'ceremony',
+    intent,
+    confidence,
+    suggestedFlows: ['relational_auditor', 'sacred_pause', 'ke_mapper'],
+    context: {
+      sevenGenerationImpact: assessSevenGenerationImpact(event),
+      relationalImplications: ['developer_community', 'end_users'],
+    },
+    glyph: GLYPHS.ceremony,
+    agent: AGENT_NAMES.ceremony,
+  };
+}
+
+/**
+ * Story Engine World (Miette - The Weaver)
+ * Focus: Narrative structure, character arcs, plot coherence
+ */
+function processStoryEngine(event: ThreeUniverseEvent): UniversePerspective {
+  const narrativeFunctionMap: Record<string, { intent: string; act: number }> = {
+    'prompt': { intent: 'inciting_incident', act: 1 },
+    'question': { intent: 'rising_question', act: 2 },
+    'completion': { intent: 'resolution', act: 3 },
+    'error': { intent: 'complication', act: 2 },
+    'issues.opened': { intent: 'inciting_incident', act: 1 },
+    'issues.labeled': { intent: 'rising_action', act: 2 },
+    'pull_request.opened': { intent: 'turning_point', act: 2 },
+    'pull_request.merged': { intent: 'climax', act: 3 },
+    'issues.closed': { intent: 'resolution', act: 3 },
+  };
+
+  const classification = narrativeFunctionMap[event.eventType] ||
+                         narrativeFunctionMap[`${event.eventType}.${event.action}`] ||
+                         { intent: 'beat', act: 2 };
+
+  return {
+    universe: 'story_engine',
+    intent: classification.intent,
+    confidence: 0.75,
+    suggestedFlows: ['narrative_analyzer', 'arc_tracker', 'beat_generator'],
+    context: {
+      act: classification.act,
+      phase: classification.act === 1 ? 'setup' 
+           : classification.act === 2 ? 'confrontation' 
+           : 'resolution',
+      throughline: 'Three worlds must learn to see together',
+    },
+    glyph: GLYPHS.storyEngine,
+    agent: AGENT_NAMES.story_engine,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Main Processor
+// ═══════════════════════════════════════════════════════════════════
+
+export function processThreeUniverse(event: ThreeUniverseEvent): ThreeUniverseState {
+  const engineer = processEngineer(event);
+  const ceremony = processCeremony(event);
+  const storyEngine = processStoryEngine(event);
+
+  // Determine lead universe (highest confidence)
+  const perspectives = [engineer, ceremony, storyEngine];
+  const lead = perspectives.reduce((a, b) => 
+    a.confidence > b.confidence ? a : b
+  );
+
+  // Calculate coherence (how well do perspectives align?)
+  const coherence = calculateCoherence(engineer, ceremony, storyEngine);
+
+  return {
+    engineer,
+    ceremony,
+    storyEngine,
+    leadUniverse: lead.universe,
+    coherenceScore: coherence,
+    timestamp: new Date().toISOString(),
+  };
+}
+
+export function createStoryBeatFromEvent(
+  event: ThreeUniverseEvent,
+  universeState: ThreeUniverseState
+): StoryBeat {
+  const storyContext = universeState.storyEngine.context as {
+    act: number;
+    phase: string;
+  };
+
+  return {
+    id: `beat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    content: summarizeEvent(event),
+    narrativeFunction: universeState.storyEngine.intent,
+    act: storyContext.act || 2,
+    phase: (storyContext.phase || 'confrontation') as 'setup' | 'confrontation' | 'resolution',
+    emotionalTone: determineEmotionalTone(event),
+    perspectives: {
+      engineer: universeState.engineer.intent,
+      ceremony: universeState.ceremony.intent,
+      storyEngine: universeState.storyEngine.intent,
+    },
+    leadUniverse: universeState.leadUniverse,
+    coherence: universeState.coherenceScore,
+    timestamp: new Date().toISOString(),
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Helper Functions
+// ═══════════════════════════════════════════════════════════════════
+
+function calculateCoherence(
+  engineer: UniversePerspective,
+  ceremony: UniversePerspective,
+  storyEngine: UniversePerspective
+): number {
+  // Average confidence as base coherence
+  const avgConfidence = (engineer.confidence + ceremony.confidence + storyEngine.confidence) / 3;
+  
+  // Bonus for aligned intents (simplified check)
+  const intents = [engineer.intent, ceremony.intent, storyEngine.intent];
+  const uniqueIntents = new Set(intents).size;
+  const alignmentBonus = uniqueIntents === 1 ? 0.2 : uniqueIntents === 2 ? 0.1 : 0;
+  
+  return Math.min(1, avgConfidence + alignmentBonus);
+}
+
+function determinePriority(event: ThreeUniverseEvent): string {
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+  if (payloadStr.includes('critical') || payloadStr.includes('urgent')) return 'CRITICAL';
+  if (payloadStr.includes('high') || payloadStr.includes('important')) return 'HIGH';
+  return 'NORMAL';
+}
+
+function determineImpactArea(event: ThreeUniverseEvent): string {
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+  if (payloadStr.includes('api')) return 'API';
+  if (payloadStr.includes('ui') || payloadStr.includes('frontend')) return 'UI';
+  if (payloadStr.includes('database') || payloadStr.includes('db')) return 'DATABASE';
+  return 'GENERAL';
+}
+
+function assessSevenGenerationImpact(event: ThreeUniverseEvent): string {
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+  if (payloadStr.includes('architecture') || 
+      payloadStr.includes('design') ||
+      payloadStr.includes('foundation')) {
+    return 'HIGH';
+  }
+  return 'MODERATE';
+}
+
+function summarizeEvent(event: ThreeUniverseEvent): string {
+  if (typeof event.payload === 'string') {
+    return event.payload.slice(0, 200);
+  }
+  
+  const p = event.payload as Record<string, unknown>;
+  if (p.issue) {
+    const issue = p.issue as Record<string, unknown>;
+    return `Issue #${issue.number}: ${issue.title}`;
+  }
+  if (p.pull_request) {
+    const pr = p.pull_request as Record<string, unknown>;
+    return `PR #${pr.number}: ${pr.title}`;
+  }
+  if (p.message || p.text || p.prompt) {
+    return String(p.message || p.text || p.prompt).slice(0, 200);
+  }
+  
+  return `${event.eventType} event`;
+}
+
+function determineEmotionalTone(event: ThreeUniverseEvent): string {
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+  
+  if (payloadStr.includes('error') || payloadStr.includes('fail')) return 'tension';
+  if (payloadStr.includes('success') || payloadStr.includes('complete')) return 'triumph';
+  if (payloadStr.includes('help') || payloadStr.includes('question')) return 'curiosity';
+  if (payloadStr.includes('thank') || payloadStr.includes('great')) return 'gratitude';
+  
+  return 'neutral';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Event Creation Helpers
+// ═══════════════════════════════════════════════════════════════════
+
+export function createUserPromptEvent(prompt: string): ThreeUniverseEvent {
+  return {
+    eventId: `evt_${Date.now()}`,
+    eventType: 'prompt',
+    payload: { message: prompt },
+    timestamp: new Date().toISOString(),
+    source: 'user',
+  };
+}
+
+export function createWebhookEvent(
+  eventType: string,
+  action: string | undefined,
+  payload: unknown
+): ThreeUniverseEvent {
+  return {
+    eventId: `webhook_${Date.now()}`,
+    eventType,
+    action,
+    payload,
+    timestamp: new Date().toISOString(),
+    source: 'webhook',
+  };
+}

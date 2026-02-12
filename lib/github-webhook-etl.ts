@@ -109,7 +109,20 @@ export interface AgentFriendlyGitHubEvent {
     url: string
     publishedAt: string
   }
-  
+
+  subIssues?: {
+    parentIssue: {
+      number: number
+      title: string
+      url: string
+    }
+    subIssue: {
+      number: number
+      title: string
+      url: string
+    }
+  }
+
   // Action context (for events like issue.opened, pr.closed, etc.)
   action?: string
   
@@ -174,7 +187,15 @@ export class GitHubWebhookETL {
         }
         trace("etl.transform.end", { eventType, release: true })
         return result4
-      
+
+      case 'sub_issues':
+        const result5 = {
+          ...baseEvent,
+          subIssues: this.extractSubIssues(payload)
+        }
+        trace("etl.transform.end", { eventType, subIssues: true, action: payload.action })
+        return result5
+
       default:
         trace("etl.transform.end", { eventType, defaultHandled: true })
         return baseEvent
@@ -213,6 +234,15 @@ export class GitHubWebhookETL {
    */
   private static extractIssue(payload: any) {
     const issue = payload.issue || {}
+    const milestone = issue.milestone ? {
+      number: issue.milestone.number || 0,
+      title: issue.milestone.title || '',
+      description: issue.milestone.description || '',
+      state: issue.milestone.state || 'open',
+      due_on: issue.milestone.due_on || null,
+      html_url: issue.milestone.html_url || ''
+    } : null
+
     return {
       number: issue.number || 0,
       title: issue.title || '',
@@ -224,7 +254,8 @@ export class GitHubWebhookETL {
       url: issue.html_url || '',
       isPullRequest: !!issue.pull_request,
       commentsCount: issue.comments || 0,
-      reactions: this.extractReactions(issue.reactions)
+      reactions: this.extractReactions(issue.reactions),
+      milestone: milestone
     }
   }
 
@@ -306,6 +337,27 @@ export class GitHubWebhookETL {
       isPrerelease: release.prerelease || false,
       url: release.html_url || '',
       publishedAt: release.published_at || new Date().toISOString()
+    }
+  }
+
+  /**
+   * Extract sub-issues information
+   */
+  private static extractSubIssues(payload: any) {
+    const parentIssue = payload.parent_issue || {}
+    const subIssue = payload.sub_issue || {}
+
+    return {
+      parentIssue: {
+        number: parentIssue.number || 0,
+        title: parentIssue.title || '',
+        url: parentIssue.html_url || ''
+      },
+      subIssue: {
+        number: subIssue.number || 0,
+        title: subIssue.title || '',
+        url: subIssue.html_url || ''
+      }
     }
   }
 

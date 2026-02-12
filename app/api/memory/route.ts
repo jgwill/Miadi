@@ -22,11 +22,15 @@ function validateToken(request: Request, requireWriter = false): boolean {
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
   if (requireWriter) {
-    // For operations that require writer access, check against the writer token
-    return token === process.env.ITERAX_TOKEN_WRITER
+    // For operations that require writer access, check against the writer token or threeway token
+    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
   } else {
-    // For read operations, check against either token (writers can also read)
-    return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+    // For read operations, check against reader, writer, or threeway tokens
+    return (
+      token === process.env.ITERAX_TOKEN ||
+      token === process.env.ITERAX_TOKEN_WRITER ||
+      token === process.env.THREEWAY_TOKEN
+    )
   }
 }
 

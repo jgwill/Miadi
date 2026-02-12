@@ -11,6 +11,10 @@ import { capabilityTools } from './tools/capability-tools';
 import { aiTools } from './tools/ai-tools';
 import { workflowTools } from './tools/workflow-tools';
 import { forgeTools } from './tools/forge-tools';
+import { spiralMemoryTools } from './tools/spiral-memory-tools';
+import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
+import { storytellingTools } from './tools/storytelling-tools';
+import { narrativeBridgeTools } from './tools/narrative-bridge-tools';
 import { z } from "zod";
 
 // Enhanced environment loading with fallback to $HOME/.env
@@ -485,6 +489,115 @@ function defineAllTools(): void {
       logToolUsage('miadi-get-glyph-map', args);
       const result = await forgeTools.getGlyphMap();
       return createMCPResponse(result, 'miadi-get-glyph-map');
+    }
+  });
+
+  // Narrative Bridge Operations
+  toolRegistry.register({
+    name: 'miadi-analyze-narrative-event',
+    category: 'narrative',
+    description: 'Analyze a GitHub event through three-universe narrative lens',
+    schema: {
+      eventType: z.string().describe('Type of webhook event (issues, push, pull_request, etc.)'),
+      eventId: z.string().describe('Unique identifier for the event'),
+      repository: z.string().describe('Repository name'),
+      action: z.string().describe('Action associated with the event'),
+      timestamp: z.string().describe('Event timestamp in ISO 8601 format'),
+      sender: z.string().describe('User or entity that triggered the event'),
+      payload: z.record(z.unknown()).describe('Full webhook payload as JSON')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-analyze-narrative-event', args);
+      const { eventType, eventId, repository, action, timestamp, sender, payload } = args;
+      const result = await narrativeBridgeTools.analyzeEvent(
+        eventType,
+        eventId,
+        repository,
+        action,
+        timestamp,
+        sender,
+        payload
+      );
+      return createMCPResponse(result, 'miadi-analyze-narrative-event');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-create-story-beat',
+    category: 'narrative',
+    description: 'Create a story beat from analyzed narrative event',
+    schema: {
+      eventId: z.string().describe('Event identifier'),
+      analysis: z.object({
+        engineer: z.object({
+          intent: z.string(),
+          confidence: z.number(),
+          suggested_flows: z.array(z.string()),
+          context: z.record(z.unknown())
+        }),
+        ceremony: z.object({
+          intent: z.string(),
+          confidence: z.number(),
+          suggested_flows: z.array(z.string()),
+          context: z.record(z.unknown())
+        }),
+        story_engine: z.object({
+          intent: z.string(),
+          confidence: z.number(),
+          suggested_flows: z.array(z.string()),
+          context: z.record(z.unknown())
+        }),
+        lead_universe: z.enum(['engineer', 'ceremony', 'story_engine']),
+        coherence_score: z.number()
+      }).describe('Three-universe analysis result'),
+      rawPayload: z.record(z.unknown()).describe('Original webhook payload')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-create-story-beat', args);
+      const { eventId, analysis, rawPayload } = args;
+      const result = await narrativeBridgeTools.createBeat(eventId, analysis, rawPayload);
+      return createMCPResponse(result, 'miadi-create-story-beat');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-narrative-position',
+    category: 'narrative',
+    description: 'Get current position in narrative arc with story beats and progression metrics',
+    schema: {},
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-narrative-position', args);
+      const result = await narrativeBridgeTools.getNarrativePosition();
+      return createMCPResponse(result, 'miadi-get-narrative-position');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-process-webhook-event',
+    category: 'narrative',
+    description: 'Process complete webhook event flow: analyze, create beat, get position',
+    schema: {
+      eventType: z.string().describe('Type of webhook event (issues, push, pull_request, etc.)'),
+      eventId: z.string().describe('Unique identifier for the event'),
+      repository: z.string().describe('Repository name'),
+      action: z.string().describe('Action associated with the event'),
+      timestamp: z.string().describe('Event timestamp in ISO 8601 format'),
+      sender: z.string().describe('User or entity that triggered the event'),
+      payload: z.record(z.unknown()).describe('Full webhook payload as JSON')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-process-webhook-event', args);
+      const { eventType, eventId, repository, action, timestamp, sender, payload } = args;
+      const result = await narrativeBridgeTools.processWebhookEvent(
+        eventType,
+        eventId,
+        repository,
+        action,
+        timestamp,
+        sender,
+        payload
+      );
+      return createMCPResponse(result, 'miadi-process-webhook-event');
     }
   });
 }
