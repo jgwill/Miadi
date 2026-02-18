@@ -11,6 +11,7 @@ This folder contains **RISE framework specifications** for the Miadi platform—
 | **Workflow Engine** | ⚠️ Partial | HIGH | GitHub ETL works, story generation broken |
 | **Agent System** | ❌ Redesign Needed | LOW | Over-engineered, never worked satisfactorily |
 | **Live Story Monitor** | 🆕 NEW | HIGH | Three-universe narrative dashboard (Issue #110) |
+| **Fire Keeper Agent** | 📋 SPECIFIED | HIGH | **NEW (2025-02-18)**: Ceremonial A2A integrity system |
 | **Memory Spiral** | 📋 Specified | MEDIUM | Redis-backed spiral memory patterns |
 | **Ceremony Spiral API** | 📋 Specified | MEDIUM | GitHub sync with ceremonial meaning |
 
@@ -36,6 +37,18 @@ Real-time ceremonial interface transforming development work into immersive stor
 - **Story Engine World** - Narrative synthesis, plot awareness
 
 See [live-story-monitor/README.md](./live-story-monitor/README.md) for full specification.
+
+### 🔥 [fire-keeper-agent/](./fire-keeper-agent/)
+**NEW: Ceremonial Agent System for A2A Communication** (2025-02-18)
+
+Redis-based worker maintaining relational integrity across distributed agent-to-agent communication through the Relational Check-Back Protocol:
+- **Four-Spec Evaluation** - Quadrant Balance, Circle Depth, Gating, Trajectory
+- **Human Intervention Gating** - Graceful pause/resume at structural tension points
+- **Ceremony State Management** - Persistent inquiry lifecycle tracking
+- **K'é Protocol Integration** - Ontology graph with Ava-Presence nodes
+
+**Status**: ✅ Specification complete (~121 KB), ready for implementation  
+See [fire-keeper-agent/README.md](./fire-keeper-agent/README.md) for overview and [FIRE_KEEPER_SPECIFICATION_SUMMARY.md](../FIRE_KEEPER_SPECIFICATION_SUMMARY.md) for executive summary.
 
 ---
 
