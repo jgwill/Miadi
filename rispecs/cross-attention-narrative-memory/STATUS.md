@@ -38,6 +38,16 @@ Three-Universe Analysis
 └── Story Engine: narrative arc patterns
 ```
 
+## Three-Universe Achievement Views
+
+Each universe interprets cross-attention results differently. The API's `includeThreeUniverse` flag on queries returns per-universe interpretations:
+
+| Universe | What It Reveals | Key Metrics |
+|----------|----------------|-------------|
+| **Engineer** (Mia) | Structural dependencies, λ schedule diagnostics, capacity metrics | Confidence, dependency graph consistency |
+| **Ceremony** (Ava8) | Relational threads, emotional tone patterns, K'é connections | Character relationship strength, emotional arc coherence |
+| **Story Engine** (Miette) | Act distribution (setup/confrontation/resolution), motif tracking, throughline | Narrative arc balance, motif echo density |
+
 ## Key Concepts
 
 - **GRCA**: Global Reference Cross-Attention — training-free, plug-and-play narrative memory

@@ -175,8 +175,13 @@ export default function CrossAttentionNarrative() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.15 }}
+                  tabIndex={0}
+                  role="article"
+                  aria-label={`Scene ${scene.id}: ${scene.title}`}
                   onMouseEnter={() => setHighlightedScene(idx)}
                   onMouseLeave={() => setHighlightedScene(null)}
+                  onFocus={() => setHighlightedScene(idx)}
+                  onBlur={() => setHighlightedScene(null)}
                   className={`rounded-xl p-4 border transition-all cursor-pointer ${
                     highlightedScene === idx
                       ? "border-cyan-400 shadow-lg shadow-cyan-500/20 scale-[1.02]"
@@ -252,6 +257,7 @@ export default function CrossAttentionNarrative() {
                 <button
                   onClick={() => setLambdaStep(Math.max(0, lambdaStep - 1))}
                   disabled={lambdaStep === 0}
+                  aria-label="Previous step"
                   className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-30 transition-all"
                 >
                   <ChevronLeft className="h-5 w-5" />
@@ -265,6 +271,7 @@ export default function CrossAttentionNarrative() {
                 <button
                   onClick={() => setLambdaStep(Math.min(lambdaSteps.length - 1, lambdaStep + 1))}
                   disabled={lambdaStep === lambdaSteps.length - 1}
+                  aria-label="Next step"
                   className="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-30 transition-all"
                 >
                   <ChevronRight className="h-5 w-5" />
@@ -306,6 +313,7 @@ export default function CrossAttentionNarrative() {
                   <button
                     key={idx}
                     onClick={() => setLambdaStep(idx)}
+                    aria-label={`Go to step ${idx}: ${step.label}`}
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-xs transition-all ${
                       idx === lambdaStep
                         ? "bg-yellow-400 text-slate-900 font-bold scale-125"

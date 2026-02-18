@@ -4,7 +4,7 @@
 
 ### What Exists Today
 
-The Miadi platform processes narrative events through a three-universe framework (Engineer, Ceremony, Story Engine) and stores them in Redis using spiral key patterns. The narrative bridge API analyzes webhook events, creates story beats, and tracks narrative arcs. However, each new narrative beat is generated in relative isolation — there is no mechanism for a new scene to systematically attend to a bank of prior scenes to maintain character consistency, thematic continuity, or stylistic coherence across long sequences.
+The Miadi platform is building toward processing narrative events through a three-universe framework (Engineer, Ceremony, Story Engine) and storing them in Redis using spiral key patterns. The narrative bridge API has foundational support for analyzing webhook events, creating story beats, and tracking narrative arcs — though this is still at an early, intentional stage. Each new narrative beat is currently generated in relative isolation — there is no mechanism for a new scene to systematically attend to a bank of prior scenes to maintain character consistency, thematic continuity, or stylistic coherence across long sequences.
 
 ### Pattern Source: GRCA (Global Reference Cross-Attention)
 
@@ -166,3 +166,9 @@ Then dialogue and stage directions remain anchored to the macro plan while absor
 Given a cross-attention query result →
 When analyzed through three universe perspectives →
 Then Engineer sees structural dependencies, Ceremony sees relational threads, Story Engine sees narrative arc patterns
+
+**Scenario: NCP story project — "The Catalyst of Change" (Raven & Linka)**
+Given a structured NCP story (characters: Raven, Linka; themes: creative paralysis vs vulnerability, legacy vs individual voice) →
+When each narrative beat is loaded into a memory bank as scene embeddings with characters, emotional tones, and motifs →
+Then cross-attention queries for new scenes draw on prior beats' thematic tensions (perfectionism, vulnerability, inheritance), maintaining character arcs and emotional coherence across the full chapter →
+And this pipeline forms the foundation for future image generation representing each story scene

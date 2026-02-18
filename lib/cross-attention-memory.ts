@@ -27,10 +27,7 @@ import {
 // Redis Client
 // ============================================================================
 
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '',
-  token: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '',
-});
+const redis = Redis.fromEnv();
 
 // ============================================================================
 // Memory Bank Operations
@@ -101,12 +98,18 @@ export async function getMemoryBank(bankId: string): Promise<NarrativeMemoryBank
   );
 
   const embeddings: SceneEmbedding[] = [];
-  for (const embId of embeddingIds) {
-    const embData = await redis.hgetall(
-      CROSS_ATTENTION_KEY_PATTERNS.embedding(String(embId))
-    );
-    if (embData && Object.keys(embData).length > 0) {
-      embeddings.push(deserializeEmbedding(embData));
+  if (embeddingIds.length > 0) {
+    const pipeline = redis.pipeline();
+    for (const embId of embeddingIds) {
+      pipeline.hgetall(
+        CROSS_ATTENTION_KEY_PATTERNS.embedding(String(embId))
+      );
+    }
+    const results = await pipeline.exec();
+    for (const embData of results as Record<string, unknown>[]) {
+      if (embData && Object.keys(embData).length > 0) {
+        embeddings.push(deserializeEmbedding(embData));
+      }
     }
   }
 
@@ -138,6 +141,12 @@ export async function addSceneEmbedding(
   motifs?: string[],
   styleDescriptors?: string[]
 ): Promise<SceneEmbedding> {
+  // Validate that the target memory bank exists
+  const bankExists = await redis.exists(CROSS_ATTENTION_KEY_PATTERNS.bank(bankId));
+  if (!bankExists) {
+    throw new Error(`Memory bank not found: ${bankId}`);
+  }
+
   const embeddingId = `emb-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
   const sceneId = `scene-${Date.now()}`;
   const now = new Date().toISOString();
@@ -355,37 +364,47 @@ function computeAttentionScores(
   const promptWords = new Set(promptLower.split(/\s+/).filter(w => w.length > 2));
 
   // Compute raw similarity scores
-  const rawScores = embeddings.map(emb => {
+  // Scoring weights: word overlap (0.4), character match (0.3),
+  // emotional tone (0.15), motif match (0.1), recency (0.05 max)
+  const rawScores = embeddings.map((emb, embIndex) => {
     let score = 0;
     const summaryLower = emb.semanticSummary.toLowerCase();
     const summaryWords = new Set(summaryLower.split(/\s+/).filter(w => w.length > 2));
 
-    // Word overlap
+    // Word overlap (weight: 0.4)
     let overlap = 0;
     for (const word of promptWords) {
       if (summaryWords.has(word)) overlap++;
     }
     score += overlap / Math.max(promptWords.size, 1) * 0.4;
 
-    // Character match
-    const promptChars = emb.characters.filter(c =>
-      promptLower.includes(c.toLowerCase())
-    );
-    score += (promptChars.length / Math.max(emb.characters.length, 1)) * 0.3;
+    // Character match (weight: 0.3) — skip if no characters on embedding
+    const hasCharacters = Array.isArray(emb.characters) && emb.characters.length > 0;
+    const promptChars = hasCharacters
+      ? emb.characters.filter(c => promptLower.includes(c.toLowerCase()))
+      : [];
+    if (hasCharacters) {
+      score += (promptChars.length / emb.characters.length) * 0.3;
+    }
 
-    // Emotional tone match
+    // Emotional tone match (weight: 0.15)
     if (promptLower.includes(emb.emotionalTone.toLowerCase())) {
       score += 0.15;
     }
 
-    // Motif match
-    const motifMatches = (emb.motifs || []).filter(m =>
+    // Motif match (weight: 0.1) — skip if no motifs on embedding
+    const motifs = emb.motifs || [];
+    const motifMatches = motifs.filter(m =>
       promptLower.includes(m.toLowerCase())
     );
-    score += (motifMatches.length / Math.max((emb.motifs || []).length, 1)) * 0.15;
+    if (motifs.length > 0) {
+      score += (motifMatches.length / motifs.length) * 0.1;
+    }
 
-    // Recency bias (more recent = slightly higher)
-    const recencyBonus = 0.05;
+    // Recency bias (weight: up to 0.05) — more recent embeddings score higher
+    const recencyBonus = embeddings.length > 1
+      ? (embIndex / (embeddings.length - 1)) * 0.05
+      : 0.05;
     score += recencyBonus;
 
     const reasons: string[] = [];
@@ -450,8 +469,11 @@ function computeCoherence(scores: AttentionScore[], totalEmbeddings: number): nu
   const maxEntropy = Math.log2(Math.max(scores.length, 1));
   const normalizedEntropy = maxEntropy > 0 ? entropy / maxEntropy : 0;
 
-  // Coherence: balance between focus (top score) and distribution (entropy)
-  const coherence = 0.4 * (1 - topScore) + 0.6 * normalizedEntropy;
+  // Coverage: what fraction of the full bank is being attended to
+  const coverage = totalEmbeddings > 0 ? scores.length / totalEmbeddings : 1;
+
+  // Coherence: balance focus, distribution, and bank coverage
+  const coherence = 0.35 * (1 - topScore) + 0.5 * normalizedEntropy + 0.15 * coverage;
 
   return Math.min(Math.max(coherence, 0), 1);
 }
@@ -541,16 +563,36 @@ function analyzeStoryEngineAttention(
   };
 }
 
+function safeParseArrayField(raw: unknown): string[] {
+  const source = raw == null ? '[]' : String(raw);
+  try {
+    const parsed = JSON.parse(source);
+    if (Array.isArray(parsed)) {
+      return parsed.map(item => String(item));
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 function deserializeEmbedding(data: Record<string, unknown>): SceneEmbedding {
+  const rawAct = data.act;
+  const parsedAct = typeof rawAct === 'number'
+    ? Math.trunc(rawAct)
+    : parseInt(String(rawAct), 10);
+  const normalizedAct: 1 | 2 | 3 =
+    parsedAct === 1 || parsedAct === 2 || parsedAct === 3 ? parsedAct : 1;
+
   return {
     id: String(data.id),
     sceneId: String(data.sceneId),
     timestamp: String(data.timestamp),
     semanticSummary: String(data.semanticSummary),
-    characters: JSON.parse(String(data.characters || '[]')),
+    characters: safeParseArrayField(data.characters),
     emotionalTone: String(data.emotionalTone),
-    act: parseInt(String(data.act), 10) as 1 | 2 | 3,
-    motifs: JSON.parse(String(data.motifs || '[]')),
-    styleDescriptors: JSON.parse(String(data.styleDescriptors || '[]')),
+    act: normalizedAct,
+    motifs: safeParseArrayField(data.motifs),
+    styleDescriptors: safeParseArrayField(data.styleDescriptors),
   };
 }

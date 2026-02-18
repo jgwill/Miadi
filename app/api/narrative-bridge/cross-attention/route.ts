@@ -28,7 +28,27 @@ import type {
   QueryAttentionRequest,
 } from '@/types/cross-attention';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const bankId = request.nextUrl.searchParams.get('bankId');
+
+  if (bankId) {
+    try {
+      const bank = await getMemoryBank(bankId);
+      if (!bank) {
+        return NextResponse.json(
+          { success: false, error: `Memory bank not found: ${bankId}` },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json({ success: true, memoryBank: bank });
+    } catch (error) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to retrieve memory bank', details: String(error) },
+        { status: 500 }
+      );
+    }
+  }
+
   return NextResponse.json({
     name: 'Cross-Attention Narrative Memory',
     description:
@@ -94,7 +114,14 @@ export async function POST(request: NextRequest) {
 
       case 'add-embedding': {
         const req = body as AddEmbeddingRequest;
-        if (!req.memoryBankId || !req.sceneDescription || !req.characters || !req.emotionalTone || !req.act) {
+        if (
+          !req.memoryBankId ||
+          !req.sceneDescription ||
+          !Array.isArray(req.characters) ||
+          req.characters.length === 0 ||
+          !req.emotionalTone ||
+          !req.act
+        ) {
           return NextResponse.json(
             { success: false, error: 'Missing required fields: memoryBankId, sceneDescription, characters, emotionalTone, act' },
             { status: 400 }
