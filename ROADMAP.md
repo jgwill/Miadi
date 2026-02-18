@@ -135,6 +135,7 @@ The current version includes Narrative Performance features, advanced visualizat
     - [ ] Real-Time Coordination: Priority to online local agents, cloud fallback when offline
     - [ ] Action Status Tracking: Monitor action processing lifecycle (pending/processing/completed/failed)
     - [ ] Retry Logic: Automatic retry on transient failures with exponential backoff
+    - [ ] Fire Keeper A2A Protocol: Ceremony-aware agent coordination via Redis broker with human-in-the-loop gating
   - **Ceremony Integration**:
     - [ ] Automatic Session Kinship Tracking: Parent/child ceremony registration
     - [ ] Gist Post-Processing: Auto-register terminal session gists into ceremony memory
