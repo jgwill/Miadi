@@ -142,8 +142,10 @@ CrossAttention.Session.{sessionId}.bank   - Session-to-bank mapping
 |------|---------|
 | `types/cross-attention.ts` | TypeScript type definitions for all GRCA concepts |
 | `lib/cross-attention-memory.ts` | Core service: bank management, embedding storage, cross-attention query, three-universe analysis |
-| `app/api/narrative-bridge/cross-attention/route.ts` | REST API endpoint |
+| `lib/cross-attention-seed-catalyst.ts` | NCP story loader: converts "The Catalyst of Change" storybeats into scene embeddings |
+| `app/api/narrative-bridge/cross-attention/route.ts` | REST API endpoint (includes `seed-catalyst` action) |
 | `app/docs/kids/cross-attention-narrative/page.tsx` | Interactive kids page explaining GRCA concepts |
+| `stories/catalyst-of-change/story_catalyst_of_change.ncp.json` | NCP story data: Raven & Linka, 3 perspectives, 7 storypoints, 10 storybeats |
 
 ### Advancement Scenarios
 
@@ -172,3 +174,47 @@ Given a structured NCP story (characters: Raven, Linka; themes: creative paralys
 When each narrative beat is loaded into a memory bank as scene embeddings with characters, emotional tones, and motifs →
 Then cross-attention queries for new scenes draw on prior beats' thematic tensions (perfectionism, vulnerability, inheritance), maintaining character arcs and emotional coherence across the full chapter →
 And this pipeline forms the foundation for future image generation representing each story scene
+
+### NCP Story Project: The Catalyst of Change
+
+**Source**: `stories/catalyst-of-change/story_catalyst_of_change.ncp.json`
+**Seed Loader**: `lib/cross-attention-seed-catalyst.ts`
+**API Action**: `POST /api/narrative-bridge/cross-attention?action=seed-catalyst`
+
+This story serves as the reference NCP project demonstrating how structured narrative data flows through the cross-attention memory system. It can be loaded into a memory bank with a single API call, creating 10 scene embeddings from the story's beats.
+
+**Characters:**
+
+| Character | Archetype | Role | Arc |
+|-----------|-----------|------|-----|
+| **Raven** | The Perfectionist Creator | Protagonist | From creative paralysis to authentic expression |
+| **Linka** | The Courageous Elder | Mentor Spirit | Steadfast — her legacy awaits Raven's readiness |
+
+**Three Perspectives (Thematic Tensions):**
+
+| Perspective | Question | Position |
+|-------------|----------|----------|
+| Creative Paralysis | Can art be alive without vulnerability? | True art requires courage to be imperfect |
+| Legacy vs Voice | How do we honor inheritance while becoming ourselves? | Wisdom is passed as example of courage |
+| Safety vs Vulnerability | What do we lose when we choose comfort over truth? | The wounds we hide are sources of our deepest art |
+
+**Story Structure (7 storypoints across 3 acts):**
+
+| Act | Storypoint | Motifs |
+|-----|------------|--------|
+| 1 | Raven discovers Linka's raw, alive manuscript | discovery, inheritance, imperfection_as_beauty |
+| 1 | Raven tries to "fix" the manuscript — kills its soul | failed_rescue, technique_vs_truth, voice_erasure |
+| 2 | Margin revelation: imperfections were deliberate acts of courage | mirror, revelation, intentional_incompleteness |
+| 2 | First attempt at raw, unrevised writing — terrifying and real | first_breath, unpolished_truth, creative_courage |
+| 2 | Retreat to perfectionism — the familiar armor restored | retreat, armor_restoration, creative_death |
+| 3 | Side by side: polished vs raw. Raven tears up the safe version | destruction_as_creation, choosing_vulnerability |
+| 3 | New manuscript begins — imperfect and alive | new_beginning, authentic_voice, courage_inherited |
+
+**10 Storybeats** span all three universes: Engineer (technique/control), Ceremony (inheritance/ritual), Story Engine (narrative awareness). Each beat becomes a scene embedding with inferred emotional tone, detected characters, and matched motifs.
+
+**Cross-Attention in Practice:**
+When a user seeds this story and then queries "Raven considers showing her raw draft to someone", the cross-attention system:
+1. Scores all 10 embeddings for relevance (character match: Raven, motif overlap: vulnerability, raw)
+2. Applies the λ schedule weight based on the current step
+3. Returns the top-attended scenes (beat_raw_writing, beat_vulnerability_attempt) with highest scores
+4. Three-universe analysis shows: Engineer sees the structural risk of exposure, Ceremony sees the relational offering, Story Engine sees the climax approaching

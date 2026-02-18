@@ -7,6 +7,8 @@
 | TypeScript Types | ✅ Done | `types/cross-attention.ts` |
 | Core Service | ✅ Done | `lib/cross-attention-memory.ts` |
 | API Route | ✅ Done | `app/api/narrative-bridge/cross-attention/route.ts` |
+| NCP Story Data | ✅ Done | `stories/catalyst-of-change/story_catalyst_of_change.ncp.json` |
+| Story Seed Loader | ✅ Done | `lib/cross-attention-seed-catalyst.ts` |
 | RISE Specification | ✅ Done | `rispecs/cross-attention-narrative-memory/00-cross-attention-narrative-memory.spec.md` |
 | Interactive Kids Page | ✅ Done | `app/docs/kids/cross-attention-narrative/page.tsx` |
 | Kids Garden Hub Entry | ✅ Done | Entry in `app/docs/kids/page.tsx` |

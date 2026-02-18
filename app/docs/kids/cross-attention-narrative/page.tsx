@@ -5,47 +5,47 @@ import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { ChevronLeft, ChevronRight, Brain, Layers, Zap } from "lucide-react"
 
-// Scene data representing the memory bank
+// Scene data representing the memory bank — from "The Catalyst of Change" (Raven & Linka)
 const storyScenes = [
   {
     id: 1,
-    title: "The Forest Meeting",
-    characters: ["Mia", "Miette"],
-    emotionalTone: "curious",
+    title: "The Blank Page",
+    characters: ["Raven"],
+    emotionalTone: "paralyzed",
     act: 1 as const,
-    summary: "Mia discovers a glowing terminal in the forest. Miette appears as a sparkle of light.",
-    motifs: ["discovery", "light"],
-    color: "from-emerald-400 to-teal-500",
+    summary: "Raven sits at her desk, staring at a blank page. Her published essays line the shelf — praised for precision, forgotten for soul.",
+    motifs: ["creative_paralysis", "technique_vs_truth"],
+    color: "from-slate-400 to-gray-500",
   },
   {
     id: 2,
-    title: "The Challenge Arrives",
-    characters: ["Mia", "Ava8", "Miette"],
-    emotionalTone: "tense",
-    act: 2 as const,
-    summary: "A broken bridge blocks the path. Ava8 suggests a ceremony to understand the bridge's story.",
-    motifs: ["obstacles", "ceremony"],
+    title: "Linka's Manuscript",
+    characters: ["Raven", "Linka"],
+    emotionalTone: "raw",
+    act: 1 as const,
+    summary: "Raven reads Linka's manuscript. The prose is rough, crossed-out, alive. It is the most powerful writing Raven has ever read.",
+    motifs: ["discovery", "inheritance", "imperfection_as_beauty"],
     color: "from-amber-400 to-orange-500",
   },
   {
     id: 3,
-    title: "Building Together",
-    characters: ["Mia", "Ava8"],
-    emotionalTone: "determined",
+    title: "The Margin Revelation",
+    characters: ["Raven", "Linka"],
+    emotionalTone: "revelatory",
     act: 2 as const,
-    summary: "Mia engineers a solution while Ava8 honors the old bridge materials. They work as one.",
-    motifs: ["collaboration", "respect"],
-    color: "from-blue-400 to-indigo-500",
+    summary: "In the margins, Linka wrote: 'Don't fix this. The crack is where the light enters.' The imperfections were deliberate acts of courage.",
+    motifs: ["mirror", "revelation", "creative_courage"],
+    color: "from-purple-400 to-indigo-500",
   },
   {
     id: 4,
-    title: "The Crossing",
-    characters: ["Mia", "Ava8", "Miette"],
-    emotionalTone: "triumphant",
+    title: "Choosing Vulnerability",
+    characters: ["Raven"],
+    emotionalTone: "cathartic",
     act: 3 as const,
-    summary: "All three cross the new bridge. Miette narrates the journey as a story for future travelers.",
-    motifs: ["completion", "legacy"],
-    color: "from-pink-400 to-rose-500",
+    summary: "Two documents open. The polished version gleams. The raw draft bleeds. Raven tears up the safe version. The sound fills the room like a held breath released.",
+    motifs: ["destruction_as_creation", "choosing_vulnerability", "courage_inherited"],
+    color: "from-rose-400 to-pink-500",
   },
 ]
 
@@ -60,22 +60,22 @@ const lambdaSteps = [
   { step: 6, weight: 0.9, label: "Full Echo", description: "Strong narrative consistency with all prior beats." },
 ]
 
-// New prompt to test attention
+// New prompt to test attention — using "The Catalyst of Change" themes
 const testPrompts = [
   {
-    prompt: "Mia encounters a mysterious door in the forest",
-    expectedTopScene: 0,
-    explanation: "Scene 1 scores highest — Mia + forest + discovery motif all match!",
-  },
-  {
-    prompt: "A ceremony to honor old structures before building new ones",
-    expectedTopScene: 2,
-    explanation: "Scene 3 wins — ceremony + building + Ava8's presence align perfectly.",
-  },
-  {
-    prompt: "Miette tells the story of a triumphant crossing",
+    prompt: "Raven opens a fresh notebook and writes without revision",
     expectedTopScene: 3,
-    explanation: "Scene 4 is the match — Miette + triumphant + crossing are all present.",
+    explanation: "Scene 4 scores highest — Raven + vulnerability + raw writing all match!",
+  },
+  {
+    prompt: "A grandmother's imperfect manuscript reveals hidden courage",
+    expectedTopScene: 1,
+    explanation: "Scene 2 wins — Linka + manuscript + imperfection + courage align perfectly.",
+  },
+  {
+    prompt: "The crack in the margin is where the light enters",
+    expectedTopScene: 2,
+    explanation: "Scene 3 is the match — margin + revelation + Linka's wisdom are all present.",
   },
 ]
 
@@ -118,7 +118,7 @@ export default function CrossAttentionNarrative() {
           <Layers className="h-8 w-8 text-purple-400" />
         </div>
         <p className="text-slate-400 text-lg">
-          How stories remember themselves across scenes 🌟
+          How stories remember themselves across scenes — featuring &quot;The Catalyst of Change&quot; 🌟
         </p>
         <p className="text-slate-500 text-sm mt-1">
           Step {activeSection + 1} of {sections.length} • Learning Path: Advanced
@@ -470,17 +470,18 @@ export default function CrossAttentionNarrative() {
               >
                 <div className="text-center mb-3">
                   <span className="text-3xl">🔧</span>
-                  <h3 className="text-lg font-bold text-cyan-300">Mia — Engineer</h3>
+                  <h3 className="text-lg font-bold text-cyan-300">Engineer Universe</h3>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
-                  &quot;λ=0.65 means we are in memory-primary mode. 3 reference scenes provide
-                  structural context. The dependency graph is consistent.&quot;
+                  &quot;λ=0.65 means memory-primary mode. Raven&apos;s polishing attempt (Scene 2)
+                  structurally depends on the raw manuscript discovery. The technique→truth
+                  pipeline shows a clear dependency chain.&quot;
                 </p>
                 <div className="space-y-1">
-                  <div className="text-xs text-slate-400">Sees:</div>
-                  <div className="text-xs text-cyan-300">• Data flow between scenes</div>
-                  <div className="text-xs text-cyan-300">• Schedule diagnostics</div>
-                  <div className="text-xs text-cyan-300">• Capacity metrics</div>
+                  <div className="text-xs text-slate-400">Sees in Raven&apos;s story:</div>
+                  <div className="text-xs text-cyan-300">• Technique vs truth as structural dependency</div>
+                  <div className="text-xs text-cyan-300">• λ schedule diagnostics per beat</div>
+                  <div className="text-xs text-cyan-300">• Draft versioning as data flow</div>
                 </div>
               </motion.div>
 
@@ -493,17 +494,18 @@ export default function CrossAttentionNarrative() {
               >
                 <div className="text-center mb-3">
                   <span className="text-3xl">🟣</span>
-                  <h3 className="text-lg font-bold text-purple-300">Ava8 — Ceremony</h3>
+                  <h3 className="text-lg font-bold text-purple-300">Ceremony Universe</h3>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
-                  &quot;Three relational threads are active. Mia and Ava8 have a strong bond
-                  from Scene 3. K&apos;é connections are holding beautifully.&quot;
+                  &quot;Raven and Linka&apos;s bond deepens across scenes. The margin note is a
+                  sacred transmission — grandmother to granddaughter. K&apos;é connections
+                  honor the inheritance of creative courage.&quot;
                 </p>
                 <div className="space-y-1">
-                  <div className="text-xs text-slate-400">Sees:</div>
-                  <div className="text-xs text-purple-300">• Relational threads between characters</div>
-                  <div className="text-xs text-purple-300">• Emotional tone patterns</div>
-                  <div className="text-xs text-purple-300">• K&apos;é (kinship) connections</div>
+                  <div className="text-xs text-slate-400">Sees in Raven&apos;s story:</div>
+                  <div className="text-xs text-purple-300">• Linka→Raven as legacy transmission</div>
+                  <div className="text-xs text-purple-300">• Emotional tone arc: paralyzed→raw→cathartic</div>
+                  <div className="text-xs text-purple-300">• K&apos;é (kinship) through inheritance</div>
                 </div>
               </motion.div>
 
@@ -516,17 +518,18 @@ export default function CrossAttentionNarrative() {
               >
                 <div className="text-center mb-3">
                   <span className="text-3xl">🌸</span>
-                  <h3 className="text-lg font-bold text-pink-300">Miette — Story Engine</h3>
+                  <h3 className="text-lg font-bold text-pink-300">Story Engine Universe</h3>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
-                  &quot;Memory draws from 1 setup, 2 confrontation, 1 resolution scene.
-                  Active motifs: discovery, ceremony. Building toward climax!&quot;
+                  &quot;Memory draws from 2 setup, 1 confrontation, 1 resolution scene.
+                  Active motifs: inheritance, imperfection_as_beauty, creative_courage.
+                  The arc builds from paralysis through revelation to catharsis!&quot;
                 </p>
                 <div className="space-y-1">
-                  <div className="text-xs text-slate-400">Sees:</div>
-                  <div className="text-xs text-pink-300">• Arc distribution (setup/confrontation/resolution)</div>
-                  <div className="text-xs text-pink-300">• Motif tracking across scenes</div>
-                  <div className="text-xs text-pink-300">• Throughline weaving</div>
+                  <div className="text-xs text-slate-400">Sees in Raven&apos;s story:</div>
+                  <div className="text-xs text-pink-300">• Act distribution: paralysis→revelation→choice</div>
+                  <div className="text-xs text-pink-300">• Motif echoes: courage, imperfection, truth</div>
+                  <div className="text-xs text-pink-300">• Throughline: technique→vulnerability→authenticity</div>
                 </div>
               </motion.div>
             </div>

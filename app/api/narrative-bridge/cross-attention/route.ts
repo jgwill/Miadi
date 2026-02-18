@@ -11,6 +11,7 @@
  *   create-bank    - Create a new narrative memory bank
  *   add-embedding  - Add a scene embedding to a bank
  *   query          - Query cross-attention for a new beat
+ *   seed-catalyst  - Load "The Catalyst of Change" (Raven & Linka) into a memory bank
  *   (none/GET)     - Return endpoint documentation
  */
 
@@ -22,6 +23,10 @@ import {
   queryCrossAttention,
   analyzeThreeUniverse,
 } from '@/lib/cross-attention-memory';
+import {
+  extractSceneEmbeddings,
+  getStoryMetadata,
+} from '@/lib/cross-attention-seed-catalyst';
 import type {
   CreateMemoryBankRequest,
   AddEmbeddingRequest,
@@ -80,6 +85,10 @@ export async function GET(request: NextRequest) {
           characterFilter: 'string[] (optional)',
           includeThreeUniverse: 'boolean (optional)',
         },
+      },
+      'POST ?action=seed-catalyst': {
+        description: 'Load "The Catalyst of Change" (Raven & Linka) NCP story into a new memory bank with all 10 storybeats as scene embeddings',
+        body: {},
       },
       'GET ?bankId={id}': {
         description: 'Retrieve a memory bank with its embeddings',
@@ -162,6 +171,58 @@ export async function POST(request: NextRequest) {
         }
 
         return NextResponse.json({ success: true, result, threeUniverse });
+      }
+
+      case 'seed-catalyst': {
+        // Load the Raven & Linka NCP story into a cross-attention memory bank
+        const metadata = getStoryMetadata();
+        const scenes = extractSceneEmbeddings();
+
+        // Create the memory bank
+        const catalystBank = await createMemoryBank(metadata.bankName, {
+          type: 'linear',
+          initialWeight: 0.1,
+          finalWeight: 0.9,
+          steps: scenes.length,
+        }, scenes.length + 10);
+
+        // Load all storybeats as scene embeddings
+        const embeddings = [];
+        for (const scene of scenes) {
+          const emb = await addSceneEmbedding(
+            catalystBank.id,
+            scene.sceneDescription,
+            scene.characters,
+            scene.emotionalTone,
+            scene.act,
+            scene.motifs,
+          );
+          embeddings.push({
+            id: emb.id,
+            characters: scene.characters,
+            emotionalTone: scene.emotionalTone,
+            act: scene.act,
+            motifs: scene.motifs,
+            universe: scene.metadata.universe,
+          });
+        }
+
+        return NextResponse.json({
+          success: true,
+          story: {
+            title: metadata.title,
+            author: metadata.author,
+            logline: metadata.logline,
+            characters: metadata.characters,
+            perspectives: metadata.perspectives,
+          },
+          memoryBank: {
+            id: catalystBank.id,
+            name: catalystBank.name,
+            embeddingCount: embeddings.length,
+          },
+          embeddings,
+        });
       }
 
       default:
