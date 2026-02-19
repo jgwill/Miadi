@@ -6,6 +6,7 @@ import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
 import { STCBotDetector } from "@/lib/stc-bot-detector"
 import { trace } from "@/lib/tracer"
+import { getOrCreateSession, addBotReviewer, emitEvent, prId } from "@/lib/pr-review-session"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -320,6 +321,82 @@ export async function POST(request: Request) {
     // Note: Workflow engine integration removed to prevent duplicate keys
     // The new ETL parser above now handles all event processing and creates
     // clean agent-friendly data in the structured key format
+
+    // --- START: PR Review Session Integration ---
+    // Create / update review sessions when PR events arrive
+    if (eventType === "pull_request" && body.pull_request) {
+      const action = body.action
+      const pr = body.pull_request
+      const repoFullName = body.repository?.full_name || ""
+      const [prOwner, prRepo] = repoFullName.split("/")
+
+      if (["opened", "reopened", "synchronize"].includes(action) && prOwner && prRepo) {
+        try {
+          const { session, created } = await getOrCreateSession(prOwner, prRepo, pr.number)
+          trace("pr-review.webhook.session", { action, pr: pr.number, created, session_id: session.session_id })
+        } catch (prErr) {
+          trace("pr-review.webhook.session.error", { error: String(prErr) })
+        }
+      }
+    }
+
+    // Bot reviewer assignment via pull_request_review_requested
+    if (eventType === "pull_request" && body.action === "review_requested" && body.requested_reviewer) {
+      const pr = body.pull_request
+      const repoFullName = body.repository?.full_name || ""
+      const [prOwner, prRepo] = repoFullName.split("/")
+      const botLogin = body.requested_reviewer.login
+      const sender = body.sender?.login || "unknown"
+
+      if (prOwner && prRepo && botLogin) {
+        try {
+          await getOrCreateSession(prOwner, prRepo, pr.number)
+          await addBotReviewer(prOwner, prRepo, pr.number, botLogin, sender)
+          trace("pr-review.webhook.bot-assigned", { pr: pr.number, bot: botLogin })
+        } catch (prErr) {
+          trace("pr-review.webhook.bot-assign.error", { error: String(prErr) })
+        }
+      }
+    }
+
+    // Detect @bot mentions in PR comments
+    if (
+      (eventType === "issue_comment" || eventType === "pull_request_review_comment") &&
+      body.comment?.body &&
+      body.issue?.pull_request
+    ) {
+      const mentionRegex = /@([a-zA-Z0-9_-]+)/g
+      const mentions: string[] = []
+      let match
+      while ((match = mentionRegex.exec(body.comment.body)) !== null) {
+        mentions.push(match[1])
+      }
+
+      if (mentions.length > 0) {
+        const repoFullName = body.repository?.full_name || ""
+        const [prOwner, prRepo] = repoFullName.split("/")
+        const prNumber = body.issue.number
+
+        if (prOwner && prRepo) {
+          for (const mentioned of mentions) {
+            try {
+              await emitEvent({
+                type: "BOT_MENTION",
+                pr_id: prId(prOwner, prRepo, prNumber),
+                bot_user: mentioned,
+                comment_id: body.comment.id,
+                body: body.comment.body,
+                timestamp: new Date().toISOString(),
+              })
+            } catch (mentionErr) {
+              trace("pr-review.webhook.mention.error", { error: String(mentionErr) })
+            }
+          }
+          trace("pr-review.webhook.mentions", { pr: prNumber, mentions })
+        }
+      }
+    }
+    // --- END: PR Review Session Integration ---
 
     // --- START: STC Bot Detection and Routing ---
     const stcMentions = STCBotDetector.detectMentions(eventType || "unknown", body);
