@@ -156,6 +156,22 @@ export default function KidsGarden() {
       titleColor: "text-amber-800",
       titleShadow: "drop-shadow-sm",
     },
+    {
+      id: "pr-review-walk",
+      title: "The Walking Review",
+      path: "/docs/kids/pr-review-walk",
+      icon: <Leaf className="h-10 w-10 text-teal-600" />,
+      description: "Review code while you walk — with your watch, your voice, and AI companions!",
+      color: "bg-gradient-to-br from-teal-100 to-cyan-200",
+      hoverColor: "hover:from-teal-200 hover:to-cyan-300",
+      borderColor: "border-teal-300",
+      shadowColor: "shadow-teal-200/50",
+      buttonColor: "bg-teal-500 hover:bg-teal-600 text-white",
+      category: "advanced",
+      emoji: "👣",
+      titleColor: "text-teal-700",
+      titleShadow: "drop-shadow-sm",
+    },
   ]
 
   if (!mounted) {
