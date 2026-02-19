@@ -48,7 +48,7 @@ export async function POST(
     const filePath = item?.file ?? body.item_id
 
     const feedbackEntry = {
-      id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `fb-${crypto.randomUUID()}`,
       reviewer: body.reviewer,
       text: body.feedback,
       timestamp: Date.now(),

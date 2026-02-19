@@ -68,7 +68,7 @@ export async function getOrCreateSession(
   }
 
   const session: PRReviewSession = {
-    session_id: `prs-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    session_id: `prs-${crypto.randomUUID()}`,
     owner,
     repo,
     number,
@@ -245,8 +245,14 @@ export async function getFeedback(
   const id = prId(owner, repo, number)
   const raw = await redis.lrange<string>(humanFeedbackKey(id, filePath), 0, -1)
   return (raw || []).map((entry) => {
-    if (typeof entry === "string") return JSON.parse(entry)
-    return entry
+    if (typeof entry === "string") {
+      try {
+        return JSON.parse(entry) as PRReviewFeedback
+      } catch {
+        return { id: "unknown", reviewer: "unknown", text: String(entry), timestamp: 0 } as PRReviewFeedback
+      }
+    }
+    return entry as PRReviewFeedback
   })
 }
 
