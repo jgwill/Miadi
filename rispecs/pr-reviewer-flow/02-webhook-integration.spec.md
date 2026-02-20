@@ -76,7 +76,7 @@ To add a new bot reviewer to the system:
 3. **Register in bot registry** (for PR review orchestration):
    ```bash
    # Store in Redis
-   curl -X POST https://host/api/memory/ \
+   curl -X POST https://your-host.com/api/memory/ \
      -H "Content-Type: application/json" \
      -d '{
        "key": "pr:bot:registry:your-new-bot",
