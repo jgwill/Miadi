@@ -144,6 +144,7 @@ CrossAttention.Session.{sessionId}.bank   - Session-to-bank mapping
 | `lib/cross-attention-memory.ts` | Core service: bank management, embedding storage, cross-attention query, three-universe analysis |
 | `lib/cross-attention-seed-catalyst.ts` | NCP story loader: converts "The Catalyst of Change" storybeats into scene embeddings |
 | `app/api/narrative-bridge/cross-attention/route.ts` | REST API endpoint (includes `seed-catalyst` action) |
+| `app/cross-attention/page.tsx` | Interactive workbench: create banks, add scenes, run queries, seed stories, view three-universe results |
 | `app/docs/kids/cross-attention-narrative/page.tsx` | Interactive kids page explaining GRCA concepts |
 | `stories/catalyst-of-change/story_catalyst_of_change.ncp.json` | NCP story data: Raven & Linka, 3 perspectives, 7 storypoints, 10 storybeats |
 
@@ -218,3 +219,163 @@ When a user seeds this story and then queries "Raven considers showing her raw d
 2. Applies the λ schedule weight based on the current step
 3. Returns the top-attended scenes (beat_raw_writing, beat_vulnerability_attempt) with highest scores
 4. Three-universe analysis shows: Engineer sees the structural risk of exposure, Ceremony sees the relational offering, Story Engine sees the climax approaching
+
+---
+
+## Future Development: Multi-Project Storyboard Pipeline
+
+### Vision
+
+The current single-story seed pattern ("The Catalyst of Change") is the first step toward a multi-project story pipeline. Future development will enable:
+
+1. **Multiple story projects** — each with its own NCP JSON, memory bank, and seed loader. Projects can be created, managed, and compared from the workbench UI
+2. **Storyboard image generation** — each scene embedding becomes a prompt for visual generation (diffusion models), with cross-attention ensuring character/style consistency across frames
+3. **Media production pipeline** — from NCP story data → memory banks → cross-attention queries → image prompts → storyboard frames → video sequences, enabling movie/media pre-production workflows
+4. **Project library** — a browsable collection of story projects with their memory banks, scene embeddings, and generated storyboards
+
+### Planned Capabilities
+
+| Capability | Status | Notes |
+|------------|--------|-------|
+| Single story seed (NCP→memory bank) | ✅ Implemented | `seed-catalyst` action |
+| Interactive workbench for editing/viewing | ✅ Implemented | `/cross-attention` app page |
+| Multiple story project support | 🔜 Planned | Generic `seed-story` action accepting any NCP JSON |
+| Scene-to-image prompt generation | 🔜 Planned | Convert scene embeddings to diffusion model prompts |
+| Storyboard visualization | 🔜 Planned | Grid view of generated images per memory bank |
+| Cross-project character tracking | 🔮 Future | Characters appearing across multiple story projects |
+| Video sequence assembly | 🔮 Future | Ordered storyboard frames with transitions |
+
+---
+
+## Future Development: PostgreSQL Relational Schema
+
+### Motivation
+
+Redis provides fast key-value storage for active memory banks and real-time cross-attention queries. However, as the system grows to support multiple story projects, long-term archival, and relational queries across projects, a relational database (PostgreSQL) will complement Redis by providing:
+
+- **Structured relationships** between stories, characters, scenes, and motifs
+- **Cross-project queries** (e.g., "find all scenes where Raven appears across all projects")
+- **Historical analytics** (attention score trends, coherence metrics over time)
+- **ACID transactions** for multi-step operations (creating a story with all its beats atomically)
+- **Full-text search** on scene descriptions, character notes, motifs
+
+### Proposed Schema (Planning Stage)
+
+```sql
+-- Story projects
+CREATE TABLE story_projects (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          VARCHAR(255) NOT NULL,
+  title         VARCHAR(500),
+  author        VARCHAR(255),
+  logline       TEXT,
+  ncp_data      JSONB,          -- Full NCP JSON for reference
+  created_at    TIMESTAMPTZ DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Memory banks (mirrors Redis but provides relational context)
+CREATE TABLE memory_banks (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id    UUID REFERENCES story_projects(id),
+  redis_key     VARCHAR(500),   -- Reference to Redis bank key
+  name          VARCHAR(255) NOT NULL,
+  schedule_type VARCHAR(50) DEFAULT 'linear',
+  lambda_initial DECIMAL(3,2) DEFAULT 0.1,
+  lambda_final   DECIMAL(3,2) DEFAULT 0.9,
+  schedule_steps INTEGER DEFAULT 10,
+  max_capacity   INTEGER DEFAULT 100,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Characters (shared across projects)
+CREATE TABLE characters (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          VARCHAR(255) NOT NULL,
+  archetype     VARCHAR(255),
+  role          VARCHAR(100),
+  description   TEXT,
+  visual_prompt TEXT,           -- For image generation
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Character appearances in projects
+CREATE TABLE project_characters (
+  project_id    UUID REFERENCES story_projects(id),
+  character_id  UUID REFERENCES characters(id),
+  arc_summary   TEXT,
+  PRIMARY KEY (project_id, character_id)
+);
+
+-- Scene embeddings (relational mirror of Redis embeddings)
+CREATE TABLE scene_embeddings (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bank_id         UUID REFERENCES memory_banks(id),
+  redis_key       VARCHAR(500),
+  sequence_order  INTEGER NOT NULL,
+  semantic_summary TEXT NOT NULL,
+  emotional_tone  VARCHAR(100),
+  act             SMALLINT CHECK (act IN (1, 2, 3)),
+  universe        VARCHAR(50),   -- ENGINEER, CEREMONY, STORY_ENGINE
+  motifs          TEXT[],
+  style_descriptors TEXT[],
+  image_prompt    TEXT,          -- Generated prompt for visual rendering
+  image_url       TEXT,          -- URL of generated storyboard image
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Scene-character junction
+CREATE TABLE scene_characters (
+  scene_id      UUID REFERENCES scene_embeddings(id),
+  character_id  UUID REFERENCES characters(id),
+  PRIMARY KEY (scene_id, character_id)
+);
+
+-- Attention query logs (for analytics)
+CREATE TABLE attention_queries (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bank_id         UUID REFERENCES memory_banks(id),
+  text_prompt     TEXT NOT NULL,
+  current_step    INTEGER,
+  effective_weight DECIMAL(4,3),
+  coherence       DECIMAL(4,3),
+  top_scene_ids   UUID[],
+  three_universe  JSONB,        -- Engineer/Ceremony/Story Engine analysis
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Storyboard frames (future: generated images)
+CREATE TABLE storyboard_frames (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  scene_id        UUID REFERENCES scene_embeddings(id),
+  image_url       TEXT,
+  generation_params JSONB,      -- Model, seed, prompt used
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for common queries
+CREATE INDEX idx_scenes_bank ON scene_embeddings(bank_id, sequence_order);
+CREATE INDEX idx_scenes_act ON scene_embeddings(act);
+CREATE INDEX idx_scenes_universe ON scene_embeddings(universe);
+CREATE INDEX idx_scene_chars ON scene_characters(character_id);
+CREATE INDEX idx_queries_bank ON attention_queries(bank_id, created_at);
+CREATE INDEX idx_projects_name ON story_projects(name);
+```
+
+### Migration Strategy
+
+| Phase | What | How |
+|-------|------|-----|
+| Current | Redis-only for all operations | `lib/cross-attention-memory.ts` |
+| Phase 1 | PostgreSQL for story projects and characters | New tables, Redis still primary for active banks |
+| Phase 2 | Dual-write: Redis for hot data, PostgreSQL for relational queries | Write to both, read from Redis for performance |
+| Phase 3 | PostgreSQL for analytics and cross-project queries | Attention query logging, character tracking |
+| Phase 4 | Storyboard image generation with PostgreSQL storage | Image URLs, generation params, frame ordering |
+
+### Integration Points
+
+- **Story project CRUD** moves to PostgreSQL (NCP JSON stored as JSONB)
+- **Active memory banks** stay in Redis for sub-millisecond query latency
+- **Scene embeddings** dual-written: Redis for cross-attention queries, PostgreSQL for relational access
+- **Analytics dashboard** queries PostgreSQL for attention patterns, coherence trends, character frequency
+- **Image generation pipeline** stores prompts and URLs in PostgreSQL `storyboard_frames` table
