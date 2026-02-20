@@ -33,6 +33,68 @@ When a comment on a PR contains `@BotName`:
 
 ---
 
+## Bot Registration
+
+### Existing STC Bots
+
+The platform already has STC bots with mention-handling infrastructure in `lib/stc-bot-detector.ts`:
+
+| Bot | Focus | Handler | PR Review Role |
+|-----|-------|---------|----------------|
+| `stcgoal` | Goal tracking | `.github-hooks/stcgoal.sh` | Reviews alignment with project goals |
+| `stcissue` | Issue lifecycle | `.github-hooks/stcissue.sh` | Reviews issue references and resolution |
+| `stcmastery` | Mastery patterns | `.github-hooks/stcmastery.sh` | Reviews code quality and learning patterns |
+| `tushellframe` | CLI framework | *(handler TBD)* | Reviews CLI-related changes |
+
+### How STC Bots Connect to PR Review
+
+STC bots are already detected in PR contexts by `STCBotDetector.detectMentions()`:
+- **PR body mentions**: Scans `pull_request.title` and `pull_request.body` for `@stcgoal` etc.
+- **Reviewer assignment**: Checks `pull_request.requested_reviewers` for STC bot logins
+- **Comment mentions**: Scans `comment.body` for `@stcgoal` etc.
+
+When detected, the webhook handler executes the bot's `.github-hooks/` handler script. The PR review session integration **additionally** emits `BOT_REVIEW_REQUESTED` and `BOT_MENTION` events to the Redis event bus for the PR review orchestrator.
+
+### Registering a New Bot
+
+To add a new bot reviewer to the system:
+
+1. **Add to STC detector** (for webhook-level detection):
+   ```typescript
+   // lib/stc-bot-detector.ts line 14
+   private static readonly STC_BOTS = ['stcgoal', 'stcissue', 'stcmastery', 'your-new-bot'];
+   ```
+
+2. **Create a hook handler** (for automated responses):
+   ```bash
+   # .github-hooks/your-new-bot.sh
+   #!/bin/bash
+   # Receives webhook payload via environment variables
+   echo "Bot triggered on ${WEBHOOK_EVENT_TYPE}"
+   ```
+
+3. **Register in bot registry** (for PR review orchestration):
+   ```bash
+   # Store in Redis
+   curl -X POST https://host/api/memory/ \
+     -H "Content-Type: application/json" \
+     -d '{
+       "key": "pr:bot:registry:your-new-bot",
+       "value": {
+         "login": "your-new-bot",
+         "display_name": "Your New Bot",
+         "persona": "security-focused",
+         "capabilities": ["code-review", "security"]
+       }
+     }'
+   ```
+
+4. **Assign as PR reviewer** on GitHub to activate:
+   - Via GitHub UI: Add bot user as reviewer
+   - Via API: `POST /repos/{owner}/{repo}/pulls/{number}/requested_reviewers`
+
+---
+
 ## Integration Point
 
 All webhook processing is added to the existing route:
