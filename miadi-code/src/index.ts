@@ -13,6 +13,14 @@ import { getConfigPath, loadConfig, saveConfig } from './config.js';
 import { listSessions, clearSessions } from './session.js';
 import { Engine, Universe } from './types.js';
 import chalk from 'chalk';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const packageJson = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf-8'));
+const version = packageJson.version;
 
 const program = new Command();
 
@@ -28,7 +36,7 @@ program
 A terminal agent that processes all interactions through three 
 interpretive lenses for richer, more coherent outcomes.
 `)
-  .version('0.1.0');
+  .version(version);
 
 // ═══════════════════════════════════════════════════════════════════
 // Main Chat Command
