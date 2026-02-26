@@ -1,6 +1,6 @@
 {
   "name": "miadi-code",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Miadi terminal agent: Three-Universe narrative intelligence with multi-engine support (Gemini, Claude, Ollama) and coaia-narrative MCP integration.",
   "bin": {
     "miadi-code": "dist/index.js",
