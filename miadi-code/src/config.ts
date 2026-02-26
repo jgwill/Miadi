@@ -24,7 +24,7 @@ const DEFAULT_CONFIG: MiadiConfig = {
   langfuseSecretKey: process.env.LANGFUSE_SECRET_KEY,
   langfuseHost: process.env.LANGFUSE_HOST || 'https://cloud.langfuse.com',
   miadiBackendUrl: process.env.MIADI_BACKEND_URL || 'http://localhost:3335',
-  coaiaMemoryPath: process.env.COAIA_MEMORY_PATH || './miadi-memory.jsonl',
+  coaiaMemoryPath: process.env.COAIA_MEMORY_PATH || '/a/src/Miadi-18/.coaia/charts.jsonl',
   additionalDirs: [],
 };
 

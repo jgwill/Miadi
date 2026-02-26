@@ -197,6 +197,7 @@ program
   .option('--set-yolo <bool>', 'Set default YOLO mode (true/false)')
   .option('--set-redis-url <url>', 'Set Redis URL for session storage')
   .option('--set-langfuse-key <key>', 'Set Langfuse public key')
+  .option('--set-coaia-memory-path <path>', 'Set path to COAIA JSONL chart store')
   .action((opts) => {
     if (Object.keys(opts).some(k => k.startsWith('set'))) {
       const partial: Record<string, unknown> = {};
@@ -208,6 +209,7 @@ program
       if (opts.setYolo !== undefined) partial.yoloMode = opts.setYolo === 'true';
       if (opts.setRedisUrl) partial.redisUrl = opts.setRedisUrl;
       if (opts.setLangfuseKey) partial.langfusePublicKey = opts.setLangfuseKey;
+      if (opts.setCoaiaMemoryPath) partial.coaiaMemoryPath = opts.setCoaiaMemoryPath;
       
       saveConfig(partial);
       console.log(chalk.green('✅ configuration updated'));

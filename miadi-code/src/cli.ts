@@ -48,6 +48,7 @@ import {
   GLYPHS,
 } from './types.js';
 import path from 'path';
+import fs from 'fs';
 import { handleSTCCommand } from './stc/stc-commands.js';
 import { handlePDECommand } from './pde/pde-commands.js';
 import { StructuralTensionDashboard } from './dashboard.js';
@@ -152,6 +153,9 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   const rawMode = options.raw ?? false;
   const focusUniverse = options.universe;
 
+  // Mutable list of additional directories (from CLI + runtime /add-dir)
+  const runtimeAddDirs: string[] = [...(options.addDirs || [])];
+
   // Initialize tracer
   const tracer = getTracer({
     langfusePublicKey: config.langfusePublicKey,
@@ -219,7 +223,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
 
     // Handle slash commands
     if (trimmed.startsWith('/')) {
-      return handleSlashCommandNew(trimmed, config, projectRoot, currentSessionId, tracer, multilineInput, rl);
+      return handleSlashCommandNew(trimmed, config, projectRoot, currentSessionId, tracer, multilineInput, rl, runtimeAddDirs);
     }
 
     // Process through Three Universes
@@ -248,7 +252,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
         config,
         sessionId: currentSessionId,
         projectRoot,
-        additionalDirs: options.addDirs,
+        additionalDirs: runtimeAddDirs.length > 0 ? runtimeAddDirs : undefined,
       });
 
       // Clear processing line
@@ -944,7 +948,8 @@ async function handleSlashCommandNew(
   currentSessionId: string | undefined,
   tracer: ReturnType<typeof getTracer>,
   multilineInput: MultilineInput | null,
-  rl: Interface | null
+  rl: Interface | null,
+  runtimeAddDirs: string[]
 ): Promise<boolean> {
   const [cmd, ...args] = command.slice(1).split(/\s+/);
 
@@ -1085,6 +1090,37 @@ async function handleSlashCommandNew(
       clearSessions();
       console.log(formatSuccess('sessions cleared'));
       break;
+
+    case 'add-dir': {
+      const dirArg = command.slice(command.indexOf(cmd) + cmd.length).trim();
+      if (!dirArg) {
+        console.log(chalk.dim('usage: /add-dir <directory>'));
+        if (runtimeAddDirs.length > 0) {
+          console.log(chalk.dim(`\ncurrent additional dirs:`));
+          for (const d of runtimeAddDirs) {
+            console.log(chalk.dim(`  📁 ${d}`));
+          }
+        }
+        break;
+      }
+      const resolved = path.resolve(dirArg);
+      try {
+        const stat = fs.statSync(resolved);
+        if (!stat.isDirectory()) {
+          console.log(formatError(`not a directory: ${resolved}`));
+          break;
+        }
+      } catch {
+        console.log(formatError(`directory not found: ${resolved}`));
+        break;
+      }
+      if (!runtimeAddDirs.includes(resolved)) {
+        runtimeAddDirs.push(resolved);
+      }
+      console.log(formatSuccess(`added directory: ${resolved}`));
+      console.log(chalk.dim(`total additional dirs: ${runtimeAddDirs.length}`));
+      break;
+    }
 
     default:
       console.log(formatError(`unknown command: /${cmd}`));

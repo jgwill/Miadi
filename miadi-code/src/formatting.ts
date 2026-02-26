@@ -51,6 +51,7 @@ ${chalk.bold('Commands:')}
   ${chalk.cyan('/sessions')}         List saved sessions
   ${chalk.cyan('/universe <u>')}     Focus on universe (engineer|ceremony|story)
   ${chalk.cyan('/position')}         Show narrative position
+  ${chalk.cyan('/add-dir <path>')}   Add directory for tool access
   ${chalk.cyan('/config')}           Show configuration
   ${chalk.cyan('/exit, /q')}         Exit miadi-code
 
