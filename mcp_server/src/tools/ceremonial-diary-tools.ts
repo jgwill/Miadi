@@ -72,7 +72,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         entry: result.entry
@@ -107,7 +107,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         entry: result.entry
@@ -144,7 +144,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         entry: result.entry
@@ -181,7 +181,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         entry: result.entry
@@ -229,7 +229,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.entries || [];
     } catch (error: any) {
       throw new Error(`Failed to query entries: ${error.message}`);
@@ -256,7 +256,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.statistics || {
         totalEntries: 0,
         dateRange: { oldest: 0, newest: 0 },
@@ -294,7 +294,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.patterns || {
         commonPhases: [],
         commonTypes: [],
@@ -332,7 +332,7 @@ export const ceremonialDiaryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.markdown || '';
     } catch (error: any) {
       throw new Error(`Failed to export markdown: ${error.message}`);

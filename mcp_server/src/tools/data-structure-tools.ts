@@ -152,7 +152,8 @@ export const dataStructureTools = {
    */
   searchCluster: async (params: ClusterSearchParams): Promise<any> => {
     try {
-      return await miadiApi.searchCluster(params);
+      const term = params.pattern || params.centerKey || '';
+      return await miadiApi.searchCluster(term);
     } catch (error: any) {
       throw new Error(`Failed to search cluster: ${error.message}`);
     }
