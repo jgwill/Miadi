@@ -98,13 +98,33 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
     args.push('--add-dir', dir);
   }
 
-  return runBinaryEngine({
-    binary: config.claudeBinary,
-    args,
-    projectRoot: projectRoot || process.cwd(),
-    onEvent,
-    parseMode: 'json',
-  });
+  try {
+    return await runBinaryEngine({
+      binary: config.claudeBinary,
+      args,
+      projectRoot: projectRoot || process.cwd(),
+      onEvent,
+      parseMode: 'json',
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    // Stale session: Claude can't find the conversation — retry fresh
+    if (sessionId && message.includes('No conversation found')) {
+      const resumeIdx = args.indexOf('--resume');
+      const freshArgs = resumeIdx >= 0
+        ? [...args.slice(0, resumeIdx), ...args.slice(resumeIdx + 2)]
+        : args;
+      process.stderr.write('\x1b[33m⚠️  Stale session cleared, starting fresh conversation...\x1b[0m\n');
+      return runBinaryEngine({
+        binary: config.claudeBinary,
+        args: freshArgs,
+        projectRoot: projectRoot || process.cwd(),
+        onEvent,
+        parseMode: 'json',
+      });
+    }
+    throw err;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════
