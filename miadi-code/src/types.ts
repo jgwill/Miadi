@@ -79,6 +79,21 @@ export interface SessionMeta {
   projectRoot: string;
   universeState?: ThreeUniverseState;
   coaiaMemoryPath?: string;
+  messageCount?: number;
+  lastMessageAt?: string;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Chat History Types
+// ═══════════════════════════════════════════════════════════════════
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  timestamp: string;
+  sessionId: string;
+  universeState?: ThreeUniverseState;
+  events?: EngineEvent[];
 }
 
 // ═══════════════════════════════════════════════════════════════════

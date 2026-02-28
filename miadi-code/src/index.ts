@@ -258,7 +258,8 @@ program
     console.log(chalk.dim(`saved sessions (${sessions.length}):`));
     for (const s of sessions.slice(-20)) {
       const universe = s.universeState?.leadUniverse || 'unknown';
-      console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${universe} | ${s.startedAt}`));
+      const msgs = s.messageCount ? `${s.messageCount} msgs` : 'no msgs';
+      console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${universe} | ${msgs} | ${s.startedAt}`));
     }
   });
 
