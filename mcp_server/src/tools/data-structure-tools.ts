@@ -148,18 +148,6 @@ export const dataStructureTools = {
   // ============================================================================
 
   /**
-   * Search cluster for related keys
-   */
-  searchCluster: async (params: ClusterSearchParams): Promise<any> => {
-    try {
-      const term = params.pattern || params.centerKey || '';
-      return await miadiApi.searchCluster(term);
-    } catch (error: any) {
-      throw new Error(`Failed to search cluster: ${error.message}`);
-    }
-  },
-
-  /**
    * Get cluster visualization data
    */
   getClusterVisualization: async (centerKey: string, depth?: number): Promise<any> => {
