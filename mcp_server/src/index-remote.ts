@@ -36,6 +36,92 @@ try {
   process.exit(1);
 }
 
+// ── Tool filtering (reads same env vars as tool-registry.ts) ──
+const ROLE = process.env.MIADI_TOOLS_ROLE;
+const TOOLS_ENABLED = process.env.MIADI_TOOLS_ENABLED?.split(',').map(s => s.trim()).filter(Boolean) || [];
+const TOOLS_DISABLED = process.env.MIADI_TOOLS_DISABLED?.split(',').map(s => s.trim()).filter(Boolean) || [];
+const HIDE_UNACCEPTABLE = process.env.MIADI_HIDE_UNACCEPTABLE === 'true' || (ROLE ? ROLE !== 'developer' : false);
+
+const ROLE_CATEGORIES: Record<string, string[]> = {
+  developer: ['memory','session','capability','ai','workflow','forge','stc','spiral','diary',
+              'storytelling','live-story-monitor','narrative-performance','data-structures',
+              'rag','database-intelligence','integration','narrative'],
+  storyteller: ['storytelling','narrative-performance','live-story-monitor','diary','memory','session','ai'],
+  researcher: ['rag','database-intelligence','memory','data-structures','spiral','session','ai'],
+  agent: ['session','workflow','capability','memory','spiral','ai'],
+  administrator: ['integration','database-intelligence','forge','memory','session'],
+  observer: ['memory','session','capability','forge','spiral','diary','database-intelligence'],
+  minimal: ['memory','session'],
+};
+
+// Resolve which categories are active
+const roleCategories = ROLE ? (ROLE_CATEGORIES[ROLE] || []) : null;
+const enabledCats = TOOLS_ENABLED.filter(t => !t.startsWith('miadi-'));
+const disabledCats = TOOLS_DISABLED.filter(t => !t.startsWith('miadi-'));
+const enabledSpecific = new Set(TOOLS_ENABLED.filter(t => t.startsWith('miadi-')));
+const disabledSpecific = new Set(TOOLS_DISABLED.filter(t => t.startsWith('miadi-')));
+
+// Broken + partial tools (from TOOL_STATUS.md + rispecs analysis)
+const UNACCEPTABLE_TOOLS = new Set([
+  // ❌ Broken — non-functional
+  'miadi-register-agent', 'miadi-get-agent-events',
+  'miadi-switch-mode', 'miadi-switch-persona',
+  'miadi-generate-story',
+  // ⚠️ Partial — functional but deliver limited/misleading value
+  'miadi-start-session', 'miadi-get-current-session', 'miadi-end-session',
+  'miadi-resolve-capabilities', 'miadi-detect-cues',
+]);
+
+function shouldRegisterCategory(category: string): boolean {
+  if (disabledCats.includes(category)) return false;
+  if (enabledCats.length > 0) return enabledCats.includes(category);
+  if (roleCategories) return roleCategories.includes(category);
+  return true; // default: all enabled
+}
+
+function shouldRegisterTool(jsName: string, miadiName: string, category: string): boolean {
+  // Specific tool overrides
+  if (disabledSpecific.has(miadiName)) return false;
+  if (enabledSpecific.has(miadiName)) return true;
+  // Hide broken + partial tools
+  if (HIDE_UNACCEPTABLE && UNACCEPTABLE_TOOLS.has(miadiName)) return false;
+  // Category-level
+  return shouldRegisterCategory(category);
+}
+
+// JS name → miadi-name mapping helper (camelCase → kebab-case with miadi- prefix)
+function toMiadiName(jsName: string): string {
+  return 'miadi-' + jsName.replace(/([A-Z])/g, '-$1').toLowerCase();
+}
+
+let registeredCount = 0;
+let skippedCount = 0;
+
+// Filtered registration wrapper
+function registerFilteredTools(
+  toolModule: Record<string, Function>,
+  category: string,
+  description: (name: string) => string,
+  schema: Record<string, z.ZodType<any>>,
+  handlerFactory?: (name: string, handler: Function) => (args: any) => Promise<any>
+) {
+  Object.entries(toolModule).forEach(([name, handler]) => {
+    const miadiName = toMiadiName(name);
+    if (!shouldRegisterTool(name, miadiName, category)) {
+      skippedCount++;
+      return;
+    }
+    const finalHandler = handlerFactory
+      ? handlerFactory(name, handler)
+      : handler as (args: any) => Promise<any>;
+    registerMiadiTool(name, description(name), schema, finalHandler);
+    registeredCount++;
+  });
+}
+
+if (ROLE) console.log(`📋 Role: ${ROLE}`);
+if (HIDE_UNACCEPTABLE) console.log(`🛡️ Hiding broken/partial tools`);
+
 // Create MCP server instance
 const server = new McpServer({
   name: 'miadi-mcp-server',
@@ -169,11 +255,12 @@ function createIntelligentParameterAdapter(toolName: string, originalHandler: Fu
 
 // Memory tools with smart parameter adaptation
 Object.entries(memoryTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'memory')) { skippedCount++; return; }
   registerMiadiTool(
     name,
     `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
     {
-      // Comprehensive schema for all memory tools
       key: z.string().optional().describe('Memory key'),
       keys: z.any().optional().describe('Memory key(s) - any format accepted'),
       value: z.any().optional().describe('Value to store'),
@@ -188,150 +275,110 @@ Object.entries(memoryTools).forEach(([name, handler]) => {
     },
     createIntelligentParameterAdapter(name, handler)
   );
+  registeredCount++;
 });
 
-// Session tools  
-Object.entries(sessionTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      persona: z.string().optional().describe('Agent persona'),
-      mode: z.string().optional().describe('Agent mode'),
-      context: z.any().optional().describe('Session context')
-    },
-    handler as (args: any) => Promise<any>
-  );
+// Generic filtered registration for simple tool groups
+function registerSimpleGroup(
+  toolModule: Record<string, Function>,
+  category: string,
+  schema: Record<string, z.ZodType<any>>
+) {
+  Object.entries(toolModule).forEach(([name, handler]) => {
+    const miadiName = toMiadiName(name);
+    if (!shouldRegisterTool(name, miadiName, category)) { skippedCount++; return; }
+    registerMiadiTool(
+      name,
+      `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
+      schema,
+      handler as (args: any) => Promise<any>
+    );
+    registeredCount++;
+  });
+}
+
+// Session tools
+registerSimpleGroup(sessionTools, 'session', {
+  persona: z.string().optional().describe('Agent persona'),
+  mode: z.string().optional().describe('Agent mode'),
+  context: z.any().optional().describe('Session context')
 });
 
 // Capability tools
-Object.entries(capabilityTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      persona: z.string().optional().describe('Agent persona'),
-      mode: z.string().optional().describe('Agent mode'),
-      text: z.string().optional().describe('Text input')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(capabilityTools, 'capability', {
+  persona: z.string().optional().describe('Agent persona'),
+  mode: z.string().optional().describe('Agent mode'),
+  text: z.string().optional().describe('Text input')
 });
 
 // AI tools
-Object.entries(aiTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      prompt: z.string().optional().describe('AI prompt'),
-      model: z.string().optional().describe('AI model'),
-      messages: z.array(z.any()).optional().describe('Chat messages')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(aiTools, 'ai', {
+  prompt: z.string().optional().describe('AI prompt'),
+  model: z.string().optional().describe('AI model'),
+  messages: z.array(z.any()).optional().describe('Chat messages')
 });
 
 // Workflow tools
-Object.entries(workflowTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      agent: z.string().optional().describe('Agent identifier'),
-      event: z.string().optional().describe('Event type'),
-      data: z.any().optional().describe('Event data')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(workflowTools, 'workflow', {
+  agent: z.string().optional().describe('Agent identifier'),
+  event: z.string().optional().describe('Event type'),
+  data: z.any().optional().describe('Event data')
 });
 
 // Forge tools
-Object.entries(forgeTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      state: z.any().optional().describe('Forge state'),
-      glyph: z.string().optional().describe('Glyph identifier'),
-      operation: z.string().optional().describe('Forge operation')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(forgeTools, 'forge', {
+  state: z.any().optional().describe('Forge state'),
+  glyph: z.string().optional().describe('Glyph identifier'),
+  operation: z.string().optional().describe('Forge operation')
 });
 
 // Spiral memory tools
-Object.entries(spiralMemoryTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      namespace: z.string().optional().describe('Spiral namespace'),
-      topic: z.string().optional().describe('Spiral topic'),
-      value: z.any().optional().describe('Value to store'),
-      ceremonialPhase: z.string().optional().describe('Ceremonial phase'),
-      metadata: z.any().optional().describe('Additional metadata'),
-      limit: z.number().optional().describe('Limit results'),
-      depth: z.number().optional().describe('Descent depth')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(spiralMemoryTools, 'spiral', {
+  namespace: z.string().optional().describe('Spiral namespace'),
+  topic: z.string().optional().describe('Spiral topic'),
+  value: z.any().optional().describe('Value to store'),
+  ceremonialPhase: z.string().optional().describe('Ceremonial phase'),
+  metadata: z.any().optional().describe('Additional metadata'),
+  limit: z.number().optional().describe('Limit results'),
+  depth: z.number().optional().describe('Descent depth')
 });
 
 // Ceremonial diary tools
-Object.entries(ceremonialDiaryTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      participant: z.string().optional().describe('Participant name'),
-      intention: z.string().optional().describe('Ceremony intention'),
-      reflection: z.string().optional().describe('Reflection text'),
-      location: z.string().optional().describe('Walking location'),
-      duration: z.number().optional().describe('Duration in minutes'),
-      query: z.string().optional().describe('Search query'),
-      format: z.string().optional().describe('Export format')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(ceremonialDiaryTools, 'diary', {
+  participant: z.string().optional().describe('Participant name'),
+  intention: z.string().optional().describe('Ceremony intention'),
+  reflection: z.string().optional().describe('Reflection text'),
+  location: z.string().optional().describe('Walking location'),
+  duration: z.number().optional().describe('Duration in minutes'),
+  query: z.string().optional().describe('Search query'),
+  format: z.string().optional().describe('Export format')
 });
 
 // Storytelling tools
-Object.entries(storytellingTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      sessionId: z.string().optional().describe('Story session ID'),
-      context: z.string().optional().describe('Story context'),
-      outline: z.any().optional().describe('Story outline'),
-      styleGuide: z.any().optional().describe('Style guide'),
-      remixParams: z.any().optional().describe('Remix parameters')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(storytellingTools, 'storytelling', {
+  sessionId: z.string().optional().describe('Story session ID'),
+  context: z.string().optional().describe('Story context'),
+  outline: z.any().optional().describe('Story outline'),
+  styleGuide: z.any().optional().describe('Style guide'),
+  remixParams: z.any().optional().describe('Remix parameters')
 });
 
 // Live story monitor tools
-Object.entries(liveStoryMonitorTools).forEach(([name, handler]) => {
-  registerMiadiTool(
-    name,
-    `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
-    {
-      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Universe type'),
-      context: z.array(z.any()).optional().describe('Context logs'),
-      previousSceneId: z.string().optional().describe('Previous scene ID'),
-      scene: z.any().optional().describe('Story scene'),
-      reflection: z.string().optional().describe('Scene reflection'),
-      limit: z.number().optional().describe('Limit results'),
-      pattern: z.string().optional().describe('Event pattern')
-    },
-    handler as (args: any) => Promise<any>
-  );
+registerSimpleGroup(liveStoryMonitorTools, 'live-story-monitor', {
+  universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Universe type'),
+  context: z.array(z.any()).optional().describe('Context logs'),
+  previousSceneId: z.string().optional().describe('Previous scene ID'),
+  scene: z.any().optional().describe('Story scene'),
+  reflection: z.string().optional().describe('Scene reflection'),
+  limit: z.number().optional().describe('Limit results'),
+  pattern: z.string().optional().describe('Event pattern')
 });
 
 // Narrative bridge tools
 Object.entries(narrativeBridgeTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'narrative')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi narrative bridge ${name} operation`,
@@ -380,6 +427,9 @@ Object.entries(narrativeBridgeTools).forEach(([name, handler]) => {
 
 // STC bot management tools
 Object.entries(stcTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'stc')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi STC ${name} operation`,
@@ -431,6 +481,9 @@ Object.entries(stcTools).forEach(([name, handler]) => {
 
 // Narrative performance tools
 Object.entries(narrativePerformanceTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'narrative-performance')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi narrative performance ${name} operation`,
@@ -462,6 +515,9 @@ Object.entries(narrativePerformanceTools).forEach(([name, handler]) => {
 
 // Data structure tools (lattices, redstones, cluster)
 Object.entries(dataStructureTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'data-structures')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi data structure ${name} operation`,
@@ -502,6 +558,9 @@ Object.entries(dataStructureTools).forEach(([name, handler]) => {
 
 // RAG (research) tools
 Object.entries(ragTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'rag')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi RAG ${name} operation`,
@@ -540,6 +599,9 @@ Object.entries(ragTools).forEach(([name, handler]) => {
 
 // Database intelligence tools
 Object.entries(databaseIntelligenceTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'database-intelligence')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi database intelligence ${name} operation`,
@@ -550,6 +612,9 @@ Object.entries(databaseIntelligenceTools).forEach(([name, handler]) => {
 
 // Integration tools (GitHub, Flowise, Multiverse, Cache)
 Object.entries(integrationTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'integration')) { skippedCount++; return; }
+  registeredCount++;
   registerMiadiTool(
     name,
     `Miadi integration ${name} operation`,
@@ -597,28 +662,9 @@ Object.entries(integrationTools).forEach(([name, handler]) => {
   );
 });
 
-// Count registered tools
-const allTools = {
-  ...memoryTools,
-  ...sessionTools,
-  ...capabilityTools,
-  ...aiTools,
-  ...workflowTools,
-  ...forgeTools,
-  ...spiralMemoryTools,
-  ...ceremonialDiaryTools,
-  ...storytellingTools,
-  ...liveStoryMonitorTools,
-  ...narrativeBridgeTools,
-  ...stcTools,
-  ...narrativePerformanceTools,
-  ...dataStructureTools,
-  ...ragTools,
-  ...databaseIntelligenceTools,
-  ...integrationTools
-};
-
-console.log(`✅ Registered ${Object.keys(allTools).length} Miadi tools`);
+// Tool count summary
+const totalAvailable = registeredCount + skippedCount;
+console.log(`✅ Registered ${registeredCount}/${totalAvailable} Miadi tools${skippedCount > 0 ? ` (${skippedCount} filtered out)` : ''}`);
 
 // Create Express app for HTTP transport
 const app = express();
@@ -646,7 +692,7 @@ app.get('/health', (req, res) => {
     status: 'healthy',
     server: 'miadi-mcp-official',
     version: '1.0.0',
-    tools: Object.keys(allTools).length,
+    tools: registeredCount,
     timestamp: new Date().toISOString()
   });
 });
@@ -657,7 +703,7 @@ app.get('/', (req, res) => {
     name: 'miadi-mcp-official',
     version: '1.0.0',
     description: 'Miadi Three-Pathway Agent System MCP Server (Official SDK)',
-    tools: Object.keys(allTools).length,
+    tools: registeredCount,
     endpoints: {
       health: '/health',
       mcp: '/mcp'
@@ -741,8 +787,7 @@ app.delete('/mcp', handleMcpRequest);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Miadi MCP Official Server listening on http://0.0.0.0:${PORT}`);
   console.log(`📡 MCP endpoint: http://0.0.0.0:${PORT}/mcp`);
-  console.log(`🔧 ${Object.keys(allTools).length} Miadi tools registered and ready`);
-  console.log(`✨ Using official MCP TypeScript SDK patterns`);
+  console.log(`🔧 ${registeredCount} Miadi tools registered and ready`);
 });
 
 // Graceful shutdown
