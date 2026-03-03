@@ -70,8 +70,16 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
    ```bash
    ./scripts/start-with-ngrok.sh
    ```
-3. In Claude.ai Settings → Remote MCP Servers → Add:
+3. In Claude.ai Settings → Connectors → Add Custom Connector:
+   - **Name**: `miadi`
    - **URL**: `https://your-domain.example.com/mcp`
+
+**Authentication**: The server requires a Bearer token on `/mcp`. By default it uses `EH_TOKEN`. To set a separate token:
+```bash
+export MCP_AUTH_TOKEN=your-secret-token
+```
+
+Claude.ai sends the token via the Authorization header automatically when configured.
 
 ### VS Code / Copilot
 
@@ -120,12 +128,13 @@ The remote server exposes a standard MCP endpoint:
 | `GET` | `/health` | Health check |
 
 ```bash
-# Test connectivity
+# Health (no auth required)
 curl https://your-domain.example.com/health
 
-# MCP initialize
+# MCP initialize (Bearer token required)
 curl -X POST https://your-domain.example.com/mcp \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}'
 ```
 

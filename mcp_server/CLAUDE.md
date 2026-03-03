@@ -35,6 +35,10 @@ Client (Claude.ai / VS Code / Copilot) → HTTP POST /mcp → Express + Streamab
 
 **⚠️ No other endpoints exist.** No `/mcp/jsonrpc`, no `/.well-known/oauth-*`, no `/oauth/*`.
 
+### Authentication
+
+`/mcp` requires `Authorization: Bearer <token>`. Token is `MCP_AUTH_TOKEN` env var, falling back to `EH_TOKEN`. `/health` and `/` are unauthenticated.
+
 ### CORS
 
 Pre-configured for: `claude.ai`, `api.claude.ai`, `app.claude.ai`, `*.ngrok.io`, `*.ngrok-free.app`
