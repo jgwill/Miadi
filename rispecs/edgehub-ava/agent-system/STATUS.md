@@ -161,8 +161,8 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 **Spec needed**: `rispecs/agent-builder/08-miadi-data-store.spec.md`
 
 #### 📈 Pillar 4: Observability
-**Status**: ❌ Zero
-**Current**: No execution logs, no call traces, no error dashboards, no audit trail
+**Status**: ⚠️ Partial — A2A tracer functional, no Langfuse backend yet
+**Current**: `lib/a2a-tracer.ts` provides structured trace logging to file; no dashboard
 **Desired**: Debug, monitor, audit every agent step — Langfuse-aligned
 **Guidance**:
 - `llms/imported/llms-langfuse.txt` — open-source LLM observability platform
@@ -185,16 +185,24 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 **Spec needed**: `rispecs/agent-builder/10-cross-modality-sharing.spec.md`
 
 #### 🤝 Pillar 6: Team of Agents (A2A)
-**Status**: ❌ Prototype only | Not scheduling
-**Current**: `A2A_QUICK_START.md` — Redis message queue between simulated agents
+**Status**: ✅ Working — API routes operational, message broker + tracer functional
+**Current**: Full REST API for send/receive/read/clear + health check + demo flow
 **Clarification**: A2A ≠ Schedule Runner. A2A = team coordination. QSTASH = scheduling (Pillar 2).
 **Assets**:
-- `lib/a2a-message-broker.ts` — sendMessage, getMessages, markMessageAsRead
-- `lib/a2a-tracer.ts` — traceId-correlated logging
-- `app/api/a2a-test/route.ts` — test endpoint (simulated, not live agents)
+- `lib/a2a-message-broker.ts` — sendMessage, getMessages, markMessageAsRead, clearMessages
+- `lib/a2a-tracer.ts` — traceId-correlated logging (init, start, complete, send, receive)
+- `app/api/a2a/message/route.ts` — POST send message
+- `app/api/a2a/messages/route.ts` — GET receive / PATCH mark read / DELETE clear
+- `app/api/a2a/health/route.ts` — GET health check
+- `app/api/a2a-test/route.ts` — POST demo flow (simulated agents)
 - `app/docs/kids/agent-playground/page.tsx` — animated A2A flow visualization
-**Next**: Replace `simulateAgentExecution()` with real agent calls (as documented in A2A_QUICK_START)
+- `llms/llms-miadi-a2a-llm-guide.md` — LLM agent guide for A2A usage
+- `llms/llms-miadi-a2a-human-guide.md` — Developer guide for A2A setup/extension
+- `A2A_QUICK_START.md` — Practical quickstart
+- `ARCHITECTURE_A2A_UNIFIED_VISION.md` — Architecture vision
+**Next**: Replace `simulateAgentExecution()` with real agent calls, integrate newsessionuuid handoff
 **Spec needed**: `rispecs/agent-builder/11-a2a-team-of-agents.spec.md`
+**Updated**: 2026-03-03 (Issue #186)
 
 ### Build Order (structural tension priority)
 
@@ -293,5 +301,5 @@ Each specification follows RISE framework format but includes:
 
 **Remember**: These specifications document a sophisticated but failed attempt at multi-agent context awareness. They are most valuable as reference for what NOT to build and as starting points for simplified redesign discussions.
 
-**Last Updated**: 2025-11-18
-**Status**: FOR REDESIGN DISCUSSION ONLY
+**Last Updated**: 2026-03-03
+**Status**: FOR REDESIGN DISCUSSION ONLY (Pillar 6 A2A now operational)
