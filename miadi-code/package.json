@@ -4,7 +4,8 @@
   "description": "Miadi terminal agent: Three-Universe narrative intelligence with multi-engine support (Gemini, Claude, Ollama) and coaia-narrative MCP integration.",
   "bin": {
     "miadi-code": "dist/index.js",
-    "miadi": "dist/index.js"
+    "miadi": "dist/index.js",
+    "mcp-miadi-code-pde": "dist/mcp-pde-server.js"
   },
   "scripts": {
     "build": "tsc",
