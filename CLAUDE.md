@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Commit Discipline
+
+**Always reference the related GitHub issue in commit messages.** Format: `#<number>` in the subject line and/or `Ref: jgwill/Miadi#<number>` in the body. No commit should land without its issue trace — commits without issue references are orphaned work.
+
+---
+
 ## Quick Start
 
 ### Development Commands
