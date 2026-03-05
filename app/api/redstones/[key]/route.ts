@@ -130,6 +130,85 @@ export async function GET(
   }
 }
 
+// DELETE endpoint to remove individual RedStone
+export async function DELETE(
+  request: Request,
+  { params }: { params: { key: string } }
+) {
+  try {
+    if (!validateToken(request, true)) {
+      return new Response(
+        JSON.stringify({
+          error: "Unauthorized",
+          message: "Writer token required for deleting RedStones",
+        }),
+        {
+          status: 401,
+          headers: {
+            "Content-Type": "application/json",
+            "WWW-Authenticate": "Bearer",
+          },
+        },
+      )
+    }
+
+    const key = params.key
+    if (!key) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing key parameter",
+          message: "Please provide a RedStone key in the URL path",
+        }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        },
+      )
+    }
+
+    const redisKey = formatRedstoneKey(key)
+    const deleted = await redis.del(redisKey)
+
+    if (!deleted) {
+      return new Response(
+        JSON.stringify({
+          error: "RedStone not found",
+          message: `No RedStone found for key: ${key}`,
+        }),
+        {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        },
+      )
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        key,
+        message: "RedStone deleted successfully",
+        timestamp: new Date().toISOString(),
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      },
+    )
+  } catch (error) {
+    console.error("Error deleting RedStone:", error)
+    return new Response(
+      JSON.stringify({
+        error: "Internal server error",
+        message: "An error occurred while deleting the RedStone",
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      },
+    )
+  }
+}
+
 // POST endpoint to create/update individual RedStone content
 export async function POST(
   request: Request,

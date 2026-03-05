@@ -60,7 +60,7 @@ export const spiralMemoryTools = {
       const response = await fetch(`${miadiApi.baseUrl}/api/memory/spiral`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, value: JSON.stringify(spiralValue), namespace })
+        body: JSON.stringify({ namespace, topic, value: spiralValue, metadata: { ceremonialPhase, ...metadata } })
       });
 
       if (!response.ok) {
@@ -94,7 +94,7 @@ export const spiralMemoryTools = {
       }
 
       const result = await response.json() as any;
-      return result.entry || null;
+      return result.memory || result.entry || null;
     } catch (error: any) {
       throw new Error(`Failed to retrieve spiral memory: ${error.message}`);
     }
@@ -122,11 +122,12 @@ export const spiralMemoryTools = {
       }
 
       const result = await response.json() as any;
+      const spiral = result.spiral || result;
       return {
-        root: result.root,
-        related: result.related || [],
-        depth: result.depth || 0,
-        connections: result.connections || 0
+        root: spiral.root || spiral,
+        related: spiral.related || spiral.children || [],
+        depth: spiral.depth || 0,
+        connections: spiral.connections || 0
       };
     } catch (error: any) {
       throw new Error(`Failed to perform spiral descent: ${error.message}`);
@@ -154,7 +155,7 @@ export const spiralMemoryTools = {
       }
 
       const result = await response.json() as any;
-      return result.entries || [];
+      return result.memories || result.entries || [];
     } catch (error: any) {
       throw new Error(`Failed to get recent spiral memories: ${error.message}`);
     }
@@ -179,7 +180,7 @@ export const spiralMemoryTools = {
       }
 
       const result = await response.json() as any;
-      return result.entries || [];
+      return result.memories || result.entries || [];
     } catch (error: any) {
       throw new Error(`Failed to search spiral pattern: ${error.message}`);
     }
