@@ -36,29 +36,61 @@ try {
   process.exit(1);
 }
 
+// ── Command-line argument parsing ──
+const args = process.argv.slice(2);
+let argRole = '';
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--role' && i + 1 < args.length) {
+    argRole = args[i + 1];
+    break;
+  }
+}
+
 // ── Tool filtering (reads same env vars as tool-registry.ts) ──
-const ROLE = process.env.MIADI_TOOLS_ROLE;
+const ROLE = argRole || process.env.MIADI_TOOLS_ROLE;
 const TOOLS_ENABLED = process.env.MIADI_TOOLS_ENABLED?.split(',').map(s => s.trim()).filter(Boolean) || [];
 const TOOLS_DISABLED = process.env.MIADI_TOOLS_DISABLED?.split(',').map(s => s.trim()).filter(Boolean) || [];
 const HIDE_UNACCEPTABLE = process.env.MIADI_HIDE_UNACCEPTABLE === 'true' || (ROLE ? ROLE !== 'developer' : false);
 
-const ROLE_CATEGORIES: Record<string, string[]> = {
-  developer: ['memory','session','capability','ai','workflow','forge','stc','spiral','diary',
-              'storytelling','live-story-monitor','narrative-performance','data-structures',
-              'rag','database-intelligence','integration','narrative'],
-  storyteller: ['storytelling','narrative-performance','live-story-monitor','diary','memory','session','ai'],
-  researcher: ['rag','database-intelligence','memory','data-structures','spiral','session','ai'],
-  agent: ['session','workflow','capability','memory','spiral','ai'],
-  administrator: ['integration','database-intelligence','forge','memory','session'],
-  observer: ['memory','session','capability','forge','spiral','diary','database-intelligence'],
-  minimal: ['memory','session'],
+const ROLE_CONFIG: Record<string, { categories: string[], enabledTools?: string[] }> = {
+  architect: {
+    categories: ['forge', 'stc', 'integration', 'capability'],
+    enabledTools: ['miadi-get-memory', 'miadi-get-memory-meta', 'miadi-scan-keys', 'miadi-db-health']
+  },
+  storyteller: {
+    categories: ['storytelling', 'narrative-performance', 'live-story-monitor', 'diary'],
+    enabledTools: ['miadi-get-memory', 'miadi-store-memory', 'miadi-ai-request']
+  },
+  keeper: {
+    categories: ['memory', 'spiral', 'data-structures'],
+    enabledTools: ['miadi-db-stats', 'miadi-db-threeways-summary']
+  },
+  operator: {
+    categories: ['session', 'workflow', 'ai'],
+    enabledTools: ['miadi-get-memory', 'miadi-store-memory', 'miadi-resolve-capabilities']
+  },
+  analyst: {
+    categories: ['rag', 'database-intelligence'],
+    enabledTools: ['miadi-get-memory', 'miadi-scan-keys', 'miadi-gather-memory-values', 'miadi-search-cluster']
+  },
+  developer: {
+    categories: ['memory','session','capability','ai','workflow','forge','stc','spiral','diary',
+                'storytelling','live-story-monitor','narrative-performance','data-structures',
+                'rag','database-intelligence','integration','narrative']
+  },
+  minimal: {
+    categories: ['memory']
+  }
 };
 
-// Resolve which categories are active
-const roleCategories = ROLE ? (ROLE_CATEGORIES[ROLE] || []) : null;
+// Resolve which categories and tools are active
+const currentRoleConfig = ROLE ? (ROLE_CONFIG[ROLE] || null) : null;
+const roleCategories = currentRoleConfig?.categories || null;
+const roleEnabledTools = currentRoleConfig?.enabledTools || [];
+
 const enabledCats = TOOLS_ENABLED.filter(t => !t.startsWith('miadi-'));
 const disabledCats = TOOLS_DISABLED.filter(t => !t.startsWith('miadi-'));
-const enabledSpecific = new Set(TOOLS_ENABLED.filter(t => t.startsWith('miadi-')));
+const enabledSpecific = new Set([...TOOLS_ENABLED.filter(t => t.startsWith('miadi-')), ...roleEnabledTools]);
 const disabledSpecific = new Set(TOOLS_DISABLED.filter(t => t.startsWith('miadi-')));
 
 // Broken + partial tools (from TOOL_STATUS.md + rispecs analysis)

@@ -170,18 +170,22 @@ The server listens on `0.0.0.0:3330` by default. CORS is pre-configured for `cla
 
 ### Predefined Roles
 
-| Role | Categories | Tools |
-|------|------------|-------|
-| `developer` | All 17 | ~103 |
-| `storyteller` | 7 narrative-focused | ~46 |
-| `researcher` | 7 analysis-focused | ~42 |
-| `agent` | 6 workflow-focused | ~30 |
-| `administrator` | 5 system categories | ~25 |
-| `observer` | Read-only tools | 18 |
-| `minimal` | memory + session | 15 |
+| Role | Description | Categories | Tools |
+|------|-------------|------------|-------|
+| `architect` | 🧠 System architecture & Forge (Mia) | 4 core | ~20 |
+| `storyteller`| 🌸 Narrative & Performance (Miette) | 4 core | ~25 |
+| `keeper` | 🌊 Memory & Wisdom (Tushell) | 3 core | ~20 |
+| `operator` | ⚙️ Workflow & Coordination | 3 core | ~20 |
+| `analyst` | 🔍 Research & Intelligence | 2 core | ~15 |
+| `developer` | 🛠️ Full system access | All 17 | ~103 |
+| `minimal` | 🌱 Core memory only | 1 category | ~10 |
 
 ```bash
-MIADI_TOOLS_ROLE=storyteller
+# Start with a specific role via CLI
+./scripts/start-with-ngrok.sh --role storyteller
+
+# Or via environment variable
+export MIADI_TOOLS_ROLE=architect
 ```
 
 ### Category Selection

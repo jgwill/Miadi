@@ -1,11 +1,33 @@
 #!/bin/bash
 
 # Start Miadi MCP HTTP Server with ngrok tunnel
-# Usage: ./scripts/start-with-ngrok.sh [port]
+# Usage: ./scripts/start-with-ngrok.sh [port] [--role <role_name>]
 
 set -e
 
-PORT=${1:-3330}
+PORT=3330
+ROLE=""
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --role)
+            ROLE="$2"
+            shift 2
+            ;;
+        -p|--port)
+            PORT="$2"
+            shift 2
+            ;;
+        *)
+            if [[ "$1" =~ ^[0-9]+$ ]]; then
+                PORT="$1"
+            fi
+            shift
+            ;;
+    esac
+done
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 . .env &>/dev/null || true
@@ -13,6 +35,9 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 echo "🚀 Starting Miadi MCP HTTP Server with ngrok tunnel"
 echo "📍 Project directory: $PROJECT_DIR"
 echo "🌐 Port: $PORT"
+if [[ -n "$ROLE" ]]; then
+    echo "🎭 Role: $ROLE"
+fi
 
 # Load environment variables with fallback strategy
 load_environment() {
@@ -61,7 +86,11 @@ npm run build
 # Start the working server in background
 echo "🖥️ Starting remote MCP server on port $PORT..."
 export MCP_PORT="$PORT"
-node dist/index-remote.js &
+if [[ -n "$ROLE" ]]; then
+    node dist/index-remote.js --role "$ROLE" &
+else
+    node dist/index-remote.js &
+fi
 SERVER_PID=$!
 
 # Wait for server to start
