@@ -22,10 +22,10 @@ Tool descriptions now include visible status indicators for LLMs:
 
 ### 3. New Environment Variable: `MIADI_HIDE_UNACCEPTABLE`
 
-```bash
+\`\`\`bash
 # Hide broken/partial tools (recommended for production)
 MIADI_HIDE_UNACCEPTABLE=true
-```
+\`\`\`
 
 **Automatic Behavior by Role:**
 - `developer` role: Default `false` (see all tools including broken ones)
@@ -34,7 +34,7 @@ MIADI_HIDE_UNACCEPTABLE=true
 ### 4. Updated Tool Registry Logic
 
 **ToolRegistryConfig Interface:**
-```typescript
+\`\`\`typescript
 interface ToolRegistryConfig {
   role?: string;
   enabledCategories?: string[];
@@ -44,7 +44,7 @@ interface ToolRegistryConfig {
   defaultEnabled?: boolean;
   hideUnacceptable?: boolean; // NEW
 }
-```
+\`\`\`
 
 **Tool Filtering:**
 - Tools with `status: 'broken'` or `status: 'partial'` are filtered out when `hideUnacceptable: true`
@@ -54,14 +54,14 @@ interface ToolRegistryConfig {
 ### 5. Enhanced Logging
 
 Startup logs now report:
-```
+\`\`\`
 🔧 Tool Registry Configuration:
    Total tools available: 103
    Tools to register: 89
    Tools disabled: 14
    ⚠️  Broken tools hidden: 10
    💡 Set MIADI_HIDE_UNACCEPTABLE=true to hide broken tools
-```
+\`\`\`
 
 ---
 
@@ -118,21 +118,21 @@ No breaking changes. Existing configurations work unchanged.
 ### For Developers
 
 **To see all tools (including broken ones):**
-```bash
+\`\`\`bash
 MIADI_TOOLS_ROLE=developer
 MIADI_HIDE_UNACCEPTABLE=false  # Explicit override
-```
+\`\`\`
 
 **To debug specific broken tools:**
-```bash
+\`\`\`bash
 MIADI_TOOLS_ENABLED=miadi-register-agent,miadi-switch-mode
 MIADI_HIDE_UNACCEPTABLE=false
-```
+\`\`\`
 
 ### For Production Deployments
 
 **Recommended configuration:**
-```bash
+\`\`\`bash
 # Choose appropriate role
 MIADI_TOOLS_ROLE=storyteller  # or researcher, agent, etc.
 
@@ -141,7 +141,7 @@ MIADI_HIDE_UNACCEPTABLE=true
 
 # Optional: Explicitly disable untested categories until validated
 MIADI_TOOLS_DISABLED=narrative-performance,data-structures,rag,database-intelligence
-```
+\`\`\`
 
 ---
 
@@ -149,12 +149,12 @@ MIADI_TOOLS_DISABLED=narrative-performance,data-structures,rag,database-intellig
 
 ### Build Status
 ✅ All TypeScript compilation successful
-```
+\`\`\`
 > npm run build
 dist/index.js  1.1mb
 dist/index-remote.js  2.5mb
 ⚡ Done
-```
+\`\`\`
 
 ### What Was Changed
 - `src/tool-registry.ts`: Added status tracking and filtering logic
@@ -170,23 +170,23 @@ dist/index-remote.js  2.5mb
 **After deploying v2.1:**
 
 1. **Verify broken tools are hidden:**
-   ```bash
+   \`\`\`bash
    MIADI_TOOLS_ROLE=storyteller
    # Should NOT see miadi-register-agent, miadi-switch-mode, etc.
-   ```
+   \`\`\`
 
 2. **Verify developer mode shows all:**
-   ```bash
+   \`\`\`bash
    MIADI_TOOLS_ROLE=developer
    MIADI_HIDE_UNACCEPTABLE=false
    # SHOULD see all 103 tools including broken ones
-   ```
+   \`\`\`
 
 3. **Check startup logs:**
-   ```bash
+   \`\`\`bash
    npm start
    # Should report: "⚠️  Broken tools hidden: X"
-   ```
+   \`\`\`
 
 4. **Validate tool descriptions:**
    - LLMs should see "❌ BROKEN" warnings in tool descriptions

@@ -50,7 +50,7 @@ A narrative memory system where each new story beat, scene, or generation step c
 
 ### Data Model
 
-```
+\`\`\`
 SceneEmbedding
 ├── id: string
 ├── sceneId: string
@@ -77,11 +77,11 @@ NarrativeMemoryBank
 ├── maxCapacity: number (sliding window)
 ├── createdAt: string
 └── updatedAt: string
-```
+\`\`\`
 
 ### API Endpoints
 
-```
+\`\`\`
 POST /api/narrative-bridge/cross-attention?action=create-bank
   Body: { name, schedule?, maxCapacity? }
   Returns: { success, memoryBank }
@@ -96,7 +96,7 @@ POST /api/narrative-bridge/cross-attention?action=query
 
 GET /api/narrative-bridge/cross-attention
   Returns: endpoint documentation
-```
+\`\`\`
 
 ### Cross-Attention Computation
 
@@ -116,13 +116,13 @@ Each cross-attention result is interpreted through:
 
 ### Redis Key Patterns
 
-```
+\`\`\`
 CrossAttention.Bank.{bankId}              - Memory bank metadata (hash)
 CrossAttention.Bank.{bankId}.embeddings   - Ordered embedding IDs (list)
 CrossAttention.Embedding.{embeddingId}    - Scene embedding data (hash)
 CrossAttention.Query.{queryId}            - Query result cache (hash, 24h TTL)
 CrossAttention.Session.{sessionId}.bank   - Session-to-bank mapping
-```
+\`\`\`
 
 ### Quality Criteria
 
@@ -261,7 +261,7 @@ Redis provides fast key-value storage for active memory banks and real-time cros
 
 ### Proposed Schema (Planning Stage)
 
-```sql
+\`\`\`sql
 -- Story projects
 CREATE TABLE story_projects (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -360,7 +360,7 @@ CREATE INDEX idx_scenes_universe ON scene_embeddings(universe);
 CREATE INDEX idx_scene_chars ON scene_characters(character_id);
 CREATE INDEX idx_queries_bank ON attention_queries(bank_id, created_at);
 CREATE INDEX idx_projects_name ON story_projects(name);
-```
+\`\`\`
 
 ### Migration Strategy
 

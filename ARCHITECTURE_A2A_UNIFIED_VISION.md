@@ -17,9 +17,9 @@ A2A is the connective tissue between agents in the Miadi platform. It enables:
 3. **Session inheritance** — Child sessions receive parent context via A2A handoff
 4. **Async coordination** — Agents work independently, communicate when ready
 
-```
+\`\`\`
 GitHub Event → Miadi Webhook → Agent A (analysis) → A2A Message → Agent B (reflection) → Story Beat
-```
+\`\`\`
 
 ---
 
@@ -78,12 +78,12 @@ Structured logging with shared traceId:
 
 When a child session is spawned:
 
-```
+\`\`\`
 Parent Session → sendMessage("parent", "child", "session_inheritance", {
   parent_session_id, narrative_context, incomplete_work, trace_id
 })
 Child Session → getMessages("child") → inherits parent's narrative momentum
-```
+\`\`\`
 
 This transforms session creation from a technical restart into narrative continuation.
 
@@ -107,4 +107,3 @@ This transforms session creation from a technical restart into narrative continu
 - **Developer Guide**: `llms/llms-miadi-a2a-human-guide.md`
 - **RISE Specs**: `rispecs/edgehub-ava/agent-system/STATUS.md`
 - **Issues**: #20, #115, #148, #186
-

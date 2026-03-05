@@ -17,7 +17,7 @@ When a Redis key contains plain content (markdown, mermaid, string), it renders 
 
 ## Data Model
 
-```typescript
+\`\`\`typescript
 interface StoryLattice {
   id: string
   title: string
@@ -35,7 +35,7 @@ type LatticeEdgeType = "causality" | "temporal" | "leads_to" | "echoes"
 
 // Four Directions integration
 type FourDirection = "east" | "south" | "west" | "north"
-```
+\`\`\`
 
 See `types/lattice.ts` for complete type definitions.
 

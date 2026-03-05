@@ -1,3 +1,0 @@
-coaiapy
-coaiapy-mcp
-tushell

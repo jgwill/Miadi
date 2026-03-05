@@ -24,7 +24,7 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 
 ## System Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                    MIADI MCP SERVER                              │
 │                                                                  │
@@ -52,7 +52,7 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 │                    Miadi Platform API                            │
 │               (EH_API_URL — Next.js backend)                    │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -164,18 +164,18 @@ Users (AI assistants and their operators) move from reactive tool usage to **nar
 ## Configuration
 
 ### Required Environment Variables
-```bash
+\`\`\`bash
 EH_TOKEN=your_miadi_api_token_here       # Bearer token for Miadi API
 EH_API_URL=https://your-miadi-instance.com  # Miadi platform base URL
-```
+\`\`\`
 
 ### Tool Quality Control
-```bash
+\`\`\`bash
 MIADI_HIDE_UNACCEPTABLE=true   # Recommended for production
 MIADI_TOOLS_ROLE=storyteller   # Set role preset
 MIADI_TOOLS_ENABLED=narrative  # Additive: add categories/tools
 MIADI_TOOLS_DISABLED=miadi-clear-cache  # Subtractive: remove specific tools
-```
+\`\`\`
 
 ### Transport Variants
 - **`index.ts`**: Standard stdio MCP transport (Claude Desktop, local agents)
@@ -215,13 +215,13 @@ MIADI_TOOLS_DISABLED=miadi-clear-cache  # Subtractive: remove specific tools
 ## API Integration
 
 ### Authentication Flow
-```
+\`\`\`
 MCP Tool Call → Parameter Validation
   → API Client adds Authorization: Bearer ${EH_TOKEN}
   → HTTP Request to ${EH_API_URL}/api/[endpoint]
   → Response Processing → Error Transformation
   → MCP Tool Result → Formatted JSON to client
-```
+\`\`\`
 
 ### Rate Limiting
 Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assistants in high-frequency loops.
@@ -244,7 +244,7 @@ Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assista
 ## Data Models
 
 ### ThreeUniverseAnalysis
-```typescript
+\`\`\`typescript
 {
   lead_universe: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
   coherence_score: number;          // 0-100
@@ -259,10 +259,10 @@ Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assista
     advancement_vector: string;
   };
 }
-```
+\`\`\`
 
 ### StoryBeat
-```typescript
+\`\`\`typescript
 {
   id: string;
   eventId: string;
@@ -271,10 +271,10 @@ Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assista
   createdAt: string;
   rawPayload?: Record<string, unknown>;
 }
-```
+\`\`\`
 
 ### ToolDefinition (registry)
-```typescript
+\`\`\`typescript
 {
   name: string;          // 'miadi-[verb]-[noun]' pattern
   category: string;      // maps to TOOL_CATEGORIES key
@@ -284,7 +284,7 @@ Built-in: 100 requests/minute per identifier. Prevents API abuse from AI assista
   schema: ZodObject;
   handler: (args) => Promise<MCPToolResult>;
 }
-```
+\`\`\`
 
 ---
 

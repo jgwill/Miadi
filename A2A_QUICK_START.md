@@ -10,7 +10,7 @@
 
 ## Architecture
 
-```
+\`\`\`
 Agent A                     Redis (Upstash)          Agent B
   │                           │                        │
   ├─ POST /api/a2a/message ──→ agent:messages:B:queue  │
@@ -19,7 +19,7 @@ Agent A                     Redis (Upstash)          Agent B
   │                            │                       ├─ Process message
   │                            │                       │
   │← Both log to shared trace via lib/a2a-tracer.ts ──│
-```
+\`\`\`
 
 **Redis schema**:
 - `agent:message:{messageId}` → full message object (24h TTL)
@@ -30,53 +30,53 @@ Agent A                     Redis (Upstash)          Agent B
 ## API Reference
 
 ### Send Message
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/a2a/message \
   -H 'Content-Type: application/json' \
   -d '{"from":"agent-a","to":"agent-b","type":"analysis_complete","payload":{"result":"..."}}'
-```
+\`\`\`
 
 ### Get Messages
-```bash
+\`\`\`bash
 curl "http://localhost:3335/api/a2a/messages?agentId=agent-b"
-```
+\`\`\`
 
 ### Mark Message Read
-```bash
+\`\`\`bash
 curl -X PATCH "http://localhost:3335/api/a2a/messages?messageId=msg-xxx"
-```
+\`\`\`
 
 ### Clear Messages
-```bash
+\`\`\`bash
 curl -X DELETE "http://localhost:3335/api/a2a/messages?agentId=agent-b"
-```
+\`\`\`
 
 ### Health Check
-```bash
+\`\`\`bash
 curl http://localhost:3335/api/a2a/health
-```
+\`\`\`
 
 ### Demo Flow (simulated agents)
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/a2a-test
-```
+\`\`\`
 
 ---
 
 ## TypeScript API
 
 ### Message Broker (`lib/a2a-message-broker.ts`)
-```typescript
+\`\`\`typescript
 import { sendMessage, getMessages, markMessageAsRead, clearMessages } from "@/lib/a2a-message-broker"
 
 const msg = await sendMessage("agent-a", "agent-b", "analysis_complete", { result: "..." })
 const messages = await getMessages("agent-b")  // unread only
 await markMessageAsRead(msg.id)
 await clearMessages("agent-b")
-```
+\`\`\`
 
 ### Tracer (`lib/a2a-tracer.ts`)
-```typescript
+\`\`\`typescript
 import { initializeTrace, logAgentStart, logAgentComplete,
          logMessageSend, logMessageReceive, logTraceComplete } from "@/lib/a2a-tracer"
 
@@ -86,7 +86,7 @@ logAgentComplete(traceId, agentId, result)
 logMessageSend(traceId, from, to, type, payload)
 logMessageReceive(traceId, agentId, messageId, type)
 logTraceComplete(traceId, "success", summary)
-```
+\`\`\`
 
 Logs to: `TRACE_LOG_PATH` env var or `/src/logs.miadi.log`
 

@@ -206,14 +206,14 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 
 ### Build Order (structural tension priority)
 
-```
+\`\`\`
 Pillar 4 (Observability)  ──→  Without this, we can't see what any other pillar does
 Pillar 2 (Triggers)       ──→  Without this, agents only respond to GitHub
 Pillar 1 (Tool Portable)  ──→  Without this, agents locked to one interface
 Pillar 3 (Data Store)     ──→  Foundation for structured agent state
 Pillar 6 (A2A)            ──→  Multi-agent requires working single-agent first
 Pillar 5 (Cross-Modality) ──→  Needs all above to be meaningful
-```
+\`\`\`
 
 ### Design Principle: Adequate, Not Aspirational
 

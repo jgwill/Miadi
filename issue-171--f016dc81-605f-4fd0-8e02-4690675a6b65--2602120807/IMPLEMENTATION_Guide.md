@@ -34,7 +34,7 @@ Before starting:
 
 **File**: `/app/api/queue/actions/route.ts`
 
-```typescript
+\`\`\`typescript
 import { NextRequest, NextResponse } from 'next/server'
 import { Redis } from '@upstash/redis'
 
@@ -69,11 +69,11 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
 }
-```
+\`\`\`
 
 **File**: `/app/api/queue/actions/next/route.ts`
 
-```typescript
+\`\`\`typescript
 import { NextRequest, NextResponse } from 'next/server'
 import { Redis } from '@upstash/redis'
 
@@ -107,11 +107,11 @@ export async function GET(request: NextRequest) {
     timestamp: new Date().toISOString()
   })
 }
-```
+\`\`\`
 
 **File**: `/app/api/queue/actions/[actionId]/complete/route.ts`
 
-```typescript
+\`\`\`typescript
 import { NextRequest, NextResponse } from 'next/server'
 import { Redis } from '@upstash/redis'
 
@@ -165,11 +165,11 @@ export async function POST(
     timestamp: new Date().toISOString()
   })
 }
-```
+\`\`\`
 
 **File**: `/app/api/queue/actions/[actionId]/failed/route.ts`
 
-```typescript
+\`\`\`typescript
 import { NextRequest, NextResponse } from 'next/server'
 import { Redis } from '@upstash/redis'
 
@@ -256,7 +256,7 @@ export async function POST(
     timestamp: new Date().toISOString()
   })
 }
-```
+\`\`\`
 
 ### Step 1.2: Enhance Webhook Receiver
 
@@ -264,7 +264,7 @@ export async function POST(
 
 Add this logic after storing the webhook (around line 50):
 
-```typescript
+\`\`\`typescript
 // After existing webhook storage and ETL processing...
 
 // NEW: Create action for queue
@@ -318,11 +318,11 @@ return NextResponse.json({
   queuedForLocal: true,  // NEW
   timestamp: new Date().toISOString()
 })
-```
+\`\`\`
 
 ### Step 1.3: Test Queue Functionality
 
-```bash
+\`\`\`bash
 # 1. Trigger a webhook (use test endpoint or real GitHub)
 curl -X POST http://localhost:3000/api/ceremony/webhook/github 
   -H "Content-Type: application/json" 
@@ -375,7 +375,7 @@ curl -X POST http://localhost:3000/api/queue/actions/action_250212123000_abc123/
 curl http://localhost:3000/api/queue/actions?action=pending
 
 # Expected: count: 0
-```
+\`\`\`
 
 **Success Criteria for Phase 1**:
 - ✅ Webhooks create actions in queue
@@ -394,7 +394,7 @@ curl http://localhost:3000/api/queue/actions?action=pending
 
 **File**: `/app/api/sync/status/route.ts`
 
-```typescript
+\`\`\`typescript
 import { NextRequest, NextResponse } from 'next/server'
 import { Redis } from '@upstash/redis'
 
@@ -461,13 +461,13 @@ export async function GET(request: NextRequest) {
     timestamp: new Date().toISOString()
   })
 }
-```
+\`\`\`
 
 ### Step 2.2: Update Webhook Receiver (Check Local Status)
 
 In `/app/api/ceremony/webhook/github/route.ts`, add before creating action:
 
-```typescript
+\`\`\`typescript
 // Check if local agent is online
 const localStatus = await redis.get('agent:heartbeat:local') as any
 const localOnline = localStatus && 
@@ -485,11 +485,11 @@ return NextResponse.json({
   queuedForLocal: true,
   timestamp: new Date().toISOString()
 })
-```
+\`\`\`
 
 ### Step 2.3: Test Heartbeat
 
-```bash
+\`\`\`bash
 # 1. Check status before heartbeat
 curl http://localhost:3000/api/sync/status
 
@@ -517,7 +517,7 @@ sleep 120
 curl http://localhost:3000/api/sync/status
 
 # Expected: local.online = false (heartbeat expired)
-```
+\`\`\`
 
 **Success Criteria for Phase 2**:
 - ✅ Heartbeat endpoint accepts status updates
@@ -535,7 +535,7 @@ curl http://localhost:3000/api/sync/status
 
 **File**: `miadi-code/lib/queue-poller.ts` (or equivalent in your local agent)
 
-```typescript
+\`\`\`typescript
 import { Redis } from '@upstash/redis'
 
 interface ActionQueueItem {
@@ -689,13 +689,13 @@ export class QueuePoller {
     }
   }
 }
-```
+\`\`\`
 
 ### Step 3.2: Integrate Poller into Local Agent
 
 **File**: `miadi-code/src/index.ts` (or your main entry point)
 
-```typescript
+\`\`\`typescript
 import { QueuePoller } from './lib/queue-poller'
 
 const queueMode = process.env.QUEUE_MODE === 'true'
@@ -718,11 +718,11 @@ if (queueMode) {
   console.log('🌌 Starting in interactive mode...')
   // ... existing code ...
 }
-```
+\`\`\`
 
 ### Step 3.3: Test End-to-End
 
-```bash
+\`\`\`bash
 # Terminal 1: Start local agent with queue mode
 cd miadi-code
 QUEUE_MODE=true API_BASE_URL=http://localhost:3000 npm start
@@ -757,7 +757,7 @@ curl http://localhost:3000/api/sync/status
 #     "pendingQueue": 0
 #   }
 # }
-```
+\`\`\`
 
 **Success Criteria for Phase 3**:
 - ✅ Local agent sends heartbeat every minute
@@ -772,7 +772,7 @@ curl http://localhost:3000/api/sync/status
 
 ### Environment Variables (Cloud - Vercel)
 
-```bash
+\`\`\`bash
 # Existing (already configured)
 KV_REST_API_URL=https://your-redis-instance.upstash.io
 KV_REST_API_TOKEN=your_redis_token
@@ -783,11 +783,11 @@ QUEUE_ENABLED=true
 QUEUE_MAX_RETRIES=3
 QUEUE_RETRY_DELAY=60               # seconds
 LOCAL_AGENT_TIMEOUT=120            # seconds (heartbeat timeout)
-```
+\`\`\`
 
 ### Environment Variables (Local Agent)
 
-```bash
+\`\`\`bash
 # Existing (must match cloud)
 KV_REST_API_URL=https://your-redis-instance.upstash.io
 KV_REST_API_TOKEN=your_redis_token
@@ -797,7 +797,7 @@ QUEUE_MODE=true                    # Enable queue polling
 QUEUE_POLL_INTERVAL=5              # seconds
 API_BASE_URL=http://localhost:3000 # Cloud API URL (or production URL)
 INSTANCE_ID=miadi-code:office-1    # Unique identifier (optional, auto-generated)
-```
+\`\`\`
 
 ---
 
@@ -805,7 +805,7 @@ INSTANCE_ID=miadi-code:office-1    # Unique identifier (optional, auto-generated
 
 ### Check Queue Health
 
-```bash
+\`\`\`bash
 # Queue size
 curl http://localhost:3000/api/queue/actions?action=pending | jq '.count'
 
@@ -814,13 +814,13 @@ curl http://localhost:3000/api/queue/actions?action=pending | jq '.actions[0].cr
 
 # Local agent status
 curl http://localhost:3000/api/sync/status | jq '.local'
-```
+\`\`\`
 
 ### Common Issues
 
 **Problem**: Actions not being processed
 
-```bash
+\`\`\`bash
 # Check if local is online
 curl http://localhost:3000/api/sync/status
 
@@ -828,11 +828,11 @@ curl http://localhost:3000/api/sync/status
 # - Check local agent is running
 # - Check QUEUE_MODE=true
 # - Check API_BASE_URL is correct
-```
+\`\`\`
 
 **Problem**: Actions stuck in "processing"
 
-```bash
+\`\`\`bash
 # This means local crashed during processing
 # Actions will time out and retry
 
@@ -840,11 +840,11 @@ curl http://localhost:3000/api/sync/status
 curl -X POST http://localhost:3000/api/queue/actions/STUCK_ACTION_ID/failed 
   -H "Content-Type: application/json" 
   -d '{"error": "Manual reset"}'
-```
+\`\`\`
 
 **Problem**: Queue growing unbounded
 
-```bash
+\`\`\`bash
 # Check processing rate
 curl http://localhost:3000/api/queue/actions?action=pending | jq '.count'
 
@@ -852,7 +852,7 @@ curl http://localhost:3000/api/queue/actions?action=pending | jq '.count'
 # - Check local agent is processing
 # - Check for errors in local logs
 # - May need to scale (multiple agents)
-```
+\`\`\`
 
 ---
 
@@ -892,31 +892,31 @@ Support multiple local instances:
 If issues occur, disable queue system:
 
 **Cloud**:
-```bash
+\`\`\`bash
 # Set env var
 QUEUE_ENABLED=false
 
 # Redeploy
 vercel --prod
-```
+\`\`\`
 
 **Local**:
-```bash
+\`\`\`bash
 # Stop queue mode
 QUEUE_MODE=false npm start
 
 # Or run in interactive mode
 npm start
-```
+\`\`\`
 
 **Clear queue if needed**:
-```typescript
+\`\`\`typescript
 // Run in Redis CLI or script
 await redis.del('actions:pending:local')
 await redis.keys('action:status:*').then(keys =>
   Promise.all(keys.map(k => redis.del(k)))
 )
-```
+\`\`\`
 
 ---
 

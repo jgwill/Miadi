@@ -4,9 +4,9 @@ This file provides guidance to Claude Code when working in `mcp_server/`.
 
 ## Architecture
 
-```
+\`\`\`
 Client (Claude.ai / VS Code / Copilot) → HTTP POST /mcp → Express + StreamableHTTPServerTransport → Tool Handler → Miadi API
-```
+\`\`\`
 
 ### Entry Points
 
@@ -45,14 +45,14 @@ Pre-configured for: `claude.ai`, `api.claude.ai`, `app.claude.ai`, `*.ngrok.io`,
 
 ## Required Environment
 
-```bash
+\`\`\`bash
 EH_TOKEN=<bearer-token>     # Exits on startup if missing
 EH_API_URL=<api-base-url>   # Exits on startup if missing
-```
+\`\`\`
 
 ### Optional
 
-```bash
+\`\`\`bash
 MCP_PORT=3330                          # Default: 3330
 MIADI_TOOLS_ROLE=developer             # Predefined role (developer|storyteller|researcher|agent|administrator|observer|minimal)
 MIADI_TOOLS_ENABLED=memory,session     # Category or tool-level selection
@@ -60,11 +60,11 @@ MIADI_TOOLS_DISABLED=workflow,forge    # Exclusions
 MIADI_HIDE_UNACCEPTABLE=true           # Hide broken/partial tools (auto for non-developer roles)
 LOG_LEVEL=debug                        # Verbose logging
 NGROK_DOMAIN=your-domain.ngrok-free.app  # For start-with-ngrok.sh
-```
+\`\`\`
 
 ## Development Commands
 
-```bash
+\`\`\`bash
 npm run build              # Build both std + remote
 npm run build:remote       # Remote server only
 npm run dev                # Local dev with auto-reload
@@ -72,7 +72,7 @@ npm run dev:remote         # Remote dev with auto-reload
 npm run start:remote       # Production remote server
 npm start                  # Production local server
 ./scripts/start-with-ngrok.sh [port]  # Remote + ngrok tunnel
-```
+\`\`\`
 
 ## Tool Registration Pattern
 
@@ -81,14 +81,14 @@ Tools in `index-remote.ts` use `registerMiadiTool()` with:
 2. Intelligent parameter adapter for common misuse patterns (e.g., `key` → `keys[]`)
 3. Switch-based argument unpacking per tool name
 
-```typescript
+\`\`\`typescript
 registerMiadiTool(
   'toolName',
   'Description',
   { param: z.string().describe('...') },
   async (args) => toolModule.func(args.param)
 );
-```
+\`\`\`
 
 **CRITICAL**: Incomplete Zod schemas cause MCP protocol failures. Every parameter must be declared.
 
@@ -123,9 +123,9 @@ See `TOOL_STATUS.md` for per-tool status.
 
 ## Error Handling
 
-```
+\`\`\`
 API Error → Axios Interceptor → Tool Error Handler → MCP JSON-RPC Error → Client
-```
+\`\`\`
 
 - Axios interceptors transform HTTP errors
 - Tool-level try/catch with user-friendly messages
@@ -135,13 +135,13 @@ API Error → Axios Interceptor → Tool Error Handler → MCP JSON-RPC Error �
 
 Tests use **real API endpoints** (not mocked). Requires configured env vars.
 
-```bash
+\`\`\`bash
 ./tests/run-all-tests.sh
 ./tests/quick-test.sh
 ./tests/test-connectivity.sh
 ./tests/test-memory-operations.sh
 ./tests/test-session-management.sh
-```
+\`\`\`
 
 ## Adding New Tools
 
