@@ -10,9 +10,10 @@ This folder contains **RISE framework specifications** for the Miadi platform—
 | **Redstones Navigation** | ✅ Working | MEDIUM | Basic implementation functional |
 | **Workflow Engine** | ⚠️ Partial | HIGH | GitHub ETL works, story generation broken |
 | **Agent System** | ❌ Redesign Needed | LOW | Over-engineered, never worked satisfactorily |
-| **Live Story Monitor** | 🆕 NEW | HIGH | Three-universe narrative dashboard (Issue #110) |
+| **Live Story Monitor** | ✅ Working | HIGH | Three-universe narrative dashboard (Issue #110) |
 | **Memory Spiral** | 📋 Specified | MEDIUM | Redis-backed spiral memory patterns |
 | **Ceremony Spiral API** | 📋 Specified | MEDIUM | GitHub sync with ceremonial meaning |
+| **MCP Server** | ✅ Active v2.1.0 | HIGH | 107 tools, 17 categories, role-based access |
 
 ---
 
@@ -28,14 +29,17 @@ Contains:
 - **agent-system/** - Multi-agent personas (⚠️ NEVER WORKED - for redesign reference)
 
 ### 🎭 [live-story-monitor/](./live-story-monitor/) 
-**NEW: Three-Universe Narrative Dashboard** (Issue #110)
+**Three-Universe Narrative Dashboard** (Issue #110) — ✅ WORKING
 
-Real-time ceremonial interface transforming development work into immersive story scenes across three interconnected universes:
-- **Engineer's World** - Technical precision, structural integrity
-- **Ceremony World** - Ritual intention, sacred reflection  
-- **Story Engine World** - Narrative synthesis, plot awareness
+Real-time ceremonial interface transforming development work into immersive story scenes across three interconnected universes. See [live-story-monitor/STATUS.md](./live-story-monitor/STATUS.md) for full implementation status.
 
-See [live-story-monitor/README.md](./live-story-monitor/README.md) for full specification.
+### 🔗 [mcp-server/](./mcp-server/)
+**MCP Server** — ✅ Active v2.1.0
+
+107 tools across 17 categories giving AI assistants direct access to narrative memory, ceremonial rituals, three-universe event analysis, and intelligent GitHub processing.
+
+- **Master Spec**: `00-mcp-server-master.spec.md`
+- **Status**: `STATUS.md` — tool-by-tool implementation status
 
 ---
 
@@ -66,6 +70,20 @@ See [live-story-monitor/README.md](./live-story-monitor/README.md) for full spec
 | `Miadi_SpecLang_Draft_L1.md` | Initial spec draft | 📦 Legacy |
 | `Miadi_SpecLang_Draft_L2.md` | Refined spec draft | 📦 Legacy |
 | `RAG_Vector_Store.spec.md` | Vector store specification | 📋 Reference |
+
+### 5. Articles System (NEW)
+Article publishing with Four Directions visual theming, markdown scanning, and upload.
+- `app/articles/page.tsx` — Grid view with direction-themed cards
+- `app/articles/[slug]/page.tsx` — Full article rendering
+- `app/articles/new/page.tsx` — Upload/compose new articles
+- Spec: `/workspace/repos/jgwill/medicine-wheel/rispecs/article-publishing-pipeline.spec.md`
+
+### 6. Medicine Wheel Integration (NEW)
+Bridge between Miadi platform and medicine-wheel npm ecosystem.
+- Direction-themed UI components (East/South/West/North)
+- Ceremony-protocol awareness for agent sessions
+- Narrative engine for beat management
+- Spec: `/workspace/repos/jgwill/medicine-wheel/rispecs/narrative-medicine-wheel-bridge.spec.md`
 
 ---
 
@@ -99,6 +117,21 @@ Per `edgehub-ava/agent-system/STATUS.md`:
 ---
 
 ## Integration with External Specifications
+
+### From Medicine Wheel Package Ecosystem
+Located at `/workspace/repos/jgwill/medicine-wheel/rispecs/`:
+- `medicine-wheel.spec.md` — System overview (7 npm packages)
+- `article-publishing-pipeline.spec.md` — Article publishing with Four Directions theming
+- `narrative-medicine-wheel-bridge.spec.md` — Bridge pattern connecting Miadi with medicine-wheel packages
+- `ceremony-protocol.spec.md` — Ceremony phase management
+- `narrative-engine.spec.md` — Beat sequencing and arc validation
+- `ui-components.spec.md` — DirectionCard, BeatTimeline, OcapBadge components
+
+**Installed packages** (in Miadi `package.json`):
+- `medicine-wheel-ontology-core` — Direction types, RelationalNode, Wilson alignment
+- `medicine-wheel-ui-components` — Visual component reference for Four Directions theming
+- `medicine-wheel-ceremony-protocol` — Ceremony phase transitions
+- `medicine-wheel-narrative-engine` — Narrative beat management
 
 ### From IAIP (Indigenous-AI Collaborative Platform)
 Located at `/src/IAIP/rispecs/`:
@@ -152,5 +185,5 @@ See `edgehub-ava/README.md` for full RISE framework guidance.
 
 ---
 
-**Last Updated**: 2025-12-04
+**Last Updated**: 2026-02-27
 **Maintainer**: RISE Framework Process

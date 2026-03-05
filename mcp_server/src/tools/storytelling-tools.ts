@@ -77,7 +77,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         session: result.session
@@ -111,7 +111,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         outline: result.outline
@@ -139,7 +139,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         story: result.story
@@ -175,7 +175,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         session: result.session
@@ -208,7 +208,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         relatedStories: result.stories || [],
         contextSummary: result.summary || '',
@@ -251,7 +251,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         story: result.story
@@ -283,7 +283,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.sessions || [];
     } catch (error: any) {
       if (error.message.includes('404')) return [];
@@ -321,7 +321,7 @@ export const storytellingTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         key: result.key || key

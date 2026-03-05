@@ -102,50 +102,122 @@ The agent system was designed as a sophisticated three-pathway architecture:
 
 ---
 
-## Plans for Next Major Cycle
+## Redesign: The Adequate Agent Builder (2026-03)
 
-### Redesign Discussion Approach
+Previous cycle asked "what should we build?" — this cycle asks "what 6 pillars make an agent actually run?"
 
-These specifications will serve as:
+Informed by LangSmith Agent Builder surface analysis and honest assessment of what works vs. what doesn't.
 
-1. **Reference Architecture**: Understanding what was attempted and why it failed
-2. **Anti-Pattern Documentation**: Learning from architectural mistakes
-3. **Requirements Distillation**: Extracting genuinely useful intentions from over-complex design
-4. **Simplified Alternatives**: Exploring simpler approaches to similar goals
+### The 6 Pillars
 
-### Questions for Redesign
+#### 🔧 Pillar 1: Tool Connection (cross-interface)
+**Status**: ⚠️  Foundation exists as standalone Express server | Not deployed remotely
+**Current**: `mcp_server/src/index-remote.ts` — Express + StreamableHTTPServerTransport, 107 tools registered, port 3330 local only
+**Reality**: `app/api/mcp/route.ts` never worked / removed. The MCP Remote lives in `mcp_server/` as a standalone Express server, NOT inside the Next.js app.
+**Tension**: Server works locally but is not deployed anywhere. Cannot be consumed by Claude.ai, Cursor, or any remote MCP client.
+**Desired**: Agents created here accessible in ANY interface (CLI, web, mobile, third-party)
+**Target domains**:
+- `https://mcp.sanctuaireagentique.com` — hosted MCP Remote for Miadi
+- `https://miadi.sanctuaireagentique.com` — platform demo (funding demonstration, 1-2 months)
+- `https://mcp.tushell.com` — KINSHIP: when tushellplatform gets MCP Remote working, trigger implementation here
+**Assets**:
+- `mcp_server/src/index-remote.ts` — 765-line Express MCP Remote (the real thing)
+- `mcp_server/src/index.ts` — local stdio MCP server
+- `mcp_server/scripts/start-remote.sh` — ngrok tunnel script (dev workaround)
+- `miadi-code/` — CLI agent with 119 passing tests, prompt decomposition
+- `mcp_server/REMOTE_MCP_TRANSFORMATION_GUIDE.md` — guide for remote deployment
+**Spec needed**: `rispecs/agent-builder/06-mcp-remote-deployment.spec.md`
 
-**Core Identity**:
-- Do we need multiple agent personas, or should we focus on one adaptable agent?
-- What user problems were we actually trying to solve with personas/modes?
-- Can context awareness be achieved more simply?
+##### Cross-Universe KINSHIP (Pillar 1)
+- **`jgwill/StorytellingPlatformBlueprint2510`** — rispecs to refactor main workflows (TODO: connect repo)
+- **`jgwill/tushellplatform`** → `https://tushell.com` (Vercel) — conceptually inspired by Blueprint, recently upgraded
+- Pattern: when `mcp.tushell.com` achieves working remote MCP, trigger same implementation in Miadi
+- All `miadi-action-trigger-*` packages developed here, consumed internally, published for community/sibling universes
 
-**Simplified Architecture**:
-- Could a single agent with different "tones" replace the persona system?
-- Should mode switching be explicit user choice rather than automatic detection?
-- Can capabilities be implicitly available rather than explicitly resolved?
 
-**Integration Strategy**:
-- How do we ensure backend architecture connects to visible user value?
-- What's the minimum viable implementation that delivers real benefits?
-- How can we validate each component works before adding complexity?
+#### ⏰ Pillar 2: Trigger Configuration
+**Status**: ❌ 1 of 4 trigger types | Needs 3 new
+**Current**: GitHub webhooks → Redis → hook scripts (working)
+**Missing triggers**:
+- `miadi-action-trigger-cronjob` — cron/schedule-based (QSTASH exists but broken)
+- `miadi-action-trigger-email` — Gmail/email trigger (see `llms/imported/llms-langchain.txt` OAuth patterns)
+- `miadi-action-trigger-messaging` — Slack/messaging trigger
+**Assets**:
+- `.github-hooks/` — working webhook ETL pipeline (pattern to replicate)
+- `app/api/workflow/webhook/` — existing webhook processing
+- `lib/a2a-message-broker.ts` — Redis message queue (A2A, not scheduling)
+**Spec needed**: `rispecs/agent-builder/07-trigger-configuration.spec.md`
 
-### Potential Redesign Directions
+#### 🧠 Pillar 3: Memory Persistence
+**Status**: ✅ Strong | Needs structured layer
+**Current**: Redis KV (working), Spiral descent (working), pattern search (working)
+**Tension**: All memory is key-value — no relational/structured data model
+**Desired**: `miadi-data-store` — Postgres for structured/relational data, Redis for caching
+**Assets**:
+- `lib/memory.ts` — Redis memory operations
+- `app/api/memory/` — memory API endpoints
+- `rispecs/Memory_Spiral_Architecture.spec.md` — spiral memory spec
+- `rispecs/RAG_Vector_Store.spec.md` — vector search spec (unimplemented)
+**Spec needed**: `rispecs/agent-builder/08-miadi-data-store.spec.md`
 
-**Option 1: Single Adaptive Agent**
-- One agent personality that adapts tone based on context
-- User explicitly selects interaction mode (if needed at all)
-- Capabilities available based on simple rules (mobile vs desktop)
+#### 📈 Pillar 4: Observability
+**Status**: ⚠️ Partial — A2A tracer functional, no Langfuse backend yet
+**Current**: `lib/a2a-tracer.ts` provides structured trace logging to file; no dashboard
+**Desired**: Debug, monitor, audit every agent step — Langfuse-aligned
+**Guidance**:
+- `llms/imported/llms-langfuse.txt` — open-source LLM observability platform
+- `llms/imported/llms-langchain.txt` — LangSmith deployment/listener patterns
+- `lib/a2a-tracer.ts` — existing trace primitives (initializeTrace, logAgentStart, logAgentComplete)
+**Key insight**: `a2a-tracer.ts` has the right primitives — needs Langfuse as the backend
+**Spec needed**: `rispecs/agent-builder/09-observability.spec.md`
 
-**Option 2: Simplified Multi-Agent**
-- 2-3 clearly distinct agents (e.g., Technical Mia, Creative Miette)
-- No automatic switching—user explicitly chooses agent
-- Capabilities tied directly to agent identity, not dynamic resolution
+#### 🌐 Pillar 5: Cross-Modality Sharing
+**Status**: ❌ Zero (not just workspace — modalities)
+**Current**: `data/modes.json` (7 modes), `data/capabilities.json` (50+ capabilities) — all dead config
+**Tension**: "Sharing" isn't just "give team access" — it's "agent works across walking/desktop/meditation/driving/meeting/coding modalities"
+**Previous attempt**: Mode auto-switching via cue detection → failed (unpredictable, opaque)
+**Desired**: Explicit mode selection by user, capabilities follow mode, agent persists across contexts
+**Assets**:
+- `data/modes.json` — 7 interaction modes with UI adapters
+- `data/capabilities.json` — 50+ capabilities with ceremonial phase alignment
+- `lib/session-manager.ts` — Redis-backed session (exists but disconnected)
+- `lib/capability-resolver.ts` — priority resolution (exists but unused)
+**Spec needed**: `rispecs/agent-builder/10-cross-modality-sharing.spec.md`
 
-**Option 3: Context-Light Approach**
-- Focus on core agent functionality without context awareness
-- Manual mode selection if modes are needed
-- Reduce abstraction layers between user intent and agent action
+#### 🤝 Pillar 6: Team of Agents (A2A)
+**Status**: ✅ Working — API routes operational, message broker + tracer functional
+**Current**: Full REST API for send/receive/read/clear + health check + demo flow
+**Clarification**: A2A ≠ Schedule Runner. A2A = team coordination. QSTASH = scheduling (Pillar 2).
+**Assets**:
+- `lib/a2a-message-broker.ts` — sendMessage, getMessages, markMessageAsRead, clearMessages
+- `lib/a2a-tracer.ts` — traceId-correlated logging (init, start, complete, send, receive)
+- `app/api/a2a/message/route.ts` — POST send message
+- `app/api/a2a/messages/route.ts` — GET receive / PATCH mark read / DELETE clear
+- `app/api/a2a/health/route.ts` — GET health check
+- `app/api/a2a-test/route.ts` — POST demo flow (simulated agents)
+- `app/docs/kids/agent-playground/page.tsx` — animated A2A flow visualization
+- `llms/llms-miadi-a2a-llm-guide.md` — LLM agent guide for A2A usage
+- `llms/llms-miadi-a2a-human-guide.md` — Developer guide for A2A setup/extension
+- `A2A_QUICK_START.md` — Practical quickstart
+- `ARCHITECTURE_A2A_UNIFIED_VISION.md` — Architecture vision
+**Next**: Replace `simulateAgentExecution()` with real agent calls, integrate newsessionuuid handoff
+**Spec needed**: `rispecs/agent-builder/11-a2a-team-of-agents.spec.md`
+**Updated**: 2026-03-03 (Issue #186)
+
+### Build Order (structural tension priority)
+
+```
+Pillar 4 (Observability)  ──→  Without this, we can't see what any other pillar does
+Pillar 2 (Triggers)       ──→  Without this, agents only respond to GitHub
+Pillar 1 (Tool Portable)  ──→  Without this, agents locked to one interface
+Pillar 3 (Data Store)     ──→  Foundation for structured agent state
+Pillar 6 (A2A)            ──→  Multi-agent requires working single-agent first
+Pillar 5 (Cross-Modality) ──→  Needs all above to be meaningful
+```
+
+### Design Principle: Adequate, Not Aspirational
+
+Build each pillar to "adequate" before touching the next. The previous cycle built elaborate type systems and 50+ capability definitions before a single agent could reliably respond. This cycle: one working thing per pillar, validated, before moving on.
 
 ---
 
@@ -229,5 +301,5 @@ Each specification follows RISE framework format but includes:
 
 **Remember**: These specifications document a sophisticated but failed attempt at multi-agent context awareness. They are most valuable as reference for what NOT to build and as starting points for simplified redesign discussions.
 
-**Last Updated**: 2025-11-18
-**Status**: FOR REDESIGN DISCUSSION ONLY
+**Last Updated**: 2026-03-03
+**Status**: FOR REDESIGN DISCUSSION ONLY (Pillar 6 A2A now operational)

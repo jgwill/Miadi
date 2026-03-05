@@ -21,6 +21,7 @@ import {
 } from './pde-types.js';
 
 import { extractIntents, formatIntentExtraction } from './intent-extractor.js';
+import { extractIntentsWithLLM, LLMExtractOptions } from './llm-intent-extractor.js';
 import { buildDependencyGraph, formatDependencyGraph } from './dependency-analyzer.js';
 import { mapIntentsToWheel, formatWheelAssignments } from './medicine-wheel-mapper.js';
 import { generateWorkflow, formatWorkflow, exportWorkflowYAML } from './workflow-generator.js';
@@ -70,6 +71,55 @@ export function decomposePrompt(
     workflow,
     executionPlan,
     decomposedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * LLM-enhanced prompt decomposition pipeline.
+ * Uses the active engine for Layer 1 (intent extraction),
+ * then runs Layers 2-5 with the same deterministic pipeline.
+ * Falls back to keyword extraction on engine failure.
+ */
+export async function decomposePromptWithLLM(
+  prompt: string,
+  llmOpts: LLMExtractOptions,
+  options: DecompositionOptions = {}
+): Promise<DecomposedPrompt & { llmEnhanced?: boolean; engine?: string }> {
+  let intents: IntentExtractionResult;
+  let llmEnhanced = false;
+  let engine: string | undefined;
+
+  try {
+    const llmResult = await extractIntentsWithLLM(prompt, llmOpts);
+    intents = llmResult;
+    llmEnhanced = true;
+    engine = llmResult.engine;
+  } catch (err) {
+    // Fallback to keyword extraction
+    intents = extractIntents(prompt);
+  }
+
+  // Layers 2-5: deterministic pipeline (unchanged)
+  const dependencyGraph = buildDependencyGraph(intents.classifiedIntents);
+  const wheelAssignments = mapIntentsToWheel(intents.classifiedIntents);
+  const workflow = generateWorkflow(
+    intents.classifiedIntents,
+    dependencyGraph,
+    wheelAssignments,
+    options.workflowName
+  );
+  const executionPlan = generateExecutionPlan(workflow);
+
+  return {
+    originalPrompt: prompt,
+    intents,
+    dependencyGraph,
+    wheelAssignments,
+    workflow,
+    executionPlan,
+    decomposedAt: new Date().toISOString(),
+    llmEnhanced,
+    engine,
   };
 }
 

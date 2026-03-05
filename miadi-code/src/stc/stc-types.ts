@@ -164,6 +164,7 @@ export type STCCommand =
   | 'mastery'
   | 'sync'
   | 'commit'
+  | 'charts'
   | 'help';
 
 export type STCConfigSubCommand = 'list' | 'add' | 'remove';

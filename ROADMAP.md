@@ -21,6 +21,17 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ## 📅 Short-term Goals (Q1-Q2 2026)
 
+### Medicine Wheel Package Integration ✨ NEW
+- [x] **npm Package Installation**: medicine-wheel-ontology-core, ui-components, ceremony-protocol, narrative-engine installed
+- [x] **Articles System**: Four Directions–themed article publishing at `/articles` with markdown scanning, direction cards, upload
+- [x] **Shared Rispecs**: Created `article-publishing-pipeline.spec.md` and `narrative-medicine-wheel-bridge.spec.md` in medicine-wheel repo
+- [x] **Miadi Rispecs Upgrade**: Updated rispecs/README.md and miadi-code/SPEC.md with medicine-wheel references
+- [ ] **medicine-wheel-miadi-articles**: Extract article pipeline as reusable npm package
+- [ ] **medicine-wheel-miadi-sessions**: Ceremony-structured agent sessions package
+- [ ] **miadi-code Ceremony Integration**: Session phase transitions (opening→council→integration→closure)
+- [ ] **Deep ontology-core Usage**: Wilson alignment scoring for relational content
+- **Specs**: See `/workspace/repos/jgwill/medicine-wheel/rispecs/narrative-medicine-wheel-bridge.spec.md`
+
 ### Kids Portal & Interactive Learning ✨ CYCLE 2 COMPLETE
 
 - [x] **A2A Message Flow Interactive**: 485-line page teaching agent-to-agent message passing ✅ **COMPLETED 01/16**
@@ -124,7 +135,40 @@ The current version includes Narrative Performance features, advanced visualizat
   - [ ] Monitoring Dashboard UI (`/app/stc-monitor`): Visual interface for viewing mentions
   - [ ] Kids Documentation (`/app/docs/kids/stc-bots`): Educational pages on STC bots
   - [ ] MCP Tools (`mcp_server/src/tools/stc-tools.ts`): Agent-accessible monitoring
-- [ ] **QSTASH Integration**: Reliable messaging and scheduling with Upstash QStash
+- [ ] **Three-Universe Hybrid Cloud/Local Platform** 🔮 **ENVISIONED in Issue #171**:
+  - **Context**: Not just webhook infrastructure, but a ceremonial development platform where every interaction is interpreted through Engineer (Mia), Ceremony (Ava), and Story (Miette) lenses, with kinship-aware session tracking and offline resilience
+  - **Core Infrastructure**:
+    - [ ] Action Queue Infrastructure: Redis-based persistent queue for webhook actions
+    - [ ] Local Agent Heartbeat: Track online/offline status of local processing agents (miadi-code)
+    - [ ] Queue Polling Service: Local agent polls cloud queue for pending actions
+    - [ ] Dual-Mode Processing: Cloud receives webhooks, local processes when available
+    - [ ] Offline Resilience: Actions queue when local offline, process when back online
+    - [ ] Real-Time Coordination: Priority to online local agents, cloud fallback when offline
+    - [ ] Action Status Tracking: Monitor action processing lifecycle (pending/processing/completed/failed)
+    - [ ] Retry Logic: Automatic retry on transient failures with exponential backoff
+    - [ ] Fire Keeper A2A Protocol: Ceremony-aware agent coordination via Redis broker with human-in-the-loop gating
+  - **Ceremony Integration**:
+    - [ ] Automatic Session Kinship Tracking: Parent/child ceremony registration
+    - [ ] Gist Post-Processing: Auto-register terminal session gists into ceremony memory
+    - [ ] Cross-Repository Coordination: Multiple GitHub webhooks feeding unified narrative
+    - [ ] KINSHIP.md Auto-Generation: Relational context documentation
+    - [ ] Four Directions Mapping: EAST (receive) → SOUTH (queue) → WEST (integrate) → NORTH (teach)
+  - **Local Agent (miadi-code) Integration**:
+    - [ ] Three-Universe Session Processing: Analyze terminal sessions through all lenses
+    - [ ] Structural Tension Chart Generation: via coaia-narrative integration
+    - [ ] Ceremony Memory Upload: Push local context to cloud ceremony registry
+    - [ ] Clipboard Monitoring: Detect gist URLs for auto-registration
+  - **Polysynthetic DSL Foundation** (Long-term):
+    - [ ] State Encoding: vai/vti/vii patterns for ceremony state machines
+    - [ ] Indigenous Linguistic Structure: Encode relational wisdom into code
+    - [ ] Teaching System: Extract patterns and create learning materials
+  - **Monitoring & Visualization**:
+    - [ ] Queue Health Dashboard: Visual monitoring of action queue
+    - [ ] Agent Status Dashboard: Online/offline tracking across agents
+    - [ ] Kinship Visualizer: Parent/child ceremony relationships
+    - [ ] Cross-Repo Narrative View: Unified story across repositories
+  - **Documentation**: See `issue-171--f016dc81-605f-4fd0-8e02-4690675a6b65--2602120807/VISION_REFINED.md` for full three-universe context and ceremonial purpose
+- [ ] **QSTASH Integration**: ❌ Previously attempted, never functional - considering replacement with action queue system
 - [ ] **Vector Indexing**: Semantic search and content discovery capabilities
 - [ ] **End-to-end Testing**: Complete testing with real GitHub webhook events
 - [ ] **Performance Optimization**: Optimize Redis operations and event processing
@@ -313,4 +357,4 @@ The current version includes Narrative Performance features, advanced visualizat
 
 This roadmap is a living document and will be updated based on user feedback, technological advancements, and strategic priorities. We welcome community input on feature priorities and development direction.
 
-Last updated: June 22, 2025
+Last updated: February 27, 2026

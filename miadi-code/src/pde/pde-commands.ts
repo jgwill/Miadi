@@ -5,17 +5,19 @@
 import chalk from 'chalk';
 import {
   decomposePrompt,
+  decomposePromptWithLLM,
   formatDecomposition,
   quickDecompose,
   isComplexPrompt,
   exportDecompositionJSON,
   exportWorkflow,
-  DecompositionOptions,
 } from './decomposer.js';
-import { DEFAULT_PDE_CONFIG, PDEConfig } from './pde-types.js';
+import { DEFAULT_PDE_CONFIG } from './pde-types.js';
 import { formatIntentExtraction, extractIntents } from './intent-extractor.js';
 import { buildDependencyGraph, formatDependencyGraph } from './dependency-analyzer.js';
 import { mapIntentsToWheel, formatWheelAssignments, getCeremonyRequirements } from './medicine-wheel-mapper.js';
+import { loadConfig } from '../config.js';
+import type { Engine } from '../types.js';
 
 // Store last decomposition for reference
 let lastDecomposition: ReturnType<typeof decomposePrompt> | null = null;
@@ -30,12 +32,19 @@ export async function handlePDECommand(
   const parts = args.trim().split(/\s+/);
   const subCommand = parts[0]?.toLowerCase() || 'help';
   const restArgs = parts.slice(1).join(' ');
-  
+
   switch (subCommand) {
     case 'decompose':
     case 'd':
+      // Check for --llm or --engine flags
+      if (restArgs.includes('--llm') || restArgs.includes('--engine')) {
+        return await llmDecompose(restArgs, projectRoot);
+      }
       return handleDecompose(restArgs);
-      
+
+    case 'llm':
+      return await llmDecompose(restArgs, projectRoot);
+
     case 'quick':
     case 'q':
       return handleQuickDecompose(restArgs);
@@ -79,6 +88,48 @@ export async function handlePDECommand(
     case '?':
     default:
       return getPDEHelp();
+  }
+}
+
+/**
+ * LLM-enhanced decomposition using active engine
+ */
+async function llmDecompose(rawArgs: string, projectRoot: string): Promise<string> {
+  // Parse --engine flag
+  const engineMatch = rawArgs.match(/--engine\s+(\w+)/);
+  const engine = (engineMatch?.[1] as Engine) || undefined;
+
+  // Strip flags from prompt
+  const prompt = rawArgs
+    .replace(/--llm/g, '')
+    .replace(/--engine\s+\w+/g, '')
+    .trim();
+
+  if (!prompt) {
+    return chalk.yellow('Usage: /pde llm "your prompt"\n       /pde decompose --llm "your prompt"\n       /pde decompose --engine copilot "your prompt"');
+  }
+
+  const config = loadConfig();
+
+  try {
+    const result = await decomposePromptWithLLM(
+      prompt,
+      { config, engine, projectRoot },
+    );
+    lastDecomposition = result;
+
+    const engineLabel = result.engine || config.engine;
+    const header = chalk.cyan(`⚡ LLM-Enhanced Decomposition (engine: ${engineLabel})\n`);
+    return header + formatDecomposition(result);
+  } catch (error) {
+    // Fallback info
+    const fallbackNote = chalk.yellow('\n⚠ LLM extraction failed, falling back to keyword mode\n');
+    try {
+      lastDecomposition = decomposePrompt(prompt);
+      return fallbackNote + formatDecomposition(lastDecomposition);
+    } catch (fbErr) {
+      return chalk.red(`Decomposition error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 }
 
@@ -311,7 +362,10 @@ function getPDEHelp(): string {
 Decompose complex prompts into actionable workflows.
 
 COMMANDS:
-  /pde decompose "prompt"  Full 5-layer decomposition
+  /pde decompose "prompt"  Full 5-layer decomposition (keyword)
+  /pde llm "prompt"        LLM-enhanced decomposition (active engine)
+  /pde decompose --llm "p" Same as /pde llm
+  /pde decompose --engine copilot "p"  Use specific engine
   /pde quick "prompt"      Quick summary view
   /pde intents "prompt"    Layer 1: Intent extraction only
   /pde deps "prompt"       Layer 2: Dependency graph only

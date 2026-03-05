@@ -1,0 +1,39 @@
+/**
+ * A2A Message Send API
+ *
+ * POST /api/a2a/message - Send a message from one agent to another
+ */
+
+import { NextRequest, NextResponse } from "next/server"
+import { sendMessage } from "@/lib/a2a-message-broker"
+import { logMessageSend } from "@/lib/a2a-tracer"
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { from, to, type, payload, traceId } = body
+
+    if (!from || !to || !type) {
+      return NextResponse.json(
+        { error: "Missing required fields: from, to, type" },
+        { status: 400 }
+      )
+    }
+
+    const message = await sendMessage(from, to, type, payload ?? {})
+
+    if (traceId) {
+      logMessageSend(traceId, from, to, type, payload ?? {})
+    }
+
+    return NextResponse.json({
+      success: true,
+      message,
+    })
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: error.message },
+      { status: 500 }
+    )
+  }
+}
