@@ -63,7 +63,7 @@ const ROLE_CONFIG: Record<string, { categories: string[], enabledTools?: string[
   },
   keeper: {
     categories: ['memory', 'spiral', 'data-structures'],
-    enabledTools: ['miadi-db-stats', 'miadi-db-threeways-summary']
+    enabledTools: ['miadi-get-database-stats', 'miadi-get-three-ways-summary', 'miadi-analyze-health']
   },
   operator: {
     categories: ['session', 'workflow', 'ai'],
@@ -364,15 +364,50 @@ registerSimpleGroup(forgeTools, 'forge', {
   operation: z.string().optional().describe('Forge operation')
 });
 
-// Spiral memory tools
-registerSimpleGroup(spiralMemoryTools, 'spiral', {
-  namespace: z.string().optional().describe('Spiral namespace'),
-  topic: z.string().optional().describe('Spiral topic'),
-  value: z.any().optional().describe('Value to store'),
-  ceremonialPhase: z.string().optional().describe('Ceremonial phase'),
-  metadata: z.any().optional().describe('Additional metadata'),
-  limit: z.number().optional().describe('Limit results'),
-  depth: z.number().optional().describe('Descent depth')
+// Spiral memory tools (explicit routing - positional params)
+Object.entries(spiralMemoryTools).forEach(([name, handler]) => {
+  const miadiName = toMiadiName(name);
+  if (!shouldRegisterTool(name, miadiName, 'spiral')) { skippedCount++; return; }
+  registeredCount++;
+  registerMiadiTool(
+    name,
+    `Miadi spiral ${name} operation`,
+    {
+      key: z.string().optional().describe('Spiral memory key'),
+      namespace: z.string().optional().describe('Spiral namespace'),
+      topic: z.string().optional().describe('Spiral topic'),
+      value: z.any().optional().describe('Value to store'),
+      ceremonialPhase: z.string().optional().describe('Ceremonial phase'),
+      metadata: z.any().optional().describe('Additional metadata'),
+      patterns: z.array(z.string()).optional().describe('Patterns array for collectMemories'),
+      pattern: z.string().optional().describe('Search pattern with wildcards'),
+      reason: z.string().optional().describe('Reason for review queue'),
+      limit: z.number().optional().describe('Limit results'),
+      depth: z.number().optional().describe('Descent depth')
+    },
+    (args: any) => {
+      switch (name) {
+        case 'storeSpiralMemory':
+          return (handler as Function)(args.namespace, args.topic, args.value, args.ceremonialPhase, args.metadata);
+        case 'getSpiralMemory':
+          return (handler as Function)(args.key);
+        case 'spiralDescent':
+          return (handler as Function)(args.key, args.depth || 3);
+        case 'getRecentSpiral':
+          return (handler as Function)(args.namespace, args.limit || 10);
+        case 'searchSpiralPattern':
+          return (handler as Function)(args.pattern);
+        case 'getSpiralStats':
+          return (handler as Function)(args.namespace);
+        case 'queueForReview':
+          return (handler as Function)(args.key, args.reason);
+        case 'collectMemories':
+          return (handler as Function)(args.patterns || []);
+        default:
+          return (handler as Function)(args);
+      }
+    }
+  );
 });
 
 // Ceremonial diary tools

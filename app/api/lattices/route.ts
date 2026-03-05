@@ -40,7 +40,7 @@ function formatLatticeKey(key: string): string {
   return `lattices:${cleanKey}`
 }
 
-// GET endpoint to retrieve Lattice content
+// GET endpoint to list lattice keys
 export async function GET(request: Request) {
   try {
     // Validate the token (either reader or writer)
@@ -60,63 +60,29 @@ export async function GET(request: Request) {
       )
     }
 
-    // Get the URL and extract the Lattice key from the path
     const url = new URL(request.url)
-    const path = url.pathname
-    const pathParts = path.split("/")
+    const pattern = url.searchParams.get("pattern") || "*"
 
-    // The key should be the last part of the path
-    const key = pathParts[pathParts.length - 1]
+    // Build Redis pattern: prefix with lattices: if not already present
+    const redisPattern = pattern.startsWith("lattices:") || pattern.startsWith("lattice:")
+      ? pattern
+      : `lattices:${pattern}`
 
-    // If no key is provided, return an error
-    if (!key || key === "lattices") {
-      return new Response(
-        JSON.stringify({
-          error: "Missing key parameter",
-          message: "Please provide a Lattice key in the URL path",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
+    // Scan for keys
+    const keys = await redis.keys(redisPattern)
+    
+    // Also check singular prefix
+    const singularPattern = redisPattern.replace(/^lattices:/, "lattice:")
+    const singularKeys = await redis.keys(singularPattern)
 
-    // Format the key with the proper prefix
-    const redisKey = formatLatticeKey(key)
+    // Combine and deduplicate, strip prefix for display
+    const allKeys = [...new Set([...keys, ...singularKeys])]
+    const displayKeys = allKeys.map(k => k.replace(/^lattices:/, "").replace(/^lattice:/, ""))
 
-    console.log("API fetching Redis key:", redisKey) // Debug log
-
-    // Try to fetch with the standard "lattices:" prefix
-    let value = await redis.get(redisKey)
-
-    // If not found, try with the singular "lattice:" prefix
-    if (value === null) {
-      const singularKey = `lattice:${key.replace(/^lattices:/, "").replace(/^lattice:/, "")}`
-      console.log("API trying alternate Redis key:", singularKey) // Debug log
-      value = await redis.get(singularKey)
-    }
-
-    // If the key doesn't exist in either form, return a 404
-    if (value === null) {
-      console.log("API key not found in Redis") // Debug log
-      return new Response(
-        JSON.stringify({
-          error: "Lattice not found",
-          message: `No Lattice found for key: ${key}`,
-        }),
-        {
-          status: 404,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
-
-    // Return the value as JSON
     return new Response(
       JSON.stringify({
-        key,
-        value,
+        keys: displayKeys,
+        count: displayKeys.length,
         timestamp: new Date().toISOString(),
       }),
       {
@@ -125,12 +91,12 @@ export async function GET(request: Request) {
       },
     )
   } catch (error) {
-    console.error("Error fetching Lattice:", error)
+    console.error("Error listing Lattices:", error)
 
     return new Response(
       JSON.stringify({
         error: "Internal server error",
-        message: "An error occurred while fetching the Lattice",
+        message: "An error occurred while listing Lattices",
       }),
       {
         status: 500,
@@ -140,7 +106,7 @@ export async function GET(request: Request) {
   }
 }
 
-// POST endpoint to create/update Lattice content
+// POST endpoint to create/update Lattice content (accepts key in body)
 export async function POST(request: Request) {
   try {
     // Validate the token with writer permission required
@@ -160,20 +126,14 @@ export async function POST(request: Request) {
       )
     }
 
-    // Get the URL and extract the Lattice key from the path
-    const url = new URL(request.url)
-    const path = url.pathname
-    const pathParts = path.split("/")
+    const body = await request.json()
+    const key = body.key
 
-    // The key should be the last part of the path
-    const key = pathParts[pathParts.length - 1]
-
-    // If no key is provided, return an error
-    if (!key || key === "lattices") {
+    if (!key) {
       return new Response(
         JSON.stringify({
           error: "Missing key parameter",
-          message: "Please provide a Lattice key in the URL path",
+          message: "Please provide a key in the request body",
         }),
         {
           status: 400,
@@ -182,15 +142,12 @@ export async function POST(request: Request) {
       )
     }
 
-    // Parse the request body to get the value
-    const body = await request.json()
-
-    // Check if value is provided
-    if (body.value === undefined) {
+    const value = body.content || body.value
+    if (value === undefined) {
       return new Response(
         JSON.stringify({
-          error: "Missing value parameter",
-          message: "Please provide a value in the request body",
+          error: "Missing value/content parameter",
+          message: "Please provide content or value in the request body",
         }),
         {
           status: 400,
@@ -199,17 +156,14 @@ export async function POST(request: Request) {
       )
     }
 
-    // Format the key with the proper prefix
     const redisKey = formatLatticeKey(key)
+    const storeValue = body.metadata ? { content: value, metadata: body.metadata } : value
+    await redis.set(redisKey, storeValue)
 
-    // Store the value in Redis
-    await redis.set(redisKey, body.value)
-
-    // Return success response
     return new Response(
       JSON.stringify({
         key,
-        value: body.value,
+        value: storeValue,
         timestamp: new Date().toISOString(),
         message: "Lattice stored successfully",
       }),

@@ -65,6 +65,45 @@ export async function GET(request: Request, { params }: { params: { key: string 
   }
 }
 
+// DELETE endpoint for individual lattice
+export async function DELETE(request: Request, { params }: { params: { key: string } }) {
+  try {
+    if (!validateToken(request, true)) {
+      return NextResponse.json(
+        { error: "Unauthorized", message: "Writer token required" },
+        { status: 401 }
+      )
+    }
+
+    const { key } = params
+    
+    // Try both prefixes
+    const deleted1 = await redis.del(`lattice:${key}`)
+    const deleted2 = await redis.del(`lattices:${key}`)
+
+    if (!deleted1 && !deleted2) {
+      return NextResponse.json(
+        { error: "Lattice not found", message: `No lattice found for key: ${key}` },
+        { status: 404 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      key,
+      message: "Lattice deleted successfully",
+      timestamp: new Date().toISOString(),
+    })
+
+  } catch (error) {
+    console.error("Error deleting lattice:", error)
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    )
+  }
+}
+
 // POST endpoint for individual lattice
 export async function POST(request: Request, { params }: { params: { key: string } }) {
   try {
