@@ -13,6 +13,3 @@
 ## `MISSION_251231.md`
 
 * Precede what would go into this file, in time, that file content would migrate in this file and because other agents relate to that file, we would simply write to come in this file for working on it.
-
-
-

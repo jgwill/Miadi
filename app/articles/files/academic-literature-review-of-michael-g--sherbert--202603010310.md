@@ -168,4 +168,3 @@ In practical terms, living out these ideas involves integrating ceremony, reflec
 [^18]: https://brigadeleader.csbministries.org/members/m-sherbert-7117/profile/
 
 [^19]: https://www.youtube.com/watch?v=JwtFcca2DBA
-

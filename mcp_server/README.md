@@ -10,20 +10,20 @@ A **Model Context Protocol (MCP) server** that exposes the **Miadi Three-Pathway
 
 ### Install & Run Locally
 
-```bash
+\`\`\`bash
 npx miadi-mcp-server
-```
+\`\`\`
 
 Or clone and build:
 
-```bash
+\`\`\`bash
 cd mcp_server
 npm install
 cp .env.example .env   # Configure EH_TOKEN and EH_API_URL
 npm run build
 npm start              # stdio transport (local clients)
 npm run start:remote   # HTTP transport (remote clients)
-```
+\`\`\`
 
 ### Environment Variables
 
@@ -45,7 +45,7 @@ npm run start:remote   # HTTP transport (remote clients)
 
 Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
-```json
+\`\`\`json
 {
   "mcpServers": {
     "miadi": {
@@ -58,26 +58,26 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
     }
   }
 }
-```
+\`\`\`
 
 ### Claude.ai (Remote)
 
 1. Start the remote server:
-   ```bash
+   \`\`\`bash
    npm run start:remote
-   ```
+   \`\`\`
 2. Expose via tunnel (ngrok, Cloudflare Tunnel, etc.):
-   ```bash
+   \`\`\`bash
    ./scripts/start-with-ngrok.sh
-   ```
+   \`\`\`
 3. In Claude.ai Settings → Connectors → Add Custom Connector:
    - **Name**: `miadi`
    - **URL**: `https://your-domain.example.com/mcp`
 
 **Authentication**: The server requires a Bearer token on `/mcp`. By default it uses `EH_TOKEN`. To set a separate token:
-```bash
+\`\`\`bash
 export MCP_AUTH_TOKEN=your-secret-token
-```
+\`\`\`
 
 Claude.ai sends the token via the Authorization header automatically when configured.
 
@@ -85,7 +85,7 @@ Claude.ai sends the token via the Authorization header automatically when config
 
 In `.vscode/settings.json` or user settings:
 
-```json
+\`\`\`json
 {
   "mcp": {
     "servers": {
@@ -96,11 +96,11 @@ In `.vscode/settings.json` or user settings:
     }
   }
 }
-```
+\`\`\`
 
 Or for local stdio:
 
-```json
+\`\`\`json
 {
   "mcp": {
     "servers": {
@@ -116,7 +116,7 @@ Or for local stdio:
     }
   }
 }
-```
+\`\`\`
 
 ### Any MCP Client (HTTP)
 
@@ -127,7 +127,7 @@ The remote server exposes a standard MCP endpoint:
 | `POST` | `/mcp` | MCP JSON-RPC endpoint |
 | `GET` | `/health` | Health check |
 
-```bash
+\`\`\`bash
 # Health (no auth required)
 curl https://your-domain.example.com/health
 
@@ -136,7 +136,7 @@ curl -X POST https://your-domain.example.com/mcp \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -d '{"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}'
-```
+\`\`\`
 
 ---
 
@@ -144,23 +144,23 @@ curl -X POST https://your-domain.example.com/mcp \
 
 ### With ngrok
 
-```bash
+\`\`\`bash
 # Set your ngrok domain (optional)
 export NGROK_DOMAIN=your-subdomain.ngrok-free.app
 
 # Start server + tunnel
 ./scripts/start-with-ngrok.sh [port]
-```
+\`\`\`
 
 ### With Docker / Reverse Proxy
 
-```bash
+\`\`\`bash
 # Build and start
 npm run build
 MCP_PORT=3330 npm run start:remote
 
 # Then proxy via nginx, Caddy, etc. to https://your-domain.com → localhost:3330
-```
+\`\`\`
 
 The server listens on `0.0.0.0:3330` by default. CORS is pre-configured for `claude.ai` and `*.ngrok-free.app`.
 
@@ -180,17 +180,17 @@ The server listens on `0.0.0.0:3330` by default. CORS is pre-configured for `cla
 | `developer` | 🛠️ Full system access | All 17 | ~103 |
 | `minimal` | 🌱 Core memory only | 1 category | ~10 |
 
-```bash
+\`\`\`bash
 # Start with a specific role via CLI
 ./scripts/start-with-ngrok.sh --role storyteller
 
 # Or via environment variable
 export MIADI_TOOLS_ROLE=architect
-```
+\`\`\`
 
 ### Category Selection
 
-```bash
+\`\`\`bash
 # Enable specific categories
 MIADI_TOOLS_ENABLED=memory,session,ai
 
@@ -201,7 +201,7 @@ MIADI_TOOLS_DISABLED=workflow,forge
 MIADI_TOOLS_ROLE=researcher
 MIADI_TOOLS_ENABLED=narrative-performance
 MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait
-```
+\`\`\`
 
 ### 17 Tool Categories
 

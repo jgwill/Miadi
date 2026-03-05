@@ -58,7 +58,7 @@ The MiaDi platform (`/src/Miadi-18/app`) currently has:
 
 ### The Vision
 
-```
+\`\`\`
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                        GITHUB WEBHOOK SOURCES                            │
 │  (Repository A, Repository B, Repository C...)                           │
@@ -99,13 +99,13 @@ The MiaDi platform (`/src/Miadi-18/app`) currently has:
 │  - queue polling service (NEW)                                          │
 │  - sync client for narrative output (NEW)                               │
 └──────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### How It Works
 
 #### Scenario 1: Local Agent Online
 
-```
+\`\`\`
 1. GitHub → POST webhook to Vercel cloud
 2. Cloud receives, stores in Redis with event ID
 3. Cloud publishes to `webhooks:live` channel (real-time)
@@ -114,43 +114,43 @@ The MiaDi platform (`/src/Miadi-18/app`) currently has:
 6. Local stores narrative beats locally + sends to cloud
 7. Local marks action complete: POST /api/queue/actions/{id}/complete
 8. Cloud removes from pending queue
-```
+\`\`\`
 
 **Result**: Near real-time processing, local gets priority.
 
 #### Scenario 2: Local Agent Offline (Office Closed)
 
-```
+\`\`\`
 1. GitHub → POST webhook to Vercel cloud
 2. Cloud receives, stores in Redis with event ID
 3. Cloud publishes to `webhooks:live` channel (no subscribers)
 4. Cloud adds to persistent queue: `actions:pending:local` with timestamp
 5. (Optional) Cloud executes fallback processing if configured
 6. Queue persists until local comes online
-```
+\`\`\`
 
 **Later, when local comes online:**
 
-```
+\`\`\`
 7. Local agent starts, sends heartbeat: POST /api/sync/status
 8. Cloud recognizes local is back
 9. Local polls queue: GET /api/queue/actions/next
 10. Cloud returns oldest pending action
 11. Local processes, marks complete
 12. Repeat until queue empty
-```
+\`\`\`
 
 **Result**: No webhook lost, local processes when available, cloud can provide fallback.
 
 #### Scenario 3: Dual Processing (Both Environments)
 
-```
+\`\`\`
 1. GitHub → POST webhook to Vercel cloud
 2. Cloud processes immediately (Engineer perspective for technical triage)
 3. Cloud also queues for local (Ceremony perspective for relational analysis)
 4. Local processes when online, adds Ceremony narrative layer
 5. Both perspectives stored in Redis under same event ID
-```
+\`\`\`
 
 **Result**: Complementary processing, cloud handles urgency, local adds depth.
 
@@ -160,7 +160,7 @@ The MiaDi platform (`/src/Miadi-18/app`) currently has:
 
 ### Redis Schema (Shared Between Cloud and Local)
 
-```typescript
+\`\`\`typescript
 // Webhook event storage (existing)
 "github:webhook:{timestamp}" → {
   type: string,
@@ -221,13 +221,13 @@ TTL: 5 minutes (refresh on each heartbeat)
 "webhooks:live"             // Real-time webhook broadcasts
 "actions:assigned:local"    // Action assignments to local
 "actions:completed:local"   // Completion notifications from local
-```
+\`\`\`
 
 ### API Endpoints (NEW)
 
 #### `/api/queue/actions` - Action Queue Management
 
-```typescript
+\`\`\`typescript
 // GET /api/queue/actions/next
 // Returns next pending action for local agent
 {
@@ -269,11 +269,11 @@ TTL: 5 minutes (refresh on each heartbeat)
   actions: [ /* list of pending */ ],
   oldestAction: "2026-02-11T15:30:00Z"
 }
-```
+\`\`\`
 
 #### `/api/sync/status` - Local Agent Heartbeat
 
-```typescript
+\`\`\`typescript
 // POST /api/sync/status
 // Local sends heartbeat every 60 seconds
 {
@@ -305,13 +305,13 @@ TTL: 5 minutes (refresh on each heartbeat)
     pendingQueue: 5
   }
 }
-```
+\`\`\`
 
 ### Webhook Receiver Enhancement
 
 Modify `/api/ceremony/webhook/github/route.ts`:
 
-```typescript
+\`\`\`typescript
 export async function POST(request: NextRequest) {
   // ... existing validation ...
 
@@ -388,13 +388,13 @@ function determinePriority(agentData: AgentFriendlyGitHubEvent): number {
   // Normal: everything else
   return 0
 }
-```
+\`\`\`
 
 ### Local Agent Enhancement (`miadi-code`)
 
 #### Queue Polling Service (NEW)
 
-```typescript
+\`\`\`typescript
 // miadi-code/lib/queue-poller.ts
 import { Redis } from '@upstash/redis'
 
@@ -529,11 +529,11 @@ export class QueuePoller {
     }
   }
 }
-```
+\`\`\`
 
 #### Real-Time Subscriber (NEW)
 
-```typescript
+\`\`\`typescript
 // miadi-code/lib/webhook-subscriber.ts
 import { Redis } from '@upstash/redis'
 
@@ -571,7 +571,7 @@ export class WebhookSubscriber {
     // Process immediately if online
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -599,7 +599,7 @@ export class WebhookSubscriber {
 - `/lib/github-webhook-etl.ts` - Add priority determination
 
 **Testing**:
-```bash
+\`\`\`bash
 # 1. Trigger webhook
 curl -X POST http://localhost:3000/api/ceremony/webhook/github 
   -H "Content-Type: application/json" 
@@ -610,7 +610,7 @@ curl http://localhost:3000/api/queue/actions/pending
 
 # 3. Get next action
 curl http://localhost:3000/api/queue/actions/next
-```
+\`\`\`
 
 ### Phase 2: Heartbeat & Status (Cloud + Local)
 
@@ -630,7 +630,7 @@ curl http://localhost:3000/api/queue/actions/next
 - `/app/api/ceremony/webhook/github/route.ts` - Check local status
 
 **Testing**:
-```bash
+\`\`\`bash
 # Local sends heartbeat
 curl -X POST http://localhost:3000/api/sync/status 
   -H "Content-Type: application/json" 
@@ -638,7 +638,7 @@ curl -X POST http://localhost:3000/api/sync/status
 
 # Check status
 curl http://localhost:3000/api/sync/status
-```
+\`\`\`
 
 ### Phase 3: Queue Polling (Local)
 
@@ -658,14 +658,14 @@ curl http://localhost:3000/api/sync/status
 - `/miadi-code/src/index.ts` - Start poller on launch
 
 **Testing**:
-```bash
+\`\`\`bash
 # Start miadi-code with queue poller
 miadi-code --queue-mode
 
 # Trigger webhook (cloud)
 # Verify local processes it
 # Check completion status
-```
+\`\`\`
 
 ### Phase 4: Real-Time Pub/Sub (Optional Enhancement)
 
@@ -701,7 +701,7 @@ miadi-code --queue-mode
 
 ### Environment Variables (Cloud - Vercel)
 
-```bash
+\`\`\`bash
 # Existing
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=xxx
@@ -715,11 +715,11 @@ QUEUE_MAX_RETRIES=3
 QUEUE_RETRY_DELAY=60               # seconds
 LOCAL_AGENT_TIMEOUT=120            # seconds (heartbeat timeout)
 FALLBACK_PROCESSING=false          # Should cloud process if local offline?
-```
+\`\`\`
 
 ### Environment Variables (Local - miadi-code)
 
-```bash
+\`\`\`bash
 # Existing
 KV_REST_API_URL=https://...        # Same as cloud
 KV_REST_API_TOKEN=xxx              # Same as cloud
@@ -729,7 +729,7 @@ QUEUE_POLL_INTERVAL=5              # seconds
 QUEUE_MODE=true                    # Enable queue polling
 INSTANCE_ID=miadi-code:office-1    # Unique instance identifier
 HEARTBEAT_INTERVAL=60              # seconds
-```
+\`\`\`
 
 ---
 
@@ -764,7 +764,7 @@ HEARTBEAT_INTERVAL=60              # seconds
 
 If issues occur:
 
-```bash
+\`\`\`bash
 # Disable queueing (cloud)
 QUEUE_ENABLED=false
 
@@ -773,7 +773,7 @@ QUEUE_MODE=false
 
 # Clear queue if needed (cloud)
 redis-cli ZREMRANGEBYRANK actions:pending:local 0 -1
-```
+\`\`\`
 
 Existing webhook processing continues without queue system.
 
@@ -811,7 +811,7 @@ After full implementation, we should see:
 
 Support multiple local agents (office, home, backup):
 
-```typescript
+\`\`\`typescript
 // Each agent has unique instance ID
 "agent:heartbeat:office-1"
 "agent:heartbeat:home-1"
@@ -820,41 +820,41 @@ Support multiple local agents (office, home, backup):
 // Queue supports assignment
 "actions:assigned:office-1"
 "actions:assigned:home-1"
-```
+\`\`\`
 
 ### Priority Queue
 
 Different queues by priority:
 
-```typescript
+\`\`\`typescript
 "actions:pending:local:urgent"   // Priority 2
 "actions:pending:local:high"     // Priority 1
 "actions:pending:local:normal"   // Priority 0
-```
+\`\`\`
 
 ### QStash Alternative
 
 Replace failed QStash with queue system:
 
-```typescript
+\`\`\`typescript
 // Delayed execution via queue
 await queueAction(action, { delay: 300 }) // 5 minutes
 
 // Cron scheduling via recurring queue items
 await scheduleAction(action, { cron: "0 9 * * *" })
-```
+\`\`\`
 
 ### Cross-Repository Coordination
 
 Queue actions across multiple repositories:
 
-```typescript
+\`\`\`typescript
 // Repository-specific queues
 "actions:pending:repo:jgwill/miadi"
 "actions:pending:repo:jgwill/coaia"
 
 // Local agent subscribes to multiple
-```
+\`\`\`
 
 ---
 

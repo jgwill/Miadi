@@ -91,7 +91,7 @@ path: /src/mia-code
 - **Event**: pull_request_review_comment
 - **Author**: Copilot
 - **Context**: The addSceneEmbedding function does not validate that the memory bank exists before attempting to add embeddings to it. If a non-existent bankId is provided, the function will silently create Redis keys without a parent bank, potentially leading to orphaned embeddings. Consider adding a bank existence check at the start of this function, similar to how queryCrossAttention validates the bank exists.
-```suggestion
+\`\`\`suggestion
 ): Promise<SceneEmbedding> {
   // Ensure the target memory bank exists before adding
 
@@ -254,4 +254,3 @@ path: /src/mia-code
 - **Event**: issues
 - **Author**: jgwill
 - **Context**: No comment body
-

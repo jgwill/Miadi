@@ -205,7 +205,7 @@ From main codebase:
 
 ### Cloud (Vercel)
 
-```bash
+\`\`\`bash
 # Existing
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=xxx
@@ -216,11 +216,11 @@ QUEUE_ENABLED=true
 QUEUE_MAX_RETRIES=3
 QUEUE_RETRY_DELAY=60
 LOCAL_AGENT_TIMEOUT=120
-```
+\`\`\`
 
 ### Local (miadi-code)
 
-```bash
+\`\`\`bash
 # Existing (same as cloud)
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=xxx
@@ -229,7 +229,7 @@ KV_REST_API_TOKEN=xxx
 QUEUE_MODE=true
 QUEUE_POLL_INTERVAL=5
 API_BASE_URL=http://localhost:3000
-```
+\`\`\`
 
 ---
 

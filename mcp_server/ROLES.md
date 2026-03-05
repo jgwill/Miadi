@@ -14,9 +14,9 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Categories**: 4 categories + Core tools
 **Total Tools**: ~20 tools
 
-```bash
+\`\`\`bash
 ./scripts/start-with-ngrok.sh --role architect
-```
+\`\`\`
 
 **Enabled Categories**:
 - `forge` (system state management)
@@ -35,9 +35,9 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Categories**: 4 categories + Core tools
 **Total Tools**: ~25 tools
 
-```bash
+\`\`\`bash
 ./scripts/start-with-ngrok.sh --role storyteller
-```
+\`\`\`
 
 **Enabled Categories**:
 - `storytelling` (story sessions, generation, outlines)
@@ -56,9 +56,9 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Categories**: 3 categories + Core tools
 **Total Tools**: ~20 tools
 
-```bash
+\`\`\`bash
 ./scripts/start-with-ngrok.sh --role keeper
-```
+\`\`\`
 
 **Enabled Categories**:
 - `memory` (Redis key-value operations)
@@ -76,9 +76,9 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Categories**: 3 categories + Core tools
 **Total Tools**: ~20 tools
 
-```bash
+\`\`\`bash
 ./scripts/start-with-ngrok.sh --role operator
-```
+\`\`\`
 
 **Enabled Categories**:
 - `session` (session lifecycle management)
@@ -96,9 +96,9 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Categories**: 2 categories + Core tools
 **Total Tools**: ~15 tools
 
-```bash
+\`\`\`bash
 ./scripts/start-with-ngrok.sh --role analyst
-```
+\`\`\`
 
 **Enabled Categories**:
 - `rag` (Two-Eyed Seeing research queries)
@@ -132,11 +132,11 @@ When multiple configuration methods are used, they are applied in this order:
 5. **Tool Disablement** (`MIADI_TOOLS_DISABLED` with tool names)
 
 **Example**:
-```bash
+\`\`\`bash
 ./scripts/start-with-ngrok.sh --role storyteller
 # Plus additional tool:
 export MIADI_TOOLS_ENABLED=miadi-rag-execute
-```
+\`\`\`
 
 Result: Storyteller tools + RAG execution tool.
 

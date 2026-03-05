@@ -18,7 +18,7 @@
 
 ## Architecture
 
-```
+\`\`\`
 Text Prompt (new beat)
        ↓
 Cross-Attention Query
@@ -41,7 +41,7 @@ Three-Universe Analysis
 ├── Engineer: structural dependencies
 ├── Ceremony: relational threads
 └── Story Engine: narrative arc patterns
-```
+\`\`\`
 
 ## Three-Universe Achievement Views
 
@@ -63,9 +63,9 @@ Each universe interprets cross-attention results differently. The API's `include
 
 ## Redis Key Patterns
 
-```
+\`\`\`
 CrossAttention.Bank.{bankId}              - Bank metadata
 CrossAttention.Bank.{bankId}.embeddings   - Embedding ID list
 CrossAttention.Embedding.{embeddingId}    - Scene data
 CrossAttention.Query.{queryId}            - Result cache (24h TTL)
-```
+\`\`\`

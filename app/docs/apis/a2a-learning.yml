@@ -13,9 +13,9 @@ info:
     2. **Trace correlation** — All interactions share a `traceId` for full observability
     3. **Session inheritance** — Child sessions receive parent context via A2A handoff
 
-    ```
+    \`\`\`
     GitHub Event → Miadi Webhook → Agent A (analysis) → A2A Message → Agent B (reflection) → Story Beat
-    ```
+    \`\`\`
 
     ## Three-Universe Processing
 

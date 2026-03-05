@@ -1,6 +1,6 @@
 # Architecture Diagram: Hybrid Cloud/Local Webhook System
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────────────────────┐
 │                                 GITHUB                                          │
 │                        (Webhook Event Sources)                                  │
@@ -181,13 +181,13 @@
 │  └─────────────────────────────────────────────────────────────────────────┘  │
 │                                                                                 │
 └─────────────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ## Flow Diagrams
 
 ### Flow 1: Local Agent Online (Real-Time Processing)
 
-```
+\`\`\`
 Time: T0
 GitHub → Webhook → Vercel Cloud
                    ↓
@@ -214,13 +214,13 @@ Local → POST /api/queue/actions/{actionId}/complete
         Marks status as "completed"
         ↓
 Done ✅
-```
+\`\`\`
 
 **Total Latency**: ~45 seconds from webhook to completion
 
 ### Flow 2: Local Agent Offline (Queue Accumulation)
 
-```
+\`\`\`
 Time: T0
 GitHub → Webhook → Vercel Cloud
                    ↓
@@ -268,13 +268,13 @@ Local → Poll queue → GET /api/queue/actions/next
 Time: T0 + 8 hours + 15 minutes
 Queue cleared ✅
 All 15 actions processed
-```
+\`\`\`
 
 **Result**: No webhooks lost, all processed when local available
 
 ### Flow 3: Action Failure & Retry
 
-```
+\`\`\`
 Time: T0
 Local → Process action
         ↓
@@ -314,7 +314,7 @@ Local → Process action
         Status: "completed"
         ↓
 Done ✅
-```
+\`\`\`
 
 **Result**: Automatic retry on transient failures, max 3 attempts
 
@@ -324,7 +324,7 @@ Done ✅
 
 ### Webhook → Redis → Local → Redis (Full Cycle)
 
-```
+\`\`\`
 ┌────────────────┐
 │ GitHub Webhook │
 └───────┬────────┘
@@ -401,7 +401,7 @@ Done ✅
                                            │ action:status:{id}    │
                                            │   → "completed"       │
                                            └───────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -479,7 +479,7 @@ Done ✅
 
 ### Check Queue Health
 
-```bash
+\`\`\`bash
 # Queue size
 redis-cli ZCARD actions:pending:local
 
@@ -491,11 +491,11 @@ redis-cli KEYS "action:status:*" | xargs redis-cli MGET | jq '.status' | sort | 
 
 # Local agent status
 redis-cli GET agent:heartbeat:local
-```
+\`\`\`
 
 ### Performance Metrics
 
-```bash
+\`\`\`bash
 # Average processing time
 redis-cli KEYS "action:status:*" | while read key; do
   redis-cli HGET $key completedAt
@@ -506,7 +506,7 @@ done | jq -s 'map(select(. != null)) | map(. / 1000) | add / length'
 redis-cli KEYS "action:status:*" | while read key; do
   redis-cli HGET $key status
 done | jq -s 'map(select(. == "completed")) | length'
-```
+\`\`\`
 
 ---
 
