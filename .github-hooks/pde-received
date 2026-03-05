@@ -1,0 +1,68 @@
+#!/bin/bash
+# .github-hooks/pde-received
+# Triggered when a PDE decomposition is received via webhook
+# This hook receives the stored decomposition payload via stdin
+# Enabled by PDE_GITHUB_TRIGGER_SESSION=true
+
+PAYLOAD=$(cat)
+
+# Extract PDE information from the payload
+PDE_ID=$(echo "$PAYLOAD" | jq -r '.decomposition.id // "unknown"')
+PRIMARY_ACTION=$(echo "$PAYLOAD" | jq -r '.decomposition.result.primary.action // ""')
+PRIMARY_TARGET=$(echo "$PAYLOAD" | jq -r '.decomposition.result.primary.target // ""')
+URGENCY=$(echo "$PAYLOAD" | jq -r '.decomposition.result.primary.urgency // "session"')
+CONFIDENCE=$(echo "$PAYLOAD" | jq -r '.decomposition.result.primary.confidence // 0')
+SECONDARY_COUNT=$(echo "$PAYLOAD" | jq -r '.decomposition.result.secondary | length')
+ACTION_STACK_COUNT=$(echo "$PAYLOAD" | jq -r '.decomposition.result.actionStack | length')
+AMBIGUITY_COUNT=$(echo "$PAYLOAD" | jq -r '.decomposition.result.ambiguities | length')
+WORKDIR=$(echo "$PAYLOAD" | jq -r '.workdir // ""')
+ORIGINAL_PROMPT=$(echo "$PAYLOAD" | jq -r '.decomposition.prompt // ""' | head -c 120)
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔍 PDE Decomposition Received" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔑 PDE ID: $PDE_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⚡ Primary: $PRIMARY_ACTION → $PRIMARY_TARGET" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📊 Urgency: $URGENCY | Confidence: $CONFIDENCE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📋 Secondary intents: $SECONDARY_COUNT" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📦 Action stack items: $ACTION_STACK_COUNT" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⚠️  Ambiguities: $AMBIGUITY_COUNT" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📂 Workdir: $WORKDIR" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💬 Prompt: ${ORIGINAL_PROMPT:0:100}..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔑 Redis Key: $WEBHOOK_STRUCTURED_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🧭 Four Directions Summary:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌅 EAST (Vision):     $(echo "$PAYLOAD" | jq -r '.decomposition.result.directions.east | length') items" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔥 SOUTH (Analysis):  $(echo "$PAYLOAD" | jq -r '.decomposition.result.directions.south | length') items" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌊 WEST (Validation): $(echo "$PAYLOAD" | jq -r '.decomposition.result.directions.west | length') items" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   ❄️  NORTH (Action):    $(echo "$PAYLOAD" | jq -r '.decomposition.result.directions.north | length') items" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Log to miadi log
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.pde-received\",\"data\":{\"pdeId\":\"$PDE_ID\",\"action\":\"$PRIMARY_ACTION\",\"target\":\"$PRIMARY_TARGET\",\"urgency\":\"$URGENCY\",\"secondaryCount\":$SECONDARY_COUNT,\"actionStackCount\":$ACTION_STACK_COUNT,\"workdir\":\"$WORKDIR\"}}" >> "$LOG_FILE"
+
+# ════════════════════════════════════════════════════════════════
+# POTENTIAL AUTOMATIONS
+# ════════════════════════════════════════════════════════════════
+#
+# 1. Launch a rise-pde-session based on the decomposition:
+# miadi-code prompt "Execute PDE plan $PDE_ID" --yolo --project "$WORKDIR"
+#
+# 2. Create a structural tension chart tracking the PDE action stack:
+# curl -X POST http://localhost:3335/api/stc/store-mention \
+#   -H "Content-Type: application/json" \
+#   -d "{\"pdeId\": \"$PDE_ID\", \"action\": \"$PRIMARY_ACTION\", \"target\": \"$PRIMARY_TARGET\"}"
+#
+# 3. Notify the pde-review-companion skill to start reviewing
+#
+# ════════════════════════════════════════════════════════════════
+
+echo "✅ PDE $PDE_ID hook completed" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+exit 0
