@@ -6,10 +6,10 @@
 ## 🏗️ Core Architecture Overview
 
 ### Bridge Pattern Implementation
-```
+\`\`\`
 Claude → MCP Tool Calls → MCP Server → HTTP API → Miadi Agent System
                        ← Tool Results ←          ←               ←
-```
+\`\`\`
 
 ### Key Components
 
@@ -47,32 +47,32 @@ Claude → MCP Tool Calls → MCP Server → HTTP API → Miadi Agent System
 ## 🔧 Build System
 
 ### Dependencies
-```json
+\`\`\`json
 {
   "@modelcontextprotocol/sdk": "^1.17.0",
   "axios": "^1.6.0",
   "dotenv": "^16.3.0",
   "zod": "^3.22.0"
 }
-```
+\`\`\`
 
 ### Build Process
-```bash
+\`\`\`bash
 # Development build with esbuild
 npm run build
 # esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --external:@modelcontextprotocol/sdk
-```
+\`\`\`
 
 ### Environment Configuration
-```bash
+\`\`\`bash
 EH_TOKEN="your_miadi_api_token"
 EH_API_URL="https://your-api-endpoint.com"
-```
+\`\`\`
 
 ## 🛠️ Tool Registration Pattern
 
 ### Complete Tool Example
-```typescript
+\`\`\`typescript
 server.tool(
   'miadi-store-memory',
   'Store data in memory with TTL',
@@ -89,7 +89,7 @@ server.tool(
     return createMCPResponse(result, 'miadi-store-memory');
   }
 );
-```
+\`\`\`
 
 ### Tool Categories
 
@@ -140,12 +140,12 @@ server.tool(
 4. **Comprehensive Logging**: Request/response logging with `logToolUsage()`
 
 ### Error Flow
-```
+\`\`\`
 API Error → Axios Interceptor → Tool Error Handler → MCP Error Response → Claude
-```
+\`\`\`
 
 ### Error Response Format
-```typescript
+\`\`\`typescript
 {
   content: [
     {
@@ -154,7 +154,7 @@ API Error → Axios Interceptor → Tool Error Handler → MCP Error Response �
     }
   ]
 }
-```
+\`\`\`
 
 ## 🧪 Testing Strategy
 
@@ -176,7 +176,7 @@ API Error → Axios Interceptor → Tool Error Handler → MCP Error Response �
 ## 🚀 Deployment Configuration
 
 ### Claude Desktop Integration
-```json
+\`\`\`json
 {
   "mcpServers": {
     "miadi": {
@@ -189,7 +189,7 @@ API Error → Axios Interceptor → Tool Error Handler → MCP Error Response �
     }
   }
 }
-```
+\`\`\`
 
 ### Production Deployment
 1. **Build**: `npm run build`
@@ -216,7 +216,7 @@ API Error → Axios Interceptor → Tool Error Handler → MCP Error Response �
 
 ### MCP Response Format
 All tools must return responses in the correct MCP format:
-```typescript
+\`\`\`typescript
 {
   content: [
     {
@@ -225,7 +225,7 @@ All tools must return responses in the correct MCP format:
     }
   ]
 }
-```
+\`\`\`
 
 ### Environment Validation
 Server exits on startup if required environment variables are missing:
@@ -287,4 +287,4 @@ To recreate this MCP server:
 2. **Enhanced Testing**: Add unit tests and integration tests
 3. **Performance Optimization**: Add caching and connection pooling
 4. **Monitoring**: Add health checks and metrics
-5. **Documentation**: Add tool usage examples and API mapping 
+5. **Documentation**: Add tool usage examples and API mapping

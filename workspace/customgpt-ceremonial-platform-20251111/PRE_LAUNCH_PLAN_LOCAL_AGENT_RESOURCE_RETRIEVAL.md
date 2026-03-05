@@ -33,12 +33,12 @@
 - Any configuration files linking directions to operations/roles
 
 **Package as**:
-```
+\`\`\`
 workspace/customgpt-ceremonial-platform-20251111/
   ├── _RESOURCES_FROM_LOCAL_AGENT/
   │   └── IAIP_directions/
   │       └── [all IAIP direction files]
-```
+\`\`\`
 
 **What I'll do with it**:
 - Compare against my hallucinated framework doc (03_FOUR_DIRECTIONS_MEDICINE_WHEEL_FRAMEWORK.md)
@@ -58,7 +58,7 @@ workspace/customgpt-ceremonial-platform-20251111/
 - Any configuration files
 
 **Package as**:
-```
+\`\`\`
 workspace/customgpt-ceremonial-platform-20251111/
   ├── _RESOURCES_FROM_LOCAL_AGENT/
   │   └── The_Playful_Pedagogue_Prototype/
@@ -67,7 +67,7 @@ workspace/customgpt-ceremonial-platform-20251111/
   │       ├── custom_actions/
   │       ├── knowledge_base/
   │       └── config.json (if exists)
-```
+\`\`\`
 
 **What I'll do with it**:
 - Understand the ACTUAL structure of how you build CustomGPT agents
@@ -85,14 +85,14 @@ workspace/customgpt-ceremonial-platform-20251111/
 - Examples of how agents receive pre-tool-use-hook input
 
 **Package as**:
-```
+\`\`\`
 workspace/customgpt-ceremonial-platform-20251111/
   ├── _RESOURCES_FROM_LOCAL_AGENT/
   │   └── Plan_Patterns/
   │       ├── plan_template.md
   │       ├── miette_claude_plan_perspective.sh
   │       └── trace_creation_example.txt
-```
+\`\`\`
 
 **What I'll do with it**:
 - Understand how to structure THIS plan document correctly
@@ -110,13 +110,13 @@ workspace/customgpt-ceremonial-platform-20251111/
 - Session/ceremony concepts in IAIP context
 
 **Package as**:
-```
+\`\`\`
 workspace/customgpt-ceremonial-platform-20251111/
   ├── _RESOURCES_FROM_LOCAL_AGENT/
   │   └── IAIP_Context/
   │       ├── README.md
   │       └── [relevant docs]
-```
+\`\`\`
 
 **What I'll do with it**:
 - Understand if "Ke" is IAIP-specific or broader
@@ -228,7 +228,7 @@ This is **BRILLIANT** because it solves the hallucination problem:
 
 ## 🎯 SUMMARY FOR LOCAL AGENT EXECUTION
 
-```
+\`\`\`
 YOUR TASK:
 1. Navigate to /src/IAIP/directions/ → copy all files → package in workspace
 2. Navigate to /cesaret/book/_/tcc/Systems/CustomGPT/The_Playful_Pedagogue/ → copy all → package
@@ -249,10 +249,10 @@ workspace/customgpt-ceremonial-platform-20251111/
 │   └── Plan_Patterns/
 │       ├── INDEX.md
 │       └── [pattern files]
-```
+\`\`\`
 
 Then: Claude Code reads these → refactors docs → produces CORRECT spec.
-```
+\`\`\`
 
 ---
 

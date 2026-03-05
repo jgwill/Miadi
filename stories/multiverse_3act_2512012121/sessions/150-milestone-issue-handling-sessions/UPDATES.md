@@ -13,7 +13,7 @@
 **Solution**: Moved to persistent location
 
 **Changed**:
-```bash
+\`\`\`bash
 # Before
 MILESTONE_SESSION_DIR="/tmp/milestone_sessions"
 DEDUP_FILE="/tmp/.webhook_dedup_${key}"
@@ -21,7 +21,7 @@ DEDUP_FILE="/tmp/.webhook_dedup_${key}"
 # After
 MILESTONE_SESSION_DIR="/a/src/_sessiondata/milestone_sessions"
 DEDUP_FILE="/a/src/_sessiondata/webhook_dedup/${key}"
-```
+\`\`\`
 
 **Effect**: Session registry survives reboots, deduplication state persists
 
@@ -35,14 +35,14 @@ DEDUP_FILE="/a/src/_sessiondata/webhook_dedup/${key}"
 **New Behavior**:
 
 **First Issue (New Session)**:
-```
+\`\`\`
 You are 🧠Mia/🌸Miette analyzing a MILESTONE-BOUND ISSUE...
 
 [Standard new session prompt]
-```
+\`\`\`
 
 **Subsequent Issues (Resume Session)**:
-```
+\`\`\`
 You are 🧠Mia/🌸Miette CONTINUING work on an active milestone.
 
 **⚠️ CONTINUATION MODE**
@@ -68,7 +68,7 @@ This is NOT a fresh start. You have context from previous issues.
 **CRITICAL**: Create a NEW parent SPAN for this issue under milestone trace
 
 Structure:
-```
+\`\`\`
 🎯 Milestone: TraceFlow UI (root trace)
 ├── 📋 Issue #4 (previous container)
 ├── 📋 Issue #5 (previous container)
@@ -76,11 +76,11 @@ Structure:
     ├── 🔍 Repository Analysis
     ├── 📝 Context Generation
     └── ✅ Readiness Check
-```
+\`\`\`
 
 ### 4. Create CONTEXT.md for NEW Issue
 [Includes "Milestone Continuity" section with previous issues]
-```
+\`\`\`
 
 ---
 
@@ -113,34 +113,34 @@ Structure:
 ### Before Enhancement
 
 **Issue #4** (first):
-```
+\`\`\`
 Prompt: "You are analyzing a MILESTONE-BOUND ISSUE..."
 Session: New session created
 Context: No previous work
-```
+\`\`\`
 
 **Issue #5** (second):
-```
+\`\`\`
 Prompt: "You are analyzing a MILESTONE-BOUND ISSUE..."  ❌ Same generic prompt
 Session: Resume session abc-123
 Context: No awareness of issue #4  ❌ Loses context
-```
+\`\`\`
 
 ### After Enhancement
 
 **Issue #4** (first):
-```
+\`\`\`
 Prompt: "You are analyzing a MILESTONE-BOUND ISSUE..."
 Session: New session abc-123 created
 Context: First issue in milestone
-```
+\`\`\`
 
 **Issue #5** (second):
-```
+\`\`\`
 Prompt: "CONTINUATION MODE - Previous issues: [4]"  ✅ Aware of continuation
 Session: Resume session abc-123
 Context: Reviews issue #4 work, links observations  ✅ Maintains context
-```
+\`\`\`
 
 ---
 
@@ -148,7 +148,7 @@ Context: Reviews issue #4 work, links observations  ✅ Maintains context
 
 ### Prompt Detection Logic
 
-```bash
+\`\`\`bash
 # Check if milestone has existing session
 MILESTONE_SESSION_CHECK="/a/src/_sessiondata/milestone_sessions/${REPO_OWNER}__${REPO_NAME}__milestone-${MILESTONE_NUMBER}.json"
 
@@ -172,19 +172,19 @@ else
     First issue: #$ISSUE_NUMBER
     EOF
 fi
-```
+\`\`\`
 
 ### Session Metadata Update
 
 When resuming, session registry updates:
-```json
+\`\`\`json
 {
   "session_id": "abc-123",
   "issues_processed": [4, 5, 6],  // Grows with each issue
   "last_issue": 6,
   "last_activity": "2026-01-16T15:45:00.000Z"
 }
-```
+\`\`\`
 
 ---
 
@@ -196,10 +196,10 @@ When resuming, session registry updates:
 - Verifies session metadata tracking
 
 **Run Tests**:
-```bash
+\`\`\`bash
 cd /a/src/Miadi/stories/multiverse_3act_2512012121/sessions/150-milestone-issue-handling-sessions
 bash test_milestone_handler.sh
-```
+\`\`\`
 
 ---
 
@@ -217,15 +217,15 @@ bash test_milestone_handler.sh
 ## 🎯 Verification
 
 ### Check Session Registry Persists
-```bash
+\`\`\`bash
 ls -lh /a/src/_sessiondata/milestone_sessions/
 cat /a/src/_sessiondata/milestone_sessions/*.json | jq .
-```
+\`\`\`
 
 ### Monitor Continuation Mode
-```bash
+\`\`\`bash
 tail -f /src/logs-webhook-output.log | grep -E "CONTINUATION|🆕 Creating|♻️  Resuming"
-```
+\`\`\`
 
 ### Verify Prompt Context
 When issue #5 arrives for milestone with existing session:

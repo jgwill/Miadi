@@ -89,7 +89,7 @@
 ## Files Structure
 
 ### Implementation Files
-```
+\`\`\`
 miadi-code/src/
 ├── dashboard.ts              # Interactive TUI
 ├── dashboard.test.ts         # Dashboard tests
@@ -113,10 +113,10 @@ miadi-code/src/
 │   ├── pde-commands.ts       # CLI commands
 │   └── index.ts              # Module exports
 └── ...
-```
+\`\`\`
 
 ### Rispecs Files
-```
+\`\`\`
 rispecs/miadi-code/
 ├── SPEC.md                   # Main RISE specification
 ├── STATUS.md                 # This file
@@ -128,14 +128,14 @@ rispecs/miadi-code/
 └── multiline-input/
     ├── SPEC.md               # Multiline input specification
     └── STATUS.md             # Multiline input status
-```
+\`\`\`
 
 ---
 
 ## CLI Commands Implemented
 
 ### STC Workspace Commands
-```bash
+\`\`\`bash
 /stc config list                    - List all workspace mappings
 /stc config add <owner/repo> <path> - Add a workspace mapping
 /stc config remove <owner/repo>     - Remove a workspace mapping
@@ -149,16 +149,16 @@ rispecs/miadi-code/
 /stc action complete "<name>"       - Mark action as complete
 /stc sync                           - Sync STC files with chart
 /stc commit                         - Git commit and push chart changes
-```
+\`\`\`
 
 ### Dashboard Commands
-```bash
+\`\`\`bash
 /dashboard                          - Launch interactive TUI
 /ui                                 - Alias for /dashboard
-```
+\`\`\`
 
 ### PDE Commands
-```bash
+\`\`\`bash
 /pde decompose "<prompt>"           - Full 5-layer decomposition
 /pde quick "<prompt>"               - Quick summary view
 /pde intents "<prompt>"             - Layer 1: Intent extraction
@@ -170,7 +170,7 @@ rispecs/miadi-code/
 /pde ceremony [type]                - Show ceremony requirements
 /pde export [format]                - Export last result (json/yaml/md)
 /pde last                           - Show last decomposition
-```
+\`\`\`
 
 ---
 

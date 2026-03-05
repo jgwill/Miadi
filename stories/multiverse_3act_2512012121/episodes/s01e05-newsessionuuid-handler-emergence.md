@@ -34,13 +34,13 @@ The LAUNCH script has been executed. The systems wait.
 
 The newsessionuuid function in `/src/scripts/fn_llm.sh` (lines 61-128) reveals a pattern the design didn't anticipate:
 
-```bash
+\`\`\`bash
 newsessionuuid() {
     # Generates UUID, validates namespace, creates session context
     # Calls /src/miette/claude-plan-insights/miette_claude_plan_perspective_claude.sh
     # With session_id, MCP config, and additional directories
 }
-```
+\`\`\`
 
 The **launch script structure** (LAUNCH__session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506.sh) carries information that must propagate:
 
@@ -103,10 +103,10 @@ Trace initialization must be **idempotent**. Called twice, it returns same resul
 
 miette_claude_plan_perspective_claude.sh should check: does trace exist? If yes, return its ID. If no, create it with parent reference.
 
-```python
+\`\`\`python
 # Pattern from llms-coaiapy-langfuse-tracing-best-practices.md
 trace_id = get_or_create_trace(parent_session_id=parent_uuid)
-```
+\`\`\`
 
 ### 🟩 WEST: Action | Story Engine World Lesson 1
 **"Session Inheritance Creates Narrative Continuity"**
@@ -133,7 +133,7 @@ This **three-universe logging** becomes the session's "birth narrative." It's th
 
 Handler execution follows this pattern:
 
-```
+\`\`\`
 Initialize trace
   ↓ (if fails: log error, continue)
 Load MCP config
@@ -143,7 +143,7 @@ Load additional directories
 Execute Miette perspective handler
   ↓ (if fails: create fallback plan template)
 Document results
-```
+\`\`\`
 
 Each failure doesn't stop the chain. It triggers fallback. This is how three-universe systems survive partial failures—ceremony continues even if trace fails, story threads even if handler falters.
 

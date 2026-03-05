@@ -16,7 +16,7 @@ The PDE module implements a 5-layer decomposition pipeline based on academic res
 
 ### File Structure
 
-```
+\`\`\`
 miadi-code/src/pde/
 ├── pde-types.ts          # TypeScript interfaces for all layers
 ├── intent-extractor.ts   # Layer 1: Intent extraction & classification
@@ -27,11 +27,11 @@ miadi-code/src/pde/
 ├── decomposer.ts         # Main orchestrator
 ├── pde-commands.ts       # CLI command handlers
 └── index.ts              # Module exports
-```
+\`\`\`
 
 ### Architecture
 
-```
+\`\`\`
 User Prompt
     ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -64,7 +64,7 @@ User Prompt
 └─────────────────────────────────────────────────────────────┘
     ↓
 Structured DecomposedPrompt Object
-```
+\`\`\`
 
 ---
 
@@ -103,7 +103,7 @@ Transform complex, multi-intent user prompts into structured, actionable workflo
 **Input**: Raw prompt string
 **Output**: `IntentExtractionResult`
 
-```typescript
+\`\`\`typescript
 interface IntentExtractionResult {
   explicitIntents: ExplicitIntent[];   // Action + target + constraints
   implicitIntents: ImplicitIntent[];   // Inferred requirements
@@ -111,7 +111,7 @@ interface IntentExtractionResult {
   originalPrompt: string;
   timestamp: string;
 }
-```
+\`\`\`
 
 **Intent Types**:
 - `CREATION` - Generate new artifacts
@@ -126,7 +126,7 @@ interface IntentExtractionResult {
 **Input**: `ClassifiedIntent[]`
 **Output**: `DependencyGraph`
 
-```typescript
+\`\`\`typescript
 interface DependencyGraph {
   nodes: Map<string, DependencyNode>;
   edges: DependencyEdge[];
@@ -134,7 +134,7 @@ interface DependencyGraph {
   maxDepth: number;
   executionOrder: string[][]; // Grouped by parallel stages
 }
-```
+\`\`\`
 
 **Edge Types**:
 - `prerequisite` - Must complete before
@@ -159,7 +159,7 @@ interface DependencyGraph {
 **Input**: Intents + Graph + Wheel assignments
 **Output**: `WorkflowTemplate`
 
-```typescript
+\`\`\`typescript
 interface WorkflowTemplate {
   workflowId: string;
   name: string;
@@ -167,14 +167,14 @@ interface WorkflowTemplate {
   totalTasks: number;
   createdAt: string;
 }
-```
+\`\`\`
 
 ### Layer 5: Execution Planning
 
 **Input**: `WorkflowTemplate`
 **Output**: `ExecutionPlan`
 
-```typescript
+\`\`\`typescript
 interface ExecutionPlan {
   planId: string;
   tasks: ExecutionTask[];
@@ -183,7 +183,7 @@ interface ExecutionPlan {
   status: 'pending' | 'running' | 'completed' | 'failed';
   requiredTools: string[];
 }
-```
+\`\`\`
 
 ---
 
@@ -213,7 +213,7 @@ interface ExecutionPlan {
 
 ### Programmatic API
 
-```typescript
+\`\`\`typescript
 import { 
   decomposePrompt, 
   formatDecomposition,
@@ -225,7 +225,7 @@ if (isComplexPrompt(userInput)) {
   const result = decomposePrompt(userInput);
   console.log(formatDecomposition(result));
 }
-```
+\`\`\`
 
 ---
 

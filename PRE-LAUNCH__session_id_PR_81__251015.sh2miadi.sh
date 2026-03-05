@@ -22,5 +22,3 @@ WEST_LAUNCHER_BASH_SCRIPT="LAUNCH__session_id_PR_81__251015.sh"
 for f in $(cd $ps && ls *md);do
 	thpmf "$ns:session:$s:docs:$f" "$ps/$f"
 done
-
-

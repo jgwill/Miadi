@@ -47,4 +47,4 @@ export function trace(label: string, data?: any) {
     // eslint-disable-next-line no-console
     console.error("Trace write error", err)
   }
-} 
+}

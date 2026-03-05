@@ -70,16 +70,16 @@
 **AI Model**: Gemini 2.5 Flash Lite (configurable via `GOOGLE_MODEL`)
 
 **Request**:
-```typescript
+\`\`\`typescript
 {
   universe: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE',
   context: ContextLog[],
   previousSceneId?: string
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   success: true,
   scene: {
@@ -95,7 +95,7 @@
     generatedAt: '2025-12-06T03:53:35.649Z'
   }
 }
-```
+\`\`\`
 
 **Fallback**: Mock scenes used if AI fails or API key missing.
 
@@ -104,7 +104,7 @@
 **Redis Key Pattern**: `Story.live-monitor.{universe}.{timestamp}`
 
 **Stored Data**:
-```typescript
+\`\`\`typescript
 {
   ...scene,
   archivedAt: '2025-12-06T03:53:42.296Z',
@@ -119,7 +119,7 @@
     sevenGenerationPreservation: true
   }
 }
-```
+\`\`\`
 
 **TTL**: 30 days (2592000 seconds)
 

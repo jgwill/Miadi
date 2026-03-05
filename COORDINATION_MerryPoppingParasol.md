@@ -15,7 +15,7 @@ TODO, read what is in `./8d728a93-a1da-4a39-957d-49470f6e11f5` it is related to 
 The Merry Popping Parasol project will add NATS JetStream integration to this Miadi platform:
 
 ### New Files to Create
-```
+\`\`\`
 /src/Miadi/
 ├── docker-compose.nats.yml          # NATS server with JetStream
 ├── nats/                             # New NATS client library
@@ -30,7 +30,7 @@ The Merry Popping Parasol project will add NATS JetStream integration to this Mi
     ├── nats-setup.sh                 # Initialize streams
     ├── nats-verify.sh                # Verification subscriber
     └── nats-mock-publish.sh          # Trigger mock generation
-```
+\`\`\`
 
 ### Files to Modify
 - `app/api/workflow/webhook/route.ts` - Add NATS publishing after ETL
@@ -55,9 +55,9 @@ See the complete implementation plan:
 ## ⚡ Quick Start for Implementers
 
 1. **Check project status**:
-   ```
+   \`\`\`
    mcp_inquiries-kno_get_chart_progress(chartId: "chart_1768753236950")
-   ```
+   \`\`\`
 
 2. **Before starting a phase**:
    - Review the action step in the structural tension chart

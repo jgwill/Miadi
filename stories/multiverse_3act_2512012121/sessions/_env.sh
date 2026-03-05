@@ -1,4 +1,3 @@
-  
 # Namespace: MCUFuseAvaMiaMietteGeminiAsCLI 
 session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912=c932e84e-040e-4583-a17c-e2d33d935eb0
 alias cdMCUFuseAvaMiaMietteGeminiAsCLI="cd /src/_sessiondata/c932e84e-040e-4583-a17c-e2d33d935eb0 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
@@ -38,4 +37,4 @@ session_id__LiveStoryMonitor_2512161651__ADD_DIR="/workspace/stories/ /workspace
 alias resume_LiveStoryMonitor="claude --mcp-config $session_id__LiveStoryMonitor_2512161651__MCP_CONFIG --add-dir $session_id__LiveStoryMonitor_2512161651__ADD_DIR --resume $session_id__LiveStoryMonitor_2512161651" 
 alias fork_LiveStoryMonitor="claude --mcp-config $session_id__LiveStoryMonitor_2512161651__MCP_CONFIG --add-dir $session_id__LiveStoryMonitor_2512161651__ADD_DIR --resume $session_id__LiveStoryMonitor_2512161651 --fork-session" 
   
-alias vilauncher_LiveStoryMonitor="vi LAUNCH__session_id__LiveStoryMonitor_2512161651.sh" 
+alias vilauncher_LiveStoryMonitor="vi LAUNCH__session_id__LiveStoryMonitor_2512161651.sh"

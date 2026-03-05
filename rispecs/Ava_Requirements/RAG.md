@@ -69,7 +69,7 @@ Enable AI agents to conduct comprehensive research by:
 **Purpose**: Execute bash commands on server with async UUID-based result retrieval
 
 **Request**:
-```typescript
+\`\`\`typescript
 POST /api/rag/execute
 {
   "command": string,           // Bash command to execute
@@ -84,10 +84,10 @@ POST /api/rag/execute
     "twoEyedSeeing": boolean  // Enable Indigenous+Western integration
   }
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   "success": true,
   "queryUUID": "rag-1234567890-abc",
@@ -96,14 +96,14 @@ POST /api/rag/execute
   "statusEndpoint": "/api/rag/status/{uuid}",
   "resultsEndpoint": "/api/rag/results/{uuid}"
 }
-```
+\`\`\`
 
 #### API Route: `/api/rag/status/{uuid}`
 
 **Purpose**: Check status of long-running query
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   "success": true,
   "uuid": "rag-1234567890-abc",
@@ -118,14 +118,14 @@ POST /api/rag/execute
   "updatedAt": "2025-10-23T00:05:00Z",
   "estimatedCompletion": "2025-10-23T00:15:00Z"
 }
-```
+\`\`\`
 
 #### API Route: `/api/rag/results/{uuid}`
 
 **Purpose**: Retrieve completed research results
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   "success": true,
   "uuid": "rag-1234567890-abc",
@@ -163,13 +163,13 @@ POST /api/rag/execute
   "completedAt": "2025-10-23T00:12:34Z",
   "executionTime": 754  // seconds
 }
-```
+\`\`\`
 
 ### 2. Agentic Flywheel Integration
 
 The Agentic Flywheel is a multi-iteration research pattern:
 
-```
+\`\`\`
 ┌─────────────────────────────────────┐
 │     1. Initial Query                │
 │     - Parse user intention          │
@@ -211,7 +211,7 @@ The Agentic Flywheel is a multi-iteration research pattern:
 │     - Create diary entry            │
 │     - Prepare deliverable           │
 └─────────────────────────────────────┘
-```
+\`\`\`
 
 ### 3. Pre-Signed UUID System
 
@@ -227,12 +227,12 @@ The Agentic Flywheel is a multi-iteration research pattern:
 - **Traceable**: Links to ceremonial diary entry
 
 **Storage Pattern**:
-```
+\`\`\`
 RAG.{participant}.query.{uuid}          // Query metadata
 RAG.{participant}.status.{uuid}         // Current status
 RAG.{participant}.results.{uuid}        // Final results
 RAG.{participant}.progress.{uuid}       // Progress updates
-```
+\`\`\`
 
 ### 4. Bash Command Execution Security
 
@@ -307,7 +307,7 @@ RAG.{participant}.progress.{uuid}       // Progress updates
 
 ### Service: `lib/rag-service.ts`
 
-```typescript
+\`\`\`typescript
 interface RAGQuery {
   id: string;
   uuid: string;
@@ -354,14 +354,14 @@ async function getQueryStatus(uuid: string): Promise<QueryStatus>
 async function getQueryResults(uuid: string): Promise<RAGResults>
 async function executeAgenticFlywheel(query: RAGQuery): Promise<RAGResults>
 async function storeResults(uuid: string, results: RAGResults): Promise<void>
-```
+\`\`\`
 
 ### Bash Scripts
 
 #### `/scripts/rag/flywheel.sh`
 Main agentic flywheel orchestration script
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # Agentic Flywheel for RAG queries
 
@@ -395,12 +395,12 @@ validate_completeness
 store_in_spiral "$UUID"
 create_diary_entry "$UUID"
 prepare_results "$UUID"
-```
+\`\`\`
 
 #### `/scripts/rag/progress-tracker.sh`
 Update progress status during execution
 
-```bash
+\`\`\`bash
 #!/bin/bash
 UUID=$1
 PHASE=$2
@@ -408,7 +408,7 @@ PERCENTAGE=$3
 
 # Update Redis with progress
 update_rag_progress "$UUID" "$PHASE" "$PERCENTAGE"
-```
+\`\`\`
 
 ---
 
@@ -440,24 +440,24 @@ update_rag_progress "$UUID" "$PHASE" "$PERCENTAGE"
 ## 📊 Data Flows
 
 ### Query Initiation Flow
-```
+\`\`\`
 User/Agent → POST /api/rag/execute → Generate UUID → Queue Job → Return UUID
-```
+\`\`\`
 
 ### Processing Flow
-```
+\`\`\`
 Queue → Bash Execution → Agentic Flywheel → Progress Updates → Store Results
-```
+\`\`\`
 
 ### Retrieval Flow
-```
+\`\`\`
 User → GET /api/rag/status/{uuid} → Check Status → If complete → GET /api/rag/results/{uuid}
-```
+\`\`\`
 
 ### Integration Flow
-```
+\`\`\`
 Results → Store in Spiral → Create Diary Entry → Link to Related Memories → Notify User
-```
+\`\`\`
 
 ---
 

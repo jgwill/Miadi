@@ -12,7 +12,7 @@ When a GitHub webhook is received:
 
 ## 📁 Hook Directory Structure
 
-```
+\`\`\`
 .github-hooks/
 ├── README.md              # Hook system documentation
 ├── push                   # Triggered on push events
@@ -24,21 +24,21 @@ When a GitHub webhook is received:
 ├── release               # Triggered on release events (create this)
 ├── ping                  # Triggered on ping events (create this)
 └── *                     # Wildcard hook for all events (create this)
-```
+\`\`\`
 
 ## 🔧 Creating a Hook
 
 ### 1. Create Executable Script
 
-```bash
+\`\`\`bash
 # Create hook file (must match GitHub event type)
 touch .github-hooks/issues
 chmod +x .github-hooks/issues
-```
+\`\`\`
 
 ### 2. Write Hook Script
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/issues
 
@@ -67,17 +67,17 @@ echo "Issue #$ISSUE_NUMBER: $ISSUE_TITLE"
 # - Send notifications
 
 exit 0
-```
+\`\`\`
 
 ### 3. Test Hook Locally
 
-```bash
+\`\`\`bash
 # Test with generated payload
 ./scripts/test-hook.sh issues
 
 # Test with custom payload file
 ./scripts/test-hook.sh issues sample-payloads/issue-opened.json
-```
+\`\`\`
 
 ## 📊 Available Event Types
 
@@ -98,7 +98,7 @@ Based on current webhook subscriptions:
 
 Hooks receive agent-friendly JSON via stdin:
 
-```json
+\`\`\`json
 {
   "eventType": "issues",
   "eventId": "github:issues:251207023419",
@@ -131,13 +131,13 @@ Hooks receive agent-friendly JSON via stdin:
     "url": "https://github.com/jgwill"
   }
 }
-```
+\`\`\`
 
 ## 🛠️ Common Use Cases
 
 ### 1. Auto-Label Issues
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/issues
 PAYLOAD=$(cat)
@@ -147,11 +147,11 @@ NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number')
 if echo "$TITLE" | grep -iq "bug"; then
   gh issue edit "$NUMBER" --add-label "bug" -R "$WEBHOOK_REPOSITORY"
 fi
-```
+\`\`\`
 
 ### 2. Trigger Structural Tension Charts
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/sub_issues
 PAYLOAD=$(cat)
@@ -160,11 +160,11 @@ PAYLOAD=$(cat)
 curl -X POST http://localhost:3335/api/ceremony/tension/chart/update \
   -H "Content-Type: application/json" \
   -d "$PAYLOAD"
-```
+\`\`\`
 
 ### 3. Send Notifications
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/pull_request
 PAYLOAD=$(cat)
@@ -174,11 +174,11 @@ if [[ "$WEBHOOK_ACTION" == "opened" ]]; then
   curl -X POST https://hooks.slack.com/... \
     -d "{\"text\":\"New PR in $WEBHOOK_REPOSITORY\"}"
 fi
-```
+\`\`\`
 
 ### 4. Custom Processing Pipeline
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/push
 PAYLOAD=$(cat)
@@ -191,31 +191,31 @@ echo "$COMMITS" | while IFS= read -r commit; do
   MSG=$(echo "$commit" | jq -r '.message')
   # Your processing logic
 done
-```
+\`\`\`
 
 ## 📡 API Endpoints
 
 ### List Installed Hooks
 
-```bash
+\`\`\`bash
 curl http://localhost:3335/api/hooks/list
-```
+\`\`\`
 
 Response:
-```json
+\`\`\`json
 {
   "hooksDirectory": "/a/src/Miadi-18/.github-hooks",
   "installedHooks": ["push", "issues", "issue_comment", "sub_issues"],
   "count": 4,
   "description": "Hooks are executed when matching GitHub webhook events are received"
 }
-```
+\`\`\`
 
 ## 🔍 Monitoring Hook Execution
 
 Hook execution is traced in `/a/src/logs.miadi.log`:
 
-```bash
+\`\`\`bash
 # View hook execution logs
 tail -f /a/src/logs.miadi.log | grep hook
 
@@ -224,7 +224,7 @@ tail -f /a/src/logs.miadi.log | grep hook
 {"ts":"...","label":"hook.execute.start","data":{"hook":"issues","eventType":"issues",...}}
 {"ts":"...","label":"hook.execute.success","data":{"hook":"issues","executionTime":123}}
 {"ts":"...","label":"webhook.hooks.executed","data":{"hooksRun":1,"successful":1,"failed":0}}
-```
+\`\`\`
 
 ## ⚙️ Configuration
 
@@ -244,7 +244,7 @@ If a hook fails:
 
 ## 🧪 Testing
 
-```bash
+\`\`\`bash
 # Test specific hook
 ./scripts/test-hook.sh push
 
@@ -261,7 +261,7 @@ cat > test-payload.json <<EOF
 EOF
 
 ./scripts/test-hook.sh push test-payload.json
-```
+\`\`\`
 
 ## 📝 Best Practices
 

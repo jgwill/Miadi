@@ -11,43 +11,43 @@ A terminal agent that processes all interactions through three interpretive lens
 
 ## Installation
 
-```bash
+\`\`\`bash
 cd Miadi-18/miadi-code
 npm install
 npm run build
 npm link  # Makes 'miadi-code' and 'miadi' available globally
-```
+\`\`\`
 
 ## Usage
 
 ### Interactive Mode (Default)
 
-```bash
+\`\`\`bash
 miadi-code
 # or simply
 miadi
-```
+\`\`\`
 
 ### Single Prompt
 
-```bash
+\`\`\`bash
 miadi prompt "Create a TypeScript function to parse JSON"
-```
+\`\`\`
 
 ### With Specific Engine
 
-```bash
+\`\`\`bash
 miadi --gemini "Quick refactor..."  # Use Gemini
 miadi --ollama "Local private execution..."  # Use Ollama (requires local Ollama)
 # Default is Claude, so no flag needed for Claude
-```
+\`\`\`
 
 ### Webhook Processing
 
-```bash
+\`\`\`bash
 # For .github-hooks integration
 cat webhook_payload.json | miadi webhook --type issues.opened
-```
+\`\`\`
 
 ## Features
 
@@ -133,7 +133,7 @@ cat webhook_payload.json | miadi webhook --type issues.opened
 
 ## Configuration
 
-```bash
+\`\`\`bash
 # Set default engine
 miadi config --set-engine claude
 
@@ -145,13 +145,13 @@ miadi config --set-yolo true
 
 # Set Ollama host
 miadi config --set-ollama-host http://localhost:11434
-```
+\`\`\`
 
 Config file location: `~/.config/miadi-code/config.json`
 
 ## Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                        miadi-code CLI                           │
 ├─────────────────────────────────────────────────────────────────┤
@@ -162,7 +162,7 @@ Config file location: `~/.config/miadi-code/config.json`
 ├─────────────────────────────────────────────────────────────────┤
 │  Multi-Engine │  COAIA Memory  │  Langfuse Tracing              │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ## Related Projects
 

@@ -1,6 +1,3 @@
-
-
-
 ## action-github-openapi-spec.yml  
 
 * Spec for the github actions
@@ -13,4 +10,3 @@
 ## output
 
 * captures of the configs of the Custom GPT
-

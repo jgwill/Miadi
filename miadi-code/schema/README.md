@@ -26,7 +26,7 @@ Each line in the file is a JSON object representing either:
 
 ### Entity Line
 
-```json
+\`\`\`json
 {
   "type": "entity",
   "name": "chart_1234567890123_desired_outcome",
@@ -39,11 +39,11 @@ Each line in the file is a JSON object representing either:
     "updatedAt": "2026-01-26T04:29:57.348Z"
   }
 }
-```
+\`\`\`
 
 ### Relation Line
 
-```json
+\`\`\`json
 {
   "type": "relation",
   "from": "chart_1234567890123_current_reality",
@@ -53,7 +53,7 @@ Each line in the file is a JSON object representing either:
     "createdAt": "2026-01-26T04:29:57.348Z"
   }
 }
-```
+\`\`\`
 
 ## Entity Types
 
@@ -80,7 +80,7 @@ Each line in the file is a JSON object representing either:
 
 ### Entity Metadata
 
-```typescript
+\`\`\`typescript
 {
   chartId?: string;              // "chart_1234567890123"
   dueDate?: string;              // "2026-02-01" (ISO date)
@@ -92,18 +92,18 @@ Each line in the file is a JSON object representing either:
   createdAt?: string;            // ISO timestamp
   updatedAt?: string;            // ISO timestamp
 }
-```
+\`\`\`
 
 ### Relation Metadata
 
-```typescript
+\`\`\`typescript
 {
   createdAt?: string;            // ISO timestamp
   strength?: number;             // 0-1 (relation strength)
   context?: string;              // Contextual info
   description?: string;          // Human-readable description
 }
-```
+\`\`\`
 
 ## Chart Structure
 
@@ -135,7 +135,7 @@ When an action step is expanded into a sub-chart:
 
 ### TypeScript (Direct File Access)
 
-```typescript
+\`\`\`typescript
 import { readFileSync } from 'fs';
 import type { CoaiaJsonlLine, StructuralTensionChart } from './types/coaia-jsonl.js';
 
@@ -152,11 +152,11 @@ const entities = lines.filter(line => line.type === 'entity');
 const charts = entities.filter(e =>
   e.entityType === 'structural_tension_chart'
 );
-```
+\`\`\`
 
 ### Python (Direct File Access)
 
-```python
+\`\`\`python
 import json
 from typing import List, Dict
 
@@ -180,11 +180,11 @@ def read_charts(filepath: str) -> List[Dict]:
             })
 
     return charts
-```
+\`\`\`
 
 ### Bash (Direct File Access)
 
-```bash
+\`\`\`bash
 # Count charts
 grep '"entityType":"structural_tension_chart"' chart.jsonl | wc -l
 
@@ -193,7 +193,7 @@ jq -r 'select(.entityType == "desired_outcome") | .observations[0]' chart.jsonl
 
 # List chart IDs
 jq -r 'select(.entityType == "structural_tension_chart") | .metadata.chartId' chart.jsonl
-```
+\`\`\`
 
 ## Benefits of Direct File Access
 
@@ -231,7 +231,7 @@ Using JSON Schema validators:
 
 ### Node.js (AJV)
 
-```typescript
+\`\`\`typescript
 import Ajv from 'ajv';
 import schema from './schema/coaia-narrative-jsonl.schema.json';
 
@@ -244,11 +244,11 @@ if (validate(line)) {
 } else {
   console.error('Invalid:', validate.errors);
 }
-```
+\`\`\`
 
 ### Python (jsonschema)
 
-```python
+\`\`\`python
 import json
 from jsonschema import validate, ValidationError
 
@@ -262,7 +262,7 @@ with open('chart.jsonl') as f:
             validate(instance=data, schema=schema)
         except ValidationError as e:
             print(f"Invalid line: {e.message}")
-```
+\`\`\`
 
 ## File Naming Conventions
 

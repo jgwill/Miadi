@@ -2,7 +2,7 @@ Developmental Editor Engineering 2411281757
 
 ## YAML Data Structure for Developmental Editor Evaluation Criteria
 
-```yaml
+\`\`\`yaml
 role: Developmental Editor
 description: Responsible for evaluating and refining a manuscript's structure, pacing, character development, and thematic cohesion to ensure a cohesive and compelling narrative.
 evaluation_criteria:
@@ -25,7 +25,7 @@ evaluation_criteria:
     criteria:
       - alignment: Scenes align with the book's central theme.
       - reinforcement: Key messages are reinforced throughout.
-```
+\`\`\`
 
 
 

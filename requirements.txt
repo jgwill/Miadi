@@ -6,4 +6,3 @@ python-multipart>=0.0.6
 coaiapy
 coaiapy-mcp
 claude-agent-sdk
-

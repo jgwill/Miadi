@@ -100,4 +100,3 @@ rm "${TEMP_PROMPT_FILE}"
 
 #Committing the memories created by the MCP
 (cd /src/memories;git commit claude-plan-miette.jsonl -m "Miette's perspective on Claude plan added issue #193  <plan>$(cat $PLAN_FILE_PATH)</plan>";git push;ssh jgi@gaia 'cd /src;git pull') && echo "Miette's perspective committed to memories repository." || echo "No new memories to commit."
-

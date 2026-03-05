@@ -73,14 +73,14 @@ Users create **automated content workflows** and **programmatic narrative constr
 8. API formats Redis key: "redstones:story.chapter3"
 9. API stores in Redis: `SET redstones:story.chapter3 "# Chapter 3..."`
 10. API returns success:
-```json
+\`\`\`json
 {
   "key": "story.chapter3",
   "value": "# Chapter 3\n\nThe journey continues...",
   "timestamp": "2025-11-18T14:30:00.000Z",
   "message": "RedStone stored successfully"
 }
-```
+\`\`\`
 11. CMS logs successful publication
 12. Readers immediately access new chapter at `/redstones/story.chapter3`
 
@@ -111,7 +111,7 @@ Users create **automated content workflows** and **programmatic narrative constr
 7. API applies limits (default 100, scan 3000)
 8. API removes prefix for display: `["config.api", "config.database", "config.cache"]`
 9. API returns response:
-```json
+\`\`\`json
 {
   "pattern": "redstones:config.*",
   "keys": ["config.api", "config.database", "config.cache"],
@@ -120,7 +120,7 @@ Users create **automated content workflows** and **programmatic narrative constr
   "limit": 100,
   "timestamp": "2025-11-18T14:35:00.000Z"
 }
-```
+\`\`\`
 10. Developer now knows all config keys
 11. Developer can retrieve specific configs via individual GET requests
 
@@ -151,7 +151,7 @@ Users create **automated content workflows** and **programmatic narrative constr
    - Formats: "redstones:intro", "redstones:about", "redstones:contact"
    - Fetches from Redis: `GET redstones:intro`, etc.
 7. API collects results:
-```json
+\`\`\`json
 {
   "items": [
     { "key": "intro", "value": "# Welcome\n\n..." },
@@ -163,7 +163,7 @@ Users create **automated content workflows** and **programmatic narrative constr
   "limit": 3,
   "timestamp": "2025-11-18T14:40:00.000Z"
 }
-```
+\`\`\`
 8. App receives all content in single response
 9. App renders landing page with all sections
 
@@ -190,12 +190,12 @@ Users create **automated content workflows** and **programmatic narrative constr
 4. API validates token with requireWriter=true
 5. Token doesn't match ITERAX_TOKEN_WRITER
 6. API returns 401 Unauthorized:
-```json
+\`\`\`json
 {
   "error": "Unauthorized",
   "message": "Writer token required for storing RedStones"
 }
-```
+\`\`\`
 7. Response includes header: `WWW-Authenticate: Bearer`
 8. Client receives clear authentication error
 9. Client can request proper credentials or switch to read operations
@@ -230,10 +230,10 @@ Users create **automated content workflows** and **programmatic narrative constr
 **Purpose**: Discover and retrieve RedStones matching patterns
 
 **Request Format**:
-```http
+\`\`\`http
 GET /api/redstones?pattern=story.*&limit=100&scanLimit=3000&list=true
 Authorization: Bearer <ITERAX_TOKEN>
-```
+\`\`\`
 
 **Query Parameters**:
 - `pattern` (optional): Glob pattern for key matching (default: "*")
@@ -247,7 +247,7 @@ Authorization: Bearer <ITERAX_TOKEN>
 - Ensures consistent Redis querying
 
 **Response Format (list=true)**:
-```json
+\`\`\`json
 {
   "pattern": "redstones:story.*",
   "keys": ["story.intro", "story.chapter1", "story.chapter2"],
@@ -256,10 +256,10 @@ Authorization: Bearer <ITERAX_TOKEN>
   "limit": 100,
   "timestamp": "2025-11-18T14:00:00.000Z"
 }
-```
+\`\`\`
 
 **Response Format (list=false, default)**:
-```json
+\`\`\`json
 {
   "pattern": "redstones:story.*",
   "items": [
@@ -274,7 +274,7 @@ Authorization: Bearer <ITERAX_TOKEN>
   "scanLimit": 3000,
   "timestamp": "2025-11-18T14:00:00.000Z"
 }
-```
+\`\`\`
 
 **Implementation Flow**:
 1. Validate read token (either ITERAX_TOKEN or ITERAX_TOKEN_WRITER)
@@ -293,7 +293,7 @@ Authorization: Bearer <ITERAX_TOKEN>
 **Purpose**: Retrieve specific set of RedStones by key array
 
 **Request Format**:
-```http
+\`\`\`http
 POST /api/redstones
 Authorization: Bearer <ITERAX_TOKEN>
 Content-Type: application/json
@@ -302,14 +302,14 @@ Content-Type: application/json
   "keys": ["intro", "about", "contact"],
   "limit": 10
 }
-```
+\`\`\`
 
 **Request Body**:
 - `keys` (required): Array of RedStone keys to retrieve
 - `limit` (optional): Max items to return (default: keys.length)
 
 **Response Format**:
-```json
+\`\`\`json
 {
   "items": [
     { "key": "intro", "value": "..." },
@@ -321,7 +321,7 @@ Content-Type: application/json
   "limit": 10,
   "timestamp": "2025-11-18T14:00:00.000Z"
 }
-```
+\`\`\`
 
 **Implementation Flow**:
 1. Validate read token
@@ -346,22 +346,22 @@ Content-Type: application/json
 **Purpose**: Retrieve single RedStone by exact key
 
 **Request Format**:
-```http
+\`\`\`http
 GET /api/redstones/story.chapter1
 Authorization: Bearer <ITERAX_TOKEN>
-```
+\`\`\`
 
 **Route Parameter**:
 - `key` (string): RedStone key from URL path
 
 **Response Format**:
-```json
+\`\`\`json
 {
   "key": "story.chapter1",
   "value": "# Chapter 1\n\nOnce upon a time...",
   "timestamp": "2025-11-18T14:00:00.000Z"
 }
-```
+\`\`\`
 
 **Implementation Flow**:
 1. Validate read token
@@ -383,7 +383,7 @@ Authorization: Bearer <ITERAX_TOKEN>
 **Purpose**: Create or update single RedStone
 
 **Request Format**:
-```http
+\`\`\`http
 POST /api/redstones/story.chapter1
 Authorization: Bearer <ITERAX_TOKEN_WRITER>
 Content-Type: application/json
@@ -391,7 +391,7 @@ Content-Type: application/json
 {
   "value": "# Chapter 1\n\nOnce upon a time..."
 }
-```
+\`\`\`
 
 **Route Parameter**:
 - `key` (string): RedStone key from URL path
@@ -400,14 +400,14 @@ Content-Type: application/json
 - `value` (any): Content to store (string, object, number, etc.)
 
 **Response Format**:
-```json
+\`\`\`json
 {
   "key": "story.chapter1",
   "value": "# Chapter 1\n\nOnce upon a time...",
   "timestamp": "2025-11-18T14:00:00.000Z",
   "message": "RedStone stored successfully"
 }
-```
+\`\`\`
 
 **Implementation Flow**:
 1. Validate writer token (requireWriter=true)
@@ -429,12 +429,12 @@ Content-Type: application/json
 
 #### Token Validation Function
 
-```typescript
+\`\`\`typescript
 function validateToken(
   request: Request,
   requireWriter: boolean = false
 ): boolean
-```
+\`\`\`
 
 **Logic**:
 1. Extract Authorization header
@@ -465,12 +465,12 @@ function validateToken(
 - Rationale: Prevent unauthorized content modification
 
 **401 Response Format**:
-```json
+\`\`\`json
 {
   "error": "Unauthorized",
   "message": "Invalid or missing authentication token"
 }
-```
+\`\`\`
 
 **Headers**:
 - `Content-Type: application/json`
@@ -480,7 +480,7 @@ function validateToken(
 
 #### formatRedstoneKey Function
 
-```typescript
+\`\`\`typescript
 function formatRedstoneKey(key: string): string {
   // URL decode (handles %20, etc.)
   const decodedKey = decodeURIComponent(key)
@@ -491,7 +491,7 @@ function formatRedstoneKey(key: string): string {
   // Add canonical prefix
   return `redstones:${cleanKey}`
 }
-```
+\`\`\`
 
 **Usage**:
 - All GET/POST operations
@@ -502,36 +502,36 @@ function formatRedstoneKey(key: string): string {
 ### Error Response Formats
 
 **400 Bad Request**:
-```json
+\`\`\`json
 {
   "error": "Missing key parameter",
   "message": "Please provide a RedStone key in the URL path"
 }
-```
+\`\`\`
 
 **401 Unauthorized**:
-```json
+\`\`\`json
 {
   "error": "Unauthorized",
   "message": "Writer token required for storing RedStones"
 }
-```
+\`\`\`
 
 **404 Not Found**:
-```json
+\`\`\`json
 {
   "error": "RedStone not found",
   "message": "No RedStone found for key: story.missing"
 }
-```
+\`\`\`
 
 **500 Internal Server Error**:
-```json
+\`\`\`json
 {
   "error": "Internal server error",
   "message": "An error occurred while fetching the RedStone"
 }
-```
+\`\`\`
 
 **All Errors Include**:
 - Status code (400, 401, 404, 500)
@@ -542,14 +542,14 @@ function formatRedstoneKey(key: string): string {
 ### Redis Client Configuration
 
 **Initialization**:
-```typescript
+\`\`\`typescript
 import { Redis } from "@upstash/redis"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL,
   token: process.env.KV_REST_API_TOKEN
 })
-```
+\`\`\`
 
 **Environment Variables Required**:
 - `KV_REST_API_URL` - Upstash Redis REST endpoint

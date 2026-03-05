@@ -15,11 +15,11 @@
 - When helpful, tag phase: germination, assimilation, completion.
 
 ### Structural Tension Block
-```
+\`\`\`
 - Desired Outcome: <one sentence>
 - Current Reality: <one sentence>
 - Natural Progression: <one sentence>
-```
+\`\`\`
 
 ### Section Structure
 1) Observations (neutral facts)  

@@ -1,6 +1,6 @@
 # Agent Modes Specification
 
-```
+\`\`\`
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║  ⚠️  IMPLEMENTATION STATUS: NEVER ACHIEVED SATISFACTORY IMPLEMENTATION  ║
 ║                                                                          ║
@@ -11,7 +11,7 @@
 ║                                                                          ║
 ║  STATUS: FOR REDESIGN DISCUSSION ONLY                                   ║
 ╚══════════════════════════════════════════════════════════════════════════╝
-```
+\`\`\`
 
 **Document ID**: `agent-modes-v1.0-INTENDED`
 **Last Updated**: 2025-11-18
@@ -82,7 +82,7 @@ Each mode consists of:
 - **Cue Triggers**: Text phrases suggesting mode switch with confidence thresholds
 
 **Type Definition**:
-```typescript
+\`\`\`typescript
 interface Mode {
   id: string
   name: string
@@ -111,7 +111,7 @@ interface CueTrigger {
   confidence: number  // 0-1 scale
   autoSwitch: boolean // Automatically switch without confirmation if confidence met
 }
-```
+\`\`\`
 
 ---
 
@@ -148,14 +148,14 @@ interface CueTrigger {
 - **Navigation**: Simple back/forward, minimal nesting
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "going for a walk", "confidence": 0.8, "autoSwitch": true },
   { "phrase": "let's walk and talk", "confidence": 0.9, "autoSwitch": true },
   { "phrase": "heading out", "confidence": 0.7, "autoSwitch": false },
   { "phrase": "on the move", "confidence": 0.75, "autoSwitch": true }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User is walking outdoors. Interface shows large voice button. Speaking naturally records thoughts. Location-aware suggestions surface. Step counter runs in background. Minimal visual distraction allows focus on environment.
@@ -196,14 +196,14 @@ User is walking outdoors. Interface shows large voice button. Speaking naturally
 - **Navigation**: Full sidebar navigation, tabbed interfaces, modal dialogs
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "at my desk", "confidence": 0.7, "autoSwitch": true },
   { "phrase": "working on my computer", "confidence": 0.8, "autoSwitch": true },
   { "phrase": "need to focus", "confidence": 0.6, "autoSwitch": false },
   { "phrase": "back to work", "confidence": 0.75, "autoSwitch": true }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User sits at desk with large screen. Interface shows full toolset: file upload, text analysis, code review. Multiple panels allow simultaneous work. Keyboard shortcuts enable efficient workflow. Rich interactions for complex tasks.
@@ -242,14 +242,14 @@ User sits at desk with large screen. Interface shows full toolset: file upload, 
 - **Navigation**: Simple start/stop, minimal distractions
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "time to meditate", "confidence": 0.9, "autoSwitch": true },
   { "phrase": "need some mindfulness", "confidence": 0.7, "autoSwitch": false },
   { "phrase": "feeling overwhelmed", "confidence": 0.6, "autoSwitch": false },
   { "phrase": "let's center ourselves", "confidence": 0.85, "autoSwitch": true }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User wants to meditate. Interface becomes nearly blank with gentle colors. Breathing cues appear rhythmically. Soundscape plays quietly. Minimal interaction allows focus inward. Timer runs unobtrusively.
@@ -289,14 +289,14 @@ User wants to meditate. Interface becomes nearly blank with gentle colors. Breat
 - **Navigation**: Swipe-based, minimal chrome
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "let's dance", "confidence": 0.95, "autoSwitch": true },
   { "phrase": "feeling the rhythm", "confidence": 0.8, "autoSwitch": true },
   { "phrase": "time to move", "confidence": 0.7, "autoSwitch": false },
   { "phrase": "music is calling", "confidence": 0.85, "autoSwitch": true }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User starts dancing. Interface becomes full-screen beat visualizer. Rhythm cues pulse with music. Movement suggestions appear. Energy level syncs with tempo. Immersive experience enhances movement.
@@ -335,13 +335,13 @@ User starts dancing. Interface becomes full-screen beat visualizer. Rhythm cues 
 - **Navigation**: Voice commands exclusively
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "driving now", "confidence": 0.9, "autoSwitch": true },
   { "phrase": "in the car", "confidence": 0.8, "autoSwitch": true },
   { "phrase": "on the road", "confidence": 0.75, "autoSwitch": false }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User starts driving. Interface becomes extra minimal with glanceable info. All interaction via voice. Navigation prominent. No typing possible. Safety-focused design prevents distraction.
@@ -380,13 +380,13 @@ User starts driving. Interface becomes extra minimal with glanceable info. All i
 - **Navigation**: Tabbed interface for notes/agenda/actions
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "in a meeting", "confidence": 0.9, "autoSwitch": true },
   { "phrase": "starting the call", "confidence": 0.8, "autoSwitch": true },
   { "phrase": "let's collaborate", "confidence": 0.7, "autoSwitch": false }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User joins meeting. Interface shows split view: notes on left, transcription on right. Voice automatically transcribes. Action items captured with assignees. Agenda tracks progress. Structured output ready post-meeting.
@@ -425,13 +425,13 @@ User joins meeting. Interface shows split view: notes on left, transcription on 
 - **Navigation**: Quick access to code tools, file browser integration
 
 **Cue Triggers**:
-```json
+\`\`\`json
 [
   { "phrase": "time to code", "confidence": 0.85, "autoSwitch": true },
   { "phrase": "writing some code", "confidence": 0.8, "autoSwitch": true },
   { "phrase": "debugging this", "confidence": 0.75, "autoSwitch": false }
 ]
-```
+\`\`\`
 
 **Intended User Experience**:
 User starts coding session. Interface adapts to technical workflow. Code review tools prominent. Documentation generation available. Debugging assistance ready. IDE-like experience within AI interface.
@@ -563,7 +563,7 @@ User starts coding session. Interface adapts to technical workflow. Code review 
 **Endpoint**: `POST /api/session/switch-mode`
 
 **Request**:
-```json
+\`\`\`json
 {
   "sessionId": "session-uuid",
   "newMode": "walking",
@@ -572,10 +572,10 @@ User starts coding session. Interface adapts to technical workflow. Code review 
     { "name": "pace", "type": "activity", "value": "brisk" }
   ]
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "session": {
     "id": "session-uuid",
@@ -590,7 +590,7 @@ User starts coding session. Interface adapts to technical workflow. Code review 
     "visualStyle": "walking"
   }
 }
-```
+\`\`\`
 
 **Status**: ✅ API implemented but not integrated. Switching modes doesn't affect UI or capabilities in practice.
 

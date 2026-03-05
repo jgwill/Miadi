@@ -28,7 +28,7 @@
 ### Step 1A: Initialize Session & Todo Structure
 
 **Session Opening (EAST Direction - Setting Intention)**:
-```bash
+\`\`\`bash
 SESSION_START_TIMESTAMP=$(date +%s)
 SESSION_ID="session_pre_issue_104__20251111_2511131404"
 SESSION_FOLDER="workspace/customgpt-ceremonial-platform-20251111/session_execution/"
@@ -43,12 +43,12 @@ Session ID: $SESSION_ID
 Purpose: Pre-launch resource retrieval & next launcher preparation
 Direction: EAST (Setting Intention) → SOUTH (Invoking Relations)
 EOF
-```
+\`\`\`
 
 ### Step 1B: Create Todo Structure
 
 **Todo List (Preparation & Intention Phase 1)**:
-```bash
+\`\`\`bash
 cat > $SESSION_FOLDER/_session_todos.md <<EOF
 # Session Todos: Pre-Launch Resource Retrieval
 
@@ -82,13 +82,13 @@ cat > $SESSION_FOLDER/_session_todos.md <<EOF
 - [ ] **TODO-019**: Verify all outputs in designated workspace
 - [ ] **TODO-020**: Ready for Phase 2 execution
 EOF
-```
+\`\`\`
 
 ### Step 1C: Log and Start
 
 Add this to the launcher script BEFORE the claude command:
 
-```bash
+\`\`\`bash
 # Pre-launch initialization
 source /src/_env.sh
 . _env.sh
@@ -104,7 +104,7 @@ mkdir -p $SESSION_EXECUTION_FOLDER/{resources,outputs,traces}
 echo "Session started: $(date)" > $SESSION_EXECUTION_FOLDER/_session_meta.log
 echo "Purpose: Pre-launch resource retrieval + next launcher prep" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
 echo "Session ID: $session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
-```
+\`\`\`
 
 ---
 
@@ -116,7 +116,7 @@ echo "Session ID: $session_id__pre_issue_104__followUp_customgpt_ceremonial_plat
 **Todo**: TODO-005
 
 **Instructions**:
-```bash
+\`\`\`bash
 # Copy IAIP directions
 cp -r /src/IAIP/directions/* $SESSION_EXECUTION_FOLDER/resources/IAIP_directions/
 
@@ -144,7 +144,7 @@ and center (Ke) framework that guides the ceremonial platform design.
 Compare against workspace/customgpt-ceremonial-platform-20251111/03_FOUR_DIRECTIONS_MEDICINE_WHEEL_FRAMEWORK.md
 to identify where Claude extrapolated vs. observed actual framework.
 EOF
-```
+\`\`\`
 
 ### Resource Group 2: Playful Pedagogue Prototype
 
@@ -152,7 +152,7 @@ EOF
 **Todo**: TODO-006
 
 **Instructions**:
-```bash
+\`\`\`bash
 # Copy Playful Pedagogue
 cp -r /cesaret/book/_/tcc/Systems/CustomGPT/The_Playful_Pedagogue/* \
   $SESSION_EXECUTION_FOLDER/resources/The_Playful_Pedagogue_Prototype/
@@ -191,7 +191,7 @@ Instead of creating Ceremony Weaver from scratch, the local agent should:
 3. Ensure max 30 operations in custom actions
 4. Maintain interaction quality of original
 EOF
-```
+\`\`\`
 
 ### Resource Group 3: Plan Processing Patterns
 
@@ -199,7 +199,7 @@ EOF
 **Todo**: TODO-007
 
 **Instructions**:
-```bash
+\`\`\`bash
 # Copy plan patterns
 cp -r /src/miette/claude-plan-insights/* \
   $SESSION_EXECUTION_FOLDER/resources/Plan_Patterns/
@@ -226,13 +226,13 @@ The system that processes Claude plans through:
 4. Trace creation in coaiapy
 
 **Pattern Understanding**:
-```
+\`\`\`
 Claude Plan → miette_claude_plan_perspective.sh → Traces in coaiapy
                                                  ├─ Mia's perspective (structured)
                                                  ├─ Miette's perspective (narrative)
                                                  ├─ Multiple observations (DX, Architect, etc)
                                                  └─ Metadata (files, timestamps, etc)
-```
+\`\`\`
 
 **For Next Launcher**:
 The LAUNCH__session_id__issue_104 launcher should:
@@ -246,13 +246,13 @@ The LAUNCH__session_id__issue_104 launcher should:
 - trace examples - STRUCTURE TO FOLLOW
 - coaiapy MCP config - INTEGRATION POINT
 EOF
-```
+\`\`\`
 
 ### Step 1D: Git Commit Fetched Resources
 
 **Todo**: TODO-009
 
-```bash
+\`\`\`bash
 cd /home/user/Miadi
 
 git add workspace/customgpt-ceremonial-platform-20251111/session_execution/resources/
@@ -276,7 +276,7 @@ Todos completed: 001-009
 Next: Integration & analysis phase"
 
 git push origin claude/add-ceremony-spiral-api-specs-011CUxhSUzkeZHTXP2kJJVuz
-```
+\`\`\`
 
 ---
 
@@ -291,7 +291,7 @@ git push origin claude/add-ceremony-spiral-api-specs-011CUxhSUzkeZHTXP2kJJVuz
 
 Use the miette_claude_plan_perspective.sh pattern to analyze what was found:
 
-```bash
+\`\`\`bash
 # Create a perspective document on resources
 cat > $SESSION_EXECUTION_FOLDER/_resource_perspectives.md <<EOF
 # Mia & Miette's Perspective on Pre-Launch Resources
@@ -327,14 +327,14 @@ our collaborative journey.
 
 [Assessment of whether Phase 1 enables Phase 2]
 EOF
-```
+\`\`\`
 
 ### Step 2B: Create Trace in coaiapy
 
 **Todo**: TODO-015
 
 The local agent should have access to MCP:
-```bash
+\`\`\`bash
 # Create trace documenting this pre-launch phase
 # Using pattern from miette_claude_plan_perspective.sh
 
@@ -350,7 +350,7 @@ coaia trace create \
     \"next_phase\": \"integration_analysis\",
     \"trace_type\": \"resource_validation\"
   }"
-```
+\`\`\`
 
 ---
 
@@ -365,7 +365,7 @@ The local agent should generate the prompt for LAUNCH__session_id__issue_104__fo
 
 **File**: `workspace/customgpt-ceremonial-platform-20251111/session_execution/outputs/NEXT_LAUNCHER_PROMPT.md`
 
-```markdown
+\`\`\`markdown
 # Prompt for LAUNCH__session_id__issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131400.sh
 
 **Purpose**: Execute Phase 2 with resource context from Phase 1
@@ -412,13 +412,13 @@ The local agent should generate the prompt for LAUNCH__session_id__issue_104__fo
 - `workspace/customgpt-ceremonial-platform-20251111/session_execution/outputs/`
 - Git commits with clear messages
 - Traces in coaiapy system
-```
+\`\`\`
 
 ### Step 3B: Summary Document for Claude Code
 
 Create handoff document:
 
-```bash
+\`\`\`bash
 cat > $SESSION_EXECUTION_FOLDER/outputs/PHASE_1_COMPLETION_SUMMARY.md <<EOF
 # Pre-Launch Phase 1: Completion Summary
 
@@ -460,7 +460,7 @@ Gratitude for:
 - Plan processing wisdom
 - All relations supporting this work
 EOF
-```
+\`\`\`
 
 ---
 
@@ -468,7 +468,7 @@ EOF
 
 Replace the current launcher script with this structure:
 
-```bash
+\`\`\`bash
 #!/bin/bash
 
 . /src/_env.sh
@@ -517,7 +517,7 @@ Go.
 
 # Log session completion
 echo "Pre-Launch Phase 1 Session Ended: $(date)" >> $SESSION_EXECUTION_FOLDER/_session_meta.log
-```
+\`\`\`
 
 ---
 

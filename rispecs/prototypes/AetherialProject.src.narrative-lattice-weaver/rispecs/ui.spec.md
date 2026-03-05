@@ -41,7 +41,7 @@
 
 ### Application Structure
 
-```
+\`\`\`
 App (Main Container)
 ├── Header (Session selector, search, controls)
 ├── UniverseGrid (3-column layout)
@@ -67,7 +67,7 @@ App (Main Container)
 │   └── IAIP assessment display
 └── ImportModal (Load sessions)
     └── Session browser/selector
-```
+\`\`\`
 
 ---
 
@@ -75,7 +75,7 @@ App (Main Container)
 
 ### Core Types
 
-```typescript
+\`\`\`typescript
 export type UniverseType = 'engineer' | 'ceremony' | 'story';
 
 export interface UniverseAction {
@@ -148,7 +148,7 @@ export interface SessionAnalysis {
   // Langfuse trace link
   traceUrl?: string;
 }
-```
+\`\`\`
 
 ---
 
@@ -159,7 +159,7 @@ export interface SessionAnalysis {
 **Purpose**: Display single universe interpretation with interactive action timeline.
 
 **Props**:
-```typescript
+\`\`\`typescript
 interface UniverseCardProps {
   data: UniverseData;
   isActive: boolean; // Highlighted when universe filter active
@@ -172,7 +172,7 @@ interface UniverseCardProps {
   onActionHover: (id: string | null) => void; // Hover action
   onTagClick: (tag: string) => void; // Filter by tag
 }
-```
+\`\`\`
 
 **Visual Hierarchy**:
 1. **Header**: Icon + Universe name + Resonance score
@@ -195,7 +195,7 @@ interface UniverseCardProps {
 - Hover action → Preview echoes in visualizer
 
 **Auto-scroll**:
-```typescript
+\`\`\`typescript
 useEffect(() => {
   if (selectedNodeId && itemRefs.current[selectedNodeId]) {
     itemRefs.current[selectedNodeId]?.scrollIntoView({
@@ -204,7 +204,7 @@ useEffect(() => {
     });
   }
 }, [selectedNodeId]);
-```
+\`\`\`
 
 ---
 
@@ -213,7 +213,7 @@ useEffect(() => {
 **Purpose**: Interactive echo graph showing connections between universe actions.
 
 **Props**:
-```typescript
+\`\`\`typescript
 interface LatticeVisualizerProps {
   universes: {
     engineer: UniverseData;
@@ -226,7 +226,7 @@ interface LatticeVisualizerProps {
   onNodeClick: (nodeId: string) => void;
   onNodeHover: (nodeId: string | null) => void;
 }
-```
+\`\`\`
 
 **Visual Elements**:
 1. **Nodes**: Actions from all universes, colored by universe
@@ -246,7 +246,7 @@ interface LatticeVisualizerProps {
 - Zoom/pan canvas
 
 **Example SVG Structure**:
-```tsx
+\`\`\`tsx
 <svg viewBox="0 0 1000 600">
   {/* Edges first (behind nodes) */}
   {echoes.map(echo => (
@@ -273,7 +273,7 @@ interface LatticeVisualizerProps {
     />
   ))}
 </svg>
-```
+\`\`\`
 
 ---
 
@@ -282,7 +282,7 @@ interface LatticeVisualizerProps {
 **Purpose**: Display synthesized multiverse narrative with diagrams.
 
 **Props**:
-```typescript
+\`\`\`typescript
 interface NarrativePanelProps {
   narrativeSynthesis: string; // Markdown
   mermaidDefinition?: string;
@@ -302,7 +302,7 @@ interface NarrativePanelProps {
   };
   traceUrl?: string;
 }
-```
+\`\`\`
 
 **Layout**:
 1. **Tabs**: "Narrative" | "Lighthouse" | "IAIP" | "Trace"
@@ -313,7 +313,7 @@ interface NarrativePanelProps {
 6. **Trace Tab**: Langfuse trace link or embedded viewer
 
 **Markdown Rendering**:
-```tsx
+\`\`\`tsx
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -328,7 +328,7 @@ import remarkGfm from 'remark-gfm';
 >
   {narrativeSynthesis}
 </ReactMarkdown>
-```
+\`\`\`
 
 ---
 
@@ -336,14 +336,14 @@ import remarkGfm from 'remark-gfm';
 
 **Purpose**: Render Mermaid diagram from definition string.
 
-```typescript
+\`\`\`typescript
 interface MermaidRendererProps {
   definition: string; // Mermaid syntax
 }
-```
+\`\`\`
 
 **Implementation**:
-```tsx
+\`\`\`tsx
 import { useEffect, useRef } from 'react';
 import mermaid from 'mermaid';
 
@@ -369,7 +369,7 @@ const MermaidRenderer: React.FC<MermaidRendererProps> = ({ definition }) => {
 
   return <div ref={containerRef} className="mermaid-container" />;
 };
-```
+\`\`\`
 
 ---
 
@@ -378,13 +378,13 @@ const MermaidRenderer: React.FC<MermaidRendererProps> = ({ definition }) => {
 **Purpose**: Load sessions from MCP backend or local files.
 
 **Props**:
-```typescript
+\`\`\`typescript
 interface ImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSessionLoad: (sessionData: SessionAnalysis) => void;
 }
-```
+\`\`\`
 
 **Features**:
 1. **Session Browser**: List available sessions (from MCP `list_sessions` tool)
@@ -393,7 +393,7 @@ interface ImportModalProps {
 4. **Session ID Input**: Paste session UUID
 
 **MCP Integration**:
-```typescript
+\`\`\`typescript
 async function loadSession(sessionId: string): Promise<SessionAnalysis> {
   // Call MCP tool: lattice_weave_session
   const response = await fetch('/api/mcp/lattice_weave_session', {
@@ -422,7 +422,7 @@ async function loadSession(sessionId: string): Promise<SessionAnalysis> {
     traceUrl: `https://langfuse.example.com/trace/${result.trace_id}`
   };
 }
-```
+\`\`\`
 
 ---
 
@@ -447,7 +447,7 @@ async function loadSession(sessionId: string): Promise<SessionAnalysis> {
 - `0`: Show all universes
 
 **Implementation**:
-```typescript
+\`\`\`typescript
 useEffect(() => {
   const handleKeyDown = (e: KeyboardEvent) => {
     // Ignore if typing in input
@@ -487,13 +487,13 @@ useEffect(() => {
   window.addEventListener('keydown', handleKeyDown);
   return () => window.removeEventListener('keydown', handleKeyDown);
 }, []);
-```
+\`\`\`
 
 ### Playback Animation
 
 **Concept**: Play session like a movie, stepping through actions chronologically.
 
-```typescript
+\`\`\`typescript
 const [isPlaying, setIsPlaying] = useState(false);
 const playbackIntervalRef = useRef<number | null>(null);
 
@@ -524,7 +524,7 @@ useEffect(() => {
     }
   };
 }, [isPlaying, timelineActions]);
-```
+\`\`\`
 
 ---
 
@@ -532,7 +532,7 @@ useEffect(() => {
 
 ### Custom Colors (tailwind.config.js)
 
-```javascript
+\`\`\`javascript
 module.exports = {
   theme: {
     extend: {
@@ -544,7 +544,7 @@ module.exports = {
     }
   }
 }
-```
+\`\`\`
 
 ### Design Tokens
 
@@ -561,14 +561,14 @@ module.exports = {
 
 ### Glassmorphism Effects
 
-```css
+\`\`\`css
 .glass-card {
   background: rgba(15, 23, 42, 0.7);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
 }
-```
+\`\`\`
 
 ---
 
@@ -578,7 +578,7 @@ module.exports = {
 
 Create React hooks for MCP tool calls:
 
-```typescript
+\`\`\`typescript
 // hooks/useLatticeWeaver.ts
 import { useState, useCallback } from 'react';
 import { SessionAnalysis } from '../types';
@@ -614,7 +614,7 @@ export function useLatticeWeaver() {
 
   return { weaveSession, loading, error };
 }
-```
+\`\`\`
 
 ### MCP Tool Mapping
 
@@ -632,7 +632,7 @@ export function useLatticeWeaver() {
 
 ### Build Configuration
 
-```json
+\`\`\`json
 // package.json
 {
   "name": "narrative-lattice-ui",
@@ -659,7 +659,7 @@ export function useLatticeWeaver() {
     "postcss": "^8.4.0"
   }
 }
-```
+\`\`\`
 
 ### Performance Optimizations
 
@@ -677,7 +677,7 @@ export function useLatticeWeaver() {
 
 **Storage Pattern**:
 
-```typescript
+\`\`\`typescript
 const STORAGE_KEY = 'lattice_session_data';
 
 // Initialize with persistence recovery
@@ -694,7 +694,7 @@ const [analysisData, setAnalysisData] = useState<SessionAnalysis>(() => {
 useEffect(() => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(analysisData));
 }, [analysisData]);
-```
+\`\`\`
 
 **What This Enables**:
 - **State Continuity**: Users close browser, return hours later—lattice exactly as they left it
@@ -726,7 +726,7 @@ useEffect(() => {
 
 **Implementation Pattern**:
 
-```typescript
+\`\`\`typescript
 useEffect(() => {
   const handleKeyDown = (e: KeyboardEvent) => {
     const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
@@ -764,7 +764,7 @@ useEffect(() => {
   window.addEventListener('keydown', handleKeyDown);
   return () => window.removeEventListener('keydown', handleKeyDown);
 }, [timelineActions, isHelpOpen, isImportOpen, searchQuery]);
-```
+\`\`\`
 
 **What This Enables**:
 - **Terminal-Like Flow**: Power users never touch mouse—pure keyboard exploration
@@ -785,7 +785,7 @@ useEffect(() => {
 
 **Playback State Machine**:
 
-```typescript
+\`\`\`typescript
 // State
 const [isPlaying, setIsPlaying] = useState(false);
 const playbackIntervalRef = useRef<number | null>(null);
@@ -823,16 +823,16 @@ useEffect(() => {
     if (playbackIntervalRef.current) clearInterval(playbackIntervalRef.current);
   };
 }, [isPlaying, timelineActions]);
-```
+\`\`\`
 
 **Playback Controls**:
 
-```tsx
+\`\`\`tsx
 <button onClick={togglePlayback} className="...">
   {isPlaying ? <Pause size={18} /> : <Play size={18} />}
   {isPlaying ? 'Pause' : 'Play'}
 </button>
-```
+\`\`\`
 
 **What This Enables**:
 - **Narrative Flow**: See how technical fixes → ceremonial alignment → story beats unfold over time
@@ -853,7 +853,7 @@ useEffect(() => {
 
 **Component Specification**:
 
-```typescript
+\`\`\`typescript
 interface ShortcutHelpProps {
   isOpen: boolean;
   onClose: () => void;
@@ -902,7 +902,7 @@ const ShortcutHelp: React.FC<ShortcutHelpProps> = ({ isOpen, onClose }) => {
     </div>
   );
 };
-```
+\`\`\`
 
 **Styling**:
 - **Modal Overlay**: `bg-black/60 backdrop-blur-sm` (ceremonial dimming)
@@ -926,7 +926,7 @@ const ShortcutHelp: React.FC<ShortcutHelpProps> = ({ isOpen, onClose }) => {
 
 **Component Specification**:
 
-```typescript
+\`\`\`typescript
 interface ResonanceMeterProps {
   score: number; // 0.0 to 1.0
   label?: string;
@@ -972,7 +972,7 @@ const ResonanceMeter: React.FC<ResonanceMeterProps> = ({
     </div>
   );
 };
-```
+\`\`\`
 
 **Resonance Tiers**:
 - **0.9 - 1.0**: `HARMONIC` (yellow lightning icon filled, high coherence)
@@ -1003,7 +1003,7 @@ const ResonanceMeter: React.FC<ResonanceMeterProps> = ({
 
 **Export Handler**:
 
-```typescript
+\`\`\`typescript
 const handleExport = () => {
   const dataStr = "data:text/json;charset=utf-8," +
                   encodeURIComponent(JSON.stringify(analysisData, null, 2));
@@ -1014,16 +1014,16 @@ const handleExport = () => {
   downloadAnchorNode.click();
   downloadAnchorNode.remove();
 };
-```
+\`\`\`
 
 **Export Button**:
 
-```tsx
+\`\`\`tsx
 <button onClick={handleExport} className="flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
   <Download size={18} />
   Export Session
 </button>
-```
+\`\`\`
 
 **File Naming Convention**: `lattice_session_<sessionId>.json`
 - **Example**: `lattice_session_9f8c7d61-5a43-4e89-b2d0-1a2b3c4d5e6f.json`
@@ -1051,7 +1051,7 @@ const handleExport = () => {
 
 **Responsive Implementation**:
 
-```typescript
+\`\`\`typescript
 const containerRef = useRef<HTMLDivElement>(null);
 const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
@@ -1090,17 +1090,17 @@ const tracks = useMemo(() => {
 // Responsive padding
 const isMobile = width < 600;
 const padding = isMobile ? 25 : 60;
-```
+\`\`\`
 
 **Container Setup**:
 
-```tsx
+\`\`\`tsx
 <div ref={containerRef} className="w-full h-full relative">
   <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full">
     {/* Nodes and edges positioned relative to width/height */}
   </svg>
 </div>
-```
+\`\`\`
 
 **Key Mechanisms**:
 1. **ResizeObserver**: Watches container, fires callback on dimension changes (viewport resize, sidebar toggle, etc.)
@@ -1110,18 +1110,18 @@ const padding = isMobile ? 25 : 60;
 
 **Before (Fixed Coordinates)**:
 
-```typescript
+\`\`\`typescript
 // BROKEN on mobile - hardcoded pixels
 const tracks = {
   engineer: { y: 100 },
   ceremony: { y: 200 },
   story: { y: 300 },
 };
-```
+\`\`\`
 
 **After (Responsive)**:
 
-```typescript
+\`\`\`typescript
 // ADAPTIVE - calculates positions at runtime
 const step = height / 4;
 const tracks = {
@@ -1129,7 +1129,7 @@ const tracks = {
   ceremony: { y: step * 2 }, // 50% of height
   story: { y: step * 3 },    // 75% of height
 };
-```
+\`\`\`
 
 **What This Enables**:
 - **Mobile Lattices**: Visualizer works on phones without horizontal scroll

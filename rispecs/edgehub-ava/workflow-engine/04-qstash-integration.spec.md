@@ -38,7 +38,7 @@ A successful QSTASH integration would:
 #### POST /api/workflow/qstash (Multiple Actions)
 
 **1. Publish (Immediate or Delayed Message)**
-```http
+\`\`\`http
 POST /api/workflow/qstash
 Content-Type: application/json
 
@@ -48,10 +48,10 @@ Content-Type: application/json
   "body": {"eventId": "example:event:123", "action": "process"},
   "delay": 300  // Optional: delay in seconds (5 minutes)
 }
-```
+\`\`\`
 
 **Intended Response:**
-```json
+\`\`\`json
 {
   "action": "publish",
   "messageId": "msg_abc123xyz",
@@ -59,10 +59,10 @@ Content-Type: application/json
   "delayed": true,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **2. Schedule (Cron-Based Recurring)**
-```http
+\`\`\`http
 POST /api/workflow/qstash
 Content-Type: application/json
 
@@ -72,10 +72,10 @@ Content-Type: application/json
   "cron": "0 9 * * *",  // Daily at 9 AM
   "body": {"topic": "daily-summary", "perspective": "unified"}
 }
-```
+\`\`\`
 
 **Intended Response:**
-```json
+\`\`\`json
 {
   "action": "schedule",
   "scheduleId": "sched_def456",
@@ -83,10 +83,10 @@ Content-Type: application/json
   "cron": "0 9 * * *",
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **3. Batch (Multiple Messages)**
-```http
+\`\`\`http
 POST /api/workflow/qstash
 Content-Type: application/json
 
@@ -104,30 +104,30 @@ Content-Type: application/json
     }
   ]
 }
-```
+\`\`\`
 
 **Intended Response:**
-```json
+\`\`\`json
 {
   "action": "batch",
   "messageIds": ["msg_1", "msg_2"],
   "count": 2,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **4. Status (Configuration Info)**
-```http
+\`\`\`http
 POST /api/workflow/qstash
 Content-Type: application/json
 
 {
   "action": "status"
 }
-```
+\`\`\`
 
 **Intended Response:**
-```json
+\`\`\`json
 {
   "qstash": {
     "configured": true,
@@ -142,7 +142,7 @@ Content-Type: application/json
   "examples": { /* ... */ },
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 #### GET /api/workflow/qstash (Info)
 
@@ -151,7 +151,7 @@ Returns capability documentation and usage examples.
 ### Implementation Details
 
 **QSTASH Client Wrapper:**
-```typescript
+\`\`\`typescript
 const QSTASH_CONFIG = {
   baseUrl: 'https://qstash.upstash.io/v2',
   token: process.env.QSTASH_TOKEN,
@@ -175,10 +175,10 @@ async function qstashRequest(endpoint: string, options: RequestInit) {
 
   return response.json()
 }
-```
+\`\`\`
 
 **Publish Implementation:**
-```typescript
+\`\`\`typescript
 case 'publish':
   const publishEndpoint = delay
     ? `/publish/${destination}?delay=${delay}s`
@@ -196,10 +196,10 @@ case 'publish':
     delayed: !!delay,
     timestamp: new Date().toISOString()
   })
-```
+\`\`\`
 
 **Schedule Implementation:**
-```typescript
+\`\`\`typescript
 case 'schedule':
   const scheduleResult = await qstashRequest(`/schedules/${destination}`, {
     method: 'POST',
@@ -216,10 +216,10 @@ case 'schedule':
     cron,
     timestamp: new Date().toISOString()
   })
-```
+\`\`\`
 
 **Batch Implementation:**
-```typescript
+\`\`\`typescript
 case 'batch':
   const batchMessages = messages.map(msg => ({
     destination: msg.destination,
@@ -238,7 +238,7 @@ case 'batch':
     count: messages.length,
     timestamp: new Date().toISOString()
   })
-```
+\`\`\`
 
 ---
 
@@ -253,30 +253,30 @@ case 'batch':
 #### 1. Configuration Issues
 
 **QSTASH_TOKEN not set or invalid:**
-```typescript
+\`\`\`typescript
 if (!QSTASH_CONFIG.token) {
   return NextResponse.json(
     { error: 'QStash token not configured' },
     { status: 500 }
   )
 }
-```
+\`\`\`
 
 - Token may be missing from environment variables
 - Token may have expired
 - Token may have wrong permissions (read-only vs. publish)
 
 **Destination URLs unreachable:**
-```typescript
+\`\`\`typescript
 defaultDestination: process.env.API_BASE_URL || 'http://localhost:3333'
-```
+\`\`\`
 
 - `localhost:3333` won't work from QSTASH servers (not publicly accessible)
 - `API_BASE_URL` may be set to internal/private URL
 - Destination endpoints may require authentication QSTASH can't provide
 
 **Example:**
-```
+\`\`\`
 QSTASH tries to POST to: http://localhost:3333/api/workflow/engine
 ↓
 localhost from QSTASH's perspective = QSTASH's own server, not your app
@@ -284,22 +284,22 @@ localhost from QSTASH's perspective = QSTASH's own server, not your app
 Connection refused / 404 / timeout
 ↓
 Message never delivered
-```
+\`\`\`
 
 #### 2. Endpoint Authentication
 
 **Destination endpoints require bearer token:**
-```typescript
+\`\`\`typescript
 // From workflow/engine/route.ts, workflow/update/route.ts, etc.
 function validateWriterToken(request: Request): boolean {
   const authHeader = request.headers.get("Authorization")
   const token = authHeader.substring(7)
   return token === process.env.ITERAX_TOKEN_WRITER
 }
-```
+\`\`\`
 
 **QSTASH can send custom headers, but may not be configured:**
-```typescript
+\`\`\`typescript
 // Would need to pass headers in QSTASH request:
 await qstashRequest('/publish/...', {
   method: 'POST',
@@ -308,7 +308,7 @@ await qstashRequest('/publish/...', {
   },
   body: JSON.stringify(messageBody)
 })
-```
+\`\`\`
 
 **If destination endpoint returns 401, QSTASH marks message as failed.**
 
@@ -324,13 +324,13 @@ await qstashRequest('/publish/...', {
 #### 4. Error Handling / Debugging Gaps
 
 **No logging of QSTASH responses:**
-```typescript
+\`\`\`typescript
 const result = await qstashRequest(publishEndpoint, { ... })
 // Returns result.messageId, but no logging of:
 // - Whether QSTASH accepted message
 // - When message will be delivered
 // - How to check delivery status
-```
+\`\`\`
 
 **No webhook receiver for QSTASH callbacks:**
 - QSTASH can send delivery status webhooks
@@ -350,7 +350,7 @@ const result = await qstashRequest(publishEndpoint, { ... })
 - Agent notification doesn't use QSTASH for async delivery
 
 **Example disconnect:**
-```typescript
+\`\`\`typescript
 // In workflow/engine/route.ts
 case 'start':
   const workflowId = `wfr_${workflowType}_${Date.now()}`
@@ -365,7 +365,7 @@ case 'start':
   //   body: { action: 'execute', workflowId },
   //   delay: 0
   // })
-```
+\`\`\`
 
 **Result:** QSTASH endpoint works in isolation but isn't integrated into actual workflows.
 
@@ -377,13 +377,13 @@ case 'start':
 
 **QSTASH needs publicly accessible URLs:**
 
-```bash
+\`\`\`bash
 # Must be public HTTPS URL
 API_BASE_URL=https://your-actual-domain.com
 
 # NOT localhost:
 # API_BASE_URL=http://localhost:3333  ❌
-```
+\`\`\`
 
 **Or use QSTASH URL signing for localhost (development):**
 - QSTASH can tunnel to localhost via ngrok-style integration
@@ -393,7 +393,7 @@ API_BASE_URL=https://your-actual-domain.com
 
 **Pass bearer token to destination:**
 
-```typescript
+\`\`\`typescript
 case 'publish':
   const result = await qstashRequest(publishEndpoint, {
     method: 'POST',
@@ -403,7 +403,7 @@ case 'publish':
     },
     body: JSON.stringify(messageBody)
   })
-```
+\`\`\`
 
 QSTASH forwards `Upstash-Forward-*` headers to destination as regular headers.
 
@@ -411,7 +411,7 @@ QSTASH forwards `Upstash-Forward-*` headers to destination as regular headers.
 
 **Create webhook endpoint to receive QSTASH messages:**
 
-```typescript
+\`\`\`typescript
 // /app/api/workflow/qstash-receiver/route.ts
 import { verifySignature } from "@upstash/qstash"
 
@@ -436,21 +436,21 @@ export async function POST(request: Request) {
 
   return new Response("OK", { status: 200 })
 }
-```
+\`\`\`
 
 **Configure QSTASH to send to this receiver:**
-```typescript
+\`\`\`typescript
 const result = await qstashRequest('/publish/https://your-domain.com/api/workflow/qstash-receiver', {
   method: 'POST',
   body: JSON.stringify(workflowData)
 })
-```
+\`\`\`
 
 ### 4. Delivery Status Webhooks
 
 **Create callback endpoint for QSTASH delivery status:**
 
-```typescript
+\`\`\`typescript
 // /app/api/workflow/qstash-callback/route.ts
 export async function POST(request: Request) {
   const event = await request.json()
@@ -471,10 +471,10 @@ export async function POST(request: Request) {
 
   return new Response("OK", { status: 200 })
 }
-```
+\`\`\`
 
 **Configure QSTASH to send callbacks:**
-```typescript
+\`\`\`typescript
 const result = await qstashRequest('/publish/https://destination.com/endpoint', {
   method: 'POST',
   headers: {
@@ -482,13 +482,13 @@ const result = await qstashRequest('/publish/https://destination.com/endpoint', 
   },
   body: JSON.stringify(messageBody)
 })
-```
+\`\`\`
 
 ### 5. Integration with Workflow Engine
 
 **Actually use QSTASH for async execution:**
 
-```typescript
+\`\`\`typescript
 // In /app/api/workflow/engine/route.ts
 case 'start':
   const workflowId = `wfr_${workflowType}_${Date.now()}`
@@ -525,13 +525,13 @@ case 'start':
     status: 'scheduled',
     qstashMessageId: qstashResult.messageId
   })
-```
+\`\`\`
 
 ### 6. Error Handling and Observability
 
 **Log QSTASH interactions:**
 
-```typescript
+\`\`\`typescript
 async function qstashRequest(endpoint: string, options: RequestInit) {
   console.log('🔄 QSTASH Request:', {
     endpoint: `${QSTASH_CONFIG.baseUrl}${endpoint}`,
@@ -567,11 +567,11 @@ async function qstashRequest(endpoint: string, options: RequestInit) {
 
   return result
 }
-```
+\`\`\`
 
 **Query message status:**
 
-```typescript
+\`\`\`typescript
 // Add to GET /api/workflow/qstash
 case 'message-status':
   const messageId = searchParams.get('messageId')
@@ -585,7 +585,7 @@ case 'message-status':
     status,
     timestamp: new Date().toISOString()
   })
-```
+\`\`\`
 
 ---
 
@@ -593,7 +593,7 @@ case 'message-status':
 
 ### Phase 1: Basic Connectivity
 
-```bash
+\`\`\`bash
 # 1. Verify QSTASH_TOKEN is valid
 curl https://qstash.upstash.io/v2/topics \
   -H "Authorization: Bearer $QSTASH_TOKEN"
@@ -608,11 +608,11 @@ curl https://qstash.upstash.io/v2/publish/https://webhook.site/YOUR-UNIQUE-ID \
 # Check webhook.site - should receive POST
 
 # 3. If step 2 works, QSTASH itself is functional
-```
+\`\`\`
 
 ### Phase 2: Local Development Setup
 
-```bash
+\`\`\`bash
 # Use ngrok or similar to expose localhost
 ngrok http 3333
 # Returns: https://abc123.ngrok.io
@@ -626,11 +626,11 @@ curl https://qstash.upstash.io/v2/publish/https://abc123.ngrok.io/api/workflow/q
   -H "Content-Type: application/json" \
   -d '{"action": "test"}'
 # Check server logs - should receive POST
-```
+\`\`\`
 
 ### Phase 3: End-to-End Integration
 
-```typescript
+\`\`\`typescript
 // Test script
 async function testQSTASH() {
   // 1. Trigger workflow via QSTASH
@@ -653,7 +653,7 @@ async function testQSTASH() {
   // 3. Verify message was processed
   // Check Redis for workflow:run:* or logs
 }
-```
+\`\`\`
 
 ---
 
@@ -663,7 +663,7 @@ async function testQSTASH() {
 
 **Implement simple delay queue with Redis:**
 
-```typescript
+\`\`\`typescript
 // Publish delayed message
 async function publishDelayed(destination: string, body: any, delaySeconds: number) {
   const executeAt = Date.now() + (delaySeconds * 1000)
@@ -703,7 +703,7 @@ async function processDelayedMessages() {
     await redis.zrem('delayed:messages', msg)
   }
 }
-```
+\`\`\`
 
 **Pros:**
 - ✅ No external dependencies
@@ -719,13 +719,13 @@ async function processDelayedMessages() {
 
 **Already imported in `/app/api/workflow/route.ts`:**
 
-```typescript
+\`\`\`typescript
 import { Client } from "@upstash/workflow"
 
 const workflowClient = new Client({
   token: process.env.QSTASH_TOKEN || "",
 })
-```
+\`\`\`
 
 **This is Upstash Workflow, not QSTASH directly:**
 - Higher-level abstraction
@@ -733,7 +733,7 @@ const workflowClient = new Client({
 - Designed for multi-step workflows
 
 **Current usage:**
-```typescript
+\`\`\`typescript
 const result = await workflowClient.trigger({
   url,
   body: workflowBody,
@@ -741,7 +741,7 @@ const result = await workflowClient.trigger({
   workflowRunId,
   retries: 3,
 })
-```
+\`\`\`
 
 **This may be working** - distinct from `/api/workflow/qstash` endpoint failure.
 
@@ -749,7 +749,7 @@ const result = await workflowClient.trigger({
 
 **For cron-based workflows:**
 
-```yaml
+\`\`\`yaml
 # .github/workflows/daily-story.yml
 name: Daily Story Generation
 on:
@@ -766,7 +766,7 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.ITERAX_TOKEN_WRITER }}" \
             -H "Content-Type: application/json" \
             -d '{"topic": "daily-summary", "perspective": "unified"}'
-```
+\`\`\`
 
 **Pros:**
 - ✅ Free (within GitHub limits)
@@ -784,7 +784,7 @@ jobs:
 
 ### Short-Term: Document Failure, Disable Endpoint
 
-```typescript
+\`\`\`typescript
 export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
@@ -799,7 +799,7 @@ export async function POST(request: NextRequest) {
     { status: 501 } // Not Implemented
   )
 }
-```
+\`\`\`
 
 ### Long-Term: Fix or Replace
 

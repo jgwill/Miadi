@@ -15,14 +15,14 @@ It's like having a super smart assistant that never misses a text!
 ## How Does It Work? 🔧
 
 ### 1. SMS Webhook Endpoint 📞 (RECOMMENDED)
-```
+\`\`\`
 POST /api/workflow/smswebhook
-```
+\`\`\`
 
 When someone sends a text to your special DID number, VoIP.ms sends a JSON webhook to this endpoint:
 
 **VoIP.ms JSON format:**
-```json
+\`\`\`json
 {
   "data": {
     "event_type": "message.received",
@@ -36,12 +36,12 @@ When someone sends a text to your special DID number, VoIP.ms sends a JSON webho
     }
   }
 }
-```
+\`\`\`
 
 ### 2. SMS Callback Endpoint 📞 (DEPRECATED)
-```
+\`\`\`
 GET /api/workflow/smscallback  
-```
+\`\`\`
 *Note: This method has issues with VoIP.ms not sending parameters correctly. Use webhook method instead.*
 
 ### 2. Smart SMS Processing 🧠
@@ -63,7 +63,7 @@ Our system is super smart! When it gets an SMS, it automatically:
 
 Here's what our agents see when they read an SMS:
 
-```json
+\`\`\`json
 {
   "eventType": "sms_received",
   "timestamp": "2025-01-15T14:15:30Z",
@@ -86,7 +86,7 @@ Here's what our agents see when they read an SMS:
     "sentimentHint": "negative"
   }
 }
-```
+\`\`\`
 
 ## Cool Features! 🌟
 
@@ -109,33 +109,33 @@ Here's what our agents see when they read an SMS:
 ## Example Use Cases 📱
 
 ### 1. Customer Support
-```
+\`\`\`
 SMS: "My order #123 hasn't arrived yet 😞"
 → System detects: negative sentiment, order inquiry
 → Routes to customer service agent
 → Auto-replies with tracking info
-```
+\`\`\`
 
 ### 2. Emergency Alerts
-```
+\`\`\`
 SMS: "URGENT: Server down in production!"
 → System detects: high urgency, technical issue
 → Immediately alerts on-call team
 → Creates incident ticket automatically
-```
+\`\`\`
 
 ### 3. Friendly Check-ins
-```
+\`\`\`
 SMS: "Thanks for the great service! 🎉"
 → System detects: positive sentiment
 → Logs as customer satisfaction
 → Sends to feedback processing
-```
+\`\`\`
 
 ## Configuration ⚙️
 
 ### Environment Variables
-```bash
+\`\`\`bash
 # SMS message retention (default: 7 days)
 EH_SMS_TTL=604800
 
@@ -145,21 +145,21 @@ EH_STORY_TTL=2592000
 # Redis connection
 KV_REST_API_URL=your-redis-url
 KV_REST_API_TOKEN=your-redis-token
-```
+\`\`\`
 
 ### VoIP.ms Webhook Setup (RECOMMENDED)
 Configure your VoIP.ms SMS/MMS service:
-```
+\`\`\`
 SMS/MMS Webhook URL: https://yourdomain.com/api/workflow/smswebhook
 Method: POST Request in a JSON Format
 ✅ Enable the URL Callback and Webhook URL Retrying
-```
+\`\`\`
 
 ### DID Service Callback Setup (DEPRECATED)
 If using callback method (has known issues):
-```
+\`\`\`
 https://yourdomain.com/api/workflow/smscallback?to={TO}&from={FROM}&message={MESSAGE}&files={MEDIA}&id={ID}&date={TIMESTAMP}
-```
+\`\`\`
 
 ## Future SMS Magic 🔮
 
@@ -198,4 +198,4 @@ Want to test if everything works? Send a text to your DID number and check:
 
 ---
 
-*Remember: SMS integration opens up a whole new world of possibilities for your agents to communicate with the real world. Text away!* 📱✨ 
+*Remember: SMS integration opens up a whole new world of possibilities for your agents to communicate with the real world. Text away!* 📱✨

@@ -40,7 +40,7 @@ The IAIP Integration extends the storytelling package to support Indigenous-AI C
 
 The IAIP integration maps storytelling activities to five ceremonial phases:
 
-```python
+\`\`\`python
 @dataclass
 class CeremonialPhase:
     SACRED_SPACE = ("miigwechiwendam", "Sacred Space Creation",
@@ -53,7 +53,7 @@ class CeremonialPhase:
                   "Transforming knowledge into accessible formats")
     CLOSING = ("migwech", "Ceremonial Closing",
                "Honoring work and capturing learning")
-```
+\`\`\`
 
 **Phase Mapping to Storytelling Activities**:
 - `outline` → Sacred Space (miigwechiwendam)
@@ -71,13 +71,13 @@ class CeremonialPhase:
 **Implementation**: `storytelling/iaip_bridge.py`
 
 **Key Capabilities**:
-```python
+\`\`\`python
 class NorthDirectionStoryteller:
     def begin_ceremonial_session(intention, participant) -> Dict
     def map_storytelling_activity_to_phase(activity) -> CeremonialPhase
     def create_reflection_prompt(story, session) -> str
     def generate_north_direction_wisdom(story, session) -> Dict
-```
+\`\`\`
 
 **Advancing Pattern**: Each storytelling session becomes a ceremonial practice with explicit intention-setting, phase awareness, and reflection cycles.
 
@@ -88,12 +88,12 @@ class NorthDirectionStoryteller:
 **Implementation**: `storytelling/iaip_bridge.py`
 
 **Key Capabilities**:
-```python
+\`\`\`python
 class TwoEyedSeeingStorytellingAdapter:
     def apply_two_eyed_seeing_to_story(story, indigenous_perspective) -> Story
     def integrate_elder_teachings(story, teachings) -> Story
     def validate_cultural_protocols(story, protocols) -> Tuple[bool, List[str]]
-```
+\`\`\`
 
 **Advancing Pattern**: Stories advance through two lenses simultaneously - Western narrative structure and Indigenous wisdom-keeping practices.
 
@@ -106,7 +106,7 @@ class TwoEyedSeeingStorytellingAdapter:
 **Key Components**:
 
 #### DiaryEntry
-```python
+\`\`\`python
 @dataclass
 class DiaryEntry:
     id: str
@@ -116,12 +116,12 @@ class DiaryEntry:
     entryType: EntryTypeEnum
     content: str  # Markdown supported
     metadata: Dict[str, Any]
-```
+\`\`\`
 
 **Entry Types**: intention, observation, hypothesis, data, synthesis, action, reflection, learning
 
 #### CeremonialDiary
-```python
+\`\`\`python
 class CeremonialDiary:
     def add_entry(entry: DiaryEntry)
     def get_entries_by_phase(phase: CeremonialPhaseEnum) -> List[DiaryEntry]
@@ -129,16 +129,16 @@ class CeremonialDiary:
     def to_dict() -> Dict
     def to_markdown() -> str
     def to_yaml() -> str
-```
+\`\`\`
 
 #### DiaryManager
-```python
+\`\`\`python
 class DiaryManager:
     def create_diary(session_id: str, title: str, ...) -> CeremonialDiary
     def save_diary(diary: CeremonialDiary, output_path: Path)
     def load_diary(diary_path: Path) -> CeremonialDiary
     def export_diary_to_markdown(diary: CeremonialDiary, output_path: Path)
-```
+\`\`\`
 
 **Advancing Pattern**: The diary becomes a living document that preserves the complete creative consciousness, ceremonial observations, and wisdom learnings across storytelling sessions.
 
@@ -146,7 +146,7 @@ class DiaryManager:
 
 ### Basic Ceremonial Session
 
-```python
+\`\`\`python
 from storytelling import NorthDirectionStoryteller, WillWriteConfig
 
 # Initialize with ceremonial awareness
@@ -163,11 +163,11 @@ session = storyteller.begin_ceremonial_session(
 
 # Generate reflection and close ceremony
 wisdom = storyteller.generate_north_direction_wisdom(story, session)
-```
+\`\`\`
 
 ### Ceremonial Diary Integration
 
-```python
+\`\`\`python
 from storytelling import DiaryManager, DiaryEntry, CeremonialPhaseEnum, EntryTypeEnum
 
 # Create diary manager
@@ -190,11 +190,11 @@ diary.add_entry(DiaryEntry.create_new(
 
 # Export diary
 manager.export_diary_to_markdown(diary, Path("./ceremony_diary.md"))
-```
+\`\`\`
 
 ### Two-Eyed Seeing Application
 
-```python
+\`\`\`python
 from storytelling import TwoEyedSeeingStorytellingAdapter
 
 adapter = TwoEyedSeeingStorytellingAdapter()
@@ -214,13 +214,13 @@ is_valid, issues = adapter.validate_cultural_protocols(
     story=story_with_wisdom,
     protocols=["No appropriation", "Proper acknowledgment"]
 )
-```
+\`\`\`
 
 ## Integration with Core Storytelling
 
 The IAIP integration is **optional** and accessed through feature flags:
 
-```python
+\`\`\`python
 from storytelling import IAIP_INTEGRATION
 
 if IAIP_INTEGRATION:
@@ -229,16 +229,16 @@ if IAIP_INTEGRATION:
 else:
     # Core storytelling only
     pass
-```
+\`\`\`
 
 **Package Installation**:
-```bash
+\`\`\`bash
 # Install with IAIP support
 pip install storytelling[iaip]
 
 # Or install all features
 pip install storytelling[all]
-```
+\`\`\`
 
 ## Configuration Parameters
 

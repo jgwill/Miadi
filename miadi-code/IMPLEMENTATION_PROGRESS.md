@@ -101,9 +101,9 @@ Our needs:
 ### Future Enhancement: coaia-visualizer-mcp
 
 Could add "standalone mode" to coaia-visualizer-mcp:
-```bash
+\`\`\`bash
 npx coaia-visualizer-mcp --memory-path ./charts.jsonl --standalone
-```
+\`\`\`
 
 This would:
 - Skip HTTP API requirement
@@ -176,7 +176,7 @@ Only after Claude implementation is proven:
 ## Usage Examples (When Complete)
 
 ### Claude Engine (Full Features)
-```bash
+\`\`\`bash
 miadi chat --claude
 🧠: > /charts
 
@@ -195,17 +195,17 @@ miadi chat --claude
     📁 Memory: ./miadi-charts.jsonl
     🔗 http://localhost:3000
     ✨ Web visualizer ready!
-```
+\`\`\`
 
 ### Gemini Engine (Limited)
-```bash
+\`\`\`bash
 miadi chat --gemini
 🧠: > /charts
 
     ⚠️  Chart features not available with gemini engine
        Switch to Claude for full chart integration:
        $ miadi chat --claude
-```
+\`\`\`
 
 ---
 

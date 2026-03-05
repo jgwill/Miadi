@@ -77,7 +77,7 @@
 
 ## Test Coverage
 
-```
+\`\`\`
 Multiline Input Logic
   Line accumulation
     ✓ should combine multiple lines with newlines
@@ -101,7 +101,7 @@ Multiline Input Logic
     ✓ should detect arrow key sequences
 Multiline Input TTY Detection
     ✓ should check for isTTY property
-```
+\`\`\`
 
 ---
 

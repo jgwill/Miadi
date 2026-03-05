@@ -81,7 +81,7 @@ Users want to create **workflow management capabilities** that:
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 POST /api/workflow
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
 Content-Type: application/json
@@ -94,19 +94,19 @@ Content-Type: application/json
   "retries": 3,
   "metadata": {"source": "github", "type": "issue.opened"}
 }
-```
+\`\`\`
 
 **Response:**
-```json
+\`\`\`json
 {
   "workflowRunId": "wfr_abc123",
   "message": "Workflow triggered successfully",
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **Redis Storage:**
-```
+\`\`\`
 Key: workflow:run:{workflowRunId}
 Value: {
   status: "triggered",
@@ -114,10 +114,10 @@ Value: {
   timestamp: "2025-11-18T14:30:42Z",
   metadata: {...}
 }
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 const result = await workflowClient.trigger({
   url,
   body: workflowBody,
@@ -134,7 +134,7 @@ if (result.workflowRunId) {
     metadata: body.metadata || {},
   })
 }
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully stores workflow run tracking
 
@@ -147,13 +147,13 @@ if (result.workflowRunId) {
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 GET /api/workflow?workflowRunId=wfr_abc123
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
-```
+\`\`\`
 
 **Response (Success):**
-```json
+\`\`\`json
 {
   "workflowRunId": "wfr_abc123",
   "info": {
@@ -164,18 +164,18 @@ Authorization: Bearer {ITERAX_TOKEN_WRITER}
   },
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **Response (Not Found):**
-```json
+\`\`\`json
 {
   "error": "Workflow run not found",
   "message": "No information found for workflow run ID: wfr_abc123"
 }
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 const workflowInfo = await redis.get(`workflow:run:${workflowRunId}`)
 
 if (workflowInfo === null) {
@@ -190,7 +190,7 @@ return new Response(JSON.stringify({
   info: workflowInfo,
   timestamp: new Date().toISOString(),
 }), { status: 200 })
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully retrieves workflow run data
 
@@ -203,10 +203,10 @@ return new Response(JSON.stringify({
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 GET /api/workflow/list?status=running&limit=50&offset=0
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
-```
+\`\`\`
 
 **Query Parameters:**
 - `status` (optional): Filter by status (triggered, running, completed, failed)
@@ -214,7 +214,7 @@ Authorization: Bearer {ITERAX_TOKEN_WRITER}
 - `offset` (optional, default: 0): Pagination offset
 
 **Response:**
-```json
+\`\`\`json
 {
   "runs": [
     {
@@ -235,10 +235,10 @@ Authorization: Bearer {ITERAX_TOKEN_WRITER}
   "offset": 0,
   "timestamp": "2025-11-18T14:31:00Z"
 }
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 // Fetch all workflow run keys
 const keys = await redis.keys("workflow:run:*")
 
@@ -273,7 +273,7 @@ return new Response(JSON.stringify({
   offset,
   timestamp: new Date().toISOString(),
 }), { status: 200 })
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully lists and filters workflows
 
@@ -286,7 +286,7 @@ return new Response(JSON.stringify({
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 POST /api/workflow/update
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
 Content-Type: application/json
@@ -296,20 +296,20 @@ Content-Type: application/json
   "status": "completed",
   "result": {"processedEvents": 5, "errors": 0}
 }
-```
+\`\`\`
 
 **Response:**
-```json
+\`\`\`json
 {
   "message": "Workflow status updated successfully",
   "workflowRunId": "wfr_abc123",
   "status": "completed",
   "timestamp": "2025-11-18T14:35:00Z"
 }
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 // Verify workflow exists
 const workflowInfo = await redis.get(`workflow:run:${workflowRunId}`)
 
@@ -327,7 +327,7 @@ await redis.set(`workflow:run:${workflowRunId}`, {
   result,
   updatedAt: new Date().toISOString(),
 })
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully updates workflow state
 
@@ -340,22 +340,22 @@ await redis.set(`workflow:run:${workflowRunId}`, {
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 DELETE /api/workflow/delete?workflowRunId=wfr_abc123
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
-```
+\`\`\`
 
 **Response:**
-```json
+\`\`\`json
 {
   "message": "Workflow run deleted successfully",
   "workflowRunId": "wfr_abc123",
   "timestamp": "2025-11-18T14:40:00Z"
 }
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 // Verify workflow exists
 const workflowInfo = await redis.get(`workflow:run:${workflowRunId}`)
 
@@ -374,7 +374,7 @@ const eventKeys = await redis.keys(`workflow:event:${workflowRunId}:*`)
 for (const key of eventKeys) {
   await redis.del(key)
 }
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully deletes workflows
 
@@ -387,7 +387,7 @@ for (const key of eventKeys) {
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 POST /api/workflow/agent-notify
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
 Content-Type: application/json
@@ -397,20 +397,20 @@ Content-Type: application/json
   "eventTypes": ["issues", "pull_request", "push"],
   "callbackUrl": "https://agent-server.com/webhook"
 }
-```
+\`\`\`
 
 **Response:**
-```json
+\`\`\`json
 {
   "message": "Agent successfully registered for GitHub event notifications",
   "agentId": "Mia",
   "eventTypes": ["issues", "pull_request", "push"],
   "timestamp": "2025-11-18T14:45:00Z"
 }
-```
+\`\`\`
 
 **Redis Storage:**
-```
+\`\`\`
 Key: agent:subscription:Mia
 Value: {
   agentId: "Mia",
@@ -423,10 +423,10 @@ Also adds to sets:
 github:subscribers:issues → SADD "Mia"
 github:subscribers:pull_request → SADD "Mia"
 github:subscribers:push → SADD "Mia"
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 // Store subscription
 await redis.set(`agent:subscription:${agentId}`, {
   agentId,
@@ -439,7 +439,7 @@ await redis.set(`agent:subscription:${agentId}`, {
 for (const eventType of eventTypes) {
   await redis.sadd(`github:subscribers:${eventType}`, agentId)
 }
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully registers agent subscriptions
 
@@ -452,13 +452,13 @@ for (const eventType of eventTypes) {
 **Authentication:** Requires `ITERAX_TOKEN_WRITER` bearer token
 
 **Request:**
-```http
+\`\`\`http
 GET /api/workflow/agent-notify?agentId=Mia
 Authorization: Bearer {ITERAX_TOKEN_WRITER}
-```
+\`\`\`
 
 **Response:**
-```json
+\`\`\`json
 {
   "agentId": "Mia",
   "events": [
@@ -478,10 +478,10 @@ Authorization: Bearer {ITERAX_TOKEN_WRITER}
   "count": 2,
   "timestamp": "2025-11-18T14:50:00Z"
 }
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 // Get agent subscription
 const subscription = await redis.get(`agent:subscription:${agentId}`) as any
 
@@ -529,7 +529,7 @@ return new Response(JSON.stringify({
   count: relevantEvents.length,
   timestamp: new Date().toISOString(),
 }), { status: 200 })
-```
+\`\`\`
 
 **Status: ✅ WORKS** - Successfully retrieves agent events
 
@@ -546,7 +546,7 @@ return new Response(JSON.stringify({
 **What Exists:**
 
 1. **Workflow Definitions:**
-```typescript
+\`\`\`typescript
 const WORKFLOW_DEFINITIONS: Record<string, WorkflowDefinition> = {
   'event-processor': {
     id: 'event-processor',
@@ -584,10 +584,10 @@ const WORKFLOW_DEFINITIONS: Record<string, WorkflowDefinition> = {
   'story-generator': { /* ... */ },
   'agent-orchestrator': { /* ... */ }
 }
-```
+\`\`\`
 
 2. **Step Execution Functions:**
-```typescript
+\`\`\`typescript
 async function executeWorkflowStep(
   step: WorkflowStep,
   context: any,
@@ -608,10 +608,10 @@ async function executeWorkflowStep(
 }
 
 // Individual functions defined (classifyContent, processData, etc.)
-```
+\`\`\`
 
 3. **Actions Supported:**
-```typescript
+\`\`\`typescript
 switch (action) {
   case 'status':
     // Returns available workflows
@@ -620,7 +620,7 @@ switch (action) {
   case 'process':
     // Processes single event (NOT full multi-step execution)
 }
-```
+\`\`\`
 
 **What's Missing:**
 
@@ -641,7 +641,7 @@ switch (action) {
 
 **Example of what SHOULD happen but doesn't:**
 
-```typescript
+\`\`\`typescript
 case 'start':
   const workflowId = `wfr_${workflowType}_${Date.now()}`
   const workflow = WORKFLOW_DEFINITIONS[workflowType]
@@ -697,13 +697,13 @@ case 'start':
     status: 'completed',
     completedAt: new Date().toISOString()
   })
-```
+\`\`\`
 
 **Current `processEvent` Function:**
 
 This works independently but doesn't use workflow definitions:
 
-```typescript
+\`\`\`typescript
 async function processEvent(eventId: string, payload: any) {
   // Classify event (simple logic, not using workflow steps)
   const eventType = payload.type || 'unknown'
@@ -722,7 +722,7 @@ async function processEvent(eventId: string, payload: any) {
 
   return { structuredKey, classification, notifiedAgents: agents }
 }
-```
+\`\`\`
 
 **This accomplishes the same goals but bypasses the workflow framework.**
 
@@ -732,7 +732,7 @@ async function processEvent(eventId: string, payload: any) {
 
 ### Environment Variables
 
-```bash
+\`\`\`bash
 # Required for all workflow operations
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=...
@@ -743,48 +743,48 @@ QSTASH_TOKEN=...
 
 # Optional for workflow engine
 API_BASE_URL=https://your-domain.com  # For AI calls, etc.
-```
+\`\`\`
 
 ### Redis Key Patterns
 
 **Workflow Runs:**
-```
+\`\`\`
 workflow:run:{workflowRunId}
   → {status, url, timestamp, metadata}
-```
+\`\`\`
 
 **Workflow Events:**
-```
+\`\`\`
 workflow:event:{workflowRunId}:{eventId}
   → {stepId, result, timestamp}
-```
+\`\`\`
 
 **Workflow Logs:**
-```
+\`\`\`
 workflow:log:{workflowId}:{timestamp}
   → {stepId, status, duration, error}
-```
+\`\`\`
 
 **Agent Subscriptions:**
-```
+\`\`\`
 agent:subscription:{agentId}
   → {agentId, eventTypes, callbackUrl, timestamp}
 
 github:subscribers:{eventType}
   → SET of agentIds
-```
+\`\`\`
 
 **Agent Last Processed:**
-```
+\`\`\`
 agent:lastProcessed:{agentId}
   → "github:webhook:251118143055" (last event ID)
-```
+\`\`\`
 
 **Agent Notifications:**
-```
+\`\`\`
 workflow:notification:{agentId}:{timestamp}
   → {workflowId, agent, eventType, payload, timestamp}
-```
+\`\`\`
 
 ---
 
@@ -792,7 +792,7 @@ workflow:notification:{agentId}:{timestamp}
 
 ### Track Workflow Execution
 
-```typescript
+\`\`\`typescript
 // 1. Trigger workflow
 const triggerResponse = await fetch('/api/workflow', {
   method: 'POST',
@@ -834,11 +834,11 @@ await fetch(`/api/workflow/delete?workflowRunId=${workflowRunId}`, {
   method: 'DELETE',
   headers: { 'Authorization': `Bearer ${ITERAX_TOKEN_WRITER}` }
 })
-```
+\`\`\`
 
 ### Agent Event Subscription
 
-```typescript
+\`\`\`typescript
 // 1. Agent subscribes to events
 await fetch('/api/workflow/agent-notify', {
   method: 'POST',
@@ -865,7 +865,7 @@ setInterval(async () => {
     // Process event...
   }
 }, 30000)
-```
+\`\`\`
 
 ---
 
@@ -909,17 +909,17 @@ setInterval(async () => {
 **If multi-step workflows are needed:**
 
 1. **Wire step execution:**
-   ```typescript
+   \`\`\`typescript
    case 'start':
      // Execute workflow steps sequentially
      for (const step of workflow.steps) {
        const result = await executeWorkflowStep(step, context, redis)
        context = { ...context, ...result }
      }
-   ```
+   \`\`\`
 
 2. **Integrate with ETL:**
-   ```typescript
+   \`\`\`typescript
    // In /app/api/workflow/webhook/route.ts
    // After storing structured key:
    await fetch('/api/workflow/engine', {
@@ -930,7 +930,7 @@ setInterval(async () => {
        payload: agentFriendlyData
      })
    })
-   ```
+   \`\`\`
 
 3. **Add step logging:**
    - Log each step execution

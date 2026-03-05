@@ -90,7 +90,7 @@ Queries are constructed not only from static sources but also dynamically, adapt
 - **LLM Output Analysis**: Analysis of previous LLM generations to identify areas of ambiguity or inconsistency.
 
 **Query Processing**:
-```python
+\`\`\`python
 def construct_outline_queries(
     initial_prompt: str,
     story_elements: dict,
@@ -126,7 +126,7 @@ def construct_outline_queries(
     # to refine queries for optimal retrieval. (Conceptual, implemented in helper functions)
     
     return queries
-```
+\`\`\`
 
 #### 2.2.2 Dynamic Retrieval Parameters
 Retrieval parameters are dynamically adjusted based on the context and the stage of outline generation/revision.
@@ -154,7 +154,7 @@ Beyond simple deduplication and prioritization, a **Semantic Adaptation Layer** 
 The injected context reflects the output of the "Contextual Transposition Intelligence," providing not just raw knowledge but semantically adapted and RISE-aware insights.
 
 #### 2.3.1 RAG-Outline-Context Block
-```
+\`\`\`
 <RAG-OUTLINE-CONTEXT>
 # Relevant World Knowledge (Contextually Transposed)
 
@@ -173,7 +173,7 @@ The injected context reflects the output of the "Contextual Transposition Intell
 ## Structural Insights (RISE-Aligned)
 [Metadata or distilled insights from the Semantic Adaptation Layer, e.g., "This context suggests an Advancing Pattern for character development here."]
 </RAG-OUTLINE-CONTEXT>
-```
+\`\`\`
 
 #### 2.3.2 Prompt Integration (Advanced Prompting Strategies)
 The injection point remains between system instructions and user prompt, but the integration leverages advanced prompting strategies to maximize the LLM's utilization of the transposed and RISE-aware context.
@@ -198,7 +198,7 @@ To support the Event-Driven Adaptive RAG and Contextual Transposition Intelligen
 #### 3.1.1 Core Retrieval & Adaptation Function (`retrieve_and_transpose_outline_context`)
 This function orchestrates dynamic query generation, retrieval, and the semantic adaptation process.
 
-```python
+\`\`\`python
 def retrieve_and_transpose_outline_context(
     retriever: VectorStoreRetriever,
     initial_prompt: str,
@@ -248,21 +248,21 @@ def retrieve_and_transpose_outline_context(
     formatted_context = format_outline_context(transposed_context, max_context_tokens) # Modified to take transposed_context
     
     return formatted_context
-```
+\`\`\`
 
 #### 3.1.2 Dynamic Query Construction Function (`construct_outline_queries`)
 This function will be enhanced to generate queries based on the evolving state of the outline and feedback.
 
-```python
+\`\`\`python
 # (Function signature updated in Section 2.2.1)
 # Implementation will include logic to combine static and dynamic elements,
 # and potentially apply advanced prompting strategies to the queries themselves.
-```
+\`\`\`
 
 #### 3.1.3 Semantic Adaptation Layer Function (`apply_semantic_adaptation_layer`)
 This new core function will implement the "Contextual Transposition Intelligence."
 
-```python
+\`\`\`python
 def apply_semantic_adaptation_layer(
     retrieved_docs: List[Document],
     max_tokens: int
@@ -286,12 +286,12 @@ def apply_semantic_adaptation_layer(
     # - Deduplication and intelligent summarization of adapted content.
     # - Potentially, LLM calls to perform the transposition based on specific instructions.
     pass # Placeholder for detailed implementation
-```
+\`\`\`
 
 #### 3.1.4 RISE Prioritization Helper (`prioritize_rise_docs`)
 This new helper function will prioritize documents based on RISE-related tags.
 
-```python
+\`\`\`python
 def prioritize_rise_docs(docs: List[Document]) -> List[Document]:
     """
     Prioritizes retrieved documents based on embedded RISE-related metadata or tags.
@@ -301,7 +301,7 @@ def prioritize_rise_docs(docs: List[Document]) -> List[Document]:
     # Implementation will involve checking document metadata/content for RISE tags
     # and re-ranking the documents accordingly.
     pass # Placeholder for detailed implementation
-```
+\`\`\`
 
 ### 3.2 Integration Points Modification (Event-Driven & Bidirectional)
 
@@ -314,12 +314,12 @@ The initial generation will now use the enhanced retrieval and adaptation functi
 **Function**: `generate_initial_outline_node`
 
 **Enhanced Flow**:
-```
+\`\`\`
 User Prompt → Dynamic RAG Context Retrieval & Transposition → Enhanced Prompt → LLM → Initial Outline
-```
+\`\`\`
 
 **Implementation**:
-```python
+\`\`\`python
 def generate_initial_outline_node(state: StoryState) -> dict:
     retriever = state.get('retriever')
     config = state['config']
@@ -359,7 +359,7 @@ def generate_initial_outline_node(state: StoryState) -> dict:
     # ... rest of existing logic
     # After outline generation, consider feeding back to coaia-memory for bidirectional sync
     # (Conceptual, requires integration with coaia-memory system)
-```
+\`\`\`
 
 #### 3.2.2 Outline Critique Enhancement (`critique_outline_node`)
 Critique will trigger adaptive RAG and guide feedback using RISE principles, enabling bidirectional synchronization.
@@ -367,7 +367,7 @@ Critique will trigger adaptive RAG and guide feedback using RISE principles, ena
 **Function**: `critique_outline_node`
 
 **Implementation**:
-```python
+\`\`\`python
 def critique_outline_node(state: StoryState) -> dict:
     retriever = state.get('retriever')
     current_outline = state['current_outline']
@@ -390,7 +390,7 @@ def critique_outline_node(state: StoryState) -> dict:
     # ... rest of critique logic with enhanced context (using updated prompt template)
     # After critique, consider feeding back to coaia-memory for bidirectional sync
     # (Conceptual, requires integration with coaia-memory system)
-```
+\`\`\`
 
 ### 3.3 Prompt Template Updates (Advanced Prompting & RISE-Aware)
 
@@ -399,7 +399,7 @@ Prompt templates will be updated to leverage advanced prompting strategies and t
 #### 3.3.1 Enhanced Initial Outline Prompt (`INITIAL_OUTLINE_PROMPT_WITH_RAG`)
 **File**: `src/willwrite/prompts.py`
 
-```python
+\`\`\`python
 # (Existing template will be significantly expanded)
 INITIAL_OUTLINE_PROMPT_WITH_RAG = ChatPromptTemplate.from_messages([
     ("system", """You are an expert story outliner and narrative architect, deeply versed in the principles of creative manifestation and structural tension. Your goal is to create a detailed, coherent, and creatively oriented story outline.
@@ -420,10 +420,10 @@ Think step-by-step, like a seasoned narrative architect. Consider the core confl
 Create a comprehensive story outline that incorporates the relevant knowledge base elements while staying true to the creative vision in the prompt above. Ensure the outline clearly defines chapters and their content, focusing on character development and the natural evolution of the narrative.
 """)
 ])
-```
+\`\`\`
 
 #### 3.3.2 Enhanced Critique Prompt (`OUTLINE_CRITIQUE_PROMPT_WITH_RAG`)
-```python
+\`\`\`python
 # (Existing template will be significantly expanded)
 OUTLINE_CRITIQUE_PROMPT_WITH_RAG = ChatPromptTemplate.from_messages([
     ("system", """You are a highly discerning narrative critic and structural consultant, specializing in identifying and transforming oscillating patterns into advancing patterns within story outlines. Your task is to provide precise, actionable feedback.
@@ -448,7 +448,7 @@ Provide specific feedback on consistency with the knowledge base, adherence to R
 Provide specific feedback on consistency with the knowledge base and suggest improvements.
 """)
 ])
-```
+\`\`\`
 
 ### 3.4 Configuration Extensions (Dynamic RAG & RISE-Aware)
 
@@ -456,7 +456,7 @@ New configuration parameters will be added to control the behavior of the dynami
 
 #### 3.4.1 New Configuration Parameters (`WillWriteConfig` in `src/willwrite/config.py`)
 
-```python
+\`\`\`python
 class WillWriteConfig(BaseModel):
     # ... existing fields ...
     
@@ -483,7 +483,7 @@ class WillWriteConfig(BaseModel):
         description="Enable prioritization of knowledge base documents tagged with RISE patterns (Advancing, Structural Tension).")
     outline_rise_tag_model: Optional[str] = Field(None, alias='OutlineRiseTagModel', # New
         description="Model to use for identifying RISE patterns in knowledge base documents if not pre-tagged.")
-```
+\`\`\`
 
 ---
 
@@ -496,7 +496,7 @@ Validation and testing will be expanded to rigorously assess the dynamic and con
 Unit tests will cover all new and modified functions, ensuring the reliability of dynamic query generation, semantic adaptation, and RISE-aware prioritization.
 
 #### 4.1.1 Core Retrieval & Adaptation Function Tests
-```python
+\`\`\`python
 def test_retrieve_and_transpose_outline_context_static_query():
     """Test core function with static queries and basic transposition."""
     
@@ -505,16 +505,16 @@ def test_retrieve_and_transpose_outline_context_dynamic_query():
 
 def test_retrieve_and_transpose_outline_context_rise_prioritization():
     """Test core function's ability to prioritize RISE-tagged documents."""
-```
+\`\`\`
 
 #### 4.1.2 Dynamic Query Construction Function Tests
-```python
+\`\`\`python
 def test_construct_outline_queries_with_feedback():
     """Test query construction based on critic feedback and LLM output analysis."""
-```
+\`\`\`
 
 #### 4.1.3 Semantic Adaptation Layer Function Tests
-```python
+\`\`\`python
 def test_apply_semantic_adaptation_layer_style_adaptation():
     """Test semantic adaptation for style transposition."""
 
@@ -523,18 +523,18 @@ def test_apply_semantic_adaptation_layer_structural_extraction():
 
 def test_apply_semantic_adaptation_layer_concept_transposition():
     """Test semantic adaptation for transposing abstract concepts to narrative elements."""
-```
+\`\`\`
 
 #### 4.1.4 RISE Prioritization Helper Tests
-```python
+\`\`\`python
 def test_prioritize_rise_docs_ranking():
     """Test correct ranking of documents based on RISE tags."""
-```
+\`\`\`
 
 #### 4.1.5 Integration Tests
 Integration tests will verify the end-to-end flow of dynamic RAG and its impact on outline generation and critique within the graph.
 
-```python
+\`\`\`python
 def test_outline_generation_with_dynamic_rag_and_transposition():
     """Test complete outline generation with RAG and semantic adaptation."""
     
@@ -543,7 +543,7 @@ def test_outline_critique_with_adaptive_rag_and_rise_guidance():
 
 def test_bidirectional_sync_with_coaia_memory_integration():
     """Test the feedback loop to coaia-memory for structural tension updates (conceptual)."""
-```
+\`\`\`
 
 ### 4.2 Functional Validation (Creative Orientation & Structural Dynamics)
 

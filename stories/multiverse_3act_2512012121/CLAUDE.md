@@ -1,4 +1,3 @@
-
 `3ACT.md` is the original 3 act that had some sense to practice this complex 'Transdimensional echoes narrative structure'.
 
 `STPB/` contains information and examples on how a terminal agent session can transform into potential episodes or at least plot points.
@@ -14,4 +13,3 @@ GUILLAUME's Notes
 -----
 
 * we would not necessarely call these Universe how they are called but for now, they are good for understanding the 3 types of Universe we might have).
-

@@ -167,7 +167,7 @@ Users want to:
 
 ### Creative Advancement Scenarios
 
-```
+\`\`\`
 **Creative Advancement Scenario**: Configure Workspace Mapping
 
 **Desired Outcome**: User wants jgwill/jgtsrc webhook events to update charts in /b/trading
@@ -179,9 +179,9 @@ Users want to:
   4. Future webhooks automatically resolve to this path
 **Achieved Outcome**: Workspace configured, STC bots can activate locally
 **Supporting Features**: /stc config add, Miadi API integration
-```
+\`\`\`
 
-```
+\`\`\`
 **Creative Advancement Scenario**: Add Goal Observation
 
 **Desired Outcome**: User wants to record a new goal in their structural tension chart
@@ -193,7 +193,7 @@ Users want to:
   4. If auto-commit enabled, changes pushed to repo
 **Achieved Outcome**: Current reality updated, chart reflects progress
 **Supporting Features**: /stc observe, chart-manager integration
-```
+\`\`\`
 
 ---
 
@@ -201,12 +201,12 @@ Users want to:
 
 ### New Files to Create
 
-```
+\`\`\`
 miadi-code/src/stc/
 ├── workspace-client.ts    # HTTP client for Miadi /api/stc/* endpoints
 ├── stc-commands.ts        # /stc command handlers
 └── stc-types.ts           # TypeScript interfaces for STC data
-```
+\`\`\`
 
 ### API Endpoints to Integrate
 
@@ -221,7 +221,7 @@ miadi-code/src/stc/
 
 ### CLI Commands to Implement
 
-```bash
+\`\`\`bash
 # Workspace Configuration
 /stc config list                          # List all workspace mappings
 /stc config add <owner/repo> <localPath>  # Add mapping
@@ -242,11 +242,11 @@ miadi-code/src/stc/
 # Sync Operations
 /stc sync                                 # Sync STC files with chart
 /stc commit                               # Git commit and push .coaia/ changes
-```
+\`\`\`
 
 ### TypeScript Interfaces
 
-```typescript
+\`\`\`typescript
 interface STCWorkspace {
   id: string;
   repository: string;  // owner/repo
@@ -280,11 +280,11 @@ interface AddActionRequest {
   dueDate?: string;
   autoCommit?: boolean;
 }
-```
+\`\`\`
 
 ### Integration Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                     miadi-code CLI                               │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────┐  │
@@ -309,7 +309,7 @@ interface AddActionRequest {
          │ Local .coaia/ │
          │ workspace     │
          └───────────────┘
-```
+\`\`\`
 
 ---
 

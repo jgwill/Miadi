@@ -91,7 +91,7 @@ Creator's Moment of Truth (adapted from Managerial Moment of Truth):
 
 From `coaia-memory` to `coaia-spiral`:
 
-```typescript
+\`\`\`typescript
 // Tool filtering configuration
 const TOOL_GROUPS = {
   STC_TOOLS: [/* 11 structural tension chart tools */],
@@ -107,7 +107,7 @@ function getEnabledTools(): Set<string> {
   // Apply COAIA_DISABLED_TOOLS exclusions
   return enabledTools;
 }
-```
+\`\`\`
 
 ### Scene 2: The Documentation Cascade
 
@@ -120,14 +120,14 @@ function getEnabledTools(): Set<string> {
 
 ### Scene 3: The Build Succeeds
 
-```bash
+\`\`\`bash
 > coaia-spiral@3.0.2 build
 > npm run build:guidance && tsc && shx chmod +x dist/*.js
 
 🌊 Consolidating LLM guidance from /llms/ directory...
 ✅ Consolidated guidance written
 📊 Content length: 2196 characters
-```
+\`\`\`
 
 ---
 

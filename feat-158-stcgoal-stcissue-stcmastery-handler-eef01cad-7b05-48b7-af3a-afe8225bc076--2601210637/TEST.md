@@ -29,18 +29,18 @@ All test scripts are located in this feature folder and are executable.
 - ✅ Structured logs written
 
 **Test Command**:
-```bash
+\`\`\`bash
 bash simulate-stcgoal-mention.sh
-```
+\`\`\`
 
 **Validation**:
-```bash
+\`\`\`bash
 # Check webhook output log
 tail -30 /src/logs-webhook-output.log | grep -A10 "STCGoal"
 
 # Check structured log
 tail -10 /a/src/logs.miadi.log | grep stcgoal
-```
+\`\`\`
 
 **Test Results**: ✅ PASSED
 - Handler correctly detected @stcgoal mention
@@ -62,15 +62,15 @@ tail -10 /a/src/logs.miadi.log | grep stcgoal
 - ✅ Structured logs written
 
 **Test Command**:
-```bash
+\`\`\`bash
 bash simulate-stcissue-assign.sh
-```
+\`\`\`
 
 **Validation**:
-```bash
+\`\`\`bash
 tail -30 /src/logs-webhook-output.log | grep -A10 "STCIssue"
 tail -10 /a/src/logs.miadi.log | grep stcissue
-```
+\`\`\`
 
 ---
 
@@ -87,15 +87,15 @@ tail -10 /a/src/logs.miadi.log | grep stcissue
 - ✅ Structured logs written
 
 **Test Command**:
-```bash
+\`\`\`bash
 bash simulate-stcmastery-pr.sh
-```
+\`\`\`
 
 **Validation**:
-```bash
+\`\`\`bash
 tail -30 /src/logs-webhook-output.log | grep -A10 "STCMastery"
 tail -10 /a/src/logs.miadi.log | grep stcmastery
-```
+\`\`\`
 
 ---
 
@@ -111,15 +111,15 @@ tail -10 /a/src/logs.miadi.log | grep stcmastery
 - ✅ Logs show proper execution sequence
 
 **Test Command**:
-```bash
+\`\`\`bash
 bash test-all-bots.sh
-```
+\`\`\`
 
 **Validation**:
-```bash
+\`\`\`bash
 # Review summary
 tail -50 /src/logs-webhook-output.log | grep -E "STCGoal|STCIssue|STCMastery|Common STC"
-```
+\`\`\`
 
 ---
 
@@ -127,9 +127,9 @@ tail -50 /src/logs-webhook-output.log | grep -E "STCGoal|STCIssue|STCMastery|Com
 
 ### Scenario 1: Multiple Bot Mentions in Single Comment
 **Setup**: Create issue comment mentioning all three bots
-```
+\`\`\`
 Hey @stcgoal, @stcissue, @stcmastery - please review this implementation!
-```
+\`\`\`
 
 **Expected**: All three handlers trigger simultaneously
 

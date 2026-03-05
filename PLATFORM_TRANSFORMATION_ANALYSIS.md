@@ -54,7 +54,7 @@ The current narrative-performance system represents only a fraction of the platf
 **Goal**: Replace manual key entry with intelligent content discovery
 
 **Implementation**:
-```typescript
+\`\`\`typescript
 // Enhanced content discovery that leverages existing cluster system
 const searchContent = async (term: string) => {
   // Use existing /api/scan endpoint but with intelligent filtering
@@ -66,7 +66,7 @@ const searchContent = async (term: string) => {
   // Combine and intelligently rank content
   return combineAndRankContent(scanResults, workflowData)
 }
-```
+\`\`\`
 
 **Bridge Points**:
 - Integrate `/app/c/[term]/page.tsx` cluster logic directly into narrative studio
@@ -78,7 +78,7 @@ const searchContent = async (term: string) => {
 **Goal**: Enable multi-key content aggregation for complex narratives
 
 **Implementation**:
-```yaml
+\`\`\`yaml
 # Example lattice definition: /lattice/MyStory
 lattice_id: "MyStory"
 content_keys:
@@ -88,7 +88,7 @@ content_keys:
 aggregation_strategy: "chronological"
 narrative_theme: "development_progress"
 ai_perspective: "unified"
-```
+\`\`\`
 
 **Features**:
 - YAML-based lattice definitions stored as Redis keys
@@ -101,14 +101,14 @@ ai_perspective: "unified"
 **Goal**: Complete the GitHub → Memory → AI → Audio pipeline
 
 **Workflow Architecture**:
-```
+\`\`\`
 GitHub Webhook → Workflow Engine → {
   ├── Content Processing (Extract key information)
   ├── Memory Storage (Structured keys with metadata)
   ├── AI Analysis (Agent perspective generation)
   └── Walking Narrative Creation (Audio-ready content)
 }
-```
+\`\`\`
 
 **Implementation**: 
 - Enhance existing webhook processing to create walking-friendly content
@@ -181,15 +181,15 @@ GitHub Webhook → Workflow Engine → {
 ### Scenario: Developer goes for a walk and wants to assimilate recent GitHub activity
 
 1. **Content Discovery** (Automatic):
-   ```bash
+   \`\`\`bash
    # System automatically discovers recent activity
    GET /api/workflow/payload-summary?limit=10&since=2025-01-22T08:00:00Z
    
    # Results: 3 recent pushes to EchoThreads, 2 issues created, 1 PR merged
-   ```
+   \`\`\`
 
 2. **Lattice Creation** (AI-Assisted):
-   ```yaml
+   \`\`\`yaml
    lattice_id: "morning_dev_update_250122"
    content_keys:
      - "Workspace.jgwill.EchoThreads:push.456.250122090000"
@@ -201,10 +201,10 @@ GitHub Webhook → Workflow Engine → {
      pace: "moderate"
      duration: "15_minutes"
      environment: "urban_park"
-   ```
+   \`\`\`
 
 3. **AI Narrative Generation**:
-   ```typescript
+   \`\`\`typescript
    const narrative = await fetch('/api/workflow/story-generate', {
      method: 'POST',
      body: JSON.stringify({
@@ -215,10 +215,10 @@ GitHub Webhook → Workflow Engine → {
        customPrompt: 'Create a reflective narrative about morning development progress'
      })
    })
-   ```
+   \`\`\`
 
 4. **Performance Generation**:
-   ```typescript
+   \`\`\`typescript
    const performance = await fetch('/api/narrative-performance', {
      method: 'POST', 
      body: JSON.stringify({
@@ -228,10 +228,10 @@ GitHub Webhook → Workflow Engine → {
        backgroundSoundscape: 'urban_park_ambience'
      })
    })
-   ```
+   \`\`\`
 
 5. **Walking Session**:
-   ```typescript
+   \`\`\`typescript
    // Start walking session with GPS integration
    const session = await fetch('/api/session/start', {
      method: 'POST',
@@ -245,7 +245,7 @@ GitHub Webhook → Workflow Engine → {
    
    // Performance plays through earbuds while user walks
    // System stores walking notes and location context
-   ```
+   \`\`\`
 
 ---
 

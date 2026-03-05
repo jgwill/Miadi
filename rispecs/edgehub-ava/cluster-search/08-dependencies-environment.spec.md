@@ -14,7 +14,7 @@ This specification provides complete dependency requirements, environment config
 
 ### Core Framework
 
-```json
+\`\`\`json
 {
   "dependencies": {
     "next": "^15.0.0",
@@ -23,7 +23,7 @@ This specification provides complete dependency requirements, environment config
     "typescript": "^5.6.0"
   }
 }
-```
+\`\`\`
 
 **Rationale**:
 - **Next.js 15**: App Router, Server Components, Server Actions
@@ -34,30 +34,30 @@ This specification provides complete dependency requirements, environment config
 
 ### Redis & Data Storage
 
-```json
+\`\`\`json
 {
   "dependencies": {
     "@upstash/redis": "latest",
     "@vercel/kv": "latest"
   }
 }
-```
+\`\`\`
 
 **Rationale**:
 - **@upstash/redis**: Primary Redis client for server-side operations
 - **@vercel/kv**: Alternative KV client (uses same Upstash backend)
 
 **Environment Variables Required**:
-```env
+\`\`\`env
 KV_REST_API_URL=https://your-redis-url.upstash.io
 KV_REST_API_TOKEN=your_redis_token
-```
+\`\`\`
 
 ---
 
 ### UI Component Libraries
 
-```json
+\`\`\`json
 {
   "dependencies": {
     "@radix-ui/react-dialog": "latest",
@@ -67,7 +67,7 @@ KV_REST_API_TOKEN=your_redis_token
     "lucide-react": "^0.454.0"
   }
 }
-```
+\`\`\`
 
 **Rationale**:
 - **Radix UI**: Accessible, unstyled component primitives
@@ -83,7 +83,7 @@ KV_REST_API_TOKEN=your_redis_token
 
 ### Styling
 
-```json
+\`\`\`json
 {
   "dependencies": {
     "tailwindcss": "^3.4.0",
@@ -93,7 +93,7 @@ KV_REST_API_TOKEN=your_redis_token
     "class-variance-authority": "^0.7.1"
   }
 }
-```
+\`\`\`
 
 **Rationale**:
 - **TailwindCSS**: Utility-first CSS framework
@@ -102,7 +102,7 @@ KV_REST_API_TOKEN=your_redis_token
 - **cva**: Component variant styling
 
 **Tailwind Config** (`tailwind.config.ts`):
-```typescript
+\`\`\`typescript
 import type { Config } from "tailwindcss"
 
 const config: Config = {
@@ -126,19 +126,19 @@ const config: Config = {
 }
 
 export default config
-```
+\`\`\`
 
 ---
 
 ### Utilities
 
-```json
+\`\`\`json
 {
   "dependencies": {
     "date-fns": "^4.1.0"
   }
 }
-```
+\`\`\`
 
 **Rationale**:
 - **date-fns**: Date formatting for timestamps
@@ -147,7 +147,7 @@ export default config
 
 ### Development Dependencies
 
-```json
+\`\`\`json
 {
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -157,13 +157,13 @@ export default config
     "eslint-config-next": "^15.0.0"
   }
 }
-```
+\`\`\`
 
 ---
 
 ## Complete package.json
 
-```json
+\`\`\`json
 {
   "name": "cluster-search-system",
   "version": "1.0.0",
@@ -201,7 +201,7 @@ export default config
     "eslint-config-next": "^15.0.0"
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -211,7 +211,7 @@ export default config
 
 Create `.env.local` file:
 
-```env
+\`\`\`env
 # Redis/KV Configuration (Required)
 KV_REST_API_URL=https://your-redis-instance.upstash.io
 KV_REST_API_TOKEN=your_long_redis_token_here
@@ -222,7 +222,7 @@ ITERAX_TOKEN_WRITER=your_write_token_here
 
 # Optional: For development
 NODE_ENV=development
-```
+\`\`\`
 
 ### Environment Variable Details
 
@@ -252,19 +252,19 @@ NODE_ENV=development
 
 ### Generating Secure Tokens
 
-```bash
+\`\`\`bash
 # Generate read token
 openssl rand -base64 32
 
 # Generate write token (use different value)
 openssl rand -base64 32
-```
+\`\`\`
 
 ---
 
 ## Directory Structure
 
-```
+\`\`\`
 cluster-search-system/
 ├── app/
 │   ├── api/
@@ -305,7 +305,7 @@ cluster-search-system/
 ├── tailwind.config.ts
 ├── tsconfig.json
 └── package.json
-```
+\`\`\`
 
 ---
 
@@ -313,7 +313,7 @@ cluster-search-system/
 
 ### next.config.js
 
-```javascript
+\`\`\`javascript
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable React strict mode
@@ -334,11 +334,11 @@ const nextConfig = {
 }
 
 module.exports = nextConfig
-```
+\`\`\`
 
 ### tsconfig.json
 
-```json
+\`\`\`json
 {
   "compilerOptions": {
     "target": "ES2020",
@@ -366,22 +366,22 @@ module.exports = nextConfig
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }
-```
+\`\`\`
 
 ### postcss.config.js
 
-```javascript
+\`\`\`javascript
 module.exports = {
   plugins: {
     tailwindcss: {},
     autoprefixer: {},
   },
 }
-```
+\`\`\`
 
 ### .gitignore
 
-```
+\`\`\`
 # Dependencies
 node_modules/
 .pnp
@@ -418,7 +418,7 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
-```
+\`\`\`
 
 ---
 
@@ -426,7 +426,7 @@ Thumbs.db
 
 ### 1. Initialize Project
 
-```bash
+\`\`\`bash
 # Create new Next.js project
 npx create-next-app@latest cluster-search-system --typescript --tailwind --app --eslint
 
@@ -438,7 +438,7 @@ npm install @upstash/redis @vercel/kv
 npm install @radix-ui/react-dialog @radix-ui/react-toast @radix-ui/react-scroll-area
 npm install lucide-react clsx class-variance-authority date-fns
 npm install @tailwindcss/typography
-```
+\`\`\`
 
 ### 2. Set Up Redis Database
 
@@ -455,7 +455,7 @@ npm install @tailwindcss/typography
 
 ### 3. Configure Environment
 
-```bash
+\`\`\`bash
 # Create .env.local file
 cat > .env.local << 'EOF'
 KV_REST_API_URL=https://your-redis-url.upstash.io
@@ -468,11 +468,11 @@ EOF
 # Generate actual tokens
 echo "ITERAX_TOKEN=$(openssl rand -base64 32)" >> .env.local
 echo "ITERAX_TOKEN_WRITER=$(openssl rand -base64 32)" >> .env.local
-```
+\`\`\`
 
 ### 4. Create Directory Structure
 
-```bash
+\`\`\`bash
 # Create API routes
 mkdir -p app/api/cluster/search
 mkdir -p app/api/cluster/view-key
@@ -484,7 +484,7 @@ mkdir -p app/c/\[term\]
 mkdir -p lib
 mkdir -p components
 mkdir -p types
-```
+\`\`\`
 
 ### 5. Implement Components
 
@@ -517,23 +517,23 @@ Follow the specifications to create each file:
 
 ### 6. Run Development Server
 
-```bash
+\`\`\`bash
 # Start development server
 npm run dev
 
 # Open browser
 open http://localhost:3000/c
-```
+\`\`\`
 
 ### 7. Test Cluster Search
 
-```bash
+\`\`\`bash
 # Add test keys to Redis (using Redis CLI or Upstash console)
 SET "config:database" '{"host":"localhost","port":5432}'
 SET "config:api" '{"url":"https://api.example.com"}'
 SET "redstones:story" "Once upon a time..."
 SET "lattices:users" '["alice","bob","charlie"]'
-```
+\`\`\`
 
 Then navigate to:
 - `http://localhost:3000/c` - Search entry page
@@ -545,7 +545,7 @@ Then navigate to:
 
 ### Vercel Deployment
 
-```bash
+\`\`\`bash
 # Install Vercel CLI
 npm i -g vercel
 
@@ -557,17 +557,17 @@ vercel
 # - KV_REST_API_TOKEN
 # - ITERAX_TOKEN
 # - ITERAX_TOKEN_WRITER
-```
+\`\`\`
 
 ### Self-Hosted Deployment
 
-```bash
+\`\`\`bash
 # Build production version
 npm run build
 
 # Start production server
 npm run start
-```
+\`\`\`
 
 **Environment Variables**:
 - Set all required environment variables on server
@@ -580,7 +580,7 @@ npm run start
 
 ### Redis Connection Issues
 
-```bash
+\`\`\`bash
 # Test Redis connection
 node -e "
 const { Redis } = require('@upstash/redis');
@@ -590,7 +590,7 @@ const redis = new Redis({
 });
 redis.ping().then(console.log).catch(console.error);
 "
-```
+\`\`\`
 
 ### Authentication Errors
 
@@ -631,7 +631,7 @@ redis.ping().then(console.log).catch(console.error);
 
 ### Build Optimization
 
-```javascript
+\`\`\`javascript
 // next.config.js optimizations
 const nextConfig = {
   // ... other config
@@ -647,7 +647,7 @@ const nextConfig = {
   // Compress responses
   compress: true,
 }
-```
+\`\`\`
 
 ---
 
@@ -680,7 +680,7 @@ const nextConfig = {
 
 ### Logging Setup
 
-```typescript
+\`\`\`typescript
 // lib/logger.ts
 export function logError(context: string, error: unknown) {
   console.error(`[${context}]`, error)
@@ -690,11 +690,11 @@ export function logError(context: string, error: unknown) {
 export function logInfo(context: string, message: string) {
   console.log(`[${context}]`, message)
 }
-```
+\`\`\`
 
 ### Usage in Components
 
-```typescript
+\`\`\`typescript
 import { logError, logInfo } from "@/lib/logger"
 
 try {
@@ -703,7 +703,7 @@ try {
 } catch (error) {
   logError("KeyContentOverlay", error)
 }
-```
+\`\`\`
 
 ### Monitoring Metrics
 

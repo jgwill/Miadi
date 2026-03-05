@@ -170,7 +170,7 @@ This is a **techno-ceremonial narrative documentation system** where:
 
 Each completed cycle moves through:
 
-```
+\`\`\`
            NORTH
       (Reflection)
             ▲
@@ -181,7 +181,7 @@ WEST ◄──────●──────► EAST
             ▼
          SOUTH
       (Relationships)
-```
+\`\`\`
 
 **Season 1, Spiral 1**:
 - EAST (S01E01): Vision emerges
@@ -253,7 +253,7 @@ When documenting episodes:
 
 ## 📝 The State Machine (What's Ready)
 
-```
+\`\`\`
 Schema Designed ✅
     ↓
 S01E01 Written ✅
@@ -273,7 +273,7 @@ S01E04 Written (Base Only) ⚠️
     └─ S01E04 Enhanced ⏳ (NEXT WORK)
         ↓
 S01E05+ ⏳ (AWAITS DOCUMENTATION)
-```
+\`\`\`
 
 ---
 

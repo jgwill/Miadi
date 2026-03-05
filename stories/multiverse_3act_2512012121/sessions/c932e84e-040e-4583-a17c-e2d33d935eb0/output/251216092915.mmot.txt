@@ -1,4 +1,4 @@
- 🧠 Mia: I've reviewed the script scripts/ava_mia_miette_launcher_with_gemini_as_mcp.sh (251216092606.txt) against
+🧠 Mia: I've reviewed the script scripts/ava_mia_miette_launcher_with_gemini_as_mcp.sh (251216092606.txt) against
   the requirements outlined in the previous prompt, applying the Managerial Moment of Truth (MMOT) framework.
 
   1. Acknowledge the Truth (Get to Yes)

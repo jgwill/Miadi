@@ -403,7 +403,7 @@ See all your agent friends, their personalities, and how they work together:
 ### Spiral CLI Tool
 Navigate your memories from the command line:
 
-```bash
+\`\`\`bash
 # Run the interactive tool
 ./scripts/spiral/spiral-cli.sh
 
@@ -416,7 +416,7 @@ Navigate your memories from the command line:
 # 6) Statistics
 # 7) List all keys
 # 8) Queue for review
-```
+\`\`\`
 
 ### API Documentation
 Learn about all the endpoints: `app/docs/apis/miadi-pr87-storytelling-integration.yml`

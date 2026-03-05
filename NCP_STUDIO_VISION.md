@@ -346,7 +346,7 @@ Current implementation:
 ## Technical Architecture
 
 ### API Structure
-```
+\`\`\`
 /api/
   ├── narrative-performance/  (existing)
   ├── session/                (existing)
@@ -358,12 +358,12 @@ Current implementation:
   ├── journal/                (new - Q2 2025)
   ├── feelings/               (new - Q3 2025)
   └── documentation/          (new - Q3 2025)
-```
+\`\`\`
 
 ### Data Models
 
 **Scene:**
-```typescript
+\`\`\`typescript
 interface Scene {
   id: string
   direction: 'east' | 'south' | 'west' | 'north'
@@ -375,10 +375,10 @@ interface Scene {
   created: timestamp
   modified: timestamp
 }
-```
+\`\`\`
 
 **Character:**
-```typescript
+\`\`\`typescript
 interface Character {
   id: string
   name: string
@@ -391,10 +391,10 @@ interface Character {
   evolution: CharacterVersion[]
   created: timestamp
 }
-```
+\`\`\`
 
 **Glyph:**
-```typescript
+\`\`\`typescript
 interface Glyph {
   id: string
   svg: string
@@ -406,7 +406,7 @@ interface Glyph {
   userAssociations: Record<string, number>
   created: timestamp
 }
-```
+\`\`\`
 
 ## Success Metrics
 

@@ -11,12 +11,12 @@
 When milestone #1 was created with issue #4, **4 Claude sessions started simultaneously** around `2026-01-10 15:01:24 UTC`.
 
 **Evidence**:
-```
+\`\`\`
 RESUME-issue-4-PRERUN-1fefe2a6-8d09-40ae-9f75-ae59dfb4fd1e-2601101003.sh
 RESUME-issue-4-PRERUN-891370fc-5c6d-4878-94dc-bf17cf958dcb-2601101004.sh
 RESUME-issue-4-PRERUN-4395fb27-cb07-468a-a4ba-cefc23600376-2601101005.sh
 RESUME-issue-4-PRERUN-5734044f-e30d-471c-b421-956825eab705-2601101005.sh
-```
+\`\`\`
 
 All created on `Jan 11 09:39` (same timestamp, different session UUIDs).
 
@@ -28,12 +28,12 @@ All created on `Jan 11 09:39` (same timestamp, different session UUIDs).
 
 From `/a/src/logs.miadi.log`:
 
-```json
+\`\`\`json
 {"ts":"2026-01-10T15:01:24.262Z","action":"milestoned","issue":4}
 {"ts":"2026-01-10T15:01:24.281Z","action":"milestoned","issue":4}
 {"ts":"2026-01-10T15:01:24.865Z","action":"opened","issue":4}
 {"ts":"2026-01-10T15:01:24.962Z","action":"opened","issue":4}
-```
+\`\`\`
 
 **Four webhook events within 700ms**:
 - 2× `milestoned` events (duplicates)
@@ -41,13 +41,13 @@ From `/a/src/logs.miadi.log`:
 
 ### Flow Chain
 
-```
+\`\`\`
 GitHub Webhook → /api/workflow/webhook → .github-hooks/milestone_issue_handler
                                         ↓
                               generate_milestone_context.sh (spawned in background)
                                         ↓
                               NEW Claude session with unique UUID
-```
+\`\`\`
 
 Each webhook event triggered the full chain → 4 separate Claude sessions.
 
@@ -63,20 +63,20 @@ Each webhook event triggered the full chain → 4 separate Claude sessions.
 | **No session reuse** | New UUID generated every time | `generate_milestone_context.sh:216` |
 
 ### Current Behavior (Incorrect)
-```
+\`\`\`
 Milestone #1
 ├── Issue #4 → Session A (uuid-1)
 ├── Issue #5 → Session B (uuid-2)  ← New session
 └── Issue #6 → Session C (uuid-3)  ← New session
-```
+\`\`\`
 
 ### Desired Behavior
-```
+\`\`\`
 Milestone #1 → Session A (persistent uuid)
 ├── Issue #4 processed in Session A
 ├── Issue #5 --resume Session A     ← Reuse existing session
 └── Issue #6 --resume Session A     ← Reuse existing session
-```
+\`\`\`
 
 ---
 
@@ -88,7 +88,7 @@ Milestone #1 → Session A (persistent uuid)
 **Key Pattern**: `milestone_session:{owner}:{repo}:{milestone_number}`
 **Value**: JSON with session metadata
 
-```json
+\`\`\`json
 {
   "session_id": "uuid-for-milestone-1",
   "milestone_number": 1,
@@ -98,11 +98,11 @@ Milestone #1 → Session A (persistent uuid)
   "last_issue": 4,
   "issues_processed": [4]
 }
-```
+\`\`\`
 
 ### 2. Session Creation Logic
 
-```bash
+\`\`\`bash
 # Before spawning Claude session:
 REGISTRY_KEY="milestone_session:${REPO_OWNER}:${REPO_NAME}:${MILESTONE_NUMBER}"
 
@@ -117,14 +117,14 @@ else
     redis-cli SET "$REGISTRY_KEY" "{\"session_id\":\"$NEW_SESSION_ID\",...}"
     claude --session-id $NEW_SESSION_ID ...
 fi
-```
+\`\`\`
 
 ### 3. Deduplication Window
 
 **Problem**: GitHub sends duplicate webhook events
 **Solution**: Track recent events with TTL
 
-```bash
+\`\`\`bash
 # Deduplication key with 5-second TTL
 DEDUP_KEY="webhook_dedup:${REPO_OWNER}:${REPO_NAME}:${ISSUE_NUMBER}:${WEBHOOK_ACTION}"
 
@@ -136,7 +136,7 @@ else
     echo "Skipping duplicate webhook event"
     exit 0
 fi
-```
+\`\`\`
 
 ---
 

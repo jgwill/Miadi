@@ -26,7 +26,7 @@
 
 ### 2.1 STC Bot Data Structure
 
-```typescript
+\`\`\`typescript
 interface STCMention {
   id: string;                    // stc_1769012345678_stcgoal
   bot: 'stcgoal' | 'stcissue' | 'stcmastery';
@@ -61,17 +61,17 @@ interface STCMention {
   processed: boolean;
   actions_taken: string[];
 }
-```
+\`\`\`
 
 ### 2.2 Redis Keys Structure
 
-```
+\`\`\`
 stc:mentions:YYYY-MM-DD          # Daily mentions list (LIST)
 stc:mention:{mentionId}           # Individual mention (HASH)
 stc:mentions:bot:{botName}        # Bot-specific index (LIST)
 stc:mentions:latest               # Latest mention pointer (STRING)
 stc:stats:{botName}:YYYY-MM-DD    # Daily stats per bot (HASH)
-```
+\`\`\`
 
 ---
 
@@ -87,7 +87,7 @@ stc:stats:{botName}:YYYY-MM-DD    # Daily stats per bot (HASH)
 - `limit`, `offset` - Pagination
 
 **Response:**
-```json
+\`\`\`json
 {
   "mentions": [STCMention[]],
   "total": 42,
@@ -95,7 +95,7 @@ stc:stats:{botName}:YYYY-MM-DD    # Daily stats per bot (HASH)
   "offset": 0,
   "filters": { ... }
 }
-```
+\`\`\`
 
 ### 3.2 Create `/app/api/stc/mention/[id]/route.ts`
 
@@ -170,7 +170,7 @@ Bot activity statistics.
 ### 6.1 Create `mcp_server/src/tools/stc-tools.ts`
 
 **Tools:**
-```typescript
+\`\`\`typescript
 {
   name: "listSTCMentions",
   description: "List STC bot mentions with filtering",
@@ -207,7 +207,7 @@ Bot activity statistics.
     }
   }
 }
-```
+\`\`\`
 
 ### 6.2 Update `mcp_server/src/index.ts`
 
@@ -220,7 +220,7 @@ Add STC tools to available tools list.
 ### 7.1 Update `.github-hooks/stcgoal`, `stcissue`, `stcmastery`
 
 Add Redis storage logic:
-```bash
+\`\`\`bash
 # Create mention record
 MENTION_ID="stc_$(date +%s)000_${BOT_NAME}"
 MENTION_DATA="{...}"
@@ -229,7 +229,7 @@ MENTION_DATA="{...}"
 curl -X POST http://localhost:3335/api/stc/store-mention \
   -H "Content-Type: application/json" \
   -d "$MENTION_DATA"
-```
+\`\`\`
 
 ### 7.2 Create `/app/api/stc/store-mention/route.ts`
 

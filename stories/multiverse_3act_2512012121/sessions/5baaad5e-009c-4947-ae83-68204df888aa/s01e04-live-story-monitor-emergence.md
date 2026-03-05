@@ -40,12 +40,12 @@ This question births two interconnected UIs:
 - Action buttons to open GitHub links directly
 
 **The Sample Logs Revealed**:
-```
+\`\`\`
 # From logs.miadi.log - Real webhook event structure
 Workspace.jgwill.Miadi.push.1734373117 → { commits, pusher, ref, ... }
 Workspace.jgwill.Miadi.issues.131.1734375931 → { issue.number, action, title, ... }
 Workspace.jgwill.Miadi.issue_comment.131.1734376812 → { comment, issue, ... }
-```
+\`\`\`
 
 ### Scene 2: The Vision That Emerged
 

@@ -25,4 +25,3 @@ Tracing within coaiapy_aetherial: within the session_id: $session_id__parent_jgw
 	 /src/.mcp.github.json \
 	 --add-dir /src/IAIP \
 	 --permission-mode plan
-

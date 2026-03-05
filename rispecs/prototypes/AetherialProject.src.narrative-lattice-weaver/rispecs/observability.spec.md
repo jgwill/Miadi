@@ -18,7 +18,7 @@ Wraps Coaiapy MCP Langfuse tools to provide tracing infrastructure for all latti
 
 ### Implementation
 
-```python
+\`\`\`python
 from uuid import uuid4
 import json
 from typing import Dict, Any, Optional
@@ -171,7 +171,7 @@ class LangfuseWrapper:
             "json_output": json_output
         })
         return result
-```
+\`\`\`
 
 ---
 
@@ -182,7 +182,7 @@ Persist lattice weaving results to COAIA memory (`.coaia` JSONL files) for cross
 
 ### Implementation
 
-```python
+\`\`\`python
 import json
 import os
 from datetime import datetime
@@ -351,7 +351,7 @@ class COAIAMemoryPersistence:
                 else:
                     keywords.add(marker)
         return list(keywords)[:20]  # Limit to 20 keywords
-```
+\`\`\`
 
 ---
 
@@ -360,7 +360,7 @@ class COAIAMemoryPersistence:
 ### Purpose
 Render Langfuse traces as narrative timelines for human understanding.
 
-```python
+\`\`\`python
 class TraceVisualizer:
     """Convert Langfuse traces into narrative timeline visualizations"""
 
@@ -409,13 +409,13 @@ class TraceVisualizer:
             return data[:50] + ("..." if len(data) > 50 else "")
         else:
             return str(data)[:50]
-```
+\`\`\`
 
 ---
 
 ## Integration with Weaver Orchestrator
 
-```python
+\`\`\`python
 # In LatticeWeaver.weave_session():
 
 # Create observability infrastructure
@@ -454,7 +454,7 @@ except Exception as e:
         "error": str(e)
     })
     raise
-```
+\`\`\`
 
 ---
 

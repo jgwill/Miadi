@@ -112,7 +112,7 @@ Focus on:
 
 ### Implementation
 
-```bash
+\`\`\`bash
 # 1. Read master specification for overview
 cat rispecs/cluster-search/00-cluster-search-master.spec.md
 
@@ -122,7 +122,7 @@ cat rispecs/cluster-search/02-cluster-visualization.spec.md
 
 # 3. Implement following desired outcomes and structural dynamics
 # 4. Validate against quality criteria in each spec
-```
+\`\`\`
 
 ### Extension
 
@@ -165,7 +165,7 @@ All specifications validate against:
 
 Replace traditional Given-When-Then with:
 
-```markdown
+\`\`\`markdown
 **Creative Advancement Scenario**: [Scenario Name]
 
 **User Intent**: [Desired outcome they want to create]
@@ -176,7 +176,7 @@ Replace traditional Given-When-Then with:
   3. [User advances toward...]
 **Achieved Outcome**: [Manifested desired result]
 **Supporting Features**: [Application capabilities enabling advancement]
-```
+\`\`\`
 
 ## Language Patterns
 
@@ -269,7 +269,7 @@ Don't update for:
 
 ### Folder Structure
 
-```
+\`\`\`
 rispecs/
 ├── README.md                          (this file)
 ├── cluster-search/
@@ -282,7 +282,7 @@ rispecs/
 └── [future-feature]/
     ├── README.md
     └── *.spec.md
-```
+\`\`\`
 
 ### Naming Conventions
 
@@ -341,5 +341,3 @@ For questions about RISE specifications:
 **Last Updated**: 2025-11-15
 
 **Document Compliance**: This documentation follows RISE framework principles—focusing on what users create, describing structural dynamics, and maintaining advancing patterns throughout.
-
-

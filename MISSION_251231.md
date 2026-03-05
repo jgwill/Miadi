@@ -18,7 +18,7 @@ You already have the multiverse 3-act framework, the NCP schema, and the webhook
 
 From your existing `stories/multiverse_3act_2512012121/`:
 
-```
+\`\`\`
 Three interconnected universes process the same webhook events:
 
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -47,7 +47,7 @@ Three interconnected universes process the same webhook events:
 │  Processes: Act position, throughlines, emotional beats                │
 │  Example: Issue #110 → "INCITING_INCIDENT, Act 1 Setup"               │
 └─────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ## Current Status
 
@@ -93,7 +93,7 @@ Three interconnected universes process the same webhook events:
 #### Task 1: Enhanced GitHub Hooks
 **File**: `.github-hooks/narrative_processor.sh` (NEW)
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/narrative_processor.sh
 # Universal hook that processes all events through narrative intelligence
@@ -192,12 +192,12 @@ echo "✅ Narrative processing complete"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 exit 0
-```
+\`\`\`
 
 #### Task 2: Narrative Bridge API
 **File**: `app/api/narrative-bridge/route.ts` (NEW)
 
-```typescript
+\`\`\`typescript
 // app/api/narrative-bridge/route.ts
 // API endpoint that bridges Miadi-46 to the Narrative Intelligence Stack
 
@@ -480,12 +480,12 @@ async function handleGetPosition(): Promise<NextResponse> {
     recent_beats: beats.slice(0, 5).map(b => JSON.parse(b as string))
   });
 }
-```
+\`\`\`
 
 #### Task 3: Episode Auto-Generator
 **File**: `stories/multiverse_3act_2512012121/auto-generator/generate_episode.py` (NEW)
 
-```python
+\`\`\`python
 #!/usr/bin/env python3
 """
 Auto-generate NCP episode from webhook event sequence.
@@ -822,7 +822,7 @@ def main():
 
 if __name__ == '__main__':
     main()
-```
+\`\`\`
 
 ## Development Checklist
 

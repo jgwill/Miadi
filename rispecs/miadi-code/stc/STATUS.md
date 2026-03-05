@@ -55,7 +55,7 @@ For observation/action features to work:
 
 The STC system uses a layered architecture:
 
-```
+\`\`\`
 Dashboard TUI (dashboard.ts)
     ↓
 Workspace Client (stc/workspace-client.ts)
@@ -65,6 +65,6 @@ Miadi Platform API (/api/stc/*)
 Chart Manager (lib/stc/chart-manager.ts)
     ↓
 Local Filesystem (.coaia/*.jsonl)
-```
+\`\`\`
 
 Charts are stored in `.coaia/` directory as JSONL files with entity/relation records.

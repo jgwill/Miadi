@@ -1,4 +1,4 @@
- ?  WriteFile Writing to ../scripts/claud...gemini_as_mcp.sh                                                    ← │
+?  WriteFile Writing to ../scripts/claud...gemini_as_mcp.sh                                                    ← │
 │                                                                                                                  │
 │  1 #!/bin/bash                                                                                                   │
 │  2                                                                                                               │
@@ -78,4 +78,4 @@
 │ 76 sleep 10                                                                                                      │
 │ 77 echo "Script finished."                                                                                       │
 │                                                                                                                  │
-│ Apply this change? 
+│ Apply this change?

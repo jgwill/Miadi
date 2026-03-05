@@ -33,43 +33,43 @@
 Three universes receive the same GitHub webhook simultaneously, but each interprets it through their unique lens:
 
 **ENGINEER'S WORLD**
-```
+\`\`\`
 Event Type: issues.opened
 Number: 110
 Title: Live Story Monitor
 Body: "Real-time ceremonial interface transforming development work..."
 Classification: FEATURE_REQUEST
 Priority: HIGH
-```
+\`\`\`
 
 **CEREMONY WORLD**
-```
+\`\`\`
 Intention Detected: Co-creation
 Relational Context: Builds upon ceremonial storytelling
 Seven-Generation Impact: HIGH
 Sacred Pause Recommended: YES
-```
+\`\`\`
 
 **STORY ENGINE WORLD**
-```
+\`\`\`
 Narrative Function: INCITING_INCIDENT
 Act Position: 1 (Setup)
 Throughline: "Three worlds must learn to see together"
 Hero's Challenge: Integration without extraction
-```
+\`\`\`
 
 ### Scene 2: The Prototype Emerges
 
 *In a workspace marked by a UUID, RISE specifications begin to materialize...*
 
-```
+\`\`\`
 /workspace/a1f8409e-1a36-495e-9ac2-84f617e6447c-Live-Story-Monitor/rispecs/
 ├── app.specs.md
 ├── types.spec.md
 ├── context-stream.spec.md
 ├── narrative-mirror.spec.md
 ...
-```
+\`\`\`
 
 **THE WEAVER** (V.O.): "Seven files. Seven pillars of a new universe. The specification becomes the spell."
 
@@ -96,13 +96,13 @@ The specifications must travel from prototype to production. But this is no mere
 
 The Builder faces the core technical challenge:
 
-```typescript
+\`\`\`typescript
 // The gap between mock data and real events
 const [useRealStream, setUseRealStream] = useState(true);
 
 // Connection to actual workspace events
 const eventSource = new EventSource('/api/live-story-monitor/stream');
-```
+\`\`\`
 
 **THE BUILDER**: "The prototype used mock data. Production demands real connections. The GitHub webhook ETL queue is already working—I just need to tap into it."
 
@@ -114,7 +114,7 @@ const eventSource = new EventSource('/api/live-story-monitor/stream');
 
 *She begins documenting:*
 
-```json
+\`\`\`json
 {
   "id": "beat-5",
   "timestamp": "2025-12-06T03:45:00.000Z",
@@ -122,7 +122,7 @@ const eventSource = new EventSource('/api/live-story-monitor/stream');
   "event": "Recursive narrative loop established",
   "narrative": "The story becomes aware it is writing itself"
 }
-```
+\`\`\`
 
 ---
 
@@ -132,7 +132,7 @@ const eventSource = new EventSource('/api/live-story-monitor/stream');
 
 *All three perspectives converge as the Live Story Monitor initializes for the first time...*
 
-```
+\`\`\`
 INITIALIZING NARRATIVE LATTICE
 
 Connecting to redis stream... [OK]
@@ -140,7 +140,7 @@ Calibrating tension sensors... [OK]
 Loading archetype definitions... [OK]
 
 █████████████████████░░░░░░░░░░
-```
+\`\`\`
 
 **SYSTEM**: "Narrative lattice initialized."
 
@@ -170,12 +170,12 @@ Loading archetype definitions... [OK]
 
 *A new webhook arrives...*
 
-```
+\`\`\`
 Event: push
 Repository: jgwill/Miadi
 Commits: 1
 Message: "feat: Add Live Story Monitor episode data structure"
-```
+\`\`\`
 
 *In Story Engine World, a new beat is automatically appended to the episode file.*
 
@@ -185,7 +185,7 @@ Message: "feat: Add Live Story Monitor episode data structure"
 
 ## Episode Metadata
 
-```yaml
+\`\`\`yaml
 episode_id: s01e01
 title: "The Bootstrap Ceremony"
 air_date: 2025-12-06
@@ -206,7 +206,7 @@ themes:
   - Self-referential storytelling
   - Ceremonial technology
 cliffhanger: "The lattice is alive, but can it sustain itself?"
-```
+\`\`\`
 
 ---
 

@@ -256,7 +256,7 @@ The framework likely draws from Indigenous directional/relational thinking:
 
 ## File Organization
 
-```
+\`\`\`
 workspace/customgpt-ceremonial-platform-20251111/
 ├── 01_INITIAL_ASSESSMENT.md (this file)
 ├── 02_CEREMONY_SESSION_ANALYSIS.md
@@ -265,7 +265,7 @@ workspace/customgpt-ceremonial-platform-20251111/
 ├── 05_CUSTOMGPT_CONFIG.md
 ├── 06_OPERATION_CATALOG.md
 └── README.md (overview & links)
-```
+\`\`\`
 
 All deliverables will be documented within this workspace, with implementation occurring in main codebase as needed.
 

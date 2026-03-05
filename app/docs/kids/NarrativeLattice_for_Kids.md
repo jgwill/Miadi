@@ -38,7 +38,7 @@ Our special Narrative Lattice Weaver is like a magical loom that:
 
 Imagine looking at three railroad tracks from above:
 
-```
+\`\`\`
 🔧 Engineer Track (Cyan/Blue)  ●━━━●━━━━━━●━━━●
                                 ╲   ╱       ╲   ╱
                                  ╳ ╳         ╳ ╳  (echoes!)
@@ -49,7 +49,7 @@ Imagine looking at three railroad tracks from above:
                                  ╳ ╳   ╳     ╳ ╳
                                 ╱   ╲ ╱     ╱   ╲
 🌸 Story Track (Pink)          ●━━━━━●━━●━━━━━●━●
-```
+\`\`\`
 
 Each ● is an event!
 Each ╳ is an "echo" (connection) between universes!
@@ -146,7 +146,7 @@ Let's say you:
 4. **Wednesday 3pm**: Merge the PR
 
 The Lattice shows:
-```
+\`\`\`
 🔧 Engineer:
    ● Issue (feature_request) 
    ↓ echo
@@ -171,7 +171,7 @@ The Lattice shows:
    ● PR (turning_point)
    ↓ echo
    ● Merge (resolution) 🎉
-```
+\`\`\`
 
 You can SEE the whole journey as a connected story!
 
@@ -248,13 +248,13 @@ Try this on paper:
 4. Use different colors for different types of connections!
 
 Example:
-```
+\`\`\`
 🔧 School: ● (Math class) ─── ● (Homework)
            
 🟣 Friends: ● (Lunch) ─────── ● (Playground)
                     ╲       ╱
 🌸 Growth:  ● (Learned something) ● (Felt proud!)
-```
+\`\`\`
 
 ## 🚀 Next Adventures
 
@@ -294,5 +294,3 @@ Now that you're a **Three Universe Master**, you can explore:
 *The Narrative Lattice never stops weaving. Neither do you!* 🕸️💫
 
 **Try it now**: Go to `/narrative-lattice` and watch the magic! 🌌
-
-

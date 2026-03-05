@@ -90,7 +90,7 @@ Now references the new continuity pattern:
 
 **After**: These enhanced NCP files ARE the series arc. When you read all three s01e*.ncp.enhanced.json files together, the spiral reveals itself:
 
-```
+\`\`\`
 s01e01 (EAST):    "Three universes can integrate"
                    ↓ inherits into
 s01e02 (SOUTH):   "System observes itself across instances"
@@ -98,7 +98,7 @@ s01e02 (SOUTH):   "System observes itself across instances"
 s01e03 (WEST-NORTH): "Integration creates emergent coherence. The spiral is complete."
                    ↓ invites
 s01e04 (EAST 2):  "Firekeeper handlers become operational ceremony"
-```
+\`\`\`
 
 **No separate arc file needed.** The pattern IS the arc.
 

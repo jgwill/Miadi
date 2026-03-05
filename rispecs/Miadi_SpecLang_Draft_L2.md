@@ -24,7 +24,7 @@
 ## 2. Behaviour-Driven Development (BDD) Scenario Drafts
 
 ### 2.1 Webhook Ingestion & ETL
-```gherkin
+\`\`\`gherkin
 Feature: GitHub Webhook ingestion
   In order to capture repository activity safely
   As the Miadi system
@@ -44,10 +44,10 @@ Feature: GitHub Webhook ingestion
     Then the system responds with HTTP 200 OK
     And no duplicate keys are created in Redis
     And no duplicate queue entry is appended
-```
+\`\`\`
 
 ### 2.2 Session Lifecycle
-```gherkin
+\`\`\`gherkin
 Feature: Session management
   In order to converse with agents contextually
   Users need to start, interact with, and end sessions reliably.
@@ -63,10 +63,10 @@ Feature: Session management
     When the client PUTs to /api/session/switch-persona with persona "Teacher"
     Then the session key payload is updated with persona="Teacher"
     And previous content remains accessible
-```
+\`\`\`
 
 ### 2.3 Story Generation Pipeline
-```gherkin
+\`\`\`gherkin
 Feature: Memory to Story conversion
   So that users can review project history in a narrative form
   The system should compose stories from selected Redis memory keys.
@@ -77,10 +77,10 @@ Feature: Memory to Story conversion
     Then the service aggregates at most 30 recent keys
     And calls the AI endpoint once
     And stores the result under Redis key Story.weekly-summary.<timestamp>
-```
+\`\`\`
 
 ### 2.4 Narrative Performance Playback
-```gherkin
+\`\`\`gherkin
 Feature: Audio performance of stories
   Users want to listen to stories during walks.
 
@@ -95,7 +95,7 @@ Feature: Audio performance of stories
     When the client POSTs to /api/narrative-performance/update-settings with volume=0.8
     Then the performance key settings.volume equals 0.8
     And playback continues without restart
-```
+\`\`\`
 
 ---
 
@@ -121,4 +121,4 @@ For each answered question, update the BDD scenarios and add explicit *Given/Whe
 
 ---
 
-> **Draft L2 ready** – awaiting stakeholder feedback & iteration. 
+> **Draft L2 ready** – awaiting stakeholder feedback & iteration.

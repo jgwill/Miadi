@@ -46,38 +46,38 @@
 ## 🔍 Technical Details
 
 ### Deduplication Flow
-```bash
+\`\`\`bash
 Event arrives → Check /tmp/.webhook_dedup_{key}
 ├── File exists & <10s old → Skip (duplicate)
 └── File missing or >10s old → Process & create marker
-```
+\`\`\`
 
 ### Session Registry Flow
-```bash
+\`\`\`bash
 Issue arrives → Check /tmp/milestone_sessions/{milestone}.json
 ├── File exists → Extract session_id → claude --resume {uuid}
 └── File missing → Generate uuid → claude --session-id {uuid} → Register
-```
+\`\`\`
 
 ---
 
 ## 🧪 Verification Steps
 
 1. **Check webhook handler has deduplication**:
-   ```bash
+   \`\`\`bash
    grep -A 20 "DEDUPLICATION CHECK" /a/src/Miadi/.github-hooks/milestone_issue_handler
-   ```
+   \`\`\`
 
 2. **Check session registry logic**:
-   ```bash
+   \`\`\`bash
    grep -A 50 "MILESTONE SESSION REGISTRY" /a/src/miette/claude-plan-insights/generate_milestone_context.sh
-   ```
+   \`\`\`
 
 3. **Run test suite** (when ready):
-   ```bash
+   \`\`\`bash
    cd /a/src/Miadi/stories/multiverse_3act_2512012121/sessions/150-milestone-issue-handling-sessions
    bash test_milestone_handler.sh
-   ```
+   \`\`\`
 
 ---
 
@@ -119,14 +119,14 @@ When ready to extend beyond milestone handling:
 
 ## 📁 Workspace Structure
 
-```
+\`\`\`
 150-milestone-issue-handling-sessions/
 ├── CURRENT_REALITY.md      # Root cause analysis
 ├── IMPLEMENTATION.md        # Technical implementation
 ├── COMPLETION.md           # This summary
 ├── USER_INPUT.md           # User observations space
 └── test_milestone_handler.sh  # Test suite
-```
+\`\`\`
 
 ---
 

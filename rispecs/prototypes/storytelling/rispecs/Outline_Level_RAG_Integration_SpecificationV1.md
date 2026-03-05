@@ -52,7 +52,7 @@ Outline-level RAG ensures that story foundations are grounded in established wor
 - Conflict and plot elements
 
 **Query Processing**:
-```python
+\`\`\`python
 def construct_outline_queries(initial_prompt: str, story_elements: dict) -> List[str]:
     queries = []
     
@@ -71,7 +71,7 @@ def construct_outline_queries(initial_prompt: str, story_elements: dict) -> List
         queries.append(f"Themes: {story_elements['theme']}")
         
     return queries
-```
+\`\`\`
 
 #### 2.2.2 Retrieval Parameters
 - **Top-k Results**: 5 documents per query (configurable)
@@ -87,7 +87,7 @@ def construct_outline_queries(initial_prompt: str, story_elements: dict) -> List
 ### 2.3 Context Injection Format
 
 #### 2.3.1 RAG-Outline-Context Block
-```
+\`\`\`
 <RAG-OUTLINE-CONTEXT>
 # Relevant World Knowledge
 
@@ -103,7 +103,7 @@ def construct_outline_queries(initial_prompt: str, story_elements: dict) -> List
 ## Themes & Lore
 [Retrieved thematic and background content]
 </RAG-OUTLINE-CONTEXT>
-```
+\`\`\`
 
 #### 2.3.2 Prompt Integration
 **Injection Point**: Between system instructions and user prompt  
@@ -117,7 +117,7 @@ def construct_outline_queries(initial_prompt: str, story_elements: dict) -> List
 ### 3.1 New Functions Required
 
 #### 3.1.1 Core Retrieval Function
-```python
+\`\`\`python
 def retrieve_outline_context(
     retriever: VectorStoreRetriever,
     initial_prompt: str,
@@ -138,10 +138,10 @@ def retrieve_outline_context(
     Returns:
         Formatted RAG-Outline-Context string
     """
-```
+\`\`\`
 
 #### 3.1.2 Query Construction Function
-```python
+\`\`\`python
 def construct_outline_queries(
     initial_prompt: str,
     story_elements: Optional[dict] = None
@@ -156,10 +156,10 @@ def construct_outline_queries(
     Returns:
         List of targeted queries for knowledge base
     """
-```
+\`\`\`
 
 #### 3.1.3 Context Formatting Function
-```python
+\`\`\`python
 def format_outline_context(
     retrieved_docs: List[Document],
     max_tokens: int = 1000
@@ -174,7 +174,7 @@ def format_outline_context(
     Returns:
         Formatted RAG-Outline-Context block
     """
-```
+\`\`\`
 
 ### 3.2 Integration Points Modification
 
@@ -183,17 +183,17 @@ def format_outline_context(
 **Function**: `generate_initial_outline_node`
 
 **Current Flow**:
-```
+\`\`\`
 User Prompt → LLM → Initial Outline
-```
+\`\`\`
 
 **Enhanced Flow**:
-```
+\`\`\`
 User Prompt → RAG Context Retrieval → Enhanced Prompt → LLM → Initial Outline
-```
+\`\`\`
 
 **Implementation**:
-```python
+\`\`\`python
 def generate_initial_outline_node(state: StoryState) -> dict:
     retriever = state.get('retriever')
     config = state['config']
@@ -225,13 +225,13 @@ def generate_initial_outline_node(state: StoryState) -> dict:
     response = llm.invoke(prompt)
     
     # ... rest of existing logic
-```
+\`\`\`
 
 #### 3.2.2 Outline Critique Enhancement
 **Function**: `critique_outline_node`
 
 **Implementation**:
-```python
+\`\`\`python
 def critique_outline_node(state: StoryState) -> dict:
     retriever = state.get('retriever')
     current_outline = state['current_outline']
@@ -247,14 +247,14 @@ def critique_outline_node(state: StoryState) -> dict:
         )
     
     # ... rest of critique logic with enhanced context
-```
+\`\`\`
 
 ### 3.3 Prompt Template Updates
 
 #### 3.3.1 Enhanced Initial Outline Prompt
 **File**: `src/willwrite/prompts.py`
 
-```python
+\`\`\`python
 INITIAL_OUTLINE_PROMPT_WITH_RAG = ChatPromptTemplate.from_messages([
     ("system", """You are an expert story outliner creating narrative foundations.
 
@@ -272,10 +272,10 @@ The outline should feel organic to the established world while exploring new ter
 
 Create a comprehensive story outline that incorporates the relevant knowledge base elements while staying true to the creative vision in the prompt above.""")
 ])
-```
+\`\`\`
 
 #### 3.3.2 Enhanced Critique Prompt
-```python
+\`\`\`python
 OUTLINE_CRITIQUE_PROMPT_WITH_RAG = ChatPromptTemplate.from_messages([
     ("system", """You are critiquing a story outline for consistency and quality.
 
@@ -293,14 +293,14 @@ Evaluate the outline against:
 
 Provide specific feedback on consistency with the knowledge base and suggest improvements.""")
 ])
-```
+\`\`\`
 
 ### 3.4 Configuration Extensions
 
 #### 3.4.1 New Configuration Parameters
 **File**: `src/willwrite/config.py`
 
-```python
+\`\`\`python
 class WillWriteConfig(BaseModel):
     # ... existing fields ...
     
@@ -313,7 +313,7 @@ class WillWriteConfig(BaseModel):
         description="Number of documents to retrieve per query for outline stage")
     outline_rag_similarity_threshold: float = Field(0.7, alias='OutlineRagSimilarityThreshold',
         description="Minimum similarity threshold for outline-stage document retrieval")
-```
+\`\`\`
 
 ---
 
@@ -322,7 +322,7 @@ class WillWriteConfig(BaseModel):
 ### 4.1 Unit Tests
 
 #### 4.1.1 Retrieval Function Tests
-```python
+\`\`\`python
 def test_retrieve_outline_context():
     """Test outline context retrieval with various prompts"""
     
@@ -331,16 +331,16 @@ def test_construct_outline_queries():
     
 def test_format_outline_context():
     """Test context formatting and token limiting"""
-```
+\`\`\`
 
 #### 4.1.2 Integration Tests
-```python
+\`\`\`python
 def test_outline_generation_with_rag():
     """Test complete outline generation with RAG integration"""
     
 def test_outline_critique_with_rag():
     """Test critique enhancement with knowledge base context"""
-```
+\`\`\`
 
 ### 4.2 Functional Validation
 

@@ -15,9 +15,9 @@
 
 The Live Story Monitor represents a **structural synthesis** moment in the codebase evolution. GitHub Copilot implemented a complete SSE (Server-Sent Events) pipeline:
 
-```
+\`\`\`
 GitHub Webhooks → Redis Keys → SSE Polling (2.5s) → React EventSource → UI
-```
+\`\`\`
 
 **Key Technical Artifacts**:
 - `WebhookEventType` enum: `push | issue | issue_comment | pull_request | sub_issues | ping | create | delete`
@@ -57,7 +57,7 @@ Sub-issues and ping events flow to the Story Engine—these are **plot structure
 
 ## Data Flow Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                     GitHub Webhook Events                        │
 │  (push, issue, issue_comment, pull_request, sub_issues, ping)   │
@@ -93,7 +93,7 @@ Sub-issues and ping events flow to the Story Engine—these are **plot structure
 │    - WiFi indicator shows connection status                     │
 │    - Logs displayed in ContextStream component                  │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 

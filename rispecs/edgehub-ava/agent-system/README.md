@@ -1,6 +1,6 @@
 # Agent System Specifications
 
-```
+\`\`\`
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                                                          ┃
 ┃  ⚠️  WARNING: THIS SYSTEM NEVER WORKED SATISFACTORILY  ⚠️              ┃
@@ -13,7 +13,7 @@
 ┃  STATUS: FOR REDESIGN DISCUSSION ONLY                                   ┃
 ┃                                                                          ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-```
+\`\`\`
 
 ## Overview
 
@@ -152,7 +152,7 @@ Categories:
 ### Technical Architecture Vision
 
 **Intended Flow**:
-```
+\`\`\`
 User Input
     ↓
 Cue Detection (text analysis)
@@ -170,7 +170,7 @@ UI Adapter (minimal/standard/immersive layout)
 Session State (Redis persistence)
     ↓
 Agent Response
-```
+\`\`\`
 
 **Reality**:
 - Cue detection unreliable
@@ -414,11 +414,11 @@ All specifications in this directory:
 
 ---
 
-```
+\`\`\`
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃  Remember: These specs document a sophisticated but unsuccessful        ┃
 ┃  attempt at context-aware multi-agent architecture. They are most       ┃
 ┃  valuable as reference for what NOT to build and as starting points     ┃
 ┃  for radically simplified redesign discussions.                         ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-```
+\`\`\`

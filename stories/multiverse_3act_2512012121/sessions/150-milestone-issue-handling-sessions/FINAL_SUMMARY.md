@@ -25,7 +25,7 @@
 
 ### Architecture
 
-```
+\`\`\`
 GitHub Webhook
     ↓
 Deduplication Check (/a/src/_sessiondata/webhook_dedup/)
@@ -39,19 +39,19 @@ Check: Session exists?
 Claude Session (haiku)
     ↓
 Update Registry (issues_processed array)
-```
+\`\`\`
 
 ---
 
 ## 🔑 Key Features
 
 ### Session Reuse
-```
+\`\`\`
 Milestone #1
 ├── Issue #4 → Session abc-123 (created)
 ├── Issue #5 → Session abc-123 (resumed)
 └── Issue #6 → Session abc-123 (resumed)
-```
+\`\`\`
 
 ### Continuation Awareness
 When resuming:
@@ -62,7 +62,7 @@ When resuming:
 - ✅ Shows milestone progress
 
 ### Persistent Registry
-```json
+\`\`\`json
 {
   "session_id": "abc-123",
   "milestone_number": 1,
@@ -73,7 +73,7 @@ When resuming:
   "last_activity": "2026-01-16T15:45:00.000Z",
   "issues_processed": [4, 5, 6]
 }
-```
+\`\`\`
 
 ---
 
@@ -104,10 +104,10 @@ When resuming:
 4. ✅ Metadata updated → issues_processed grows
 
 **Run**:
-```bash
+\`\`\`bash
 cd /a/src/Miadi/stories/multiverse_3act_2512012121/sessions/150-milestone-issue-handling-sessions
 bash test_milestone_handler.sh
-```
+\`\`\`
 
 ---
 
@@ -124,16 +124,16 @@ bash test_milestone_handler.sh
 ## 🔍 Monitoring
 
 ### Real-Time
-```bash
+\`\`\`bash
 # Watch session creation/resumption
 tail -f /src/logs-webhook-output.log | grep -E "🆕 Creating|♻️  Resuming|CONTINUATION"
 
 # Watch session registry
 watch -n 5 'cat /a/src/_sessiondata/milestone_sessions/*.json 2>/dev/null | jq .'
-```
+\`\`\`
 
 ### Manual Inspection
-```bash
+\`\`\`bash
 # View all active milestone sessions
 ls -lh /a/src/_sessiondata/milestone_sessions/
 
@@ -142,7 +142,7 @@ cat /a/src/_sessiondata/milestone_sessions/miadisabelle__*__milestone-1.json | j
 
 # Check issues processed
 jq '.issues_processed' /a/src/_sessiondata/milestone_sessions/miadisabelle__*__milestone-1.json
-```
+\`\`\`
 
 ---
 

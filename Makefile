@@ -196,4 +196,4 @@ release: ## Full release pipeline (clean, bump, build, upload)
 	echo "📋 Next steps:"; \
 	echo "   - git push origin main"; \
 	echo "   - git push origin v$$VERSION"; \
-	echo "   - Verify at: https://pypi.org/project/miadi/" 
+	echo "   - Verify at: https://pypi.org/project/miadi/"

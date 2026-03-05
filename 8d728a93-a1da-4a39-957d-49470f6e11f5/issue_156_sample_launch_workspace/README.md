@@ -22,7 +22,7 @@ This folder shows the **complete file structure** that would be generated.
 
 ## Flow When STATE=1
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────┐
 │  1. GitHub Issue Created/Updated in Watched Repo            │
 │     jgwill/Miadi#156: "Issue-specific session tracking"     │
@@ -97,7 +97,7 @@ This folder shows the **complete file structure** that would be generated.
 │      - updates_processed counter                            │
 │      - status: active                                       │
 └─────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -143,7 +143,7 @@ These would be created in the actual implementation:
 
 ### 1. Watch List Configuration
 **File**: `Miadi/.github-hooks/watched_repos.json`
-```json
+\`\`\`json
 {
   "repos": [
     {
@@ -154,18 +154,18 @@ These would be created in the actual implementation:
     }
   ]
 }
-```
+\`\`\`
 
 ### 2. STATE Variable
 **File**: `Miadi-18/.env`
-```bash
+\`\`\`bash
 # Issue Session Tracking Feature Flag
 ISSUE_SESSION_TRACKING_STATE=1
 
 # Existing variables...
 KV_REST_API_URL=...
 KV_REST_API_TOKEN=...
-```
+\`\`\`
 
 ### 3. Handler Script
 **File**: `Miadi/.github-hooks/issue_session_handler`

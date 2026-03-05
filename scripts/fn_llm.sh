@@ -842,5 +842,3 @@ copiiresumenlatest()
 {
 	copilot --continue --model $COPILOT_DEFAULT_MODEL
 }
-
-

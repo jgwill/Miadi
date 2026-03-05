@@ -155,7 +155,7 @@ Users create **immersive reading experiences** and **structural comprehension** 
 
 ### Key Interfaces
 
-```typescript
+\`\`\`typescript
 // Page Props
 interface RedstonePageProps {
   params: { key: string }
@@ -170,19 +170,19 @@ async function generateMetadata(
 async function RedstonePage(
   { params }: RedstonePageProps
 ): Promise<JSX.Element>
-```
+\`\`\`
 
 ### Server-Side Data Fetching
 
 **Redis Client Initialization**:
-```typescript
+\`\`\`typescript
 import { Redis } from "@upstash/redis"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL,
   token: process.env.KV_REST_API_TOKEN
 })
-```
+\`\`\`
 
 **Content Retrieval Flow**:
 1. Extract key from URL params
@@ -202,13 +202,13 @@ const redis = new Redis({
 - Return formatted key
 
 **Example**:
-```typescript
+\`\`\`typescript
 function formatRedstoneKey(key: string): string {
   const decodedKey = decodeURIComponent(key)
   const cleanKey = decodedKey.replace(/^redstones:/, "")
   return `redstones:${cleanKey}`
 }
-```
+\`\`\`
 
 ### Metadata Generation
 
@@ -226,7 +226,7 @@ function formatRedstoneKey(key: string): string {
 ### Component Rendering
 
 **Page Layout Structure**:
-```typescript
+\`\`\`typescript
 <main className="flex min-h-screen flex-col items-center p-2 sm:p-4 pt-16">
   <div className="w-full max-w-6xl">
     <SubkeyNavigator
@@ -240,7 +240,7 @@ function formatRedstoneKey(key: string): string {
     </div>
   </div>
 </main>
-```
+\`\`\`
 
 **Responsive Design**:
 - Padding: `p-2` (mobile), `p-4` (tablet+)
@@ -279,7 +279,7 @@ function formatRedstoneKey(key: string): string {
 - Debug info: Show attempted key in error message
 
 **Error Page Structure**:
-```typescript
+\`\`\`typescript
 <main className="flex min-h-screen flex-col items-center p-2 sm:p-4 pt-16">
   <div className="w-full max-w-6xl">
     <div className="bg-white dark:bg-gray-800 p-3 sm:p-4 md:p-6 rounded-lg shadow-md">
@@ -296,7 +296,7 @@ function formatRedstoneKey(key: string): string {
     </div>
   </div>
 </main>
-```
+\`\`\`
 
 ### Library Dependencies
 

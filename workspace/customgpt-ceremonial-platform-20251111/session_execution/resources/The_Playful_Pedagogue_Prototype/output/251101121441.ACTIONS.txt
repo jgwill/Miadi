@@ -84,6 +84,3 @@ Test
 getFileContent	GET	/repos/{owner}/{repo}/contents/{path}	￼
 Test
 createOrUpdateFile	PUT	/repos/{owner}/{repo}/contents/{path}
-
-
-

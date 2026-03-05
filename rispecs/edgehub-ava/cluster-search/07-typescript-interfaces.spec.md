@@ -16,25 +16,25 @@ This specification provides complete TypeScript interface definitions for all Cl
 
 Represents a key split around the search term for visual clustering.
 
-```typescript
+\`\`\`typescript
 interface KeyPart {
   prefix: string    // Text before search term (e.g., "redstones:")
   suffix: string    // Text after search term (e.g., ":data")
   fullKey: string   // Complete key name (e.g., "redstones:config:data")
 }
-```
+\`\`\`
 
 **Usage**: Visual clustering components use this to render prefix/suffix split layout.
 
 **Example**:
-```typescript
+\`\`\`typescript
 // Key: "redstones:user:profile", Search term: "user"
 const keyPart: KeyPart = {
   prefix: "redstones:",
   suffix: ":profile",
   fullKey: "redstones:user:profile"
 }
-```
+\`\`\`
 
 ---
 
@@ -44,18 +44,18 @@ const keyPart: KeyPart = {
 
 Props for search entry page component (`/c/page.tsx`).
 
-```typescript
+\`\`\`typescript
 interface ClusterSearchPageProps {
   // No props - page component uses local state
 }
-```
+\`\`\`
 
 **State Types**:
-```typescript
+\`\`\`typescript
 interface ClusterSearchPageState {
   searchTerm: string  // Current search input value
 }
-```
+\`\`\`
 
 ---
 
@@ -63,22 +63,22 @@ interface ClusterSearchPageState {
 
 Props for cluster visualization page (`/c/[term]/page.tsx`).
 
-```typescript
+\`\`\`typescript
 interface ClusterPageProps {
   params: Promise<{
     term: string  // URL parameter - search term (URL-encoded)
   }>
 }
-```
+\`\`\`
 
 **Usage**:
-```typescript
+\`\`\`typescript
 export default async function ClusterPage({ params }: ClusterPageProps) {
   const { term } = await params
   const decodedTerm = decodeURIComponent(term)
   // ...
 }
-```
+\`\`\`
 
 ---
 
@@ -86,15 +86,15 @@ export default async function ClusterPage({ params }: ClusterPageProps) {
 
 Props for advanced cluster visualization component.
 
-```typescript
+\`\`\`typescript
 interface AdvancedClusterViewProps {
   term: string      // Search term to highlight
   keys: string[]    // Array of matching Redis keys
 }
-```
+\`\`\`
 
 **State Types**:
-```typescript
+\`\`\`typescript
 interface AdvancedClusterViewState {
   searchTerm: string              // Current search input (for refinement)
   zoomLevel: number               // Zoom level (0.5 - 2.0)
@@ -102,16 +102,16 @@ interface AdvancedClusterViewState {
   viewingKey: string | null       // Currently viewing key (for overlay)
   copiedKey: string | null        // Recently copied key (for feedback)
 }
-```
+\`\`\`
 
 **Usage**:
-```typescript
+\`\`\`typescript
 export function AdvancedClusterView({ term, keys }: AdvancedClusterViewProps) {
   const [searchTerm, setSearchTerm] = useState(term)
   const [zoomLevel, setZoomLevel] = useState(1)
   // ...
 }
-```
+\`\`\`
 
 ---
 
@@ -119,12 +119,12 @@ export function AdvancedClusterView({ term, keys }: AdvancedClusterViewProps) {
 
 Props for basic cluster visualization component.
 
-```typescript
+\`\`\`typescript
 interface KeyClusterVisualizationProps {
   term: string      // Search term to highlight
   keys: string[]    // Array of matching Redis keys
 }
-```
+\`\`\`
 
 **Same as** `AdvancedClusterViewProps` (different implementation variant).
 
@@ -134,30 +134,30 @@ interface KeyClusterVisualizationProps {
 
 Props for glyph search panel component.
 
-```typescript
+\`\`\`typescript
 interface GlyphSearchPanelProps {
   className?: string  // Optional CSS class names
 }
-```
+\`\`\`
 
 **State Types**:
-```typescript
+\`\`\`typescript
 interface GlyphSearchPanelState {
   isExpanded: boolean          // Panel expanded/collapsed
   searchTerm: string           // Combined text + glyphs
   selectedGlyphs: string[]     // Currently selected glyphs
 }
-```
+\`\`\`
 
 **Usage**:
-```typescript
+\`\`\`typescript
 export function GlyphSearchPanel({ className }: GlyphSearchPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedGlyphs, setSelectedGlyphs] = useState<string[]>([])
   // ...
 }
-```
+\`\`\`
 
 ---
 
@@ -165,7 +165,7 @@ export function GlyphSearchPanel({ className }: GlyphSearchPanelProps) {
 
 Props for key content viewer overlay component.
 
-```typescript
+\`\`\`typescript
 interface KeyContentOverlayProps {
   keyName: string                                      // Key to display
   onClose: () => void                                  // Close modal callback
@@ -175,10 +175,10 @@ interface KeyContentOverlayProps {
   totalKeys?: number                                   // Total keys in list
   currentIndex?: number                                // Current position (0-based, -1 if N/A)
 }
-```
+\`\`\`
 
 **State Types**:
-```typescript
+\`\`\`typescript
 type CopiedItem = "key" | "content" | null
 
 interface KeyContentOverlayState {
@@ -190,10 +190,10 @@ interface KeyContentOverlayState {
   isEditing: boolean         // Edit mode active
   isSaving: boolean          // Save operation in progress
 }
-```
+\`\`\`
 
 **Usage**:
-```typescript
+\`\`\`typescript
 export function KeyContentOverlay({
   keyName,
   onClose,
@@ -207,7 +207,7 @@ export function KeyContentOverlay({
   const [isLoading, setIsLoading] = useState(true)
   // ...
 }
-```
+\`\`\`
 
 ---
 
@@ -218,21 +218,21 @@ export function KeyContentOverlay({
 **GET** `/api/cluster/search?term={term}`
 
 Request Query Parameters:
-```typescript
+\`\`\`typescript
 interface ClusterSearchQuery {
   term: string  // Search pattern (text or glyphs)
 }
-```
+\`\`\`
 
 Response:
-```typescript
+\`\`\`typescript
 interface ClusterSearchResponse {
   keys: string[]  // Array of matching key names
 }
-```
+\`\`\`
 
 Error Responses:
-```typescript
+\`\`\`typescript
 interface ClusterSearchError {
   error: string       // Error type
   message?: string    // Detailed message (optional)
@@ -253,7 +253,7 @@ interface ClusterSearchError {
 {
   error: "Failed to search keys"
 }
-```
+\`\`\`
 
 ---
 
@@ -262,14 +262,14 @@ interface ClusterSearchError {
 **GET** `/api/cluster/view-key?key={keyName}`
 
 Request Query Parameters:
-```typescript
+\`\`\`typescript
 interface ViewKeyQuery {
   key: string  // Full Redis key name
 }
-```
+\`\`\`
 
 Response:
-```typescript
+\`\`\`typescript
 interface ViewKeyResponse {
   key: string              // Requested key name
   type: RedisDataType      // Redis data type
@@ -278,10 +278,10 @@ interface ViewKeyResponse {
 }
 
 type RedisDataType = "string" | "hash" | "list" | "set" | "zset" | "none"
-```
+\`\`\`
 
 **Value Types by Redis Type**:
-```typescript
+\`\`\`typescript
 // type: "string"
 value: string
 
@@ -299,10 +299,10 @@ value: Array<{ value: string, score: number }>
 
 // type: "none"
 value: null
-```
+\`\`\`
 
 Error Responses:
-```typescript
+\`\`\`typescript
 interface ViewKeyError {
   error: string
   message: string
@@ -331,7 +331,7 @@ interface ViewKeyError {
   error: "Internal server error",
   message: "An error occurred while accessing Redis"
 }
-```
+\`\`\`
 
 ---
 
@@ -339,7 +339,7 @@ interface ViewKeyError {
 
 ### redis-smart
 
-```typescript
+\`\`\`typescript
 import { Redis } from "@upstash/redis"
 
 export type RedisDataType = "string" | "hash" | "list" | "set" | "zset" | "none"
@@ -354,13 +354,13 @@ export async function smartGet(
   key: string,
   preferType?: RedisDataType | "auto"
 ): Promise<SmartGetResult>
-```
+\`\`\`
 
 ---
 
 ### scan-subkeys
 
-```typescript
+\`\`\`typescript
 export interface SubkeyInfo {
   key: string           // Full key name
   displayKey: string    // Key without prefix
@@ -375,13 +375,13 @@ export async function scanSubkeys(
 export function getParentKey(key: string): string | null
 
 export async function scanKeys(pattern: string): Promise<string[]>
-```
+\`\`\`
 
 ---
 
 ### glyph-map
 
-```typescript
+\`\`\`typescript
 export interface Agent {
   name: string
   role: string
@@ -415,13 +415,13 @@ export function getAllGlyphs(): string[]
 export function getAgentForGlyph(glyph: string): Agent | null
 export function getGlyphPatterns(glyphs: string[]): string[]
 export function getSuggestedGlyphCombinations(): Record<string, string[]>
-```
+\`\`\`
 
 ---
 
 ### client-auth
 
-```typescript
+\`\`\`typescript
 export async function authenticatedFetch(
   url: string,
   options?: RequestInit
@@ -430,7 +430,7 @@ export async function authenticatedFetch(
 export function setAuthToken(token: string): void
 export function clearAuthToken(): void
 export async function hasAuthToken(): Promise<boolean>
-```
+\`\`\`
 
 ---
 
@@ -438,7 +438,7 @@ export async function hasAuthToken(): Promise<boolean>
 
 ### Route Parameters
 
-```typescript
+\`\`\`typescript
 // For dynamic routes like /c/[term]
 interface RouteParams {
   term: string
@@ -451,11 +451,11 @@ type AsyncParams<T> = Promise<T>
 interface PageProps {
   params: AsyncParams<RouteParams>
 }
-```
+\`\`\`
 
 ### Keyboard Event Handlers
 
-```typescript
+\`\`\`typescript
 type KeyboardHandler = (event: KeyboardEvent) => void
 
 interface KeyboardShortcuts {
@@ -481,15 +481,15 @@ const shortcuts: KeyboardShortcuts[] = [
     description: "Enter edit mode"
   }
 ]
-```
+\`\`\`
 
 ### Navigation Direction
 
-```typescript
+\`\`\`typescript
 type NavigationDirection = "prev" | "next"
 
 type NavigationHandler = (direction: NavigationDirection) => void
-```
+\`\`\`
 
 ---
 
@@ -497,7 +497,7 @@ type NavigationHandler = (direction: NavigationDirection) => void
 
 ### Standard Component Types
 
-```typescript
+\`\`\`typescript
 import type React from "react"
 import type { ReactNode, FC, PropsWithChildren } from "react"
 
@@ -512,11 +512,11 @@ interface ComponentProps {
   className?: string
   children?: ReactNode
 }
-```
+\`\`\`
 
 ### Event Handler Types
 
-```typescript
+\`\`\`typescript
 // Form submission
 type FormSubmitHandler = (e: React.FormEvent) => void
 
@@ -528,7 +528,7 @@ type InputChangeHandler = (e: React.ChangeEvent<HTMLInputElement>) => void
 
 // Textarea change
 type TextAreaChangeHandler = (e: React.ChangeEvent<HTMLTextAreaElement>) => void
-```
+\`\`\`
 
 ---
 
@@ -536,7 +536,7 @@ type TextAreaChangeHandler = (e: React.ChangeEvent<HTMLTextAreaElement>) => void
 
 For advanced clustering:
 
-```typescript
+\`\`\`typescript
 // Keys grouped by common prefix
 type GroupedKeys = Record<string, KeyPart[]>
 
@@ -550,7 +550,7 @@ const grouped: GroupedKeys = {
     { prefix: "lattices:", suffix: ":list", fullKey: "lattices:user:list" }
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -558,7 +558,7 @@ const grouped: GroupedKeys = {
 
 Useful type guard functions for runtime type checking:
 
-```typescript
+\`\`\`typescript
 // Check if content is JSON
 export function isJsonContent(content: string): boolean {
   try {
@@ -588,7 +588,7 @@ export function isFetchError(error: unknown): error is { message: string } {
     "message" in error
   )
 }
-```
+\`\`\`
 
 ---
 
@@ -596,7 +596,7 @@ export function isFetchError(error: unknown): error is { message: string } {
 
 For copy-paste implementation:
 
-```typescript
+\`\`\`typescript
 // types/cluster-search.ts
 
 import type { Redis } from "@upstash/redis"
@@ -762,7 +762,7 @@ export function isKeyPart(value: unknown): value is KeyPart {
     "fullKey" in value
   )
 }
-```
+\`\`\`
 
 ---
 
@@ -770,7 +770,7 @@ export function isKeyPart(value: unknown): value is KeyPart {
 
 ### Component with Full Type Safety
 
-```typescript
+\`\`\`typescript
 import type { AdvancedClusterViewProps, AdvancedClusterViewState, KeyPart } from "@/types/cluster-search"
 
 export function AdvancedClusterView({ term, keys }: AdvancedClusterViewProps) {
@@ -787,11 +787,11 @@ export function AdvancedClusterView({ term, keys }: AdvancedClusterViewProps) {
 
   // ... rest of implementation
 }
-```
+\`\`\`
 
 ### API Call with Type Safety
 
-```typescript
+\`\`\`typescript
 import type { ViewKeyResponse, ViewKeyError } from "@/types/cluster-search"
 import { authenticatedFetch } from "@/lib/client-auth"
 
@@ -806,7 +806,7 @@ async function fetchKeyContent(key: string): Promise<ViewKeyResponse> {
   const data: ViewKeyResponse = await response.json()
   return data
 }
-```
+\`\`\`
 
 ---
 

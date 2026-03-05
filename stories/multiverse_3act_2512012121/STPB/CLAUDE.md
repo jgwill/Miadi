@@ -1,5 +1,3 @@
-
-
 # Info
 
 * Imported from /src/STPB/test_mcp
@@ -26,6 +24,3 @@ APPENDIX
 * Definition: Transdimensional Echoes refer to the subtle influences or reverberations that occur across different dimensions or realities, affecting characters, narratives, or events in a story. These echoes can manifest as changes in behavior, shifts in plotlines, or the emergence of new themes that resonate with experiences from other dimensions.
 * It is a technique in storytelling used in multi-universe narrative structure where action in one world manifest as corresponding events into another world.
 * One of our potential usage within an Event-Driven-Architecture (EDA) is to have characters from different dimensions interact or influence each other through these echoes, creating a rich tapestry of interconnected stories that enhance the overall narrative experience. This would be triggered by events such as github webhooks, or other external API calls that would signal a change in one dimension that needs to be reflected in another.
-
-
-

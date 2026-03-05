@@ -71,11 +71,11 @@ The `Retriever` has been implemented to augment the context provided to the LLMs
     *   **Implementation**: `generate_single_chapter_scene_by_scene_node()` in `src/willwrite/graph.py:31-35`
 
 **Context Injection Format** ✅ **IMPLEMENTED**:
-```xml
+\`\`\`xml
 <CONTEXT>
 [Retrieved knowledge base content relevant to current scene]
 </CONTEXT>
-```
+\`\`\`
 
 **Performance**: Context retrieval operates in sub-second timeframes during generation.
 

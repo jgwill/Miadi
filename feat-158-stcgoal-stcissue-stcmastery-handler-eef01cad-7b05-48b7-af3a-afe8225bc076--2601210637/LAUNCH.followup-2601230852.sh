@@ -35,5 +35,4 @@ Your plan should also consider what is in /workspace/langgraph/ and /workspace/l
 " \
     --add-dir $ADD_DIR \
     --mcp $MCP_CONFIG \
-    --uuid $session_id 
-
+    --uuid $session_id

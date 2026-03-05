@@ -76,9 +76,9 @@ This walkthrough guides you through creating a user-level subagent with the `/ag
   <Step title="Open the subagents interface">
     In Claude Code, run:
 
-    ```
+    \`\`\`
     /agents
-    ```
+    \`\`\`
   </Step>
 
   <Step title="Create a new user-level agent">
@@ -88,11 +88,11 @@ This walkthrough guides you through creating a user-level subagent with the `/ag
   <Step title="Generate with Claude">
     Select **Generate with Claude**. When prompted, describe the subagent:
 
-    ```
+    \`\`\`
     A code improvement agent that scans files and suggests improvements
     for readability, performance, and best practices. It should explain
     each issue, show the current code, and provide an improved version.
-    ```
+    \`\`\`
 
     Claude generates the system prompt and configuration. Press `e` to open it in your editor if you want to customize it.
   </Step>
@@ -112,9 +112,9 @@ This walkthrough guides you through creating a user-level subagent with the `/ag
   <Step title="Save and try it out">
     Save the subagent. It's available immediately (no restart needed). Try it:
 
-    ```
+    \`\`\`
     Use the code-improver agent to suggest improvements in this project
-    ```
+    \`\`\`
 
     Claude delegates to your new subagent, which scans the codebase and returns improvement suggestions.
   </Step>
@@ -155,7 +155,7 @@ Subagents are Markdown files with YAML frontmatter. Store them in different loca
 
 **CLI-defined subagents** are passed as JSON when launching Claude Code. They exist only for that session and aren't saved to disk, making them useful for quick testing or automation scripts:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 claude --agents '{
   "code-reviewer": {
     "description": "Expert code reviewer. Use proactively after code changes.",
@@ -164,7 +164,7 @@ claude --agents '{
     "model": "sonnet"
   }
 }'
-```
+\`\`\`
 
 The `--agents` flag accepts JSON with the same fields as [frontmatter](#supported-frontmatter-fields). Use `prompt` for the system prompt (equivalent to the markdown body in file-based subagents). See the [CLI reference](/en/cli-reference#agents-flag-format) for the full JSON format.
 
@@ -178,7 +178,7 @@ Subagent files use YAML frontmatter for configuration, followed by the system pr
   Subagents are loaded at session start. If you create a subagent by manually adding a file, restart your session or use `/agents` to load it immediately.
 </Note>
 
-```markdown  theme={null}
+\`\`\`markdown  theme={null}
 ---
 name: code-reviewer
 description: Reviews code for quality and best practices
@@ -188,7 +188,7 @@ model: sonnet
 
 You are a code reviewer. When invoked, analyze the code and provide
 specific, actionable feedback on quality, security, and best practices.
-```
+\`\`\`
 
 The frontmatter defines the subagent's metadata and configuration. The body becomes the system prompt that guides the subagent's behavior. Subagents receive only this system prompt (plus basic environment details like working directory), not the full Claude Code system prompt.
 
@@ -225,14 +225,14 @@ Subagents can use any of Claude Code's [internal tools](/en/settings#tools-avail
 
 To restrict tools, use the `tools` field (allowlist) or `disallowedTools` field (denylist):
 
-```yaml  theme={null}
+\`\`\`yaml  theme={null}
 ---
 name: safe-researcher
 description: Research agent with restricted capabilities
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit
 ---
-```
+\`\`\`
 
 #### Permission modes
 
@@ -256,7 +256,7 @@ If the parent uses `bypassPermissions`, this takes precedence and cannot be over
 
 Use the `skills` field to inject skill content into a subagent's context at startup. This gives the subagent domain knowledge without requiring it to discover and load skills during execution.
 
-```yaml  theme={null}
+\`\`\`yaml  theme={null}
 ---
 name: api-developer
 description: Implement API endpoints following team conventions
@@ -266,7 +266,7 @@ skills:
 ---
 
 Implement API endpoints. Follow the conventions and patterns from the preloaded skills.
-```
+\`\`\`
 
 The full content of each skill is injected into the subagent's context, not just made available for invocation. Subagents don't inherit skills from the parent conversation; you must list them explicitly.
 
@@ -280,7 +280,7 @@ For more dynamic control over tool usage, use `PreToolUse` hooks to validate ope
 
 This example creates a subagent that only allows read-only database queries. The `PreToolUse` hook runs the script specified in `command` before each Bash command executes:
 
-```yaml  theme={null}
+\`\`\`yaml  theme={null}
 ---
 name: db-reader
 description: Execute read-only database queries
@@ -292,11 +292,11 @@ hooks:
         - type: command
           command: "./scripts/validate-readonly-query.sh"
 ---
-```
+\`\`\`
 
 Claude Code [passes hook input as JSON](/en/hooks#pretooluse-input) via stdin to hook commands. The validation script reads this JSON, extracts the Bash command, and [exits with code 2](/en/hooks#exit-code-2-behavior) to block write operations:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 #!/bin/bash
 # ./scripts/validate-readonly-query.sh
 
@@ -310,7 +310,7 @@ if echo "$COMMAND" | grep -iE '\b(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCAT
 fi
 
 exit 0
-```
+\`\`\`
 
 See [Hook input](/en/hooks#pretooluse-input) for the complete input schema and [exit codes](/en/hooks#simple-exit-code) for how exit codes affect behavior.
 
@@ -318,19 +318,19 @@ See [Hook input](/en/hooks#pretooluse-input) for the complete input schema and [
 
 You can prevent Claude from using specific subagents by adding them to the `deny` array in your [settings](/en/settings#permission-settings). Use the format `Task(subagent-name)` where `subagent-name` matches the subagent's name field.
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "permissions": {
     "deny": ["Task(Explore)", "Task(my-custom-agent)"]
   }
 }
-```
+\`\`\`
 
 This works for both built-in and custom subagents. You can also use the `--disallowedTools` CLI flag:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 claude --disallowedTools "Task(Explore)"
-```
+\`\`\`
 
 See [IAM documentation](/en/iam#tool-specific-permission-rules) for more details on permission rules.
 
@@ -353,7 +353,7 @@ Define hooks directly in the subagent's markdown file. These hooks only run whil
 
 This example validates Bash commands with the `PreToolUse` hook and runs a linter after file edits with `PostToolUse`:
 
-```yaml  theme={null}
+\`\`\`yaml  theme={null}
 ---
 name: code-reviewer
 description: Review code changes with automatic linting
@@ -369,7 +369,7 @@ hooks:
         - type: command
           command: "./scripts/run-linter.sh"
 ---
-```
+\`\`\`
 
 `Stop` hooks in frontmatter are automatically converted to `SubagentStop` events.
 
@@ -384,7 +384,7 @@ Configure hooks in `settings.json` that respond to subagent lifecycle events in 
 
 This example runs setup and cleanup scripts only when the `db-agent` subagent starts and stops:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "hooks": {
     "SubagentStart": [
@@ -405,7 +405,7 @@ This example runs setup and cleanup scripts only when the `db-agent` subagent st
     ]
   }
 }
-```
+\`\`\`
 
 See [Hooks](/en/hooks) for the complete hook configuration format.
 
@@ -417,10 +417,10 @@ Claude automatically delegates tasks based on the task description in your reque
 
 You can also request a specific subagent explicitly:
 
-```
+\`\`\`
 Use the test-runner subagent to fix failing tests
 Have the code-reviewer subagent look at my recent changes
-```
+\`\`\`
 
 ### Run subagents in foreground or background
 
@@ -444,17 +444,17 @@ To disable all background task functionality, set the `CLAUDE_CODE_DISABLE_BACKG
 
 One of the most effective uses for subagents is isolating operations that produce large amounts of output. Running tests, fetching documentation, or processing log files can consume significant context. By delegating these to a subagent, the verbose output stays in the subagent's context while only the relevant summary returns to your main conversation.
 
-```
+\`\`\`
 Use a subagent to run the test suite and report only the failing tests with their error messages
-```
+\`\`\`
 
 #### Run parallel research
 
 For independent investigations, spawn multiple subagents to work simultaneously:
 
-```
+\`\`\`
 Research the authentication, database, and API modules in parallel using separate subagents
-```
+\`\`\`
 
 Each subagent explores its area independently, then Claude synthesizes the findings. This works best when the research paths don't depend on each other.
 
@@ -466,9 +466,9 @@ Each subagent explores its area independently, then Claude synthesizes the findi
 
 For multi-step workflows, ask Claude to use subagents in sequence. Each subagent completes its task and returns results to Claude, which then passes relevant context to the next subagent.
 
-```
+\`\`\`
 Use the code-reviewer subagent to find performance issues, then use the optimizer subagent to fix them
-```
+\`\`\`
 
 ### Choose between subagents and main conversation
 
@@ -501,13 +501,13 @@ Resumed subagents retain their full conversation history, including all previous
 
 When a subagent completes, Claude receives its agent ID. To resume a subagent, ask Claude to continue the previous work:
 
-```
+\`\`\`
 Use the code-reviewer subagent to review the authentication module
 [Agent completes]
 
 Continue that code review and now analyze the authorization logic
 [Claude resumes the subagent with full context from previous conversation]
-```
+\`\`\`
 
 You can also ask Claude for the agent ID if you want to reference it explicitly, or find IDs in the transcript files at `~/.claude/projects/{project}/{sessionId}/subagents/`. Each transcript is stored as `agent-{agentId}.jsonl`.
 
@@ -523,7 +523,7 @@ Subagents support automatic compaction using the same logic as the main conversa
 
 Compaction events are logged in subagent transcript files:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "type": "system",
   "subtype": "compact_boundary",
@@ -532,7 +532,7 @@ Compaction events are logged in subagent transcript files:
     "preTokens": 167189
   }
 }
-```
+\`\`\`
 
 The `preTokens` value shows how many tokens were used before compaction occurred.
 
@@ -553,7 +553,7 @@ These examples demonstrate effective patterns for building subagents. Use them a
 
 A read-only subagent that reviews code without modifying it. This example shows how to design a focused subagent with limited tool access (no Edit or Write) and a detailed prompt that specifies exactly what to look for and how to format output.
 
-```markdown  theme={null}
+\`\`\`markdown  theme={null}
 ---
 name: code-reviewer
 description: Expert code review specialist. Proactively reviews code for quality, security, and maintainability. Use immediately after writing or modifying code.
@@ -584,13 +584,13 @@ Provide feedback organized by priority:
 - Suggestions (consider improving)
 
 Include specific examples of how to fix issues.
-```
+\`\`\`
 
 ### Debugger
 
 A subagent that can both analyze and fix issues. Unlike the code reviewer, this one includes Edit because fixing bugs requires modifying code. The prompt provides a clear workflow from diagnosis to verification.
 
-```markdown  theme={null}
+\`\`\`markdown  theme={null}
 ---
 name: debugger
 description: Debugging specialist for errors, test failures, and unexpected behavior. Use proactively when encountering any issues.
@@ -621,13 +621,13 @@ For each issue, provide:
 - Prevention recommendations
 
 Focus on fixing the underlying issue, not the symptoms.
-```
+\`\`\`
 
 ### Data scientist
 
 A domain-specific subagent for data analysis work. This example shows how to create subagents for specialized workflows outside of typical coding tasks. It explicitly sets `model: sonnet` for more capable analysis.
 
-```markdown  theme={null}
+\`\`\`markdown  theme={null}
 ---
 name: data-scientist
 description: Data analysis expert for SQL queries, BigQuery operations, and data insights. Use proactively for data analysis tasks and queries.
@@ -658,13 +658,13 @@ For each analysis:
 - Suggest next steps based on data
 
 Always ensure queries are efficient and cost-effective.
-```
+\`\`\`
 
 ### Database query validator
 
 A subagent that allows Bash access but validates commands to permit only read-only SQL queries. This example shows how to use `PreToolUse` hooks for conditional validation when you need finer control than the `tools` field provides.
 
-```markdown  theme={null}
+\`\`\`markdown  theme={null}
 ---
 name: db-reader
 description: Execute read-only database queries. Use when analyzing data or generating reports.
@@ -685,13 +685,13 @@ When asked to analyze data:
 3. Present results clearly with context
 
 You cannot modify data. If asked to INSERT, UPDATE, DELETE, or modify schema, explain that you only have read access.
-```
+\`\`\`
 
 Claude Code [passes hook input as JSON](/en/hooks#pretooluse-input) via stdin to hook commands. The validation script reads this JSON, extracts the command being executed, and checks it against a list of SQL write operations. If a write operation is detected, the script [exits with code 2](/en/hooks#exit-code-2-behavior) to block execution and returns an error message to Claude via stderr.
 
 Create the validation script anywhere in your project. The path must match the `command` field in your hook configuration:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 #!/bin/bash
 # Blocks SQL write operations, allows SELECT queries
 
@@ -712,13 +712,13 @@ if echo "$COMMAND" | grep -iE '\b(INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|TRUNCAT
 fi
 
 exit 0
-```
+\`\`\`
 
 Make the script executable:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 chmod +x ./scripts/validate-readonly-query.sh
-```
+\`\`\`
 
 The hook receives JSON via stdin with the Bash command in `tool_input.command`. Exit code 2 blocks the operation and feeds the error message back to Claude. See [Hooks](/en/hooks#simple-exit-code) for details on exit codes and [Hook input](/en/hooks#pretooluse-input) for the complete input schema.
 

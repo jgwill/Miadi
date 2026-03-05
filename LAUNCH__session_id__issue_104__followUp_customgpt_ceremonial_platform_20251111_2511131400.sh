@@ -10,6 +10,3 @@ claude "
 	--mcp-config /src/.mcp.coaiapy.env.aetherial.json \
 	--permission-mode plan \
 	--allow-dangerously-skip-permissions
-
-
-

@@ -7,7 +7,7 @@
 
 ## Contents
 
-```
+\`\`\`
 /The_Playful_Pedagogue_Prototype/
 ├── action-github-openapi-spec.yml      (36,545 bytes)
 ├── action-langfuse-openapi-spec.yml    (67,680 bytes)
@@ -18,7 +18,7 @@
     ├── 251101121300.INSTRUCTIONS.txt   ← SYSTEM PROMPT
     ├── 251101121324.knowledge.txt      ← KNOWLEDGE BASE LISTING
     └── 251101121441.ACTIONS.txt        ← AVAILABLE ACTIONS
-```
+\`\`\`
 
 **Total OpenAPI Specs**: 104,225 bytes (104KB)
 
@@ -144,7 +144,7 @@ The Playful Pedagogue orchestrates five specialized sub-agents:
 
 From `output/251101121324.knowledge.txt`:
 
-```
+\`\`\`
 Knowledge Files Attached:
 ├── IAIP_Ceremonial_Technology_Remix.md
 ├── Yazhi_NCP_Prophecy_Entry.md
@@ -153,7 +153,7 @@ Knowledge Files Attached:
 ├── Grandmother_NCP_Teaching_Framework.md
 ├── Ceremonial_Pipeline_Implementation_Guide.md
 └── llms-narrative-remixing.txt (foundation document)
-```
+\`\`\`
 
 **Pattern**: Knowledge files provide:
 - Ceremonial context and frameworks
@@ -201,7 +201,7 @@ The `output/` directory contains **snapshot exports** from CustomGPT interface:
 ## Pattern Extraction for Ceremony Weaver
 
 ### Infrastructure Prompt Template
-```
+\`\`\`
 [Ceremonial Context Opening]
 ↓
 [Four Directions Framework]
@@ -213,26 +213,26 @@ The `output/` directory contains **snapshot exports** from CustomGPT interface:
 [Behavioral Guidelines] (creative orientation, no hallucination, etc.)
 ↓
 [Ceremonial Interaction Principles]
-```
+\`\`\`
 
 ### Custom Actions Template
-```
+\`\`\`
 [OpenAPI 3.0.0 Spec]
 ├── servers: [Ceremony Weaver API endpoints]
 ├── paths: [≤30 operations across four directions]
 ├── components/schemas: [Request/response models]
 └── security: [Authentication if needed]
-```
+\`\`\`
 
 ### Knowledge Base Template
-```
+\`\`\`
 [Ceremonial Technology Documents]
 ├── IAIP_Four_Directions.md
 ├── Storytelling_Practice_Guide.md
 ├── Structural_Tension_Framework.md
 ├── Ceremonial_Ethics_Protocols.md
 └── [Additional ceremony-specific references]
-```
+\`\`\`
 
 ## Critical Implementation Notes
 

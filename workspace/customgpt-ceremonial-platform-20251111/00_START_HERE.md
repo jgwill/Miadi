@@ -230,7 +230,7 @@ Mix of answers and additional context - whatever works for you.
 
 ## Current Workspace Status
 
-```
+\`\`\`
 🟢 COMPLETE
   ├─ Initial discovery & analysis
   ├─ Existing endpoint review
@@ -248,7 +248,7 @@ Mix of answers and additional context - whatever works for you.
   ├─ OpenAPI specification
   ├─ CustomGPT configuration
   └─ Implementation guide
-```
+\`\`\`
 
 **Unlock all blocked work** by providing the three clarifications above.
 

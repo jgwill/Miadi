@@ -24,7 +24,7 @@ Based on the agent analysis from REPORT.250831.gemini.md, this specification add
 
 #### Phase 1: Enhanced SessionCheckpoint Structure
 **Current Implementation**:
-```python
+\`\`\`python
 @dataclass
 class SessionCheckpoint:
     checkpoint_id: str
@@ -32,10 +32,10 @@ class SessionCheckpoint:
     timestamp: str
     state: Dict[str, Any]        # Story content state
     metadata: Dict[str, Any]     # Basic context
-```
+\`\`\`
 
 **Enhanced Structure**:
-```python
+\`\`\`python
 @dataclass
 class SessionCheckpoint:
     checkpoint_id: str
@@ -46,10 +46,10 @@ class SessionCheckpoint:
     
     # NEW: Creative Environment Preservation
     creative_environment: CreativeEnvironmentState
-```
+\`\`\`
 
 #### Phase 2: CreativeEnvironmentState Dataclass
-```python
+\`\`\`python
 @dataclass
 class CreativeEnvironmentState:
     """Preserve complete creative environment for perfect resume fidelity"""
@@ -91,12 +91,12 @@ class ModelState:
     model_parameters: Dict[str, Any]
     provider_state: Optional[Dict[str, Any]]
     last_generation_context: Optional[str]
-```
+\`\`\`
 
 #### Phase 3: Creative Environment Capture
 **Integration with existing SessionManager**:
 
-```python
+\`\`\`python
 def save_checkpoint(self, session_id: str, node_name: str, state: Dict[str, Any], metadata: Optional[Dict[str, Any]] = None) -> None:
     """Enhanced checkpoint saving with creative environment preservation"""
     
@@ -145,12 +145,12 @@ def _capture_creative_environment(self, state: Dict[str, Any]) -> CreativeEnviro
         environment_signature=environment_signature,
         resume_compatibility_level="perfect"
     )
-```
+\`\`\`
 
 #### Phase 4: Environment-Aware Resume
 **Enhanced state reconstruction with environment validation**:
 
-```python
+\`\`\`python
 def load_state_from_session(self, session_id: str, config, logger, retriever=None) -> Dict[str, Any]:
     """Enhanced session loading with creative environment validation"""
     
@@ -192,7 +192,7 @@ class EnvironmentCompatibility:
     level: str  # "perfect", "high", "medium", "warning"
     differences: List[str]
     recommendations: List[str]
-```
+\`\`\`
 
 ## Integration with Agent Architecture
 
@@ -206,7 +206,7 @@ The agents directory reveals a comprehensive terminal-based agent system design.
 - **Quality Control Loop**: Environment consistency ensures critique/revision fidelity
 
 #### Enhanced Agent Commands
-```bash
+\`\`\`bash
 # Environment-aware resume with validation
 /continue-chapter --session <id> --validate-environment
 
@@ -215,7 +215,7 @@ The agents directory reveals a comprehensive terminal-based agent system design.
 
 # Force original environment reconstruction  
 /continue-chapter --session <id> --restore-environment
-```
+\`\`\`
 
 ### Terminal Agent Benefits
 **From AGENT_ARCHITECTURE_PLAN.md integration**:

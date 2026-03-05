@@ -83,9 +83,9 @@ Type `Bash` for the matcher.
 
 Select `+ Add new hook…` and enter this command:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 jq -r '"\(.tool_input.command) - \(.tool_input.description // "No description")"' >> ~/.claude/bash-command-log.txt
-```
+\`\`\`
 
 ### Step 4: Save your configuration
 
@@ -99,7 +99,7 @@ Then press `Esc` until you return to the REPL. Your hook is now registered.
 
 Run `/hooks` again or check `~/.claude/settings.json` to see your configuration:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "hooks": {
     "PreToolUse": [
@@ -115,21 +115,21 @@ Run `/hooks` again or check `~/.claude/settings.json` to see your configuration:
     ]
   }
 }
-```
+\`\`\`
 
 ### Step 6: Test your hook
 
 Ask Claude to run a simple command like `ls` and check your log file:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 cat ~/.claude/bash-command-log.txt
-```
+\`\`\`
 
 You should see entries like:
 
-```
+\`\`\`
 ls - Lists files and directories
-```
+\`\`\`
 
 ## More Examples
 
@@ -141,7 +141,7 @@ ls - Lists files and directories
 
 Automatically format TypeScript files after editing:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "hooks": {
     "PostToolUse": [
@@ -157,13 +157,13 @@ Automatically format TypeScript files after editing:
     ]
   }
 }
-```
+\`\`\`
 
 ### Markdown Formatting Hook
 
 Automatically fix missing language tags and formatting issues in markdown files:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "hooks": {
     "PostToolUse": [
@@ -179,11 +179,11 @@ Automatically fix missing language tags and formatting issues in markdown files:
     ]
   }
 }
-```
+\`\`\`
 
 Create `.claude/hooks/markdown_formatter.py` with this content:
 
-````python  theme={null}
+\`\`\``python  theme={null}
 #!/usr/bin/env python3
 """
 Markdown formatter for Claude Code output.
@@ -267,13 +267,13 @@ try:
 except Exception as e:
     print(f"Error formatting markdown: {e}", file=sys.stderr)
     sys.exit(1)
-````
+\`\`\``
 
 Make the script executable:
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 chmod +x .claude/hooks/markdown_formatter.py
-```
+\`\`\`
 
 This hook automatically:
 
@@ -286,7 +286,7 @@ This hook automatically:
 
 Get desktop notifications when Claude needs input:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "hooks": {
     "Notification": [
@@ -302,13 +302,13 @@ Get desktop notifications when Claude needs input:
     ]
   }
 }
-```
+\`\`\`
 
 ### File Protection Hook
 
 Block edits to sensitive files:
 
-```json  theme={null}
+\`\`\`json  theme={null}
 {
   "hooks": {
     "PreToolUse": [
@@ -324,7 +324,7 @@ Block edits to sensitive files:
     ]
   }
 }
-```
+\`\`\`
 
 ## Learn more
 
