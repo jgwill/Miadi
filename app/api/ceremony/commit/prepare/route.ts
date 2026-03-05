@@ -12,8 +12,40 @@ import type {
 } from '@/types/ceremony';
 import { ceremonialSpiral } from '@/lib/ceremonial-spiral';
 
+// Validate token function
+function validateToken(request: Request, requireWriter = false): boolean {
+  const authHeader = request.headers.get('Authorization');
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+  
+  const token = authHeader.substring(7);
+  
+  if (requireWriter) {
+    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN;
+  } else {
+    return (
+      token === process.env.ITERAX_TOKEN ||
+      token === process.env.ITERAX_TOKEN_WRITER ||
+      token === process.env.THREEWAY_TOKEN
+    );
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
+    // Validate authentication - preparing commits requires writer access
+    if (!validateToken(request, true)) {
+      return NextResponse.json(
+        {
+          error: 'Unauthorized',
+          message: 'Invalid or missing writer authentication token',
+        },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json() as CommitCeremonyRequest;
 
     // Validate required fields

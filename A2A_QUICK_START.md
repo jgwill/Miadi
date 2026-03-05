@@ -1,120 +1,112 @@
-# A2A Quick Start
+# A2A Quick Start — Agent-to-Agent Communication
 
-## Files Created
+> Redis-based message passing between agents with structured trace logging.
 
-\`\`\`
-lib/a2a-message-broker.ts      ← Redis message queue
-lib/a2a-tracer.ts             ← Structured logging
-app/api/a2a-test/route.ts     ← Test endpoint
-A2A_TEST_GUIDE.md             ← Full reference
-A2A_SETUP_SUMMARY.md          ← Architecture guide
-\`\`\`
+**Version**: 0.2.0 (2026-03-03)
+**Status**: Working — all API routes operational
+**Issue**: [#186](https://github.com/jgwill/Miadi/issues/186)
 
-## 60-Second Test
+---
 
-\`\`\`bash
-# Terminal 1: Start server
-pnpm dev
+## Architecture
 
-# Terminal 2: Run test (wait for server to be ready)
-curl -X POST http://localhost:3335/api/a2a-test | jq
-
-# Terminal 3: Watch logs
-tail -f /src/logs.miadi.log | grep "a2a\."
-\`\`\`
-
-## One-Minute Architecture
-
-\`\`\`
-Agent A                     Redis Queue              Agent B
+```
+Agent A                     Redis (Upstash)          Agent B
   │                           │                        │
-  ├─ Execute task             │                        │
-  │  (simulated 300ms)         │                        │
-  │                            │                        │
-  ├─ Send message ────────────→ agent:messages:b:queue  │
-  │  logMessageSend()          │                        │
-  │                            │  ← Poll & retrieve     │
-  │                            │    getMessages()       │
-  │                            │    logMessageReceive() │
-  │                            │                        ├─ Execute task
-  │                            │                        │  (based on message)
-  │                            │                        │  (simulated 300ms)
-  │                            │                        │
-  │← All logged to shared trace with same traceId ─────│
-\`\`\`
+  ├─ POST /api/a2a/message ──→ agent:messages:B:queue  │
+  │  (from, to, type, payload) │                       │
+  │                            │  ← GET /api/a2a/messages?agentId=B
+  │                            │                       ├─ Process message
+  │                            │                       │
+  │← Both log to shared trace via lib/a2a-tracer.ts ──│
+```
 
-## Core APIs
+**Redis schema**:
+- `agent:message:{messageId}` → full message object (24h TTL)
+- `agent:messages:{agentId}:queue` → list of message IDs
 
-### Message Broker
-\`\`\`typescript
-// Send
-await sendMessage("agent-alpha", "agent-beta", "analysis_complete", payload)
+---
 
-// Receive
-const messages = await getMessages("agent-beta")
+## API Reference
 
-// Mark read
-await markMessageAsRead(messageId)
-\`\`\`
+### Send Message
+```bash
+curl -X POST http://localhost:3335/api/a2a/message \
+  -H 'Content-Type: application/json' \
+  -d '{"from":"agent-a","to":"agent-b","type":"analysis_complete","payload":{"result":"..."}}'
+```
 
-### Tracer
-\`\`\`typescript
-// Init
+### Get Messages
+```bash
+curl "http://localhost:3335/api/a2a/messages?agentId=agent-b"
+```
+
+### Mark Message Read
+```bash
+curl -X PATCH "http://localhost:3335/api/a2a/messages?messageId=msg-xxx"
+```
+
+### Clear Messages
+```bash
+curl -X DELETE "http://localhost:3335/api/a2a/messages?agentId=agent-b"
+```
+
+### Health Check
+```bash
+curl http://localhost:3335/api/a2a/health
+```
+
+### Demo Flow (simulated agents)
+```bash
+curl -X POST http://localhost:3335/api/a2a-test
+```
+
+---
+
+## TypeScript API
+
+### Message Broker (`lib/a2a-message-broker.ts`)
+```typescript
+import { sendMessage, getMessages, markMessageAsRead, clearMessages } from "@/lib/a2a-message-broker"
+
+const msg = await sendMessage("agent-a", "agent-b", "analysis_complete", { result: "..." })
+const messages = await getMessages("agent-b")  // unread only
+await markMessageAsRead(msg.id)
+await clearMessages("agent-b")
+```
+
+### Tracer (`lib/a2a-tracer.ts`)
+```typescript
+import { initializeTrace, logAgentStart, logAgentComplete,
+         logMessageSend, logMessageReceive, logTraceComplete } from "@/lib/a2a-tracer"
+
 initializeTrace(traceId, agentId)
-
-// Lifecycle
-logAgentStart(traceId, agentId, type, task)
+logAgentStart(traceId, agentId, "analysis", "Analyze beat")
 logAgentComplete(traceId, agentId, result)
-
-// Handoff
 logMessageSend(traceId, from, to, type, payload)
 logMessageReceive(traceId, agentId, messageId, type)
-
-// Complete
 logTraceComplete(traceId, "success", summary)
-\`\`\`
+```
 
-### Test Endpoint
-\`\`\`bash
-# Status
-GET /api/a2a-test
+Logs to: `TRACE_LOG_PATH` env var or `/src/logs.miadi.log`
 
-# Full flow (A executes → sends → B receives → B executes)
-POST /api/a2a-test
-
-# Response includes traceId for log filtering
-\`\`\`
-
-## What You Learn
-
-1. **Message Passing** — JSON payloads instead of shared files ✓
-2. **Async Handoff** — No waiting, polling-based ✓
-3. **Shared Trace** — Multiple agents in one narrative thread ✓
-4. **State Portability** — Messages are self-contained ✓
-5. **Audit Trail** — Every handoff logged & queryable ✓
-
-## Next: Real Agents
-
-Replace `simulateAgentExecution()` in `/app/api/a2a-test/route.ts` with:
-
-\`\`\`typescript
-import { claudeCodeExecutor } from "@/lib/claude-code-executor"
-
-async function executeAgent(agentId: string, task: string) {
-  return claudeCodeExecutor.execute({
-    agentType: "analysis",
-    task,
-    streaming: false,
-  })
-}
-\`\`\`
-
-Then agents will actually think, not simulate.
+---
 
 ## Files
 
-- **Full Guide**: `A2A_TEST_GUIDE.md`
-- **Architecture**: `A2A_SETUP_SUMMARY.md`
-- **Endpoint**: `/app/api/a2a-test`
-- **Broker**: `/lib/a2a-message-broker.ts`
-- **Logging**: `/lib/a2a-tracer.ts`
+| File | Purpose |
+|------|---------|
+| `lib/a2a-message-broker.ts` | Redis message queue (send/receive/read/clear) |
+| `lib/a2a-tracer.ts` | Structured trace logging |
+| `app/api/a2a/message/route.ts` | POST — send message |
+| `app/api/a2a/messages/route.ts` | GET/PATCH/DELETE — receive/read/clear |
+| `app/api/a2a/health/route.ts` | GET — system health |
+| `app/api/a2a-test/route.ts` | GET/POST — demo flow |
+
+---
+
+## Guides
+
+- **For LLMs**: `llms/llms-miadi-a2a-llm-guide.md`
+- **For Developers**: `llms/llms-miadi-a2a-human-guide.md`
+- **Architecture**: `ARCHITECTURE_A2A_UNIFIED_VISION.md`

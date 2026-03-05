@@ -13,6 +13,14 @@ import { getConfigPath, loadConfig, saveConfig } from './config.js';
 import { listSessions, clearSessions } from './session.js';
 import { Engine, Universe } from './types.js';
 import chalk from 'chalk';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const packageJson = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf-8'));
+const version = packageJson.version;
 
 const program = new Command();
 
@@ -28,7 +36,7 @@ program
 A terminal agent that processes all interactions through three 
 interpretive lenses for richer, more coherent outcomes.
 `)
-  .version('0.1.0');
+  .version(version);
 
 // ═══════════════════════════════════════════════════════════════════
 // Main Chat Command
@@ -197,6 +205,7 @@ program
   .option('--set-yolo <bool>', 'Set default YOLO mode (true/false)')
   .option('--set-redis-url <url>', 'Set Redis URL for session storage')
   .option('--set-langfuse-key <key>', 'Set Langfuse public key')
+  .option('--set-coaia-memory-path <path>', 'Set path to COAIA JSONL chart store')
   .action((opts) => {
     if (Object.keys(opts).some(k => k.startsWith('set'))) {
       const partial: Record<string, unknown> = {};
@@ -208,6 +217,7 @@ program
       if (opts.setYolo !== undefined) partial.yoloMode = opts.setYolo === 'true';
       if (opts.setRedisUrl) partial.redisUrl = opts.setRedisUrl;
       if (opts.setLangfuseKey) partial.langfusePublicKey = opts.setLangfuseKey;
+      if (opts.setCoaiaMemoryPath) partial.coaiaMemoryPath = opts.setCoaiaMemoryPath;
       
       saveConfig(partial);
       console.log(chalk.green('✅ configuration updated'));
@@ -248,7 +258,8 @@ program
     console.log(chalk.dim(`saved sessions (${sessions.length}):`));
     for (const s of sessions.slice(-20)) {
       const universe = s.universeState?.leadUniverse || 'unknown';
-      console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${universe} | ${s.startedAt}`));
+      const msgs = s.messageCount ? `${s.messageCount} msgs` : 'no msgs';
+      console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${universe} | ${msgs} | ${s.startedAt}`));
     }
   });
 

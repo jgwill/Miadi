@@ -79,6 +79,9 @@ apiClient.interceptors.response.use(
 );
 
 export const miadiApi = {
+  // Base URL for direct fetch calls in tool files
+  baseUrl: EH_API_URL as string,
+
   // Memory Operations
   getMemory: async (
     key?: string,

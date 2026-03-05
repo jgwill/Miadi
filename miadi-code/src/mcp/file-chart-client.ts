@@ -40,9 +40,24 @@ export class FileChartClient implements CoaiaClient {
       .map(line => JSON.parse(line) as CoaiaJsonlLine);
   }
 
+  /**
+   * Extract charts with append-only semantics:
+   * - For each entity name, the LAST occurrence is canonical
+   * - Entities with metadata.deleted === true are filtered out
+   */
   private extractCharts(lines: CoaiaJsonlLine[]): StructuralTensionChart[] {
     const entities = lines.filter(isEntity);
-    const chartEntities = entities.filter(e =>
+
+    // Build canonical map: last entity per name wins (append-only log)
+    const canonicalMap = new Map<string, CoaiaEntity>();
+    for (const e of entities) {
+      canonicalMap.set(e.name, e);
+    }
+    const canonical = [...canonicalMap.values()].filter(
+      e => !e.metadata?.deleted
+    );
+
+    const chartEntities = canonical.filter(e =>
       e.entityType === 'structural_tension_chart'
     );
 
@@ -52,20 +67,20 @@ export class FileChartClient implements CoaiaClient {
       const chartId = chartEntity.metadata?.chartId;
       if (!chartId) continue;
 
-      // Find desired outcome
-      const outcome = entities.find(e =>
+      // Find desired outcome — last canonical entry
+      const outcome = [...canonical].reverse().find(e =>
         e.entityType === 'desired_outcome' &&
         belongsToChart(e, chartId)
       );
 
-      // Find current reality
-      const reality = entities.find(e =>
+      // Find current reality — last canonical entry
+      const reality = [...canonical].reverse().find(e =>
         e.entityType === 'current_reality' &&
         belongsToChart(e, chartId)
       );
 
-      // Find action steps
-      const actionSteps = entities
+      // Find action steps (deduplicated, not deleted)
+      const actionSteps = canonical
         .filter(e => e.entityType === 'action_step' && belongsToChart(e, chartId))
         .map(step => ({
           name: step.name,
@@ -198,43 +213,190 @@ export class FileChartClient implements CoaiaClient {
   }
 
   async getChartProgress(chartId: string): Promise<number> {
-    return 0; // Not implemented yet
+    const chart = await this.getChart(chartId);
+    if (!chart || chart.actionSteps.length === 0) return 0;
+    const completed = chart.actionSteps.filter((s: any) => s.completionStatus).length;
+    return completed / chart.actionSteps.length;
   }
 
   async addActionStep(chartId: string, actionStepTitle: string, currentReality: string, dueDate?: string): Promise<any> {
-    throw new Error('addActionStep not implemented for file client');
+    const now = new Date().toISOString();
+    const stepName = `${chartId}_action_${Date.now()}`;
+
+    const stepEntity: CoaiaEntity = {
+      type: 'entity',
+      name: stepName,
+      entityType: 'action_step',
+      observations: [actionStepTitle, currentReality],
+      metadata: { chartId, completionStatus: false, dueDate, createdAt: now, updatedAt: now }
+    };
+
+    const relation: CoaiaRelation = {
+      type: 'relation',
+      from: `${chartId}_chart`,
+      to: stepName,
+      relationType: 'contains',
+      metadata: { createdAt: now }
+    };
+
+    const content = [stepEntity, relation].map(l => JSON.stringify(l)).join('\n') + '\n';
+    appendFileSync(this.memoryPath, content);
+    return { name: stepName, title: actionStepTitle, currentReality, completionStatus: false, dueDate, createdAt: now };
   }
 
   async updateActionStep(chartId: string, actionName: string, description: string): Promise<any> {
-    throw new Error('updateActionStep not implemented');
+    const now = new Date().toISOString();
+    const lines = this.readJsonl();
+    const entities = lines.filter(isEntity);
+    const existing = [...entities].reverse().find(
+      e => e.entityType === 'action_step' && e.name === actionName && belongsToChart(e, chartId)
+    );
+
+    const updated: CoaiaEntity = {
+      type: 'entity',
+      name: actionName,
+      entityType: 'action_step',
+      observations: [description, existing?.observations[1] || ''],
+      metadata: { ...existing?.metadata, chartId, updatedAt: now }
+    };
+
+    appendFileSync(this.memoryPath, JSON.stringify(updated) + '\n');
+    return updated;
   }
 
   async markActionComplete(chartId: string, actionStepName: string): Promise<void> {
-    throw new Error('markActionComplete not implemented');
-  }
+    const now = new Date().toISOString();
+    const lines = this.readJsonl();
+    const entities = lines.filter(isEntity);
+    const existing = [...entities].reverse().find(
+      e => e.entityType === 'action_step' && e.name === actionStepName && belongsToChart(e, chartId)
+    );
 
-  async updateActionProgress(chartId: string, actionStepName: string, progressObservation: string): Promise<any> {
-    throw new Error('updateActionProgress not implemented');
+    const completed: CoaiaEntity = {
+      type: 'entity',
+      name: actionStepName,
+      entityType: 'action_step',
+      observations: existing?.observations || [],
+      metadata: { ...existing?.metadata, chartId, completionStatus: true, completedAt: now, updatedAt: now }
+    };
+
+    appendFileSync(this.memoryPath, JSON.stringify(completed) + '\n');
   }
 
   async toggleActionCompletion(chartId: string, actionName: string): Promise<void> {
-    throw new Error('toggleActionCompletion not implemented');
+    const now = new Date().toISOString();
+    const lines = this.readJsonl();
+    const entities = lines.filter(isEntity);
+    const existing = [...entities].reverse().find(
+      e => e.entityType === 'action_step' && e.name === actionName && belongsToChart(e, chartId)
+    );
+
+    const toggled: CoaiaEntity = {
+      type: 'entity',
+      name: actionName,
+      entityType: 'action_step',
+      observations: existing?.observations || [],
+      metadata: {
+        ...existing?.metadata,
+        chartId,
+        completionStatus: !existing?.metadata?.completionStatus,
+        updatedAt: now,
+        ...(existing?.metadata?.completionStatus ? {} : { completedAt: now })
+      }
+    };
+
+    appendFileSync(this.memoryPath, JSON.stringify(toggled) + '\n');
   }
 
   async deleteActionStep(chartId: string, actionName: string): Promise<void> {
-    throw new Error('deleteActionStep not implemented');
+    const now = new Date().toISOString();
+    const lines = this.readJsonl();
+    const entities = lines.filter(isEntity);
+    const existing = [...entities].reverse().find(
+      e => e.entityType === 'action_step' && e.name === actionName && belongsToChart(e, chartId)
+    );
+
+    const tombstone: CoaiaEntity = {
+      type: 'entity',
+      name: actionName,
+      entityType: 'action_step',
+      observations: existing?.observations || [],
+      metadata: { ...existing?.metadata, chartId, deleted: true, deletedAt: now, updatedAt: now }
+    };
+
+    appendFileSync(this.memoryPath, JSON.stringify(tombstone) + '\n');
   }
 
   async updateCurrentReality(chartId: string, newObservations: string[]): Promise<any> {
-    throw new Error('updateCurrentReality not implemented');
+    const now = new Date().toISOString();
+
+    const realityEntity: CoaiaEntity = {
+      type: 'entity',
+      name: `${chartId}_current_reality`,
+      entityType: 'current_reality',
+      observations: newObservations,
+      metadata: { chartId, createdAt: now, updatedAt: now }
+    };
+
+    appendFileSync(this.memoryPath, JSON.stringify(realityEntity) + '\n');
+    return realityEntity;
+  }
+
+  async updateActionProgress(chartId: string, actionStepName: string, progressObservation: string): Promise<any> {
+    const now = new Date().toISOString();
+
+    const progressEntity: CoaiaEntity = {
+      type: 'entity',
+      name: `${actionStepName}_progress_${Date.now()}`,
+      entityType: 'action_step' as any,
+      observations: [progressObservation],
+      metadata: { chartId, linkedStep: actionStepName, entitySubType: 'progress_note', createdAt: now }
+    };
+
+    const relation: CoaiaRelation = {
+      type: 'relation',
+      from: actionStepName,
+      to: progressEntity.name,
+      relationType: 'contains',
+      metadata: { createdAt: now }
+    };
+
+    const content = [progressEntity, relation].map(l => JSON.stringify(l)).join('\n') + '\n';
+    appendFileSync(this.memoryPath, content);
+    return progressEntity;
   }
 
   async createNarrativeBeat(params: CreateBeatParams): Promise<any> {
-    throw new Error('createNarrativeBeat not implemented');
+    const now = new Date().toISOString();
+    const beatName = `beat_${Date.now()}`;
+
+    const beatEntity: CoaiaEntity = {
+      type: 'entity',
+      name: beatName,
+      entityType: 'narrative_beat',
+      observations: [params.description],
+      metadata: {
+        chartId: params.chartId,
+        act: params.act,
+        drammaticType: params.drammaticType,
+        universes: params.universes,
+        fourDirections: params.fourDirections,
+        createdAt: now
+      }
+    };
+
+    appendFileSync(this.memoryPath, JSON.stringify(beatEntity) + '\n');
+    return beatEntity;
   }
 
   async listNarrativeBeats(chartId?: string): Promise<any[]> {
-    return [];
+    const lines = this.readJsonl();
+    const entities = lines.filter(isEntity);
+    let beats = entities.filter(e => e.entityType === 'narrative_beat');
+    if (chartId) {
+      beats = beats.filter(e => e.metadata?.chartId === chartId);
+    }
+    return beats;
   }
 
   async disconnect(): Promise<void> {

@@ -11,7 +11,8 @@ import {
   ThreeUniverseState, 
   EngineEvent,
   StoryBeat,
-  NarrativePosition 
+  NarrativePosition,
+  ChatMessage 
 } from './types.js';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -49,8 +50,10 @@ ${chalk.bold('Commands:')}
   ${chalk.cyan('/help, /h, /?')}     Show this help
   ${chalk.cyan('/session')}          Show current session info
   ${chalk.cyan('/sessions')}         List saved sessions
+  ${chalk.cyan('/history')}          Show chat history for current session
   ${chalk.cyan('/universe <u>')}     Focus on universe (engineer|ceremony|story)
   ${chalk.cyan('/position')}         Show narrative position
+  ${chalk.cyan('/add-dir <path>')}   Add directory for tool access
   ${chalk.cyan('/config')}           Show configuration
   ${chalk.cyan('/exit, /q')}         Exit miadi-code
 
@@ -280,4 +283,45 @@ export function formatProcessing(universe: Universe): string {
   const glyph = getUniverseGlyph(universe);
   const agent = AGENT_NAMES[universe];
   return chalk.dim(`${glyph} ${agent} processing...`);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Chat History Replay
+// ═══════════════════════════════════════════════════════════════════
+
+export function formatHistoryReplay(messages: ChatMessage[]): string {
+  if (messages.length === 0) {
+    return chalk.dim('(no previous messages)');
+  }
+
+  const lines: string[] = [];
+  lines.push(chalk.bold.magenta('━'.repeat(60)));
+  lines.push(chalk.bold.magenta(`${GLYPHS.miadi} Session History (${messages.length} messages)`));
+  lines.push(chalk.bold.magenta('━'.repeat(60)));
+  lines.push('');
+
+  for (const msg of messages) {
+    const time = new Date(msg.timestamp).toLocaleTimeString();
+
+    if (msg.role === 'user') {
+      lines.push(chalk.dim(`[${time}]`) + chalk.yellow(` ${GLYPHS.miadi} you> `) + chalk.white(msg.content));
+    } else if (msg.role === 'assistant') {
+      lines.push(chalk.dim(`[${time}]`) + chalk.cyan(` ${GLYPHS.mia} assistant>`));
+      // Show abbreviated content (first 500 chars) to avoid flooding
+      const preview = msg.content.length > 500
+        ? msg.content.slice(0, 500) + chalk.dim('... (truncated)')
+        : msg.content;
+      lines.push(chalk.white(preview));
+    } else if (msg.role === 'system') {
+      lines.push(chalk.dim(`[${time}] system: ${msg.content}`));
+    }
+    lines.push('');
+  }
+
+  lines.push(chalk.bold.magenta('━'.repeat(60)));
+  lines.push(chalk.dim('end of history — new messages below'));
+  lines.push(chalk.bold.magenta('━'.repeat(60)));
+  lines.push('');
+
+  return lines.join('\n');
 }

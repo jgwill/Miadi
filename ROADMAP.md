@@ -21,6 +21,17 @@ The current version includes Narrative Performance features, advanced visualizat
 
 ## 📅 Short-term Goals (Q1-Q2 2026)
 
+### Medicine Wheel Package Integration ✨ NEW
+- [x] **npm Package Installation**: medicine-wheel-ontology-core, ui-components, ceremony-protocol, narrative-engine installed
+- [x] **Articles System**: Four Directions–themed article publishing at `/articles` with markdown scanning, direction cards, upload
+- [x] **Shared Rispecs**: Created `article-publishing-pipeline.spec.md` and `narrative-medicine-wheel-bridge.spec.md` in medicine-wheel repo
+- [x] **Miadi Rispecs Upgrade**: Updated rispecs/README.md and miadi-code/SPEC.md with medicine-wheel references
+- [ ] **medicine-wheel-miadi-articles**: Extract article pipeline as reusable npm package
+- [ ] **medicine-wheel-miadi-sessions**: Ceremony-structured agent sessions package
+- [ ] **miadi-code Ceremony Integration**: Session phase transitions (opening→council→integration→closure)
+- [ ] **Deep ontology-core Usage**: Wilson alignment scoring for relational content
+- **Specs**: See `/workspace/repos/jgwill/medicine-wheel/rispecs/narrative-medicine-wheel-bridge.spec.md`
+
 ### Kids Portal & Interactive Learning ✨ CYCLE 2 COMPLETE
 
 - [x] **A2A Message Flow Interactive**: 485-line page teaching agent-to-agent message passing ✅ **COMPLETED 01/16**
@@ -135,6 +146,7 @@ The current version includes Narrative Performance features, advanced visualizat
     - [ ] Real-Time Coordination: Priority to online local agents, cloud fallback when offline
     - [ ] Action Status Tracking: Monitor action processing lifecycle (pending/processing/completed/failed)
     - [ ] Retry Logic: Automatic retry on transient failures with exponential backoff
+    - [ ] Fire Keeper A2A Protocol: Ceremony-aware agent coordination via Redis broker with human-in-the-loop gating
   - **Ceremony Integration**:
     - [ ] Automatic Session Kinship Tracking: Parent/child ceremony registration
     - [ ] Gist Post-Processing: Auto-register terminal session gists into ceremony memory
@@ -345,4 +357,4 @@ The current version includes Narrative Performance features, advanced visualizat
 
 This roadmap is a living document and will be updated based on user feedback, technological advancements, and strategic priorities. We welcome community input on feature priorities and development direction.
 
-Last updated: June 22, 2025
+Last updated: February 27, 2026

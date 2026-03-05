@@ -59,3 +59,12 @@ cat_ignore_comments.sh
 CHG__THREEWAY_TOKEN.sh
 .gitignore
 nextjs-dev.log
+ngrokserve.sh.3333
+issue_115_NewRepoWebHookAdded.md
+*.mp3
+RECENT_CHG_260104.md
+.github-hooks/issues.bak
+mcp_server/tst_claude/WillWrite-Miadi-Integration-Session.md
+output/
+
+scripts/logs/

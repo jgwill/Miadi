@@ -7,11 +7,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ceremonialSpiral, consensusBuilder } from '@/lib/ceremonial-spiral';
 
+// Validate token function
+function validateToken(request: Request): boolean {
+  const authHeader = request.headers.get('Authorization');
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+  
+  const token = authHeader.substring(7);
+  return (
+    token === process.env.ITERAX_TOKEN ||
+    token === process.env.ITERAX_TOKEN_WRITER ||
+    token === process.env.THREEWAY_TOKEN
+  );
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { issueId: string } }
 ) {
   try {
+    // Validate authentication - reading ceremony status requires authentication
+    if (!validateToken(request)) {
+      return NextResponse.json(
+        {
+          error: 'Unauthorized',
+          message: 'Invalid or missing authentication token',
+        },
+        { status: 401 }
+      );
+    }
+
     const { issueId } = params;
 
     // Retrieve ceremony data

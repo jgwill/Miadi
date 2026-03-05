@@ -178,7 +178,7 @@ export class ToolRegistry {
     // Role config takes precedence, but can be overridden by explicit settings
     const resolvedConfig: ToolRegistryConfig = {
       ...config,
-      enabledCategories: config.enabledCategories || role.categories,
+      enabledCategories: config.enabledCategories || (role as any).categories,
       enabledTools: config.enabledTools || (role as any).enabledTools,
       // Developer role sees broken tools by default (unless explicitly hidden)
       // All other roles hide broken tools by default

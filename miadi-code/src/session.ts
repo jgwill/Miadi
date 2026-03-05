@@ -89,6 +89,17 @@ export function updateSessionUniverse(
   }
 }
 
+export function updateSessionMessageCount(sessionId: string): void {
+  const sessions = loadSessionIndex();
+  const session = sessions.find(s => s.id === sessionId);
+  
+  if (session) {
+    session.messageCount = (session.messageCount || 0) + 1;
+    session.lastMessageAt = new Date().toISOString();
+    saveSessionIndex(sessions);
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // Session ID Generation
 // ═══════════════════════════════════════════════════════════════════

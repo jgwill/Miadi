@@ -8,8 +8,35 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { TensionChartData } from '@/types/ceremony';
 import { structuralTensionTracker } from '@/lib/ceremonial-spiral';
 
+// Validate token function
+function validateToken(request: Request): boolean {
+  const authHeader = request.headers.get('Authorization');
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return false;
+  }
+  
+  const token = authHeader.substring(7);
+  return (
+    token === process.env.ITERAX_TOKEN ||
+    token === process.env.ITERAX_TOKEN_WRITER ||
+    token === process.env.THREEWAY_TOKEN
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
+    // Validate authentication
+    if (!validateToken(request)) {
+      return NextResponse.json(
+        {
+          error: 'Unauthorized',
+          message: 'Invalid or missing authentication token',
+        },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const repository = searchParams.get('repository') || 'jgwill/Miadi';
     const timeframe = (searchParams.get('timeframe') || 'month') as 'week' | 'month' | 'quarter' | 'all';

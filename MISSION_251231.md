@@ -1,6 +1,8 @@
 # 🌟 Miadi-46: Event-Driven Narrative Platform (2025-12-31)
 
 **Reference**: See main unified mission at `/workspace/langgraph/MISSION_251231.md`
+**KINSHIP:** : `KINSHIP.md` would be a file where this type of positionning of this platform into globally other parts would be.  thought, there is a lot of content in here, I suspect that in the TODOs some of what is in here should be into `./rispecs/<adequate files or folders>` and the KINSHIP.md should link to them...
+
 
 ## Your Role in the Stack
 
