@@ -1,6 +1,19 @@
+# Session 5baaad5e-009c-4947-ae83-68204df888aa
 
+## Episode: S01E04 - The Live Story Monitor Emergence
 
-## COPy OF THE ORIGINAL INPUT
+This session documents the implementation of two interconnected UIs for viewing GitHub webhook events:
+
+1. **Live Story Monitor** (`/live-story-monitor`) — Real-time webhook stream with event details
+2. **Narrative Lattice Weaver** (`/narrative-lattice`) — Three-universe visualization
+
+### Episode Document
+See [s01e04-live-story-monitor-emergence.md](./s01e04-live-story-monitor-emergence.md) for the full 3-act narrative.
+
+---
+
+## Original Input
+
 <input>
 Facts: I am receiving webhooks, they trigger bash scripts locally (ex '.github-hooks/issues', ex. we clone repo into a space with the 'ping' or the 'push'...
 
@@ -19,7 +32,29 @@ I am expecting as end-result a fully functional UI page that present received ev
 
 </input>
 
+---
 
-* In this folder is the place to work the story in which your session and what you do is recorded.  This is the story universe of what you do will enable for the actor, the cinematic sccript.
+## Session Context
+
+* In this folder is the place to work the story in which your session and what you do is recorded.  This is the story universe of what you do will enable for the actor, the cinematic script.
 
  in `../../3ACT.md`, `../../schema` and `../../episodes` you have something to guide you.
+
+---
+
+## Deliverables
+
+### Completed
+- [x] Type definitions for webhook events (`WebhookEventType`, extended `ContextLog`)
+- [x] Stream API at `/api/live-story-monitor/stream`
+- [x] Live Story Monitor UI with real-time events
+- [x] Event detail modal (click to view)
+- [x] Narrative Lattice Weaver UI with three universes
+- [x] Keyboard navigation and playback controls
+- [x] Session narrative documentation (this episode)
+
+### In Progress
+- [ ] Action buttons in event modal (open repo, issue, PR)
+- [ ] Historical event loading on page mount
+- [ ] Menu system for navigation and settings
+- [ ] Replay mode toggle

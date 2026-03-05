@@ -19,11 +19,19 @@ export const metadata: Metadata = {
   generator: "v0.dev",
 }
 
-// Initialize Redis client
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-})
+// Initialize Redis client (with graceful fallback)
+let redis: Redis | null = null
+if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
+  try {
+    redis = new Redis({
+      url: process.env.KV_REST_API_URL,
+      token: process.env.KV_REST_API_TOKEN,
+    })
+  } catch (err) {
+    console.error("Error initializing Redis:", err)
+    redis = null
+  }
+}
 
 // Update the RootLayout function to include ThemeProvider
 export default async function RootLayout({
@@ -33,11 +41,13 @@ export default async function RootLayout({
 }) {
   // Check the forge state
   let forgeState = false
-  try {
-    const forgeOpenValue = await redis.get("Forge:Open")
-    forgeState = forgeOpenValue === 1 || forgeOpenValue === "1"
-  } catch (err) {
-    console.error("Error fetching forge state:", err)
+  if (redis) {
+    try {
+      const forgeOpenValue = await redis.get("Forge:Open")
+      forgeState = forgeOpenValue === 1 || forgeOpenValue === "1"
+    } catch (err) {
+      console.error("Error fetching forge state:", err)
+    }
   }
 
   return (

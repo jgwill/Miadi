@@ -10,11 +10,15 @@ COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 100)
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 
+# Build clickable links
+REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
+ISSUE_URL="${REPO_URL}/issues/${ISSUE_NUMBER}"
+
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "💬 Issue Comment Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📁 Repository: $WEBHOOK_REPOSITORY" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🔢 Issue #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: [#$ISSUE_NUMBER]($ISSUE_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Author: $COMMENT_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "💬 Comment (preview): $COMMENT_BODY..." | tee -a "$WEBHOOK_OUTPUT_FILE"

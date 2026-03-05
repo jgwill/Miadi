@@ -73,3 +73,61 @@ alias resume_issue_115_NewRepoWebHookAdded="claude --mcp-config $session_id__iss
 alias fork_issue_115_NewRepoWebHookAdded="claude --mcp-config $session_id__issue_115_NewRepoWebHookAdded_2512102322__MCP_CONFIG --add-dir $session_id__issue_115_NewRepoWebHookAdded_2512102322__ADD_DIR --resume $session_id__issue_115_NewRepoWebHookAdded_2512102322 --fork-session" 
 
 
+  
+# Namespace: observe251216165552 
+session_id__observe251216165552_2512161705=98c18eda-7539-46a2-8d73-fd6dc7070f7b
+alias cdobserve251216165552="cd /src/_sessiondata/98c18eda-7539-46a2-8d73-fd6dc7070f7b && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansobserve251216165552='cd /src/_sessiondata/98c18eda-7539-46a2-8d73-fd6dc7070f7b/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__observe251216165552_2512161705__MCP_CONFIG="/src/.mcp.jgwill-miadi-pr-132.coaia-narrative.json /src/.mcp.coaiapy.env.aetherial.json /src/.mcp.github.jgwill.json /src/.mcp.iaip.json /src/.mcp.lighthouse.json /src/.mcp.miawapascone.json"
+session_id__observe251216165552_2512161705__ADD_DIR="/src/STPB/ /src/IAIP/ /workspace/ /src/llms/ /src/_sessiondata/"
+alias resume_observe251216165552="claude --mcp-config $session_id__observe251216165552_2512161705__MCP_CONFIG --add-dir $session_id__observe251216165552_2512161705__ADD_DIR --resume $session_id__observe251216165552_2512161705" 
+alias fork_observe251216165552="claude --mcp-config $session_id__observe251216165552_2512161705__MCP_CONFIG --add-dir $session_id__observe251216165552_2512161705__ADD_DIR --resume $session_id__observe251216165552_2512161705 --fork-session" 
+  
+alias vilauncher_observe251216165552="vi LAUNCH__session_id__observe251216165552_2512161705.sh" 
+  
+# Namespace: RepoLabelINventory 
+session_id__RepoLabelINventory_2512201107=76792563-963c-4d00-ab09-124eac8b47cb
+alias cdRepoLabelINventory="cd /src/_sessiondata/76792563-963c-4d00-ab09-124eac8b47cb && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansRepoLabelINventory='cd /src/_sessiondata/76792563-963c-4d00-ab09-124eac8b47cb/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__RepoLabelINventory_2512201107__MCP_CONFIG="/src/.mcp.github.jgwill.json /src/.mcp.coaiapy.env.aetherial.json"
+session_id__RepoLabelINventory_2512201107__ADD_DIR="/a/src/llms /workspace/repos/"
+alias resume_RepoLabelINventory="claude --mcp-config $session_id__RepoLabelINventory_2512201107__MCP_CONFIG --add-dir $session_id__RepoLabelINventory_2512201107__ADD_DIR --resume $session_id__RepoLabelINventory_2512201107" 
+alias fork_RepoLabelINventory="claude --mcp-config $session_id__RepoLabelINventory_2512201107__MCP_CONFIG --add-dir $session_id__RepoLabelINventory_2512201107__ADD_DIR --resume $session_id__RepoLabelINventory_2512201107 --fork-session" 
+  
+alias vilauncher_RepoLabelINventory="vi LAUNCH__session_id__RepoLabelINventory_2512201107.sh" 
+  
+# Namespace: jgwillMiadi115MietteNewSessionUUIDGithub 
+session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506=dd0b2070-4dd4-44c6-84fc-2d8617e50ff1
+alias cdjgwillMiadi115MietteNewSessionUUIDGithub="cd /src/_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansjgwillMiadi115MietteNewSessionUUIDGithub='cd /src/_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG="/src/Miadi-46/.gemini/settings.json"
+session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR="/src/scripts/ /src/llms /src/_sessiondata/ /workspace/repos/ /src/miette/claude-plan-insights/"
+alias resume_jgwillMiadi115MietteNewSessionUUIDGithub="claude --mcp-config $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG --add-dir $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR --resume $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506" 
+alias fork_jgwillMiadi115MietteNewSessionUUIDGithub="claude --mcp-config $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__MCP_CONFIG --add-dir $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506__ADD_DIR --resume $session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506 --fork-session" 
+  
+alias vilauncher_jgwillMiadi115MietteNewSessionUUIDGithub="vi LAUNCH__session_id__jgwillMiadi115MietteNewSessionUUIDGithub_2512221506.sh" 
+  
+# Namespace: MiadiEventsClaudeSessionStartsHandler 
+session_id__MiadiEventsClaudeSessionStartsHandler_2601041852=7757b3a5-c64c-4bd6-b720-c2b72426bd7c
+alias cdMiadiEventsClaudeSessionStartsHandler="cd /src/_sessiondata/7757b3a5-c64c-4bd6-b720-c2b72426bd7c && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansMiadiEventsClaudeSessionStartsHandler='cd /src/_sessiondata/7757b3a5-c64c-4bd6-b720-c2b72426bd7c/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG="/src/.mcp.STC-Miadi-EDA-Webhooks.coaia-narrative.json"
+session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR="/src/_sessiondata/ /src/scripts/claude_hooks/ /src/miette/claude-plan-insights/ /src/scripts/ /src/memories/ /cesaret/book/_/tcc"
+alias resume_MiadiEventsClaudeSessionStartsHandler="claude --mcp-config $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG --add-dir $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR --resume $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852" 
+alias fork_MiadiEventsClaudeSessionStartsHandler="claude --mcp-config $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__MCP_CONFIG --add-dir $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852__ADD_DIR --resume $session_id__MiadiEventsClaudeSessionStartsHandler_2601041852 --fork-session" 
+  
+alias vilauncher_MiadiEventsClaudeSessionStartsHandler="vi LAUNCH__session_id__MiadiEventsClaudeSessionStartsHandler_2601041852.sh" 
+  
+
+  
+# Namespace: STCBotsActivationAndRelationToMiadiCode 
+session_id__STCBotsActivationAndRelationToMiadiCode_2601231021=42548105-d3df-4116-8af9-3ef4dc8ba084
+alias cdSTCBotsActivationAndRelationToMiadiCode="cd /src/_sessiondata/42548105-d3df-4116-8af9-3ef4dc8ba084 && ls -ltra && . session_bash_func_aliases.sh&>/dev/null" 
+alias cdPlansSTCBotsActivationAndRelationToMiadiCode='cd /src/_sessiondata/42548105-d3df-4116-8af9-3ef4dc8ba084/plans 2>/dev/null || echo "No plans directory found."; ls -ltra; echo "Enter plan filename to open:"; read planfile; if [ -f "$planfile" ]; then nano "$planfile"; else echo "File does not exist."; fi' 
+ alias playnarrativebeats_STCBotsActivationAndRelationToMiadiCode=='playnarrativebeats 42548105-d3df-4116-8af9-3ef4dc8ba084'
+session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__MCP_CONFIG="/src/Miadi/feat-158-stcgoal-stcissue-stcmastery-handler-eef01cad-7b05-48b7-af3a-afe8225bc076--2601210637//mcp-config-coaia-narrative-42548105-d3df-4116-8af9-3ef4dc8ba084.json /src/.mcp.mw.json"
+session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__ADD_DIR="/src/scripts /src/miette /src/_sessiondata/eef01cad-7b05-48b7-af3a-afe8225bc076 /src/mia-code/ /src/Miadi/miadi-code/ /src/mcp-medicine-wheel/ /src/coaia-narrative/ /src/coaia-planning/ /workspace/langgraph/ /workspace/langchain/"
+alias resume_STCBotsActivationAndRelationToMiadiCode="claude --mcp-config $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__MCP_CONFIG --add-dir $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__ADD_DIR --resume $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021" 
+alias fork_STCBotsActivationAndRelationToMiadiCode="claude --mcp-config $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__MCP_CONFIG --add-dir $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021__ADD_DIR --resume $session_id__STCBotsActivationAndRelationToMiadiCode_2601231021 --fork-session" 
+  
+alias vilauncher_STCBotsActivationAndRelationToMiadiCode="vi LAUNCH__session_id__STCBotsActivationAndRelationToMiadiCode_2601231021.sh" 

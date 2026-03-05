@@ -1,0 +1,29 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../../cesaret/book/_/tcc/the-keeper-chronicles"
+		},
+		{
+			"path": "../../../src/llms"
+		},
+		{
+			"path": "../../../workspace/repos/miadisabelle/f0e21390-aef9-434f-b208-6ce16afb682d-KCS01-ChronicleWeaver-NCP-Interactiv-Story-Engine-2512190"
+		},
+		{
+			"path": "../../../workspace/repos/miadisabelle/803a993a-e2d4-4518-8dae-213645575148-KCS01-NCPNarrativeArchitect-2512190919"
+		},
+		{
+			"path": "../../../src/storytelling"
+		},
+		{
+			"path": "../../../src/story-architect-foundational-package"
+		},
+		{
+			"path": "../../../workspace/repos/avadisabelle/ncp-883025e2-145f-4cdc-8ef8-85468b66d9ef-2512231159"
+		}
+	],
+	"settings": {}
+}

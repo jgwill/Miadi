@@ -67,7 +67,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         key: result.key || key,
@@ -93,7 +93,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.entry || null;
     } catch (error: any) {
       throw new Error(`Failed to retrieve spiral memory: ${error.message}`);
@@ -121,7 +121,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         root: result.root,
         related: result.related || [],
@@ -153,7 +153,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.entries || [];
     } catch (error: any) {
       throw new Error(`Failed to get recent spiral memories: ${error.message}`);
@@ -178,7 +178,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.entries || [];
     } catch (error: any) {
       throw new Error(`Failed to search spiral pattern: ${error.message}`);
@@ -202,7 +202,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return result.stats || {
         namespace,
         totalKeys: 0,
@@ -236,7 +236,7 @@ export const spiralMemoryTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as any;
       return {
         success: true,
         message: result.message || 'Queued for seven-generation review'

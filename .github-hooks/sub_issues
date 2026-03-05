@@ -9,13 +9,18 @@ SUB_ISSUE=$(echo "$PAYLOAD" | jq -r '.subIssues.subIssue.number // 0')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 
+# Build clickable links
+REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
+PARENT_URL="${REPO_URL}/issues/${PARENT_ISSUE}"
+SUB_URL="${REPO_URL}/issues/${SUB_ISSUE}"
+
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" |tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 Sub-Issue Event Hook Triggered" |tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" |tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📁 Repository: $WEBHOOK_REPOSITORY" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" |tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Action: $WEBHOOK_ACTION" |tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📊 Parent Issue: #$PARENT_ISSUE" |tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📎 Sub Issue: #$SUB_ISSUE" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📊 Parent Issue: [#$PARENT_ISSUE]($PARENT_URL)" |tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📎 Sub Issue: [#$SUB_ISSUE]($SUB_URL)" |tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" |tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" |tee -a "$WEBHOOK_OUTPUT_FILE"
 

@@ -10,6 +10,8 @@ import {
 import { SCENE_VARIATIONS, INITIAL_LOGS, STREAM_MESSAGES } from '@/types/live-story-monitor-data';
 import { ContextStream } from '@/components/live-story-monitor/context-stream';
 import { NarrativeMirror } from '@/components/live-story-monitor/narrative-mirror';
+import { EventDetailModal } from '@/components/live-story-monitor/event-detail-modal';
+import { AppMenu, loadMenuConfig, DEFAULT_MENU_CONFIG, type MenuConfig } from '@/components/menu-system';
 import { 
   Activity, 
   Code2, 
@@ -32,22 +34,34 @@ const getTheme = (universe: UniverseType) => {
 };
 
 export function LiveStoryMonitor() {
+  // Menu configuration
+  const [menuConfig, setMenuConfig] = useState<MenuConfig>(DEFAULT_MENU_CONFIG);
+  
   // Core State
   const [activeUniverse, setActiveUniverse] = useState<UniverseType>('ENGINEER');
   const [currentScene, setCurrentScene] = useState<StoryScene>(SCENE_VARIATIONS['ENGINEER'][0]);
   const [lastArchivedSceneId, setLastArchivedSceneId] = useState<string | null>(null);
-  const [logs, setLogs] = useState<ContextLog[]>(INITIAL_LOGS);
+  const [logs, setLogs] = useState<ContextLog[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isBooting, setIsBooting] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isConnected, setIsConnected] = useState(false);
-  const [useRealStream, setUseRealStream] = useState(true);
+  const [historicalLoaded, setHistoricalLoaded] = useState(false);
+  
+  // Event detail modal state
+  const [selectedEvent, setSelectedEvent] = useState<ContextLog | null>(null);
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
 
   // Refs
-  const logCounter = useRef(INITIAL_LOGS.length);
+  const logCounter = useRef(0);
   const eventSourceRef = useRef<EventSource | null>(null);
 
   const theme = getTheme(activeUniverse);
+  
+  // Load menu config from localStorage on mount
+  useEffect(() => {
+    setMenuConfig(loadMenuConfig());
+  }, []);
 
   // Boot sequence
   useEffect(() => {
@@ -58,9 +72,26 @@ export function LiveStoryMonitor() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Load historical events first, then start streaming
+  useEffect(() => {
+    if (isBooting || historicalLoaded) return;
+    
+    // If in replay mode, use INITIAL_LOGS as starting point
+    if (menuConfig.replayMode) {
+      setLogs(INITIAL_LOGS);
+      setHistoricalLoaded(true);
+      logCounter.current = INITIAL_LOGS.length;
+      return;
+    }
+    
+    // Otherwise, start with empty logs - the stream will populate them
+    setLogs([]);
+    setHistoricalLoaded(true);
+  }, [isBooting, historicalLoaded, menuConfig.replayMode]);
+
   // Real-time SSE stream connection
   useEffect(() => {
-    if (isBooting || !useRealStream) return;
+    if (isBooting || !historicalLoaded) return;
 
     const connectStream = () => {
       const eventSource = new EventSource('/api/live-story-monitor/stream');
@@ -73,6 +104,12 @@ export function LiveStoryMonitor() {
       eventSource.onmessage = (event) => {
         try {
           const log = JSON.parse(event.data) as ContextLog;
+          
+          // Filter system events if configured
+          if (!menuConfig.showSystemEvents && log.source === 'SYSTEM') {
+            return;
+          }
+          
           setLogs(prev => [log, ...prev.slice(0, 49)]);
         } catch (e) {
           console.error('Failed to parse stream message:', e);
@@ -93,11 +130,11 @@ export function LiveStoryMonitor() {
         eventSourceRef.current.close();
       }
     };
-  }, [isBooting, useRealStream]);
+  }, [isBooting, historicalLoaded, menuConfig.showSystemEvents]);
 
-  // Fallback simulation when not using real stream
+  // Replay mode simulation (only when replay mode is enabled)
   useEffect(() => {
-    if (useRealStream || isBooting) return;
+    if (!menuConfig.replayMode || isBooting || !historicalLoaded) return;
 
     const interval = setInterval(() => {
       if (Math.random() > 0.7) {
@@ -111,14 +148,23 @@ export function LiveStoryMonitor() {
           }),
           source: randomMsg.source,
           content: randomMsg.content,
-          activeUniverse: randomMsg.universe
+          activeUniverse: randomMsg.universe,
+          eventType: randomMsg.eventType,
+          repository: randomMsg.repository,
+          metadata: randomMsg.metadata
         };
+        
+        // Filter system events if configured
+        if (!menuConfig.showSystemEvents && newLog.source === 'SYSTEM') {
+          return;
+        }
+        
         setLogs(prev => [newLog, ...prev.slice(0, 49)]);
       }
     }, 2000);
 
     return () => clearInterval(interval);
-  }, [useRealStream, isBooting]);
+  }, [menuConfig.replayMode, menuConfig.showSystemEvents, isBooting, historicalLoaded]);
 
   // Toast management
   const addToast = (title: string, description: string, type: 'success' | 'info') => {
@@ -286,10 +332,18 @@ export function LiveStoryMonitor() {
           <div className="flex items-center gap-3">
             <BookOpen className="text-emerald-400" size={24} />
             <span className="font-bold text-lg tracking-tight hidden sm:block">Live Story Monitor</span>
-            <span className="flex h-2 w-2 relative ml-2" title="System Online">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
+            {/* Connection status indicator */}
+            <div className="flex items-center gap-1.5 ml-2" title={isConnected ? 'Connected to webhook stream' : 'Connecting...'}>
+              {isConnected ? (
+                <Wifi size={14} className="text-emerald-400" />
+              ) : (
+                <WifiOff size={14} className="text-slate-500 animate-pulse" />
+              )}
+              <span className="flex h-2 w-2 relative">
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${isConnected ? 'bg-emerald-400' : 'bg-yellow-400'} opacity-75`}></span>
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${isConnected ? 'bg-emerald-500' : 'bg-yellow-500'}`}></span>
+              </span>
+            </div>
           </div>
 
           {/* Universe Tabs */}
@@ -322,6 +376,15 @@ export function LiveStoryMonitor() {
                 </button>
               );
             })}
+            
+            {/* Menu */}
+            <div className="ml-2 border-l border-slate-700 pl-2">
+              <AppMenu 
+                config={menuConfig} 
+                onConfigChange={setMenuConfig}
+                currentPage="live-story-monitor"
+              />
+            </div>
           </nav>
         </div>
       </header>
@@ -334,7 +397,11 @@ export function LiveStoryMonitor() {
             <div className="lg:col-span-3 flex flex-col gap-4">
               <ContextStream 
                 logs={logs} 
-                onAddReflection={handleManualReflection} 
+                onAddReflection={handleManualReflection}
+                onEventClick={(event) => {
+                  setSelectedEvent(event);
+                  setIsEventModalOpen(true);
+                }}
               />
               
               {/* Mini Status */}
@@ -358,6 +425,16 @@ export function LiveStoryMonitor() {
           </div>
         </div>
       </main>
+
+      {/* Event Detail Modal */}
+      <EventDetailModal
+        event={selectedEvent}
+        isOpen={isEventModalOpen}
+        onClose={() => {
+          setIsEventModalOpen(false);
+          setSelectedEvent(null);
+        }}
+      />
 
       {/* Toast Container */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">

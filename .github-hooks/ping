@@ -16,10 +16,13 @@ HOOK_ID=$(echo "$PAYLOAD" | jq -r '.hook.id // "unknown"')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 
+# Build clickable repo link
+REPO_URL="https://github.com/${REPO_FULL_NAME}"
+
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🌊 New Repository Webhook Registered - River Flowing" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📁 Repository: $REPO_FULL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Owner: $REPO_OWNER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📦 Name: $REPO_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 URL: $REPO_URL" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -47,11 +50,18 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 # Example location: /workspace/repos/$REPO_OWNER/$REPO_NAME
 #
 CLONE_PATH="/workspace/repos/$REPO_OWNER/$REPO_NAME"
+
+# Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
+git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+
 if [ ! -d "$CLONE_PATH" ]; then
-  echo "📥 Cloning repository to agent workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "📥 Cloning repository to agent workspace via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   mkdir -p "/workspace/repos/$REPO_OWNER"
-  gh repo clone "$REPO_FULL_NAME" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  if [ $? -eq 0 ]; then
+  SSH_URL="git@github.com:${REPO_FULL_NAME}.git"
+  git clone "$SSH_URL" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  CLONE_RESULT=$?
+
+  if [ $CLONE_RESULT -eq 0 ]; then
     echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
   else
     echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"

@@ -35,7 +35,7 @@ export default defineConfig({
   // Shared settings for all the projects below
   use: {
     // Base URL to use in actions like `await page.goto('/')`
-    baseURL: process.env.BASE_URL || 'http://localhost:3333',
+    baseURL: process.env.BASE_URL || 'http://localhost:3335',
     
     // Collect trace when retrying the failed test
     trace: 'on-first-retry',
@@ -69,7 +69,7 @@ export default defineConfig({
   // Uncomment if you want Playwright to start the server automatically
   // webServer: {
   //   command: 'npm run dev',
-  //   url: 'http://localhost:3333',
+  //   url: 'http://localhost:3335',
   //   reuseExistingServer: !process.env.CI,
   //   timeout: 120 * 1000,
   // },

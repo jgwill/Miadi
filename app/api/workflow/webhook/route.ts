@@ -4,6 +4,7 @@
 import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
+import { STCBotDetector } from "@/lib/stc-bot-detector"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -64,12 +65,143 @@ export async function POST(request: Request) {
       )
     }
 
-    // Parse the request body
-    const body = await request.json()
+    // Parse the request body - handle both JSON and form-urlencoded formats
+    let body: any
+    const contentType = request.headers.get("content-type") || ""
+
+    if (contentType.includes("application/x-www-form-urlencoded")) {
+      // Parse form-urlencoded data and extract the payload field
+      const text = await request.text()
+      const params = new URLSearchParams(text)
+      const payloadStr = params.get("payload")
+      if (!payloadStr) {
+        throw new Error("No payload field found in form data")
+      }
+      body = JSON.parse(payloadStr)
+    } else {
+      // Parse as JSON (default GitHub webhook format)
+      body = await request.json()
+    }
+
+    console.log("Received Webhook Body:", JSON.stringify(body, null, 2));
+
     trace("webhook.body.parsed", { eventType: request.headers.get("x-github-event"), size: JSON.stringify(body).length })
 
     // Get the GitHub event type from the headers
     const eventType = request.headers.get("x-github-event")
+
+    // Define hookEnv at an appropriate scope
+    let hookEnv: { [key: string]: string } = {};
+
+    // --- START: New Label Inventory Logic ---
+
+    if (eventType === 'label') {
+      const action = body.action; // created, edited, deleted
+      const label = body.label;
+      const repository = body.repository.full_name;
+      const [owner, repo] = repository.split('/');
+      const sender = body.sender?.login || 'unknown';
+      const timestamp = new Date().toISOString();
+
+      console.log(`Processing label event: ${action} for ${owner}/${repo} - ${label.name}`);
+      // Prepare label definition
+      const labelDef = {
+        name: label.name,
+        description: label.description || null,
+        color: label.color,
+        created_at: action === 'created' ? timestamp : undefined,
+        created_by: action === 'created' ? sender : undefined,
+        updated_at: action === 'edited' ? timestamp : undefined,
+        status: action === 'deleted' ? 'deleted' : 'active',
+      };
+
+      // Redis operations (atomic)
+      const pipeline = redis.pipeline();
+
+      if (action === 'created') {
+        const labelDefString = JSON.stringify(labelDef);
+        pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, labelDefString);
+        pipeline.sadd(`labels:index:${label.name}`, repository);
+      }
+
+      if (action === 'edited') {
+        const previousName = body.changes?.name?.from;
+        if (previousName) {
+          // Handle rename
+          pipeline.hdel(`labels:registry:${owner}:${repo}`, previousName);
+          pipeline.srem(`labels:index:${previousName}`, repository);
+          pipeline.lpush(`labels:renames:${owner}:${repo}`, JSON.stringify({
+            old_name: previousName,
+            new_name: label.name,
+            renamed_at: timestamp,
+            renamed_by: sender
+          }));
+        }
+        pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, JSON.stringify(labelDef));
+        pipeline.sadd(`labels:index:${label.name}`, repository);
+      }
+
+      if (action === 'deleted') {
+        const existing = await redis.hget(`labels:registry:${owner}:${repo}`, label.name);
+        if (existing) {
+          const updated = { ...JSON.parse(existing), status: 'deleted', updated_at: timestamp };
+          pipeline.hset(`labels:registry:${owner}:${repo}`, label.name, JSON.stringify(updated));
+        }
+        pipeline.srem(`labels:index:${label.name}`, repository);
+      }
+
+      await pipeline.exec();
+
+      // Set environment for hook
+      hookEnv = {
+        ...hookEnv,
+        WEBHOOK_LABEL_NAME: label.name,
+        WEBHOOK_LABEL_DESCRIPTION: label.description || '',
+        WEBHOOK_LABEL_COLOR: label.color,
+        WEBHOOK_LABEL_PREVIOUS_NAME: body.changes?.name?.from || '',
+        WEBHOOK_SENDER: sender,
+      };
+    }
+
+    // Also handle issues.labeled and issues.unlabeled
+    if (eventType === 'issues' && ['labeled', 'unlabeled'].includes(body.action)) {
+      const label = body.label;
+      const issue = body.issue;
+      const repository = body.repository.full_name;
+      const [owner, repo] = repository.split('/');
+      const sender = body.sender?.login || 'unknown';
+      const timestamp = new Date().toISOString();
+
+      const applicationEvent = {
+        label: label.name,
+        issue_number: issue.number,
+        issue_title: issue.title,
+        action: body.action,
+        applied_at: timestamp,
+        applied_by: sender,
+        repository
+      };
+
+      const pipeline = redis.pipeline();
+      pipeline.lpush(`labels:applied:${owner}:${repo}`, JSON.stringify(applicationEvent));
+
+      if (body.action === 'labeled') {
+        pipeline.incr(`labels:usage:${owner}:${repo}:${label.name}`);
+      } else {
+        pipeline.decr(`labels:usage:${owner}:${repo}:${label.name}`);
+      }
+
+      await pipeline.exec();
+
+      // Set environment for hook
+      hookEnv = {
+        ...hookEnv,
+        WEBHOOK_LABEL_NAME: label.name,
+        WEBHOOK_SENDER: sender,
+      };
+    }
+
+    // --- END: New Label Inventory Logic ---
 
     // Store the webhook event in Redis - this creates a memory trace
     // that your agents can discover and process
@@ -189,12 +321,39 @@ export async function POST(request: Request) {
     // The new ETL parser above now handles all event processing and creates
     // clean agent-friendly data in the structured key format
 
+    // --- START: STC Bot Detection and Routing ---
+    const stcMentions = STCBotDetector.detectMentions(eventType || "unknown", body);
+    if (stcMentions.length > 0) {
+      trace("stc.bots.detected", { mentions: stcMentions });
+      
+      // Execute STC bot handlers for each detected mention
+      stcMentions.forEach(mention => {
+        const stcEnv = {
+          ...hookEnv,
+          ...STCBotDetector.getHookEnv(mention, body),
+        };
+        
+        // Execute specific STC bot handler
+        GitHubWebhookHooks.executeHooks(
+          mention.bot, // Use bot name as event type (e.g., "stcgoal")
+          eventId,
+          structuredKey,
+          agentFriendlyData,
+          stcEnv
+        ).catch(error => {
+          trace("stc.bot.handler.error", { bot: mention.bot, error: String(error) });
+        });
+      });
+    }
+    // --- END: STC Bot Detection and Routing ---
+
     // Execute local hooks (non-blocking)
     GitHubWebhookHooks.executeHooks(
       eventType || "unknown",
       eventId,
       structuredKey,
-      agentFriendlyData
+      agentFriendlyData,
+      hookEnv // Pass the hookEnv object here
     ).then(hookResults => {
       trace("webhook.hooks.executed", {
         eventType,

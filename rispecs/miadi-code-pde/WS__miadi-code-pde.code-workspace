@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../../../../src/mia-code"
+		},
+		{
+			"path": "../../../../../src/IAIP/prototypes/artefacts/PDE-generalization--caefee82-efb1-4dbb-8733-691b01581464--260130"
+		},
+		{
+			"path": "../../../../../src/mcp-pde"
+		},
+		{
+			"path": "../../../../../src/coaia-pde"
+		}
+	],
+	"settings": {}
+}

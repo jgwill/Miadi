@@ -2,7 +2,7 @@
 
 * 251128's goal is advancing the EDA (Event-Driven-Architecture) for making this app working.
 
-
+/a/src/_sessiondata/f0e21390-aef9-434f-b208-6ce16afb682d/_MISSION_WORKSPACE/TUSHELL_CONVERGENCE_EXPECTATIONS.md
 
 ## Milestones
 
@@ -52,3 +52,13 @@
 ```
 
 Session ID: f0fbdb3c-c0f6-46ae-9aee-7b62d4915599
+
+
+
+-----
+2512201106
+-----
+
+implies that in context of webhook, the Miadi handler will keep track of issues that has this label and for ex.  local agents might trigger automated non-interactive session to process data
+
+implies that in context of webhook, the Miadi handler will trigger automated non-interactive agents 

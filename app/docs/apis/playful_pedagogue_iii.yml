@@ -1,0 +1,1236 @@
+openapi: 3.1.0
+info:
+  title: Miadi Narrative Intelligence API — Playful Pedagogue III
+  description: |
+    Narrative-driven API for the Miadi three-universe platform.
+    
+    This spec covers the core operational surface:
+    - **Memory Operations**: Redis key storage, scanning, gathering, collecting
+    - **Forge State**: System-wide forge open/closed flag
+    - **Live Story Monitor**: Three-universe scene generation and archiving
+    - **Narrative Bridge**: Webhook→beat pipeline, narrative position, story arcs
+    - **Spiral Memory**: Layered memory descent, pattern search, review queue
+    - **Storytelling**: Session-based story generation with AI
+    - **RAG (Research)**: Async knowledge retrieval with status polling
+    - **Ceremonial Diary**: Ceremony logs, intentions, reflections, walking entries
+    - **Database Intelligence**: Three-ways summary and health checks
+    - **A2A Messaging**: Agent-to-agent message passing via Redis queues
+    
+    All endpoints require Bearer token authentication unless otherwise noted.
+  version: 3.0.0
+  contact:
+    name: Miadi Team
+    url: https://github.com/jgwill/Miadi
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://heartily-optimum-bobcat.ngrok-free.app
+    description: Production server
+
+security:
+  - BearerAuth: []
+
+paths:
+
+  # ── Memory ───────────────────────────────────────────────────────────────
+
+  /api/memory:
+    get:
+      summary: Retrieve memory data
+      description: Get a value from Redis or list all keys. Auto-detects Redis data type.
+      operationId: getMemory
+      tags: [Memory]
+      parameters:
+        - name: key
+          in: query
+          description: Key to retrieve (omit when using list=true)
+          schema: { type: string }
+        - name: list
+          in: query
+          description: Set to 'true' to list all keys
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: pattern
+          in: query
+          description: Glob pattern for key listing
+          schema: { type: string }
+        - name: type
+          in: query
+          description: Force a specific Redis data type
+          schema:
+            type: string
+            enum: [auto, string, hash, list, set, zset]
+            default: auto
+      responses:
+        '200':
+          description: Memory value or key list
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/MemoryValue'
+                  - $ref: '#/components/schemas/KeyList'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+    post:
+      summary: Store data in memory
+      description: Store a value in Redis with optional TTL and type.
+      operationId: storeMemory
+      tags: [Memory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemoryRequest' }
+      responses:
+        '200':
+          description: Key stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemoryStoreResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/memory/ttl:
+    post:
+      summary: Update TTL for a memory key
+      description: Change the expiration time for an existing Redis key.
+      operationId: updateMemoryTTL
+      tags: [Memory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, ttl]
+              properties:
+                key: { type: string }
+                ttl:
+                  type: integer
+                  description: Seconds until expiry (-1 = no expiration)
+      responses:
+        '200':
+          description: TTL updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key: { type: string }
+                  ttl: { type: integer }
+                  timestamp: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/gather-memory:
+    get:
+      summary: Gather memory values by pattern
+      description: Retrieve multiple key-value pairs matching a glob or regex pattern. Returns actual values, not just keys.
+      operationId: gatherMemory
+      tags: [Memory]
+      parameters:
+        - name: pattern
+          in: query
+          description: Redis glob pattern (default '*')
+          schema: { type: string, default: '*' }
+        - name: regex
+          in: query
+          description: Regex filter applied after scanning (writer token required)
+          schema: { type: string }
+        - name: limit
+          in: query
+          description: Max number of values to return
+          schema: { type: integer, default: 100 }
+      responses:
+        '200':
+          description: Gathered key-value pairs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys:
+                    type: array
+                    items: { type: string }
+                  values:
+                    type: object
+                    additionalProperties: {}
+                  count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/collect-memory:
+    post:
+      summary: Collect memory values for specific keys
+      description: Retrieve values for a list of explicit keys in a single request.
+      operationId: collectMemory
+      tags: [Memory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keys]
+              properties:
+                keys:
+                  type: array
+                  items: { type: string }
+                limit: { type: integer }
+      responses:
+        '200':
+          description: Collected values
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  values:
+                    type: object
+                    additionalProperties: {}
+                  count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/scan:
+    get:
+      summary: Scan Redis keys by pattern
+      description: Pattern-based key discovery with optional regex filtering.
+      operationId: scanKeys
+      tags: [Memory]
+      parameters:
+        - name: pattern
+          in: query
+          description: Redis glob pattern
+          schema: { type: string, default: '*' }
+        - name: regex
+          in: query
+          description: Additional regex filter (writer token only)
+          schema: { type: string }
+        - name: limit
+          in: query
+          description: Maximum keys to return
+          schema: { type: integer, default: 4444 }
+      responses:
+        '200':
+          description: Matching keys
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScanResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/cluster/search:
+    get:
+      summary: Full-text search across cluster keys
+      description: Search for keys and surface related content from the Redis cluster.
+      operationId: searchCluster
+      tags: [Memory]
+      parameters:
+        - name: term
+          in: query
+          required: true
+          description: Search term
+          schema: { type: string }
+      responses:
+        '200':
+          description: Matching keys
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys: { type: array, items: { type: string } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Forge State ──────────────────────────────────────────────────────────
+
+  /api/forge-state:
+    get:
+      summary: Get forge state
+      description: Check whether the forge is currently open or closed.
+      operationId: getForgeState
+      tags: [Forge]
+      responses:
+        '200':
+          description: Current forge state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForgeStateResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    post:
+      summary: Update forge state
+      description: Open or close the forge.
+      operationId: updateForgeState
+      tags: [Forge]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ForgeStateRequest' }
+      responses:
+        '200':
+          description: State updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForgeStateUpdateResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Live Story Monitor ───────────────────────────────────────────────────
+
+  /api/live-story-monitor/scene:
+    post:
+      summary: Generate a narrative scene
+      description: |
+        Generate an immersive narrative scene from developer context through one of
+        three universe lenses: ENGINEER (The Builder), CEREMONY (The Keeper), or
+        STORY_ENGINE (The Weaver).
+      operationId: generateScene
+      tags: [Live Story Monitor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SceneRequest' }
+            example:
+              universe: ENGINEER
+              contextLogs:
+                - type: action
+                  content: "Refactored webhook handler"
+                  timestamp: "2026-03-03T20:00:00Z"
+              task: "Refactor webhook processing pipeline"
+      responses:
+        '200':
+          description: Generated scene
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoryScene' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/live-story-monitor/archive:
+    post:
+      summary: Archive a story scene
+      description: Store a completed scene to Redis for episode assembly.
+      operationId: archiveScene
+      tags: [Live Story Monitor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scene]
+              properties:
+                scene: { $ref: '#/components/schemas/StoryScene' }
+                tags:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Scene archived
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  sceneId: { type: string }
+                  key: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/live-story-monitor/stream:
+    get:
+      summary: Stream recent story events
+      description: Get recent context events feeding the live story monitor.
+      operationId: getRecentStoryEvents
+      tags: [Live Story Monitor]
+      parameters:
+        - name: limit
+          in: query
+          description: Number of events to return
+          schema: { type: integer, default: 20 }
+        - name: universe
+          in: query
+          description: Filter by universe
+          schema:
+            type: string
+            enum: [ENGINEER, CEREMONY, STORY_ENGINE]
+      responses:
+        '200':
+          description: Recent events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/ContextLog' }
+                  count: { type: integer }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Narrative Bridge ─────────────────────────────────────────────────────
+
+  /api/narrative-bridge/analyze:
+    post:
+      summary: Analyze a webhook event through three-universe lenses
+      description: |
+        Transforms a raw GitHub webhook payload into a three-universe analysis
+        (engineer, ceremony, story_engine) with intent, confidence, and suggested flows.
+      operationId: analyzeWebhookEvent
+      tags: [Narrative Bridge]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type, payload]
+              properties:
+                event_type:
+                  type: string
+                  description: GitHub event type (e.g. issues, push, pull_request)
+                payload:
+                  type: object
+                  additionalProperties: {}
+      responses:
+        '200':
+          description: Three-universe analysis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ThreeUniverseAnalysis' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/narrative-bridge/create-beat:
+    post:
+      summary: Create a story beat from an analysis
+      description: Convert a three-universe analysis into a persisted story beat for episode assembly.
+      operationId: createNarrativeBeat
+      tags: [Narrative Bridge]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_id, analysis, raw_payload]
+              properties:
+                event_id: { type: string }
+                analysis: { $ref: '#/components/schemas/ThreeUniverseAnalysis' }
+                raw_payload:
+                  type: object
+                  additionalProperties: {}
+      responses:
+        '200':
+          description: Story beat created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoryBeat' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/narrative-bridge/get-position:
+    get:
+      summary: Get current narrative position
+      description: Returns the current act, phase, and story arc position based on recent beats.
+      operationId: getNarrativePosition
+      tags: [Narrative Bridge]
+      responses:
+        '200':
+          description: Narrative position
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  act: { type: integer, minimum: 1, maximum: 3 }
+                  phase: { type: string }
+                  recentBeats: { type: integer }
+                  leadUniverse:
+                    type: string
+                    enum: [engineer, ceremony, story_engine]
+                  timestamp: { type: string, format: date-time }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/narrative-bridge/beats:
+    get:
+      summary: List recent story beats
+      description: Retrieve recent narrative beats from Redis, optionally filtered by days.
+      operationId: listNarrativeBeats
+      tags: [Narrative Bridge]
+      parameters:
+        - name: days
+          in: query
+          description: Number of days to look back (default 7)
+          schema: { type: integer, default: 7 }
+        - name: limit
+          in: query
+          description: Maximum number of beats to return
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Story beats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  beats:
+                    type: array
+                    items: { $ref: '#/components/schemas/StoryBeat' }
+                  count: { type: integer }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Spiral Memory ────────────────────────────────────────────────────────
+
+  /api/spiral-agents:
+    get:
+      summary: List spiral agent workspaces
+      description: Returns the spiral agent workspace registry from Redis.
+      operationId: listSpiralAgents
+      tags: [Spiral Memory]
+      parameters:
+        - name: repository
+          in: query
+          description: Filter by repository
+          schema: { type: string }
+      responses:
+        '200':
+          description: Agent workspaces
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        repository: { type: string }
+                        agentId: { type: string }
+                        created: { type: string, format: date-time }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    post:
+      summary: Store spiral memory entry
+      description: Persist a spiral memory entry with namespace, key, and metadata.
+      operationId: storeSpiralMemory
+      tags: [Spiral Memory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [namespace, key, content]
+              properties:
+                namespace: { type: string }
+                key: { type: string }
+                content: { type: string }
+                metadata:
+                  type: object
+                  additionalProperties: {}
+                ttl: { type: integer, description: Seconds until expiry }
+      responses:
+        '200':
+          description: Spiral memory stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  key: { type: string }
+                  namespace: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/spiral-agents/agents:
+    get:
+      summary: Get spiral memory entries
+      description: Retrieve spiral memory entries by namespace with optional pattern search.
+      operationId: getSpiralMemory
+      tags: [Spiral Memory]
+      parameters:
+        - name: namespace
+          in: query
+          required: true
+          description: Spiral memory namespace
+          schema: { type: string }
+        - name: pattern
+          in: query
+          description: Pattern to filter keys
+          schema: { type: string }
+        - name: limit
+          in: query
+          description: Max entries to return
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Spiral memory entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  namespace: { type: string }
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string }
+                        content: { type: string }
+                        metadata: { type: object, additionalProperties: {} }
+                        created: { type: string, format: date-time }
+                  count: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Storytelling ─────────────────────────────────────────────────────────
+
+  /api/storytelling:
+    get:
+      summary: Get story context
+      description: Retrieve narrative context and recent story seeds for a topic.
+      operationId: getStoryContext
+      tags: [Storytelling]
+      parameters:
+        - name: topic
+          in: query
+          required: true
+          description: Topic or theme to gather context for
+          schema: { type: string }
+      responses:
+        '200':
+          description: Story context
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  topic: { type: string }
+                  seeds:
+                    type: array
+                    items: { type: string }
+                  recentBeats:
+                    type: array
+                    items: { $ref: '#/components/schemas/StoryBeat' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    post:
+      summary: Generate a story from memory context
+      description: |
+        Generate an AI-authored story based on Redis memory keys, optional personas,
+        style, and length parameters.
+      operationId: generateStory
+      tags: [Storytelling]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [topic]
+              properties:
+                topic: { type: string }
+                style:
+                  type: string
+                  enum: [narrative, technical, reflective, ceremonial]
+                  default: narrative
+                length:
+                  type: string
+                  enum: [short, medium, long]
+                  default: medium
+                persona: { type: string }
+                memoryKeys:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Generated story
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string }
+                  content: { type: string }
+                  style: { type: string }
+                  persona: { type: string }
+                  timestamp: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── RAG ──────────────────────────────────────────────────────────────────
+
+  /api/rag/execute:
+    post:
+      summary: Execute a RAG research query (async)
+      description: |
+        Launch an async Retrieval-Augmented Generation query. Returns a uuid
+        to poll status and retrieve results.
+      operationId: executeRAGQuery
+      tags: [RAG]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                namespace: { type: string }
+                filters:
+                  type: object
+                  additionalProperties: {}
+      responses:
+        '200':
+          description: Query started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uuid: { type: string, format: uuid }
+                  status:
+                    type: string
+                    enum: [pending, running]
+                  startedAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/rag/status:
+    get:
+      summary: Get RAG query status
+      description: Poll the status of an async RAG query.
+      operationId: getRAGStatus
+      tags: [RAG]
+      parameters:
+        - name: uuid
+          in: query
+          required: true
+          description: Query UUID from executeRAGQuery
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Query status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uuid: { type: string }
+                  status:
+                    type: string
+                    enum: [pending, running, completed, failed]
+                  progress: { type: integer, minimum: 0, maximum: 100 }
+                  completedAt: { type: string, format: date-time, nullable: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Ceremonial Diary ─────────────────────────────────────────────────────
+
+  /api/ceremonial-diary:
+    get:
+      summary: Query ceremonial diary entries
+      description: Filter and retrieve diary entries by participant, phase, type, or date range.
+      operationId: queryCeremonialDiary
+      tags: [Ceremonial Diary]
+      parameters:
+        - name: participant
+          in: query
+          description: Filter by participant name or agent ID
+          schema: { type: string }
+        - name: phase
+          in: query
+          description: Ceremony phase filter
+          schema: { type: string }
+        - name: type
+          in: query
+          description: Entry type filter
+          schema: { type: string }
+        - name: limit
+          in: query
+          description: Max entries to return
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Diary entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items: { $ref: '#/components/schemas/DiaryEntry' }
+                  count: { type: integer }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    post:
+      summary: Create a ceremonial diary entry
+      description: Record a ceremony event, reflection, or walking entry in the diary.
+      operationId: createDiaryEntry
+      tags: [Ceremonial Diary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [participant, type, content]
+              properties:
+                participant: { type: string }
+                type:
+                  type: string
+                  enum: [ceremony_event, reflection, intention, walking_entry, transcript]
+                phase: { type: string }
+                content: { type: string }
+                metadata:
+                  type: object
+                  additionalProperties: {}
+      responses:
+        '200':
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  id: { type: string }
+                  key: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/ceremonial-diary/intention:
+    post:
+      summary: Set ceremony intention
+      description: Record an opening intention for a ceremony or session.
+      operationId: setCeremonyIntention
+      tags: [Ceremonial Diary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [participant, intention]
+              properties:
+                participant: { type: string }
+                intention: { type: string }
+                phase: { type: string }
+      responses:
+        '200':
+          description: Intention set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  key: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Database Intelligence ─────────────────────────────────────────────────
+
+  /api/database-intelligence/three-ways-summary:
+    get:
+      summary: Get three-universe database summary
+      description: |
+        Returns a summary of Redis database state interpreted through the three
+        universes: Engineer (stats), Ceremony (relational health), Story Engine (narrative shape).
+      operationId: getThreeWaysSummary
+      tags: [Database Intelligence]
+      responses:
+        '200':
+          description: Three-universe database summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  engineer:
+                    type: object
+                    properties:
+                      totalKeys: { type: integer }
+                      namespaces:
+                        type: array
+                        items: { type: string }
+                      avgTTL: { type: number }
+                  ceremony:
+                    type: object
+                    properties:
+                      activeParticipants: { type: integer }
+                      openCeremonies: { type: integer }
+                      relationalHealth: { type: string }
+                  storyEngine:
+                    type: object
+                    properties:
+                      recentBeats: { type: integer }
+                      currentAct: { type: integer }
+                      narrativeVelocity: { type: string }
+                  timestamp: { type: string, format: date-time }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── A2A Messaging ─────────────────────────────────────────────────────────
+
+  /api/a2a/message:
+    post:
+      summary: Send an agent-to-agent message
+      description: |
+        Queue a structured message from one agent to another via Redis.
+        Messages persist for 24 hours (TTL). Supports optional traceId for
+        distributed trace correlation.
+      operationId: sendA2AMessage
+      tags: [A2A Messaging]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/A2AMessageRequest' }
+            example:
+              from: mia
+              to: miette
+              type: analysis_complete
+              payload:
+                result: "Three-universe analysis done"
+                beatId: "beat-2026-03-03-001"
+              traceId: "trace-abc123"
+      responses:
+        '200':
+          description: Message queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { $ref: '#/components/schemas/A2AMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/a2a/messages:
+    get:
+      summary: Get unread messages for an agent
+      description: Retrieve all unread messages in an agent's Redis queue.
+      operationId: getA2AMessages
+      tags: [A2A Messaging]
+      parameters:
+        - name: agentId
+          in: query
+          required: true
+          description: Agent ID to fetch messages for
+          schema: { type: string }
+      responses:
+        '200':
+          description: Agent messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agentId: { type: string }
+                  count: { type: integer }
+                  messages:
+                    type: array
+                    items: { $ref: '#/components/schemas/A2AMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+# ── Components ──────────────────────────────────────────────────────────────
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        message: { type: string }
+
+    MemoryRequest:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string }
+        value: { type: string }
+        ttl: { type: integer, description: Seconds until expiry }
+        type:
+          type: string
+          enum: [string, hash, list]
+
+    MemoryStoreResponse:
+      type: object
+      properties:
+        key: { type: string }
+        stored: { type: boolean }
+        timestamp: { type: string, format: date-time }
+
+    MemoryValue:
+      type: object
+      properties:
+        key: { type: string }
+        type: { type: string }
+        value: {}
+        timestamp: { type: string, format: date-time }
+
+    KeyList:
+      type: object
+      properties:
+        keys:
+          type: array
+          items: { type: string }
+        count: { type: integer }
+        timestamp: { type: string, format: date-time }
+
+    ScanResponse:
+      type: object
+      properties:
+        keys:
+          type: array
+          items: { type: string }
+        count: { type: integer }
+        pattern: { type: string }
+        timestamp: { type: string, format: date-time }
+
+    ForgeStateResponse:
+      type: object
+      properties:
+        isOpen: { type: boolean }
+        timestamp: { type: string, format: date-time }
+
+    ForgeStateRequest:
+      type: object
+      required: [isOpen]
+      properties:
+        isOpen: { type: boolean }
+
+    ForgeStateUpdateResponse:
+      type: object
+      properties:
+        isOpen: { type: boolean }
+        previous: { type: boolean }
+        timestamp: { type: string, format: date-time }
+
+    ContextLog:
+      type: object
+      properties:
+        type: { type: string }
+        content: { type: string }
+        timestamp: { type: string, format: date-time }
+        metadata:
+          type: object
+          additionalProperties: {}
+
+    StoryScene:
+      type: object
+      properties:
+        id: { type: string }
+        universe:
+          type: string
+          enum: [ENGINEER, CEREMONY, STORY_ENGINE]
+        archetype: { type: string }
+        scene: { type: string }
+        reflection: { type: string }
+        timestamp: { type: string, format: date-time }
+
+    SceneRequest:
+      type: object
+      required: [universe, contextLogs]
+      properties:
+        universe:
+          type: string
+          enum: [ENGINEER, CEREMONY, STORY_ENGINE]
+        contextLogs:
+          type: array
+          items: { $ref: '#/components/schemas/ContextLog' }
+        task: { type: string }
+
+    ThreeUniverseAnalysis:
+      type: object
+      properties:
+        engineer:
+          $ref: '#/components/schemas/UniversePerspective'
+        ceremony:
+          $ref: '#/components/schemas/UniversePerspective'
+        story_engine:
+          $ref: '#/components/schemas/UniversePerspective'
+        lead_universe:
+          type: string
+          enum: [engineer, ceremony, story_engine]
+        coherence_score:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    UniversePerspective:
+      type: object
+      properties:
+        intent: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        suggested_flows:
+          type: array
+          items: { type: string }
+        context:
+          type: object
+          additionalProperties: {}
+
+    StoryBeat:
+      type: object
+      properties:
+        id: { type: string }
+        event_id: { type: string }
+        timestamp: { type: string, format: date-time }
+        sequence: { type: integer }
+        narrative_function: { type: string }
+        act: { type: integer }
+        phase: { type: string }
+        summary: { type: string }
+        perspectives:
+          type: object
+          properties:
+            engineer: { type: string }
+            ceremony: { type: string }
+            story_engine: { type: string }
+
+    DiaryEntry:
+      type: object
+      properties:
+        id: { type: string }
+        participant: { type: string }
+        type: { type: string }
+        phase: { type: string }
+        content: { type: string }
+        timestamp: { type: string, format: date-time }
+        metadata:
+          type: object
+          additionalProperties: {}
+
+    A2AMessageRequest:
+      type: object
+      required: [from, to, type]
+      properties:
+        from: { type: string, description: Sending agent ID }
+        to: { type: string, description: Recipient agent ID }
+        type: { type: string, description: Message type / event name }
+        payload:
+          type: object
+          additionalProperties: {}
+        traceId: { type: string, description: Optional trace correlation ID }
+
+    A2AMessage:
+      type: object
+      properties:
+        id: { type: string }
+        from: { type: string }
+        to: { type: string }
+        type: { type: string }
+        payload:
+          type: object
+          additionalProperties: {}
+        read: { type: boolean }
+        timestamp: { type: string, format: date-time }
+
+tags:
+  - name: Memory
+    description: Redis key-value operations
+  - name: Forge
+    description: System forge state toggle
+  - name: Live Story Monitor
+    description: Real-time narrative scene generation and archiving
+  - name: Narrative Bridge
+    description: Webhook-to-beat pipeline and narrative position tracking
+  - name: Spiral Memory
+    description: Layered spiral memory with descent and pattern search
+  - name: Storytelling
+    description: AI-authored story generation from memory context
+  - name: RAG
+    description: Async retrieval-augmented generation queries
+  - name: Ceremonial Diary
+    description: Ceremony logs, intentions, reflections, walking entries
+  - name: Database Intelligence
+    description: Three-universe database health and summary
+  - name: A2A Messaging
+    description: Agent-to-agent message passing via Redis queues
