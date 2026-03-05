@@ -154,4 +154,4 @@ export interface ContentSaveHint {
   endpoint: string
   method: "POST"
   bodyExample: Record<string, any>
-} 
+}

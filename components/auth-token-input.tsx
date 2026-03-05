@@ -97,4 +97,4 @@ export function AuthTokenInput({ onAuthChange }: AuthTokenInputProps) {
       )}
     </div>
   )
-} 
+}

@@ -62,21 +62,21 @@ Plus a common handler that processes unified STC bot logic.
 ## Testing
 
 Run all tests:
-```bash
+\`\`\`bash
 bash test-all-bots.sh
-```
+\`\`\`
 
 Individual tests:
-```bash
+\`\`\`bash
 bash simulate-stcgoal-mention.sh
 bash simulate-stcissue-assign.sh  
 bash simulate-stcmastery-pr.sh
-```
+\`\`\`
 
 Verify execution:
-```bash
+\`\`\`bash
 tail -30 /src/logs-webhook-output.log | grep STC
-```
+\`\`\`
 
 ---
 
@@ -103,7 +103,7 @@ tail -30 /src/logs-webhook-output.log | grep STC
 
 ## Documentation Structure
 
-```
+\`\`\`
 feat-158-stcgoal-stcissue-stcmastery-handler-.../
 ├── README.md               ← You are here
 ├── MISSION.md              ← Requirements
@@ -112,7 +112,7 @@ feat-158-stcgoal-stcissue-stcmastery-handler-.../
 ├── CLAUDE.md               ← Future instance memory
 ├── simulate-*.sh           ← Test scripts
 └── test-payload-*.json     ← Sample data
-```
+\`\`\`
 
 ---
 

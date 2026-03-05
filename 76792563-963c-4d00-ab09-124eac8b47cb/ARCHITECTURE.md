@@ -4,7 +4,7 @@
 
 ## Responsibility Model
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                         WEBHOOK PROCESSING FLOW                              │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -59,7 +59,7 @@
 │  │  • Trigger external webhooks/integrations                               ││
 │  └─────────────────────────────────────────────────────────────────────────┘│
 └─────────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ## Key Design Decisions
 
@@ -101,7 +101,7 @@ The hook guarantees:
 
 Add to `/app/api/workflow/webhook/route.ts`:
 
-```typescript
+\`\`\`typescript
 // Label event handling
 if (eventType === 'label') {
   const action = body.action; // created, edited, deleted
@@ -199,7 +199,7 @@ if (eventType === 'issues' && ['labeled', 'unlabeled'].includes(body.action)) {
 
   await pipeline.exec();
 }
-```
+\`\`\`
 
 ---
 
@@ -207,7 +207,7 @@ if (eventType === 'issues' && ['labeled', 'unlabeled'].includes(body.action)) {
 
 `.github-hooks/label`:
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/label
 # Triggered AFTER API route has updated Redis
@@ -272,7 +272,7 @@ if [[ "$WEBHOOK_LABEL_NAME" == "actionnable" ]]; then
 fi
 
 exit 0
-```
+\`\`\`
 
 ---
 
@@ -280,7 +280,7 @@ exit 0
 
 ### Test Label Created Event
 
-```bash
+\`\`\`bash
 # Simulate label.created webhook
 echo '{"label":{"name":"actionnable","description":"test","color":"0E8A16"},"repository":{"full_name":"jgwill/Miadi"},"sender":{"login":"jgwill"}}' | \
   WEBHOOK_EVENT_TYPE=label \
@@ -292,17 +292,17 @@ echo '{"label":{"name":"actionnable","description":"test","color":"0E8A16"},"rep
   WEBHOOK_SENDER=jgwill \
   WEBHOOK_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ) \
   ./.github-hooks/label
-```
+\`\`\`
 
 ### Verify Redis State
 
-```bash
+\`\`\`bash
 # Check label registry
 curl -s "http://localhost:3335/api/labels/registry/jgwill/Miadi"
 
 # Check cross-repo index
 curl -s "http://localhost:3335/api/labels/cross-repo/actionnable"
-```
+\`\`\`
 
 ---
 

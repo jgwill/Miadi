@@ -33,7 +33,7 @@
 
 All three interpreters inherit from a base that defines the contract.
 
-```python
+\`\`\`python
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Dict, List, Any, Optional
@@ -119,7 +119,7 @@ class UniverseInterpreter(ABC):
             return avg
         return 1.0 - ((1.0 - avg) * 0.5)
 
-```
+\`\`\`
 
 ---
 
@@ -127,7 +127,7 @@ class UniverseInterpreter(ABC):
 
 **Desired Outcome**: Users recognize technical patterns and understand code quality evolution as narrative progression.
 
-```python
+\`\`\`python
 class EngineerInterpreter(UniverseInterpreter):
     """
     Technical precision interpreter. Extracts code quality, architectural patterns,
@@ -407,7 +407,7 @@ class EngineerInterpreter(UniverseInterpreter):
             if len(c.get("message", "")) > 5 and not c.get("message", "").startswith("Commit")
         )
         return good_messages / len(commits)
-```
+\`\`\`
 
 ---
 
@@ -415,7 +415,7 @@ class EngineerInterpreter(UniverseInterpreter):
 
 **Desired Outcome**: Users recognize how relational protocols guide decisions and accountability manifests in technical work.
 
-```python
+\`\`\`python
 class CeremonyInterpreter(UniverseInterpreter):
     """
     Relational accountability interpreter. Extracts ceremony markers (git commits,
@@ -604,7 +604,7 @@ class CeremonyInterpreter(UniverseInterpreter):
                 msg = parts[1].strip().strip("'\"")
                 return msg[:100]
         return "Ceremony"
-```
+\`\`\`
 
 ---
 
@@ -612,7 +612,7 @@ class CeremonyInterpreter(UniverseInterpreter):
 
 **Desired Outcome**: Users recognize narrative arc and character growth in technical development work.
 
-```python
+\`\`\`python
 class StoryInterpreter(UniverseInterpreter):
     """
     Narrative arc interpreter. Extracts plot beats, character development,
@@ -873,7 +873,7 @@ class StoryInterpreter(UniverseInterpreter):
                 "narratives": []
             }
         }
-```
+\`\`\`
 
 ---
 
@@ -881,7 +881,7 @@ class StoryInterpreter(UniverseInterpreter):
 
 ### How Other Components Use UniverseInterpreters
 
-```python
+\`\`\`python
 # In Weaver Orchestrator
 async def weave_session(self, session_id: str):
     # Initialize interpreters (one-time)
@@ -904,7 +904,7 @@ async def weave_session(self, session_id: str):
     # results = [UniverseInterpretation, UniverseInterpretation, UniverseInterpretation]
 
     return results
-```
+\`\`\`
 
 ---
 

@@ -106,7 +106,7 @@ This update addresses the critical feedback that the initial PR implemented only
 
 ### Component Architecture
 
-```
+\`\`\`
 components/storytelling/
 ├── storytelling-interface.tsx      (460 lines)
 ├── ceremonial-diary-viewer.tsx     (480 lines)
@@ -116,11 +116,11 @@ app/
 ├── storytelling/page.tsx
 ├── ceremonial-diary/page.tsx
 └── agent-workflow/page.tsx
-```
+\`\`\`
 
 ### Integration Chain
 
-```
+\`\`\`
 User Interface (NEW)
     ↓
 API Routes (Existing - 15 endpoints)
@@ -128,7 +128,7 @@ API Routes (Existing - 15 endpoints)
 Library Services (Existing - 3 services)
     ↓
 Redis Spiral Memory (Existing)
-```
+\`\`\`
 
 ### Dependencies
 

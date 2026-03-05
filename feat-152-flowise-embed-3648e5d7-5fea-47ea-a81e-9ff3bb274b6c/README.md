@@ -8,7 +8,7 @@ System for registering and embedding Flowise ChatFlow/AgentFlowV2 chatbots into 
 
 ## Architecture
 
-```
+\`\`\`
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────┐
 │  /chatbot/[uuid]│────▶│ /api/chatbot/*   │────▶│   Redis     │
 │   (FullPageChat)│     │  (Registration)  │     │  (Storage)  │
@@ -20,7 +20,7 @@ System for registering and embedding Flowise ChatFlow/AgentFlowV2 chatbots into 
 │  flowise-embed  │     │  Flowise Server  │
 │      -react     │────▶│  (localhost:3222)│
 └─────────────────┘     └──────────────────┘
-```
+\`\`\`
 
 ## Phase 1: Full Page Embedding ✅
 
@@ -41,7 +41,7 @@ System for registering and embedding Flowise ChatFlow/AgentFlowV2 chatbots into 
 
 Register a new chatbot.
 
-```json
+\`\`\`json
 {
   "chatflowid": "69618090-65f7-4547-a342-86c7428cd7ab",
   "namespace": "My Chatbot",
@@ -51,7 +51,7 @@ Register a new chatbot.
   "chatflowConfig": { /* optional */ },
   "observersConfig": { /* optional */ }
 }
-```
+\`\`\`
 
 ### GET /api/chatbot/register?chatflowid=<id>
 
@@ -73,21 +73,21 @@ List all registered chatbots.
 
 ### 1. Install dependencies
 
-```bash
+\`\`\`bash
 pnpm install
-```
+\`\`\`
 
 ### 2. Start the app
 
-```bash
+\`\`\`bash
 pnpm dev
-```
+\`\`\`
 
 ### 3. Seed initial chatbots
 
-```bash
+\`\`\`bash
 ./feat-152-flowise-embed-3648e5d7-5fea-47ea-a81e-9ff3bb274b6c/seed-chatbots.sh
-```
+\`\`\`
 
 ### 4. Access chatbots
 
@@ -103,10 +103,10 @@ pnpm dev
 
 ## Redis Key Structure
 
-```
+\`\`\`
 chatbot:registry:<chatflowid>   → ChatbotConfig JSON
 chatbot:registry:index          → Set of chatflowids
-```
+\`\`\`
 
 ## Files Created
 
@@ -139,7 +139,7 @@ A local agent hook (`chatbot_registration`) in `.github-hooks/` that:
 
 ### Architecture Concept
 
-```
+\`\`\`
 ┌─────────────────┐     ┌──────────────────────┐     ┌─────────────────┐
 │  Flowise Event  │────▶│ .github-hooks/       │────▶│ /api/chatbot/   │
 │  (new chatflow) │     │ chatbot_registration │     │ register        │
@@ -161,11 +161,11 @@ A local agent hook (`chatbot_registration`) in `.github-hooks/` that:
                         │  - Theme colors      │
                         │  - Namespace         │
                         └──────────────────────┘
-```
+\`\`\`
 
 ### Hook Pattern (from `newsessionuuid`)
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/chatbot_registration
 
@@ -198,7 +198,7 @@ curl -X POST "http://localhost:3335/api/chatbot/register" \
       }
     }
   }"
-```
+\`\`\`
 
 ### Integration Points
 
@@ -209,11 +209,11 @@ curl -X POST "http://localhost:3335/api/chatbot/register" \
 
 ### Trace Storage (Redis)
 
-```
+\`\`\`
 chatbot:trace:<chatflowid>:samples   → Array of sample conversations
 chatbot:trace:<chatflowid>:analysis  → LLM-generated capability analysis
 chatbot:trace:<chatflowid>:evolution → Version history of registrations
-```
+\`\`\`
 
 ### Benefits
 

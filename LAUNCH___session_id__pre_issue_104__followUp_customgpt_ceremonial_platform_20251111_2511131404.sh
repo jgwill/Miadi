@@ -152,6 +152,3 @@ echo ""
 echo "✅ Pre-launch Phase 1 complete"
 echo "📦 Resources available in: $SESSION_EXECUTION_FOLDER"
 echo "🚀 Ready for Phase 2 execution"
-
-
-

@@ -43,4 +43,3 @@
 
 ● Session shared successfully to secret gist:
   https://gist.github.com/jgwill/41410e0302d47d15340c2e08cbc5246b
-

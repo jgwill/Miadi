@@ -1,4 +1,4 @@
- 🧠: Creating the five-beat arc as sub-charts now using the MCP tools.
+🧠: Creating the five-beat arc as sub-charts now using the MCP tools.
 
 ● jgwill-src-243-chart - add_action_step (MCP)(parentChartId: "chart_1765629421446", actionStepTitle: "The Sacred Object Violation -
                                               Setup", currentReality: "MULTIVERSE_EVENT_INTERPRETER arrived with intention to document

@@ -58,7 +58,7 @@ The Workflow Engine enables users to create autonomous systems through this natu
 
 ### Core Components
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────┐
 │                   WORKFLOW ENGINE                        │
 ├─────────────────────────────────────────────────────────┤
@@ -90,7 +90,7 @@ The Workflow Engine enables users to create autonomous systems through this natu
 │     - Orchestration engine (incomplete)                 │
 │                                                          │
 └─────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -104,12 +104,12 @@ The Workflow Engine enables users to create autonomous systems through this natu
 - **Natural Progression**: ETL parser extracts essentials → stores in structured keys → agents discover via pattern matching
 
 **Key Pattern Success:**
-```
+\`\`\`
 Workspace.{owner}.{repo}:issue.{number}.{timestamp}
 Workspace.{owner}.{repo}:pr.{number}.{timestamp}
 Workspace.{owner}.{repo}:push.{timestamp}
 Workspace.{owner}.{repo}:push.{timestamp}:commit.{index}
-```
+\`\`\`
 
 ### SMS Integration ✅
 
@@ -119,9 +119,9 @@ Workspace.{owner}.{repo}:push.{timestamp}:commit.{index}
 - **Natural Progression**: Multi-format parser → context analysis → structured storage → agent notification
 
 **Key Pattern Success:**
-```
+\`\`\`
 Workspace.Communication.sms:{phoneNumber}.{timestamp}
-```
+\`\`\`
 
 **Context Enrichment:**
 - Sentiment detection (positive/negative/inquiry)
@@ -144,7 +144,7 @@ Transform technical events into engaging narratives that preserve context while 
 3. **Generic Output**: AI produces corporate/strategy content instead of using actual event data
 
 **Evidence from Code:**
-```typescript
+\`\`\`typescript
 // From story-generate/route.ts lines 218-244
 const contentKeywords = ['Mia', 'Sanctuaire', 'Ludique', ...]
 const hasContentKeywords = contentKeywords.some(keyword =>
@@ -160,7 +160,7 @@ if (!hasContentKeywords || hasGenericKeywords) {
   console.log('⚠️ AI response does not contain expected content keywords')
   // Return fallback - shows this happens frequently
 }
-```
+\`\`\`
 
 **What Was Attempted:**
 - Aggregating up to 25 memory keys based on topic patterns
@@ -221,31 +221,31 @@ All workflow endpoints require `ITERAX_TOKEN_WRITER` bearer token for write oper
 ### Redis Storage Patterns
 
 **Raw Events:**
-```
+\`\`\`
 github:webhook:{timestamp}        # Raw GitHub webhook
 sms:callback:{timestamp}          # Raw SMS data
 sms:webhook:{timestamp}          # Raw SMS webhook
-```
+\`\`\`
 
 **Processed Events:**
-```
+\`\`\`
 Workspace.{owner}.{repo}:issue.{number}.{timestamp}
 Workspace.{owner}.{repo}:pr.{number}.{timestamp}
 Workspace.Communication.sms:{phone}.{timestamp}
-```
+\`\`\`
 
 **Workflow Tracking:**
-```
+\`\`\`
 workflow:run:{workflowRunId}      # Workflow execution state
 workflow:log:{workflowId}:{ts}    # Execution logs
 workflow:notification:{agent}:{ts} # Agent notifications
-```
+\`\`\`
 
 **Queues:**
-```
+\`\`\`
 github:events:queue               # GitHub events list
 sms:events:queue                 # SMS events list
-```
+\`\`\`
 
 ### TTL (Time-to-Live) Settings
 
@@ -261,7 +261,7 @@ sms:events:queue                 # SMS events list
 
 ## Environment Variables
 
-```bash
+\`\`\`bash
 # Required for all workflow operations
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=...
@@ -282,7 +282,7 @@ API_BASE_URL=http://localhost:3333
 
 # QSTASH (currently not working)
 QSTASH_TOKEN=...
-```
+\`\`\`
 
 ---
 

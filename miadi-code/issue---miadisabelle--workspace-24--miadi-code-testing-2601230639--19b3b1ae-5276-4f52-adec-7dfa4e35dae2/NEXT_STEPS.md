@@ -24,7 +24,7 @@
 - Check #5: Constraint contradictions (technical tone + beginner audience = tension)
 
 **Output structure:**
-```json
+\`\`\`json
 {
   "valid": true|false,
   "confidence": 0.0-1.0,
@@ -32,16 +32,16 @@
   "suggestions": ["Specify language", "Add context"],
   "tokenEstimate": 150
 }
-```
+\`\`\`
 
 **CLI:**
-```bash
+\`\`\`bash
 miadi prompt "write code" --validate
 → ⚠️ Intent vague. Specify: language, purpose, constraints
 
 miadi prompt "explain quantum computing in 50 words" --validate
 → ✓ Valid. Token constraint: 50 words ≈ 150 tokens. Ready to execute.
-```
+\`\`\`
 
 **Effort:** 8 hours
 **Files to create/modify:**
@@ -62,7 +62,7 @@ miadi prompt "explain quantum computing in 50 words" --validate
 - Calculate confidence for each detection
 
 **Output structure:**
-```json
+\`\`\`json
 {
   "phaseCount": 3,
   "phases": [
@@ -90,17 +90,17 @@ miadi prompt "explain quantum computing in 50 words" --validate
   ],
   "threadingRequired": true
 }
-```
+\`\`\`
 
 **CLI:**
-```bash
+\`\`\`bash
 miadi prompt "analyze AND find patterns AND suggest improvements" --decompose
 → [DECOMPOSITION] 3 phases detected
 → Phase 0: analyze (confidence: 0.95)
 → Phase 1: find patterns (confidence: 0.87)
 → Phase 2: suggest improvements (confidence: 0.92)
 → Threading: output₀ → input₁ → input₂
-```
+\`\`\`
 
 **Effort:** 8 hours
 **Files to create/modify:**
@@ -121,7 +121,7 @@ miadi prompt "analyze AND find patterns AND suggest improvements" --decompose
 - Format output with [VALIDATION] [DECOMPOSITION] [ROUTING] [EXECUTION] headers
 
 **Output format:**
-```
+\`\`\`
 [VALIDATION] Input parsed: 3 phases detected
   ✓ Validation: VALID
   ⚠️ Token estimate: 450 tokens
@@ -143,7 +143,7 @@ miadi prompt "analyze AND find patterns AND suggest improvements" --decompose
   Phase 2: Executing improvement suggestions with context from Phase 1...
 
 [RESULT] Output saved to output.json
-```
+\`\`\`
 
 **Effort:** 6 hours
 **Files to create/modify:**
@@ -199,7 +199,7 @@ miadi prompt "analyze AND find patterns AND suggest improvements" --decompose
 **Deliverable:** `--constraint` flags for tone, length, audience, format, depth, style
 
 **CLI:**
-```bash
+\`\`\`bash
 miadi prompt "explain authentication" \
   --constraint tone:technical \
   --constraint length:concise \
@@ -207,7 +207,7 @@ miadi prompt "explain authentication" \
   --validate
 
 → ⚠️ Conflict: technical tone + beginner audience may be contradictory
-```
+\`\`\`
 
 **Effort:** 8 hours
 
@@ -258,11 +258,11 @@ miadi prompt "explain authentication" \
 ## Implementation Sequence
 
 ### Week 1: Foundation (Tier 1)
-```
+\`\`\`
 Mon-Tue: Task 1.1 (Validation Layer)
 Wed-Thu: Task 1.2 (Decomposition)
 Fri: Task 1.3 (Transparency) + Task 1.4 (Testing)
-```
+\`\`\`
 
 **Reviewable PRs:**
 - PR#1: Add PromptValidator
@@ -271,18 +271,18 @@ Fri: Task 1.3 (Transparency) + Task 1.4 (Testing)
 - PR#4: Update Documentation
 
 ### Week 2: Intelligence (Tier 2)
-```
+\`\`\`
 Mon: Task 2.1 (Semantic Routing)
 Tue-Wed: Task 2.2 (Constraint Specification)
 Thu: Task 2.3 (Conflict Resolution)
 Fri: Integration & Testing
-```
+\`\`\`
 
 ---
 
 ## File Structure Reference
 
-```
+\`\`\`
 miadi-code/
 ├── src/
 │   ├── commands/
@@ -309,7 +309,7 @@ miadi-code/
 │       └── prompt.integration.test.ts (NEW)
 ├── README.md (MODIFY)
 └── miadi-code--help.txt (MODIFY)
-```
+\`\`\`
 
 ---
 

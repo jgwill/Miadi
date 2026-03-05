@@ -49,10 +49,10 @@ This session documented the parallel implementation of Live Story Monitor and Na
 - ✅ WiFi status indicator + reconnection logic
 
 **Files Modified**:
-```
+\`\`\`
 components/live-story-monitor/event-detail-modal.tsx  (+73 lines)
 components/live-story-monitor/live-story-monitor.tsx   (+63 lines)
-```
+\`\`\`
 
 ### Action Step 3: Menu System ✅
 
@@ -70,12 +70,12 @@ components/live-story-monitor/live-story-monitor.tsx   (+63 lines)
 - ✅ Consistent styling across both pages
 
 **Files Created/Modified**:
-```
+\`\`\`
 components/menu-system/app-menu.tsx           (+228 lines)
 components/menu-system/index.ts               (+2 lines)
 app/narrative-lattice/page.tsx                (+24 lines)
 stories/multiverse_3act_2512012121/sessions/5baaad5e.../README.md (+39 lines)
-```
+\`\`\`
 
 ---
 
@@ -157,7 +157,7 @@ stories/multiverse_3act_2512012121/sessions/5baaad5e.../README.md (+39 lines)
 **Session ID**: `5baaad5e-009c-4947-ae83-68204df888aa`
 **Observations**: 9 total
 
-```
+\`\`\`
 🔗 Trace Hierarchy:
 ├── obs-1-pr132-architecture (SPAN)
 ├── obs-2-three-universe-mapping (EVENT)
@@ -170,7 +170,7 @@ stories/multiverse_3act_2512012121/sessions/5baaad5e.../README.md (+39 lines)
     ├── span-emerging-label-flow-architecture (SPAN)
     ├── span-end-deliverables-vision (SPAN)
     └── event-impl-narrative-lattice (EVENT)
-```
+\`\`\`
 
 ---
 
@@ -192,7 +192,7 @@ stories/multiverse_3act_2512012121/sessions/5baaad5e.../README.md (+39 lines)
 ### Label-Driven Universe Flow (Architecture Pattern)
 
 Instead of event-type alone determining universe:
-```
+\`\`\`
 Current (Reactive):
 push → ENGINEER
 issue → CEREMONY OR ENGINEER (50/50)
@@ -202,7 +202,7 @@ Proposed (Creative):
 issue + label:architecture-decision → ENGINEER
 issue + label:ceremony-reflection → CEREMONY
 issue + label:narrative-arc → STORY_ENGINE
-```
+\`\`\`
 
 **Why It Matters**: Humans can explicitly mark their intent; systems honor that intent. Makes implicit intention explicit.
 

@@ -25,22 +25,22 @@ This directory contains three practical examples demonstrating different use cas
 ## Running Examples
 
 1. Make sure you have the dependencies installed:
-   ```bash
+   \`\`\`bash
    cd ..
    pip install -r requirements.txt
-   ```
+   \`\`\`
 
 2. Navigate to the examples directory:
-   ```bash
+   \`\`\`bash
    cd examples
-   ```
+   \`\`\`
 
 3. Run any example:
-   ```bash
+   \`\`\`bash
    ./example1_basic_conversion.sh
    ./example2_env_batch.sh  
    ./example3_quality_variants.sh
-   ```
+   \`\`\`
 
 ## Notes
 - All examples are self-contained and include usage instructions

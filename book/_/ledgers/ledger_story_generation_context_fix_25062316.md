@@ -70,7 +70,7 @@ The story generation was completely ignoring the selected memory keys and genera
 ## Technical Details
 
 ### Before (Problematic Prompt)
-```typescript
+\`\`\`typescript
 const prompt = `${systemPrompt}
 
 Generate a story based on the following data. Create a narrative that explains what happened, the challenges faced, and the outcomes achieved:
@@ -78,10 +78,10 @@ Generate a story based on the following data. Create a narrative that explains w
 ${JSON.stringify(content, null, 2)}
 
 Write in the specified agent's style and perspective.`
-```
+\`\`\`
 
 ### After (Fixed Prompt)
-```typescript
+\`\`\`typescript
 const prompt = `You are a storyteller. You MUST write a story based on the following content. Do NOT make up new characters or events. Use ONLY the content provided below.
 
 CONTENT TO USE:
@@ -95,10 +95,10 @@ INSTRUCTIONS:
 - Keep it short and engaging
 
 Write your story now:`
-```
+\`\`\`
 
 ### Enhanced Content Extraction
-```typescript
+\`\`\`typescript
 // Extract the actual text content from the provided data
 const contentTexts = content.map((item: any) => {
   if (typeof item.value === 'string') {
@@ -109,15 +109,15 @@ const contentTexts = content.map((item: any) => {
     return String(item.value)
   }
 }).join('\n\n---\n\n')
-```
+\`\`\`
 
 ### Redis API Fix
-```typescript
+\`\`\`typescript
 // Use the same endpoint as the memory API
 const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory?key=${encodeURIComponent(key)}`, {
   headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
 })
-```
+\`\`\`
 
 ## Testing Steps
 1. Go to `/test-content-loading` to verify content is being loaded correctly
@@ -152,4 +152,4 @@ const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://local
 - ✅ Content extraction: Working correctly  
 - ✅ Prompt construction: Working correctly
 - ❌ **AI response**: Not using provided content (fine-tuned model issue)
-- ❌ **Story generation**: Generating generic content instead of content-based stories 
+- ❌ **Story generation**: Generating generic content instead of content-based stories

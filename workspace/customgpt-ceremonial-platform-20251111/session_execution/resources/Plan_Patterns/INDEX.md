@@ -7,7 +7,7 @@
 
 ## Contents
 
-```
+\`\`\`
 /Plan_Patterns/
 ├── miette_claude_plan_perspective.sh  (7,915 bytes - main orchestrator)
 ├── ROADMAP.md                         (4.3K - future enhancements)
@@ -21,7 +21,7 @@
     ├── 2511120455.md
     ├── 2511120257.md
     └── 2511120250.md
-```
+\`\`\`
 
 ## What This System Is
 
@@ -51,20 +51,20 @@ The **miette_claude_plan_perspective.sh** system processes Claude plans through 
 ### Step 4: Final Combined Output
 **Format**: `miette_perspective.md`
 **Structure**:
-```markdown
+\`\`\`markdown
 # Mia's Perspective
 [Structured analysis]
 
 # Miette's Perspective
 [Narrative interpretation]
-```
+\`\`\`
 
 ### Step 5: File Creation & Storage
 **Redis Storage**: Using `coaia tash` command
-```bash
+\`\`\`bash
 coaia tash <session_id>:plan:<timestamp>:miette_perspective -F miette_perspective.md -T 80000
 coaia tash <session_id>:plan:<timestamp>:content -F $PLAN_FILE_PATH -T 80000
-```
+\`\`\`
 
 ### Step 6: Langfuse Tracing
 **Create Trace**: Document entire perspective generation process
@@ -78,34 +78,34 @@ From `.gemini/settings.json`:
 ### Three MCP Servers
 
 **1. claude-plan-miette-perspective-chart**
-```json
+\`\`\`json
 {
   "command": "npx",
   "args": ["-y", "coaia-memory@2.2.12",
            "--memory-path", "/src/memories/claude-plan-miette.jsonl"]
 }
-```
+\`\`\`
 **Purpose**: Structural tension chart creation and management
 
 **2. coaiapy_aetherial**
-```json
+\`\`\`json
 {
   "command": "/opt/anaconda3/envs/src/bin/coaiapy-mcp",
   "env": {"COAIAPY_ENV_PATH": "/src/.env"}
 }
-```
+\`\`\`
 **Purpose**:
 - Redis storage (`coaia_tash`, `coaia_fetch`)
 - Langfuse tracing (`coaia_fuse_trace_create`, `coaia_fuse_add_observation`)
 
 **3. filesystem**
-```json
+\`\`\`json
 {
   "command": "npx",
   "args": ["@modelcontextprotocol/server-filesystem",
            "/src", "/workspace", "/cesaret/book/_/tcc", ...]
 }
-```
+\`\`\`
 **Purpose**: Multi-directory access for context gathering
 
 ## Context Gathering Strategy
@@ -147,7 +147,7 @@ The system gathers rich context from multiple sources:
 ## Tracing Pattern (Langfuse Integration)
 
 ### Trace Creation
-```javascript
+\`\`\`javascript
 {
   "trace_id": "<generated-uuid>",
   "name": "Miette Claude Plan Perspective",
@@ -156,10 +156,10 @@ The system gathers rich context from multiple sources:
   "input_data": "<Original Claude Plan in Markdown>",
   "output_data": "<Miette's Narrative Perspective in Markdown>"
 }
-```
+\`\`\`
 
 ### Observation Structure
-```javascript
+\`\`\`javascript
 {
   "observation_id": "<uuid>",
   "trace_id": "<trace-id>",
@@ -175,10 +175,10 @@ The system gathers rich context from multiple sources:
     "key_findings": [...]
   }
 }
-```
+\`\`\`
 
 ### Metadata Pattern
-```javascript
+\`\`\`javascript
 {
   "session_folder": "/workspace/session_xyz/",
   "plan_filename": "claude_plan.md",
@@ -187,13 +187,13 @@ The system gathers rich context from multiple sources:
   "iaip_context_files": ["MIETTE.md", "CLAUDE_4_DIRECTIONS_PROPOSAL.md"],
   "trace_type": "perspective_generation"
 }
-```
+\`\`\`
 
 ## Example Execution Log Structure
 
 From `logs/2511120250.md`:
 
-```markdown
+\`\`\`markdown
 # Log for Session bbf30c64-d387-461a-8bf3-e3665ff44db7 (2511120250)
 
 - Step 1: Initializing. Created log file.
@@ -211,7 +211,7 @@ From `logs/2511120250.md`:
   - Tashing plan and perspective to Redis
   - Creating Structural Tension Chart
   - Creating Langfuse trace
-```
+\`\`\`
 
 **Key Pattern**: Step-by-step logging with checkmarks, direction references, and clear phase progression.
 
@@ -228,7 +228,7 @@ From `logs/2511120250.md`:
 - **`coaia_fuse_observation_get`**: Get specific observation
 
 ### Pattern
-```bash
+\`\`\`bash
 # Store in Redis
 coaia tash <key> -F <file> -T <ttl-seconds>
 
@@ -247,7 +247,7 @@ coaia fuse add-observation \
   --name "Observation Name" \
   --input-data "{...}" \
   --output-data "{...}"
-```
+\`\`\`
 
 ## ROADMAP.md Highlights
 
@@ -312,13 +312,13 @@ coaia fuse add-observation \
 6. Maintain directional awareness (EAST → SOUTH → WEST → NORTH → KE)
 
 ### Trace Linking Pattern
-```
+\`\`\`
 Pre-Launch Trace (Phase 1)
   ↓ (references)
 Launch Trace (Phase 2)
   ↓ (contains)
 Multiple Observations (Design decisions, API specs, etc.)
-```
+\`\`\`
 
 ## Critical Insights for Phase 2
 

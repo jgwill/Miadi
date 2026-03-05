@@ -19,7 +19,7 @@ Events flow to universes based on **event type** (reactive):
 
 What if GitHub Issue Labels organized event flow intentionally?
 
-```
+\`\`\`
 Issue#123 + label:architecture-decision
   → Force to ENGINEER universe
   → Triggers technical architecture observation
@@ -31,7 +31,7 @@ Issue#456 + label:ceremony-reflection
 Issue#789 + label:narrative-arc
   → Force to STORY_ENGINE universe
   → Treats as plot progression point
-```
+\`\`\`
 
 ### Benefit
 **Content-aware universe assignment** beyond reactive event typing. Labels become the "narrative intent" layer—humans mark issues with their desired universe, AIs honor that intention.

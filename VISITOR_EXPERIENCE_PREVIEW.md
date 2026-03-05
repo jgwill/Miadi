@@ -6,7 +6,7 @@
 
 ## 📍 LANDING PAGE (`/docs/kids/`) - THE PORTAL HOME
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  🪄 Tushell Magic Land: A Kid's Adventure Guide! 🌈              │
@@ -84,13 +84,13 @@
 │  - Magic Treasure Chests                                         │
 │  - And many more adventures!                                    │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
 ## 📍 STEP 1: The Three Universes
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  🌌 The Three Universes: A Kid's Guide                          │
@@ -111,13 +111,13 @@
 │  Step 2: [Continue to the Narrative Bridge!]                    │
 │                                                                   │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
 ## 📍 STEP 2: The Narrative Bridge
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  🌉 The Narrative Bridge: Where Three Worlds Meet!              │
@@ -138,13 +138,13 @@
 │  Step 3: [Continue to Live Story Monitor!]                      │
 │                                                                   │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
 ## 📍 STEP 3: Live Story Monitor
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  📺 Live Story Monitor: Watch Your Code Come Alive!             │
@@ -165,13 +165,13 @@
 │  Step 4: [Continue to Narrative Lattice Weaver!]               │
 │                                                                   │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
 ## 📍 STEP 4: Narrative Lattice Weaver (FINAL STEP!)
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │                                                                   │
 │  🕸️ The Narrative Lattice: Connecting the Dots!                 │
@@ -215,13 +215,13 @@
 │  Remember: Every event in code is part of THREE stories! 🌈✨ │
 │                                                                   │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
 ## 🎯 NAVIGATION PATTERN (Visible on Every Page)
 
-```
+\`\`\`
 Current Page: [Page Title]
 
 🗺️ PATHWAY PROGRESS
@@ -236,7 +236,7 @@ Current Page: [Page Title]
 [Forward Navigation] - Continue to next step
 [Sideways Navigation] - Explore related topics
 [Back Navigation] - Return to main adventure map
-```
+\`\`\`
 
 ---
 
@@ -292,7 +292,7 @@ Current Page: [Page Title]
 
 ## 🌟 VISUAL FLOW
 
-```
+\`\`\`
 VISITOR LANDS HERE
         ↓
     [BANNER]
@@ -317,7 +317,7 @@ VISITOR LANDS HERE
         ↓
    [OTHER ADVENTURES]
    Explore More
-```
+\`\`\`
 
 ---
 
@@ -334,4 +334,3 @@ When visitors finish the pathway and reach Step 4's completion section, they fee
 ---
 
 *This is what visitors see and experience when they browse the organized kids portal!* 🌈✨
-

@@ -97,7 +97,7 @@
 
 ## Test Coverage
 
-```
+\`\`\`
 Dashboard Data Adapter
   ✓ should handle empty chart data
   ✓ should extract desired outcome from observations array
@@ -124,7 +124,7 @@ Dashboard Data Edge Cases
   ✓ should handle narrative beats with nested description
   ✓ should fall back to observations when narrative.description is missing
   ✓ should handle real-world complex chart structure
-```
+\`\`\`
 
 ---
 
@@ -142,24 +142,24 @@ Dashboard Data Edge Cases
 ## Usage Examples
 
 ### Basic Launch
-```bash
+\`\`\`bash
 miadi
 > /dashboard
-```
+\`\`\`
 
 ### From Specific Repository
-```bash
+\`\`\`bash
 cd /path/to/my/repo
 miadi
 > /dashboard
 # Auto-detects repository from git remote
-```
+\`\`\`
 
 ### Non-TTY Fallback
-```bash
+\`\`\`bash
 echo "/dashboard" | miadi
 # Shows read-only snapshot instead of interactive mode
-```
+\`\`\`
 
 ---
 
@@ -175,7 +175,7 @@ echo "/dashboard" | miadi
 
 ## Architecture Diagram
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────┐
 │                    /dashboard command                        │
 └────────────────────────────┬────────────────────────────────┘
@@ -205,7 +205,7 @@ echo "/dashboard" | miadi
 │  │  HTTP → Miadi Platform /api/stc/*                    │    │
 │  └─────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 

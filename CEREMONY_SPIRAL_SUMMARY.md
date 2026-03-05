@@ -132,13 +132,13 @@ From the 2025-11-06 ceremony fragments, the request was to:
 
 ### Data Storage Pattern
 
-```
+\`\`\`
 Ceremony.{type}.{id}.{timestamp}  - Main ceremony data
 Consensus.{ceremonyId}            - Consensus tracking
 Tension.{ceremonyId}              - Structural tension
 TensionSeries.{repository}        - Time series data
 Ceremony.Index.{type}             - Quick lookups
-```
+\`\`\`
 
 ## Code Quality & Security
 
@@ -165,12 +165,12 @@ Ceremony.Index.{type}             - Quick lookups
 ## How to Use
 
 ### 1. Access the Dashboard
-```
+\`\`\`
 http://localhost:3335/ceremony/dashboard
-```
+\`\`\`
 
 ### 2. Create a Ceremonial Issue
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/ceremony/issue/create \
   -H "Content-Type: application/json" \
   -d '{
@@ -181,7 +181,7 @@ curl -X POST http://localhost:3335/api/ceremony/issue/create \
       "communityParticipants": ["user1", "user2"]
     }
   }'
-```
+\`\`\`
 
 ### 3. Configure GitHub Webhook
 Point webhook to: `POST /api/ceremony/webhook/github`
@@ -198,7 +198,7 @@ Navigate to dashboard to see:
 ## Files Created/Modified
 
 ### New Files (20)
-```
+\`\`\`
 types/ceremony.ts
 lib/ceremonial-spiral.ts
 lib/github-ceremony-processor.ts
@@ -219,12 +219,12 @@ app/api/ceremony/archive/store/route.ts
 app/api/ceremony/archive/retrieve/route.ts
 app/api/ceremony/webhook/github/route.ts
 docs/CEREMONY_SPIRAL_IMPLEMENTATION.md
-```
+\`\`\`
 
 ### Modified Files (1)
-```
+\`\`\`
 README.md - Added Ceremony Spiral feature
-```
+\`\`\`
 
 ### Total Lines of Code
 - **TypeScript/React**: ~3,000 lines

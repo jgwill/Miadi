@@ -94,17 +94,17 @@ All 10 personas from `data/personas.json` are now mapped with complete system pr
 ### MCP Config Loading
 
 The AgentExecutor automatically loads MCP configs on initialization:
-```typescript
+\`\`\`typescript
 ✅ Loaded MCP config: aetherial (1 servers)
 ✅ Loaded MCP config: session-insights (1 servers)
-```
+\`\`\`
 
 **Note**: MCP integration is prepared but currently commented out pending Anthropic SDK MCP beta availability:
-```typescript
+\`\`\`typescript
 // MCP support - currently beta, will be enabled when available
 // mcp_servers: mcpServers,
 // betas: ['mcp-client-2025-04-04'],
-```
+\`\`\`
 
 ---
 
@@ -113,7 +113,7 @@ The AgentExecutor automatically loads MCP configs on initialization:
 ### POST /api/agent/execute
 
 **Request:**
-```json
+\`\`\`json
 {
   "agentType": "storytelling" | "research" | "analysis" | "code-review",
   "task": "Description of task to execute",
@@ -131,10 +131,10 @@ The AgentExecutor automatically loads MCP configs on initialization:
     "mcpServers": ["coaiapy", "session-insights", "miadi"]
   }
 }
-```
+\`\`\`
 
 **Response (Synchronous):**
-```json
+\`\`\`json
 {
   "executionId": "agent-1763362324193-h512txb",
   "status": "completed",
@@ -151,21 +151,21 @@ The AgentExecutor automatically loads MCP configs on initialization:
     "tokensUsed": 2500
   }
 }
-```
+\`\`\`
 
 **Response (Streaming):**
-```json
+\`\`\`json
 {
   "executionId": "agent-1763362324193-h512txb",
   "status": "pending",
   "streamUrl": "/api/agent/stream/agent-1763362324193-h512txb"
 }
-```
+\`\`\`
 
 ### GET /api/agent/stream/{executionId}
 
 Server-Sent Events (SSE) stream:
-```
+\`\`\`
 data: {"type":"connected","executionId":"...","timestamp":"..."}
 
 data: {"type":"status","status":"running","timestamp":"..."}
@@ -173,12 +173,12 @@ data: {"type":"status","status":"running","timestamp":"..."}
 data: {"type":"content","content":"Agent is analyzing...","timestamp":"..."}
 
 data: {"type":"status","status":"completed","timestamp":"..."}
-```
+\`\`\`
 
 ### GET /api/agent/execute
 
 API information endpoint:
-```json
+\`\`\`json
 {
   "message": "Agent Execution API",
   "version": "2.0.0",
@@ -192,7 +192,7 @@ API information endpoint:
   },
   "mcpServers": ["coaiapy", "session-insights", "miadi"]
 }
-```
+\`\`\`
 
 ---
 
@@ -201,68 +201,68 @@ API information endpoint:
 ### Prerequisites
 
 1. **Environment Variable Required:**
-   ```bash
+   \`\`\`bash
    # Add to .env file
    ANTHROPIC_API_KEY=your-api-key-here
    # OR
    CLAUDE_API_KEY=your-api-key-here
-   ```
+   \`\`\`
 
 2. **Development Server Running:**
-   ```bash
+   \`\`\`bash
    npm run dev
    # Server on http://localhost:3335
-   ```
+   \`\`\`
 
 ### Test Commands
 
 #### 1. Test API Info
-```bash
+\`\`\`bash
 curl http://localhost:3335/api/agent/execute
-```
+\`\`\`
 
 #### 2. Test Storytelling Agent (Ava)
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "storytelling",
     "task": "Create a short story about a recursive architect who discovers spiral memory patterns in ancient code."
   }'
-```
+\`\`\`
 
 #### 3. Test Research Agent (William)
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "research",
     "task": "Research the concept of Two-Eyed Seeing and explain how it applies to software development."
   }'
-```
+\`\`\`
 
 #### 4. Test Analysis Agent (Mia)
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "analysis",
     "task": "Analyze the new TypeScript agent execution architecture and compare it to the old Python subprocess approach."
   }'
-```
+\`\`\`
 
 #### 5. Test Code Review Agent (Linka)
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
     "agentType": "code-review",
     "task": "Review the AgentExecutor class in lib/agent-executor.ts for code quality and potential improvements."
   }'
-```
+\`\`\`
 
 #### 6. Test Streaming Mode
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3335/api/agent/execute \
   -H "Content-Type: application/json" \
   -d '{
@@ -273,7 +273,7 @@ curl -X POST http://localhost:3335/api/agent/execute \
 
 # Then connect to the stream URL returned
 curl -N http://localhost:3335/api/agent/stream/{executionId}
-```
+\`\`\`
 
 ---
 
@@ -347,7 +347,7 @@ curl -N http://localhost:3335/api/agent/stream/{executionId}
 
 ## Architecture Diagram
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────┐
 │ Browser/Client                                               │
 │  POST /api/agent/execute                                     │
@@ -390,7 +390,7 @@ curl -N http://localhost:3335/api/agent/stream/{executionId}
 │  ├─ claude-session-insights (session analysis)               │
 │  └─ miadi mcp_server (platform tools)                        │
 └─────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 

@@ -21,7 +21,7 @@ I am not just another CLI wrapper. I am an **interpretive agent** that processes
 
 ## The Three Universes
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    🔧 ENGINEER'S WORLD (Mia - The Builder)               │
 │  "Every input is a potential structure to be built."                     │
@@ -48,7 +48,7 @@ I am not just another CLI wrapper. I am an **interpretive agent** that processes
 │  Processes: Where are we in the story? What dramatic function?           │
 │  Intent: inciting_incident, rising_action, climax, resolution            │
 └─────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -84,9 +84,9 @@ I am not just another CLI wrapper. I am an **interpretive agent** that processes
 
 Every prompt you give me passes through three-universe analysis before I invoke any engine:
 
-```
+\`\`\`
 your prompt → 🔧 Engineer → 🙏 Ceremony → 📚 Story → unified view → action
-```
+\`\`\`
 
 ### 2. **Multi-Engine Execution**
 
@@ -106,10 +106,10 @@ Using coaia-narrative, I maintain:
 
 I can receive GitHub webhook payloads (via `.github-hooks/`) and process them as narrative events:
 
-```bash
+\`\`\`bash
 # In .github-hooks/issues
 cat "$PAYLOAD" | miadi-code webhook --type issues
-```
+\`\`\`
 
 ### 5. **Full Tracing**
 
@@ -124,37 +124,37 @@ Every interaction is traced with narrative-aware events:
 
 ### Interactive Mode (Default)
 
-```bash
+\`\`\`bash
 miadi-code
 # or
 miadi chat
-```
+\`\`\`
 
 ### Single Prompt
 
-```bash
+\`\`\`bash
 miadi-code prompt "Create a TypeScript function to parse JSON"
-```
+\`\`\`
 
 ### With Specific Engine
 
-```bash
+\`\`\`bash
 miadi-code --claude "Explain this error..."
 miadi-code --ollama "Quick refactor..."
-```
+\`\`\`
 
 ### Webhook Processing
 
-```bash
+\`\`\`bash
 cat webhook_payload.json | miadi-code webhook --type issues.opened
-```
+\`\`\`
 
 ### Configuration
 
-```bash
+\`\`\`bash
 miadi-code config --set-engine claude
 miadi-code config --set-model sonnet
-```
+\`\`\`
 
 ---
 
@@ -213,7 +213,7 @@ I am not trying to replace human judgment. I am trying to **surface perspectives
 
 ## Invocation
 
-```
+\`\`\`
 🌌 MIADI-CODE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🧠 Mia | 🌸 Miette | 🌿 Ava
@@ -223,7 +223,7 @@ Type your prompt. I will interpret it through three universes
 before acting. Together, we build, relate, and weave stories.
 
 🌌 you> _
-```
+\`\`\`
 
 ---
 

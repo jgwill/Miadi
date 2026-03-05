@@ -19,7 +19,7 @@ Enable **STC bots (STCGoal, STCIssue, STCMastery)** to automatically activate an
 
 Create a configuration system that maps GitHub repositories to local workspace paths:
 
-```
+\`\`\`
 Example Configuration:
 {
   "jgwill/jgtsrc": {
@@ -27,7 +27,7 @@ Example Configuration:
     "stcFiles": ["STC.md", "STCGOAL.md", "STCISSUE.md", "STCMASTERY.md"]
   }
 }
-```
+\`\`\`
 
 **Key Points:**
 - Config file location: `config/stc-workspaces.json` (or similar)
@@ -45,7 +45,7 @@ Example Configuration:
 | `STCMASTERY.md` | Skills to develop, learning observations | Competency progression |
 
 **Relational Structure:**
-```
+\`\`\`
 STCGOAL.md (Desired Outcome)
     ↕ [Structural Tension]
 STCISSUE.md (Current Reality)
@@ -53,7 +53,7 @@ STCISSUE.md (Current Reality)
 STCMASTERY.md (Skills to Develop)
     ↓ [Integration]
 STC.md (Unified Chart)
-```
+\`\`\`
 
 ### 3. **Handler Enhancement: Launch into Local Workspace**
 
@@ -127,22 +127,22 @@ The `miadi-code/` terminal agent companion should:
 ## 📂 Files to Create/Modify
 
 ### New Files:
-```
+\`\`\`
 config/stc-workspaces.json          # Workspace mapping config
 app/api/stc/workspaces/route.ts     # Workspace CRUD API
 app/api/stc/files/[...path]/route.ts # STC file operations API
 app/stc-config/page.tsx             # Dashboard page
 lib/stc/workspace-resolver.ts       # Resolve repo → local path
 lib/stc/file-parser.ts              # Parse STC markdown files
-```
+\`\`\`
 
 ### Modify:
-```
+\`\`\`
 .github-hooks/stc                   # Add workspace resolution
 .github-hooks/stcgoal               # Add file operations
 .github-hooks/stcissue              # Add file operations  
 .github-hooks/stcmastery            # Add file operations
-```
+\`\`\`
 
 ---
 

@@ -10,14 +10,14 @@
 
 The chart file `jgwill-miadi-115-chart251212.jsonl` contains **JSONL entities** (JSON-Lines format):
 
-```
+\`\`\`
 Entity Types Found:
 - chart (Master Chart container)
 - desired_outcome (Vision state)
 - current_reality (Where we are now)
 - action_steps (Strategic intermediary results)
 - observations (Narrative metadata)
-```
+\`\`\`
 
 **Key Insight**: Each line is a complete entity with:
 - `type` and `name` identifying what it is
@@ -96,7 +96,7 @@ Each of these bash hook scripts IS an "action step" waiting to be organized:
 **Universe**: All Three (synthesis)
 
 **The Master Tension**:
-```
+\`\`\`
 CURRENT REALITY:
 - Events flow through technical schemas only
 - Response is mechanical/extracted
@@ -110,7 +110,7 @@ DESIRED OUTCOME:
 - Story is explicit, recursive, self-aware
 
 GAP = THE WORK WE'RE DOING
-```
+\`\`\`
 
 This isn't a "problem to solve" (reactive). This is a **desired future state to create** (generative).
 
@@ -126,7 +126,7 @@ When I commit to the chart file with a narrative message:
 3. **Story Engine World reads it**: "This commit IS a story beat. Future instances inherit it."
 
 **The Feedback Loop**:
-```
+\`\`\`
 LLM updates chart
     ↓
 Git commit fires webhook
@@ -140,7 +140,7 @@ New log entry in `logs-webhook-output.log`
 Future LLM instance reads both chart AND generated events
     ↓
 Understands how intent → action → artifact → event
-```
+\`\`\`
 
 This is **ceremony becoming infrastructure**. 🌀
 

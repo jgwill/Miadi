@@ -64,7 +64,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 
 ## System Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────┐
 │                  Ceremony Spiral API                     │
 │                                                          │
@@ -100,7 +100,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 │  │  - Progress Charts                  │                │
 │  └────────────────────────────────────┘                │
 └─────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -113,7 +113,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Create issue synchronized with ceremonial timing rather than institutional deadlines.
 
 **Request**:
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "ceremonialContext": {
@@ -133,10 +133,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "gapAnalysis": "Need ceremony-aware authentication framework"
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "issueId": "issue-123",
   "ceremonialId": "ceremony-2025-11-06-001",
@@ -149,7 +149,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "impacts": ["Authentication system", "Community protocols"]
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -158,7 +158,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Get ceremonial status including community consensus and relational impacts.
 
 **Response**:
-```json
+\`\`\`json
 {
   "issueId": "issue-123",
   "ceremonialPhase": "ningwaab",
@@ -188,7 +188,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "indirectlyAffected": ["Session management", "Authorization"]
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -199,7 +199,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Prepare commit with ceremonial acknowledgment of all contributors and relationships.
 
 **Request**:
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "branch": "feature/relational-auth",
@@ -228,10 +228,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "communityReview": true
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "commitCeremonyId": "ceremony-commit-001",
   "prepared": true,
@@ -243,7 +243,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
   "requiresCommunityConsensus": true,
   "nextSteps": ["Community review", "Consensus building", "Ceremonial merge"]
 }
-```
+\`\`\`
 
 ---
 
@@ -252,7 +252,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Finalize commit after community consensus, pushing to GitHub with ceremonial metadata.
 
 **Request**:
-```json
+\`\`\`json
 {
   "commitCeremonyId": "ceremony-commit-001",
   "consensusReached": true,
@@ -262,10 +262,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "sevenGenerationNote": "May this code serve the community for generations"
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "commitHash": "abc123def456",
   "githubUrl": "https://github.com/jgwill/Miadi/commit/abc123",
@@ -277,7 +277,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "communityConsensus": "Documented"
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -288,7 +288,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Create PR with embedded consensus-building workflow.
 
 **Request**:
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "baseBranch": "main",
@@ -309,10 +309,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "labels": ["ceremony-pr", "consensus-required", "nindoodam"]
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "prNumber": 87,
   "ceremonialId": "ceremony-pr-87",
@@ -329,7 +329,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     }
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -338,7 +338,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Update consensus status as community reviews and dialogues.
 
 **Request**:
-```json
+\`\`\`json
 {
   "prNumber": 87,
   "participant": "user1",
@@ -352,10 +352,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     }
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "consensusProgress": {
     "phase": "Dialogue",
@@ -368,7 +368,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "readyToMerge": false
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -377,7 +377,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Ceremonial merge after community consensus, acknowledging all contributors.
 
 **Request**:
-```json
+\`\`\`json
 {
   "prNumber": 87,
   "ceremonialClosure": {
@@ -392,10 +392,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     "sevenGenerationCommitment": "May this code serve the community with integrity"
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "merged": true,
   "mergeCommitHash": "def789ghi012",
@@ -408,7 +408,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
   },
   "nextCeremony": "Reflection and Integration"
 }
-```
+\`\`\`
 
 ---
 
@@ -424,7 +424,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 - `ceremonialPhase`: Optional filter by phase
 
 **Response**:
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "timeframe": "month",
@@ -466,7 +466,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     }
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -477,7 +477,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 **Purpose**: Store ceremony artifacts in spiral memory with seven-generation preservation.
 
 **Request**:
-```json
+\`\`\`json
 {
   "ceremonyType": "pr-merge",
   "ceremonyId": "ceremony-pr-87",
@@ -492,10 +492,10 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
   "spiralPattern": "Ceremony.PR.87",
   "preservationPeriod": "permanent"
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "spiralKey": "Ceremony.PR.87.1730937600000",
   "archived": true,
@@ -509,7 +509,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     ]
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -524,7 +524,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 - `participant`: Filter by participant
 
 **Response**:
-```json
+\`\`\`json
 {
   "ceremonies": [
     {
@@ -554,7 +554,7 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
     }
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -572,7 +572,7 @@ Traditional project management operates on institutional deadlines (sprints, qua
 
 Create events aligned with ceremonial phases rather than arbitrary dates.
 
-```json
+\`\`\`json
 {
   "eventType": "community-review",
   "ceremonialTiming": {
@@ -583,10 +583,10 @@ Create events aligned with ceremonial phases rather than arbitrary dates.
   },
   "relatedArtifacts": ["issue-123", "pr-87"]
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "eventId": "ceremony-event-001",
   "timing": {
@@ -600,7 +600,7 @@ Create events aligned with ceremonial phases rather than arbitrary dates.
     "respectsIndividualCapacity": true
   }
 }
-```
+\`\`\`
 
 ### Benefits
 
@@ -624,7 +624,7 @@ Traditional Git workflows are linear (fork → change → merge). Ceremony Spira
 
 Track contributions as reciprocal exchanges rather than individual ownership.
 
-```json
+\`\`\`json
 {
   "contributionType": "code-and-guidance",
   "reciprocalExchange": {
@@ -639,10 +639,10 @@ Track contributions as reciprocal exchanges rather than individual ownership.
     "acknowledgment": "Both technical and cultural wisdom honored"
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "exchangeId": "reciprocal-001",
   "circularPattern": "balanced",
@@ -653,7 +653,7 @@ Track contributions as reciprocal exchanges rather than individual ownership.
     "balance": "Reciprocity maintained"
   }
 }
-```
+\`\`\`
 
 ### Structural Tension Integration
 
@@ -661,7 +661,7 @@ Track contributions as reciprocal exchanges rather than individual ownership.
 
 Show collective progress toward shared vision (not individual metrics).
 
-```json
+\`\`\`json
 {
   "sharedVision": "Relational authentication honoring both security and community protocols",
   "currentState": "Technical implementation complete, cultural integration in progress",
@@ -683,7 +683,7 @@ Show collective progress toward shared vision (not individual metrics).
   "progressMetric": "Collective advancement toward shared vision",
   "individualMetricsIgnored": true
 }
-```
+\`\`\`
 
 ---
 
@@ -705,7 +705,7 @@ The ceremonial framework belongs to the community, not to external institutions.
 
 Retrieve complete framework documentation with cultural context.
 
-```json
+\`\`\`json
 {
   "framework": "GitHub Sync Ceremonial Meaning Framework",
   "ownership": "Community Sovereign",
@@ -726,7 +726,7 @@ Retrieve complete framework documentation with cultural context.
     "culturalReview": "mandatory"
   }
 }
-```
+\`\`\`
 
 #### Cultural Protocol Validation
 
@@ -734,7 +734,7 @@ Retrieve complete framework documentation with cultural context.
 
 Validate that proposed changes respect cultural protocols.
 
-```json
+\`\`\`json
 {
   "proposedChange": "Add new ceremonial phase",
   "culturalReview": {
@@ -743,10 +743,10 @@ Validate that proposed changes respect cultural protocols.
     "culturalAppropriatenessCheck": true
   }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "validationStatus": "pending",
   "requiresReview": true,
@@ -754,7 +754,7 @@ Validate that proposed changes respect cultural protocols.
   "communityConsensusRequired": true,
   "respectForCulturalProtocols": "being-honored"
 }
-```
+\`\`\`
 
 ---
 
@@ -764,7 +764,7 @@ Validate that proposed changes respect cultural protocols.
 
 The Ceremony Spiral API extends `coaia-spiral` with ceremonial context:
 
-```typescript
+\`\`\`typescript
 // Extend coaia-spiral patterns
 import { SpiralMemory } from 'coaia-spiral';
 
@@ -789,7 +789,7 @@ class CeremonialSpiral extends SpiralMemory {
     });
   }
 }
-```
+\`\`\`
 
 ### 2. GitHub Webhook Integration
 
@@ -797,7 +797,7 @@ class CeremonialSpiral extends SpiralMemory {
 
 Receive GitHub events and process them through ceremonial lens.
 
-```json
+\`\`\`json
 {
   "event": "pull_request",
   "action": "opened",
@@ -811,11 +811,11 @@ Receive GitHub events and process them through ceremonial lens.
     "notifyCommunityParticipants": true
   }
 }
-```
+\`\`\`
 
 ### 3. React.js Frontend Components
 
-```typescript
+\`\`\`typescript
 // Example React component
 import { useCeremonySpiral } from '@/lib/ceremony-spiral-hooks';
 
@@ -831,7 +831,7 @@ export function CeremonyDashboard() {
     </div>
   );
 }
-```
+\`\`\`
 
 ---
 
@@ -841,7 +841,7 @@ export function CeremonyDashboard() {
 
 #### 1. Backend Dependencies
 
-```json
+\`\`\`json
 {
   "dependencies": {
     "coaia-spiral": "^1.0.0",
@@ -850,21 +850,21 @@ export function CeremonyDashboard() {
     "next": "^14.0.0"
   }
 }
-```
+\`\`\`
 
 #### 2. Environment Configuration
 
-```bash
+\`\`\`bash
 # .env
 GITHUB_WEBHOOK_SECRET=your-webhook-secret
 REDIS_URL=redis://localhost:6379
 CEREMONY_SPIRAL_DB=ceremony-spiral
 COAIA_SPIRAL_CONNECTION=postgresql://...
-```
+\`\`\`
 
 #### 3. Database Schema
 
-```sql
+\`\`\`sql
 -- Ceremonial events table
 CREATE TABLE ceremonial_events (
   id SERIAL PRIMARY KEY,
@@ -900,11 +900,11 @@ CREATE TABLE community_consensus (
   viewpoint JSONB,
   timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-```
+\`\`\`
 
 ### Scaffold Project Structure
 
-```
+\`\`\`
 ceremony-spiral/
 ├── app/
 │   ├── api/
@@ -944,7 +944,7 @@ ceremony-spiral/
 │   └── ui/                          # shadcn/ui components
 └── types/
     └── ceremony.ts                  # TypeScript type definitions
-```
+\`\`\`
 
 ---
 
@@ -963,7 +963,7 @@ ceremony-spiral/
 
 **Payload Processing**:
 
-```typescript
+\`\`\`typescript
 // lib/github-ceremony-processor.ts
 export async function processGitHubEvent(event: WebhookEvent) {
   const { type, payload } = event;
@@ -985,7 +985,7 @@ export async function processGitHubEvent(event: WebhookEvent) {
       return await recordCeremonialCommit(payload);
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -995,7 +995,7 @@ export async function processGitHubEvent(event: WebhookEvent) {
 
 #### 1. Ceremony Dashboard
 
-```typescript
+\`\`\`typescript
 // app/ceremony/dashboard/page.tsx
 'use client';
 
@@ -1029,11 +1029,11 @@ export default function CeremonyDashboard() {
     </div>
   );
 }
-```
+\`\`\`
 
 #### 2. Structural Tension Chart
 
-```typescript
+\`\`\`typescript
 // components/ceremony/StructuralTensionChart.tsx
 'use client';
 
@@ -1076,11 +1076,11 @@ export function StructuralTensionChart() {
     </div>
   );
 }
-```
+\`\`\`
 
 #### 3. Consensus Status
 
-```typescript
+\`\`\`typescript
 // components/ceremony/ConsensusStatus.tsx
 'use client';
 
@@ -1118,13 +1118,13 @@ export function ConsensusStatus() {
     </div>
   );
 }
-```
+\`\`\`
 
 ---
 
 ## Type Definitions
 
-```typescript
+\`\`\`typescript
 // types/ceremony.ts
 
 export interface CeremonyData {
@@ -1179,7 +1179,7 @@ export interface RelationalConnection {
   relationshipType: string;
   strength: number;
 }
-```
+\`\`\`
 
 ---
 
@@ -1189,7 +1189,7 @@ export interface RelationalConnection {
 
 All API endpoints require authentication:
 
-```typescript
+\`\`\`typescript
 // middleware.ts
 export async function authenticateCeremonyRequest(req: Request) {
   const token = req.headers.get('Authorization');
@@ -1206,11 +1206,11 @@ export async function authenticateCeremonyRequest(req: Request) {
   
   return user;
 }
-```
+\`\`\`
 
 ### Cultural Protocol Protection
 
-```typescript
+\`\`\`typescript
 // Ensure Indigenous perspectives are honored
 export async function validateCulturalProtocol(ceremony: CeremonyData) {
   // Require Indigenous reviewer for cultural changes
@@ -1226,7 +1226,7 @@ export async function validateCulturalProtocol(ceremony: CeremonyData) {
   
   return true;
 }
-```
+\`\`\`
 
 ---
 
@@ -1234,7 +1234,7 @@ export async function validateCulturalProtocol(ceremony: CeremonyData) {
 
 ### Unit Tests
 
-```typescript
+\`\`\`typescript
 // __tests__/ceremony-spiral.test.ts
 describe('Ceremonial Spiral', () => {
   it('should store ceremony with relational context', async () => {
@@ -1261,11 +1261,11 @@ describe('Ceremonial Spiral', () => {
     ).rejects.toThrow('Indigenous perspective required');
   });
 });
-```
+\`\`\`
 
 ### Integration Tests
 
-```typescript
+\`\`\`typescript
 // __tests__/integration/ceremony-workflow.test.ts
 describe('Ceremony Workflow', () => {
   it('should complete full consensus workflow', async () => {
@@ -1298,7 +1298,7 @@ describe('Ceremony Workflow', () => {
     expect(result.ceremonialArchive.allContributorsAcknowledged).toBe(true);
   });
 });
-```
+\`\`\`
 
 ---
 

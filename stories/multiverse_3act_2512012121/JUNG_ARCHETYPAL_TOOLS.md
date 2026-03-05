@@ -41,13 +41,13 @@ Help construct episodes by mapping **real technical events** (GitHub webhooks, c
 ### 2. Terminal Agents → MCP Server
 
 **Install**:
-```bash
+\`\`\`bash
 cd /src/_sessiondata/3aad5023-8920-47bb-8324-8a9b015046bb/mcp-jung-archetype-companion/
 npm install && npm run build
-```
+\`\`\`
 
 **Use**:
-```typescript
+\`\`\`typescript
 // Map real GitHub webhook to archetypes
 mcp.call_tool("map_technical_event", {
   event_type: "issue_created",
@@ -55,7 +55,7 @@ mcp.call_tool("map_technical_event", {
 })
 
 // Returns three-universe archetypal mapping
-```
+\`\`\`
 
 ---
 
@@ -119,7 +119,7 @@ Use `EPISODE_CONSTRUCTION_GUIDE.md` template
 
 ## Episode Template
 
-```markdown
+\`\`\`markdown
 # Episode: [Title]
 
 ## Archetypal Theme
@@ -153,7 +153,7 @@ Use `EPISODE_CONSTRUCTION_GUIDE.md` template
 
 ## Wisdom Gained
 [What this episode teaches]
-```
+\`\`\`
 
 ---
 

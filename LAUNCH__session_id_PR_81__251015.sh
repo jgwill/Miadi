@@ -63,6 +63,3 @@ Few extra notes
 	--add-dir $ADD_DIRS \
 	--mcp-config  $MCP_CONFIGS \
 	--session-id $session_id_PR_81__251015
-
-
-

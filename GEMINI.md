@@ -47,7 +47,7 @@ Miadi-18 is built on Next.js with the App Router, utilizing Upstash Redis for da
 
 #### Workflow Architecture
 
-```
+\`\`\`
 GitHub → Webhook → Workflow Engine → {
   ├── Event Classification & Routing
   ├── Structured Storage (Workspace.owner.repo:type.id.timestamp)
@@ -60,7 +60,7 @@ QSTASH ↔ {
   ├── Delayed Processing
   └── Reliable Delivery
 }
-```
+\`\`\`
 
 ### 🧩 Core Components
 
@@ -80,54 +80,54 @@ QSTASH ↔ {
 
 Copy `.env.example` to `.env` and fill in the values. The following environment variables are required:
 
-```
+\`\`\`
 KV_REST_API_URL=your_upstash_redis_url
 KV_REST_API_TOKEN=your_upstash_redis_token
 PORTAL_USER=your_admin_username
 PORTAL_PASSWORD=your_admin_password
-```
+\`\`\`
 
 Optional environment variables:
 
-```
+\`\`\`
 OPENAI_API_KEY=your_openai_api_key
 GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
 QSTASH_TOKEN=your_qstash_token
 ITERAX_TOKEN=your_iterax_token
 ITERAX_TOKEN_WRITER=your_iterax_writer_token
-```
+\`\`\`
 
 ### Installation
 
 See `INSTALL.md` for a detailed setup guide.
 
 1.  Clone the repository:
-    ```bash
+    \`\`\`bash
     git clone https://github.com/your-org/narrative-group-database.git
     cd narrative-group-database
-    ```
+    \`\`\`
 
 2.  Copy `.env.example` to `.env` and update the values:
-    ```bash
+    \`\`\`bash
     cp .env.example .env
     # edit .env
-    ```
+    \`\`\`
 
 3.  Install dependencies:
-    ```bash
+    \`\`\`bash
     npm install
-    ```
+    \`\`\`
 
 4.  Run the development server:
-    ```bash
+    \`\`\`bash
     npm run dev
-    ```
+    \`\`\`
 
 5.  Open [http://localhost:3000](http://localhost:3000) in your browser
 6.  Build and start in production on port 6666:
-    ```bash
+    \`\`\`bash
     ./scripts/launch-prod.sh
-    ```
+    \`\`\`
 
 ## ⚙️ Development & Architecture
 
@@ -322,7 +322,7 @@ Comprehensive documentation is available in the `/docs` directory:
 
 Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`). The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
-```bash
+\`\`\`bash
 # store a value with a 60 second TTL
 ./scripts/memory-cli.sh store demo-key "hello" 60
 
@@ -331,7 +331,7 @@ python3 ./scripts/memory_cli.py ttl demo-key 120
 
 # Node variant
 node ./scripts/memory-cli.js store demo-key "world" 30
-```
+\`\`\`
 
 ## 🤝 Contributing
 
@@ -445,5 +445,3 @@ folder ./rispecs/
 
 in @__llms/llms-rise-framework.txt you have what we should build in parity with code feature in
  ./rispecs/
-
-

@@ -136,12 +136,12 @@ The RELATIONAL_PROTOCOL_MAP was beautiful and complete. When we actually impleme
 Initial concern: Will sacred pause slow automation?
 Discovery: Sacred pause prevents automation errors that damage relationships.
 
-```typescript
+\`\`\`typescript
 if (event.action === 'opened' && !ceremonyResult.sacredPause.required) {
   // First-time issue reporting is relational moment - upgrade to sacred pause
   ceremonyResult.sacredPause.required = true;
 }
-```
+\`\`\`
 
 This single line prevents the system from auto-closing a new contributor's first issue with canned response.
 

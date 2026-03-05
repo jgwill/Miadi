@@ -37,7 +37,7 @@ When enabled (STATE=1):
 ## Session Lifecycle
 
 ### 1. Issue Created in Watched Repo
-```
+\`\`\`
 jgwill/Miadi#156 created
     ↓
 Webhook arrives at /app/api/hooks/
@@ -51,10 +51,10 @@ Issue Session Handler triggered
 Create session workspace
     ↓
 Launch Claude with issue context
-```
+\`\`\`
 
 ### 2. Issue Updated in Watched Repo
-```
+\`\`\`
 jgwill/Miadi#156 updated
     ↓
 Webhook arrives
@@ -66,7 +66,7 @@ Find existing session for issue #156
 Resume Claude with update context
     ↓
 Update session metadata
-```
+\`\`\`
 
 ---
 
@@ -74,7 +74,7 @@ Update session metadata
 
 Each issue session gets its own workspace:
 
-```
+\`\`\`
 /src/_sessiondata/8d728a93-a1da-4a39-957d-49470f6e11f5/
 ├── metadata.json              # Issue metadata, timestamps, status
 ├── LAUNCH.sh                  # Initial session launch script
@@ -89,7 +89,7 @@ Each issue session gets its own workspace:
 │   └── issue-156-update-*.md  # Update contexts
 └── proposed/                  # Agent's proposed changes
     └── (files created during session)
-```
+\`\`\`
 
 ---
 
@@ -113,7 +113,7 @@ Each issue session gets its own workspace:
 **Structure**: `{owner}__{repo}__issue-{number}.json`
 
 Example: `jgwill__Miadi__issue-156.json`
-```json
+\`\`\`json
 {
   "session_id": "8d728a93-a1da-4a39-957d-49470f6e11f5",
   "issue_number": 156,
@@ -125,11 +125,11 @@ Example: `jgwill__Miadi__issue-156.json`
   "updates_processed": 3,
   "status": "active"
 }
-```
+\`\`\`
 
 ### Watch List Configuration
 **File**: `Miadi/.github-hooks/watched_repos.json`
-```json
+\`\`\`json
 {
   "repos": [
     {
@@ -145,7 +145,7 @@ Example: `jgwill__Miadi__issue-156.json`
     }
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -153,7 +153,7 @@ Example: `jgwill__Miadi__issue-156.json`
 
 ### Initial Session Prompt
 When issue first created, Claude receives:
-```
+\`\`\`
 You are analyzing a NEW ISSUE in a watched repository.
 
 **Issue Metadata**:
@@ -171,11 +171,11 @@ You are analyzing a NEW ISSUE in a watched repository.
 2. Create context file in ./context/
 3. Propose initial approach
 4. Ask clarifying questions if needed
-```
+\`\`\`
 
 ### Update/Resume Prompt
 When issue updated, Claude receives:
-```
+\`\`\`
 You are RESUMING work on an active issue.
 
 **CONTINUATION MODE**
@@ -191,7 +191,7 @@ You are RESUMING work on an active issue.
 2. Analyze the update
 3. Adjust approach if needed
 4. Continue work
-```
+\`\`\`
 
 ---
 

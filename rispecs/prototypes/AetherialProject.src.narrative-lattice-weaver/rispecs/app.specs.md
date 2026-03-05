@@ -95,7 +95,7 @@ The three universes are **abstract pattern types** (OOP class-level abstractions
 
 #### Natural Progression: How Three Universes Advance Toward Desired Outcome
 
-```
+\`\`\`
 Session Data (Single Truth)
     ↓
 Universe Interpretation (Three Lenses Applied in Parallel)
@@ -112,7 +112,7 @@ Unified Synthesis
     ├─ NCP Validation: Storyform coherence across all three throughlines
     ├─ IAIP Assessment: Relational science alignment per universe
     └─ Narrative Output: Multiverse story with diagram of echoes
-```
+\`\`\`
 
 ### Structural Tension Analysis
 
@@ -224,7 +224,7 @@ The system comprises **seven major components**, each specified in dedicated fil
 
 ### How Components Work Together
 
-```
+\`\`\`
 User invokes: lattice_weave_session(session_id)
     ↓
 Weaver Orchestrator receives request
@@ -242,7 +242,7 @@ Weaver Orchestrator receives request
     ├─ Creates Narrative Synthesizer output
     ├─ Updates Langfuse trace with complete results
     └─ Returns unified narrative + echo map
-```
+\`\`\`
 
 ---
 

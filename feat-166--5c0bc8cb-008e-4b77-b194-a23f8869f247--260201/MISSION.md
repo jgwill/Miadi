@@ -85,7 +85,7 @@ This entity emerged from session 36336f1f-3098-40d5-a902-5e73e5ab6cb2 in mcp-med
 
 ## 📂 Created Artifacts
 
-```
+\`\`\`
 /a/src/Miadi-18/
 ├── scripts/
 │   └── mino-bimaadizi-daa-stc.sh    # Ojibwe-named recursive-safe handler
@@ -95,7 +95,7 @@ This entity emerged from session 36336f1f-3098-40d5-a902-5e73e5ab6cb2 in mcp-med
     ├── MISSION.md                    # This file
     ├── KINSHIP.md                    # Relational context
     └── VERBATIM_INPUT.md             # User's original request
-```
+\`\`\`
 
 ---
 

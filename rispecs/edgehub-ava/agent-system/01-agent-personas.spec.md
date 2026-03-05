@@ -1,6 +1,6 @@
 # Agent Personas Specification
 
-```
+\`\`\`
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║  ⚠️  IMPLEMENTATION STATUS: NEVER ACHIEVED SATISFACTORY IMPLEMENTATION  ║
 ║                                                                          ║
@@ -10,7 +10,7 @@
 ║                                                                          ║
 ║  STATUS: FOR REDESIGN DISCUSSION ONLY                                   ║
 ╚══════════════════════════════════════════════════════════════════════════╝
-```
+\`\`\`
 
 **Document ID**: `agent-personas-v1.0-INTENDED`
 **Last Updated**: 2025-11-18
@@ -83,7 +83,7 @@ Each persona consists of:
 - **Personality Traits**: Weighted characteristics (0-1 scale) with descriptions
 
 **Type Definition**:
-```typescript
+\`\`\`typescript
 interface Persona {
   id: string                      // e.g., "mia-recursive-architect"
   agentId: AgentId                // "Mia" | "Miette" | "Resonova" | "Seraphine" | "Unified"
@@ -99,7 +99,7 @@ interface PersonalityTrait {
   value: number                   // 0-1 scale
   description?: string            // Trait explanation
 }
-```
+\`\`\`
 
 ---
 
@@ -435,16 +435,16 @@ interface PersonalityTrait {
 **Endpoint**: `POST /api/session/switch-persona`
 
 **Request**:
-```json
+\`\`\`json
 {
   "sessionId": "session-uuid",
   "newPersona": "miette-sprite",
   "preserveMode": true
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "session": {
     "id": "session-uuid",
@@ -455,7 +455,7 @@ interface PersonalityTrait {
   },
   "transitionMessage": "Miette joins you with creative, playful energy"
 }
-```
+\`\`\`
 
 **Status**: ✅ API implemented but not integrated. Switching personas doesn't change agent behavior.
 

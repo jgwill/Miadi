@@ -91,7 +91,7 @@ This document provides technical guidance for the `WillWrite` application implem
     6.  **Checkpoint Files**: Session state preservation for resume capabilities
 
 **Directory Structure**:
-```
+\`\`\`
 Logs/
 └── Generation_{timestamp}/
     ├── LangchainDebug/
@@ -103,6 +103,6 @@ Logs/
     ├── Main.log
     ├── Story.md
     └── Story.json
-```
+\`\`\`
 
 **See**: `rispecs/Logging_And_Traceability_Specification.md` for complete specification.

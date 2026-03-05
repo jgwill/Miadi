@@ -21,7 +21,7 @@ Interactive menu-driven interface for spiral memory operations.
 
 #### Usage
 
-```bash
+\`\`\`bash
 # Basic usage (connects to localhost:3333 by default)
 ./spiral-cli.sh
 
@@ -32,7 +32,7 @@ export MIADI_API_URL=https://miadi.vercel.app
 # Custom participant
 export MIADI_PARTICIPANT=developer
 ./spiral-cli.sh
-```
+\`\`\`
 
 #### Requirements
 
@@ -42,7 +42,7 @@ export MIADI_PARTICIPANT=developer
 
 #### Installation
 
-```bash
+\`\`\`bash
 # Install dependencies (Ubuntu/Debian)
 sudo apt-get install curl jq
 
@@ -51,15 +51,15 @@ chmod +x spiral-cli.sh
 
 # Optional: Add to PATH
 sudo ln -s $(pwd)/spiral-cli.sh /usr/local/bin/spiral-cli
-```
+\`\`\`
 
 ## Spiral Memory Patterns
 
 ### Key Format
 
-```
+\`\`\`
 {namespace}.{topic}.{timestamp}
-```
+\`\`\`
 
 ### Namespaces
 
@@ -72,13 +72,13 @@ sudo ln -s $(pwd)/spiral-cli.sh /usr/local/bin/spiral-cli
 
 ### Example Keys
 
-```
+\`\`\`
 Story.authentication.1729639200
 Diary.user.migwech.1729639245
 Workspace.miadi.session.abc123
 Agent.ava.memory.context.1729639300
 RAG.user.query.rag-1729639200-a4f8b2c
-```
+\`\`\`
 
 ## Ceremonial Phases
 
@@ -94,31 +94,31 @@ All memories can be tagged with ceremonial phases:
 
 ### Store a Story
 
-```bash
+\`\`\`bash
 # Run spiral-cli.sh and choose option 1
 Namespace: Story
 Topic: authentication-flow
 Content: {"title": "Auth Story", "content": "..."}
 Agent: ava
-```
+\`\`\`
 
 ### Spiral Descent
 
-```bash
+\`\`\`bash
 # Option 3
 Root key: Story.authentication.1729639200
 Max depth: 3
 Flatten: y
-```
+\`\`\`
 
 This will recursively find all related memories up to 3 levels deep.
 
 ### Pattern Search
 
-```bash
+\`\`\`bash
 # Option 5
 Pattern: Story.auth*
-```
+\`\`\`
 
 Finds all story keys starting with "auth".
 
@@ -126,10 +126,10 @@ Finds all story keys starting with "auth".
 
 The tool implements seven-generation thinking for memory deletion:
 
-```bash
+\`\`\`bash
 # Option 8
 Key to queue: Story.old-topic.1234567890
-```
+\`\`\`
 
 This doesn't delete immediately - it queues the memory for future review, respecting the principle that we should consider the impact of deletion over seven generations.
 
@@ -149,49 +149,49 @@ The CLI tool connects to the Miadi API server and uses the following endpoints:
 
 Set these environment variables before running:
 
-```bash
+\`\`\`bash
 # API server URL (default: http://localhost:3333)
 export MIADI_API_URL=https://your-server.com
 
 # Participant identifier (default: user)
 export MIADI_PARTICIPANT=your-username
-```
+\`\`\`
 
 ## Troubleshooting
 
 ### Cannot connect to API
 
-```
+\`\`\`
 Warning: Cannot connect to API at http://localhost:3333
-```
+\`\`\`
 
 **Solution**: Start your Miadi API server or set `MIADI_API_URL` to the correct URL.
 
 ### jq command not found
 
-```
+\`\`\`
 Error: jq is required but not installed.
-```
+\`\`\`
 
 **Solution**: Install jq:
-```bash
+\`\`\`bash
 # Ubuntu/Debian
 sudo apt-get install jq
 
 # macOS
 brew install jq
-```
+\`\`\`
 
 ### Permission denied
 
-```
+\`\`\`
 bash: ./spiral-cli.sh: Permission denied
-```
+\`\`\`
 
 **Solution**: Make the script executable:
-```bash
+\`\`\`bash
 chmod +x spiral-cli.sh
-```
+\`\`\`
 
 ## Future Enhancements
 

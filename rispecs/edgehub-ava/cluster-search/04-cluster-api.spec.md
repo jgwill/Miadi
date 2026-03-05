@@ -146,14 +146,14 @@ The API creates progression through:
 **Authentication**: Bearer token (ITERAX_TOKEN or ITERAX_TOKEN_WRITER)
 
 **Response Format**:
-```json
+\`\`\`json
 {
   "keys": ["key1", "key2", "key3", ...]
 }
-```
+\`\`\`
 
 **Error Responses**:
-```json
+\`\`\`json
 // Missing authentication
 {
   "error": "Unauthorized",
@@ -172,7 +172,7 @@ Status: 400
   "error": "Failed to search keys"
 }
 Status: 500
-```
+\`\`\`
 
 #### 2. View Key Endpoint
 
@@ -186,17 +186,17 @@ Status: 500
 **Authentication**: Bearer token (ITERAX_TOKEN or ITERAX_TOKEN_WRITER)
 
 **Response Format**:
-```json
+\`\`\`json
 {
   "key": "config:database",
   "type": "hash",
   "value": { "host": "localhost", "port": 5432 },
   "timestamp": "2025-11-15T10:30:00.000Z"
 }
-```
+\`\`\`
 
 **Error Responses**:
-```json
+\`\`\`json
 // Missing authentication
 {
   "error": "Unauthorized",
@@ -225,12 +225,12 @@ Status: 404
   "message": "An error occurred while accessing Redis"
 }
 Status: 500
-```
+\`\`\`
 
 ### Authentication System
 
 **Token Validation Function**:
-```typescript
+\`\`\`typescript
 function validateToken(request: Request): boolean {
   const authHeader = request.headers.get("Authorization")
 
@@ -246,10 +246,10 @@ function validateToken(request: Request): boolean {
   return token === process.env.ITERAX_TOKEN ||
          token === process.env.ITERAX_TOKEN_WRITER
 }
-```
+\`\`\`
 
 **Usage Pattern**:
-```typescript
+\`\`\`typescript
 export async function GET(request: Request) {
   // Validate first
   if (!validateToken(request)) {
@@ -265,22 +265,22 @@ export async function GET(request: Request) {
   // Proceed with request handling
   // ...
 }
-```
+\`\`\`
 
 **Client-Side Integration**:
-```typescript
+\`\`\`typescript
 import { authenticatedFetch } from '@/lib/client-auth'
 
 // Client uses helper that includes token
 const response = await authenticatedFetch(
   `/api/cluster/view-key?key=${encodeURIComponent(key)}`
 )
-```
+\`\`\`
 
 ### Type-Aware Data Retrieval
 
 **smartGet Function** (`lib/redis-smart.ts`):
-```typescript
+\`\`\`typescript
 async function smartGet(redis: Redis, key: string) {
   // Determine key type
   const type = await redis.type(key)
@@ -319,19 +319,19 @@ async function smartGet(redis: Redis, key: string) {
 
   return { type, value }
 }
-```
+\`\`\`
 
 ### Glyph Search Processing
 
 **Glyph Detection**:
-```typescript
+\`\`\`typescript
 // Regex matches emoji and unicode symbols
 const glyphRegex = /[\p{Emoji_Presentation}\p{Emoji}\u{FE0F}\u{1F3FB}-\u{1F3FF}]/gu
 const glyphs = term.match(glyphRegex) || []
-```
+\`\`\`
 
 **Pattern Matching**:
-```typescript
+\`\`\`typescript
 if (glyphs.length > 0) {
   // Get patterns associated with glyphs
   const patterns = getGlyphPatterns(glyphs)
@@ -345,28 +345,28 @@ if (glyphs.length > 0) {
   // Regular text search
   keys = await scanKeys(term)
 }
-```
+\`\`\`
 
 **scanKeys Function** (lib/scan-subkeys.ts):
-```typescript
+\`\`\`typescript
 async function scanKeys(pattern: string): Promise<string[]> {
   // Uses Redis SCAN for efficient key retrieval
   // Handles pagination automatically
   // Returns array of matching keys
 }
-```
+\`\`\`
 
 ### Redis Client Initialization
 
 **Connection Setup**:
-```typescript
+\`\`\`typescript
 import { Redis } from "@upstash/redis"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!
 })
-```
+\`\`\`
 
 **Environment Variables Required**:
 - `KV_REST_API_URL`: Upstash Redis REST URL
@@ -403,7 +403,7 @@ const redis = new Redis({
 ### Endpoint Implementations
 
 **Search Route** (`/api/cluster/search/route.ts`):
-```typescript
+\`\`\`typescript
 export async function GET(request: NextRequest) {
   // 1. Validate authentication
   if (!validateToken(request)) {
@@ -439,10 +439,10 @@ export async function GET(request: NextRequest) {
   // 5. Return results
   return NextResponse.json({ keys })
 }
-```
+\`\`\`
 
 **View Key Route** (`/api/cluster/view-key/route.ts`):
-```typescript
+\`\`\`typescript
 export async function GET(request: Request) {
   // 1. Validate authentication
   if (!validateToken(request)) {
@@ -503,12 +503,12 @@ export async function GET(request: Request) {
     }
   )
 }
-```
+\`\`\`
 
 ### Error Handling Patterns
 
 **Try-Catch for Redis Errors**:
-```typescript
+\`\`\`typescript
 try {
   const keys = await scanKeys(term)
   return NextResponse.json({ keys })
@@ -519,7 +519,7 @@ try {
     { status: 500 }
   )
 }
-```
+\`\`\`
 
 **Specific Error Messages**:
 - 401: Authentication failure (missing/invalid token)
@@ -549,7 +549,7 @@ try {
 
 ### Search Request Flow
 
-```
+\`\`\`
 Client: GET /api/cluster/search?term=config
   ↓
 [API validates token]
@@ -571,11 +571,11 @@ Client: GET /api/cluster/search?term=config
 Client receives key list
   ↓
 Client renders cluster visualization
-```
+\`\`\`
 
 ### View Key Request Flow
 
-```
+\`\`\`
 Client: GET /api/cluster/view-key?key=config:database
   ↓
 [API validates token]
@@ -595,7 +595,7 @@ Client: GET /api/cluster/view-key?key=config:database
 Client receives typed value
   ↓
 Client displays formatted content
-```
+\`\`\`
 
 ## Quality Criteria Validation
 

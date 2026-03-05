@@ -11,7 +11,7 @@ The **Narrative Beats System** transforms every GitHub webhook event into a **th
 
 ## Architecture Flow
 
-```
+\`\`\`
 GitHub Webhook
     ↓
 .github-hooks/narrative_processor.sh
@@ -25,7 +25,7 @@ Redis Storage (ncp:beats:*)
 /api/narrative-bridge/beats (retrieval API)
     ↓
 /narrative-beats (UI Visualization)
-```
+\`\`\`
 
 ## Accessing the UI
 
@@ -95,7 +95,7 @@ Every beat is analyzed through three distinct lenses:
 
 Each beat contains:
 
-```typescript
+\`\`\`typescript
 {
   id: string;                    // Unique beat identifier
   event_id: string;              // Source GitHub event
@@ -117,7 +117,7 @@ Each beat contains:
   characters: string[];          // Involved agents
   metadata: object;              // Additional context
 }
-```
+\`\`\`
 
 ## Coherence Score
 
@@ -183,7 +183,7 @@ Closure and conclusion. Issues closed, features shipped, cycles completed.
 
 ### REST API
 
-```bash
+\`\`\`bash
 # Get all beats from last 7 days
 GET /api/narrative-bridge/beats
 
@@ -195,11 +195,11 @@ GET /api/narrative-bridge/beats?beatId=beat_1768299464022_github:w
 
 # Custom date range with pagination
 GET /api/narrative-bridge/beats?startDate=2026-01-01&endDate=2026-01-13&limit=20&offset=0
-```
+\`\`\`
 
 ### MCP Tools
 
-```typescript
+\`\`\`typescript
 // List beats with filters
 const result = await narrativeBridgeTools.listBeats(
   '2026-01-01T00:00:00Z',  // startDate
@@ -216,7 +216,7 @@ const beat = await narrativeBridgeTools.getBeat('beat_1768299464022_github:w');
 
 // Get recent beats
 const recent = await narrativeBridgeTools.getRecentBeats(7, 20);
-```
+\`\`\`
 
 ## Integration with Live Story Monitor
 
@@ -235,11 +235,11 @@ The Narrative Beats System complements the **Live Story Monitor** (`/live-story-
 
 Beats are stored in Redis with 7-day TTL:
 
-```
+\`\`\`
 ncp:beats:2026-01-13          # Today's beats (LIST)
 ncp:beat:{beatId}              # Individual beat (HASH)
 ncp:beats:current:latest       # Latest beat pointer (STRING)
-```
+\`\`\`
 
 **Expiration**: Beats expire after 7 days automatically. For long-term storage, archive to:
 - Episode files (`stories/multiverse_3act_2512012121/episodes/`)
@@ -250,17 +250,17 @@ ncp:beats:current:latest       # Latest beat pointer (STRING)
 
 ### Check Beat Creation
 
-```bash
+\`\`\`bash
 # Watch webhook processing
 tail -f /src/logs-webhook-output.log
 
 # Watch structured logs
 tail -f /a/src/logs.miadi.log | jq 'select(.label=="narrative.processor")'
-```
+\`\`\`
 
 ### Query Redis Directly
 
-```bash
+\`\`\`bash
 # Via threeways MCP (if configured)
 miadi-scan-keys pattern="ncp:beats:*"
 miadi-get-memory key="ncp:beats:2026-01-13"
@@ -268,13 +268,13 @@ miadi-get-memory key="ncp:beats:2026-01-13"
 # Via redis-cli
 redis-cli LRANGE ncp:beats:2026-01-13 0 -1
 redis-cli HGETALL ncp:beat:{beatId}
-```
+\`\`\`
 
 ### Manual Beat Creation
 
 Beats are created automatically from GitHub webhooks, but you can also create them programmatically:
 
-```typescript
+\`\`\`typescript
 const analysis = await miadiApi.analyzeNarrativeEvent({
   event_type: 'issues',
   event_id: 'test_001',
@@ -290,7 +290,7 @@ const beat = await miadiApi.createStoryBeat({
   analysis,
   raw_payload: { /* original payload */ }
 });
-```
+\`\`\`
 
 ## Related Documentation
 

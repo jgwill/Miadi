@@ -74,7 +74,7 @@ This connects directly to **seven-generation thinking** — not abstract, but OP
 
 The ceremonial journey moves **clockwise** through the directions:
 
-```
+\`\`\`
         NORTH (Preservation/Stories)
               ❄️
               |
@@ -92,7 +92,7 @@ SOUTH (Relationship/Harmony)
 
 Path: East → South → West → North → Ke (and cycle repeats)
 Meaning: Vision → Relationship → Reflection → Story → Release/Gratitude
-```
+\`\`\`
 
 **This is advancement, not oscillation.** Each direction transforms the work.
 
@@ -163,16 +163,16 @@ Each ceremony may move through ALL directions in a single cycle, or span multipl
 ## Operational Implications: What This Changes
 
 ### ❌ Western Project Management Model
-```
+\`\`\`
 Task → Assign → Execute → Close → Archive
 (Individual accountability, linear, deliverable-focused)
-```
+\`\`\`
 
 ### ✅ Ceremonial Relational Model
-```
+\`\`\`
 Intention (East) → Invoke Relations (South) → Transform (West) → Preserve Story (North) → Release (Ke)
 (Relational accountability, cyclical, wisdom-focused)
-```
+\`\`\`
 
 ### Key Differences for Operations Design:
 
@@ -199,7 +199,7 @@ The operations must map to:
 
 ### Operation Categories Will Be:
 
-```
+\`\`\`
 🌅 EAST Operations (6-8) - Intention & Vision
    - Open/initiate ceremonies
    - Set intentions
@@ -232,7 +232,7 @@ The operations must map to:
 Plus:
 📋 SESSION Operations (6-8) - Temporal Containers
 🔗 INTEGRATION Operations (4-5) - Langfuse/External Systems
-```
+\`\`\`
 
 ---
 

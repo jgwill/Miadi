@@ -126,4 +126,4 @@ class TestApiParity:
         # Check for CORS headers
         headers = response.headers
         assert "access-control-allow-origin" in headers or "Access-Control-Allow-Origin" in headers, \
-            "CORS headers should be present" 
+            "CORS headers should be present"

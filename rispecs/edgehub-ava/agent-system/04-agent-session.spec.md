@@ -1,6 +1,6 @@
 # Agent Session Specification
 
-```
+\`\`\`
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║  ⚠️  IMPLEMENTATION STATUS: PARTIALLY BUILT, NEVER SATISFACTORILY USED  ║
 ║                                                                          ║
@@ -11,7 +11,7 @@
 ║                                                                          ║
 ║  STATUS: FOR REDESIGN DISCUSSION ONLY                                   ║
 ╚══════════════════════════════════════════════════════════════════════════╝
-```
+\`\`\`
 
 **Document ID**: `agent-session-v1.0-PARTIAL`
 **Last Updated**: 2025-11-18
@@ -82,7 +82,7 @@ Sessions can be created, stored, retrieved, and updated—but this state isn't c
 ### Session Structure
 
 **Type Definition**:
-```typescript
+\`\`\`typescript
 interface AgentSession {
   id: string                          // Unique session identifier (UUID)
   userId?: string                     // Optional user identifier for multi-session tracking
@@ -94,12 +94,12 @@ interface AgentSession {
   lastActivity: number                // Last interaction timestamp (ms)
   metadata?: Record<string, any>      // Custom session data
 }
-```
+\`\`\`
 
 ### Session Lifecycle
 
 **1. Session Creation** (`createSession`):
-```typescript
+\`\`\`typescript
 // Request
 {
   personaId: "mia-recursive-architect",
@@ -115,19 +115,19 @@ interface AgentSession {
 // Resolves capabilities for persona/mode/context
 // Stores in Redis with 24-hour TTL
 // Returns complete session object
-```
+\`\`\`
 
 **2. Session Retrieval** (`getCurrentSession`):
-```typescript
+\`\`\`typescript
 // Request sessionId
 // Retrieves from Redis
 // Updates lastActivity timestamp
 // Extends TTL to 24 hours from now
 // Returns session object or null if not found
-```
+\`\`\`
 
 **3. Mode Switching** (`switchMode`):
-```typescript
+\`\`\`typescript
 // Request sessionId + newModeId + optional context overrides
 // Retrieves current session
 // Validates new mode exists
@@ -135,10 +135,10 @@ interface AgentSession {
 // Updates session with new mode and capabilities
 // Stores updated session in Redis
 // Returns updated session
-```
+\`\`\`
 
 **4. Persona Switching** (`switchPersona`):
-```typescript
+\`\`\`typescript
 // Request sessionId + newPersonaId + preserveMode flag
 // Retrieves current session
 // Validates new persona exists
@@ -147,26 +147,26 @@ interface AgentSession {
 // Updates session with new persona, potentially new mode, new capabilities
 // Stores updated session in Redis
 // Returns updated session
-```
+\`\`\`
 
 **5. Context Updates** (`updateContext`):
-```typescript
+\`\`\`typescript
 // Request sessionId + context overrides
 // Retrieves current session
 // Updates context variables
 // Re-resolves capabilities with new context
 // Stores updated session
 // Returns updated session
-```
+\`\`\`
 
 **6. Session End** (`endSession`):
-```typescript
+\`\`\`typescript
 // Request sessionId
 // Retrieves session to get userId
 // Removes session from Redis
 // Removes from user session index
 // Session content remains (with own TTL) for analysis
-```
+\`\`\`
 
 ---
 
@@ -175,7 +175,7 @@ interface AgentSession {
 ### Storage Layer
 
 **Redis Structure**:
-```
+\`\`\`
 Keys:
   agent:session:{sessionId}           → Session object (24h TTL)
   agent:sessions:user:{userId}        → Set of session IDs for user (24h TTL)
@@ -186,7 +186,7 @@ Example:
   agent:sessions:user:user123
   session:550e8400:mia-recursive-architect:voice_input_20251118123045
   session:550e8400:seraphine-navigator:walking_notes_20251118143022
-```
+\`\`\`
 
 **TTL Strategy**:
 - **24-hour TTL** on all session-related keys
@@ -197,7 +197,7 @@ Example:
 ### Session Manager Methods
 
 **Core Session Operations**:
-```typescript
+\`\`\`typescript
 class SessionManager {
   // Create new session
   static async createSession(
@@ -259,10 +259,10 @@ class SessionManager {
   // Cleanup expired sessions
   static async cleanupExpiredSessions(): Promise<number>
 }
-```
+\`\`\`
 
 **Session Content Operations**:
-```typescript
+\`\`\`typescript
 class SessionManager {
   // Store generic content
   static async storeSessionContent(
@@ -294,7 +294,7 @@ class SessionManager {
     context?: any
   ): Promise<string>
 }
-```
+\`\`\`
 
 **Implementation Status**: ✅ All methods fully implemented and functional
 
@@ -305,7 +305,7 @@ class SessionManager {
 ### Content Types
 
 **Voice Interactions**:
-```typescript
+\`\`\`typescript
 {
   sessionId: "550e8400-e29b-41d4-a716-446655440000",
   persona: "seraphine-navigator",
@@ -318,10 +318,10 @@ class SessionManager {
   timestamp: "2025-11-18T12:30:45.123Z",
   key: "voice_input_20251118123045"
 }
-```
+\`\`\`
 
 **Walking Notes**:
-```typescript
+\`\`\`typescript
 {
   sessionId: "550e8400-e29b-41d4-a716-446655440000",
   persona: "seraphine-navigator",
@@ -335,10 +335,10 @@ class SessionManager {
   timestamp: "2025-11-18T14:30:22.456Z",
   key: "walking_notes_20251118143022"
 }
-```
+\`\`\`
 
 **Custom Content**:
-```typescript
+\`\`\`typescript
 // Store arbitrary content in session namespace
 {
   sessionId: "...",
@@ -348,7 +348,7 @@ class SessionManager {
   timestamp: "...",
   key: "custom_key"
 }
-```
+\`\`\`
 
 **Intended Use Cases**:
 - Store voice interactions for later review
@@ -368,7 +368,7 @@ class SessionManager {
 **Endpoint**: `POST /api/session/start`
 
 **Request**:
-```json
+\`\`\`json
 {
   "persona": "mia-recursive-architect",
   "mode": "desktop",
@@ -378,10 +378,10 @@ class SessionManager {
   ],
   "userId": "user123"
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "session": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -419,7 +419,7 @@ class SessionManager {
     }
   }
 }
-```
+\`\`\`
 
 **Status**: ✅ Implemented and functional
 
@@ -430,7 +430,7 @@ class SessionManager {
 **Endpoint**: `GET /api/session/current?sessionId={id}`
 
 **Response**:
-```json
+\`\`\`json
 {
   "session": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -446,7 +446,7 @@ class SessionManager {
   "currentContext": [/* context */],
   "timestamp": "2025-11-18T12:00:00.000Z"
 }
-```
+\`\`\`
 
 **Status**: ✅ Implemented and functional
 
@@ -457,7 +457,7 @@ class SessionManager {
 **Endpoint**: `POST /api/session/switch-mode`
 
 **Request**:
-```json
+\`\`\`json
 {
   "sessionId": "550e8400-e29b-41d4-a716-446655440000",
   "newMode": "walking",
@@ -466,10 +466,10 @@ class SessionManager {
     { "name": "pace", "type": "activity", "value": "brisk" }
   ]
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "session": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -487,7 +487,7 @@ class SessionManager {
     "visualStyle": "walking"
   }
 }
-```
+\`\`\`
 
 **Status**: ✅ Implemented but UI adaptation not applied
 
@@ -498,16 +498,16 @@ class SessionManager {
 **Endpoint**: `POST /api/session/switch-persona`
 
 **Request**:
-```json
+\`\`\`json
 {
   "sessionId": "550e8400-e29b-41d4-a716-446655440000",
   "newPersona": "miette-sprite",
   "preserveMode": true
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "session": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -521,7 +521,7 @@ class SessionManager {
   },
   "transitionMessage": "Miette joins you with playful, creative energy"
 }
-```
+\`\`\`
 
 **Status**: ✅ Implemented but persona switch doesn't change agent behavior
 

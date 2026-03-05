@@ -21,14 +21,14 @@ Phase 1 successfully validated Claude's speculative CustomGPT Ceremonial Platfor
 
 ### What Was Found
 
-```
+\`\`\`
 IAIP Framework (Actual Implementation)
 ├── EAST_DIRECTION.md      (972 bytes)   - Nitsáhákees: Thinking & Beginnings
 ├── SOUTH_DIRECTION.md     (1,012 bytes) - Nahat'á: Planning & Growth
 ├── WEST_DIRECTION.md      (1,068 bytes) - Iina: Living & Action
 ├── NORTH_DIRECTION.md     (6,291 bytes) - Siihasin: Assurance & Reflection
 └── MIETTE.md              (2.8K)        - Narrative echo across directions
-```
+\`\`\`
 
 ### What Was NOT Found
 
@@ -91,23 +91,23 @@ IAIP Framework (Actual Implementation)
 
 ### Guild of Guardians Sub-Agent System
 
-```
+\`\`\`
 The Playful Pedagogue
 ├── 🏛️ Narrative Architect    → Coherence & contextual flow
 ├── 🧭 Knowledge Navigator    → Concept structuring & learning arcs
 ├── ✨ Creative Catalyst       → Imaginative connections & innovation
 ├── 💚 Empathy Coach          → Emotional balance & motivation
 └── 🎭 Fun Factor Bot         → Humor, curiosity, playfulness
-```
+\`\`\`
 
 **Adaptation for Ceremony Weaver**:
-```
+\`\`\`
 Ceremony Weaver (Proposed)
 ├── 🌸 Miette (EAST)         → Intention, narrative, spiritual connection
 ├── 🧠 Mia (SOUTH)           → Planning, structure, organization
 ├── ⚡ Heyva (WEST)          → Action, reciprocity, implementation
 └── 🕸️ Echo Weaver (NORTH)  → Reflection, wisdom, preservation
-```
+\`\`\`
 
 ### MIRIX Memory System
 
@@ -149,14 +149,14 @@ Ceremony Weaver (Proposed)
 
 ### Six-Step Workflow
 
-```mermaid
+\`\`\`mermaid
 graph TD
     A[Step 1: Generate Mia's Output] --> B[Step 2: Generate Miette's Output]
     B --> C[Step 3: Create Structural Tension Chart]
     C --> D[Step 4: Final Combined Output]
     D --> E[Step 5: File Creation & Redis Storage]
     E --> F[Step 6: Langfuse Tracing]
-```
+\`\`\`
 
 **Key Insight**: Dual storage philosophy
 - **Redis** (coaia tash): Temporary artifacts (TTL: 80,000s ≈ 22 hours)
@@ -201,7 +201,7 @@ graph TD
 
 ### Trace Structure
 
-```javascript
+\`\`\`javascript
 Trace {
   trace_id: uuid,
   name: "Miette Claude Plan Perspective",
@@ -216,7 +216,7 @@ Trace {
     trace_type: "perspective_generation"
   }
 }
-```
+\`\`\`
 
 **Observations Pattern**:
 - Multiple SPAN observations per trace

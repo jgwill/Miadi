@@ -212,7 +212,7 @@ The panel creates progression through:
 ### Component Structure
 
 **GlyphSearchPanel Component**:
-```typescript
+\`\`\`typescript
 Props:
   - className?: string (optional styling)
 
@@ -223,12 +223,12 @@ State:
 
 Available Glyphs:
   ["🧠", "🌸", "🎵", "🌿", "🎨", "⚔️", "🛡️", "🔮", "🌊", "🦉", "💧", "🌀", "🔥"]
-```
+\`\`\`
 
 ### Interaction Handlers
 
 **Glyph Click Handler**:
-```typescript
+\`\`\`typescript
 function handleGlyphClick(glyph: string, event: MouseEvent) {
   event.preventDefault()
 
@@ -251,10 +251,10 @@ function handleGlyphClick(glyph: string, event: MouseEvent) {
     return newGlyphs
   })
 }
-```
+\`\`\`
 
 **Search Execution**:
-```typescript
+\`\`\`typescript
 function handleSearch(term: string) {
   if (term.trim()) {
     router.push(`/c/${encodeURIComponent(term.trim())}`)
@@ -265,20 +265,20 @@ function handleSubmit(e: FormEvent) {
   e.preventDefault()
   handleSearch(searchTerm)
 }
-```
+\`\`\`
 
 **Clear Selection**:
-```typescript
+\`\`\`typescript
 function clearSelection() {
   setSelectedGlyphs([])
   setSearchTerm("")
 }
-```
+\`\`\`
 
 ### Visual Layout
 
 **Panel Structure**:
-```
+\`\`\`
 ┌─ Panel Container ─────────────────────────────────┐
 │ ┌─ Toggle Button ───────────────────────────────┐ │
 │ │  Glyph Search                         ⌄ or ⌃  │ │
@@ -301,7 +301,7 @@ function clearSelection() {
 │                                                    │
 │ Tip: Hold CTRL and click a glyph to search        │
 └────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Styling Requirements
 
@@ -374,7 +374,7 @@ All elements adapt to dark theme:
 
 ### Glyph Selection Flow
 
-```
+\`\`\`
 User clicks 🧠 (not holding CTRL)
   ↓
 handleGlyphClick(🧠, event)
@@ -393,11 +393,11 @@ UI updates:
   - Selection area shows: [🧠 ×]
   - Glyph 🧠 highlighted in grid
   - Search input value: "🧠"
-```
+\`\`\`
 
 ### CTRL+Click Immediate Search Flow
 
-```
+\`\`\`
 User CTRL+clicks 🎨
   ↓
 handleGlyphClick(🎨, event)
@@ -415,11 +415,11 @@ router.push("/c/%F0%9F%A7%A0%F0%9F%8E%A8")
 Page navigates to cluster view
   ↓
 Cluster view searches for keys containing "🧠🎨"
-```
+\`\`\`
 
 ### Clear Selection Flow
 
-```
+\`\`\`
 User clicks Clear button
   ↓
 clearSelection()
@@ -432,7 +432,7 @@ UI updates:
   - Selection area shows: "Select glyphs below..."
   - All glyphs unhighlighted in grid
   - Search input cleared
-```
+\`\`\`
 
 ## Integration Points
 
@@ -445,14 +445,14 @@ UI updates:
 - Source of truth for glyph meanings
 
 Example structure:
-```typescript
+\`\`\`typescript
 const GlyphMap = {
   "🧠": { name: "Strategic", type: "persona", ... },
   "🎨": { name: "Creative", type: "persona", ... },
   "🌸": { name: "Nurturing", type: "persona", ... },
   // ... etc
 }
-```
+\`\`\`
 
 ### Search Integration
 

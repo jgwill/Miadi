@@ -48,24 +48,24 @@ The Agent Execution API Demo page (`/agent-demo`) **successfully loads and rende
 **File**: `app/api/agent/stream/[executionId]/route.ts:13-17`
 
 **Problem**:
-```typescript
+\`\`\`typescript
 // BEFORE (Next.js 14 pattern - BROKEN in Next.js 15)
 export async function GET(
   request: NextRequest,
   { params }: { params: { executionId: string } }
 ) {
   const { executionId } = params;  // ERROR: params is not awaited
-```
+\`\`\`
 
 **Solution**:
-```typescript
+\`\`\`typescript
 // AFTER (Next.js 15 pattern - CORRECT)
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ executionId: string }> }
 ) {
   const { executionId } = await params;  // CORRECT: params is awaited
-```
+\`\`\`
 
 **Reason**: Next.js 15 made `params` a Promise to support dynamic rendering and optimize performance. All dynamic route handlers must await params before accessing.
 
@@ -88,10 +88,10 @@ export async function GET(
 
 The `advanced_python_agent.py` script (line 96) uses the Claude Agent SDK's interactive `query()` function:
 
-```python
+\`\`\`python
 async for message in claude_query(prompt=enhanced_prompt, options=options):
     # ...
-```
+\`\`\`
 
 **Why This Fails**:
 
@@ -109,13 +109,13 @@ async for message in claude_query(prompt=enhanced_prompt, options=options):
    - Agent SDK hangs waiting for user input that never comes
 
 **Evidence**:
-```bash
+\`\`\`bash
 $ timeout 30 python3 /src/sdk-claude/advanced_python_agent.py \
   --execution-id "test-123" \
   --agent-type "storytelling" \
   --task "Write a short story"
 # Result: Timeout - process hung indefinitely
-```
+\`\`\`
 
 ---
 
@@ -123,7 +123,7 @@ $ timeout 30 python3 /src/sdk-claude/advanced_python_agent.py \
 
 ### Current Approach (BROKEN)
 
-```
+\`\`\`
 Browser
   ↓ (POST request)
 Next.js API Route (app/api/agent/execute/route.ts)
@@ -132,7 +132,7 @@ Python Process (advanced_python_agent.py)
   ↓ (uses async query())
 Claude Agent SDK (interactive mode)
   ↗ (HANGS - no terminal/stdin)
-```
+\`\`\`
 
 ### Why It Doesn't Work
 

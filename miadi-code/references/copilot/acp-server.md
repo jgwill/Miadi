@@ -17,23 +17,23 @@ GitHub Copilot CLI can be started as an ACP server using the `--acp` flag. The s
 
 By default, when providing the `--acp` flag, `stdio` mode will be inferred. The `--stdio` flag can also be provided for disambiguation.
 
-```bash
+\`\`\`bash
 copilot --acp --stdio
-```
+\`\`\`
 
 ### TCP mode
 
 If the `--port` flag is provided in combination with the `--acp` flag, the server is started in TCP mode.
 
-```bash
+\`\`\`bash
 copilot --acp --port 3000
-```
+\`\`\`
 
 ## Integrating with the ACP server
 
 There is a growing ecosystem of libraries to programmatically interact with ACP servers. Given GitHub Copilot CLI is correctly installed and authenticated, the following example demonstrates using the [typescript](https://agentclientprotocol.com/libraries/typescript) client to send a single prompt and print the AI response.
 
-```typescript
+\`\`\`typescript
 import * as acp from "@agentclientprotocol/sdk";
 import { spawn } from "node:child_process";
 import { Readable, Writable } from "node:stream";
@@ -110,7 +110,7 @@ main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
-```
+\`\`\`
 
 ## Further reading
 

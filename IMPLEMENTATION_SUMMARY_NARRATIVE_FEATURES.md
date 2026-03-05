@@ -151,7 +151,7 @@ The following pages already exist and are fully functional:
 ## 📊 Documentation Statistics
 
 ### Files Created
-```
+\`\`\`
 Kids Documentation:
   - NarrativeBridge_for_Kids.md        5.7 KB
   - ThreeUniverses_for_Kids.md         7.6 KB
@@ -171,7 +171,7 @@ UI Components:
 Updated Files:
   - app/docs/kids/index.md             (enhanced)
   - README.md                          (enhanced)
-```
+\`\`\`
 
 ### Total New Content
 - **~58 KB** of new documentation
@@ -229,7 +229,7 @@ Updated Files:
 ## 📍 File Locations
 
 ### Documentation
-```
+\`\`\`
 app/docs/
 ├── NARRATIVE_INTELLIGENCE.md          (16 KB - Technical Reference)
 ├── apis/
@@ -240,10 +240,10 @@ app/docs/
     ├── ThreeUniverses_for_Kids.md     (7.6 KB - NEW)
     ├── LiveStoryMonitor_for_Kids.md   (8.6 KB - NEW)
     └── NarrativeLattice_for_Kids.md   (7.8 KB - NEW)
-```
+\`\`\`
 
 ### UI Pages
-```
+\`\`\`
 app/
 ├── narrative-bridge/
 │   └── page.tsx                       (3.5 KB - NEW Interactive Demo)
@@ -253,12 +253,12 @@ app/
 │   └── page.tsx                       (EXISTING - Verified)
 └── narrative-performance/
     └── page.tsx                       (EXISTING - Verified)
-```
+\`\`\`
 
 ### Updated Main Files
-```
+\`\`\`
 README.md                              (UPDATED - Feature List)
-```
+\`\`\`
 
 ---
 

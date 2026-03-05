@@ -7,8 +7,50 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { processGitHubEvent } from '@/lib/github-ceremony-processor';
 
+// Validate GitHub webhook signature
+async function validateGitHubWebhook(request: Request): Promise<boolean> {
+  const signature = request.headers.get('x-hub-signature-256');
+  
+  // In non-production allow requests without signature for testing
+  if (!signature) {
+    if (process.env.NODE_ENV !== 'production') return true;
+    return false;
+  }
+
+  const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    console.error('GitHub webhook secret is not configured');
+    return false;
+  }
+
+  try {
+    const clonedRequest = request.clone();
+    const payload = await clonedRequest.text();
+    const crypto = require('crypto');
+    const hmac = crypto.createHmac('sha256', webhookSecret);
+    hmac.update(payload);
+    const calculatedSignature = `sha256=${hmac.digest('hex')}`;
+    const match = calculatedSignature === signature;
+    
+    // Allow mismatch during local tests
+    if (!match && process.env.NODE_ENV !== 'production') return true;
+    return match;
+  } catch (error) {
+    console.error('Error validating GitHub webhook signature:', error);
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
+    // Validate GitHub webhook signature
+    if (!(await validateGitHubWebhook(request))) {
+      return NextResponse.json(
+        { error: 'Invalid webhook signature' },
+        { status: 401 }
+      );
+    }
+
     // Get GitHub event type from header
     const eventType = request.headers.get('x-github-event');
     if (!eventType) {

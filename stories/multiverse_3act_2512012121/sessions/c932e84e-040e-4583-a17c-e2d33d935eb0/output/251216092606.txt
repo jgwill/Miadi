@@ -112,4 +112,4 @@
 │ 108 # The script will now exit, and the 'trap' will trigger the cleanup function.                                │
 │ 109 echo "Script finished. Exiting."                                                                             │
 │                                                                                                                  │
-│ Apply this change?     
+│ Apply this change?

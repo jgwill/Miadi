@@ -74,25 +74,25 @@ The Narrative Studio was successfully generating narratives and creating perform
 
 ### Memory API Routing Issue
 The memory API was returning HTML instead of JSON, indicating a Next.js routing problem:
-```bash
+\`\`\`bash
 # Expected: JSON response
 # Actual: HTML response with URL redirect
 curl -H "Authorization: Bearer token" "/api/memory/?key=test"
 # Returns: "/api/memory?key=test" (URL instead of JSON)
-```
+\`\`\`
 
 ### Session Metadata Workaround
 Added narrative content directly to session data to bypass memory API issues:
-```typescript
+\`\`\`typescript
 const session = {
   // ... other fields
   narrativeContent: body.narrativeContent || null,
   metadata: body.metadata || {},
 }
-```
+\`\`\`
 
 ### Enhanced Content Retrieval Logic
-```typescript
+\`\`\`typescript
 // Try multiple sources for narrative content
 if (data.session.narrativeContent) {
   // Direct access from session
@@ -104,21 +104,21 @@ if (data.session.narrativeContent) {
   // Fallback to memory API
   await fetchNarrativeContent(data.session.narrativeKey)
 }
-```
+\`\`\`
 
 ### Authentication Issue
 The memory API endpoints require authentication, but the component was using unauthenticated requests:
-```typescript
+\`\`\`typescript
 // Before (failing)
 const response = await fetch(`/api/memory/?key=${encodeURIComponent(narrativeKey)}`)
 
 // After (working)
 const response = await authenticatedFetch(`/api/memory/?key=${encodeURIComponent(narrativeKey)}`)
-```
+\`\`\`
 
 ### Narrative Content Storage Format
 The narrative performance API stores content as:
-```json
+\`\`\`json
 {
   "content": "The actual narrative text...",
   "metadata": { ... },
@@ -126,10 +126,10 @@ The narrative performance API stores content as:
   "type": "generated_content",
   "source": "narrative_studio"
 }
-```
+\`\`\`
 
 ### Updated Fetch Logic
-```typescript
+\`\`\`typescript
 // Handle structured content - check for the specific structure used by narrative performance
 if (data.value.content) {
   text = data.value.content
@@ -143,7 +143,7 @@ if (data.value.content) {
   // Fallback to JSON string for complex objects
   text = JSON.stringify(data.value, null, 2)
 }
-```
+\`\`\`
 
 ## Testing Steps
 1. Generate a narrative through the Narrative Studio
@@ -173,4 +173,4 @@ if (data.value.content) {
 - Verify audio generation works properly
 - Consider adding more robust error handling for edge cases
 - Monitor console logs to ensure content retrieval is working consistently
-- Investigate and fix the memory API routing issue for future improvements 
+- Investigate and fix the memory API routing issue for future improvements

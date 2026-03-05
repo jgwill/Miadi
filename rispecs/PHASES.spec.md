@@ -33,8 +33,8 @@
 - [x] Map Story Generation & Narrative Performance pipeline
 
 ### Reference Diagram – GitHub → Agents Pathway *(draft)*
-```
-```
+\`\`\`
+\`\`\`
 
 ## Phase 2 – Ambiguity Audit & Behaviour-Driven Clarification
 

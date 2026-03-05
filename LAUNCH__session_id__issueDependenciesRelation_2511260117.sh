@@ -15,4 +15,3 @@ Sub-issues added or removed, and parent issues added or removed.; there is an ET
 	--add-dir $session_id__issueDependenciesRelation_2511260117__ADD_DIR \
 	--session-id $session_id__issueDependenciesRelation_2511260117 \
 	--permission-mode plan
-

@@ -131,7 +131,7 @@ The gap between "what users need" and "what we deliver" is creating oscillating 
 The team commits to deliver:
 
 **By [Sprint N]:**
-```
+\`\`\`
 ✅ Validation layer (`--validate` flag)
    - Detects vague intent
    - Warns on infeasible constraints
@@ -155,7 +155,7 @@ The team commits to deliver:
    - CLI help text guides users to --validate first
    - Examples in README show decomposition workflow
    - RISE analysis document created
-```
+\`\`\`
 
 This verification step ensures **no misunderstanding** between intention and execution. The team has written down what they heard, what they'll do, and when. ✅
 

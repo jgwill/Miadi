@@ -21,7 +21,7 @@ This enhancement will ensure that future versions of our agentic system can leve
 
 ## CURRENT
 
-```json
+\`\`\`json
 {
   "mcpServers": {
     "claude-plan-miette-perspective-chart": {     
@@ -52,7 +52,7 @@ This enhancement will ensure that future versions of our agentic system can leve
         }
   }
 }
-```
+\`\`\`
 
 ### Observations and plan:
 
@@ -62,7 +62,7 @@ This enhancement will ensure that future versions of our agentic system can leve
 
 #### Examples
 
-```json
+\`\`\`json
 "IAIP_project_repo_filesystem": {
           "type": "stdio", "command": "npx",  "args": [
             "@modelcontextprotocol/server-filesystem", 
@@ -70,12 +70,10 @@ This enhancement will ensure that future versions of our agentic system can leve
             ],"env": {}
         }
   }
-```
+\`\`\`
 
 ##### Why?
 
 * Better isolation of the filesystems for prompt adherence
 * Easier to manage and scale, add dynamically more filesystem to the .gemini/settings.json or remove some of them.
 * Simplify, on the first revision of the `miette_claude_plan_perspective.sh` the gemini-cli being RAN (removal of all the '--include-directories' flags and reformulation in the instruction file that all the '<* project>__filesystem' MCP should be used to access the files of that project when the session reference it.
-
-

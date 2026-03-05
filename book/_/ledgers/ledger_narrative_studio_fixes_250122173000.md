@@ -236,11 +236,11 @@
 
 ### **For User Testing (Do This First)**
 1. **Verify Environment Setup**:
-   ```bash
+   \`\`\`bash
    # Check if token is available
    echo $ITERAX_TOKEN
    echo $NEXT_PUBLIC_ITERAX_TOKEN
-   ```
+   \`\`\`
 
 2. **Test Authentication**:
    - Open narrative studio
@@ -254,14 +254,14 @@
 
 ### **If Authentication Still Fails**
 1. **Set Environment Variable**:
-   ```bash
+   \`\`\`bash
    export NEXT_PUBLIC_ITERAX_TOKEN=$ITERAX_TOKEN
-   ```
+   \`\`\`
 
 2. **Or Add to .env.local**:
-   ```
+   \`\`\`
    NEXT_PUBLIC_ITERAX_TOKEN=your_token_here
-   ```
+   \`\`\`
 
 3. **Or Use Token Input UI** (if available):
    - Look for auth token input in studio interface
@@ -337,4 +337,4 @@
 
 **Recommendation**: **Deploy immediately for testing**. The core fixes are solid and low-risk. Environment and edge case issues can be addressed iteratively based on user feedback.
 
-The implemented solution provides a strong foundation that aligns with the sophisticated analysis documents while solving immediate user pain points. The platform is now positioned to evolve from its current fragmented state toward the unified creative intelligence envisioned in the transformation plans. 
+The implemented solution provides a strong foundation that aligns with the sophisticated analysis documents while solving immediate user pain points. The platform is now positioned to evolve from its current fragmented state toward the unified creative intelligence envisioned in the transformation plans.

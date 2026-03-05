@@ -16,7 +16,7 @@ Execute an agent task with specified type and context.
 
 #### Request Body
 
-```json
+\`\`\`json
 {
   "agentType": "storytelling",
   "task": "Generate a character backstory for a warrior protagonist in a fantasy setting",
@@ -31,7 +31,7 @@ Execute an agent task with specified type and context.
     "allowedTools": ["Read", "Write", "Grep"]
   }
 }
-```
+\`\`\`
 
 #### Agent Types
 
@@ -42,27 +42,27 @@ Execute an agent task with specified type and context.
 
 #### Context Options
 
-```typescript
+\`\`\`typescript
 context?: {
   storyId?: string;      // Link to existing story
   diaryId?: string;      // Link to diary entry
   spiralKey?: string;    // Access spiral memory context
 }
-```
+\`\`\`
 
 #### Options
 
-```typescript
+\`\`\`typescript
 options?: {
   maxTurns?: number;        // Max conversation turns (default: 10)
   temperature?: number;     // LLM temperature (default: 1.0)
   allowedTools?: string[];  // Tools agent can use (default: ["Read", "Write", "Bash", "Grep"])
 }
-```
+\`\`\`
 
 #### Response (Synchronous)
 
-```json
+\`\`\`json
 {
   "executionId": "agent-1730500000000-abc123",
   "status": "completed",
@@ -76,17 +76,17 @@ options?: {
     }
   }
 }
-```
+\`\`\`
 
 #### Response (Streaming)
 
-```json
+\`\`\`json
 {
   "executionId": "agent-1730500000000-abc123",
   "status": "pending",
   "streamUrl": "/api/agent/stream/agent-1730500000000-abc123"
 }
-```
+\`\`\`
 
 ### 2. Stream Agent Results
 
@@ -97,25 +97,25 @@ Subscribe to real-time updates using Server-Sent Events (SSE).
 #### Event Types
 
 **Connected**
-```json
+\`\`\`json
 {
   "type": "connected",
   "executionId": "agent-1730500000000-abc123",
   "timestamp": "2025-10-31T18:00:00.000Z"
 }
-```
+\`\`\`
 
 **Status Update**
-```json
+\`\`\`json
 {
   "type": "status",
   "status": "running",
   "timestamp": "2025-10-31T18:00:05.000Z"
 }
-```
+\`\`\`
 
 **Result (Complete)**
-```json
+\`\`\`json
 {
   "type": "result",
   "status": "completed",
@@ -126,16 +126,16 @@ Subscribe to real-time updates using Server-Sent Events (SSE).
   },
   "completedAt": "2025-10-31T18:00:15.000Z"
 }
-```
+\`\`\`
 
 **Error**
-```json
+\`\`\`json
 {
   "type": "error",
   "error": "Execution failed: ...",
   "status": "error"
 }
-```
+\`\`\`
 
 ### 3. Check Agent Status
 
@@ -145,7 +145,7 @@ Poll execution status without streaming.
 
 #### Response
 
-```json
+\`\`\`json
 {
   "executionId": "agent-1730500000000-abc123",
   "agentType": "storytelling",
@@ -160,7 +160,7 @@ Poll execution status without streaming.
   "startedAt": "2025-10-31T18:00:01.000Z",
   "completedAt": "2025-10-31T18:00:15.000Z"
 }
-```
+\`\`\`
 
 ## Usage Examples
 
@@ -168,7 +168,7 @@ Poll execution status without streaming.
 
 #### Synchronous Execution
 
-```typescript
+\`\`\`typescript
 async function executeStorytelling(task: string) {
   const response = await fetch('/api/agent/execute', {
     method: 'POST',
@@ -189,11 +189,11 @@ async function executeStorytelling(task: string) {
 const result = await executeStorytelling(
   'Create a protagonist for a cyberpunk story'
 );
-```
+\`\`\`
 
 #### Streaming Execution
 
-```typescript
+\`\`\`typescript
 async function executeWithStreaming(agentType: string, task: string) {
   // Start execution
   const response = await fetch('/api/agent/execute', {
@@ -234,11 +234,11 @@ await executeWithStreaming(
   'research',
   'Research authentication patterns with Two-Eyed Seeing approach'
 );
-```
+\`\`\`
 
 #### Polling Status
 
-```typescript
+\`\`\`typescript
 async function pollStatus(executionId: string) {
   const maxAttempts = 30;
   let attempts = 0;
@@ -259,13 +259,13 @@ async function pollStatus(executionId: string) {
 
   throw new Error('Polling timeout');
 }
-```
+\`\`\`
 
 ### Python
 
 #### Synchronous Execution
 
-```python
+\`\`\`python
 import requests
 
 def execute_agent(agent_type: str, task: str):
@@ -288,11 +288,11 @@ execute_agent(
     'storytelling',
     'Create a fantasy world with three kingdoms'
 )
-```
+\`\`\`
 
 #### Streaming with SSE Client
 
-```python
+\`\`\`python
 import requests
 import json
 from sseclient import SSEClient
@@ -328,13 +328,13 @@ execute_with_streaming(
     'research',
     'Analyze spiral memory patterns for user story-123'
 )
-```
+\`\`\`
 
 ### Bash/CLI
 
 #### Using curl
 
-```bash
+\`\`\`bash
 # Execute task
 curl -X POST http://localhost:3333/api/agent/execute \
   -H "Content-Type: application/json" \
@@ -352,13 +352,13 @@ curl http://localhost:3333/api/agent/status/$EXECUTION_ID
 
 # Stream results (using curl --no-buffer for SSE)
 curl --no-buffer http://localhost:3333/api/agent/stream/$EXECUTION_ID
-```
+\`\`\`
 
 ## Integration with Miadi-46 Systems
 
 ### With Spiral Memory
 
-```typescript
+\`\`\`typescript
 const result = await fetch('/api/agent/execute', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -370,11 +370,11 @@ const result = await fetch('/api/agent/execute', {
     }
   })
 });
-```
+\`\`\`
 
 ### With Ceremonial Diary
 
-```typescript
+\`\`\`typescript
 const result = await fetch('/api/agent/execute', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -386,11 +386,11 @@ const result = await fetch('/api/agent/execute', {
     }
   })
 });
-```
+\`\`\`
 
 ### With RAG Research
 
-```typescript
+\`\`\`typescript
 const result = await fetch('/api/agent/execute', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -403,7 +403,7 @@ const result = await fetch('/api/agent/execute', {
     }
   })
 });
-```
+\`\`\`
 
 ## Security & Best Practices
 
@@ -425,7 +425,7 @@ Only whitelisted tools can be used:
 
 ### Error Handling
 
-```typescript
+\`\`\`typescript
 try {
   const result = await fetch('/api/agent/execute', {
     method: 'POST',
@@ -443,7 +443,7 @@ try {
 } catch (error) {
   console.error('Network or parsing error:', error);
 }
-```
+\`\`\`
 
 ## Performance Considerations
 

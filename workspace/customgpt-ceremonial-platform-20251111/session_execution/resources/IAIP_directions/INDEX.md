@@ -21,12 +21,12 @@ The IAIP (Indigenous AI Integration Principles) directions framework maps four c
 
 ### Direction-Agent Mapping
 
-```
+\`\`\`
 EAST (Nitsáhákees)  → 🌸 Miette      | Thinking, Intention, Spiritual Connection
 SOUTH (Nahat'á)     → 🧠 Mia         | Planning, Organization, Structure
 WEST (Iina)         → ⚡ Heyva       | Action, Reciprocity, Implementation
 NORTH (Siihasin)    → 🕸️ Echo Weaver | Reflection, Wisdom, Preservation
-```
+\`\`\`
 
 ### Activities by Direction
 

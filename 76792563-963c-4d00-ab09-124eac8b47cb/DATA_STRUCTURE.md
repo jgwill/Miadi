@@ -20,19 +20,19 @@
 
 ### 1. Label Registry (per repository)
 
-```
+\`\`\`
 Key Pattern: labels:registry:{owner}:{repo}
 Type: HASH
 TTL: None (persistent)
 
 Fields:
   {label_name} → JSON string containing label metadata
-```
+\`\`\`
 
 **Example:**
-```redis
+\`\`\`redis
 HSET labels:registry:jgwill:Miadi "actionnable" '{"name":"actionnable","description":"implies that in context of webhook, the Miadi handler will trigger automated non-interactive agents","color":"0E8A16","created_at":"2025-12-20T11:15:00Z","created_by":"jgwill","updated_at":null,"status":"active"}'
-```
+\`\`\`
 
 **Lifecycle Operations:**
 - **Created:** `HSET labels:registry:{owner}:{repo} {name} {json}`
@@ -43,30 +43,30 @@ HSET labels:registry:jgwill:Miadi "actionnable" '{"name":"actionnable","descript
 
 ### 2. Label Application Log (append-only)
 
-```
+\`\`\`
 Key Pattern: labels:applied:{owner}:{repo}
 Type: LIST (LPUSH for newest first)
 TTL: 90 days (configurable)
 
 Elements: JSON strings of application events
-```
+\`\`\`
 
 **Example:**
-```redis
+\`\`\`redis
 LPUSH labels:applied:jgwill:Miadi '{"label":"actionnable","issue_number":142,"issue_title":"Implement webhook label tracking","action":"labeled","applied_at":"2025-12-20T11:20:00Z","applied_by":"github-actions[bot]"}'
-```
+\`\`\`
 
 ---
 
 ### 3. Label Usage Counter
 
-```
+\`\`\`
 Key Pattern: labels:usage:{owner}:{repo}:{label_name}
 Type: STRING (integer counter)
 TTL: None
 
 Value: Count of times label currently applied (decremented on unlabel)
-```
+\`\`\`
 
 **Operations:**
 - **labeled:** `INCR labels:usage:{owner}:{repo}:{label_name}`
@@ -76,18 +76,18 @@ Value: Count of times label currently applied (decremented on unlabel)
 
 ### 4. Cross-Repo Label Index
 
-```
+\`\`\`
 Key Pattern: labels:index:{label_name}
 Type: SET
 TTL: None
 
 Members: Repository slugs using this label
-```
+\`\`\`
 
 **Example:**
-```redis
+\`\`\`redis
 SADD labels:index:actionnable "jgwill/Miadi" "jgwill/iterax" "jgwill/ocos"
-```
+\`\`\`
 
 **Operations:**
 - **Label created:** `SADD labels:index:{label_name} {owner}/{repo}`
@@ -97,36 +97,36 @@ SADD labels:index:actionnable "jgwill/Miadi" "jgwill/iterax" "jgwill/ocos"
 
 ### 5. Label Rename History
 
-```
+\`\`\`
 Key Pattern: labels:renames:{owner}:{repo}
 Type: LIST
 TTL: None
 
 Elements: JSON rename events (tracks name changes for historical correlation)
-```
+\`\`\`
 
 **Example:**
-```redis
+\`\`\`redis
 LPUSH labels:renames:jgwill:Miadi '{"old_name":"actionable","new_name":"actionnable","renamed_at":"2025-12-20T12:00:00Z","renamed_by":"jgwill"}'
-```
+\`\`\`
 
 ---
 
 ### 6. Event Processing Queue (transactional)
 
-```
+\`\`\`
 Key Pattern: labels:queue:pending
 Type: LIST (RPUSH/LPOP for FIFO)
 TTL: None
 
 Purpose: Decouple webhook receipt from processing for consistency
-```
+\`\`\`
 
 ---
 
 ## Data Models (TypeScript)
 
-```typescript
+\`\`\`typescript
 // Label definition from webhook
 interface LabelDefinition {
   name: string;
@@ -177,7 +177,7 @@ interface CrossRepoLabelSummary {
   total_repos: number;
   total_applications: number;
 }
-```
+\`\`\`
 
 ---
 
@@ -188,7 +188,7 @@ interface CrossRepoLabelSummary {
 **GitHub Event Type:** `label`
 **Action:** `created`
 
-```json
+\`\`\`json
 {
   "action": "created",
   "label": {
@@ -207,14 +207,14 @@ interface CrossRepoLabelSummary {
     "login": "jgwill"
   }
 }
-```
+\`\`\`
 
 ### Event 2: Label Edited (renamed)
 
 **GitHub Event Type:** `label`
 **Action:** `edited`
 
-```json
+\`\`\`json
 {
   "action": "edited",
   "label": {
@@ -234,14 +234,14 @@ interface CrossRepoLabelSummary {
     "login": "jgwill"
   }
 }
-```
+\`\`\`
 
 ### Event 3: Label Deleted
 
 **GitHub Event Type:** `label`
 **Action:** `deleted`
 
-```json
+\`\`\`json
 {
   "action": "deleted",
   "label": {
@@ -256,14 +256,14 @@ interface CrossRepoLabelSummary {
     "login": "jgwill"
   }
 }
-```
+\`\`\`
 
 ### Event 4: Label Applied to Issue
 
 **GitHub Event Type:** `issues`
 **Action:** `labeled`
 
-```json
+\`\`\`json
 {
   "action": "labeled",
   "issue": {
@@ -285,14 +285,14 @@ interface CrossRepoLabelSummary {
     "login": "github-actions[bot]"
   }
 }
-```
+\`\`\`
 
 ### Event 5: Label Removed from Issue
 
 **GitHub Event Type:** `issues`
 **Action:** `unlabeled`
 
-```json
+\`\`\`json
 {
   "action": "unlabeled",
   "issue": {
@@ -309,7 +309,7 @@ interface CrossRepoLabelSummary {
     "login": "jgwill"
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -317,7 +317,7 @@ interface CrossRepoLabelSummary {
 
 ### Processing Pipeline
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────┐
 │  GitHub Webhook                                                  │
 └──────────────────────────┬──────────────────────────────────────┘
@@ -336,21 +336,21 @@ interface CrossRepoLabelSummary {
 │  ├─ Execute Redis MULTI transaction                             │
 │  └─ Trigger .github-hooks/label                                 │
 └─────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Action Handlers
 
 **`label.created`:**
-```
+\`\`\`
 MULTI
   HSET labels:registry:{owner}:{repo} {name} {json}
   SADD labels:index:{name} {owner}/{repo}
 EXEC
 → trigger .github-hooks/label
-```
+\`\`\`
 
 **`label.edited`:**
-```
+\`\`\`
 MULTI
   HGET labels:registry:{owner}:{repo} {old_name}
   HDEL labels:registry:{owner}:{repo} {old_name}  # if renamed
@@ -359,33 +359,33 @@ MULTI
   SADD labels:index:{new_name} {owner}/{repo}     # if renamed
   LPUSH labels:renames:{owner}:{repo} {rename_event}
 EXEC
-```
+\`\`\`
 
 **`label.deleted`:**
-```
+\`\`\`
 MULTI
   HGET labels:registry:{owner}:{repo} {name}
   HSET labels:registry:{owner}:{repo} {name} {json_with_status_deleted}
   SREM labels:index:{name} {owner}/{repo}
 EXEC
-```
+\`\`\`
 
 **`issues.labeled`:**
-```
+\`\`\`
 MULTI
   LPUSH labels:applied:{owner}:{repo} {event_json}
   INCR labels:usage:{owner}:{repo}:{label_name}
 EXEC
 → check if label == "actionnable" → trigger multiverse cascade
-```
+\`\`\`
 
 **`issues.unlabeled`:**
-```
+\`\`\`
 MULTI
   LPUSH labels:applied:{owner}:{repo} {event_json}
   DECR labels:usage:{owner}:{repo}:{label_name}
 EXEC
-```
+\`\`\`
 
 ---
 
@@ -413,7 +413,7 @@ EXEC
 ### Registry
 
 **GET `/api/labels/registry/{owner}/{repo}`**
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "labels": [
@@ -421,12 +421,12 @@ EXEC
   ],
   "count": 15
 }
-```
+\`\`\`
 
 ### Usage Statistics
 
 **GET `/api/labels/usage/{owner}/{repo}`**
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "usage": {
@@ -435,24 +435,24 @@ EXEC
     "enhancement": 23
   }
 }
-```
+\`\`\`
 
 ### Cross-Repo Index
 
 **GET `/api/labels/cross-repo/{label_name}`**
-```json
+\`\`\`json
 {
   "label": "actionnable",
   "repositories": ["jgwill/Miadi", "jgwill/iterax"],
   "total_repos": 2,
   "total_applications": 27
 }
-```
+\`\`\`
 
 ### Application History
 
 **GET `/api/labels/applications/{owner}/{repo}?limit=50&label=actionnable`**
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "events": [
@@ -467,19 +467,19 @@ EXEC
   ],
   "total": 1
 }
-```
+\`\`\`
 
 ### Rename History
 
 **GET `/api/labels/renames/{owner}/{repo}`**
-```json
+\`\`\`json
 {
   "repository": "jgwill/Miadi",
   "renames": [
     {"old_name": "actionable", "new_name": "actionnable", "renamed_at": "2025-12-20T12:00:00Z"}
   ]
 }
-```
+\`\`\`
 
 ---
 
@@ -508,7 +508,7 @@ For `.github-hooks/label`:
 
 ### Resolution Flow (Multiverse Cascade)
 
-```
+\`\`\`
                               ┌─────────────────┐
                               │  Label Applied  │
                               │  "actionnable"  │
@@ -551,12 +551,12 @@ For `.github-hooks/label`:
                            │ • Trace Logged      │
                            │ • Story Arc Updated │
                            └─────────────────────┘
-```
+\`\`\`
 
 ### Universe-Specific Triggers
 
 **🔧 Engineer World:**
-```typescript
+\`\`\`typescript
 interface EngineerWorldAction {
   pipeline_id?: string;        // CI/CD run ID
   deployment_target?: string;  // service/environment
@@ -567,20 +567,20 @@ interface EngineerWorldAction {
     skipped: number;
   };
 }
-```
+\`\`\`
 
 **🕯️ Ceremony World:**
-```typescript
+\`\`\`typescript
 interface CeremonyWorldAction {
   sacred_pause_triggered: boolean;  // human review checkpoint
   relational_metric: string;        // accountability measure
   healing_required: boolean;        // failure recovery protocol
   participants?: string[];          // humans notified/involved
 }
-```
+\`\`\`
 
 **📖 Story Engine World:**
-```typescript
+\`\`\`typescript
 interface StoryEngineAction {
   narrative_beat: string;           // "The Catalyst of Action"
   plot_element: 'inciting_incident' | 'rising_action' | 'climax' | 'resolution';
@@ -588,7 +588,7 @@ interface StoryEngineAction {
   episode_id?: string;              // linked story episode
   meta_narrative?: string;          // overarching theme
 }
-```
+\`\`\`
 
 ---
 
@@ -596,7 +596,7 @@ interface StoryEngineAction {
 
 ### Multiverse Hook Integration
 
-```
+\`\`\`
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                        WEBHOOK ORCHESTRATION LAYER                        │
 ├──────────────────────────────────────────────────────────────────────────┤
@@ -618,11 +618,11 @@ interface StoryEngineAction {
 │                              └──► Observation per universe               │
 │                                                                          │
 └──────────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Agent Dispatch Logic (in hook)
 
-```bash
+\`\`\`bash
 # .github-hooks/label (excerpt)
 if [[ "$WEBHOOK_LABEL_NAME" == "actionnable" && "$WEBHOOK_ACTION" == "created" ]]; then
   # 🔧 Engineer World: Trigger technical pipeline
@@ -640,7 +640,7 @@ if [[ "$WEBHOOK_LABEL_NAME" == "actionnable" && "$WEBHOOK_ACTION" == "created" ]
     -H "Content-Type: application/json" \
     -d '{"beat":"The Catalyst of Action","trigger":"actionnable_label"}'
 fi
-```
+\`\`\`
 
 ---
 
@@ -649,44 +649,44 @@ fi
 ### Scenario 1: Organization-Wide Policy Enforcement
 
 When `security-review-required` label exists across multiple repos:
-```redis
+\`\`\`redis
 SMEMBERS labels:index:security-review-required
 # Returns: ["jgwill/Miadi", "jgwill/iterax", "jgwill/ocos"]
-```
+\`\`\`
 **Use:** Generate compliance report showing which repos require security reviews before merge.
 
 ### Scenario 2: Cross-Repo Automation Cascade
 
 When `actionnable` label triggers agent in `jgwill/Miadi`:
-```
+\`\`\`
 1. Agent checks: SMEMBERS labels:index:actionnable
 2. Finds related repos with same label
 3. Cross-references issues in those repos
 4. Creates linked sub-issues or updates dependency graph
-```
+\`\`\`
 
 ### Scenario 3: Multiverse Synchronization
 
 Story Engine queries cross-repo index to find narrative threads:
-```typescript
+\`\`\`typescript
 // Find all repos participating in "security-narrative" arc
 const repos = await redis.smembers('labels:index:security-narrative');
 for (const repo of repos) {
   const recentApplications = await redis.lrange(`labels:applied:${repo}`, 0, 10);
   // Weave narrative from cross-repo label applications
 }
-```
+\`\`\`
 
 ### Scenario 4: Ceremonial Accountability Audit
 
 Ceremony World generates relational audit by scanning cross-repo usage:
-```typescript
+\`\`\`typescript
 const auditLabels = ['needs-human-review', 'sacred-pause', 'healing-required'];
 for (const label of auditLabels) {
   const repos = await redis.smembers(`labels:index:${label}`);
   // Aggregate usage counts across repos for relational metrics
 }
-```
+\`\`\`
 
 ---
 

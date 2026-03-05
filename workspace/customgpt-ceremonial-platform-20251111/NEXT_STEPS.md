@@ -28,7 +28,7 @@
 **Output**: Operation organization matrix
 
 **Proposed Categories**:
-```
+\`\`\`
 A. Session Management (6-8 ops)
 B. Ceremony Core (enhanced from 11, maybe 6-8 ops)
 C. Directional Context (6-8 ops)
@@ -40,7 +40,7 @@ H. Reporting & Analytics (3-4 ops)
 I. Role & Permissions (3-4 ops)
 
 Total: ~40-50 baseline, refined to 30 priority
-```
+\`\`\`
 
 **Why Important**: Ensures balanced feature coverage without user input
 

@@ -29,18 +29,18 @@ The dashboard module (`dashboard.ts`) implements a **Structural Tension Interfac
 
 ### File Structure
 
-```
+\`\`\`
 miadi-code/src/
 ├── dashboard.ts           # Main dashboard class (StructuralTensionDashboard)
 ├── dashboard.test.ts      # Data adapter and rendering tests
 ├── cli.ts                 # Integration point (/dashboard, /ui commands)
 └── stc/
     └── workspace-client.ts # API client used by dashboard
-```
+\`\`\`
 
 ### Architectural Pattern
 
-```
+\`\`\`
 User Input (/dashboard)
         ↓
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -70,7 +70,7 @@ User Input (/dashboard)
 └──────────────────────────────────────────────────────────────────────┘
         ↓
   STCWorkspaceClient (HTTP → Miadi Platform /api/stc/*)
-```
+\`\`\`
 
 ### Core Dependencies
 
@@ -122,7 +122,7 @@ Enable developers of interactive CLI agents to create **rich terminal dashboards
 
 ### Class: StructuralTensionDashboard
 
-```typescript
+\`\`\`typescript
 export class StructuralTensionDashboard {
   private client: STCWorkspaceClient;
   private currentChart: STCChart | null;
@@ -158,13 +158,13 @@ export class StructuralTensionDashboard {
   private detectRepositoryFromPath(projectRoot: string): string | undefined;
   private centerText(text: string, width: number): string;
 }
-```
+\`\`\`
 
 ### Data Adapter Pattern
 
 The dashboard transforms server data structures to UI-friendly formats:
 
-```typescript
+\`\`\`typescript
 // Server format (FullWorkspaceChart from API)
 interface RawChart {
   chartId?: string;
@@ -189,11 +189,11 @@ interface STCChart {
 
 // Adapter function
 function adaptChartData(rawChart: RawChart): STCChart;
-```
+\`\`\`
 
 ### Menu Definition Pattern
 
-```typescript
+\`\`\`typescript
 const response = await prompt<{ choice: string }>({
   type: 'select',
   name: 'choice',
@@ -206,11 +206,11 @@ const response = await prompt<{ choice: string }>({
     { name: 'quit', message: '❌ Quit Dashboard', hint: 'Return to chat' }
   ]
 });
-```
+\`\`\`
 
 ### TTY Detection & Fallback
 
-```typescript
+\`\`\`typescript
 constructor(repo?: string) {
   this.isTTY = process.stdin.isTTY ?? false;
 }
@@ -230,11 +230,11 @@ public async start(): Promise<void> {
 
   // Interactive mode continues...
 }
-```
+\`\`\`
 
 ### Readline Isolation Pattern
 
-```typescript
+\`\`\`typescript
 // In cli.ts - before launching dashboard
 case 'dashboard':
 case 'ui':
@@ -257,11 +257,11 @@ case 'ui':
     console.log(formatError(e.message));
   }
   break;
-```
+\`\`\`
 
 ### Progress Bar Rendering
 
-```typescript
+\`\`\`typescript
 function getProgressBar(progress: number, width: number = 20): string {
   const filled = Math.round(progress * width);
   const empty = width - filled;
@@ -271,11 +271,11 @@ function getProgressBar(progress: number, width: number = 20): string {
 // Usage in render
 const bar = getProgressBar(this.currentChart.progress, 40);
 console.log(` 🚀 PATH PROGRESS: [${chalk.cyan(bar)}] ${Math.round(progress * 100)}%`);
-```
+\`\`\`
 
 ### Full-Screen Layout Structure
 
-```
+\`\`\`
 ┌──────────────────────────────────────────────────────────────────────┐
 │              STRUCTURAL TENSION INTERFACE                             │
 │━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│
@@ -310,7 +310,7 @@ console.log(` 🚀 PATH PROGRESS: [${chalk.cyan(bar)}] ${Math.round(progress * 1
 │   🔄 Sync & Refresh                                                    │
 │   ❌ Quit Dashboard                                                    │
 └──────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -325,7 +325,7 @@ console.log(` 🚀 PATH PROGRESS: [${chalk.cyan(bar)}] ${Math.round(progress * 1
 
 ### Programmatic API
 
-```typescript
+\`\`\`typescript
 import { StructuralTensionDashboard } from './dashboard.js';
 
 // Basic usage
@@ -335,13 +335,13 @@ await dashboard.start();
 // With specific repository
 const dashboard = new StructuralTensionDashboard('owner/repo');
 await dashboard.start();
-```
+\`\`\`
 
 ### Integration Pattern for Other CLI Agents
 
 To add a similar dashboard to any CLI agent:
 
-```typescript
+\`\`\`typescript
 // 1. Create a dashboard class with the pattern
 class MyDashboard {
   private isRunning = false;
@@ -387,7 +387,7 @@ await new MyDashboard().start();
 rl.resume();
 listeners.forEach(l => rl.on('line', l as any));
 rl.prompt();
-```
+\`\`\`
 
 ### Key Implementation Guidelines
 
@@ -406,7 +406,7 @@ rl.prompt();
 
 ### Data Adapter Tests
 
-```typescript
+\`\`\`typescript
 describe('Dashboard Data Adapter', () => {
   it('should handle empty chart data', () => {
     const raw = {};
@@ -423,18 +423,18 @@ describe('Dashboard Data Adapter', () => {
     assert.strictEqual(calculateProgress(actions), 0.5);
   });
 });
-```
+\`\`\`
 
 ### Rendering Helper Tests
 
-```typescript
+\`\`\`typescript
 describe('Dashboard Rendering Helpers', () => {
   it('should render progress bar for 50%', () => {
     const bar = getProgressBar(0.5, 10);
     assert.strictEqual(bar, '█████░░░░░');
   });
 });
-```
+\`\`\`
 
 ---
 

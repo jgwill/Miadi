@@ -79,7 +79,7 @@ Each rule has an ID, severity, rationale, and detection criteria. Defaults can b
 Default config file: `.co-lint.json`
 
 Example:
-```json
+\`\`\`json
 {
   "ignore": ["Logs/**", "**/.claude/**"],
   "allow_technical": [
@@ -94,7 +94,7 @@ Example:
   "rule_filters": ["COL001","COL002","COL003","COL004","COL005"],
   "max_structural_tension_search_lines": 120
 }
-```
+\`\`\`
 
 ## CLI
 - Command: `co-lint [paths...]`
@@ -117,7 +117,7 @@ Example:
 
 ## Pre‑commit Integration
 `.pre-commit-config.yaml` (example):
-```yaml
+\`\`\`yaml
 repos:
   - repo: local
     hooks:
@@ -128,10 +128,10 @@ repos:
         types: [markdown]
         files: ^(specifications/|agents/|[^/]*README\.md|CLAUDE\.md|GEMINI\.md|CURSOR\.md)
         args: ["--config", ".co-lint.json", "--format", "github", "--fail-on", "error"]
-```
+\`\`\`
 
 ## GitHub Actions Integration
-```yaml
+\`\`\`yaml
 name: CO-Lint
 on: [push, pull_request]
 jobs:
@@ -143,7 +143,7 @@ jobs:
         with: { python-version: '3.11' }
       - run: pip install co-lint  # or python -m pip install ./.tools/co-lint
       - run: co-lint --config .co-lint.json --format github --fail-on error
-```
+\`\`\`
 
 ## Detection & Parsing Notes (implementation)
 - Markdown parsing is line‑oriented with a simple state machine:

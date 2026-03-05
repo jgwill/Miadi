@@ -1,5 +1,3 @@
-
-
 ## Examples
 
 * These examples are going to help achive full automation of some processes
@@ -15,14 +13,14 @@
 
 #### Case Study: Session ID: 566f21f4-e747-4a20-a352-6415f0dae67f
 
-```yaml
+\`\`\`yaml
 name: 00-cxp-mia-code--566f21f4-e747-4a20-a352-6415f0dae67f--2601311627.md
 gistUrl: https://gist.github.com/jgwill/b28fe83a784238ab949beb90f623ff82
 host: gaia.jgwill.com
 user: jgi
 path: /src/mia-code
 
-```
+\`\`\`
 
 * `https://gist.github.com/jgwill/b28fe83a784238ab949beb90f623ff82` is an example of a shared gist from Session ID: 566f21f4-e747-4a20-a352-6415f0dae67f Started: 2026-01-31, 4:27:41 p.m. Duration: 158m 10s Exported: 2026-01-31, 7:05:51 p.m.
 * Observing that it is possible to choose a hashtag `<a name=...>` within `https://gist.github.com/jgwill/b28fe83a784238ab949beb90f623ff82#summary` that can help us navigate to specific sections of the gist.

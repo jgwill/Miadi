@@ -31,4 +31,4 @@ _Bottom-of-file summary:_
   2. The session start request hit a different process / container writing to a different log file (`/tmp/miadi_trace.log`).
 * Need to confirm runtime env for session routes and ensure `tracer.ts` path points to the same consolidated log (`/src/logs.miadi.log`).
 * Also verify that the FE/agent actually posted initial notes; if not, the third expectation naturally wouldn’t appear.
-* Next step: inspect `/tmp/miadi_trace.log` (if exists) or ensure logging location consistency via `TRACER_FILE_PATH` env. 
+* Next step: inspect `/tmp/miadi_trace.log` (if exists) or ensure logging location consistency via `TRACER_FILE_PATH` env.

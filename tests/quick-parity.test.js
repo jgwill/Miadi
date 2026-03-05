@@ -64,4 +64,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = QuickParityTester; 
+module.exports = QuickParityTester;
