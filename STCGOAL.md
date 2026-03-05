@@ -249,3 +249,11 @@ path: /src/mia-code
 - **Author**: miadisabelle
 - **Context**: No comment body
 
+
+### Observation from GitHub Event (2026-03-05T03:36:19Z)
+
+- **Issue**: #92 - claude-agent-sdk  run local agents. @miadisabelle notes jgwill/Miadi#87 2510311410
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
