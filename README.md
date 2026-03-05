@@ -13,6 +13,7 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 
 ## ✨ Key Features
 
+- **MCP Integration**: Connect AI clients like Claude.ai directly to Miadi APIs ([Quick Start](MCP_QUICKSTART.md))
 - **Memory Management**: Store and retrieve data with TTL support
 - **Redstones & Lattices**: Specialized data structures for complex relationships
 - **Three-Pathway Agent System**: Dynamic persona/mode/capabilities resolution with intelligent caching
@@ -23,10 +24,33 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **AI Story Generation**: Transform memory keys into narratives with Spiral Agent perspectives
 - **QSTASH Integration**: Reliable messaging, scheduling, and workflow orchestration
 - **Narrative Performance**: Transform text into rich audio experiences with customizable parameters
+- **Three-Universe Narrative Intelligence**: Analyze all events through Engineer, Ceremony, and Story Engine lenses ([docs](app/docs/NARRATIVE_INTELLIGENCE.md))
+- **Live Story Monitor**: Real-time event streaming across three universes with interactive visualization
+- **Narrative Lattice Weaver**: Pattern recognition and echo detection across temporal, semantic, and circular connections
+- **Story Beat Creation**: Automatic narrative generation and storage for episode generation
 - **Performance Optimizations**: In-memory caching layer with 50-75% faster response times
 - **Advanced Visualization**: Cluster view for key relationships and content overlays
 - **Dark/Light Mode**: Full theme support with toggle functionality
 - **Auto-refresh**: Real-time updates with visual indicators
+- **Articles System**: Four Directions–themed article publishing with markdown scanning and upload (`/articles`)
+- **Medicine Wheel Integration**: npm packages for Indigenous-aligned ontology, ceremony protocol, and narrative engine
+
+## 🔗 Medicine Wheel Integration
+
+Miadi integrates with the [Medicine Wheel Developer Suite](https://github.com/jgwill/medicine-wheel) — seven npm packages encoding Indigenous relational ontology as TypeScript code.
+
+**Installed packages:**
+- `medicine-wheel-ontology-core` — Direction types, RelationalNode, Wilson alignment scoring
+- `medicine-wheel-ui-components` — DirectionCard, BeatTimeline, OcapBadge components
+- `medicine-wheel-ceremony-protocol` — Ceremony phase transitions and governance
+- `medicine-wheel-narrative-engine` — Narrative beat sequencing and arc validation
+
+**Integration points:**
+- `/articles` — Articles themed by Four Directions (East=Vision, South=Analysis, West=Validation, North=Action)
+- `miadi-code` — Terminal agent sessions structured as ceremony phases
+- Shared rispecs in both `./rispecs/` and `/workspace/repos/jgwill/medicine-wheel/rispecs/`
+
+See: `rispecs/README.md` → "Integration with External Specifications" for full cross-reference.
 
 ## 🚀 Getting Started
 
@@ -74,15 +98,27 @@ See `INSTALL.md` for a detailed setup guide.
 3. Install dependencies:
    \`\`\`bash
    npm install
+   # or
+   pnpm install
    \`\`\`
 
-4. Run the development server:
+4. **Setup MCP Integration (Optional)**:
+   \`\`\`bash
+   pnpm mcp:setup
+   # This generates .env.local with MCP_AUTH_TOKEN
+   # See MCP_QUICKSTART.md for details
+   \`\`\`
+
+5. Run the development server:
    \`\`\`bash
    npm run dev
+   # or
+   pnpm dev
    \`\`\`
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
-6. Build and start in production on port 6666:
+6. Open [http://localhost:3335](http://localhost:3335) in your browser
+
+7. Build and start in production on port 6666:
    \`\`\`bash
    ./scripts/launch-prod.sh
    \`\`\`
@@ -92,9 +128,17 @@ See `INSTALL.md` for a detailed setup guide.
 
 Comprehensive documentation is available in the `/docs` directory:
 
+- **MCP Integration**: 
+  - [Quick Start Guide](MCP_QUICKSTART.md) - Get Claude.ai connected in 5 minutes
+  - [Integration Summary](MCP_INTEGRATION_SUMMARY.md) - Architecture and implementation details
+  - [API Route Documentation](app/api/mcp/README.md) - Technical reference
 - **API Documentation**: Swagger UI available at `/docs/apis/swagger-ui`
 - **Usage Guides**: Step-by-step tutorials at `/docs/usage`
-- **Kids Documentation**: Simplified explanations at `/docs/kids`
+- **Kids Portal**: Interactive learning at `/docs/kids` including Four-Step Three Universe Pathway
+  - **A2A Message Flow**: See how agents send/receive messages via Redis (`/docs/kids/a2a-message-flow`)
+  - **Session Inheritance (newsessionuuid)**: Learn context flow between parent/child sessions (`/docs/kids/newsessionuuid-explained`)
+  - **Coherence Scoring**: Understand three-universe voting system (`/docs/kids/coherence-scoring`)
+  - **Agent Playground**: Interactive workflow visualization with A2A parallelization (`/docs/kids/agent-playground`)
 - **Caching Implementation**: See `CACHING_IMPLEMENTATION.md` for performance optimizations
 - **UI Testing Guide**: See `UI_TESTING_GUIDE.md` for testing instructions
 
@@ -147,7 +191,7 @@ Transforms text into rich audio experiences with customizable voice, music, and 
 
 ### CLI Testing Tools
 
-Quick scripts are available in the `scripts` directory to test APIs. Set environment variables and optionally `BASE_URL` (defaults to `http://localhost:3000`).
+Quick scripts are available in the `scripts` directory to test APIs. Set environment variables and optionally `BASE_URL` (defaults to `http://localhost:3335`).
 The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
 \`\`\`bash
@@ -200,10 +244,10 @@ Test caching effectiveness and API performance:
 ./scripts/test-cache-performance.sh
 
 # Check cache statistics
-curl http://localhost:3333/api/cache?action=stats
+curl http://localhost:3335/api/cache?action=stats
 
 # Invalidate cache
-curl -X POST http://localhost:3333/api/cache \
+curl -X POST http://localhost:3335/api/cache \
   -H "Content-Type: application/json" \
   -d '{"action": "invalidate"}'
 \`\`\`

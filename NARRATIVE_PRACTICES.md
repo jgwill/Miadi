@@ -1,6 +1,13 @@
 # NARRATIVE PRACTICES
 
 ---
+IMPORTANT
+---
+
+* OUTDATED, what is in `./stories/multiverse_3act_2512012121` might be more suitable, though all bellow is not all irrelevant, just not the source of truth.`./stories/multiverse_3act_2512012121/` contains episodes and schema that might be analyze to upgrade this file here.
+
+
+---
 
 # Storyline Extraction and Narrative Practice
 

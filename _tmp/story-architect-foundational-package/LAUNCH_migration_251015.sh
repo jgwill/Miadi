@@ -1,1 +1,0 @@
-_GEMINII_DEFAULT_MODEL_set pro;geminiid "in  /src/Story_Architect_AI/ is another type of app that this app should offer all functional aspects. Analyze carefully to ensure all features works fine" /src/Story_Architect_AI/

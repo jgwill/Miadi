@@ -1,0 +1,7 @@
+#!/bin/bash
+. _env.sh
+export SESSION_ID=c932e84e-040e-4583-a17c-e2d33d935eb0
+export session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912
+export session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912__MCP_CONFIG
+export session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912__ADD_DIR
+claude "in output/251216*txt you will have something meaningful" --mcp-config $session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912__MCP_CONFIG --add-dir $session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912__ADD_DIR --session-id $session_id__MCUFuseAvaMiaMietteGeminiAsCLI_2512160912 --permission-mode plan

@@ -166,12 +166,12 @@ Ceremony.Index.{type}             - Quick lookups
 
 ### 1. Access the Dashboard
 ```
-http://localhost:3333/ceremony/dashboard
+http://localhost:3335/ceremony/dashboard
 ```
 
 ### 2. Create a Ceremonial Issue
 ```bash
-curl -X POST http://localhost:3333/api/ceremony/issue/create \
+curl -X POST http://localhost:3335/api/ceremony/issue/create \
   -H "Content-Type: application/json" \
   -d '{
     "repository": "jgwill/Miadi",

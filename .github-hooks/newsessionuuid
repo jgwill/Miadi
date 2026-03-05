@@ -1,0 +1,87 @@
+#!/bin/bash
+# .github-hooks/newsessionuuid
+# Triggered when a new Claude Code session is created via newsessionuuid bash function
+# This hook receives the session context including prompts, MCP configs, and directories
+
+PAYLOAD=$(cat)
+
+# Extract session information from the agent-friendly payload
+SESSION_ID=$(echo "$PAYLOAD" | jq -r '.session.id // "unknown"')
+NAMESPACE=$(echo "$PAYLOAD" | jq -r '.session.namespace // "unknown"')
+PROMPT=$(echo "$PAYLOAD" | jq -r '.session.prompt // ""' | head -c 100)
+MCP_CONFIGS=$(echo "$PAYLOAD" | jq -r '.session.mcpConfigs | join(", ") // "none"')
+ADD_DIRS=$(echo "$PAYLOAD" | jq -r '.session.addDirs | join(", ") // "none"')
+EXECUTED_IN=$(echo "$PAYLOAD" | jq -r '.session.executedInFolder // ""')
+LAUNCHER_PATH=$(echo "$PAYLOAD" | jq -r '.session.launcherPath // ""')
+SESSION_DIR=$(echo "$PAYLOAD" | jq -r '.session.sessionDir // ""')
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🆕 New Claude Session Created" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔑 Session ID: $SESSION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Namespace: $NAMESPACE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💬 Prompt: ${PROMPT:0:80}..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔧 MCP Configs: $MCP_CONFIGS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📂 Add Dirs: $ADD_DIRS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📍 Executed In: $EXECUTED_IN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🚀 Launcher: $LAUNCHER_PATH" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📦 Session Dir: $SESSION_DIR" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔑 Redis Key: $WEBHOOK_STRUCTURED_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer's World: New agent workspace initialized" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony World: Creative intention set, journey beginning" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine World: New chapter opening in the narrative" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.newsessionuuid\",\"data\":{\"sessionId\":\"$SESSION_ID\",\"namespace\":\"$NAMESPACE\",\"prompt\":\"$(echo "$PROMPT" | head -c 50 | sed 's/"/\\"/g')\",\"mcpConfigs\":\"$MCP_CONFIGS\",\"executedIn\":\"$EXECUTED_IN\"}}" >> "$LOG_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# NARRATIVE INTELLIGENCE PROCESSING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Process through three-universe analysis (async, non-blocking)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
+  echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1) &
+fi
+
+# Call pre-launch context script (background process)
+(cd /src/miette/claude-plan-insights && \
+    echo "$PAYLOAD" | ./miette_newsession_context.sh 2>&1) &
+
+echo "🎭 Pre-launch context generation triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# ════════════════════════════════════════════════════════════════
+# POTENTIAL AUTOMATIONS
+# ════════════════════════════════════════════════════════════════
+#
+# 1. Create a story beat in Lighthouse for this session initiation:
+# curl -X POST http://localhost:3335/api/lighthouse/story-beat \
+#   -H "Content-Type: application/json" \
+#   -d "{
+#     \"phase\": \"yellow\",
+#     \"text\": \"New session $SESSION_ID initiated for namespace $NAMESPACE\",
+#     \"shared\": false
+#   }"
+#
+# 2. Initialize a structural tension chart in CoAIA:
+# (Track the session goals and progress)
+#
+# 3. Notify other agents about the new session:
+# (For distributed agent coordination)
+#
+# 4. Create initial memory context in Redis:
+# (Pre-load relevant memories for the new session)
+#
+# ════════════════════════════════════════════════════════════════
+
+echo "✅ Session $SESSION_ID hook completed" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+exit 0
