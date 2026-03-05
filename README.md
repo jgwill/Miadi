@@ -1,9 +1,11 @@
-# Narrative Group Database
+# Miadi - Narrative Group Database
 
 A powerful narrative computing hub for distributed systems, enabling advanced data management, workflow orchestration, and narrative performance capabilities.
+* OUtdated, need a looking in ./rispecs/ and upgrade this
+
 
 ## SEE: [DEPLOYMENT](DEPLOYMENT.md)
-
+* Is outdated
 
 ![Narrative Group Database](https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-SdZ4mejPkkZxIRYJGrUwJSBX2DLzye.png)
 
