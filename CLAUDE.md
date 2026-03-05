@@ -241,5 +241,7 @@ The `./rispecs/` directory contains RISE-compliant specifications for each syste
 In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use in here for this project.  They are not from this project but we probably will borrow and implement from them.
 
 **See**: `rispecs/live-story-monitor/` for example
+* We never used that in a usefull way, yet !
+
 
 

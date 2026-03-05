@@ -253,3 +253,5 @@ This project is licensed under the [MIT License](LICENSE) - see the file for det
 - [Upstash Redis](https://upstash.com/)
 - [Vercel](https://vercel.com/)
 - [Tailwind CSS](https://tailwindcss.com/)
+
+
