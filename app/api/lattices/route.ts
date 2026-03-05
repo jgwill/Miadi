@@ -1,189 +1,117 @@
 import { Redis } from "@upstash/redis"
+import { formatLatticeKey, singularFallbackKey, isStoryLattice } from "@/lib/lattice"
 
-// Initialize Redis client using environment variables
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Reuse the validateToken function from memory API
 function validateToken(request: Request, requireWriter = false): boolean {
-  // Get the Authorization header
   const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return false
+  const token = authHeader.substring(7)
   if (requireWriter) {
-    // For operations that require writer access, check against the writer token
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  } else {
-    // For read operations, check against either token (writers can also read)
-    return token === process.env.ITERAX_TOKEN_READER || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return token === process.env.ITERAX_TOKEN_WRITER
   }
+  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
 }
 
-// Helper function to ensure proper key formatting
-function formatLatticeKey(key: string): string {
-  // URL decode the key first (in case it's URL encoded)
-  const decodedKey = decodeURIComponent(key)
-
-  // Remove any existing "lattices:" or "lattice:" prefix to avoid double prefixing
-  const cleanKey = decodedKey.replace(/^lattices:/, "").replace(/^lattice:/, "")
-
-  // Add the "lattices:" prefix (we'll standardize on the plural form)
-  return `lattices:${cleanKey}`
-}
-
-// GET endpoint to list lattice keys
 export async function GET(request: Request) {
   try {
-    // Validate the token (either reader or writer)
     if (!validateToken(request)) {
       return new Response(
-        JSON.stringify({
-          error: "Unauthorized",
-          message: "Invalid or missing authentication token",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
+        JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
+        { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
       )
     }
 
     const url = new URL(request.url)
-    const pattern = url.searchParams.get("pattern") || "*"
+    const pathParts = url.pathname.split("/")
+    const key = pathParts[pathParts.length - 1]
 
-    // Build Redis pattern: prefix with lattices: if not already present
-    const redisPattern = pattern.startsWith("lattices:") || pattern.startsWith("lattice:")
-      ? pattern
-      : `lattices:${pattern}`
+    if (!key || key === "lattices") {
+      return new Response(
+        JSON.stringify({ error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
+      )
+    }
 
-    // Scan for keys
-    const keys = await redis.keys(redisPattern)
-    
-    // Also check singular prefix
-    const singularPattern = redisPattern.replace(/^lattices:/, "lattice:")
-    const singularKeys = await redis.keys(singularPattern)
+    // Try lattices: then lattice: prefix
+    const primaryKey = formatLatticeKey(key)
+    let value = await redis.get(primaryKey)
+    let resolvedKey = primaryKey
 
-    // Combine and deduplicate, strip prefix for display
-    const allKeys = [...new Set([...keys, ...singularKeys])]
-    const displayKeys = allKeys.map(k => k.replace(/^lattices:/, "").replace(/^lattice:/, ""))
+    if (value === null) {
+      const fallbackKey = singularFallbackKey(key)
+      value = await redis.get(fallbackKey)
+      if (value !== null) resolvedKey = fallbackKey
+    }
+
+    if (value === null) {
+      return new Response(
+        JSON.stringify({ error: "Lattice not found", message: `No Lattice found for key: ${key}` }),
+        { status: 404, headers: { "Content-Type": "application/json" } },
+      )
+    }
+
+    const isStructured = isStoryLattice(value) || (typeof value === "string" && (() => { try { return isStoryLattice(JSON.parse(value)) } catch { return false } })())
 
     return new Response(
-      JSON.stringify({
-        keys: displayKeys,
-        count: displayKeys.length,
-        timestamp: new Date().toISOString(),
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      },
+      JSON.stringify({ key, resolvedKey, value, is_lattice: isStructured, timestamp: new Date().toISOString() }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {
-    console.error("Error listing Lattices:", error)
-
+    console.error("Error fetching Lattice:", error)
     return new Response(
-      JSON.stringify({
-        error: "Internal server error",
-        message: "An error occurred while listing Lattices",
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
+      JSON.stringify({ error: "Internal server error", message: "An error occurred while fetching the Lattice" }),
+      { status: 500, headers: { "Content-Type": "application/json" } },
     )
   }
 }
 
-// POST endpoint to create/update Lattice content (accepts key in body)
 export async function POST(request: Request) {
   try {
-    // Validate the token with writer permission required
     if (!validateToken(request, true)) {
       return new Response(
-        JSON.stringify({
-          error: "Unauthorized",
-          message: "Invalid or missing writer authentication token",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
+        JSON.stringify({ error: "Unauthorized", message: "Invalid or missing writer authentication token" }),
+        { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
+      )
+    }
+
+    const url = new URL(request.url)
+    const pathParts = url.pathname.split("/")
+    const key = pathParts[pathParts.length - 1]
+
+    if (!key || key === "lattices") {
+      return new Response(
+        JSON.stringify({ error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
       )
     }
 
     const body = await request.json()
-    const key = body.key
 
-    if (!key) {
+    if (body.value === undefined) {
       return new Response(
-        JSON.stringify({
-          error: "Missing key parameter",
-          message: "Please provide a key in the request body",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      )
-    }
-
-    const value = body.content || body.value
-    if (value === undefined) {
-      return new Response(
-        JSON.stringify({
-          error: "Missing value/content parameter",
-          message: "Please provide content or value in the request body",
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
+        JSON.stringify({ error: "Missing value parameter", message: "Please provide a value in the request body" }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
       )
     }
 
     const redisKey = formatLatticeKey(key)
-    const storeValue = body.metadata ? { content: value, metadata: body.metadata } : value
-    await redis.set(redisKey, storeValue)
+    const isStructured = isStoryLattice(body.value)
+
+    await redis.set(redisKey, body.value)
 
     return new Response(
-      JSON.stringify({
-        key,
-        value: storeValue,
-        timestamp: new Date().toISOString(),
-        message: "Lattice stored successfully",
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      },
+      JSON.stringify({ key, redisKey, value: body.value, is_lattice: isStructured, timestamp: new Date().toISOString(), message: "Lattice stored successfully" }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {
     console.error("Error storing Lattice:", error)
-
     return new Response(
-      JSON.stringify({
-        error: "Internal server error",
-        message: "An error occurred while storing the Lattice",
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
+      JSON.stringify({ error: "Internal server error", message: "An error occurred while storing the Lattice" }),
+      { status: 500, headers: { "Content-Type": "application/json" } },
     )
   }
 }

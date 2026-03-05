@@ -30,17 +30,15 @@ export function SubkeyNavigator({ subkeys, currentKey, parentKey, keyType }: Sub
 
   // Handle navigation to a specific key
   const navigateToKey = (key: string) => {
-    // Extract the key part without the prefix
     let navigateKey = key
     if (key.startsWith("redstones:")) {
       navigateKey = key.substring("redstones:".length)
       router.push(`/redstones/${encodeURIComponent(navigateKey)}`)
-    } else if (key.startsWith("lattices:")) {
-      navigateKey = key.substring("lattices:".length)
+    } else if (key.startsWith("lattices:") || key.startsWith("lattice:")) {
+      // Always route to /lattices/ (canonical)
+      const prefix = key.startsWith("lattices:") ? "lattices:" : "lattice:"
+      navigateKey = key.substring(prefix.length)
       router.push(`/lattices/${encodeURIComponent(navigateKey)}`)
-    } else if (key.startsWith("lattice:")) {
-      navigateKey = key.substring("lattice:".length)
-      router.push(`/lattice/${encodeURIComponent(navigateKey)}`)
     }
   }
 
