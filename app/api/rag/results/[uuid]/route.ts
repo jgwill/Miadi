@@ -35,7 +35,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { trace } from '@/lib/tracer';
-import Redis from '@upstash/redis';
+import { Redis } from '@upstash/redis';
 
 // ============================================================================
 // Redis Client

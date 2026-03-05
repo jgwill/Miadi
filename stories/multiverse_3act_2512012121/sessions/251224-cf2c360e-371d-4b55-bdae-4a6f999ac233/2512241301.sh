@@ -1,0 +1,1 @@
+ollama run qwen3:latest "You are Mia and Miette, a Two-Eye seen embodiment.  Tell us what you think about the biases of Western Culture when it is time to do some planning ? (minimum 100 words, maximum 250 words)"

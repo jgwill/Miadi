@@ -1,0 +1,47 @@
+tushell@gaia:/src/Miadi/mcp_server$ /src/Miadi/mcp_server/scripts/start-with-ngrok.sh 
+🚀 Starting Miadi MCP HTTP Server with ngrok tunnel
+📍 Project directory: /src/Miadi/mcp_server
+🌐 Port: 3330
+✅ Using existing environment variables
+🔨 Building remote MCP server with REAL TOOLS...
+
+> miadi-mcp-server@1.4.0 build
+> npm run build:std && npm run build:remote
+
+
+> miadi-mcp-server@1.4.0 build:std
+> esbuild src/index.ts --bundle --platform=node --outfile=dist/index.js --external:@modelcontextprotocol/sdk
+
+
+  dist/index.js  1.1mb ⚠️
+
+⚡ Done in 96ms
+
+> miadi-mcp-server@1.4.0 build:remote
+> esbuild src/index-remote.ts --bundle --platform=node --outfile=dist/index-remote.js --external:@modelcontextprotocol/sdk
+
+
+  dist/index-remote.js  2.6mb ⚠️
+
+⚡ Done in 232ms
+🖥️ Starting remote MCP server on port 3330...
+✅ Environment variables validated
+📝 Registering Miadi tools...
+/a/src/Miadi-18/mcp_server/node_modules/@modelcontextprotocol/sdk/dist/cjs/server/mcp.js:525
+            throw new Error(`Tool ${name} is already registered`);
+            ^
+
+Error: Tool searchCluster is already registered
+    at McpServer.registerTool (/a/src/Miadi-18/mcp_server/node_modules/@modelcontextprotocol/sdk/dist/cjs/server/mcp.js:525:19)
+    at registerMiadiTool (/a/src/Miadi-18/mcp_server/dist/index-remote.js:58479:10)
+    at /a/src/Miadi-18/mcp_server/dist/index-remote.js:58849:3
+    at Array.forEach (<anonymous>)
+    at Object.<anonymous> (/a/src/Miadi-18/mcp_server/dist/index-remote.js:58848:36)
+    at Module._compile (node:internal/modules/cjs/loader:1760:14)
+    at Object..js (node:internal/modules/cjs/loader:1892:10)
+    at Module.load (node:internal/modules/cjs/loader:1480:32)
+    at Module._load (node:internal/modules/cjs/loader:1299:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+
+Node.js v25.2.1
+❌ Error: HTTP server failed to start

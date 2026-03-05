@@ -17,17 +17,21 @@ export interface ToolDefinition {
   schema: Record<string, z.ZodType<any>>;
   handler: (args: any) => Promise<any>;
   dependencies?: string[];
+  status?: 'working' | 'broken' | 'partial' | 'untested'; // Tool status
+  statusNote?: string; // Details about status
 }
 
 /**
  * Configuration for tool registry behavior
  */
 export interface ToolRegistryConfig {
+  role?: string; // Predefined role (developer, storyteller, researcher, etc.)
   enabledCategories?: string[];
   enabledTools?: string[];
   disabledCategories?: string[];
   disabledTools?: string[];
   defaultEnabled?: boolean;
+  hideUnacceptable?: boolean; // Hide tools with known issues (default: false for developer role)
 }
 
 /**
@@ -54,6 +58,10 @@ export const TOOL_CATEGORIES = {
     'miadi-close-story-session', 'miadi-story-context', 'miadi-remix-stories',
     'miadi-active-sessions', 'miadi-store-story-spiral'
   ],
+  'live-story-monitor': [
+    'miadi-lsm-generate-scene', 'miadi-lsm-archive-scene', 
+    'miadi-lsm-get-archives', 'miadi-lsm-get-events', 'miadi-lsm-get-reflections'
+  ],
   session: [
     'miadi-start-session', 'miadi-get-current-session', 'miadi-switch-mode',
     'miadi-switch-persona', 'miadi-end-session', 'miadi-list-sessions'
@@ -67,7 +75,77 @@ export const TOOL_CATEGORIES = {
   ],
   forge: [
     'miadi-get-forge-state', 'miadi-update-forge-state', 'miadi-get-glyph-map'
+  ],
+  stc: [
+    'miadi-stc-list-workspaces', 'miadi-stc-upsert-workspace', 'miadi-stc-delete-workspace',
+    'miadi-stc-get-stats', 'miadi-stc-get-mentions', 'miadi-stc-get-charts',
+    'miadi-stc-chart-action'
+  ],
+  'narrative-performance': [
+    'miadi-create-performance', 'miadi-get-performance', 'miadi-delete-performance',
+    'miadi-list-performances'
+  ],
+  'data-structures': [
+    'miadi-get-lattice', 'miadi-store-lattice', 'miadi-delete-lattice', 'miadi-list-lattices',
+    'miadi-get-redstone', 'miadi-store-redstone', 'miadi-delete-redstone', 'miadi-list-redstones',
+    'miadi-get-cluster-visualization'
+  ],
+  rag: [
+    'miadi-rag-execute', 'miadi-rag-status', 'miadi-rag-results', 'miadi-rag-execute-and-wait'
+  ],
+  'database-intelligence': [
+    'miadi-db-threeways-summary', 'miadi-db-stats', 'miadi-db-health'
+  ],
+  integration: [
+    'miadi-get-labels', 'miadi-upsert-label', 'miadi-get-webhooks', 'miadi-configure-webhook',
+    'miadi-get-narrative-templates', 'miadi-upsert-narrative-template',
+    'miadi-execute-flowise', 'miadi-get-multiverse-state', 'miadi-sync-multiverse',
+    'miadi-get-cache-stats', 'miadi-clear-cache'
   ]
+};
+
+/**
+ * Role-based tool selection presets
+ * Define common usage patterns for different user roles
+ */
+export const TOOL_ROLES = {
+  developer: {
+    description: 'Full system access for development and debugging',
+    categories: ['memory', 'session', 'capability', 'ai', 'workflow', 'forge', 'stc', 
+                 'data-structures', 'rag', 'database-intelligence', 'integration']
+  },
+  storyteller: {
+    description: 'Narrative creation and performance tools',
+    categories: ['storytelling', 'narrative-performance', 'live-story-monitor', 'diary', 
+                 'memory', 'session', 'ai']
+  },
+  researcher: {
+    description: 'Research and analysis tools',
+    categories: ['rag', 'database-intelligence', 'memory', 'data-structures', 'spiral', 
+                 'session', 'ai']
+  },
+  agent: {
+    description: 'Agent workflow and coordination tools',
+    categories: ['session', 'workflow', 'capability', 'memory', 'spiral', 'ai']
+  },
+  administrator: {
+    description: 'System administration and configuration',
+    categories: ['integration', 'database-intelligence', 'forge', 'memory', 'session']
+  },
+  observer: {
+    description: 'Read-only access for monitoring',
+    enabledTools: [
+      'miadi-get-memory', 'miadi-scan-keys', 'miadi-gather-memory-values',
+      'miadi-get-current-session', 'miadi-list-sessions', 'miadi-get-agent-info',
+      'miadi-get-forge-state', 'miadi-get-spiral', 'miadi-query-diary',
+      'miadi-db-threeways-summary', 'miadi-db-stats', 'miadi-get-performance',
+      'miadi-get-lattice', 'miadi-get-redstone', 'miadi-rag-status', 'miadi-rag-results'
+    ]
+  },
+  minimal: {
+    description: 'Core memory and session operations only',
+    categories: ['memory', 'session']
+  }
 };
 
 /**
@@ -78,8 +156,44 @@ export class ToolRegistry {
   private config: ToolRegistryConfig;
 
   constructor(config: ToolRegistryConfig) {
-    this.config = config;
+    this.config = this.resolveRoleConfig(config);
     this.validateConfig();
+  }
+
+  /**
+   * Resolve role-based configuration into specific tool/category settings
+   */
+  private resolveRoleConfig(config: ToolRegistryConfig): ToolRegistryConfig {
+    if (!config.role) {
+      return config;
+    }
+
+    const role = TOOL_ROLES[config.role as keyof typeof TOOL_ROLES];
+    if (!role) {
+      console.error(`⚠️  Unknown role: ${config.role}`);
+      console.error(`   Valid roles: ${Object.keys(TOOL_ROLES).join(', ')}`);
+      return config;
+    }
+
+    // Role config takes precedence, but can be overridden by explicit settings
+    const resolvedConfig: ToolRegistryConfig = {
+      ...config,
+      enabledCategories: config.enabledCategories || (role as any).categories,
+      enabledTools: config.enabledTools || (role as any).enabledTools,
+      // Developer role sees broken tools by default (unless explicitly hidden)
+      // All other roles hide broken tools by default
+      hideUnacceptable: config.hideUnacceptable !== undefined 
+        ? config.hideUnacceptable 
+        : config.role !== 'developer'
+    };
+
+    console.error(`📋 Using role: ${config.role} - ${role.description}`);
+    if (resolvedConfig.hideUnacceptable) {
+      console.error(`   🚫 Hiding broken/partial tools (MIADI_HIDE_UNACCEPTABLE=true)`);
+    } else {
+      console.error(`   ⚠️  Showing all tools including broken ones (developer mode)`);
+    }
+    return resolvedConfig;
   }
 
   /**
@@ -95,6 +209,11 @@ export class ToolRegistry {
   isToolEnabled(toolName: string): boolean {
     const tool = this.tools.get(toolName);
     if (!tool) return false;
+
+    // If hideUnacceptable is enabled, hide broken/partial tools
+    if (this.config.hideUnacceptable && tool.status && ['broken', 'partial'].includes(tool.status)) {
+      return false;
+    }
 
     // Check category-level enablement
     const categoryEnabled = this.isCategoryEnabled(tool.category);
@@ -185,21 +304,43 @@ export class ToolRegistry {
     if (enabledTools.length < totalTools) {
       const disabledCount = totalTools - enabledTools.length;
       console.error(`   Tools disabled: ${disabledCount}`);
+      
+      // Count and report broken tools
+      const brokenTools = Array.from(this.tools.values()).filter(t => 
+        t.status === 'broken' && !this.isToolEnabled(t.name)
+      );
+      if (brokenTools.length > 0) {
+        console.error(`   ⚠️  Broken tools hidden: ${brokenTools.length}`);
+        if (!this.config.hideUnacceptable) {
+          console.error(`   💡 Set MIADI_HIDE_UNACCEPTABLE=true to hide broken tools`);
+        }
+      }
     }
 
     // Group enabled tools by category for logging
     const enabledByCategory: Record<string, string[]> = {};
+    const enabledWithIssues: string[] = [];
+    
     enabledTools.forEach(tool => {
       if (!enabledByCategory[tool.category]) {
         enabledByCategory[tool.category] = [];
       }
       enabledByCategory[tool.category].push(tool.name);
+      
+      if (tool.status && ['broken', 'partial'].includes(tool.status)) {
+        enabledWithIssues.push(`${tool.name} (${tool.status})`);
+      }
     });
 
     console.error(`📋 Enabled tool categories:`);
     Object.entries(enabledByCategory).forEach(([category, tools]) => {
       console.error(`   ${category}: ${tools.length} tools`);
     });
+    
+    if (enabledWithIssues.length > 0) {
+      console.error(`⚠️  Tools with known issues still enabled:`);
+      enabledWithIssues.forEach(tool => console.error(`   - ${tool}`));
+    }
     
     enabledTools.forEach(tool => {
       server.tool(tool.name, tool.description, tool.schema, tool.handler);

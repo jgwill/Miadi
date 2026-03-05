@@ -1,0 +1,62 @@
+{
+  "session_id": "8d728a93-a1da-4a39-957d-49470f6e11f5",
+  "issue": {
+    "number": 156,
+    "title": "Issue-specific session tracking",
+    "url": "https://github.com/jgwill/Miadi/issues/156",
+    "labels": ["enhancement", "documentation"],
+    "state": "open",
+    "body": "# Issue-Specific Session Tracking\n\nImplement a STATE-driven webhook handler that watches specific repositories and creates/resumes Claude sessions for issue lifecycle management.\n\n## Requirements\n\n1. STATE variable in Miadi-18/.env\n2. Watch list configuration\n3. Session workspace creation\n4. Continuation-aware prompts\n5. JSONL hook integration\n\n## Related\n\n- Parent session: 84ad8cf1-54a7-445c-ac7f-a27475105c68 (milestone tracking)\n- Mission: /src/Miadi/8d728a93-a1da-4a39-957d-49470f6e11f5/MISSION_251231.md"
+  },
+  "repository": {
+    "owner": "jgwill",
+    "name": "Miadi",
+    "full_name": "jgwill/Miadi",
+    "default_branch": "main",
+    "watched": true,
+    "workspace": "/workspace/Miadi"
+  },
+  "session": {
+    "created_at": "2026-01-20T12:00:00.000Z",
+    "last_activity": "2026-01-20T15:45:00.000Z",
+    "updates_processed": 2,
+    "status": "active",
+    "model": "haiku",
+    "mode": "issue_tracking"
+  },
+  "timeline": [
+    {
+      "event": "issue_created",
+      "timestamp": "2026-01-20T12:00:00.000Z",
+      "action": "session_created",
+      "context_file": "context/issue-156-initial.md"
+    },
+    {
+      "event": "issue_commented",
+      "timestamp": "2026-01-20T14:30:00.000Z",
+      "action": "session_resumed",
+      "context_file": "context/issue-156-update-1.md",
+      "update_number": 1
+    },
+    {
+      "event": "issue_labeled",
+      "timestamp": "2026-01-20T15:45:00.000Z",
+      "action": "session_resumed",
+      "context_file": "context/issue-156-update-2.md",
+      "update_number": 2
+    }
+  ],
+  "registry_file": "/a/src/_sessiondata/issue_sessions/jgwill__Miadi__issue-156.json",
+  "workspace": "/src/_sessiondata/8d728a93-a1da-4a39-957d-49470f6e11f5",
+  "scripts": {
+    "launch": "LAUNCH.sh",
+    "resume": "RESUME.sh",
+    "env": "_env.sh"
+  },
+  "hooks": {
+    "notification": "_claude_Notification.jsonl",
+    "post_tool_use": "_claude_PostToolUse.jsonl",
+    "pre_tool_use": "_claude_PreToolUse.jsonl",
+    "user_inputs": "_claude_user_inputs.jsonl"
+  }
+}

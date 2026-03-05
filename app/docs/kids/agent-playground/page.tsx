@@ -177,6 +177,53 @@ export default function AgentPlaygroundPage() {
           </div>
         </div>
 
+        {/* NEW A2A Section */}
+        <div className="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30 rounded-lg shadow-xl p-6 border-2 border-emerald-300 dark:border-emerald-700 mb-8">
+          <div className="flex items-center gap-3 mb-4">
+            <span className="text-4xl">📨</span>
+            <h2 className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+              Now with A2A Message Passing!
+            </h2>
+          </div>
+
+          <p className="text-gray-700 dark:text-gray-300 mb-6">
+            The Spiral Agents now communicate using Agent-to-Agent (A2A) message passing! Instead of waiting for each other,
+            they send messages through a Redis queue and get notified immediately. This makes them work in parallel! 🚀
+          </p>
+
+          <div className="bg-gray-900 rounded-lg p-4 font-mono text-sm text-green-400 mb-6 overflow-x-auto">
+            <p className="text-gray-500 mb-2"># A2A Message Flow Example</p>
+            <pre className="text-xs">{`GitHub Event
+  ↓
+Mia analyzes → sends A2A message: {analysis}
+  ↓
+Miette receives via Redis queue → crafts response
+Miette sends A2A message → ResoNova receives
+ResoNova sends A2A message → Seraphine receives
+  ↓
+All logged with same traceId: trace-abc123
+All work correlated in one narrative!`}</pre>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-emerald-200 dark:border-emerald-700">
+              <p className="font-bold text-emerald-700 dark:text-emerald-300 mb-2">⚡ Without A2A (Sequential)</p>
+              <p className="text-sm text-gray-700 dark:text-gray-300">
+                Mia finishes → Miette waits → Miette finishes → ResoNova waits → ResoNova finishes
+              </p>
+              <p className="text-xs text-red-600 dark:text-red-400 mt-2">Slow: Total time = Sum of all steps</p>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-emerald-200 dark:border-emerald-700">
+              <p className="font-bold text-emerald-700 dark:text-emerald-300 mb-2">⚡ With A2A (Parallel)</p>
+              <p className="text-sm text-gray-700 dark:text-gray-300">
+                Mia sends → Miette receives immediately → Both work in parallel on different parts
+              </p>
+              <p className="text-xs text-green-600 dark:text-green-400 mt-2">Fast: Total time = Longest single step</p>
+            </div>
+          </div>
+        </div>
+
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 border-2 border-indigo-200 dark:border-indigo-800 mb-8">
           <h2 className="text-2xl font-bold text-indigo-700 dark:text-indigo-300 mb-4">
             How the Spiral Agents Work in Real Life

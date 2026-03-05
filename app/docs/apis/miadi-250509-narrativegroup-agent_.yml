@@ -41,7 +41,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: ['true', 'false']
+            enum: ["true", "false"]
         - name: pattern
           in: query
           description: Pattern to match when listing keys (used with list=true)
@@ -54,10 +54,10 @@ paths:
           required: false
           schema:
             type: string
-            enum: ['auto', 'string', 'hash', 'list', 'set', 'zset']
-            default: 'auto'
+            enum: ["auto", "string", "hash", "list", "set", "zset"]
+            default: "auto"
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
@@ -69,7 +69,7 @@ paths:
                         type: string
                       type:
                         type: string
-                        enum: ['string', 'hash', 'list', 'set', 'zset']
+                        enum: ["string", "hash", "list", "set", "zset"]
                       value:
                         type: object
                       timestamp:
@@ -86,30 +86,30 @@ paths:
                       timestamp:
                         type: string
                         format: date-time
-        '400':
+        "400":
           description: Missing key parameter
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Key not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
     post:
       summary: Store data in memory
@@ -120,32 +120,32 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MemoryRequest'
+              $ref: "#/components/schemas/MemoryRequest"
       responses:
-        '200':
+        "200":
           description: Key stored successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MemoryStoreResponse'
-        '400':
+                $ref: "#/components/schemas/MemoryStoreResponse"
+        "400":
           description: Missing parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/memory/meta:
     get:
@@ -162,7 +162,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
@@ -187,30 +187,30 @@ paths:
                   lastModified:
                     type: string
                     format: date-time
-        '400':
+        "400":
           description: Missing key parameter
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Key not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/memory/ttl:
     post:
@@ -232,7 +232,7 @@ paths:
               required:
                 - key
       responses:
-        '200':
+        "200":
           description: TTL updated successfully
           content:
             application/json:
@@ -250,24 +250,24 @@ paths:
                     format: date-time
                   message:
                     type: string
-        '400':
+        "400":
           description: Missing parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/forge-state:
     get:
@@ -275,24 +275,24 @@ paths:
       description: Check if the forge is open or closed
       operationId: getForgeState
       responses:
-        '200':
+        "200":
           description: Forge state retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ForgeStateResponse'
-        '401':
+                $ref: "#/components/schemas/ForgeStateResponse"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
     post:
       summary: Update forge state
@@ -303,32 +303,32 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ForgeStateRequest'
+              $ref: "#/components/schemas/ForgeStateRequest"
       responses:
-        '200':
+        "200":
           description: Forge state updated successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ForgeStateUpdateResponse'
-        '400':
+                $ref: "#/components/schemas/ForgeStateUpdateResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/scan:
     get:
@@ -357,36 +357,36 @@ paths:
             type: integer
             default: 4444
       responses:
-        '200':
+        "200":
           description: Keys retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ScanResponse'
-        '400':
+                $ref: "#/components/schemas/ScanResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/gather-memory:
     get:
@@ -422,36 +422,36 @@ paths:
             type: integer
             default: 3000
       responses:
-        '200':
+        "200":
           description: Items retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GatherMemoryResponse'
-        '400':
+                $ref: "#/components/schemas/GatherMemoryResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '403':
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Forbidden
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/collect-memory:
     post:
@@ -463,14 +463,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CollectMemoryRequest'
+              $ref: "#/components/schemas/CollectMemoryRequest"
       responses:
-        '200':
+        "200":
           description: Items retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CollectMemoryResponse'
+                $ref: "#/components/schemas/CollectMemoryResponse"
       x-cli-example: node scripts/miadi-cli.js collect-memory redstones:one redstones:two limit=2
       x-openai-isConsequential: false
   /api/cluster/view-key:
@@ -486,30 +486,30 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Key content retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/KeyContentResponse'
-        '400':
+                $ref: "#/components/schemas/KeyContentResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/cluster/search:
     get:
@@ -524,7 +524,7 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
@@ -535,18 +535,18 @@ paths:
                     type: array
                     items:
                       type: string
-        '400':
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/glyph-map:
     get:
@@ -554,7 +554,7 @@ paths:
       description: Retrieve the glyph map
       operationId: getGlyphMap
       responses:
-        '200':
+        "200":
           description: Successful operation
           content:
             application/json:
@@ -578,18 +578,18 @@ paths:
                       type: array
                       items:
                         type: string
-        '404':
+        "404":
           description: Not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/openai:
     post:
@@ -620,42 +620,42 @@ paths:
                   type: boolean
                   description: Whether to stream the response
       responses:
-        '200':
+        "200":
           description: OpenAI response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OpenAIResponse'
+                $ref: "#/components/schemas/OpenAIResponse"
             text/event-stream:
               schema:
                 type: string
                 description: Stream of events for streaming responses
-        '400':
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Model not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
-   
+
   /api/ai:
     post:
       summary: Make AI request
@@ -666,38 +666,38 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AIRequest'
+              $ref: "#/components/schemas/AIRequest"
       responses:
-        '200':
+        "200":
           description: AI response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AIResponse'
-        '400':
+                $ref: "#/components/schemas/AIResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Model not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
 
   /api/workflow/agent-notify:
@@ -713,36 +713,36 @@ paths:
           schema:
             type: string
       responses:
-        '200':
+        "200":
           description: GitHub events for agent
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentEventsResponse'
-        '400':
+                $ref: "#/components/schemas/AgentEventsResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Agent not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
     post:
       summary: Register agent for GitHub events
@@ -753,32 +753,32 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AgentRegisterRequest'
+              $ref: "#/components/schemas/AgentRegisterRequest"
       responses:
-        '200':
+        "200":
           description: Agent registered successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentRegisterResponse'
-        '400':
+                $ref: "#/components/schemas/AgentRegisterResponse"
+        "400":
           description: Bad request
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '401':
+                $ref: "#/components/schemas/Error"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
   /api/workflow/howto:
     get:
@@ -801,32 +801,32 @@ paths:
               - authentication
               - troubleshooting
       responses:
-        '200':
+        "200":
           description: HOWTO guide(s) retrieved successfully
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/WorkflowHowtoListResponse'
-                  - $ref: '#/components/schemas/WorkflowHowtoResponse'
-        '401':
+                  - $ref: "#/components/schemas/WorkflowHowtoListResponse"
+                  - $ref: "#/components/schemas/WorkflowHowtoResponse"
+        "401":
           description: Unauthorized
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '404':
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Topic not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
-        '500':
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
       x-openai-isConsequential: false
 
   /api/session/start:
@@ -835,7 +835,7 @@ paths:
       description: |
         Creates a new agent session with specified persona and mode.
         Returns session details and resolved capabilities.
-        
+
         The session is stored in Redis with a 24-hour TTL and includes
         automatic capability resolution based on persona + mode combination.
       operationId: startSession
@@ -846,7 +846,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SessionStartRequest'
+              $ref: "#/components/schemas/SessionStartRequest"
             examples:
               basic:
                 summary: Basic session start
@@ -865,30 +865,30 @@ paths:
                       type: "location"
                       value: "Central Park"
       responses:
-        '200':
+        "200":
           description: Session created successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionStartResponse'
-        '400':
+                $ref: "#/components/schemas/SessionStartResponse"
+        "400":
           description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Persona or mode not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/session/current:
@@ -909,30 +909,30 @@ paths:
             type: string
             format: uuid
       responses:
-        '200':
+        "200":
           description: Session details retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionCurrentResponse'
-        '400':
+                $ref: "#/components/schemas/SessionCurrentResponse"
+        "400":
           description: Session ID is required
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Session not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/session/switch-mode:
@@ -949,7 +949,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SessionSwitchModeRequest'
+              $ref: "#/components/schemas/SessionSwitchModeRequest"
             example:
               sessionId: "550e8400-e29b-41d4-a716-446655440000"
               newMode: "walking"
@@ -958,30 +958,30 @@ paths:
                   type: "activity"
                   value: "brisk"
       responses:
-        '200':
+        "200":
           description: Mode switched successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionCurrentResponse'
-        '400':
+                $ref: "#/components/schemas/SessionCurrentResponse"
+        "400":
           description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Session or mode not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/session/switch-persona:
@@ -998,36 +998,36 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SessionSwitchPersonaRequest'
+              $ref: "#/components/schemas/SessionSwitchPersonaRequest"
             example:
               sessionId: "550e8400-e29b-41d4-a716-446655440000"
               newPersona: "miette-sprite"
               preserveMode: false
       responses:
-        '200':
+        "200":
           description: Persona switched successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionCurrentResponse'
-        '400':
+                $ref: "#/components/schemas/SessionCurrentResponse"
+        "400":
           description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Session or persona not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/session/end:
@@ -1048,7 +1048,7 @@ paths:
             type: string
             format: uuid
       responses:
-        '200':
+        "200":
           description: Session ended successfully
           content:
             application/json:
@@ -1064,24 +1064,24 @@ paths:
                   timestamp:
                     type: string
                     format: date-time
-        '400':
+        "400":
           description: Session ID is required
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Session not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/capabilities/resolve:
@@ -1098,7 +1098,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CapabilityResolveRequest'
+              $ref: "#/components/schemas/CapabilityResolveRequest"
             example:
               persona: "mia-recursive-architect"
               mode: "desktop"
@@ -1110,30 +1110,30 @@ paths:
                   type: "custom"
                   value: "deep_work"
       responses:
-        '200':
+        "200":
           description: Capabilities resolved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CapabilityResolveResponse'
-        '400':
+                $ref: "#/components/schemas/CapabilityResolveResponse"
+        "400":
           description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Persona or mode not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/cues/detect:
@@ -1142,7 +1142,7 @@ paths:
       description: |
         Analyzes natural language text for cues indicating mode or persona switches.
         Returns detected triggers with confidence scores and auto-switch recommendations.
-        
+
         Uses advanced NLP pattern matching against predefined triggers in modes/personas.
       operationId: detectCues
       tags:
@@ -1152,7 +1152,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CueDetectRequest'
+              $ref: "#/components/schemas/CueDetectRequest"
             examples:
               mode_switch:
                 summary: Mode switch detection
@@ -1167,24 +1167,24 @@ paths:
                     activePersona: "miette-sprite"
                     currentMode: "desktop"
       responses:
-        '200':
+        "200":
           description: Cues detected successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CueDetectResponse'
-        '400':
+                $ref: "#/components/schemas/CueDetectResponse"
+        "400":
           description: Invalid request parameters
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/session/list:
@@ -1221,18 +1221,18 @@ paths:
             default: 0
             minimum: 0
       responses:
-        '200':
+        "200":
           description: Sessions retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionListResponse'
-        '500':
+                $ref: "#/components/schemas/SessionListResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
   /api/agent-info:
@@ -1245,18 +1245,18 @@ paths:
       tags:
         - System Information
       responses:
-        '200':
+        "200":
           description: Agent system information retrieved successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentInfoResponse'
-        '500':
+                $ref: "#/components/schemas/AgentInfoResponse"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
       x-openai-isConsequential: false
 
 components:
@@ -1267,7 +1267,7 @@ components:
       bearerFormat: JWT
       description: |
         Use either the reader token (ITERAX_TOKEN) for read operations or the writer token (ITERAX_TOKEN_WRITER) for write operations.
-        
+
         Format: `Bearer YOUR_TOKEN`
   schemas:
     Error:
@@ -1305,7 +1305,7 @@ components:
           default: "string"
       example:
         key: "user:123"
-        value: {"name": "John Doe", "email": "john@example.com"}
+        value: { "name": "John Doe", "email": "john@example.com" }
         ttl: -1
         type: "string"
     MemoryResponse:
@@ -1316,7 +1316,7 @@ components:
           description: Redis key
         type:
           type: string
-          enum: ['string', 'hash', 'list', 'set', 'zset']
+          enum: ["string", "hash", "list", "set", "zset"]
           description: Redis data type
         value:
           description: Retrieved value (any type)
@@ -1328,7 +1328,7 @@ components:
       example:
         key: "user:123"
         type: "string"
-        value: {"name": "John Doe", "email": "john@example.com"}
+        value: { "name": "John Doe", "email": "john@example.com" }
         timestamp: "2023-04-01T12:34:56.789Z"
     MemoryStoreResponse:
       type: object
@@ -1351,7 +1351,7 @@ components:
           description: Success message
       example:
         key: "user:123"
-        value: {"name": "John Doe", "email": "john@example.com"}
+        value: { "name": "John Doe", "email": "john@example.com" }
         ttl: -1
         timestamp: "2023-04-01T12:34:56.789Z"
         message: "Value stored successfully"
@@ -1412,7 +1412,7 @@ components:
         timestamp:
           type: string
           format: date-time
-    
+
     GatherMemoryResponse:
       type: object
       properties:
@@ -1431,7 +1431,7 @@ components:
         timestamp:
           type: string
           format: date-time
-    
+
     CollectMemoryRequest:
       type: object
       required:
@@ -1452,7 +1452,7 @@ components:
       example:
         keys: ["key1", "key2", "key3"]
         limit: 10
-    
+
     CollectMemoryResponse:
       type: object
       properties:
@@ -1470,7 +1470,7 @@ components:
         timestamp:
           type: string
           format: date-time
-    
+
     KeyContentResponse:
       type: object
       properties:
@@ -1518,7 +1518,7 @@ components:
         maxTokens: 300
         temperature: 0.3
         stream: false
-    
+
     OpenAIResponse:
       type: object
       properties:
@@ -1581,7 +1581,7 @@ components:
         maxTokens: 300
         temperature: 0.3
         stream: false
-    
+
     AIResponse:
       type: object
       properties:
@@ -1624,7 +1624,7 @@ components:
             type: string
         callbackUrl:
           type: string
-    
+
     AgentRegisterResponse:
       type: object
       properties:
@@ -1639,7 +1639,7 @@ components:
         timestamp:
           type: string
           format: date-time
-    
+
     AgentEventsResponse:
       type: object
       properties:
@@ -1664,7 +1664,7 @@ components:
         timestamp:
           type: string
           format: date-time
-    
+
     WorkflowHowtoResponse:
       type: object
       properties:
@@ -1709,7 +1709,8 @@ components:
           description: Timestamp of the operation
       example:
         message: "Agent Workflow HOWTO Guide"
-        availableTopics: ["github-webhook-setup", "agent-registration", "agent-event-polling"]
+        availableTopics:
+          ["github-webhook-setup", "agent-registration", "agent-event-polling"]
         usage: "Add ?topic=TOPIC_NAME to get specific guide"
         examples: ["/api/workflow/howto?topic=github-webhook-setup"]
         timestamp: "2023-12-22T12:34:56.789Z"
@@ -1744,8 +1745,6 @@ components:
         agentDataCreated: true
         timestamp: "2023-12-22T12:34:56.789Z"
 
-
-    
     # Core Types
     AgentId:
       type: string
@@ -1803,7 +1802,15 @@ components:
           description: Capability description
         category:
           type: string
-          enum: ["communication", "analysis", "creation", "navigation", "wellness", "system"]
+          enum:
+            [
+              "communication",
+              "analysis",
+              "creation",
+              "navigation",
+              "wellness",
+              "system",
+            ]
           description: Capability category
         permissions:
           type: array
@@ -1813,7 +1820,7 @@ components:
 
     ResolvedCapability:
       allOf:
-        - $ref: '#/components/schemas/Capability'
+        - $ref: "#/components/schemas/Capability"
         - type: object
           required:
             - source
@@ -1853,12 +1860,12 @@ components:
         resolvedCapabilities:
           type: array
           items:
-            $ref: '#/components/schemas/ResolvedCapability'
+            $ref: "#/components/schemas/ResolvedCapability"
           description: Currently available capabilities
         contextOverrides:
           type: array
           items:
-            $ref: '#/components/schemas/ContextVariable'
+            $ref: "#/components/schemas/ContextVariable"
           description: Context variable overrides
         startTime:
           type: number
@@ -1914,7 +1921,7 @@ components:
           type: boolean
           description: Auto-switch recommendation
         trigger:
-          $ref: '#/components/schemas/CueTrigger'
+          $ref: "#/components/schemas/CueTrigger"
 
     # Request/Response Schemas
     SessionStartRequest:
@@ -1934,7 +1941,7 @@ components:
         contextOverrides:
           type: array
           items:
-            $ref: '#/components/schemas/ContextVariable'
+            $ref: "#/components/schemas/ContextVariable"
           description: Context variable overrides
         userId:
           type: string
@@ -1957,15 +1964,15 @@ components:
         - timestamp
       properties:
         session:
-          $ref: '#/components/schemas/AgentSession'
+          $ref: "#/components/schemas/AgentSession"
         availableCapabilities:
           type: array
           items:
-            $ref: '#/components/schemas/ResolvedCapability'
+            $ref: "#/components/schemas/ResolvedCapability"
         currentContext:
           type: array
           items:
-            $ref: '#/components/schemas/ContextVariable'
+            $ref: "#/components/schemas/ContextVariable"
         timestamp:
           type: string
           format: date-time
@@ -1979,16 +1986,16 @@ components:
         - timestamp
       properties:
         session:
-          $ref: '#/components/schemas/AgentSession'
+          $ref: "#/components/schemas/AgentSession"
           nullable: true
         availableCapabilities:
           type: array
           items:
-            $ref: '#/components/schemas/ResolvedCapability'
+            $ref: "#/components/schemas/ResolvedCapability"
         currentContext:
           type: array
           items:
-            $ref: '#/components/schemas/ContextVariable'
+            $ref: "#/components/schemas/ContextVariable"
         timestamp:
           type: string
           format: date-time
@@ -2003,7 +2010,7 @@ components:
           type: string
           format: uuid
           description: Session ID to modify
-          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         newMode:
           type: string
           description: New mode ID to activate
@@ -2011,7 +2018,7 @@ components:
         contextOverrides:
           type: array
           items:
-            $ref: '#/components/schemas/ContextVariable'
+            $ref: "#/components/schemas/ContextVariable"
           description: Context variable overrides
       example:
         sessionId: "550e8400-e29b-41d4-a716-446655440000"
@@ -2031,7 +2038,7 @@ components:
           type: string
           format: uuid
           description: Session ID to modify
-          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         newPersona:
           type: string
           description: New persona ID to activate
@@ -2062,7 +2069,7 @@ components:
         context:
           type: array
           items:
-            $ref: '#/components/schemas/ContextVariable'
+            $ref: "#/components/schemas/ContextVariable"
           description: Context variables
       example:
         persona: "mia-recursive-architect"
@@ -2084,7 +2091,7 @@ components:
         capabilities:
           type: array
           items:
-            $ref: '#/components/schemas/ResolvedCapability'
+            $ref: "#/components/schemas/ResolvedCapability"
         timestamp:
           type: string
           format: date-time
@@ -2099,7 +2106,7 @@ components:
           description: Text to analyze for cues
           minLength: 1
         currentSession:
-          $ref: '#/components/schemas/AgentSession'
+          $ref: "#/components/schemas/AgentSession"
           description: Current session context
         availableModes:
           type: array
@@ -2127,7 +2134,7 @@ components:
         detections:
           type: array
           items:
-            $ref: '#/components/schemas/CueDetection'
+            $ref: "#/components/schemas/CueDetection"
         suggestedAction:
           type: object
           properties:
@@ -2157,7 +2164,7 @@ components:
         sessions:
           type: array
           items:
-            $ref: '#/components/schemas/AgentSession'
+            $ref: "#/components/schemas/AgentSession"
           description: List of active sessions
         count:
           type: integer

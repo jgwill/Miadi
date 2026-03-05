@@ -1,0 +1,47 @@
+{
+  "mcpServers": {
+    "medecin-wheel-mcp": {
+      "command": "node",
+      "args": [
+        "${srcroot}/mcp-medicine-wheel/dist/index.js"
+      ],
+      "env": {}
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest"
+      ]
+    },
+    "coaiapy_wintersolstice_engineering": {
+      "command": "${CENV}/coaiapy-mcp",
+      "args": [],
+      "env": {
+        "COAIAPY_ENV_PATH": "/src/.env.wintersolstice.engineering",
+        "COAIAPY_MCP_FEATURES": "MINIMAL"
+      }
+    },
+    "threeways": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "miadi-mcp-server"
+      ],
+      "env": {
+        "EH_TOKEN": "${THREEWAY_EH_TOKEN}",
+        "EH_API_URL": "https://heartily-optimum-bobcat.ngrok-free.app",
+        "MIADI_TOOLS_ROLE": "developer",
+        "MIADI_HIDE_UNACCEPTABLE": true
+      }
+    },
+    "charts__issue-169--aa53488d-b9e3-42d0-af67-e069d89caa69--2602120005": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "${CNCV}",
+        "--memory-path",
+        "/a/src/Miadi-18/issue-169--aa53488d-b9e3-42d0-af67-e069d89caa69--2602120005/.coaia/charts__issue-169--aa53488d-b9e3-42d0-af67-e069d89caa69--2602120005.coaia-narrative.jsonl"
+      ]
+    }
+  }
+}

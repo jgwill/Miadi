@@ -1,1 +1,0 @@
-great work so far, work on mobile-UI installation and refinement for an optimal navigation and awesome experience.  Ensure that you analyze first what we have and construct something flexible, extensible for the future and go and advance any other components/library/sub-pages that was just scaffolded or is not implemented yet

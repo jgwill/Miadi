@@ -140,6 +140,22 @@ export default function KidsGarden() {
       titleColor: "text-indigo-700",
       titleShadow: "drop-shadow-sm",
     },
+    {
+      id: "stc-bots",
+      title: "STC Bots & Medicine Wheel",
+      path: "/docs/kids/stc-bots",
+      icon: <Flower2 className="h-10 w-10 text-amber-600" />,
+      description: "Meet the bots that track goals, issues & mastery using the Medicine Wheel!",
+      color: "bg-gradient-to-br from-amber-100 to-orange-200",
+      hoverColor: "hover:from-amber-200 hover:to-orange-300",
+      borderColor: "border-amber-300",
+      shadowColor: "shadow-amber-200/50",
+      buttonColor: "bg-amber-500 hover:bg-amber-600 text-white",
+      category: "intermediate",
+      emoji: "🧭",
+      titleColor: "text-amber-800",
+      titleShadow: "drop-shadow-sm",
+    },
   ]
 
   if (!mounted) {
@@ -317,6 +333,102 @@ export default function KidsGarden() {
           ))}
         </Tabs>
 
+        {/* FEATURED: Three Universes Pathway */}
+        <div className="bg-gradient-to-r from-cyan-100 via-purple-100 to-pink-100 rounded-2xl p-8 shadow-xl mb-8 border-4 border-cyan-300">
+          <div className="flex flex-col lg:flex-row items-center gap-8">
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 p-3 rounded-full shadow-lg">
+                  <Sparkles className="h-8 w-8 text-white" />
+                </div>
+                <span className="text-4xl">🌈</span>
+                <div className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-md">
+                  ⭐ FEATURED PATHWAY! ⭐
+                </div>
+              </div>
+              <h2 className="text-3xl font-bold bg-gradient-to-r from-cyan-700 via-purple-700 to-pink-700 bg-clip-text text-transparent mb-4">
+                🌟 The Three Universes Journey! 🌟
+              </h2>
+              <p className="text-lg text-gray-800 mb-4 font-semibold">
+                Did you know? The same code can mean THREE different things! 
+              </p>
+              <p className="text-lg text-gray-700 mb-6 leading-relaxed">
+                Discover how <strong>Mia (🔧 Engineer)</strong>, <strong>Ava8 (🟣 Ceremony)</strong>, and <strong>Miette (🌸 Story)</strong> each see your code differently. Follow an interactive 4-step journey from discovering three perspectives to becoming a Three Universe Master! This is where the REAL magic happens! ✨
+              </p>
+              <div className="flex flex-wrap gap-3 mb-6">
+                <span className="bg-cyan-100 text-cyan-800 px-3 py-1 rounded-full text-sm font-medium">🔧 Engineering Vision</span>
+                <span className="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">🟣 Relational Wisdom</span>
+                <span className="bg-pink-100 text-pink-800 px-3 py-1 rounded-full text-sm font-medium">🌸 Story Meaning</span>
+                <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">✨ Complete Understanding</span>
+              </div>
+              <Link href="/docs/kids/three-universes">
+                <motion.button
+                  className="bg-gradient-to-r from-cyan-600 via-purple-600 to-pink-600 hover:from-cyan-700 hover:via-purple-700 hover:to-pink-700 text-white font-bold py-4 px-8 rounded-xl shadow-lg flex items-center gap-3 transition-all duration-300"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <Sparkles className="h-6 w-6" />
+                  Start Your Three Universe Adventure! 🚀
+                  <ChevronRight className="h-5 w-5" />
+                </motion.button>
+              </Link>
+            </div>
+            
+            <div className="flex-1 lg:flex-initial">
+              <div className="relative">
+                {/* Three Universes visualization */}
+                <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-300">
+                  <div className="text-center mb-4">
+                    <h3 className="text-xl font-bold text-gray-800">Meet the Three!</h3>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="bg-cyan-50 p-4 rounded-lg text-center border-2 border-cyan-300">
+                      <span className="text-4xl block mb-1">🔧</span>
+                      <span className="text-sm font-bold text-cyan-800">Mia</span>
+                      <div className="text-xs text-gray-600 mt-1">Engineer</div>
+                    </div>
+                    <div className="bg-purple-50 p-4 rounded-lg text-center border-2 border-purple-300">
+                      <span className="text-4xl block mb-1">🟣</span>
+                      <span className="text-sm font-bold text-purple-800">Ava8</span>
+                      <div className="text-xs text-gray-600 mt-1">Ceremony</div>
+                    </div>
+                    <div className="bg-pink-50 p-4 rounded-lg text-center border-2 border-pink-300">
+                      <span className="text-4xl block mb-1">🌸</span>
+                      <span className="text-sm font-bold text-pink-800">Miette</span>
+                      <div className="text-xs text-gray-600 mt-1">Story</div>
+                    </div>
+                  </div>
+                  
+                  {/* Animated connection lines */}
+                  <div className="mt-6 text-center">
+                    <motion.div
+                      className="flex items-center justify-center gap-2 mb-2"
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ repeat: Infinity, duration: 2 }}
+                    >
+                      <span className="text-lg">✨</span>
+                      <span className="font-bold text-purple-600">They Work Together!</span>
+                      <span className="text-lg">✨</span>
+                    </motion.div>
+                  </div>
+                  
+                  <div className="mt-4 pt-4 border-t-2 border-gray-300">
+                    <p className="text-center text-sm font-semibold text-gray-700">
+                      4 Interactive Steps to Mastery! 🎓
+                    </p>
+                    <div className="flex justify-between items-center mt-2 text-xs text-gray-600">
+                      <span>1️⃣ Learn</span>
+                      <span>2️⃣ Discover</span>
+                      <span>3️⃣ Watch Live</span>
+                      <span>4️⃣ Master!</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* NEW: Featured Audio Magic Section */}
         <div className="bg-gradient-to-r from-indigo-100 via-purple-100 to-pink-100 rounded-2xl p-8 shadow-xl mb-8 border border-indigo-200">
           <div className="flex flex-col lg:flex-row items-center gap-8">
@@ -386,12 +498,13 @@ export default function KidsGarden() {
                     </div>
                   </div>
                   
-                  {/* Simple audio wave animation */}
-                  <div className="mt-6 flex items-center justify-center gap-1">
+                  {/* Simple audio wave animation - fixed height container to prevent layout shift */}
+                  <div className="mt-6 h-12 flex items-center justify-center gap-1">
                     {[...Array(8)].map((_, i) => (
                       <motion.div
                         key={i}
                         className="w-2 bg-indigo-400 rounded-full"
+                        style={{ alignSelf: 'flex-end' }}
                         animate={{
                           height: [8, 16 + Math.random() * 20, 8],
                         }}
@@ -403,7 +516,7 @@ export default function KidsGarden() {
                       />
                     ))}
                   </div>
-                  <div className="text-center text-xs text-gray-500 mt-2">🎧 "Once upon a time..."</div>
+                  <div className="text-center text-xs text-gray-500 mt-3">🎧 "Once upon a time..."</div>
                 </div>
               </div>
             </div>

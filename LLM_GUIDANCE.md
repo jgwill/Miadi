@@ -2,6 +2,10 @@
 
 ---
 
+# Generic guidance
+
+* see `__llms/`
+
 # Gemini Models
 
 gemini-2.5-flash-lite : Our most balanced model for low-latency use cases

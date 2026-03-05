@@ -1,0 +1,47 @@
+  I've successfully implemented webhook handlers and scripts for the three STC bot users (@stcgoal, @stcissue, @stcmastery) as requested in
+   issue #158.
+
+   What Was Built:
+
+   Core Handlers (4 executable scripts):
+
+     - .github-hooks/stcgoal - Handles @stcgoal mentions/assignments
+     - .github-hooks/stcissue - Handles @stcissue mentions/assignments
+     - .github-hooks/stcmastery - Handles @stcmastery mentions/assignments
+     - .github-hooks/stc - Common handler called by all three bots
+
+   Detection & Integration:
+
+     - lib/stc-bot-detector.ts - Scans webhook payloads for bot mentions
+     - Modified app/api/workflow/webhook/route.ts - Integrated STC bot detection into webhook flow
+
+   Documentation (5 files in feature folder):
+
+     - README.md - Feature overview
+     - MISSION.md - Requirements verbatim
+     - PLAN.md - Implementation roadmap
+     - TEST.md - Test scenarios
+     - CLAUDE.md - Memory for future instances
+
+   Tests (4 scripts + payloads):
+
+     - Individual test scripts for each bot
+     - Integration test for all three
+     - Sample JSON payloads
+
+   Narrative Documentation:
+
+     - Session narrative in stories/.../sessions/eef01.../NCPSESSION.md
+
+   Tested & Validated:
+
+   ✅ @stcgoal mention detection working (verified via logs) ✅ Handlers execute asynchronously  ✅ Three-universe interpretation pattern
+   applied
+   ✅ Common handler invoked correctly
+
+   All work files stored cleanly in feat-158-stcgoal-stcissue-stcmastery-handler-eef01cad-7b05-48b7-af3a-afe8225bc076--2601210637/ as
+   requested.
+
+ ● Session shared successfully to secret gist:
+   https://gist.github.com/jgwill/5711ffeb0234e11f912e3b2249abcc9f
+

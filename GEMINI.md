@@ -19,6 +19,19 @@ Miadi-18 (formerly EdgeHub) is a powerful narrative computing hub for distribute
 -   **Advanced Visualization**: Cluster view for key relationships and content overlays.
 -   **Dark/Light Mode**: Full theme support with toggle functionality.
 -   **Auto-refresh**: Real-time updates with visual indicators.
+-   **Articles System**: Four Directions–themed article publishing at `/articles` with markdown scanning and upload.
+-   **Medicine Wheel Integration**: npm packages for Indigenous-aligned ontology, ceremony protocol, narrative engine.
+
+### 🔗 Medicine Wheel Packages
+
+Miadi integrates with the Medicine Wheel Developer Suite (7 npm packages):
+- `medicine-wheel-ontology-core` — Direction types, RelationalNode, Wilson alignment
+- `medicine-wheel-ui-components` — DirectionCard, BeatTimeline components
+- `medicine-wheel-ceremony-protocol` — Ceremony phase transitions
+- `medicine-wheel-narrative-engine` — Beat sequencing and arc validation
+
+**Rispecs**: See `rispecs/README.md` for cross-references to `/workspace/repos/jgwill/medicine-wheel/rispecs/`.
+**Package guide**: `/a/src/llms/llms-medicine-wheel-packages.txt`
 
 ### 🏗️ Architecture
 
@@ -120,7 +133,7 @@ See `INSTALL.md` for a detailed setup guide.
 
 ### Development Commands
 
--   `npm run dev` - Start development server on port 3000
+-   `npm run dev` - Start development server on port 3335
 -   `npm run build` - Build production version
 -   `npm run start` - Start production server
 -   `npm run lint` - Run ESLint

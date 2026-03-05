@@ -1,0 +1,12 @@
+> in /a/src/mcpfuse/gemini-as-mcp-in-claude/exercise_1_mcp_server_from_openapi_specs are something to use claude
+  with gemini as MCP, I will want bash script to launch claude with that in
+  ./scripts/ava_mia_miette_launcher_with_gemini_as_mcp.sh , maybe we will upgrade: /a/src/scripts/fn_llm.sh with a
+  new function that ./scripts/ava_mia_miette_launcher_with_gemini_as_mcp.sh would use. AND a very good example to
+  analyze and base you work on would actually be :
+  /a/src/miette/claude-plan-insights/miette_claude_plan_perspective_claude.sh, we would probably finish this by
+  hooking ourselves up into one of these hooks in : /a/src/scripts/claude_hooks/*sh so when claude session have
+  certain events, we would launch a certain claude with a session_id, that MCP with gemini-cli and it would do a
+  great job similar to the one done with /a/src/miette/claude-plan-insights/miette_claude_plan_perspective_claude.sh
+  which create traces such as trace_ids : 9233fe02-cd2a-46e5-87af-28eb8617bab4,4079da9d-0353-4926-b465-993b8c94712d
+  and another type of tracing that we never created instructions for can be observed within trace_id:
+  810428ec-4ca2-4175-afa5-03aec7256356 (which might give you context to help you in your task or not)
