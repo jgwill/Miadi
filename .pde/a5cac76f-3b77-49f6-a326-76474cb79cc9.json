@@ -1,0 +1,343 @@
+{
+  "id": "a5cac76f-3b77-49f6-a326-76474cb79cc9",
+  "timestamp": "2026-03-06T12:02:56.013Z",
+  "prompt": "FACET 1: PDE Server-Side Implementation & Web UI Access Points — Create a full PDE access layer for the Miadi-18 platform including API routes (GET/POST for decompositions), Web UI page (app/pde/page.tsx with Four Directions layout), MCP server tool registration (Category 18), and type unification (DecompositionResult as canonical).",
+  "result": {
+    "primary": {
+      "action": "create",
+      "target": "PDE server-side access layer with API routes, web UI page, and MCP tool registration",
+      "urgency": "session",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "implement",
+        "target": "GET /api/pde/[uuid] route for retrieving stored decompositions from Redis",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "GET /api/pde/list route with session and limit query params",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "POST /api/pde/decompose route — full pipeline: decompose + validate + store",
+        "implicit": false,
+        "dependency": "type unification",
+        "confidence": 0.9
+      },
+      {
+        "action": "implement",
+        "target": "POST /api/pde/validate route — re-run structural validation",
+        "implicit": false,
+        "dependency": "GET /api/pde/[uuid] route",
+        "confidence": 0.85
+      },
+      {
+        "action": "implement",
+        "target": "GET /api/pde/review/[uuid] route — partner review package",
+        "implicit": false,
+        "dependency": "POST /api/pde/validate route",
+        "confidence": 0.85
+      },
+      {
+        "action": "create",
+        "target": "app/pde/page.tsx — dashboard with Four Directions layout showing recent decompositions",
+        "implicit": false,
+        "dependency": "GET /api/pde/list route",
+        "confidence": 0.9
+      },
+      {
+        "action": "create",
+        "target": "app/pde/[uuid]/page.tsx — individual decomposition detail view",
+        "implicit": true,
+        "dependency": "GET /api/pde/[uuid] route",
+        "confidence": 0.85
+      },
+      {
+        "action": "create",
+        "target": "lib/pde-types.ts — shared types for Next.js server/client use",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "register",
+        "target": "PDE as Category 18 in MCP server tool registry with 6 tools",
+        "implicit": false,
+        "dependency": "API routes implementation",
+        "confidence": 0.85
+      },
+      {
+        "action": "create",
+        "target": "PDE UI components — action stack visualization, dependency graph, ambiguity flags, structural tension chart",
+        "implicit": true,
+        "dependency": "app/pde/page.tsx",
+        "confidence": 0.8
+      },
+      {
+        "action": "create",
+        "target": "lib/pde-redis.ts — Redis helper for PDE CRUD operations with indexing",
+        "implicit": true,
+        "dependency": "type unification",
+        "confidence": 0.85
+      },
+      {
+        "action": "deprecate",
+        "target": "DecomposedPrompt type from miadi-code/src/pde/pde-types.ts in favor of DecompositionResult",
+        "implicit": false,
+        "dependency": "lib/pde-types.ts creation",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "app/api/pde/webhook/route.ts",
+        "miadi-code/src/mcp-pde/types.ts",
+        "miadi-code/src/mcp-pde/engine.ts",
+        "miadi-code/src/pde/pde-types.ts",
+        "rispecs/miadi-code-pde/pde-structural-thinking-automation.rispec.md",
+        "rispecs/miadi-code/pde/SPEC.md",
+        "app/api/mcp/route.ts",
+        "lib/tracer.ts"
+      ],
+      "tools_required": [
+        "Next.js App Router",
+        "Upstash Redis",
+        "Tailwind CSS",
+        "@radix-ui components",
+        "TypeScript"
+      ],
+      "assumptions": [
+        "DecompositionResult from miadi-code/src/mcp-pde/types.ts is the correct canonical type",
+        "Existing webhook route pattern at app/api/pde/webhook/route.ts is the model for new routes",
+        "Redis connection uses same KV_REST_API_URL and KV_REST_API_TOKEN as the webhook",
+        "The MCP server at app/api/mcp/route.ts has a tool registry pattern that supports new categories",
+        "Auth for API routes will use the same THREEWAY_EH_TOKEN or EH_TOKEN pattern",
+        "The app/pde page does not require portal authentication (or should it?)"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "app/api/pde/[uuid]/route.ts",
+        "app/api/pde/list/route.ts",
+        "app/api/pde/decompose/route.ts",
+        "app/api/pde/validate/route.ts",
+        "app/api/pde/review/[uuid]/route.ts",
+        "app/pde/page.tsx",
+        "app/pde/[uuid]/page.tsx",
+        "app/pde/layout.tsx",
+        "lib/pde-types.ts",
+        "lib/pde-redis.ts",
+        "components/pde/direction-card.tsx",
+        "components/pde/action-stack.tsx",
+        "components/pde/ambiguity-flags.tsx",
+        "components/pde/decomposition-card.tsx"
+      ],
+      "updates": [
+        "app/api/mcp/route.ts (add PDE Category 18)",
+        "app/api/pde/webhook/route.ts (import from lib/pde-types.ts)"
+      ],
+      "communications": [
+        "Update ROADMAP.md with PDE web UI milestone"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision the PDE access layer architecture: API routes + web UI + MCP tools as a unified surface",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Define DecompositionResult as the single canonical type across all PDE systems",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Determine whether app/pde requires portal authentication",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Study existing webhook route pattern at app/api/pde/webhook/route.ts for Redis interaction model",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Read MCP server tool registry to understand category registration pattern",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Analyze miadi-code/src/mcp-pde/types.ts to create lib/pde-types.ts",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Research existing components/ patterns for UI component conventions",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that new API routes are consistent with existing webhook route auth pattern",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Verify type unification doesn't break miadi-code CLI functionality",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Ensure Redis key schema extends existing pde:decompositions pattern without conflicts",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Test that MCP tool registration doesn't conflict with existing 107 tools",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Create all 5 API route files with Redis CRUD operations",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Create lib/pde-types.ts and lib/pde-redis.ts shared modules",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Build app/pde/ pages with Four Directions layout and decomposition views",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Register PDE Category 18 in MCP server tool registry",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Create PDE UI components in components/pde/",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Create lib/pde-types.ts — port DecompositionResult and related types for Next.js use",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Create lib/pde-redis.ts — Redis helper with get, list, store, index operations for PDE",
+        "direction": "north",
+        "dependency": "lib/pde-types.ts",
+        "completed": false
+      },
+      {
+        "text": "Implement GET /api/pde/[uuid]/route.ts — retrieve decomposition from Redis",
+        "direction": "north",
+        "dependency": "lib/pde-redis.ts",
+        "completed": false
+      },
+      {
+        "text": "Implement GET /api/pde/list/route.ts — list decompositions with query filters",
+        "direction": "north",
+        "dependency": "lib/pde-redis.ts",
+        "completed": false
+      },
+      {
+        "text": "Implement POST /api/pde/decompose/route.ts — full decompose+validate+store pipeline",
+        "direction": "north",
+        "dependency": "lib/pde-redis.ts",
+        "completed": false
+      },
+      {
+        "text": "Implement POST /api/pde/validate/route.ts — structural validation endpoint",
+        "direction": "north",
+        "dependency": "GET /api/pde/[uuid]",
+        "completed": false
+      },
+      {
+        "text": "Implement GET /api/pde/review/[uuid]/route.ts — partner review package",
+        "direction": "north",
+        "dependency": "POST /api/pde/validate",
+        "completed": false
+      },
+      {
+        "text": "Create PDE UI components in components/pde/ — direction cards, action stack, ambiguity flags",
+        "direction": "north",
+        "dependency": "lib/pde-types.ts",
+        "completed": false
+      },
+      {
+        "text": "Create app/pde/layout.tsx — shared layout for PDE pages",
+        "direction": "north",
+        "dependency": "PDE UI components",
+        "completed": false
+      },
+      {
+        "text": "Create app/pde/page.tsx — dashboard with Four Directions layout",
+        "direction": "north",
+        "dependency": "GET /api/pde/list + PDE UI components",
+        "completed": false
+      },
+      {
+        "text": "Create app/pde/[uuid]/page.tsx — detail view with structural tension + action stack",
+        "direction": "north",
+        "dependency": "GET /api/pde/[uuid] + PDE UI components",
+        "completed": false
+      },
+      {
+        "text": "Register PDE Category 18 in MCP server tool registry",
+        "direction": "north",
+        "dependency": "All API routes",
+        "completed": false
+      },
+      {
+        "text": "Update webhook route to use shared lib/pde-types.ts",
+        "direction": "north",
+        "dependency": "lib/pde-types.ts",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "Should app/pde/ require portal authentication (PORTAL_USER/PORTAL_PASSWORD)?",
+        "suggestion": "Check middleware.ts to see if /pde/ is in protected routes, decide based on whether decompositions contain sensitive data"
+      },
+      {
+        "text": "How should the POST /api/pde/decompose route invoke the PDE engine — import miadi-code directly or call mcp-pde MCP tools?",
+        "suggestion": "Direct import of PdeEngine from miadi-code/src/mcp-pde/engine.ts is simpler for server-side; MCP call adds unnecessary network hop"
+      },
+      {
+        "text": "What Redis indexing strategy for list endpoint — sorted set by timestamp, or scan pattern?",
+        "suggestion": "Use sorted set pde:index:timestamp as defined in the rispec; add pde:sessions:{session_id} lists"
+      },
+      {
+        "text": "Should the MCP tools call the API routes or directly access Redis?",
+        "suggestion": "MCP tools should call the API routes for consistency and to benefit from validation middleware"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  }
+}

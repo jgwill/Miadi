@@ -1,0 +1,332 @@
+{
+  "id": "0d8de795-5e39-4b5e-b333-cf870bd815ee",
+  "timestamp": "2026-03-06T12:02:56.016Z",
+  "prompt": "FACET 2: Rispecs Evolution, Skill Integration & Structural-Thinking Partner Flow — Evolve the rispecs ecosystem and skills to create a unified PDE + Structural-Thinking workflow including rispecs consolidation, skill v2 specs, structural-thinking automation pipeline, and web UI partner access.",
+  "result": {
+    "primary": {
+      "action": "evolve",
+      "target": "rispecs ecosystem and skills into unified PDE + Structural-Thinking workflow with partner access",
+      "urgency": "session",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "consolidate",
+        "target": "rispecs/miadi-code-pde/pde-structural-thinking-automation.rispec.md into rispecs/miadi-code/pde/",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "update",
+        "target": "rispecs/miadi-code/pde/SPEC.md to v2.0 with server-side integration",
+        "implicit": false,
+        "dependency": "consolidate rispec",
+        "confidence": 0.9
+      },
+      {
+        "action": "update",
+        "target": "rispecs/miadi-code/pde/STATUS.md with new implementation tracking items",
+        "implicit": false,
+        "dependency": "SPEC.md v2.0",
+        "confidence": 0.9
+      },
+      {
+        "action": "create",
+        "target": "rispecs/pde-web-ui/ specification for the app/pde page",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "document",
+        "target": "rise-pde-session skill v2 — uses miadi-pde-decompose-and-store instead of separate tools",
+        "implicit": false,
+        "dependency": "SPEC.md v2.0",
+        "confidence": 0.85
+      },
+      {
+        "action": "document",
+        "target": "pde-review-companion skill v2 — reads from Redis, includes structural-thinking results",
+        "implicit": false,
+        "dependency": "structural-thinking automation schema",
+        "confidence": 0.85
+      },
+      {
+        "action": "document",
+        "target": "rise-pde-session-multi-agents skill v2 — server-side PDE integration",
+        "implicit": false,
+        "dependency": "SPEC.md v2.0",
+        "confidence": 0.85
+      },
+      {
+        "action": "define",
+        "target": "StructuralValidation schema as TypeScript interface",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "design",
+        "target": "auto-validation pipeline: decomposition → observe → detect_reactive_patterns → three_universe_analysis",
+        "implicit": false,
+        "dependency": "StructuralValidation schema",
+        "confidence": 0.85
+      },
+      {
+        "action": "define",
+        "target": "partner notification protocol via pde:events:queue with validation status",
+        "implicit": false,
+        "dependency": "auto-validation pipeline",
+        "confidence": 0.8
+      },
+      {
+        "action": "design",
+        "target": "partner questioning interface in app/pde — add information, clarification, implication, discrepancy questions",
+        "implicit": true,
+        "dependency": "app/pde page creation",
+        "confidence": 0.75
+      },
+      {
+        "action": "explore",
+        "target": "/w/CSV/kb2508 knowledge base for structural-thinking pattern templates",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.6
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "rispecs/miadi-code/pde/SPEC.md",
+        "rispecs/miadi-code/pde/STATUS.md",
+        "rispecs/miadi-code/pde/CLAUDE.md",
+        "rispecs/miadi-code-pde/pde-structural-thinking-automation.rispec.md",
+        "rispecs/miadi-code-pde/CLAUDE.md",
+        "rispecs/skills/rise-pde-session/SKILL.md",
+        "rispecs/skills/pde-review-companion/SKILL.md",
+        "rispecs/skills/rise-pde-session-multi-agents/SKILL.md",
+        "rispecs/skills/mcp/00-mcp-skills-master.spec.md",
+        "miadi-code/src/mcp-pde/types.ts",
+        "/w/CSV/kb2508/CLAUDE.md"
+      ],
+      "tools_required": [
+        "git mv",
+        "RISE framework methodology",
+        "SpecLang prose-code authoring",
+        "TypeScript interface design"
+      ],
+      "assumptions": [
+        "rispecs/miadi-code-pde/ should be fully absorbed into rispecs/miadi-code/pde/ (CLAUDE.md says git mv)",
+        "The skills in rispecs/skills/ are documentation specs, not executable code",
+        "structural-thinking tools (observe, detect_reactive_patterns, three_universe_analysis) exist in miadi-code or mcp server",
+        "The partner LLM is a separate agent session, not the same agent doing the decomposition",
+        "pde:events:queue is the existing Redis notification channel from webhook route",
+        "/w/CSV/kb2508 contains relevant structural-thinking reference material"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md (moved from miadi-code-pde/)",
+        "rispecs/pde-web-ui/SPEC.md",
+        "rispecs/pde-web-ui/STATUS.md",
+        "rispecs/skills/rise-pde-session/SKILL-v2-evolution.md",
+        "rispecs/skills/pde-review-companion/SKILL-v2-evolution.md",
+        "rispecs/skills/rise-pde-session-multi-agents/SKILL-v2-evolution.md"
+      ],
+      "updates": [
+        "rispecs/miadi-code/pde/SPEC.md (v1.0 → v2.0)",
+        "rispecs/miadi-code/pde/STATUS.md (add new items)",
+        "rispecs/miadi-code/pde/CLAUDE.md (remove misplacement note)"
+      ],
+      "communications": [
+        "Document the v1→v2 skill evolution rationale for future agent instances"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision the unified PDE+Structural-Thinking workflow where decomposition and validation are atomic",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Define what the partner LLM's review session looks like with pre-validated decompositions",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Clarify the boundary between the app/pde web UI and the CLI-based skill review flow",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Survey existing rispecs structure across rispecs/ to ensure new specs follow conventions",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Read /w/CSV/kb2508 for structural-thinking patterns and question templates",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Analyze current skill files to understand what v2 evolution needs to change",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Study how structural-thinking tools currently work in miadi-code",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that rispecs consolidation preserves all content from miadi-code-pde/",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Verify skill v2 specs don't break backward compatibility with existing skill invocations",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Ensure StructuralValidation schema aligns with existing three-universe framework",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Check that partner notification protocol integrates with existing pde:events:queue",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Execute git mv of rispec file and update references",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Author SPEC.md v2.0 with full server-side integration specification",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Author rispecs/pde-web-ui/ new RISE specification",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Author v2 evolution documents for all 3 skills",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Define StructuralValidation TypeScript interface in lib/pde-types.ts",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read /w/CSV/kb2508 for structural-thinking patterns to inform validation schema design",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey all existing rispecs/ structure — naming, sections, kinship patterns",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "git mv rispecs/miadi-code-pde/pde-structural-thinking-automation.rispec.md to rispecs/miadi-code/pde/",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Update rispecs/miadi-code/pde/CLAUDE.md — remove misplacement note, add rispec reference",
+        "direction": "north",
+        "dependency": "git mv",
+        "completed": false
+      },
+      {
+        "text": "Author rispecs/miadi-code/pde/SPEC.md v2.0 with server-side integration",
+        "direction": "north",
+        "dependency": "survey + git mv",
+        "completed": false
+      },
+      {
+        "text": "Define StructuralValidation interface (to be included in lib/pde-types.ts from Facet 1)",
+        "direction": "north",
+        "dependency": "SPEC.md v2.0",
+        "completed": false
+      },
+      {
+        "text": "Author rispecs/pde-web-ui/SPEC.md — new RISE spec for the PDE web page",
+        "direction": "north",
+        "dependency": "SPEC.md v2.0",
+        "completed": false
+      },
+      {
+        "text": "Author rispecs/pde-web-ui/STATUS.md — implementation status tracker",
+        "direction": "north",
+        "dependency": "pde-web-ui SPEC",
+        "completed": false
+      },
+      {
+        "text": "Author rispecs/skills/rise-pde-session/SKILL-v2-evolution.md",
+        "direction": "north",
+        "dependency": "SPEC.md v2.0",
+        "completed": false
+      },
+      {
+        "text": "Author rispecs/skills/pde-review-companion/SKILL-v2-evolution.md",
+        "direction": "north",
+        "dependency": "StructuralValidation schema",
+        "completed": false
+      },
+      {
+        "text": "Author rispecs/skills/rise-pde-session-multi-agents/SKILL-v2-evolution.md",
+        "direction": "north",
+        "dependency": "SPEC.md v2.0",
+        "completed": false
+      },
+      {
+        "text": "Update rispecs/miadi-code/pde/STATUS.md with new v2 implementation tracking",
+        "direction": "north",
+        "dependency": "all v2 authoring complete",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "Do structural-thinking tools (observe, detect_reactive_patterns, three_universe_analysis) already exist as implementable functions?",
+        "suggestion": "Check miadi-code/src/stc/ or miadi-code/src/mcp/ for existing implementations; if not, the auto-validation pipeline needs new code"
+      },
+      {
+        "text": "Should skill v2 evolution replace v1 SKILL.md or coexist as separate documents?",
+        "suggestion": "Coexist as SKILL-v2-evolution.md alongside SKILL.md to preserve v1 for backward compatibility until v2 is fully implemented"
+      },
+      {
+        "text": "What specific content from /w/CSV/kb2508 informs structural-thinking patterns?",
+        "suggestion": "Read /w/CSV/kb2508/CLAUDE.md or index to find structural-thinking, creative-orientation, or question-type templates"
+      },
+      {
+        "text": "Is the partner LLM a pde-review-companion instance or a separate orchestrated agent?",
+        "suggestion": "Based on skill definitions, pde-review-companion IS the partner — it should evolve to read from Redis instead of only .pde/ files"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  }
+}
