@@ -83,4 +83,4 @@
 - [PDE-MCP](https://docs.workspace.jgwill.com/llms.txt): Standalone Prompt Decomposition Engine
 - [Medicine Wheel](https://docs.medicine-wheel.jgwill.com/llms.txt): Four Directions ontology framework
 - [Creative Orientation Framework](https://llms.jgwill.com): Foundational structural dynamics methodology
-- [Structural Thinking](https://llms.jgwill.com/llms-structural-thinking-opus-4-6.txt): LLM guide to Fritz's structural observation
+- [Structural Thinking](https://llms.jgwill.com/llms-structural-thinking-opus-4-6-raw.txt): LLM guide to Fritz's structural observation

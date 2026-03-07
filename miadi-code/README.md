@@ -148,6 +148,7 @@ miadi config --set-ollama-host http://localhost:11434
 \`\`\`
 
 Config file location: `~/.config/miadi-code/config.json`
+- [MCP Configuration Guide](MCP_CONFIG.md)
 
 ## Architecture
 

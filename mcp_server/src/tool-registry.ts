@@ -101,6 +101,11 @@ export const TOOL_CATEGORIES = {
     'miadi-get-narrative-templates', 'miadi-upsert-narrative-template',
     'miadi-execute-flowise', 'miadi-get-multiverse-state', 'miadi-sync-multiverse',
     'miadi-get-cache-stats', 'miadi-clear-cache'
+  ],
+  pde: [
+    'miadi-pde-list-decompositions', 'miadi-pde-get-decomposition',
+    'miadi-pde-store-decomposition', 'miadi-pde-get-validation',
+    'miadi-pde-store-validation', 'miadi-pde-get-review'
   ]
 };
 

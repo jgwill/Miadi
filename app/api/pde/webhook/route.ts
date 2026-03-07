@@ -16,6 +16,7 @@ import { trace } from "@/lib/tracer"
 import { exec } from "child_process"
 import { promises as fs } from "fs"
 import { join } from "path"
+import type { PdeStoredEvent, StoredDecomposition, DecompositionResult } from "@/lib/pde-types"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -23,22 +24,7 @@ const redis = new Redis({
 })
 
 interface PdeWebhookPayload {
-  decomposition: {
-    id: string
-    timestamp: string
-    prompt: string
-    result: {
-      primary: { action: string; target: string; urgency: string; confidence: number }
-      secondary: Array<{ action: string; target: string; implicit: boolean; dependency: string | null; confidence: number }>
-      context: { files_needed: string[]; tools_required: string[]; assumptions: string[] }
-      outputs: { artifacts: string[]; updates: string[]; communications: string[] }
-      directions: Record<string, Array<{ text: string; confidence: number; implicit: boolean }>>
-      actionStack: Array<{ text: string; direction: string; dependency: string | null; completed?: boolean }>
-      ambiguities: Array<{ text: string; suggestion: string }>
-    }
-    options: { extractImplicit: boolean; mapDependencies: boolean }
-    markdownPath?: string
-  }
+  decomposition: StoredDecomposition
   rootKey: string
   workdir: string
   sentAt: string
@@ -96,7 +82,7 @@ export async function POST(request: NextRequest) {
     const now = new Date()
     const ts = `${now.getFullYear().toString().slice(-2)}${(now.getMonth() + 1).toString().padStart(2, "0")}${now.getDate().toString().padStart(2, "0")}${now.getHours().toString().padStart(2, "0")}${now.getMinutes().toString().padStart(2, "0")}${now.getSeconds().toString().padStart(2, "0")}`
 
-    const storedPayload = {
+    const storedPayload: PdeStoredEvent = {
       eventType: "pde_decomposition",
       eventId: `pde:${decomposition.id}`,
       timestamp: sentAt || new Date().toISOString(),
