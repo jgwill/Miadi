@@ -1,0 +1,66 @@
+title: Miadi-18
+theme: jekyll-theme-primer
+
+# Exclude directories that are not part of the static site
+exclude:
+  - node_modules
+  - vendor
+  - .next
+  - dist
+  - .coaia
+  - .mia
+  - .pde
+  - .playwright-mcp
+  - .pytest_cache
+  - .tushell
+  - 76792563-963c-4d00-ab09-124eac8b47cb
+  - 810428ec-4ca2-4175-afa5-03aec7256356
+  - 8d728a93-a1da-4a39-957d-49470f6e11f5
+  - feat-*
+  - issue-*
+  - rispecs
+  - scripts
+  - tests
+  - tmp
+  - tst
+  - archives
+  - cache
+  - codex
+  - downloads_miadi
+  - qlcli_session
+  - test_newsessionuuid
+  - workspace
+  - "_.md"
+  - "__.md"
+  - Makefile
+  - package.json
+  - pnpm-lock.yaml
+  - tsconfig.json
+  - pyproject.toml
+  - next.config.mjs
+  - tailwind.config.ts
+  - postcss.config.mjs
+  - components.json
+  - _env.sh
+  - _publish_story.sh
+  - 🎯🔖.sh
+  - aetherial-mcp-config.json
+  - agent_observability_report.json
+  - claude_agent_observability.log
+  - CS_*.code-workspace
+  - dummy.code-workspace
+  - FCK_WS_LAUNCH_*.code-workspace
+  - Miadi_*.code-workspace
+  - Miadi-18_*.code-workspace
+  - WS_*.code-workspace
+  - middleware.ts
+  - next-env.d.ts
+  - playwright.config.ts
+  - pnpm-workspace.yaml
+  - requirements.txt
+  - setup-python-env.sh
+  - simulate_webhooks.sh
+  - START_COPILOT_*.sh
+  - STCI6_GENERATE.sh
+  - release.sh
+  - ngrokserve.sh
