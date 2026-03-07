@@ -314,5 +314,5 @@ Always reference related GitHub issue: `#<number>` in subject, `Ref: jgwill/Miad
 - [PDE-MCP](https://docs.workspace.jgwill.com/llms.txt): Standalone Prompt Decomposition Engine
 - [Medicine Wheel](https://docs.medicine-wheel.jgwill.com/llms.txt): Four Directions ontology framework
 - [Creative Orientation Framework](https://llms.jgwill.com): Structural dynamics methodology
-- [Structural Thinking](https://llms.jgwill.com/llms-structural-thinking-opus-4-6.txt): Comprehensive LLM guide
+- [Structural Thinking](https://llms.jgwill.com/llms-structural-thinking-opus-4-6-raw.txt): Comprehensive LLM guide
 - [Workspace Platform](https://docs.workspace.jgwill.com): Web shell architecture
