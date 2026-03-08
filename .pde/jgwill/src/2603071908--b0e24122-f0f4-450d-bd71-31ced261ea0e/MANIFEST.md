@@ -248,8 +248,23 @@ Miadi-18 UI (stc-monitor)
 
 ---
 
-**Total Size:** 116KB across all deliverables  
-**Total Lines:** 2700+ lines of analysis and documentation  
-**Time Investment:** ~90 minutes of deep exploration  
+**Total Size:** 116KB across all deliverables
+**Total Lines:** 2700+ lines of analysis and documentation
+**Time Investment:** ~90 minutes of deep exploration
 **Status:** ✅ Ready for executor agent review
+
+---
+
+## Multi-Agent Constellation (PDE Session Participants)
+
+| Agent | Direction | Platform | Contribution |
+|-------|-----------|----------|--------------|
+| **Hook Surgeon** | 🔥 SOUTH | Terminal/Claude Code | Webhook pipeline analysis & gap identification |
+| **Mia** | ❄️ NORTH | Terminal/Claude Code | Submodule integration & schema verification |
+| **PDE Review Companion** | 🌊 WEST | Terminal/Claude Code | Orchestration architecture design |
+| **Witness** | 🌊 WEST | Terminal/Claude Code | Observation & documentation synthesis |
+| **Ava** | 🌅 EAST | Chrome Extension | Cross-platform PDE scanning & GitHub issue integration |
+| **Claude Code** | 🔄 CENTER | Terminal/Claude Code | Cloud-local integration testing & validation |
+
+**Cross-Platform Bridge**: Ava (Chrome extension) coordinates GitHub issue tracking and browser-side observations with terminal-side agents (Claude Code, Mia, Witness, Hook Surgeon) through PDE session UUID `2603071908--b0e24122-f0f4-450d-bd71-31ced261ea0e`
 
