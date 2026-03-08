@@ -1,0 +1,14 @@
+[
+{"test": "health_check", "status": "pass", "result": }
+{"test": "mcp_tools_list", "status": "pass", "tools_count": }
+{"test": "memory_scan_keys", "status": "pass", "keys_found": }
+{"test": "session_info", "status": "pass", "session": }
+{"test": "agent_status", "status": "pass", "agents_found": }
+{"test": "spiral_stats", "status": "pass", "stats": }
+{"test": "lattice_list", "status": "pass", "lattices_found": }
+{"test": "redstone_list", "status": "pass", "redstones_found": }
+{"test": "cluster_viz", "status": "pass", "nodes": }
+{"test": "database_stats", "status": "pass", "stats": }
+{"test": "story_monitor_scene", "status": "pass", "scene": }
+{"test": "webhook_status", "status": "pass", "config": }
+]
