@@ -168,15 +168,80 @@ One span per file in the PR:
 
 ---
 
+## Cloud PDE Integration
+
+The terminal agent runtime can operate in cloud environments via the validated PDE bridge:
+
+| Capability | Usage |
+|------------|-------|
+| **ngrok tunnel** | Cloud-hosted agent accesses local Miadi endpoints |
+| **MCP tools** | 60+ tools available for analysis, storage, and coordination |
+| **Cross-platform** | Agent can run in Claude Code (cloud) while accessing local Redis |
+| **Spiral Memory** | Store review history as spiral context for cross-PR learning |
+
+### MCP Tools for Agent Runtime
+
+Beyond the GitHub tools listed above, the agent can use Miadi MCP tools:
+
+| MCP Tool | Purpose |
+|----------|---------|
+| `storeMemory` | Persist per-file summaries and analysis |
+| `collectMemories` | Gather all feedback for synthesis |
+| `storeSpiralMemory` | Store review in hierarchical spiral for future reference |
+| `getRecentSpiral` | Retrieve recent review context for cross-PR learning |
+| `analyzeHealth` | Check system health before starting analysis |
+| `queueForReview` | Add items to review queue via MCP |
+
+---
+
 ## Implementation Notes
 
 - Reuse existing `lib/agent-executor.ts` for agent dispatch
 - Consider running as a background task via QStash for long PRs
 - File limit: process first 50 files for very large PRs
 - Cache clone state to avoid re-cloning on PR synchronize events
+- Cloud PDE agents can trigger ingestion via tunnel when local server is accessible
 
 ---
 
-**Framework**: RISE v1.0  
-**Status**: Planned  
+## Quality Criteria
+
+### ✅ Creative Focus
+- Summaries must be concise enough for watch listening (≤280 chars) yet specific enough for judgment
+- Prompts should invite focused assessment, not generic "any thoughts?"
+- Synthesis should read as a coherent narrative, not a list of concatenated feedback
+
+### ✅ Structural Dynamics
+- Work queue ordering creates natural progression: complex files first, documentation last
+- Ingestion → review → synthesis is a one-directional advancement
+- Event-driven lifecycle prevents polling waste
+
+### ✅ Advancing Patterns
+- Each synthesis builds on all prior feedback — no information loss
+- Cross-PR learning via Spiral Memory enables improving review quality over time
+- File complexity rating improves with each reviewed PR (heuristic tuning)
+
+## Anti-Patterns to Avoid
+
+- ❌ **Generic Summaries**: "This file was modified" is useless — summaries must reference specific changes
+- ❌ **Prompt Laziness**: "What do you think?" is not a prompt — ask about specific concerns or patterns
+- ❌ **Synthesis Dump**: Don't concatenate feedback — synthesize it into coherent findings
+- ❌ **Re-clone Waste**: Cache clone state per PR, update on synchronize events
+- ❌ **Unbounded Processing**: Cap at 50 files; for larger PRs, prioritize by complexity
+
+## Success Validation
+
+> "Given this spec, could I build an agent that ingests a PR, populates a review queue, and synthesizes feedback?"
+
+**YES** if:
+- PR_SESSION_START triggers clone + diff + summary generation
+- Work items appear in Redis queue ordered by complexity
+- Summaries are ≤280 chars with specific change descriptions
+- REVIEW_CYCLE_COMPLETE triggers synthesis of all human + bot feedback
+- Final review is posted to GitHub or stored as draft
+
+---
+
+**Framework**: RISE v1.0
+**Status**: Planned
 **Priority**: MEDIUM

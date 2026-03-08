@@ -120,15 +120,78 @@ API calls used by bot orchestrator:
 
 ---
 
+## Three-Universe Bot Personas
+
+Bot reviewers naturally map to the three narrative universes. Each bot embodies a distinct archetypal perspective:
+
+| Bot Persona | Universe | Review Lens | Example Feedback |
+|-------------|----------|-------------|------------------|
+| **Mia** (Engineer) | Cyan | Structural correctness, performance, test coverage | "This function lacks error boundaries — consider wrapping in try/catch" |
+| **Ava8** (Ceremony) | Purple | Relational accountability, naming clarity, team impact | "This rename may confuse contributors who learned the old API — consider a deprecation path" |
+| **Miette** (Story Engine) | Pink | Narrative coherence, intent clarity, documentation gaps | "The commit message says 'refactor' but this introduces new behavior — the story doesn't match" |
+
+Each bot's prompt includes: "You are {persona}. Here is what the human said. Here is what {other bot} said. Respond with a complementary perspective, not a duplicate."
+
+---
+
+## MCP Tool Integration
+
+The bot orchestrator can leverage validated MCP capabilities:
+
+| MCP Tool | Purpose in Review |
+|----------|-------------------|
+| `storeMemory` / `getMemory` | Persist bot observations and cross-PR context |
+| `storeSpiralMemory` / `getSpiralMemory` | Hierarchical review history with depth navigation |
+| `searchCluster` | Find related reviews and feedback patterns |
+| `storeRedstone` | Track bot task state machines |
+| `collectMemories` | Gather all feedback for synthesis pass |
+
+---
+
 ## Implementation Notes
 
 - Subscribe to `pr:review:events` for `BOT_REVIEW_REQUESTED` and `BOT_MENTION` events
 - Use existing `lib/agent-executor.ts` patterns for agent dispatch
-- Bot personas could map to existing Spiral Agent personalities (Mia, Miette, etc.)
-- Consider rate limiting for bot responses to avoid comment flooding
+- Bot personas map to existing agent personalities (Mia, Miette, ResoNova, Seraphine)
+- Rate limit: max 3 bot comments per file per review cycle
+- coaia-narrative submodule provides entity/relationship tools for relational feedback encoding
 
 ---
 
-**Framework**: RISE v1.0  
-**Status**: Planned  
+## Quality Criteria
+
+### ✅ Creative Focus
+- Bot personas are distinct and complementary — three perspectives, not three echoes
+- Cross-agent context creates richer understanding than any single reviewer
+
+### ✅ Structural Dynamics
+- Relationship encoding supports queries like "all feedback for file X, grouped by producer"
+- Bot task queue resolves forward: task created → analysis → response posted
+
+### ✅ Advancing Patterns
+- Each bot observation builds on prior context — no isolated analysis
+- Review submission policy allows human confirmation before bot-posting
+
+## Anti-Patterns to Avoid
+
+- ❌ **Echo Chamber**: Bots must see each other's output and produce complementary, not duplicate, analysis
+- ❌ **Comment Flooding**: Rate-limit bot comments; batch observations where possible
+- ❌ **Persona Collapse**: Each bot must stay in character — don't let all three sound like generic code reviewers
+- ❌ **Context Blindness**: Never run bot analysis without injecting human feedback and peer bot output
+
+## Success Validation
+
+> "Given this spec, could I build a bot orchestrator that dispatches multi-persona agents with relational context?"
+
+**YES** if:
+- Bot assignment creates a task in the agent's queue
+- @mention routing extracts context and signals the correct bot
+- Cross-agent context injection prevents duplicate analysis
+- Response submission respects the configured policy (human-confirmed vs bot-submitted)
+- Three-universe personas produce visibly distinct review perspectives
+
+---
+
+**Framework**: RISE v1.0
+**Status**: Planned
 **Priority**: MEDIUM

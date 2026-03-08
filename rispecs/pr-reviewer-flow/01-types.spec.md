@@ -135,6 +135,20 @@ interface PRReviewEvent {
 
 ---
 
+## Relationship Encoding Types
+
+```typescript
+// Cross-agent relational context (planned)
+interface RelationalFeedback {
+  producer_type: 'human' | 'bot';
+  producer_id: string;            // GitHub login or internal ID
+  related_to: string[];           // IDs of other feedback items, spans, comments
+  universe?: 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';  // Three-universe perspective
+}
+```
+
+---
+
 ## Implementation Reference
 
 All types are defined in `types/pr-review.ts` and imported by:
@@ -143,5 +157,20 @@ All types are defined in `types/pr-review.ts` and imported by:
 
 ---
 
-**Framework**: RISE v1.0  
+## Quality Criteria
+
+- ✅ All Redis-stored types have JSON-serializable fields (no Date objects, use ISO strings)
+- ✅ API types match what Apple Watch / iOS Shortcuts can consume (flat JSON, short strings)
+- ✅ Event types are exhaustive — every state transition has a corresponding event
+- ✅ Relationship encoding supports cross-agent context queries
+
+## Success Validation
+
+> "Given these types, could I implement the session manager and API routes from scratch?"
+
+**YES** if: All Redis key schemas, API shapes, and event types are unambiguous and consistent.
+
+---
+
+**Framework**: RISE v1.0
 **Status**: Implemented

@@ -141,5 +141,27 @@ PR Review Session Integration  ← NEW
 
 ---
 
-**Framework**: RISE v1.0  
+## Quality Criteria
+
+- ✅ PR review logic never blocks the main webhook response path
+- ✅ Failures are traced but silently degraded (non-blocking try/catch)
+- ✅ Session creation is idempotent (getOrCreate pattern)
+- ✅ Bot detection integrates with existing STC bot infrastructure
+- ✅ @mention parsing handles multiple mentions in one comment
+
+## Anti-Patterns to Avoid
+
+- ❌ **Webhook Blocking**: Never let PR review session errors block the main webhook handler
+- ❌ **Duplicate Sessions**: Always use getOrCreate, not create-only
+- ❌ **Unregistered Bots**: Only emit BOT_REVIEW_REQUESTED for bots in the configured registry
+
+## Success Validation
+
+> "Given this spec, could I wire PR review into the webhook handler without breaking existing functionality?"
+
+**YES** if: All additions are additive, wrapped in try/catch, and the existing ETL + hook execution flow is untouched.
+
+---
+
+**Framework**: RISE v1.0
 **Status**: Implemented

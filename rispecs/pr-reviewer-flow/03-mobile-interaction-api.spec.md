@@ -290,6 +290,42 @@ The API routes are implemented at:
 
 ---
 
-**Framework**: RISE v1.0  
-**Status**: API Implemented / Shortcut Planned  
+## Quality Criteria
+
+### ✅ Creative Focus
+- Each file prompt embodies a **Managerial Moment of Truth** — a conscious judgment, not a checkbox
+- Dictated feedback preserves the reviewer's natural voice and embodied insight from walking
+
+### ✅ Structural Dynamics
+- Work queue creates natural tension: pending items resolve toward completion
+- Feedback loop advances: observe → assess → decide → record
+- Cycle complete provides ceremonial closure
+
+### ✅ Advancing Patterns
+- Each `POST /item-complete` advances the queue irreversibly
+- Feedback accumulates (append mode) — building context, not replacing it
+- Cycle complete triggers downstream synthesis (no oscillation back to review)
+
+## Anti-Patterns to Avoid
+
+- ❌ **Long Summaries**: Summaries over 280 chars will be cut off or painful on watch speakers
+- ❌ **Open-Ended Prompts**: Watch prompts should invite focused judgment, not essays
+- ❌ **Silent Failures**: Always return meaningful JSON even on error (never empty body)
+- ❌ **Network Fragility**: iOS Shortcuts need 30s timeout tolerance, retry-friendly endpoints
+
+## Success Validation
+
+> "Given this spec, could I build an Apple Watch Shortcut that walks through a PR review?"
+
+**YES** if:
+- GET /next-item returns items sequentially until `done: true`
+- POST /feedback captures dictated text reliably
+- POST /item-complete advances the queue
+- POST /cycle-complete signals review termination
+- All responses are flat JSON consumable by iOS Shortcuts
+
+---
+
+**Framework**: RISE v1.0
+**Status**: API Implemented / Shortcut Planned
 **Priority**: HIGH

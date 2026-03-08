@@ -178,6 +178,35 @@ pr:review:events → list of PRReviewEvent JSON
 
 ---
 
+## Three-Universe Framing
+
+The PR reviewer flow is interpreted through each narrative universe:
+
+| Universe | Archetype | Perspective on Review |
+|----------|-----------|----------------------|
+| **Engineer's World** (Cyan) | The Builder | Structured diff analysis, work queue mechanics, API contracts |
+| **Ceremony World** (Purple) | The Keeper | Review as a fire-circle gathering — each voice accountable, relational not siloed |
+| **Story Engine World** (Pink) | The Weaver | PR as a scene transition — the review is a narrative beat, feedback weaves a shared story |
+
+This framing is reflected in the interactive documentation at `/docs/kids/pr-review-walk` and should inform bot persona design (see `04-bot-reviewer-orchestrator.spec.md`).
+
+---
+
+## Cloud Integration (Validated)
+
+The system's cloud capabilities have been validated via the PDE cloud-local bridge session (`claude/test-cloud-submodules-YQfQS`). The PR reviewer flow can leverage:
+
+| Capability | Status | Relevance |
+|------------|--------|-----------|
+| MCP Protocol (60+ tools) | ✅ Verified | Bot orchestrator can invoke MCP tools for analysis |
+| Memory System (Redis) | ✅ Verified <100ms | Session state, work queue, event bus |
+| Multi-Agent Coordination | ✅ Verified | Bot reviewers as constellation agents (Mia/Miette/ResoNova/Seraphine) |
+| Cross-Platform PDE Bridge | ✅ Verified | Cloud agents can access PR review endpoints via tunnel |
+| Spiral Memory | ✅ Verified | Review history can be stored as spiral context |
+| coaia-narrative Submodule | ✅ Available | Entity/relationship tools for relational feedback encoding |
+
+---
+
 ## Implementation Status
 
 | Component | Status | Location |
@@ -186,12 +215,64 @@ pr:review:events → list of PRReviewEvent JSON
 | Session Manager | ✅ Done | `lib/pr-review-session.ts` |
 | Mobile API | ✅ Done | `app/api/pr/[owner]/[repo]/[number]/` |
 | Webhook Integration | ✅ Done | `app/api/workflow/webhook/route.ts` |
+| Interactive Docs | ✅ Done | `app/docs/kids/pr-review-walk/page.tsx` |
 | Bot Orchestrator | 📋 Spec | `rispecs/pr-reviewer-flow/04-*` |
 | Terminal Agent | 📋 Spec | `rispecs/pr-reviewer-flow/05-*` |
 | Apple Watch Shortcut | 📋 Spec | `rispecs/pr-reviewer-flow/03-*` |
+| MCP Tool Bindings | 📋 Planned | Connect to coaia-narrative + Miadi MCP tools |
 
 ---
 
-**Framework**: RISE v1.0  
-**Status**: Partially Implemented  
+## Quality Criteria
+
+### ✅ Creative Focus
+- Reviewer walks and speaks — body integrated, not separated from cognition
+- Each file is a moment of conscious judgment (MMOT), not a checkbox
+- Feedback is relational: every voice sees what others said
+
+### ✅ Structural Dynamics
+- Work queue creates natural tension: files pending → reviewed → synthesized
+- Event bus resolves tension forward: PR_SESSION_START → HUMAN_FEEDBACK_ADDED → REVIEW_CYCLE_COMPLETE
+- Cross-agent context prevents oscillating (duplicate) perspectives
+
+### ✅ Advancing Patterns
+- Each feedback entry builds toward synthesis — no circular loops
+- Bot observations complement human feedback, not replicate it
+- Review cycle has clear terminal state (draft_review / final_review)
+
+### ✅ Ceremonial Technology
+- PR opening is a fire lit — the session is the gathering
+- Bot assignment is an invitation to the circle
+- Cycle complete is banking the fire — a ceremonial close
+
+---
+
+## Anti-Patterns to Avoid
+
+- ❌ **Checklist Review**: Don't reduce review to mechanical file checking — each file is a moment of judgment
+- ❌ **Echo Chamber Bots**: Bot observations must complement, not duplicate, human and peer feedback
+- ❌ **Mobile Friction**: Watch flow must be ≤280 chars per summary, yes/no prompts, graceful timeouts
+- ❌ **Event Flood**: Don't overwhelm the event bus — batch bot observations, rate-limit bot comments
+- ❌ **Session Drift**: 30-day TTL prevents orphaned sessions, but agents should clean up proactively
+
+---
+
+## Success Validation
+
+> "If I receive these specifications, would I create the same PR Reviewer Flow?"
+
+**YES** if:
+- PR webhooks create sessions automatically in Redis
+- Work queue populates per-file items with summaries
+- Mobile API returns next item, accepts feedback, completes items
+- Bot assignment triggers agent analysis
+- @mentions route to bot orchestrator with relational context
+- Cycle complete synthesizes all feedback into GitHub review
+- Three-universe framing visible in interactive documentation
+- Cloud PDE agents can access endpoints via tunnel
+
+---
+
+**Framework**: RISE v1.0
+**Status**: Partially Implemented
 **Priority**: HIGH
