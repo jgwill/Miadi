@@ -1,6 +1,6 @@
 # Agent Capabilities Specification
 
-```
+\`\`\`
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║  ⚠️  IMPLEMENTATION STATUS: NEVER ACHIEVED SATISFACTORY IMPLEMENTATION  ║
 ║                                                                          ║
@@ -11,7 +11,7 @@
 ║                                                                          ║
 ║  STATUS: FOR REDESIGN DISCUSSION ONLY                                   ║
 ╚══════════════════════════════════════════════════════════════════════════╝
-```
+\`\`\`
 
 **Document ID**: `agent-capabilities-v1.0-INTENDED`
 **Last Updated**: 2025-11-18
@@ -80,7 +80,7 @@ Each capability consists of:
 - **Permissions**: Required permissions (read, write, execute, analyze, create, location, voice, etc.)
 
 **Type Definition**:
-```typescript
+\`\`\`typescript
 interface Capability {
   id: string
   description: string
@@ -92,7 +92,7 @@ interface ResolvedCapability extends Capability {
   source: 'persona' | 'mode' | 'global' | 'context'
   priority: number
 }
-```
+\`\`\`
 
 ---
 
@@ -569,7 +569,7 @@ interface ResolvedCapability extends Capability {
 
 **Example Resolution** (Mia in Walking Mode):
 
-```
+\`\`\`
 Input:
 - Persona: mia-recursive-architect
   Capabilities: [DeploymentScripting, EnvironmentConfiguration, SystemAnalysis]
@@ -597,7 +597,7 @@ Resolved Capabilities:
 - RouteGuide (Priority: 8.0, Source: mode)
 - DeploymentScripting (Priority: 3.0, Source: persona)
 - SystemAnalysis (Priority: 4.0, Source: persona)
-```
+\`\`\`
 
 **Reality**: ⚠️ Resolution algorithm fully implemented but not connected to feature availability. Calculations run but results unused.
 

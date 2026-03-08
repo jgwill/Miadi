@@ -13,13 +13,14 @@ import {
   createStoryBeatFromEvent,
   createUserPromptEvent 
 } from './universes/processor.js';
-import { 
+import {
   rememberSession, 
   getLastSessionForProject, 
   listSessions, 
   clearSessions,
   generateSessionId,
-  updateSessionUniverse
+  updateSessionUniverse,
+  updateSessionMessageCount
 } from './session.js';
 import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
@@ -27,6 +28,11 @@ import { getEngineCapabilities, requiresFeature } from './engines/features.js';
 import { resolveChartPath } from './chart-paths.js';
 import { getChartRegistry } from './registry/chart-registry.js';
 import { getMultiChartContext } from './context/multi-chart-context.js';
+import {
+  saveUserMessage,
+  saveAssistantMessage,
+  loadHistory,
+} from './history.js';
 import {
   formatHeader,
   formatHelpText,
@@ -38,6 +44,7 @@ import {
   renderEventsToText,
   formatThinking,
   formatProcessing,
+  formatHistoryReplay,
 } from './formatting.js';
 import {
   CliOptions,
@@ -48,6 +55,7 @@ import {
   GLYPHS,
 } from './types.js';
 import path from 'path';
+import fs from 'fs';
 import { handleSTCCommand } from './stc/stc-commands.js';
 import { handlePDECommand } from './pde/pde-commands.js';
 import { StructuralTensionDashboard } from './dashboard.js';
@@ -152,6 +160,9 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   const rawMode = options.raw ?? false;
   const focusUniverse = options.universe;
 
+  // Mutable list of additional directories (from CLI + runtime /add-dir)
+  const runtimeAddDirs: string[] = [...(options.addDirs || [])];
+
   // Initialize tracer
   const tracer = getTracer({
     langfusePublicKey: config.langfusePublicKey,
@@ -201,6 +212,14 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   }
   console.log('');
 
+  // Replay chat history on resume
+  if (currentSessionId) {
+    const history = loadHistory(currentSessionId);
+    if (history.length > 0) {
+      console.log(formatHistoryReplay(history));
+    }
+  }
+
   // ─────────────────────────────────────────────────────────────────
   // Input Handler Reference (for dashboard isolation)
   // ─────────────────────────────────────────────────────────────────
@@ -219,7 +238,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
 
     // Handle slash commands
     if (trimmed.startsWith('/')) {
-      return handleSlashCommandNew(trimmed, config, projectRoot, currentSessionId, tracer, multilineInput, rl);
+      return handleSlashCommandNew(trimmed, config, projectRoot, currentSessionId, tracer, multilineInput, rl, runtimeAddDirs);
     }
 
     // Process through Three Universes
@@ -248,7 +267,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
         config,
         sessionId: currentSessionId,
         projectRoot,
-        additionalDirs: options.addDirs,
+        additionalDirs: runtimeAddDirs.length > 0 ? runtimeAddDirs : undefined,
       });
 
       // Clear processing line
@@ -285,6 +304,18 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
       const rendered = renderEventsToText(result.events);
       if (rendered) {
         console.log(rendered);
+      }
+
+      // Persist chat history
+      if (currentSessionId) {
+        saveUserMessage(currentSessionId, trimmed);
+        saveAssistantMessage(
+          currentSessionId,
+          rendered || '',
+          result.events,
+          universeState,
+        );
+        updateSessionMessageCount(currentSessionId);
       }
 
       console.log('');
@@ -398,7 +429,8 @@ async function handleSlashCommand(
         console.log(chalk.dim(`saved sessions (${sessions.length}):`));
         for (const s of sessions.slice(-10)) {
           const marker = s.id === currentSessionId ? chalk.green('→ ') : '  ';
-          console.log(chalk.dim(`${marker}${s.id.slice(0, 12)}... | ${s.engine} | ${s.startedAt}`));
+          const msgs = s.messageCount ? `${s.messageCount} msgs` : 'no msgs';
+          console.log(chalk.dim(`${marker}${s.id.slice(0, 12)}... | ${s.engine} | ${msgs} | ${s.startedAt}`));
         }
       }
       break;
@@ -923,6 +955,20 @@ async function handleSlashCommand(
       console.log(formatSuccess('sessions cleared'));
       break;
 
+    case 'history': {
+      if (!currentSessionId) {
+        console.log(chalk.dim('no active session — start a conversation first'));
+        break;
+      }
+      const historyMsgs = loadHistory(currentSessionId);
+      if (historyMsgs.length === 0) {
+        console.log(chalk.dim('no chat history for this session'));
+      } else {
+        console.log(formatHistoryReplay(historyMsgs));
+      }
+      break;
+    }
+
     default:
       console.log(formatError(`unknown command: /${cmd}`));
       console.log(formatHelpText());
@@ -944,7 +990,8 @@ async function handleSlashCommandNew(
   currentSessionId: string | undefined,
   tracer: ReturnType<typeof getTracer>,
   multilineInput: MultilineInput | null,
-  rl: Interface | null
+  rl: Interface | null,
+  runtimeAddDirs: string[]
 ): Promise<boolean> {
   const [cmd, ...args] = command.slice(1).split(/\s+/);
 
@@ -979,7 +1026,8 @@ async function handleSlashCommandNew(
         console.log(chalk.dim(`saved sessions (${sessions.length}):`));
         for (const s of sessions.slice(-10)) {
           const marker = s.id === currentSessionId ? chalk.green('→ ') : '  ';
-          console.log(chalk.dim(`${marker}${s.id.slice(0, 12)}... | ${s.engine} | ${s.startedAt}`));
+          const msgs = s.messageCount ? `${s.messageCount} msgs` : 'no msgs';
+          console.log(chalk.dim(`${marker}${s.id.slice(0, 12)}... | ${s.engine} | ${msgs} | ${s.startedAt}`));
         }
       }
       break;
@@ -1086,6 +1134,51 @@ async function handleSlashCommandNew(
       console.log(formatSuccess('sessions cleared'));
       break;
 
+    case 'history': {
+      if (!currentSessionId) {
+        console.log(chalk.dim('no active session — start a conversation first'));
+        break;
+      }
+      const historyMsgs = loadHistory(currentSessionId);
+      if (historyMsgs.length === 0) {
+        console.log(chalk.dim('no chat history for this session'));
+      } else {
+        console.log(formatHistoryReplay(historyMsgs));
+      }
+      break;
+    }
+
+    case 'add-dir': {
+      const dirArg = command.slice(command.indexOf(cmd) + cmd.length).trim();
+      if (!dirArg) {
+        console.log(chalk.dim('usage: /add-dir <directory>'));
+        if (runtimeAddDirs.length > 0) {
+          console.log(chalk.dim(`\ncurrent additional dirs:`));
+          for (const d of runtimeAddDirs) {
+            console.log(chalk.dim(`  📁 ${d}`));
+          }
+        }
+        break;
+      }
+      const resolved = path.resolve(dirArg);
+      try {
+        const stat = fs.statSync(resolved);
+        if (!stat.isDirectory()) {
+          console.log(formatError(`not a directory: ${resolved}`));
+          break;
+        }
+      } catch {
+        console.log(formatError(`directory not found: ${resolved}`));
+        break;
+      }
+      if (!runtimeAddDirs.includes(resolved)) {
+        runtimeAddDirs.push(resolved);
+      }
+      console.log(formatSuccess(`added directory: ${resolved}`));
+      console.log(chalk.dim(`total additional dirs: ${runtimeAddDirs.length}`));
+      break;
+    }
+
     default:
       console.log(formatError(`unknown command: /${cmd}`));
       console.log(formatHelpText());
@@ -1168,6 +1261,19 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
     // Display output
     const rendered = renderEventsToText(result.events);
     console.log(rendered);
+
+    // Persist chat history
+    const effectiveSessionId = result.sessionId || sessionId;
+    if (effectiveSessionId) {
+      saveUserMessage(effectiveSessionId, prompt);
+      saveAssistantMessage(
+        effectiveSessionId,
+        rendered || '',
+        result.events,
+        universeState,
+      );
+      updateSessionMessageCount(effectiveSessionId);
+    }
 
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);

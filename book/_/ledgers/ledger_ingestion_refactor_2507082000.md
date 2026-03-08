@@ -19,4 +19,4 @@ This avoids breaking existing `/api/gather-memory` contract and keeps OpenAPI sp
 ## Next Steps
 - Extend ETL for other heavy events (issue_comment with large bodies).
 - Back-fill existing large keys via one-off migration script.
-- Add automated tests with sample payloads to verify fan-out structure. 
+- Add automated tests with sample payloads to verify fan-out structure.

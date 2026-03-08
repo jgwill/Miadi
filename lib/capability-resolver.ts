@@ -297,4 +297,4 @@ export class CapabilityResolver {
 
     return conflictMap[capability.id] || capability.id
   }
-} 
+}

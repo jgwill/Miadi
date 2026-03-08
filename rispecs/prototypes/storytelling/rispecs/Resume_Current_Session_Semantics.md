@@ -32,7 +32,7 @@
 A standardized JSON checkpoint file is generated at each workflow boundary. This file encapsulates the complete state required to re-hydrate the application. Implementation is in `storytelling/session_manager.py`.
 
 **Schema:**
-```json
+\`\`\`json
 {
   "session_id": "string",
   "timestamp": "string",
@@ -52,7 +52,7 @@ A standardized JSON checkpoint file is generated at each workflow boundary. This
     "llm_calls_count": "integer"
   }
 }
-```
+\`\`\`
 **Key Considerations:**
 - **Self-Contained**: The checkpoint must contain all necessary data (config, prompts, generated content, RAG state references) to restart the generation without external dependencies (other than the knowledge base files themselves).
 - **Version Compatibility**: Future-proofing for schema evolution will be considered (e.g., versioning the checkpoint format).

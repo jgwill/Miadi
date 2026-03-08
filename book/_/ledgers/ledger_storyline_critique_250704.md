@@ -37,4 +37,4 @@ To transform the last 30 days of Miadi-18 development into multiple, professiona
 
 ---
 
-This ledger documents the evolution of Miadi-18's narrative practice, ensuring every technical achievement is also a story, a lesson, and a foundation for future storytellers and developers. 
+This ledger documents the evolution of Miadi-18's narrative practice, ensuring every technical achievement is also a story, a lesson, and a foundation for future storytellers and developers.

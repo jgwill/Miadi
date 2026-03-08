@@ -55,7 +55,7 @@
 
 ## 📚 Documentation Map
 
-```
+\`\`\`
 START HERE:
   └─ NarrativeBridge_for_Kids.md ..................... What is this?
      ├─ ThreeUniverses_for_Kids.md ................... Who are Mia, Ava8, Miette?
@@ -74,7 +74,7 @@ INTERACTIVE TOOLS:
 
 THIS FILE:
   └─ NARRATIVE_QUICK_START.md .................... You are here!
-```
+\`\`\`
 
 ---
 
@@ -104,7 +104,7 @@ THIS FILE:
 
 ### The Three Universes
 
-```
+\`\`\`
 🔧 Engineer Universe (Mia)
    ├─ Sees: Technical stuff
    ├─ Asks: "Is this well-built?"
@@ -119,11 +119,11 @@ THIS FILE:
    ├─ Sees: Narrative meaning
    ├─ Asks: "What's this story about?"
    └─ Focus: Arc, characters, themes
-```
+\`\`\`
 
 ### How It Works
 
-```
+\`\`\`
 Webhook Event (Issue, Push, PR, etc.)
            ↓
     Three-Universe Analysis
@@ -137,16 +137,16 @@ Webhook Event (Issue, Push, PR, etc.)
            ↓
     Real-Time Broadcast
     (Streams to Live Monitor, Lattice, etc.)
-```
+\`\`\`
 
 ### Coherence Score
 
-```
+\`\`\`
 90-100%  ✨ All three see clearly → Great event!
 70-89%   👍 Pretty well aligned → Good event
 50-69%   🤔 Each sees differently → Complex event
 0-49%    ⚠️  Very different views → Ambiguous event
-```
+\`\`\`
 
 ---
 
@@ -184,31 +184,31 @@ Pick ANY event (issue opened, code pushed, etc.):
 ## 🚀 Workflow Examples
 
 ### Scenario 1: Developer Integrating Events
-```
+\`\`\`
 1. Read: apis/NARRATIVE_BRIDGE_API.md
 2. Copy: Webhook hook code from "Integration Examples"
 3. Update: .github-hooks/issues to call narrative processor
 4. Test: Send sample issue webhook
 5. Verify: Check /live-story-monitor for appearance
-```
+\`\`\`
 
 ### Scenario 2: Team Lead Explaining to Team
-```
+\`\`\`
 1. Show: /narrative-bridge (overview tab)
 2. Explain: Each universe via ThreeUniverses_for_Kids.md
 3. Demo: /live-story-monitor (live events)
 4. Show: /narrative-lattice (how things connect)
 5. Try: /narrative-performance (listen to narrative)
-```
+\`\`\`
 
 ### Scenario 3: Researcher Analyzing Patterns
-```
+\`\`\`
 1. Read: NARRATIVE_INTELLIGENCE.md (architecture)
 2. Open: /narrative-lattice (watch patterns)
 3. Query: /api/narrative-bridge/get-position (timing)
 4. Export: Story beats from Redis
 5. Analyze: Coherence, universe distribution, timing
-```
+\`\`\`
 
 ---
 

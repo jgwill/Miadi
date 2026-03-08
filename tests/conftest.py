@@ -47,4 +47,4 @@ def basic_endpoints() -> list:
     return [
         "/",
         "/api/health"
-    ] 
+    ]

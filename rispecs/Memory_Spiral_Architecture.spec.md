@@ -45,53 +45,53 @@ Redis spiral architecture creates structural dynamics that naturally:
 ### Spiral Key Patterns
 
 #### Story Memories
-```
+\`\`\`
 Story.{topic}.{timestamp}
 Story.lastStory.{timestamp}
 Story.generated.{timestamp}
-```
+\`\`\`
 
 **Enables**: Topic-based story retrieval, temporal navigation, generation tracking
 
 #### Diary Fragments
-```
+\`\`\`
 Diary.{participant}.{phase}.{timestamp}
 Diary.{participant}.lastEntry.{timestamp}
-```
+\`\`\`
 
 **Enables**: Participant-specific history, ceremonial phase tracking, recent entry access
 
 #### Workspace Context
-```
+\`\`\`
 Workspace.{project}.push.{timestamp}
 Workspace.{project}.session.{id}
 Workspace.{project}.story.{topic}.{timestamp}
-```
+\`\`\`
 
 **Enables**: Project-scoped narratives, session correlation, workspace story linking
 
 #### Agent Context
-```
+\`\`\`
 Agent.{name}.memory.{topic}.{timestamp}
 Agent.{name}.personality.context
 Agent.{name}.capabilities.current
-```
+\`\`\`
 
 **Enables**: Agent-specific memory, personality persistence, capability tracking
 
 #### Session Continuity
-```
+\`\`\`
 Session.{id}.context.{timestamp}
 Session.{id}.phase.current
 Session.{id}.handoff.{from_agent}.{to_agent}
-```
+\`\`\`
 
 **Enables**: Session state restoration, phase tracking, agent handoff preservation
 
 ### Value Structure Patterns
 
 #### Story Fragment Value
-```json
+\`\`\`json
 {
   "id": "timestamp-based-unique-id",
   "topic": "authentication-flow",
@@ -113,10 +113,10 @@ Session.{id}.handoff.{from_agent}.{to_agent}
   },
   "timestamp": "2025-10-18T03:23:51.277Z"
 }
-```
+\`\`\`
 
 #### Diary Entry Value
-```json
+\`\`\`json
 {
   "id": "1729223031277",
   "participant": "user",
@@ -136,10 +136,10 @@ Session.{id}.handoff.{from_agent}.{to_agent}
   ],
   "timestamp": "2025-10-18T03:23:51.277Z"
 }
-```
+\`\`\`
 
 #### Agent Memory Value
-```json
+\`\`\`json
 {
   "agent": "ava",
   "topic": "user-preferences",
@@ -155,12 +155,12 @@ Session.{id}.handoff.{from_agent}.{to_agent}
   "lastUpdated": "2025-10-18T03:23:51.277Z",
   "confidence": 0.92
 }
-```
+\`\`\`
 
 ## E. Pattern-Based Retrieval System
 
 ### Wildcard Patterns
-```typescript
+\`\`\`typescript
 // Find all stories about specific topic
 "Story.authentication.*"
 
@@ -175,10 +175,10 @@ Session.{id}.handoff.{from_agent}.{to_agent}
 
 // Find all recent stories (last 7 days)
 "Story.*.{timestamp > now - 7days}"
-```
+\`\`\`
 
 ### Semantic Search Integration
-```typescript
+\`\`\`typescript
 interface MemoryQuery {
   pattern?: string;           // Redis wildcard
   semantic?: string;          // Semantic search term
@@ -191,10 +191,10 @@ interface MemoryQuery {
   agents?: string[];
   limit?: number;
 }
-```
+\`\`\`
 
 ### Recursive Spiral Descent
-```typescript
+\`\`\`typescript
 // Navigate spiral depth
 function spiralDescend(rootKey: string, depth: number): MemoryFragment[] {
   // Level 1: Direct key
@@ -213,7 +213,7 @@ function spiralDescend(rootKey: string, depth: number): MemoryFragment[] {
   // Return spiral structure
   return buildSpiralStructure(root, related);
 }
-```
+\`\`\`
 
 ## F. Ceremonial Phase Mapping
 
@@ -249,7 +249,7 @@ function spiralDescend(rootKey: string, depth: number): MemoryFragment[] {
 ### Tool Namespace: Miadi:*
 
 #### Memory Storage
-```typescript
+\`\`\`typescript
 Miadi:setMemory(key: string, value: any, ttl?: number)
 // Creates memory with optional expiration
 // Returns: confirmation with key and timestamp
@@ -257,10 +257,10 @@ Miadi:setMemory(key: string, value: any, ttl?: number)
 Miadi:setMemoryHash(key: string, field: string, value: any)
 // Stores structured memory as hash
 // Enables field-level updates
-```
+\`\`\`
 
 #### Memory Retrieval
-```typescript
+\`\`\`typescript
 Miadi:getMemory(key: string)
 // Retrieves single memory by exact key
 // Returns: value with metadata
@@ -268,10 +268,10 @@ Miadi:getMemory(key: string)
 Miadi:collectMemory(keys: string[])
 // Gathers multiple memories efficiently
 // Returns: array of values with keys
-```
+\`\`\`
 
 #### Pattern-Based Discovery
-```typescript
+\`\`\`typescript
 Miadi:scanKeys(pattern: string, limit?: number)
 // Finds keys matching wildcard pattern
 // Returns: array of matching keys
@@ -279,10 +279,10 @@ Miadi:scanKeys(pattern: string, limit?: number)
 Miadi:gatherMemoryValues(pattern: string, limit?: number)
 // Scans AND retrieves values in one call
 // Returns: array of {key, value} pairs
-```
+\`\`\`
 
 #### Semantic Operations
-```typescript
+\`\`\`typescript
 Miadi:searchMemories(query: MemoryQuery)
 // Complex semantic search across memory space
 // Returns: ranked results with relevance scores
@@ -290,10 +290,10 @@ Miadi:searchMemories(query: MemoryQuery)
 Miadi:spiralDescend(rootKey: string, depth: number)
 // Navigate relational spiral structure
 // Returns: nested spiral of related memories
-```
+\`\`\`
 
 ### Authentication & Connection
-```typescript
+\`\`\`typescript
 // MCP Server Configuration
 {
   "mcpServers": {
@@ -307,7 +307,7 @@ Miadi:spiralDescend(rootKey: string, depth: number)
     }
   }
 }
-```
+\`\`\`
 
 ## H. Implementation Phases
 

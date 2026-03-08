@@ -45,7 +45,7 @@ A successful story generator would:
 ### Evidence from Code
 
 **Fallback Detection (Lines 218-244):**
-```typescript
+\`\`\`typescript
 // Story generation attempts to detect when AI ignores provided content
 const contentKeywords = ['Mia', 'Sanctuaire', 'Ludique', 'sanctuaire', 'ludique',
                          'bascule', 'géométriques', 'constellations']
@@ -69,7 +69,7 @@ ${contentTexts.substring(0, 1000)}...
 This is the actual content from your selected memory keys.
 The AI model generated a different story, so I'm showing you the original content instead.`
 }
-```
+\`\`\`
 
 **This fallback exists because the primary mechanism fails frequently.**
 
@@ -96,17 +96,17 @@ When asked to transform GitHub issue events into narrative:
 ### Endpoint: POST /api/workflow/story-generate
 
 **Request:**
-```json
+\`\`\`json
 {
   "keys": ["Workspace.acme.api-server:issue.42.251118143022"],
   "topic": "api-server",
   "perspective": "unified",
   "length": "medium"
 }
-```
+\`\`\`
 
 **Response (When Fallback Triggers):**
-```json
+\`\`\`json
 {
   "story": "Generated story:\n\n[RAW CONTENT HERE]\n\nThis is the actual content from your selected memory keys. The AI model generated a different story, so I'm showing you the original content instead.",
   "perspective": "unified",
@@ -116,7 +116,7 @@ When asked to transform GitHub issue events into narrative:
   "storyKey": "Story.api-server.1700314842000",
   "status": "generated"
 }
-```
+\`\`\`
 
 ### What Works Correctly
 
@@ -124,7 +124,7 @@ When asked to transform GitHub issue events into narrative:
 
 The system successfully finds relevant keys:
 
-```typescript
+\`\`\`typescript
 async function aggregateKeys(keys: string[] | undefined, topic: string | undefined, redis: any) {
   let targetKeys: string[] = []
 
@@ -160,7 +160,7 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
 
   return keyData
 }
-```
+\`\`\`
 
 **This part works perfectly.** Keys are found, content is loaded.
 
@@ -168,7 +168,7 @@ async function aggregateKeys(keys: string[] | undefined, topic: string | undefin
 
 The system builds comprehensive prompts:
 
-```typescript
+\`\`\`typescript
 // From prompts.ts
 export function buildStoryPrompt(content: string, perspective: string, length: string): string {
   const perspectivePrompts = {
@@ -198,7 +198,7 @@ Length: ${lengthGuidance[length]}
 
 Tell the story of what happened, preserving all key details while making it engaging.`
 }
-```
+\`\`\`
 
 **This part works perfectly.** Prompts are clear, content is included.
 
@@ -206,7 +206,7 @@ Tell the story of what happened, preserving all key details while making it enga
 
 The system successfully calls the AI API:
 
-```typescript
+\`\`\`typescript
 const modelId = process.env.AI_MODEL_ID || "gemini-2.5-flash"
 
 const response = await fetch(`${apiUrl}/api/ai`, {
@@ -225,7 +225,7 @@ const response = await fetch(`${apiUrl}/api/ai`, {
 
 const aiData = await response.json()
 const generatedText = aiData.choices?.[0]?.text || 'No story generated'
-```
+\`\`\`
 
 **This part works perfectly.** API returns 200, generates text.
 
@@ -270,7 +270,7 @@ const generatedText = aiData.choices?.[0]?.text || 'No story generated'
 ### What Was Attempted
 
 **Debugging logging added:**
-```typescript
+\`\`\`typescript
 console.log('📝 Content texts extracted:', {
   contentLength: contentTexts.length,
   preview: contentTexts.substring(0, 200) + '...'
@@ -290,14 +290,14 @@ console.log('✅ AI Response:', {
   responseLength: generatedText.length,
   first100Chars: generatedText.substring(0, 100)
 })
-```
+\`\`\`
 
 **Fallback detection implemented:**
-```typescript
+\`\`\`typescript
 if (!hasContentKeywords || hasGenericKeywords) {
   // Return raw content instead
 }
-```
+\`\`\`
 
 **Multiple perspectives tried:**
 - Mia (playful trickster)
@@ -316,7 +316,7 @@ if (!hasContentKeywords || hasGenericKeywords) {
 
 **Abandon AI, use Handlebars/Mustache templates:**
 
-```handlebars
+\`\`\`handlebars
 {{#if issue}}
 # Issue #{{issue.number}}: {{issue.title}}
 
@@ -332,7 +332,7 @@ if (!hasContentKeywords || hasGenericKeywords) {
 This issue has {{issue.commentsCount}} comments.
 {{/if}}
 {{/if}}
-```
+\`\`\`
 
 **Pros:**
 - ✅ Deterministic output
@@ -352,7 +352,7 @@ This issue has {{issue.commentsCount}} comments.
 
 **Keep AI but add strict validation:**
 
-```typescript
+\`\`\`typescript
 async function generateStoryWithValidation(content, perspective, length) {
   const prompt = buildConstrainedPrompt(content, perspective, length)
 
@@ -383,7 +383,7 @@ function validateStoryContent(story, sourceContent) {
   // Require 50% of entities mentioned
   return mentionsCount >= entities.length * 0.5
 }
-```
+\`\`\`
 
 **Pros:**
 - ✅ Retries if AI goes off-topic
@@ -401,7 +401,7 @@ function validateStoryContent(story, sourceContent) {
 
 **Provide examples in prompt:**
 
-```typescript
+\`\`\`typescript
 const prompt = `You are a narrative transformer.
 
 EXAMPLE 1:
@@ -415,7 +415,7 @@ Output: "Bob submitted PR 12 with 23 lines added, fixing the login authenticatio
 NOW YOUR TURN:
 Input: ${JSON.stringify(content)}
 Output: `
-```
+\`\`\`
 
 **Pros:**
 - ✅ Shows AI exactly what's expected
@@ -432,7 +432,7 @@ Output: `
 
 **Train model on technical→narrative examples:**
 
-```
+\`\`\`
 Training data:
 - Input: GitHub issue JSON
 - Output: Human-written narrative
@@ -442,7 +442,7 @@ Repeat for 100+ examples covering:
 - PRs (opened, merged, reviewed)
 - Commits (pushed, reverted)
 - Releases (published, drafted)
-```
+\`\`\`
 
 **Pros:**
 - ✅ Model learns exact task
@@ -459,7 +459,7 @@ Repeat for 100+ examples covering:
 
 **Template for structure, AI for embellishment:**
 
-```typescript
+\`\`\`typescript
 async function generateHybridStory(content, perspective) {
   // Step 1: Template generates factual structure
   const factualStructure = renderTemplate(content)
@@ -481,7 +481,7 @@ async function generateHybridStory(content, perspective) {
     return factualStructure // Fall back to template
   }
 }
-```
+\`\`\`
 
 **Pros:**
 - ✅ Template ensures accuracy
@@ -499,7 +499,7 @@ async function generateHybridStory(content, perspective) {
 
 ### Short-Term: Disable Feature
 
-```typescript
+\`\`\`typescript
 export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
@@ -510,11 +510,11 @@ export async function POST(request: NextRequest) {
     { status: 503 } // Service Unavailable
   )
 }
-```
+\`\`\`
 
 **Or redirect to template-based summary:**
 
-```typescript
+\`\`\`typescript
 export async function POST(request: NextRequest) {
   const body = await request.json()
   const { keys } = body
@@ -532,7 +532,7 @@ export async function POST(request: NextRequest) {
     note: "AI generation disabled due to quality issues"
   })
 }
-```
+\`\`\`
 
 ### Long-Term: Hybrid Implementation
 

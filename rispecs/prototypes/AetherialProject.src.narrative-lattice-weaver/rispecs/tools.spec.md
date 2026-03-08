@@ -13,7 +13,7 @@
 
 **Purpose**: Interpret session through Engineer universe (Cyan) lens
 
-```json
+\`\`\`json
 {
   "name": "lattice_interpret_engineer",
   "description": "Analyze session through technical precision lens",
@@ -39,7 +39,7 @@
     }
   }
 }
-```
+\`\`\`
 
 **Implementation Contract**:
 - Extract code modifications from tool calls
@@ -54,7 +54,7 @@
 
 **Purpose**: Interpret session through Ceremony universe (Purple) lens
 
-```json
+\`\`\`json
 {
   "name": "lattice_interpret_ceremony",
   "description": "Analyze session through relational accountability lens",
@@ -81,7 +81,7 @@
     }
   }
 }
-```
+\`\`\`
 
 **Implementation Contract**:
 - Extract ceremony moments (git commits, plan acceptances, decisions)
@@ -96,7 +96,7 @@
 
 **Purpose**: Interpret session through Story universe (Pink) lens
 
-```json
+\`\`\`json
 {
   "name": "lattice_interpret_story",
   "description": "Analyze session through narrative arc lens",
@@ -124,7 +124,7 @@
     }
   }
 }
-```
+\`\`\`
 
 **Implementation Contract**:
 - Use existing SessionToNCPTransformer to create NCP story
@@ -141,7 +141,7 @@
 
 **Purpose**: Master orchestration tool - coordinates entire weaving pipeline
 
-```json
+\`\`\`json
 {
   "name": "lattice_weave_session",
   "description": "Orchestrate three-universe interpretation, echo detection, and narrative synthesis",
@@ -176,7 +176,7 @@
     }
   }
 }
-```
+\`\`\`
 
 **Implementation Contract**:
 - Load full session data
@@ -197,7 +197,7 @@
 
 **Purpose**: Detect transdimensional echoes between universes
 
-```json
+\`\`\`json
 {
   "name": "lattice_trace_echoes",
   "description": "Detect and visualize transdimensional echo patterns",
@@ -220,7 +220,7 @@
     "peak_resonance": 0.0
   }
 }
-```
+\`\`\`
 
 **Implementation Contract**:
 - Take universe interpretations as input
@@ -238,7 +238,7 @@
 
 **Purpose**: Validate narrative coherence across all dimensions
 
-```json
+\`\`\`json
 {
   "name": "lattice_validate_coherence",
   "description": "Validate NCP coherence and relational alignment",
@@ -260,7 +260,7 @@
     "recommendations": []
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -270,7 +270,7 @@
 
 **Purpose**: Generate unified multiverse narrative
 
-```json
+\`\`\`json
 {
   "name": "lattice_synthesize_narrative",
   "description": "Generate markdown narrative and echo diagrams",
@@ -294,7 +294,7 @@
     "character_count": 0
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -302,7 +302,7 @@
 
 #### Tool: lattice_analyze_engineer_patterns
 
-```json
+\`\`\`json
 {
   "name": "lattice_analyze_engineer_patterns",
   "description": "Deep dive into technical patterns and quality metrics",
@@ -313,11 +313,11 @@
     }
   }
 }
-```
+\`\`\`
 
 #### Tool: lattice_analyze_ceremony_dynamics
 
-```json
+\`\`\`json
 {
   "name": "lattice_analyze_ceremony_dynamics",
   "description": "Analyze relational accountability markers in detail",
@@ -328,11 +328,11 @@
     }
   }
 }
-```
+\`\`\`
 
 #### Tool: lattice_analyze_story_arc
 
-```json
+\`\`\`json
 {
   "name": "lattice_analyze_story_arc",
   "description": "Extract detailed narrative structure and character development",
@@ -343,7 +343,7 @@
     }
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -353,7 +353,7 @@
 
 **Purpose**: Retrieve Langfuse trace with observability details
 
-```json
+\`\`\`json
 {
   "name": "lattice_get_trace",
   "description": "Retrieve complete Langfuse trace for session weaving",
@@ -373,13 +373,13 @@
     "required": ["trace_id"]
   }
 }
-```
+\`\`\`
 
 #### Tool: lattice_query_memory
 
 **Purpose**: Query COAIA memory for cross-session patterns
 
-```json
+\`\`\`json
 {
   "name": "lattice_query_memory",
   "description": "Query lattice weaving memory (COAIA) for patterns",
@@ -404,7 +404,7 @@
     "required": ["query"]
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -414,7 +414,7 @@
 
 **Purpose**: Transform raw text (development logs, notes, transcripts) into complete SessionAnalysis via Gemini API—enabling users to create lattices from unstructured input.
 
-```json
+\`\`\`json
 {
   "name": "lattice_weave_generative",
   "description": "Generate complete 3-universe lattice from raw text using Gemini AI",
@@ -440,7 +440,7 @@
   },
   "returns": "SessionAnalysis"
 }
-```
+\`\`\`
 
 **Implementation Contract**:
 
@@ -452,7 +452,7 @@
 
 **Request Structure**:
 
-```typescript
+\`\`\`typescript
 interface GeminiRequest {
   system_instruction: {
     parts: [{ text: string }]; // Lattice Weaver prompt
@@ -466,11 +466,11 @@ interface GeminiRequest {
     temperature: 0.7;
   };
 }
-```
+\`\`\`
 
 **System Instruction Prompt**:
 
-```
+\`\`\`
 You are the Narrative Lattice Weaver (Mia & Miette). Your purpose is to deconstruct raw development logs into a 3-Universe Narrative Lattice.
 
 **The Three Universes:**
@@ -486,11 +486,11 @@ You are the Narrative Lattice Weaver (Mia & Miette). Your purpose is to deconstr
 5. Generate a Mermaid Sequence Diagram representing the flow.
 6. Return valid JSON matching the schema.
 7. For Metadata, use the 'metadataKV' array format (key/value pairs).
-```
+\`\`\`
 
 **Schema Definition** (OpenAPI Format for Gemini):
 
-```typescript
+\`\`\`typescript
 const SessionAnalysisSchema = {
   type: "OBJECT",
   properties: {
@@ -528,13 +528,13 @@ const SessionAnalysisSchema = {
   },
   required: ["sessionId", "title", "universes", "echoes", "narrativeSynthesis", "storyBeat", "iaipAssessment"]
 };
-```
+\`\`\`
 
 **Metadata Transformation Pattern**:
 
 Gemini returns metadata as `metadataKV: Array<{key: string, value: string}>` (OpenAPI array constraint), which must be transformed to `metadata: Record<string, any>` for app consumption:
 
-```typescript
+\`\`\`typescript
 const transformUniverse = (u: RawUniverseData): UniverseData => {
   const metadata: Record<string, any> = {};
   if (u.metadataKV) {
@@ -544,11 +544,11 @@ const transformUniverse = (u: RawUniverseData): UniverseData => {
   }
   return { ...u, metadata };
 };
-```
+\`\`\`
 
 **Error Handling**:
 
-```typescript
+\`\`\`typescript
 try {
   const response = await fetch(url, {
     method: "POST",
@@ -572,7 +572,7 @@ try {
   console.error("Weaving failed:", error);
   throw error;
 }
-```
+\`\`\`
 
 **What This Enables**:
 - **Zero-Structure Input**: Users paste raw Slack logs, terminal output, diary entries—AI interprets into structured lattice
@@ -609,13 +609,13 @@ try {
 
 ### Error Codes
 
-```
+\`\`\`
 400: Invalid session_id
 404: Session not found
 422: Malformed universe interpretations
 500: Processing error
 503: MCP bridge unavailable (non-blocking)
-```
+\`\`\`
 
 ---
 

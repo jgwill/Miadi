@@ -101,50 +101,51 @@ export const TOOL_CATEGORIES = {
     'miadi-get-narrative-templates', 'miadi-upsert-narrative-template',
     'miadi-execute-flowise', 'miadi-get-multiverse-state', 'miadi-sync-multiverse',
     'miadi-get-cache-stats', 'miadi-clear-cache'
+  ],
+  pde: [
+    'miadi-pde-list-decompositions', 'miadi-pde-get-decomposition',
+    'miadi-pde-store-decomposition', 'miadi-pde-get-validation',
+    'miadi-pde-store-validation', 'miadi-pde-get-review'
   ]
 };
 
 /**
  * Role-based tool selection presets
- * Define common usage patterns for different user roles
+ * Define minimal, focused toolsets for different user roles
  */
 export const TOOL_ROLES = {
-  developer: {
-    description: 'Full system access for development and debugging',
-    categories: ['memory', 'session', 'capability', 'ai', 'workflow', 'forge', 'stc', 
-                 'data-structures', 'rag', 'database-intelligence', 'integration']
+  architect: {
+    description: '🧠 System architecture, forge, and integration tools (Mia)',
+    categories: ['forge', 'stc', 'integration', 'capability'],
+    enabledTools: ['miadi-get-memory', 'miadi-get-memory-meta', 'miadi-scan-keys', 'miadi-db-health']
   },
   storyteller: {
-    description: 'Narrative creation and performance tools',
-    categories: ['storytelling', 'narrative-performance', 'live-story-monitor', 'diary', 
-                 'memory', 'session', 'ai']
+    description: '🌸 Narrative creation, performance, and monitoring (Miette)',
+    categories: ['storytelling', 'narrative-performance', 'live-story-monitor', 'diary'],
+    enabledTools: ['miadi-get-memory', 'miadi-store-memory', 'miadi-ai-request']
   },
-  researcher: {
-    description: 'Research and analysis tools',
-    categories: ['rag', 'database-intelligence', 'memory', 'data-structures', 'spiral', 
-                 'session', 'ai']
+  keeper: {
+    description: '🌊 Memory, spiral, and data structure preservation (Tushell)',
+    categories: ['memory', 'spiral', 'data-structures'],
+    enabledTools: ['miadi-db-stats', 'miadi-db-threeways-summary']
   },
-  agent: {
-    description: 'Agent workflow and coordination tools',
-    categories: ['session', 'workflow', 'capability', 'memory', 'spiral', 'ai']
+  operator: {
+    description: '⚙️ Workflow execution, sessions, and agent coordination',
+    categories: ['session', 'workflow', 'ai'],
+    enabledTools: ['miadi-get-memory', 'miadi-store-memory', 'miadi-resolve-capabilities']
   },
-  administrator: {
-    description: 'System administration and configuration',
-    categories: ['integration', 'database-intelligence', 'forge', 'memory', 'session']
+  analyst: {
+    description: '🔍 Research, RAG, and database intelligence',
+    categories: ['rag', 'database-intelligence'],
+    enabledTools: ['miadi-get-memory', 'miadi-scan-keys', 'miadi-gather-memory-values', 'miadi-search-cluster']
   },
-  observer: {
-    description: 'Read-only access for monitoring',
-    enabledTools: [
-      'miadi-get-memory', 'miadi-scan-keys', 'miadi-gather-memory-values',
-      'miadi-get-current-session', 'miadi-list-sessions', 'miadi-get-agent-info',
-      'miadi-get-forge-state', 'miadi-get-spiral', 'miadi-query-diary',
-      'miadi-db-threeways-summary', 'miadi-db-stats', 'miadi-get-performance',
-      'miadi-get-lattice', 'miadi-get-redstone', 'miadi-rag-status', 'miadi-rag-results'
-    ]
+  developer: {
+    description: '🛠️ Full system access (unfiltered)',
+    categories: Object.keys(TOOL_CATEGORIES)
   },
   minimal: {
-    description: 'Core memory and session operations only',
-    categories: ['memory', 'session']
+    description: '🌱 Core memory operations only',
+    categories: ['memory']
   }
 };
 
@@ -178,7 +179,7 @@ export class ToolRegistry {
     // Role config takes precedence, but can be overridden by explicit settings
     const resolvedConfig: ToolRegistryConfig = {
       ...config,
-      enabledCategories: config.enabledCategories || role.categories,
+      enabledCategories: config.enabledCategories || (role as any).categories,
       enabledTools: config.enabledTools || (role as any).enabledTools,
       // Developer role sees broken tools by default (unless explicitly hidden)
       // All other roles hide broken tools by default

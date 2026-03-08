@@ -143,7 +143,7 @@ This implementation integrates storytelling capabilities with the Miadi platform
 - `GET /api/storytelling?context={topic}` - Retrieve context
 
 **Request/Response Examples**:
-```typescript
+\`\`\`typescript
 // Full story generation
 POST /api/storytelling
 {
@@ -165,7 +165,7 @@ POST /api/storytelling
   "sessionId": "session-1729...",
   "relatedKeys": ["Story.authentication.1729..."]
 }
-```
+\`\`\`
 
 #### app/api/ceremonial-diary/route.ts (476 lines)
 **Endpoints**:
@@ -179,7 +179,7 @@ POST /api/storytelling
 - `GET /api/ceremonial-diary?export=markdown` - Export
 
 **Request/Response Examples**:
-```typescript
+\`\`\`typescript
 // Walking mode entry
 POST /api/ceremonial-diary?action=walking
 {
@@ -212,7 +212,7 @@ GET /api/ceremonial-diary?stats=true&participant=user
     }
   }
 }
-```
+\`\`\`
 
 #### app/api/memory/spiral/route.ts (430 lines)
 **Endpoints**:
@@ -225,7 +225,7 @@ GET /api/ceremonial-diary?stats=true&participant=user
 - `DELETE /api/memory/spiral?key={key}` - Queue for review
 
 **Request/Response Examples**:
-```typescript
+\`\`\`typescript
 // Store in spiral
 POST /api/memory/spiral
 {
@@ -250,7 +250,7 @@ GET /api/memory/spiral?descend=Story.authentication.1729...&maxDepth=3&flatten=t
   ],
   "count": 3
 }
-```
+\`\`\`
 
 ---
 
@@ -258,7 +258,7 @@ GET /api/memory/spiral?descend=Story.authentication.1729...&maxDepth=3&flatten=t
 
 ### Memory Spiral Pattern Schema
 
-```
+\`\`\`
 Story.{topic}.{timestamp}
 Story.lastStory.{timestamp}
 Story.generated.{timestamp}
@@ -277,11 +277,11 @@ Agent.{name}.capabilities.current
 Session.{id}.context.{timestamp}
 Session.{id}.phase.current
 Session.{id}.handoff.{from_agent}.{to_agent}
-```
+\`\`\`
 
 ### Ceremonial Phase Flow
 
-```
+\`\`\`
 1. Miigwechiwendam (Sacred Space Creation)
    - Intention setting
    - Context establishment
@@ -306,11 +306,11 @@ Session.{id}.handoff.{from_agent}.{to_agent}
    - Reflection
    - Gratitude
    - Learning capture
-```
+\`\`\`
 
 ### Agent Collaboration Flow
 
-```
+\`\`\`
 User Request
     ↓
 Ava (Conversation) ←→ Context Bridge ←→ Mia (Terminal)
@@ -321,7 +321,7 @@ Memory Retrieval                       System Analysis
     ↓                                        ↓
     └────────→ Shared Memory Spiral ←───────┘
               (Redis Pattern Storage)
-```
+\`\`\`
 
 ---
 
@@ -392,7 +392,7 @@ Every technical decision balances:
 ## Usage Examples
 
 ### Example 1: Walking Reflection Story
-```bash
+\`\`\`bash
 # 1. User begins walk
 curl -X POST http://localhost:3333/api/ceremonial-diary?action=intention \
   -H "Content-Type: application/json" \
@@ -429,10 +429,10 @@ curl -X POST http://localhost:3333/api/ceremonial-diary?action=reflection \
     "participant": "user",
     "agent": "ava"
   }'
-```
+\`\`\`
 
 ### Example 2: Memory Continuity Across Sessions
-```bash
+\`\`\`bash
 # Week 1: Create story
 curl -X POST http://localhost:3333/api/storytelling \
   -H "Content-Type: application/json" \
@@ -445,10 +445,10 @@ curl -X POST http://localhost:3333/api/storytelling \
 curl -X GET "http://localhost:3333/api/storytelling?context=redis-patterns&participant=user"
 
 # Returns all stories on topic, enabling continuity
-```
+\`\`\`
 
 ### Example 3: Spiral Descent
-```bash
+\`\`\`bash
 # Store related memories
 curl -X POST http://localhost:3333/api/memory/spiral \
   -d '{"namespace":"Story","topic":"auth","value":{...}}'
@@ -457,7 +457,7 @@ curl -X POST http://localhost:3333/api/memory/spiral \
 curl -X GET "http://localhost:3333/api/memory/spiral?descend=Story.auth.1729...&maxDepth=3"
 
 # Returns nested structure of related memories
-```
+\`\`\`
 
 ---
 

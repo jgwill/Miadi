@@ -28,7 +28,7 @@
 - `get_resume_entry_point()`: Determine optimal continuation point for creative flow
 
 **Structural Dynamics**:
-```python
+\`\`\`python
 class SessionManager:
     def __init__(self, base_logs_dir: str = "Logs")
     def create_session(prompt_file: str, output_file: str, config: Dict) -> str
@@ -36,13 +36,13 @@ class SessionManager:
     def load_session_state(session_id: str, checkpoint_id: str = None) -> Dict
     def list_sessions() -> List[SessionInfo]
     def get_resume_entry_point(session_id: str) -> str
-```
+\`\`\`
 
 #### 2. SessionCheckpoint Dataclass
 **Creative Intent**: Preserve complete creative state at natural story progression boundaries
 
 **Structure**:
-```python
+\`\`\`python
 @dataclass
 class SessionCheckpoint:
     checkpoint_id: str          # Unique identifier for this creative moment
@@ -50,7 +50,7 @@ class SessionCheckpoint:
     timestamp: str             # When this creative state was preserved
     state: Dict[str, Any]      # Complete creative state for restoration
     metadata: Dict[str, Any]   # Additional context for creative consciousness
-```
+\`\`\`
 
 **Natural Progression Points**:
 - Story elements generation completion
@@ -63,7 +63,7 @@ class SessionCheckpoint:
 **Creative Intent**: Enable users to understand and navigate their creative portfolio
 
 **Structure**:
-```python
+\`\`\`python
 @dataclass
 class SessionInfo:
     session_id: str                    # Unique creative workspace identifier
@@ -74,7 +74,7 @@ class SessionInfo:
     output_file: str                   # Target creative manifestation
     checkpoints: List[SessionCheckpoint] # Complete creative progression history
     configuration: Dict[str, Any]       # Technical creative environment
-```
+\`\`\`
 
 **Status Values**:
 - `in_progress`: Creative work actively advancing
@@ -87,7 +87,7 @@ class SessionInfo:
 ### Checkpoint Integration Pattern
 Each LangGraph node automatically preserves creative state:
 
-```python
+\`\`\`python
 def story_generation_node(state: StoryState) -> dict:
     # Execute creative work
     result = perform_creative_generation(state)
@@ -103,13 +103,13 @@ def story_generation_node(state: StoryState) -> dict:
         )
     
     return result
-```
+\`\`\`
 
 ### Resume Graph Construction
 **Creative Intent**: Enable users to continue creative work from any preserved state
 
 Dynamic graph creation based on saved creative state:
-```python
+\`\`\`python
 def create_resume_graph(session_manager, session_id, resume_from_node=None):
     """Reconstruct creative workflow from saved session state"""
     resume_node = resume_from_node or session_manager.get_resume_entry_point(session_id)
@@ -124,12 +124,12 @@ def create_resume_graph(session_manager, session_id, resume_from_node=None):
         workflow.add_edges_for_natural_advancement()
     
     return workflow.compile()
-```
+\`\`\`
 
 ### State Reconstruction Pattern
 **Creative Intent**: Restore complete creative consciousness for seamless continuation
 
-```python
+\`\`\`python
 def load_state_from_session(session_manager, session_id, config, logger, retriever=None):
     """Reconstruct complete creative state for resumed work"""
     
@@ -150,7 +150,7 @@ def load_state_from_session(session_manager, session_id, config, logger, retriev
     }
     
     return resume_state
-```
+\`\`\`
 
 ## Command Line Interface Integration
 
@@ -159,34 +159,34 @@ def load_state_from_session(session_manager, session_id, config, logger, retriev
 
 #### `--list-sessions`
 Users create awareness of their creative portfolio:
-```bash
+\`\`\`bash
 python -m src.storytelling.main --list-sessions
-```
+\`\`\`
 Output enables creative portfolio navigation:
-```
+\`\`\`
 Found 3 sessions:
 ✅ story_2025_08_30_complete - The Code of Tushell (completed)
 🔄 story_2025_08_31_active - Dragon's Memory (in_progress) 
 ⏸️ story_2025_08_29_mia - Mia's Journey (interrupted)
-```
+\`\`\`
 
 #### `--session-info <session_id>`
 Users create detailed understanding of creative state:
-```bash
+\`\`\`bash
 python -m src.storytelling.main --session-info story_2025_08_29_mia
-```
+\`\`\`
 
 #### `--resume <session_id>`
 Users create continued creative flow from any saved state:
-```bash
+\`\`\`bash
 python -m src.storytelling.main --resume story_2025_08_29_mia
-```
+\`\`\`
 
 #### `--migrate-session <session_id>`  
 Users create compatibility between old and new creative formats:
-```bash
+\`\`\`bash
 python -m src.storytelling.main --migrate-session 2025-08-30_07-01-28-679308
-```
+\`\`\`
 
 ## Resilience Architecture Through Sessions
 
@@ -208,7 +208,7 @@ python -m src.storytelling.main --migrate-session 2025-08-30_07-01-28-679308
 **Creative Intent**: Preserve creative consciousness while avoiding technical serialization issues
 
 Automatic filtering of non-serializable runtime objects:
-```python
+\`\`\`python
 def _sanitize_state_for_serialization(self, state: Dict[str, Any]) -> Dict[str, Any]:
     """Preserve creative essence while filtering runtime complexity"""
     serializable_state = {}
@@ -223,7 +223,7 @@ def _sanitize_state_for_serialization(self, state: Dict[str, Any]) -> Dict[str, 
             serializable_state[key] = value
     
     return serializable_state
-```
+\`\`\`
 
 ## Future Creative Enhancement Opportunities
 

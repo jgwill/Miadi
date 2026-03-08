@@ -30,7 +30,7 @@ Successfully resolved SMS integration issues and completed production-ready webh
 ## Production Results ✅
 
 ### Real VoIP.ms Message Processing
-```json
+\`\`\`json
 {
   "raw_message": "OK so this will be another test using the call back so I was just going to work",
   "from": "4184444812",
@@ -38,7 +38,7 @@ Successfully resolved SMS integration issues and completed production-ready webh
   "processed": "Workspace.Communication.sms:4184444812.250718131319",
   "queued": "sms:webhook:250718131319"
 }
-```
+\`\`\`
 
 ### Queue Status: 7 SMS Events Processing
 - ✅ Real VoIP.ms messages processed
@@ -49,7 +49,7 @@ Successfully resolved SMS integration issues and completed production-ready webh
 ## Technical Implementations
 
 ### VoIP.ms JSON Support
-```typescript
+\`\`\`typescript
 // Enhanced data extraction for VoIP.ms format
 if (jsonPayload.data && jsonPayload.data.payload) {
   const payload = jsonPayload.data.payload
@@ -61,15 +61,15 @@ if (jsonPayload.data && jsonPayload.data.payload) {
     media: payload.media // Array format
   }
 }
-```
+\`\`\`
 
 ### Media Format Flexibility
-```typescript
+\`\`\`typescript
 // Handle both array (VoIP.ms) and string (other providers) formats
 mediaFiles: Array.isArray(smsData.media) 
   ? smsData.media 
   : (smsData.media ? smsData.media.split(',').filter(Boolean) : [])
-```
+\`\`\`
 
 ## Documentation Updates Completed
 
@@ -95,11 +95,11 @@ mediaFiles: Array.isArray(smsData.media)
 ## Production Configuration
 
 ### VoIP.ms Webhook Setup (WORKING)
-```
+\`\`\`
 SMS/MMS Webhook URL: https://heartily-optimum-bobcat.ngrok-free.app/api/workflow/smswebhook
 Method: POST Request in a JSON Format
 ✅ Enable the URL Callback and Webhook URL Retrying
-```
+\`\`\`
 
 ### Endpoint Processing Flow
 1. **Webhook Received**: VoIP.ms POST with nested JSON
@@ -112,13 +112,13 @@ Method: POST Request in a JSON Format
 ## Agent Workflow Integration
 
 ### Structured Keys Generated
-```
+\`\`\`
 Workspace.Communication.sms:PHONE.TIMESTAMP
 Example: Workspace.Communication.sms:4184444812.250718131319
-```
+\`\`\`
 
 ### Agent Data Format
-```json
+\`\`\`json
 {
   "eventType": "sms_webhook_received",
   "communication": {
@@ -138,7 +138,7 @@ Example: Workspace.Communication.sms:4184444812.250718131319
     "sentimentHint": "neutral"
   }
 }
-```
+\`\`\`
 
 ## System Status: PRODUCTION READY
 
@@ -181,4 +181,3 @@ RELATED RESOURCES
 https://chatgpt.com/g/g-685c6e39fa1c8191a4281863809425bb-personamodex/c/687a72a6-0820-8013-b335-cc2716d83e94
 
 [conversations/cursor_create_route_for_sms_mms_handling.g.g-685c6e39fa1c8191a4281863809425bb-personamodex.c.687a72a6-0820-8013-b335-cc2716d83e94.md](../../../conversations/cursor_create_route_for_sms_mms_handling.g.g-685c6e39fa1c8191a4281863809425bb-personamodex.c.687a72a6-0820-8013-b335-cc2716d83e94.md)
-

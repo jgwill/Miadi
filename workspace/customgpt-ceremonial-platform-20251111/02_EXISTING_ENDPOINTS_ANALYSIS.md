@@ -22,7 +22,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 **Purpose**: Create issues with ceremonial context
 
 **Request Schema**:
-```typescript
+\`\`\`typescript
 {
   repository: string;                    // e.g., "jgwill/Miadi"
   ceremonialContext: {
@@ -41,10 +41,10 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     gapAnalysis: string;
   };
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   issueId: string;
   ceremonialId: string;
@@ -57,7 +57,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     impacts: string[];
   };
 }
-```
+\`\`\`
 
 **Data Storage**:
 - Stores in Redis as: `Ceremony.issue.{id}.{timestamp}`
@@ -80,7 +80,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 - `issueId`: The ceremonial issue ID
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   issueId: string;
   ceremonialId: string;
@@ -98,7 +98,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     nextSteps: string[];
   };
 }
-```
+\`\`\`
 
 **Key Insight**: Issues track consensus progress through 4 phases, maintaining both indigenous and western perspectives.
 
@@ -111,7 +111,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 **Purpose**: Prepare commits with acknowledgments before pushing
 
 **Request Schema**:
-```typescript
+\`\`\`typescript
 {
   repository: string;
   branch: string;
@@ -130,10 +130,10 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     communityReview: boolean;
   };
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   commitCeremonyId: string;
   prepared: boolean;
@@ -145,7 +145,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
   requiresCommunityConsensus: boolean;
   nextSteps: string[];
 }
-```
+\`\`\`
 
 **Key Insight**: Commit preparation is a ceremony acknowledging contributors and their impacts on relationships, not just recording diffs.
 
@@ -160,7 +160,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 - Community consensus confirmation
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   commitId: string;
   ceremonialId: string;
@@ -169,7 +169,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
   relationshipAcknowledgments: string[];
   nextPhase: CeremonialPhase;
 }
-```
+\`\`\`
 
 **Key Insight**: Finalization only occurs after consensus is reached, not immediately after preparation.
 
@@ -182,7 +182,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 **Purpose**: Create PRs with consensus workflow
 
 **Request Schema**:
-```typescript
+\`\`\`typescript
 {
   repository: string;
   baseBranch: string;
@@ -203,10 +203,10 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     labels: string[];
   };
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   prNumber: number;
   ceremonialId: string;
@@ -223,7 +223,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     };
   };
 }
-```
+\`\`\`
 
 **Key Insight**: PR consensus explicitly requires both indigenous and western perspectives, not just reviewer sign-off.
 
@@ -234,7 +234,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 **Purpose**: Update consensus with participant viewpoints
 
 **Request Schema**:
-```typescript
+\`\`\`typescript
 {
   prNumber: number;
   participant: string;
@@ -248,10 +248,10 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     };
   };
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   consensusProgress: {
     phase: string;
@@ -264,7 +264,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     readyToMerge: boolean;
   };
 }
-```
+\`\`\`
 
 **Key Insight**: Consensus tracks BOTH perspectives separately, with thresholds for both needed before merge.
 
@@ -280,7 +280,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 - Acknowledgments
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   prNumber: number;
   merged: boolean;
@@ -292,7 +292,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
   };
   nextCeremony: CeremonialPhase;
 }
-```
+\`\`\`
 
 **Key Insight**: Merge includes formal gratitude (Migwech phase), not just commit.
 
@@ -310,7 +310,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 - `phase`: Filter by ceremonial phase
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   repository: string;
   timeframe: string;
@@ -332,7 +332,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     };
   };
 }
-```
+\`\`\`
 
 **Key Insight**: Structural tension is visualized as gap between current and desired states, driving collective progress.
 
@@ -345,7 +345,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 **Purpose**: Store ceremonies with seven-generation preservation
 
 **Request Schema**:
-```typescript
+\`\`\`typescript
 {
   ceremonyId: string;
   ceremonialData: CeremonyData;
@@ -355,10 +355,10 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     accessibility: boolean;
   };
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   archiveId: string;
   storageKey: string;
@@ -366,7 +366,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
   accessibleFor: "seven-generations";
   relationshipLinks: string[];
 }
-```
+\`\`\`
 
 **Key Insight**: Archives preserve not just data but relational context for seven generations (permanence).
 
@@ -383,7 +383,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 - `participant`: Filter by person
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   ceremonies: CeremonyData[];
   relationshipLinks: RelationalConnection[];
@@ -393,7 +393,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
     participants: string[];
   };
 }
-```
+\`\`\`
 
 **Key Insight**: Archives maintain relational links - ceremonies are not isolated events but interconnected relationships.
 
@@ -408,7 +408,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 **Request**: GitHub webhook payload (events: issues, pull_request, push, pull_request_review)
 
 **Processing**:
-```
+\`\`\`
 1. Parse GitHub event
 2. Extract ceremonial context
 3. Determine ceremonial phase
@@ -416,10 +416,10 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 5. Calculate structural impact
 6. Create ceremony record
 7. Return status
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   processed: boolean;
   ceremonyCreated: boolean;
@@ -427,7 +427,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
   phase?: CeremonialPhase;
   participants?: string[];
 }
-```
+\`\`\`
 
 **Key Insight**: GitHub events are automatically transformed into ceremonies, maintaining ceremonial context for all development activities.
 
@@ -435,7 +435,7 @@ The Ceremony Spiral API currently implements 11 endpoints across 6 functional ca
 
 ## Data Flow Summary
 
-```
+\`\`\`
 User Action (Issue, Commit, PR)
     ↓
 API Request (with ceremonial context)
@@ -449,7 +449,7 @@ Update Indices
 Return Response with Status/Next Phase
     ↓
 (GitHub webhook auto-processes events)
-```
+\`\`\`
 
 ---
 

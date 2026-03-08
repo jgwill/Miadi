@@ -50,12 +50,12 @@ When the system *sees* these beats, it can route each to the right universe:
 ### Moment 3: Transparency as Trust
 `--explain` turns the system's thinking visible:
 
-```
+\`\`\`
 [VALIDATION] Your prompt has 3 phases detected
 [DECOMPOSITION] Context threading enabled
 [ROUTING] Phase 1 → 🧠 Mia, Phase 2 → 🌸 Miette
 [EXECUTION] Running...
-```
+\`\`\`
 
 You see *exactly* how your request moved through the system. No black box. No mystery.
 

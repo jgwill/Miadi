@@ -45,7 +45,7 @@ Successfully implemented STC Bot Monitoring System with:
 
 ### 1. Full Data Package Pattern ✨
 Following the proven narrative-bridge pattern:
-```typescript
+\`\`\`typescript
 // ONE API call returns EVERYTHING
 {
   // Mention data
@@ -57,7 +57,7 @@ Following the proven narrative-bridge pattern:
   // Linked beat data (no separate query)  
   beat_data: { id, narrative_function, perspectives }
 }
-```
+\`\`\`
 
 **Impact**: Eliminates cascading queries, provides complete context
 
@@ -70,12 +70,12 @@ Every mention interpreted through:
 **Impact**: Maintains holistic understanding across dimensions
 
 ### 3. Relational Redis Schema 🗄️
-```
+\`\`\`
 stc:mentions:YYYY-MM-DD          # Temporal access
 stc:mention:{id}                 # Individual detail
 stc:mentions:bot:{botName}       # Bot-specific queries
 stc:stats:{bot}:YYYY-MM-DD       # Progressive metrics
-```
+\`\`\`
 
 **Impact**: Efficient queries, natural data flows
 
@@ -93,7 +93,7 @@ Complete specification following:
 ## Files Created
 
 ### Production Code (8 files)
-```
+\`\`\`
 lib/stc-bot-detector.ts                    (194 lines)
 app/api/stc/store-mention/route.ts         (104 lines)
 app/api/stc/mentions/route.ts              (192 lines)
@@ -102,10 +102,10 @@ app/api/stc/stats/route.ts                 (101 lines)
 .github-hooks/stcissue                     (80 lines)
 .github-hooks/stcmastery                   (78 lines)
 .github-hooks/stc                          (132 lines) [updated]
-```
+\`\`\`
 
 ### Documentation (11 files)
-```
+\`\`\`
 feat-158.../MISSION.md                     Requirements (iteration 1)
 feat-158.../PLAN.md                        Plan (iteration 1)
 feat-158.../TEST.md                        Test docs
@@ -120,16 +120,16 @@ rispecs/stc-bot-monitoring/SPEC.md         RISE specification
 rispecs/stc-bot-monitoring/STATUS.md       Implementation status
 stories/.../sessions/eef01.../NCPSESSION.md Narrative context
 ROADMAP.md                                 Updated to v0.4.1
-```
+\`\`\`
 
 ### Test Infrastructure (5 files)
-```
+\`\`\`
 feat-158.../simulate-stcgoal-mention.sh
 feat-158.../simulate-stcissue-assign.sh
 feat-158.../simulate-stcmastery-pr.sh
 feat-158.../test-all-bots.sh
 feat-158.../test-payload-stcgoal.json
-```
+\`\`\`
 
 **Total**: 24 files created/updated
 
@@ -157,7 +157,7 @@ feat-158.../test-payload-stcgoal.json
 ## Architecture
 
 ### Data Flow
-```
+\`\`\`
 GitHub Event (@stcgoal mentioned in comment)
     ↓
 POST /api/workflow/webhook
@@ -175,10 +175,10 @@ GitHubWebhookHooks.executeHooks('stcgoal')
 POST /api/stc/store-mention (stores in Redis)
     ↓
 Redis: stc:mention:{id}, stc:mentions:2026-01-21, stc:stats:stcgoal:2026-01-21
-```
+\`\`\`
 
 ### Query Flow
-```
+\`\`\`
 User/Agent requests mentions
     ↓
 GET /api/stc/mentions?bot=stcgoal&limit=10
@@ -192,7 +192,7 @@ For each mention: getFullMentionData(id)
     - Get beat data (mention.beat_key) [if exists]
     ↓
 Return full data packages
-```
+\`\`\`
 
 ---
 

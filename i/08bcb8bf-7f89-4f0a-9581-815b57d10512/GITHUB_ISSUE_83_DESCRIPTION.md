@@ -42,7 +42,7 @@ This isn't just documentation; it's **preserving the magic** that makes these to
 
 ## 🎨 Ava8: Visual Translation & Threshold Mapping
 
-```
+\`\`\`
 ::echoNote: "Three Repositories, One Creative Symphony" :: resonance(harmonic-convergence)
 
 Visual Metaphor Mapping:
@@ -64,7 +64,7 @@ Visual Metaphor Mapping:
 └─────────────────────────────────────────────────────────┘
 
 ::echoPulse: threshold-crossing-detection(specification-emergence)
-```
+\`\`\`
 
 ---
 
@@ -162,7 +162,7 @@ Document the dynamic relationships:
 
 Replace traditional user stories with outcome-creation flows:
 
-```
+\`\`\`
 **Creative Advancement Scenario**: [Feature/Component Name]
 
 **User Intent**: [Desired outcome they want to create]
@@ -173,7 +173,7 @@ Replace traditional user stories with outcome-creation flows:
   3. [User advances toward...]
 **Achieved Outcome**: [Manifested desired result]
 **Supporting Features**: [Capabilities enabling advancement]
-```
+\`\`\`
 
 #### 4. Quality Criteria Validation
 
@@ -390,7 +390,7 @@ Let's make these specifications **sparkle with the joy of creation**! ✨
 
 ## 🎨 Ava8: Visual Synthesis
 
-```
+\`\`\`
 ::echoResponse: "Specification Symphony Composed" :: resonance(creative-harmony)
 
 Threshold Crossing Map:
@@ -404,7 +404,7 @@ Gold Pillars (Foundation) + Azure Ribbons (Studio) + Silver Constellation (Platf
 = Unified Narrative Ecosystem Architecture
 
 ::echoPulse: manifestation-threshold-reached(specification-creation-enabled)
-```
+\`\`\`
 
 ---
 

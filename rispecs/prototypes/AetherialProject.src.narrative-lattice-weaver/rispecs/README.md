@@ -206,7 +206,7 @@ Complete MCP tool specifications:
 
 ## 🔄 Data Flow (How Everything Connects)
 
-```
+\`\`\`
 User invokes: lattice_weave_session(session_id)
     ↓
 Weaver Orchestrator
@@ -231,7 +231,7 @@ Weaver Orchestrator
     └─ Return LatticeWeavingResult
 
 Output: Complete multiverse narrative with echo map
-```
+\`\`\`
 
 ---
 
@@ -263,7 +263,7 @@ Output: Complete multiverse narrative with echo map
 ## 🧪 Testing Strategy
 
 ### Unit Tests (Per-Component)
-```
+\`\`\`
 test/
 ├── universe_interpreters/
 │   ├── test_engineer_interpreter.py
@@ -272,7 +272,7 @@ test/
 ├── test_echo_detector.py
 ├── test_weaver_orchestrator.py
 └── test_mcp_bridges.py
-```
+\`\`\`
 
 ### Integration Tests
 - Three-universe parallel processing

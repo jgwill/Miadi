@@ -67,7 +67,7 @@ export const liveStoryMonitorTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as { success: boolean; scene?: StoryScene; error?: string };
       return result;
     } catch (error: any) {
       return { success: false, error: error.message };
@@ -93,7 +93,7 @@ export const liveStoryMonitorTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as { success: boolean; spiralKey?: string; archivedAt?: string; error?: string };
       return result;
     } catch (error: any) {
       return { success: false, error: error.message };
@@ -121,7 +121,7 @@ export const liveStoryMonitorTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as { success: boolean; scenes?: any[]; count?: number; error?: string };
       return result;
     } catch (error: any) {
       return { success: false, error: error.message };
@@ -129,7 +129,6 @@ export const liveStoryMonitorTools = {
   },
 
   /**
-   * Get recent workspace events for context streaming.
    * Polls Redis for GitHub/SMS/Langfuse events.
    */
   getRecentEvents: async (
@@ -152,7 +151,7 @@ export const liveStoryMonitorTools = {
         throw new Error(`HTTP ${response.status}: ${await response.text()}`);
       }
 
-      const result = await response.json();
+      const result = await response.json() as { keys?: string[]; count?: number };
       return {
         success: true,
         events: result.keys || [],

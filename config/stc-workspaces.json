@@ -98,6 +98,38 @@
       },
       "createdAt": "2026-01-30T06:02:29.156Z",
       "updatedAt": "2026-01-30T06:02:29.156Z"
+    },
+    {
+      "id": "jgwill-guillaume-relational-ai-portfolio--260225--ad6b39a8-f010-43ce-b04f-6b1732610a4d",
+      "repository": "jgwill/Guillaume-Relational-AI-Portfolio--260225--ad6b39a8-f010-43ce-b04f-6b1732610a4d",
+      "localPath": "/workspace/repos/jgwill/Guillaume-Relational-AI-Portfolio--260225--ad6b39a8-f010-43ce-b04f-6b1732610a4d",
+      "description": "Interdisciplinary portfolio at the nexus of Indigenous epistemologies, AI systems, and narrative storytelling.",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-02-26T12:32:30.270Z",
+      "updatedAt": "2026-02-26T12:32:30.270Z"
     }
   ],
   "defaults": {

@@ -81,7 +81,7 @@ Create a STATE-driven webhook handler that:
 
 ## Architecture Overview
 
-```
+\`\`\`
 GitHub Issue Event (watched repo)
     ↓
 Miadi-18 Webhook Receiver (/app/api/hooks/)
@@ -97,13 +97,13 @@ Session Registry Check (/a/src/_sessiondata/issue_sessions/)
 Launch/Resume Claude Session
     ↓
 Update Session Metadata
-```
+\`\`\`
 
 ---
 
 ## Workspace Structure Pattern
 
-```
+\`\`\`
 /src/_sessiondata/<session_id>/
 ├── metadata.json              # Issue, repo, owner, timestamps
 ├── LAUNCH.sh                  # Session launch script
@@ -113,7 +113,7 @@ Update Session Metadata
 ├── context/                   # Context files generated
 │   └── issue-<number>-context.md
 └── proposed/                  # Proposed changes/plans
-```
+\`\`\`
 
 ---
 

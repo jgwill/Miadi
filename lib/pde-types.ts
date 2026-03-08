@@ -1,0 +1,184 @@
+/**
+ * PDE (Prompt Decomposition Engine) — Canonical TypeScript types
+ *
+ * Mirrors miadi-code/src/mcp-pde/types.ts for Next.js server/client use.
+ * DO NOT import from miadi-code directly — this is the authoritative copy
+ * for the Miadi-18 web platform.
+ */
+
+// ---------------------------------------------------------------------------
+// Core enums / unions
+// ---------------------------------------------------------------------------
+
+export type Urgency = "immediate" | "session" | "persistent"
+export type Direction = "east" | "south" | "west" | "north"
+
+// ---------------------------------------------------------------------------
+// DecompositionResult primitives
+// ---------------------------------------------------------------------------
+
+export interface PrimaryIntent {
+  action: string
+  target: string
+  urgency: Urgency
+  confidence: number
+}
+
+export interface SecondaryIntent {
+  action: string
+  target: string
+  implicit: boolean
+  dependency: string | null
+  confidence: number
+}
+
+export interface ContextRequirements {
+  files_needed: string[]
+  tools_required: string[]
+  assumptions: string[]
+}
+
+export interface ExpectedOutputs {
+  artifacts: string[]
+  updates: string[]
+  communications: string[]
+}
+
+export interface DirectionItem {
+  text: string
+  confidence: number
+  implicit: boolean
+}
+
+export type DirectionMap = Record<Direction, DirectionItem[]>
+
+export interface ActionItem {
+  text: string
+  direction: Direction
+  dependency: string | null
+  completed?: boolean
+}
+
+export interface AmbiguityFlag {
+  text: string
+  suggestion: string
+}
+
+// ---------------------------------------------------------------------------
+// DecompositionResult — the core LLM output
+// ---------------------------------------------------------------------------
+
+export interface DecompositionResult {
+  primary: PrimaryIntent
+  secondary: SecondaryIntent[]
+  context: ContextRequirements
+  outputs: ExpectedOutputs
+  directions: DirectionMap
+  actionStack: ActionItem[]
+  ambiguities: AmbiguityFlag[]
+}
+
+// ---------------------------------------------------------------------------
+// StoredDecomposition — persisted form with metadata
+// ---------------------------------------------------------------------------
+
+export interface StoredDecomposition {
+  id: string
+  timestamp: string
+  prompt: string
+  result: DecompositionResult
+  options: { extractImplicit: boolean; mapDependencies: boolean }
+  markdownPath?: string
+}
+
+// ---------------------------------------------------------------------------
+// Direction metadata for UI rendering
+// ---------------------------------------------------------------------------
+
+export interface DirectionMeta {
+  name: string
+  desc: string
+  emoji: string
+  color: string
+}
+
+export const DIRECTION_META: Record<Direction, DirectionMeta> = {
+  east: { name: "VISION", desc: "What is being asked?", emoji: "🌅", color: "#f59e0b" },
+  south: { name: "ANALYSIS", desc: "What needs to be learned?", emoji: "🔥", color: "#ef4444" },
+  west: { name: "VALIDATION", desc: "What needs reflection?", emoji: "🌊", color: "#3b82f6" },
+  north: { name: "ACTION", desc: "What executes the cycle?", emoji: "❄️", color: "#10b981" },
+}
+
+export const DIRECTIONS: Direction[] = ["east", "south", "west", "north"]
+
+// ---------------------------------------------------------------------------
+// StructuralValidation (v2 — reactive pattern detection)
+// ---------------------------------------------------------------------------
+
+export interface StructuralValidation {
+  timestamp: string
+  reactiveScore: number
+  reactivePatterns: string[]
+  reframingSuggestions: string[]
+  threeUniverseAnalysis: {
+    engineer: string
+    ceremony: string
+    storyEngine: string
+    coherenceScore: number
+  }
+  structuralObservation: {
+    patterns: string[]
+    questions: {
+      information: string[]
+      clarification: string[]
+      implication: string[]
+      discrepancy: string[]
+    }
+    vagueTerms: string[]
+  }
+  overallConfidence: number
+}
+
+// ---------------------------------------------------------------------------
+// Redis stored event — extends StoredDecomposition with server metadata
+// ---------------------------------------------------------------------------
+
+export interface PdeStoredEvent {
+  eventType: "pde_decomposition"
+  eventId: string
+  timestamp: string
+  decomposition: StoredDecomposition
+  workdir: string
+  processedAt: string
+  workflow: string
+  validation?: StructuralValidation
+}
+
+// ---------------------------------------------------------------------------
+// Partner review package
+// ---------------------------------------------------------------------------
+
+export interface PdeReviewPackage {
+  decomposition: StoredDecomposition
+  validation: StructuralValidation | null
+  reviewStatus: "pending" | "in_review" | "approved" | "revised"
+  partnerQuestions: Array<{
+    type: "information" | "clarification" | "implication" | "discrepancy"
+    text: string
+    addedAt: string
+  }>
+}
+
+// ---------------------------------------------------------------------------
+// PDE list summary (lightweight for index views)
+// ---------------------------------------------------------------------------
+
+export interface PdeSummary {
+  id: string
+  timestamp: string
+  primaryAction: string
+  primaryTarget: string
+  secondaryCount: number
+  ambiguityCount: number
+  hasValidation: boolean
+}

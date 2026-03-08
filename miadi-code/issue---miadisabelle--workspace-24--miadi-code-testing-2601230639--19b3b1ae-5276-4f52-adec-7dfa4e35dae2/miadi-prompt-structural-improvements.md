@@ -10,13 +10,13 @@ Desired state: **prompt understanding** that validates intent, decomposes comple
 
 **What it does:** Analyzes input *before* execution to detect malformed, contradictory, or incomplete prompts.
 
-```
+\`\`\`
 miadi prompt "generate code" --validate
   → ⚠️ Vague intent. Specify: language, purpose, constraints
 
 miadi prompt "explain quantum computing in 50 words" --validate
   → ✓ Valid. Token constraint: 50 words ≈ 150 tokens. Routing to Claude.
-```
+\`\`\`
 
 **Implementation signals:**
 - Detect instruction conflicts (`--raw` vs. `--claude` model preference inconsistency)
@@ -32,7 +32,7 @@ miadi prompt "explain quantum computing in 50 words" --validate
 
 **What it does:** Breaks complex, multi-part prompts into discrete execution phases.
 
-```
+\`\`\`
 miadi prompt "analyze this data AND suggest improvements AND format as JSON" --decompose
 
 Structure identified:
@@ -42,7 +42,7 @@ Structure identified:
 
 Execute sequentially with context threading:
   output₁ → input₂ → input₃
-```
+\`\`\`
 
 **Implementation signals:**
 - Detect logical connectors (`AND`, `THEN`, `BUT`, `HOWEVER`)
@@ -58,7 +58,7 @@ Execute sequentially with context threading:
 
 **What it does:** Route decomposed phases to appropriate universe based on content.
 
-```
+\`\`\`
 Phase type: "analyze data"
   → 🧠 Mia (structural analysis, pattern extraction)
 
@@ -67,7 +67,7 @@ Phase type: "make compelling"
 
 Phase type: "execute ceremony reflection"
   → 🌿 Ava (relational context, accountability)
-```
+\`\`\`
 
 **Implementation signals:**
 - Keyword matching for phase intent
@@ -82,7 +82,7 @@ Phase type: "execute ceremony reflection"
 
 **What it does:** Explicit constraint validation beyond tokens (tone, style, format, depth).
 
-```
+\`\`\`
 miadi prompt "explain authentication" \
   --constraint tone:technical \
   --constraint length:concise \
@@ -95,7 +95,7 @@ Structure validated:
   ✓ Length: concise (≈300 tokens)
   ✓ Format: bullet-points (compatible with length)
   ✗ Conflict: technical tone + beginner audience = contradiction
-```
+\`\`\`
 
 **Implementation signals:**
 - Predef constraint categories: `tone`, `length`, `audience`, `format`, `depth`, `style`
@@ -110,7 +110,7 @@ Structure validated:
 
 **What it does:** Show what's happening at each stage (decomposition, routing, execution).
 
-```
+\`\`\`
 miadi prompt "analyze this AND visualize it" --explain
 
 [VALIDATION] Input parsed: 2 phases detected
@@ -129,7 +129,7 @@ miadi prompt "analyze this AND visualize it" --explain
   Phase 2: executing with context from Phase 1...
 
 [RESULT] Combined output saved to output.json
-```
+\`\`\`
 
 **Benefit:** Debugging and learning. Users understand *why* their prompt executed that way.
 
@@ -169,22 +169,22 @@ miadi prompt "analyze this AND visualize it" --explain
 ## Example Workflows
 
 ### Workflow A: Simple validation
-```bash
+\`\`\`bash
 miadi prompt "write code" --validate
 → ⚠️ Intent vague. Specify language and purpose.
-```
+\`\`\`
 
 ### Workflow B: Multi-phase with routing
-```bash
+\`\`\`bash
 miadi prompt "analyze the data, find patterns, suggest improvements" --decompose --explain
 → 3 phases detected → routed appropriately → context threaded → result combined
-```
+\`\`\`
 
 ### Workflow C: Constraint-driven execution
-```bash
+\`\`\`bash
 miadi prompt "explain ML" \
   --constraint audience:5th-grader \
   --constraint length:2-min-read \
   --validate
 → ✓ Feasible. ~1000 tokens. Routing to Miette for warm explanation.
-```
+\`\`\`

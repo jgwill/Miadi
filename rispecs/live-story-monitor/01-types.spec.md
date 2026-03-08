@@ -15,15 +15,15 @@ Define TypeScript interfaces that model narrative data flowing through the Live 
 ## Core Types
 
 ### UniverseType
-```typescript
+\`\`\`typescript
 /**
  * The three narrative universes/perspectives
  */
 export type UniverseType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
-```
+\`\`\`
 
 ### StoryScene
-```typescript
+\`\`\`typescript
 /**
  * A single immersive narrative scene displayed in the Narrative Mirror.
  * Maps to NCP's Moment with embedded Storybeats.
@@ -65,10 +65,10 @@ export interface StoryScene {
   /** Optional: Session ID for tracking */
   sessionId?: string;
 }
-```
+\`\`\`
 
 ### ContextLog
-```typescript
+\`\`\`typescript
 /**
  * Individual entries in the context ingestion stream.
  */
@@ -91,10 +91,10 @@ export interface ContextLog {
   /** Optional: Raw event data for processing */
   rawEvent?: unknown;
 }
-```
+\`\`\`
 
 ### ToastMessage
-```typescript
+\`\`\`typescript
 /**
  * Ephemeral notification display.
  */
@@ -111,14 +111,14 @@ export interface ToastMessage {
   /** Determines icon and color styling */
   type: 'success' | 'info' | 'warning' | 'error';
 }
-```
+\`\`\`
 
 ---
 
 ## Theme Types
 
 ### UniverseTheme
-```typescript
+\`\`\`typescript
 /**
  * Theme configuration per universe.
  */
@@ -145,14 +145,14 @@ export interface ThemeStyles {
   iconColor: string;     // e.g., 'text-cyan-400'
   buttonHover: string;   // e.g., 'hover:bg-cyan-500/20'
 }
-```
+\`\`\`
 
 ---
 
 ## API Types
 
 ### Stream Message (SSE)
-```typescript
+\`\`\`typescript
 /**
  * Server-Sent Event message format.
  */
@@ -160,10 +160,10 @@ export interface StreamMessage {
   type: 'log' | 'scene' | 'status';
   payload: ContextLog | StoryScene | SystemStatus;
 }
-```
+\`\`\`
 
 ### Scene Request
-```typescript
+\`\`\`typescript
 /**
  * Request to generate a new scene.
  */
@@ -173,10 +173,10 @@ export interface SceneGenerationRequest {
   previousSceneId?: string;
   style?: 'immersive' | 'analytical' | 'ceremonial';
 }
-```
+\`\`\`
 
 ### Scene Response
-```typescript
+\`\`\`typescript
 /**
  * Response from scene generation API.
  */
@@ -185,10 +185,10 @@ export interface SceneGenerationResponse {
   scene?: StoryScene;
   error?: string;
 }
-```
+\`\`\`
 
 ### Archive Request
-```typescript
+\`\`\`typescript
 /**
  * Request to archive a scene to Walkmemory™.
  */
@@ -197,10 +197,10 @@ export interface ArchiveRequest {
   reflection?: string;
   spiralPattern?: string;
 }
-```
+\`\`\`
 
 ### Archive Response
-```typescript
+\`\`\`typescript
 /**
  * Response from archive API.
  */
@@ -209,14 +209,14 @@ export interface ArchiveResponse {
   spiralKey?: string;
   error?: string;
 }
-```
+\`\`\`
 
 ---
 
 ## Integration Types
 
 ### ContextReference
-```typescript
+\`\`\`typescript
 /**
  * Reference to source context that influenced a scene.
  */
@@ -225,10 +225,10 @@ export interface ContextReference {
   key: string;
   summary: string;
 }
-```
+\`\`\`
 
 ### SystemStatus
-```typescript
+\`\`\`typescript
 /**
  * System health and connection status.
  */
@@ -239,23 +239,23 @@ export interface SystemStatus {
   langfuseConnected: boolean;
   lastEventAt?: string;
 }
-```
+\`\`\`
 
 ---
 
 ## Component Props Types
 
 ### ContextStreamProps
-```typescript
+\`\`\`typescript
 export interface ContextStreamProps {
   logs: ContextLog[];
   onAddReflection: (text: string) => void;
   isConnected?: boolean;
 }
-```
+\`\`\`
 
 ### NarrativeMirrorProps
-```typescript
+\`\`\`typescript
 export interface NarrativeMirrorProps {
   scene: StoryScene;
   isGenerating: boolean;
@@ -263,17 +263,17 @@ export interface NarrativeMirrorProps {
   onArchive: () => void;
   colorClass: 'cyan' | 'purple' | 'pink';
 }
-```
+\`\`\`
 
 ### UniverseTabProps
-```typescript
+\`\`\`typescript
 export interface UniverseTabProps {
   universe: UniverseType;
   isActive: boolean;
   onClick: () => void;
   theme: UniverseTheme;
 }
-```
+\`\`\`
 
 ---
 
@@ -296,7 +296,7 @@ The type system aligns with Narrative Context Protocol concepts:
 ## Mock Data Shape
 
 ### Scene Variations Structure
-```typescript
+\`\`\`typescript
 export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
   ENGINEER: [
     {
@@ -315,10 +315,10 @@ export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
   CEREMONY: [ /* ... */ ],
   STORY_ENGINE: [ /* ... */ ]
 };
-```
+\`\`\`
 
 ### Stream Messages Structure
-```typescript
+\`\`\`typescript
 export const STREAM_MESSAGES = [
   { 
     source: 'GITHUB', 
@@ -327,7 +327,7 @@ export const STREAM_MESSAGES = [
   },
   // ... more messages
 ] as const;
-```
+\`\`\`
 
 ---
 

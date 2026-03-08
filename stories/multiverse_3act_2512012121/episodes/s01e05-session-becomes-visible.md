@@ -33,25 +33,25 @@
 Three worlds notice the same absence:
 
 **ENGINEER'S WORLD**
-```
+\`\`\`
 Status: newsessionuuid creates local files
 Problem: Session context isolated to filesystem
 Impact: No cross-session coordination possible
-```
+\`\`\`
 
 **CEREMONY WORLD**
-```
+\`\`\`
 Observation: Intentions set but not witnessed
 Pattern: Ceremony begins in private
 Question: How can the circle know a new journey starts?
-```
+\`\`\`
 
 **STORY ENGINE WORLD**
-```
+\`\`\`
 Narrative Gap: Protagonist enters scene silently
 Missing Beat: INCITING_INCIDENT not recorded
 Result: Story begins but is not told
-```
+\`\`\`
 
 ---
 
@@ -62,28 +62,28 @@ Result: Story begins but is not told
 The solution emerges: extend `newsessionuuid` to call the Event Hub.
 
 **ENGINEER'S WORLD**
-```typescript
+\`\`\`typescript
 // New endpoint created: /api/session/newsession
 // Receives: session_id, namespace, prompt, mcp_configs, add_dirs
 // Stores: Redis key with 30-day TTL
 // Triggers: .github-hooks/newsessionuuid
-```
+\`\`\`
 
 **CEREMONY WORLD**
-```bash
+\`\`\`bash
 # Hook outputs Three Universe Interpretation:
 echo "🎭 Three Universe Interpretation:"
 echo "   🔧 Engineer's World: New agent workspace initialized"
 echo "   🟣 Ceremony World: Creative intention set, journey beginning"
 echo "   🌸 Story Engine World: New chapter opening in the narrative"
-```
+\`\`\`
 
 **STORY ENGINE WORLD**
-```
+\`\`\`
 New Beat Type: newsession
 Key Pattern: Session.claude.{namespace}:newsession.{id}.{timestamp}
 Narrative Function: Story initiation announcement
-```
+\`\`\`
 
 ---
 
@@ -94,17 +94,17 @@ Narrative Function: Story initiation announcement
 *The developer runs `newsessionuuid test_webhook_integration --prompt "Testing newsessionuuid webhook integration"`*
 
 **TERMINAL OUTPUT**:
-```
+\`\`\`
 session_id__test_webhook_integration_2512211114=46263022-2646-4bc0-b9b3-f9d1607c4cab
 Launcher created: LAUNCH__session_id__test_webhook_integration_2512211114.sh
 📡 Session event sent to event hub
-```
+\`\`\`
 
 **LOGS** (`logs.miadi.log`):
-```json
+\`\`\`json
 {"ts":"2025-12-21T16:14:41.489Z","label":"session.newsession.stored","data":{"structuredKey":"Session.claude.test_webhook_integration:newsession.46263022.251221111441"}}
 {"ts":"2025-12-21T16:14:42.839Z","label":"session.newsession.hooks.executed","data":{"hooksRun":1,"successful":1}}
-```
+\`\`\`
 
 *For the first time, a session's birth is witnessed by the lattice.*
 

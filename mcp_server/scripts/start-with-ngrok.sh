@@ -1,11 +1,33 @@
 #!/bin/bash
 
 # Start Miadi MCP HTTP Server with ngrok tunnel
-# Usage: ./scripts/start-with-ngrok.sh [port]
+# Usage: ./scripts/start-with-ngrok.sh [port] [--role <role_name>]
 
 set -e
 
-PORT=${1:-3330}
+PORT=3330
+ROLE=""
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --role)
+            ROLE="$2"
+            shift 2
+            ;;
+        -p|--port)
+            PORT="$2"
+            shift 2
+            ;;
+        *)
+            if [[ "$1" =~ ^[0-9]+$ ]]; then
+                PORT="$1"
+            fi
+            shift
+            ;;
+    esac
+done
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 . .env &>/dev/null || true
@@ -13,6 +35,9 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 echo "🚀 Starting Miadi MCP HTTP Server with ngrok tunnel"
 echo "📍 Project directory: $PROJECT_DIR"
 echo "🌐 Port: $PORT"
+if [[ -n "$ROLE" ]]; then
+    echo "🎭 Role: $ROLE"
+fi
 
 # Load environment variables with fallback strategy
 load_environment() {
@@ -61,7 +86,11 @@ npm run build
 # Start the working server in background
 echo "🖥️ Starting remote MCP server on port $PORT..."
 export MCP_PORT="$PORT"
-node dist/index-remote.js &
+if [[ -n "$ROLE" ]]; then
+    node dist/index-remote.js --role "$ROLE" &
+else
+    node dist/index-remote.js &
+fi
 SERVER_PID=$!
 
 # Wait for server to start
@@ -108,16 +137,16 @@ else
     echo "🌍 Public URL: $NGROK_URL"
     echo "🔍 Ngrok Dashboard: http://localhost:4040"
     echo ""
-    echo "📋 Claude.ai Connector Configuration:"
-    echo "   Name: Miadi Agent System"
-    echo "   Base URL: $NGROK_URL"
-    echo "   Description: Access to Miadi Three-Pathway Agent System with 26 tools"
+    echo "📋 Remote MCP Client Configuration:"
+    echo "   Server URL: $NGROK_URL/mcp"
     echo ""
-    echo "🧪 Test endpoints:"
-    echo "   Health: $NGROK_URL/health"
-    echo "   MCP JSON-RPC: $NGROK_URL/mcp/jsonrpc"
-    echo "   OAuth Metadata: $NGROK_URL/.well-known/oauth-protected-resource"
-    echo "   Dev Token: $NGROK_URL/oauth/dev-token"
+    echo "   Claude.ai: Add as Remote MCP Server → URL: $NGROK_URL/mcp"
+    echo "   VS Code:   settings.json → mcp.servers → url: $NGROK_URL/mcp"
+    echo "   npx:       miadi-mcp-server-remote (local mode, no tunnel needed)"
+    echo ""
+    echo "🧪 Test:"
+    echo "   curl $NGROK_URL/health"
+    echo "   curl -X POST $NGROK_URL/mcp -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"id\":1,\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1.0\"}}}'"
 fi
 
 # Cleanup function

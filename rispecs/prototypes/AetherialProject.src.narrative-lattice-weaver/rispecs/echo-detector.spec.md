@@ -15,7 +15,7 @@
 
 ### Main Class
 
-```python
+\`\`\`python
 class EchoDetector:
     """
     Detects transdimensional echoes through three mechanisms:
@@ -317,7 +317,7 @@ class EchoDetector:
             return "moderate"
         else:
             return "weak"
-```
+\`\`\`
 
 ---
 

@@ -8,14 +8,14 @@
 
 ### 1. Basic Chart Creation
 
-```bash
+\`\`\`bash
 pnpm dev
-```
+\`\`\`
 
 In the interactive CLI:
-```
+\`\`\`
 🌌 you> /chart create Build chart system | Need chart infrastructure
-```
+\`\`\`
 
 **Expected:**
 - Chart created successfully
@@ -24,9 +24,9 @@ In the interactive CLI:
 
 ### 2. List Charts
 
-```
+\`\`\`
 🌌 you> /charts
-```
+\`\`\`
 
 **Expected:**
 - List of active charts
@@ -35,9 +35,9 @@ In the interactive CLI:
 
 ### 3. Add Action Step
 
-```
+\`\`\`
 🌌 you> /chart add-action Implement MCP client | Current: No MCP integration
-```
+\`\`\`
 
 **Expected:**
 - Action added to first chart
@@ -45,9 +45,9 @@ In the interactive CLI:
 
 ### 4. Launch Web Visualizer
 
-```
+\`\`\`
 🌌 you> /web
-```
+\`\`\`
 
 **Expected:**
 - Browser opens at http://localhost:3000
@@ -56,9 +56,9 @@ In the interactive CLI:
 
 ### 5. Multi-Chart Context
 
-```
+\`\`\`
 🌌 you> /contexts
-```
+\`\`\`
 
 **Expected:**
 - List of active chart sessions
@@ -67,9 +67,9 @@ In the interactive CLI:
 
 ### 6. Create Dependency
 
-```
+\`\`\`
 🌌 you> /link chart-1 chart-2
-```
+\`\`\`
 
 **Expected:**
 - Dependency created
@@ -77,9 +77,9 @@ In the interactive CLI:
 
 ### 7. View Dependencies
 
-```
+\`\`\`
 🌌 you> /deps
-```
+\`\`\`
 
 **Expected:**
 - Dependency graph displayed
@@ -88,9 +88,9 @@ In the interactive CLI:
 
 ### 8. Unified Progress
 
-```
+\`\`\`
 🌌 you> /progress
-```
+\`\`\`
 
 **Expected:**
 - Overall progress across charts
@@ -102,34 +102,34 @@ In the interactive CLI:
 ### Error Handling
 
 **Test circular reference fix:**
-```
+\`\`\`
 🌌 you> /chart create Test | Testing
-```
+\`\`\`
 
 **Should NOT see:**
-```
+\`\`\`
 ❌ Converting circular structure to JSON
-```
+\`\`\`
 
 **Should see:**
-```
+\`\`\`
 ✓ Chart created: <chart-id>
-```
+\`\`\`
 
 ### Engine Feature Gating
 
 **Test with non-Claude engine:**
-```bash
+\`\`\`bash
 pnpm dev --gemini
 🌌 you> /charts
-```
+\`\`\`
 
 **Expected:**
-```
+\`\`\`
 ❌ Chart operations not available with gemini engine.
    Supported engines: claude
    Switch engine with: --claude
-```
+\`\`\`
 
 ## Known Issues
 
@@ -141,7 +141,7 @@ pnpm dev --gemini
 
 If issues arise, check:
 
-```bash
+\`\`\`bash
 # MCP server logs
 cat ~/.config/miadi-code/chart-registry.json
 
@@ -150,7 +150,7 @@ ls ~/.config/miadi-code/sessions/
 
 # Chart file
 cat .miadi/chart.jsonl
-```
+\`\`\`
 
 ## Success Criteria
 

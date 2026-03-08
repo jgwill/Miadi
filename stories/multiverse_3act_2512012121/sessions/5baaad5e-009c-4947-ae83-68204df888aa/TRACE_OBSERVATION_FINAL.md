@@ -155,7 +155,7 @@
 
 ## 🔄 Observation Hierarchy in Trace
 
-```
+\`\`\`
 Root Observations:
 ├── obs-1-pr132-architecture (SPAN) - Initial analysis
 ├── obs-2-three-universe-mapping (EVENT) - Universe mapping
@@ -172,7 +172,7 @@ Session 2 Observations:
     └── event-impl-narrative-lattice (EVENT)
 
 Total: 9 observations creating complete narrative arc
-```
+\`\`\`
 
 ---
 

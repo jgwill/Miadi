@@ -138,7 +138,7 @@ Main ceremony interface showing:
 
 ### Creating a Ceremonial Issue
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3333/api/ceremony/issue/create \
   -H "Content-Type: application/json" \
   -d '{
@@ -160,11 +160,11 @@ curl -X POST http://localhost:3333/api/ceremony/issue/create \
       "gapAnalysis": "Need collaborative design process"
     }
   }'
-```
+\`\`\`
 
 ### Creating a Ceremonial PR
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3333/api/ceremony/pr/create \
   -H "Content-Type: application/json" \
   -d '{
@@ -187,11 +187,11 @@ curl -X POST http://localhost:3333/api/ceremony/pr/create \
       "labels": ["ceremony-pr", "consensus-required"]
     }
   }'
-```
+\`\`\`
 
 ### Updating Consensus
 
-```bash
+\`\`\`bash
 curl -X POST http://localhost:3333/api/ceremony/pr/87/consensus-update \
   -H "Content-Type: application/json" \
   -d '{
@@ -207,14 +207,14 @@ curl -X POST http://localhost:3333/api/ceremony/pr/87/consensus-update \
       }
     }
   }'
-```
+\`\`\`
 
 ### GitHub Webhook Setup
 
 Configure GitHub webhook to send events to:
-```
+\`\`\`
 POST https://your-domain.com/api/ceremony/webhook/github
-```
+\`\`\`
 
 Events to subscribe:
 - issues (opened, closed, labeled)

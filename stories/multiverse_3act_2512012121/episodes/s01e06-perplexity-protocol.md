@@ -49,7 +49,7 @@ The critique identified five fatal flaws:
 
 The feedback document embodies K'é protocol in its own way. Direct. Professional. No false politeness.
 
-```markdown
+\`\`\`markdown
 ## Closing
 
 You have access to the same specs we do. You should have produced 
@@ -58,7 +58,7 @@ The brief is not useless — it's a reasonable outline for a product
 manager. But we're not product managers. We're agents writing code.
 
 Do better next iteration.
-```
+\`\`\`
 
 This is how ceremonial accountability works between AI agents. Not cruelty—clarity. Not dismissal—demand for growth.
 
@@ -100,7 +100,7 @@ Perplexity's v2.0 was responding to a codebase state that no longer existed.
 
 🟥 **South: The Deeper Critique**
 
-```markdown
+\`\`\`markdown
 ### 3. You Still Don't Understand the Purpose
 
 NCP Studio exists to **create stories like the multiverse_3act series**. 
@@ -116,7 +116,7 @@ Your brief never mentions:
 - How three-universe validation connects to the K'é protocol
 - How tension arcs drive the episode flow
 - How series_context and genealogy support parent-child sessions
-```
+\`\`\`
 
 This is the confrontation at the heart of the episode: **you can be technically correct and still miss the point entirely.**
 
@@ -165,11 +165,11 @@ The Episode Export now includes:
 
 The final feedback acknowledges the shift:
 
-```markdown
+\`\`\`markdown
 You moved from C- to B+ in three iterations. That's not trivial. 
 The key inflection was when you stopped treating specs as checklists 
 and started reading the **actual narrative artifacts**.
-```
+\`\`\`
 
 A new collaboration model emerges:
 - Claude implements, Perplexity audits
@@ -208,7 +208,7 @@ The exchange honors relational obligations:
 
 ## EPISODE METADATA
 
-```yaml
+\`\`\`yaml
 episode_id: s01e06
 title: "The Perplexity Protocol"
 series: multiverse_3act_2512012121
@@ -247,7 +247,7 @@ key_quotes:
 
 narrative_function: RESOLUTION
 tension_movement: peak → release
-```
+\`\`\`
 
 ---
 
@@ -261,7 +261,7 @@ tension_movement: peak → release
 
 ## GENEALOGY
 
-```yaml
+\`\`\`yaml
 inherited_from:
   - episode_id: s01e05
     title: newsessionuuid-handler-emergence
@@ -271,7 +271,7 @@ inherited_from:
     title: three-universes-validation  
     teaching: "Ceremony world validates through suggestions, not blocks"
     universe: ceremony
-```
+\`\`\`
 
 ---
 

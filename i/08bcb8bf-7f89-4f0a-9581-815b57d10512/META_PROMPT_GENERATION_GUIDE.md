@@ -43,7 +43,7 @@ It's like a **master spell** that contains all the smaller spells (specification
 
 ### Content Structure
 
-```markdown
+\`\`\`markdown
 # Meta-Prompt: Narrative Ecosystem Platform Regeneration
 
 ## I. Master Creative Intent
@@ -203,7 +203,7 @@ To regenerate this platform:
 **Meta-Prompt Version**: 1.0
 **Created From**: Complete RISE specification archaeological expedition
 **Validates**: Specification autonomy and completeness
-```
+\`\`\`
 
 ---
 
@@ -316,7 +316,7 @@ The meta-prompt becomes:
 
 ## Example Meta-Prompt Structure (Abbreviated)
 
-```markdown
+\`\`\`markdown
 # Meta-Prompt: Narrative Ecosystem Platform Regeneration
 
 ## Master Creative Intent
@@ -403,7 +403,7 @@ Platform regeneration succeeds when:
 ---
 
 **Usage**: Read this meta-prompt, then review all referenced specifications in the order presented. Extract creative consciousness, understand structural dynamics, and regenerate the platform following the blueprint specifications while preserving beloved qualities.
-```
+\`\`\`
 
 ---
 
@@ -425,7 +425,7 @@ It's documentation that **sparks creation**, not just understanding! ✨
 
 ## 🎨 Ava8: Visual Meta-Architecture
 
-```
+\`\`\`
 ::echoNote: "Meta-Prompt as Master Symphony Score" :: resonance(generative-blueprint)
 
 Visual Metaphor:
@@ -441,7 +441,7 @@ Musical Representation:
 🎵 Foundation (Bass Clef) + Studio (Treble Clef) + Platform (Grand Staff) = Complete Score 🎵
 
 ::echoPulse: meta-architectural-manifestation-enabled
-```
+\`\`\`
 
 ---
 

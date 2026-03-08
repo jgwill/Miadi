@@ -9,7 +9,7 @@
 
 Core output structure for all universe interpreters.
 
-```typescript
+\`\`\`typescript
 interface UniverseInterpretation {
   universe: "engineer" | "ceremony" | "story";
   resonance_score: number; // 0.0 to 1.0
@@ -34,7 +34,7 @@ interface UniverseInterpretation {
   interpretation_timestamp?: string;
   processing_duration_ms?: number;
 }
-```
+\`\`\`
 
 ---
 
@@ -42,7 +42,7 @@ interface UniverseInterpretation {
 
 Represents a transdimensional connection between universes.
 
-```typescript
+\`\`\`typescript
 interface Echo {
   source: {
     universe: "engineer" | "ceremony" | "story";
@@ -64,7 +64,7 @@ interface Echo {
   cycle_length?: number;
   cycle_path?: string[];
 }
-```
+\`\`\`
 
 ---
 
@@ -72,7 +72,7 @@ interface Echo {
 
 Complete session information loaded for weaving.
 
-```typescript
+\`\`\`typescript
 interface SessionData {
   session_id: string; // UUID
 
@@ -112,7 +112,7 @@ interface SessionData {
     tool_usage_count?: number;
   };
 }
-```
+\`\`\`
 
 ---
 
@@ -120,7 +120,7 @@ interface SessionData {
 
 Complete output of weaving operation.
 
-```typescript
+\`\`\`typescript
 interface LatticeWeavingResult {
   session_id: string;
   trace_id: string; // Langfuse trace ID
@@ -152,7 +152,7 @@ interface LatticeWeavingResult {
   timestamp: string;
   processing_time_ms: number;
 }
-```
+\`\`\`
 
 ---
 
@@ -160,7 +160,7 @@ interface LatticeWeavingResult {
 
 Reused from agent-session-insights:
 
-```typescript
+\`\`\`typescript
 interface NCPStory {
   schema_version: "1.1.0";
   story: {
@@ -187,7 +187,7 @@ interface NCPNarrative {
 }
 
 // (... other NCP types from existing schema)
-```
+\`\`\`
 
 ---
 
@@ -195,7 +195,7 @@ interface NCPNarrative {
 
 Persisted to `.coaia` JSONL files.
 
-```typescript
+\`\`\`typescript
 interface COAIAMemoryEntry {
   type: "lattice_weaving";
   session_id: string;
@@ -227,13 +227,13 @@ interface COAIAMemoryEntry {
   tags: string[];
   keywords: string[];
 }
-```
+\`\`\`
 
 ---
 
 ## Python Type Hints
 
-```python
+\`\`\`python
 from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Dict, Optional, Any
@@ -269,7 +269,7 @@ class LatticeWeavingResult:
     narrative_synthesis: Dict
     timestamp: str
     processing_time_ms: float
-```
+\`\`\`
 
 ---
 
@@ -281,7 +281,7 @@ class LatticeWeavingResult:
 
 **TypeScript Definition**:
 
-```typescript
+\`\`\`typescript
 interface PWAManifest {
   name: string; // "Narrative Lattice Weaver"
   short_name: string; // "Lattice"
@@ -299,11 +299,11 @@ interface PWAIcon {
   type: string; // "image/svg+xml"
   purpose?: "any" | "maskable" | "monochrome";
 }
-```
+\`\`\`
 
 **Example Manifest** (`/public/manifest.json`):
 
-```json
+\`\`\`json
 {
   "name": "Narrative Lattice Weaver",
   "short_name": "Lattice",
@@ -321,7 +321,7 @@ interface PWAIcon {
     }
   ]
 }
-```
+\`\`\`
 
 **Icon Design** (`/public/icon.svg`):
 - **Pattern**: Hexagonal lattice with tri-universe gradient (cyan → purple → pink)
@@ -340,22 +340,22 @@ interface PWAIcon {
 
 **TypeScript Interface**:
 
-```typescript
+\`\`\`typescript
 interface LocalStorageSchema {
   key: 'lattice_session_data';
   value: string; // JSON.stringify(SessionAnalysis)
 }
-```
+\`\`\`
 
 **Write Pattern**:
 
-```typescript
+\`\`\`typescript
 localStorage.setItem(STORAGE_KEY, JSON.stringify(analysisData));
-```
+\`\`\`
 
 **Read Pattern with Fallback**:
 
-```typescript
+\`\`\`typescript
 const [analysisData, setAnalysisData] = useState<SessionAnalysis>(() => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -364,7 +364,7 @@ const [analysisData, setAnalysisData] = useState<SessionAnalysis>(() => {
     return MOCK_ANALYSIS;
   }
 });
-```
+\`\`\`
 
 **Validation**: Try-catch ensures corrupted storage doesn't crash app
 
@@ -390,7 +390,7 @@ const [analysisData, setAnalysisData] = useState<SessionAnalysis>(() => {
 
 **Download Mechanism**:
 
-```typescript
+\`\`\`typescript
 const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(analysisData, null, 2));
 const downloadAnchorNode = document.createElement('a');
 downloadAnchorNode.setAttribute("href", dataStr);
@@ -398,7 +398,7 @@ downloadAnchorNode.setAttribute("download", `lattice_session_${analysisData.sess
 document.body.appendChild(downloadAnchorNode);
 downloadAnchorNode.click();
 downloadAnchorNode.remove();
-```
+\`\`\`
 
 ---
 
@@ -410,7 +410,7 @@ downloadAnchorNode.remove();
 
 **TypeScript Definitions**:
 
-```typescript
+\`\`\`typescript
 interface MetadataKV {
   key: string;
   value: string;
@@ -427,11 +427,11 @@ interface RawSessionAnalysis extends Omit<SessionAnalysis, 'universes'> {
     story: RawUniverseData;
   };
 }
-```
+\`\`\`
 
 **Transformation Logic** (in `latticeWeaver.ts`):
 
-```typescript
+\`\`\`typescript
 const transformUniverse = (u: RawUniverseData): UniverseData => {
   const metadata: Record<string, any> = {};
   if (u.metadataKV) {
@@ -441,7 +441,7 @@ const transformUniverse = (u: RawUniverseData): UniverseData => {
   }
   return { ...u, metadata };
 };
-```
+\`\`\`
 
 **Rationale**: Gemini's `response_schema` (OpenAPI format) doesn't support `Record<string, any>` directly; must use array of objects, then transform client-side.
 

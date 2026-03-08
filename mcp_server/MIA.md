@@ -13,7 +13,7 @@
 **Original Problem**: The project deviated from official MCP SDK patterns documented in `REMOTE_MCP_TRANSFORMATION_GUIDE.md`
 
 **Expected Pattern** (from transformation guide):
-```typescript
+\`\`\`typescript
 // Official SDK approach - Simple tool registration
 server.registerTool('tool-name', {
   description: 'Tool description',
@@ -21,7 +21,7 @@ server.registerTool('tool-name', {
 }, async ({ param }) => {
   return { content: [{ type: 'text', text: `Result: ${param}` }] };
 });
-```
+\`\`\`
 
 **Actual Implementation**: Complex intelligent parameter adapters with manual parameter unpacking
 
@@ -30,7 +30,7 @@ server.registerTool('tool-name', {
 **Root Issue**: Fundamental disconnect between Claude.ai tool call format and API layer expectations
 
 **Claude.ai Tool Call Format**:
-```json
+\`\`\`json
 {
   "jsonrpc": "2.0",
   "method": "tools/call",
@@ -41,23 +41,23 @@ server.registerTool('tool-name', {
     }
   }
 }
-```
+\`\`\`
 
 **API Layer Expectation**:
-```javascript
+\`\`\`javascript
 memoryTools.collectMemory(["session:user123", "config:app"])  // Array format
-```
+\`\`\`
 
 ### 3. Zod Schema vs Parameter Adapter Tension
 
 **Technical Conflict**: Official MCP SDK expects Zod schemas to validate parameters, but Claude.ai sends varied formats requiring adaptation
 
 **Schema Attempt**:
-```typescript
+\`\`\`typescript
 {
   keys: z.array(z.string()).describe('Array of memory keys')
 }
-```
+\`\`\`
 
 **Reality**: Claude sends `keys` as string, object, array, or CSV format requiring "nuclear option" handling
 
@@ -72,7 +72,7 @@ memoryTools.collectMemory(["session:user123", "config:app"])  // Array format
 ### 2. Intelligent Parameter Adapter Implementation
 
 **Decision**: Created sophisticated parameter conversion system
-```typescript
+\`\`\`typescript
 function createIntelligentParameterAdapter(toolName: string, originalHandler: Function) {
   return (args: any) => {
     // Handle multiple parameter formats
@@ -89,28 +89,28 @@ function createIntelligentParameterAdapter(toolName: string, originalHandler: Fu
     }
   };
 }
-```
+\`\`\`
 
 **Technical Trade-off**: Increased complexity for parameter format flexibility
 
 ### 3. Nuclear Schema Approach
 
 **Decision**: Used permissive `z.any()` schemas to bypass validation
-```typescript
+\`\`\`typescript
 {
   keys: z.any().optional().describe('Memory key(s) - any format accepted')
 }
-```
+\`\`\`
 
 **Rationale**: Prevent MCP protocol failures from schema validation conflicts
 
 ### 4. Direct Function Call Pattern
 
 **Decision**: Bypass tool handler decorators and call functions directly
-```typescript
+\`\`\`typescript
 // Instead of: handler(adaptedArgs)
 // Direct call: memoryTools.collectMemory(adaptedArgs.keys)
-```
+\`\`\`
 
 **Impact**: Ensures correct parameter order and type conversion
 
@@ -201,7 +201,7 @@ function createIntelligentParameterAdapter(toolName: string, originalHandler: Fu
 **Recommendation**: Align with official SDK patterns while maintaining Claude compatibility
 
 **Proposed Architecture**:
-```typescript
+\`\`\`typescript
 // Simplified tool registration with type conversion middleware
 server.registerTool('collect-memory', {
   description: 'Collect multiple memory values',
@@ -215,19 +215,19 @@ server.registerTool('collect-memory', {
   // args.keys is now guaranteed to be string[]
   return await apiClient.collectMemory(args.keys);
 });
-```
+\`\`\`
 
 ### 2. Parameter Handling Best Practices
 
 **Schema Design Pattern**:
-```typescript
+\`\`\`typescript
 // Use Zod transforms instead of manual adapters
 const KeysSchema = z.union([
   z.array(z.string()),           // Preferred format
   z.string().transform(parseCSV), // Auto-convert CSV
   z.object({}).transform(extractKeys) // Handle object formats
 ]);
-```
+\`\`\`
 
 **Benefits**: 
 - Maintains MCP protocol compliance
@@ -239,7 +239,7 @@ const KeysSchema = z.union([
 **Current Gap**: No systematic parameter format testing
 
 **Recommended Test Suite**:
-```typescript
+\`\`\`typescript
 describe('Parameter Format Handling', () => {
   test('collectMemory with array format', async () => {
     const result = await callTool('collect-memory', { 
@@ -255,29 +255,29 @@ describe('Parameter Format Handling', () => {
     expect(result.success).toBe(true);
   });
 });
-```
+\`\`\`
 
 ### 4. Architecture Simplification Path
 
 **Migration Strategy**: Gradual refactoring toward SDK compliance
 
 **Phase 1**: Replace intelligent adapters with Zod transforms
-```typescript
+\`\`\`typescript
 // Current: Complex switch-based adapter
 // Target: Schema-based automatic conversion
-```
+\`\`\`
 
 **Phase 2**: Consolidate tool registration patterns
-```typescript
+\`\`\`typescript
 // Current: Multiple registration approaches
 // Target: Unified registration with type safety
-```
+\`\`\`
 
 **Phase 3**: Comprehensive test coverage
-```typescript
+\`\`\`typescript
 // Current: Manual testing via ngrok
 // Target: Automated test suite covering all parameter formats
-```
+\`\`\`
 
 ## Performance Impact Analysis
 

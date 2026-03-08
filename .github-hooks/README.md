@@ -4,7 +4,7 @@ Local hook system for GitHub webhook events, analogous to `.git/hooks`.
 
 ## 📁 Structure
 
-```
+\`\`\`
 .github-hooks/
 ├── push                      # Triggered on push events
 ├── issues                    # Triggered on issue events (with narrative analysis)
@@ -18,7 +18,7 @@ Local hook system for GitHub webhook events, analogous to `.git/hooks`.
 ├── milestone_issue_handler   # Invoked by issues hook for milestone-bound issues
 ├── narrative_processor.sh    # Invoked by issue hooks for narrative intelligence
 └── *                         # Any event type
-```
+\`\`\`
 
 ## 🎯 Hook Script Requirements
 
@@ -34,7 +34,7 @@ Each hook script:
 
 ## 📝 Example Hook
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # .github-hooks/push
 
@@ -50,7 +50,7 @@ echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP"
 
 # Trigger custom processing
 # ./scripts/process-commit.sh "$PAYLOAD"
-```
+\`\`\`
 
 ## 🔧 Usage
 
@@ -89,21 +89,21 @@ Specifies the user account for git operations (clone, pull, push, etc.).
 **Sudoers Configuration**: The webhook server user (e.g., `mia`) must have sudo permissions to run git commands as `GIT_USER` without password prompts.
 
 Add to `/etc/sudoers.d/webhook-git`:
-```
+\`\`\`
 mia ALL=(jgi) NOPASSWD: /usr/bin/git, /usr/bin/gh, /bin/mkdir
-```
+\`\`\`
 
 ## 🌊 Event Flow
 
-```
+\`\`\`
 GitHub → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Execution
-```
+\`\`\`
 
 ### Issue Event Processing with Narrative Intelligence
 
 When an issue event occurs, the `issues` hook orchestrates three-universe narrative analysis:
 
-```
+\`\`\`
 GitHub issue event
     ↓
 issues hook triggered
@@ -115,7 +115,7 @@ issues hook triggered
         ├→ Configure git safe.directory
         └→ Invoke orchestrator for milestone context generation
             └→ Launch Claude Code for comprehensive analysis
-```
+\`\`\`
 
 **Three-Universe Perspectives:**
 - 🔧 **Engineer World (Mia)**: Technical classification, priority assessment
@@ -126,10 +126,10 @@ Story beats are created in Redis and traced in Langfuse for agent coordination.
 
 ## 🛠️ Testing Hooks
 
-```bash
+\`\`\`bash
 # Test hook with sample payload
 cat sample-payload.json | WEBHOOK_EVENT_TYPE=push ./.github-hooks/push
 
 # Test all hooks for an event type
 ./scripts/test-hooks.sh push sample-push.json
-```
+\`\`\`

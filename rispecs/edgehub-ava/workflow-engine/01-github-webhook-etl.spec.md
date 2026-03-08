@@ -45,11 +45,11 @@ A successful GitHub webhook ETL enables:
 3. **Signature Validation**: We compute our own signature using `GITHUB_WEBHOOK_SECRET` and verify it matches GitHub's signature. If mismatch → reject (prevents fake events).
 
 4. **Store Raw Event**: Save complete payload to Redis:
-   ```
+   \`\`\`
    Key: github:webhook:251118143022
    Value: {type: "issues", payload: {...}, timestamp: "..."}
    TTL: 7 days (configurable via EH_WEBHOOK_GITHUB_TTL)
-   ```
+   \`\`\`
 
 5. **Transform to Agent-Friendly Format**: GitHubWebhookETL class extracts:
    - Essential metadata (who, what, where, when)
@@ -58,11 +58,11 @@ A successful GitHub webhook ETL enables:
    - Adds computed fields (reactions summary, change counts)
 
 6. **Generate Structured Key**: Create discoverable key pattern:
-   ```
+   \`\`\`
    Workspace.{owner}.{repo}:issue.{number}.{timestamp}
    Workspace.{owner}.{repo}:pr.{number}.{timestamp}
    Workspace.{owner}.{repo}:push.{timestamp}
-   ```
+   \`\`\`
 
 7. **Fan-Out for Large Events**:
    - **Push events with commits**: Store summary separately from individual commits
@@ -80,7 +80,7 @@ A successful GitHub webhook ETL enables:
 **Example Scenario:** Issue #100 "Redesign API" contains task list linking to sub-issues #101, #102, #103
 
 **GitHub Hook Sends:**
-```http
+\`\`\`http
 POST /api/workflow/webhook
 x-github-event: sub_issues
 
@@ -103,10 +103,10 @@ x-github-event: sub_issues
   },
   "sender": {"login": "alice", "type": "User"}
 }
-```
+\`\`\`
 
 **We Transform To:**
-```json
+\`\`\`json
 {
   "eventType": "sub_issues",
   "eventId": "github:sub_issues:1733729262000",
@@ -141,10 +141,10 @@ x-github-event: sub_issues
     "url": "https://github.com/alice"
   }
 }
-```
+\`\`\`
 
 **We Store At:**
-```
+\`\`\`
 Key: Workspace.acme.api-server:sub_issue.100.101.251209074102
 Value: {
   originalEventId: "github:webhook:251209074102",
@@ -153,10 +153,10 @@ Value: {
   workflow: "webhook-etl"
 }
 TTL: 30 days
-```
+\`\`\`
 
 **Voice Agent Queries:**
-```
+\`\`\`
 "What sub-issues are under issue 100?"
 → SCAN Workspace.acme.api-server:sub_issue.100.*
 → Returns: sub_issue.100.101, sub_issue.100.102, sub_issue.100.103
@@ -164,7 +164,7 @@ TTL: 30 days
 "Show me issue hierarchy for acme/api-server"
 → SCAN Workspace.acme.api-server:sub_issue.*
 → Reveals parent-child relationships across all issues
-```
+\`\`\`
 
 ---
 
@@ -173,7 +173,7 @@ TTL: 30 days
 **Scenario**: Developer "alice" opens issue #42 "Fix login bug" in "acme/api-server" repo
 
 **GitHub sends:**
-```http
+\`\`\`http
 POST /api/workflow/webhook
 x-github-event: issues
 x-hub-signature-256: sha256=abc123...
@@ -197,10 +197,10 @@ x-hub-signature-256: sha256=abc123...
   },
   "sender": {"login": "alice", "type": "User"}
 }
-```
+\`\`\`
 
 **We transform to:**
-```json
+\`\`\`json
 {
   "eventType": "issues",
   "eventId": "github:issues:1700314842000",
@@ -244,10 +244,10 @@ x-hub-signature-256: sha256=abc123...
     "url": "https://github.com/alice"
   }
 }
-```
+\`\`\`
 
 **We store at:**
-```
+\`\`\`
 Key: Workspace.acme.api-server:issue.42.251118143022
 Value: {
   originalEventId: "github:webhook:251118143022",
@@ -256,10 +256,10 @@ Value: {
   workflow: "webhook-etl"
 }
 TTL: 30 days
-```
+\`\`\`
 
 **Voice agent can now query:**
-```
+\`\`\`
 "Show me recent issues in acme/api-server"
 → SCAN Workspace.acme.api-server:issue.*
 → Returns: issue.42, issue.41, issue.40, ...
@@ -267,7 +267,7 @@ TTL: 30 days
 "What's issue 42 about?"
 → GET Workspace.acme.api-server:issue.42.*
 → Returns: "Fix login bug - Users can't login with email addresses containing + character"
-```
+\`\`\`
 
 ---
 
@@ -290,7 +290,7 @@ TTL: 30 days
 - All key context in top-level fields
 
 **Natural Progression Path:**
-```
+\`\`\`
 Verbose GitHub JSON
   ↓
 Signature Validation (security checkpoint)
@@ -306,7 +306,7 @@ Redis Storage (persistent memory)
 Queue Notification (agent alert)
   ↓
 Agent Discovery (natural query)
-```
+\`\`\`
 
 This is an **advancing pattern** - each step builds upon the previous, moving inevitably toward agent understanding. No oscillation, no backtracking.
 
@@ -319,17 +319,17 @@ This is an **advancing pattern** - each step builds upon the previous, moving in
 **Authentication:** GitHub webhook signature validation (HMAC-SHA256)
 
 **Request Headers:**
-```http
+\`\`\`http
 x-github-event: issues|pull_request|push|release|issue_comment|...
 x-hub-signature-256: sha256={hmac-sha256-hex}
 x-github-delivery: {unique-delivery-id}
 Content-Type: application/json
-```
+\`\`\`
 
 **Request Body:** Full GitHub webhook payload (varies by event type)
 
 **Response (Success):**
-```json
+\`\`\`json
 {
   "message": "GitHub webhook received and stored",
   "eventType": "issues",
@@ -338,15 +338,15 @@ Content-Type: application/json
   "agentDataCreated": true,
   "timestamp": "2025-11-18T14:30:42Z"
 }
-```
+\`\`\`
 
 **Response (Unauthorized):**
-```json
+\`\`\`json
 {
   "error": "Unauthorized",
   "message": "Invalid GitHub webhook signature"
 }
-```
+\`\`\`
 
 **Status Codes:**
 - `200 OK` - Webhook processed successfully
@@ -355,7 +355,7 @@ Content-Type: application/json
 
 ### Signature Validation Logic
 
-```typescript
+\`\`\`typescript
 async function validateGitHubWebhook(request: Request): Promise<boolean> {
   const signature = request.headers.get("x-hub-signature-256")
 
@@ -379,16 +379,16 @@ async function validateGitHubWebhook(request: Request): Promise<boolean> {
   // Constant-time comparison
   return calculatedSignature === signature
 }
-```
+\`\`\`
 
 ### GitHubWebhookETL Class
 
 Located in `/lib/github-webhook-etl.ts`, this class provides:
 
 **Main Method:**
-```typescript
+\`\`\`typescript
 static transform(eventType: string, payload: any): AgentFriendlyGitHubEvent
-```
+\`\`\`
 
 **Event-Specific Extractors:**
 - `extractRepository(payload)` → Repository metadata
@@ -402,7 +402,7 @@ static transform(eventType: string, payload: any): AgentFriendlyGitHubEvent
 - `extractReactions(reactions)` → Unified reaction summary
 
 **Key Generation:**
-```typescript
+\`\`\`typescript
 static createStructuredKey(eventData: AgentFriendlyGitHubEvent): string {
   const { repository, issue, pullRequest } = eventData
   const timestamp = this.createTimestamp()
@@ -415,10 +415,10 @@ static createStructuredKey(eventData: AgentFriendlyGitHubEvent): string {
     return `Workspace.${repository.owner}.${repository.name}:${eventData.eventType}.${timestamp}`
   }
 }
-```
+\`\`\`
 
 **Timestamp Format:**
-```typescript
+\`\`\`typescript
 static createTimestamp(date?: Date): string {
   // Format: YYMMDDHHmmss (e.g., 251118143022 = Nov 18, 2025, 14:30:22)
   const now = date || new Date()
@@ -431,7 +431,7 @@ static createTimestamp(date?: Date): string {
 
   return `${year}${month}${day}${hour}${minute}${second}`
 }
-```
+\`\`\`
 
 ### Fan-Out Strategy for Large Events
 
@@ -443,7 +443,7 @@ static createTimestamp(date?: Date): string {
 **Solution:** Fan-out pattern
 
 **For Push Events:**
-```
+\`\`\`
 # Summary (without full commit list)
 Workspace.acme.api-server:push.251118143022
   → {totalCommits: 23, pusher: "alice", branch: "main", ...}
@@ -456,10 +456,10 @@ Workspace.acme.api-server:push.251118143022:commit.1
   → {id: "def456", message: "Fix typo", author: "alice", ...}
 
 ... (23 total commit sub-keys)
-```
+\`\`\`
 
 **For Issue Comment Events:**
-```
+\`\`\`
 # Summary (without full comment body)
 Workspace.acme.api-server:issue.42.251118143022
   → {issue: {...}, action: "commented", hasComment: true, ...}
@@ -467,10 +467,10 @@ Workspace.acme.api-server:issue.42.251118143022
 # Full comment
 Workspace.acme.api-server:issue.42.251118143022:comment
   → {id: 789, body: "I think we should...", author: "bob", ...}
-```
+\`\`\`
 
 **Implementation:**
-```typescript
+\`\`\`typescript
 if (agentFriendlyData.eventType === "push" && agentFriendlyData.push?.commits) {
   const { commits, ...pushMeta } = agentFriendlyData.push
 
@@ -495,7 +495,7 @@ if (agentFriendlyData.eventType === "push" && agentFriendlyData.push?.commits) {
     })
   )
 }
-```
+\`\`\`
 
 ### Supported GitHub Event Types
 
@@ -513,7 +513,7 @@ if (agentFriendlyData.eventType === "push" && agentFriendlyData.push?.commits) {
 ### Redis Storage Details
 
 **Raw Event Storage:**
-```
+\`\`\`
 Key: github:webhook:{timestamp}
 Value: {
   type: "issues",
@@ -521,10 +521,10 @@ Value: {
   timestamp: "2025-11-18T14:30:42Z"
 }
 TTL: process.env.EH_WEBHOOK_GITHUB_TTL (default: 604800 = 7 days)
-```
+\`\`\`
 
 **Processed Event Storage:**
-```
+\`\`\`
 Key: Workspace.{owner}.{repo}:issue.{number}.{timestamp}
 Value: {
   originalEventId: "github:webhook:251118143022",
@@ -533,14 +533,14 @@ Value: {
   workflow: "webhook-etl"
 }
 TTL: process.env.EH_STORY_TTL (default: 2592000 = 30 days)
-```
+\`\`\`
 
 **Queue Notification:**
-```
+\`\`\`
 Key: github:events:queue
 Operation: LPUSH (prepend to list)
 Value: "github:webhook:251118143022"
-```
+\`\`\`
 
 Agents can `RPOP` from this queue to process events in order.
 
@@ -550,7 +550,7 @@ Agents can `RPOP` from this queue to process events in order.
 
 ### Environment Variables
 
-```bash
+\`\`\`bash
 # Required for GitHub webhook validation
 GITHUB_WEBHOOK_SECRET=your-webhook-secret-from-github
 
@@ -564,7 +564,7 @@ EH_STORY_TTL=2592000             # Processed event retention: 30 days
 
 # Optional for development (allows unsigned webhooks)
 NODE_ENV=development
-```
+\`\`\`
 
 ### GitHub Webhook Setup
 
@@ -592,51 +592,51 @@ GitHub will send test ping event. Check Recent Deliveries tab to verify 200 resp
 ### How Agents Query Events
 
 **List recent issues in a repository:**
-```redis
+\`\`\`redis
 SCAN 0 MATCH Workspace.acme.api-server:issue.*
-```
+\`\`\`
 
 **Get specific issue:**
-```redis
+\`\`\`redis
 GET Workspace.acme.api-server:issue.42.*
-```
+\`\`\`
 
 **Find all PRs:**
-```redis
+\`\`\`redis
 SCAN 0 MATCH Workspace.acme.api-server:pr.*
-```
+\`\`\`
 
 **Find recent pushes to main branch:**
-```redis
+\`\`\`redis
 SCAN 0 MATCH Workspace.acme.api-server:push.*
 # Then filter by branch in application code
-```
+\`\`\`
 
 **Find events from specific time range:**
-```redis
+\`\`\`redis
 # Timestamps are YYMMDDHHmmss, so lexicographic sorting works
 SCAN 0 MATCH Workspace.acme.api-server:issue.42.2511*
 # Matches all November 2025 events
-```
+\`\`\`
 
 ### Voice Agent Example Queries
 
 **Agent: "What issues were opened today in acme/api-server?"**
-```javascript
+\`\`\`javascript
 const today = "251118" // Nov 18, 2025
 const keys = await redis.scan(`Workspace.acme.api-server:issue.*.${today}*`)
 const events = await Promise.all(keys.map(k => redis.get(k)))
 const opened = events.filter(e => e.agentData.action === "opened")
 // Returns: "3 issues opened: Fix login bug, Add dark mode, Update docs"
-```
+\`\`\`
 
 **Agent: "Show me the latest PR in acme/api-server"**
-```javascript
+\`\`\`javascript
 const keys = await redis.scan(`Workspace.acme.api-server:pr.*`)
 keys.sort().reverse() // Latest timestamp first
 const latestPR = await redis.get(keys[0])
 // Returns: "PR #15 - Add payment processing, opened by alice, 23 files changed"
-```
+\`\`\`
 
 ---
 
@@ -646,7 +646,7 @@ const latestPR = await redis.get(keys[0])
 
 The implementation uses `/lib/tracer.ts` for detailed logging:
 
-```typescript
+\`\`\`typescript
 trace("webhook.received", { headers, method })
 trace("webhook.body.parsed", { eventType, size })
 trace("webhook.raw.stored", { eventId, ttl })
@@ -655,7 +655,7 @@ trace("etl.transform.end", { eventType, issue: true })
 trace("etl.key", { key })
 trace("webhook.queue.pushed", { eventId })
 trace("webhook.response", { eventType, structuredKey })
-```
+\`\`\`
 
 ### Common Issues & Solutions
 
@@ -691,28 +691,28 @@ trace("webhook.response", { eventType, structuredKey })
    - Response body includes `structuredKey`
 
 2. **Redis Key Creation:**
-   ```bash
+   \`\`\`bash
    redis-cli SCAN 0 MATCH Workspace.*
    # Should return keys following pattern
-   ```
+   \`\`\`
 
 3. **Agent Query Success:**
-   ```javascript
+   \`\`\`javascript
    const keys = await redis.scan("Workspace.acme.*")
    console.log(keys.length) // Should be > 0 if events received
-   ```
+   \`\`\`
 
 4. **Event Queue Population:**
-   ```bash
+   \`\`\`bash
    redis-cli LLEN github:events:queue
    # Should increment with each webhook
-   ```
+   \`\`\`
 
 5. **Data Integrity:**
-   ```javascript
+   \`\`\`javascript
    const event = await redis.get("Workspace.acme.api-server:issue.42.251118143022")
    console.log(event.agentData.issue.title) // Should be readable, not "[object Object]"
-   ```
+   \`\`\`
 
 ---
 

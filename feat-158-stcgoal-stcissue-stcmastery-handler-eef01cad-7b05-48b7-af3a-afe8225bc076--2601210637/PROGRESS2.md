@@ -11,13 +11,13 @@
 ✅ Updated `.github-hooks/stc` to store mentions in Redis via API
 
 ### Redis Schema ✅
-```
+\`\`\`
 stc:mentions:YYYY-MM-DD          # Daily mentions list
 stc:mention:{mentionId}           # Individual mention hash
 stc:mentions:bot:{botName}        # Bot-specific index
 stc:mentions:latest               # Latest mention pointer
 stc:stats:{botName}:YYYY-MM-DD    # Daily stats per bot
-```
+\`\`\`
 
 ## Phase 2: UI & Documentation (In Progress)
 

@@ -55,7 +55,7 @@ field in a settings file at a different level.
 Custom output styles are Markdown files with frontmatter and the text that will
 be added to the system prompt:
 
-```markdown  theme={null}
+\`\`\`markdown  theme={null}
 ---
 name: My Custom Style
 description:
@@ -70,7 +70,7 @@ tasks. [Your custom instructions here...]
 ## Specific Behaviors
 
 [Define how the assistant should behave in this style...]
-```
+\`\`\`
 
 You can save these files at the user level (`~/.claude/output-styles`) or
 project level (`.claude/output-styles`).

@@ -18,11 +18,11 @@
 - Automatic cleanup of old dedup files (>1 minute)
 
 **Behavior**:
-```
+\`\`\`
 Event 1 (opened) → Process ✅
 Event 2 (opened, <10s later) → Skip (duplicate) ⏭️
 Event 3 (opened, >10s later) → Process ✅
-```
+\`\`\`
 
 ### 2. Milestone Session Registry
 
@@ -36,7 +36,7 @@ Event 3 (opened, >10s later) → Process ✅
 - JSON format for easy querying
 
 **Session File Example**:
-```json
+\`\`\`json
 {
   "session_id": "uuid-here",
   "milestone_number": 1,
@@ -47,16 +47,16 @@ Event 3 (opened, >10s later) → Process ✅
   "last_activity": "2026-01-16T10:00:00.000Z",
   "issues_processed": [4]
 }
-```
+\`\`\`
 
 ### 3. Session Reuse Logic
 
 **Behavior**:
-```
+\`\`\`
 Issue #4 (first in milestone) → claude --session-id {new_uuid}
 Issue #5 (same milestone) → claude --resume {existing_uuid}
 Issue #6 (same milestone) → claude --resume {existing_uuid}
-```
+\`\`\`
 
 **Detection**:
 - Check if `/a/src/_sessiondata/milestone_sessions/{owner}__{repo}__milestone-{number}.json` exists
@@ -92,7 +92,7 @@ Issue #6 (same milestone) → claude --resume {existing_uuid}
 ## 🔍 Flow Comparison
 
 ### Before (4 Sessions)
-```
+\`\`\`
 GitHub sends:
 ├── Event: milestoned #4 → Session 1fefe2a6 ❌
 ├── Event: milestoned #4 → Session 891370fc ❌
@@ -100,10 +100,10 @@ GitHub sends:
 └── Event: opened #4 → Session 5734044f ❌
 
 Result: 4 parallel sessions, context fragmentation
-```
+\`\`\`
 
 ### After (1 Session)
-```
+\`\`\`
 GitHub sends:
 ├── Event: milestoned #4 → Session abc123 ✅
 ├── Event: milestoned #4 → Skipped (dedup) ⏭️
@@ -114,7 +114,7 @@ Later:
 └── Event: opened #5 → Resumes abc123 ♻️
 
 Result: 1 persistent session, continuous context
-```
+\`\`\`
 
 ---
 
@@ -138,37 +138,37 @@ Result: 1 persistent session, continuous context
 4. ✅ Session metadata updated → `issues_processed` array grows
 
 **Run Test**:
-```bash
+\`\`\`bash
 cd /a/src/Miadi/stories/multiverse_3act_2512012121/sessions/150-milestone-issue-handling-sessions
 bash test_milestone_handler.sh
-```
+\`\`\`
 
 ---
 
 ## 🔧 Manual Session Management
 
 ### View Active Milestone Sessions
-```bash
+\`\`\`bash
 ls -la /a/src/_sessiondata/milestone_sessions/
 cat /a/src/_sessiondata/milestone_sessions/{owner}__{repo}__milestone-{num}.json | jq .
-```
+\`\`\`
 
 ### Resume Specific Milestone Session
-```bash
+\`\`\`bash
 SESSION_ID=$(jq -r '.session_id' /a/src/_sessiondata/milestone_sessions/miadisabelle__trace-*__milestone-1.json)
 claude --resume $SESSION_ID
-```
+\`\`\`
 
 ### Clear Milestone Session (Force New)
-```bash
+\`\`\`bash
 rm /a/src/_sessiondata/milestone_sessions/{owner}__{repo}__milestone-{num}.json
-```
+\`\`\`
 
 ### View Continuation Context
-```bash
+\`\`\`bash
 # Check what issues have been processed
 jq '.issues_processed' /a/src/_sessiondata/milestone_sessions/{owner}__{repo}__milestone-{num}.json
-```
+\`\`\`
 
 ---
 
@@ -195,22 +195,22 @@ jq '.issues_processed' /a/src/_sessiondata/milestone_sessions/{owner}__{repo}__m
 ## 📊 Monitoring
 
 **Check Deduplication**:
-```bash
+\`\`\`bash
 tail -f /src/logs-webhook-output.log | grep "Duplicate webhook"
-```
+\`\`\`
 
 **Check Session Creation**:
-```bash
+\`\`\`bash
 tail -f /src/logs-webhook-output.log | grep -E "🆕 Creating|♻️  Resuming"
-```
+\`\`\`
 
 **Verify Session Registry**:
-```bash
+\`\`\`bash
 watch -n 5 'ls -lh /a/src/_sessiondata/milestone_sessions/ && echo "" && cat /a/src/_sessiondata/milestone_sessions/*.json 2>/dev/null | jq .'
-```
+\`\`\`
 
 **Verify Continuation Prompts**:
-```bash
+\`\`\`bash
 # When issue #5 arrives for milestone with session
 tail -f /src/logs-webhook-output.log | grep "CONTINUATION"
-```
+\`\`\`

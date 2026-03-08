@@ -6,7 +6,7 @@ Visual representations of the integrated storytelling, ceremonial diary, and mem
 
 ## System Overview
 
-```mermaid
+\`\`\`mermaid
 graph TB
     User[👤 User] -->|Conversation| Ava[🌸 Ava - Companion]
     User -->|Terminal| Mia[🧠 Mia - Architect]
@@ -35,13 +35,13 @@ graph TB
     style Walk fill:#e1ffe1
     style Redis fill:#ffe1e1
     style Python fill:#fff5e1
-```
+\`\`\`
 
 ---
 
 ## Memory Spiral Architecture
 
-```mermaid
+\`\`\`mermaid
 graph LR
     subgraph "Namespaces"
         Story[Story.*]
@@ -75,13 +75,13 @@ graph LR
     style Retrieve fill:#e1f5ff
     style Navigate fill:#e1ffe1
     style Temporal fill:#f5e1ff
-```
+\`\`\`
 
 ---
 
 ## Ceremonial Flow
 
-```mermaid
+\`\`\`mermaid
 graph TD
     Start([User Intent]) --> Phase1
     
@@ -133,13 +133,13 @@ graph TD
     style Phase4 fill:#e1ffe1
     style Phase5 fill:#fff5e1
     style Memory fill:#ffffe1
-```
+\`\`\`
 
 ---
 
 ## Agent Collaboration
 
-```mermaid
+\`\`\`mermaid
 sequenceDiagram
     participant U as 👤 User
     participant A as 🌸 Ava (Conversation)
@@ -169,13 +169,13 @@ sequenceDiagram
     R->>R: Link related keys
     
     Note over R: Memory persists<br/>across sessions
-```
+\`\`\`
 
 ---
 
 ## Walking Mode Flow
 
-```mermaid
+\`\`\`mermaid
 graph TB
     Start([User starts walk]) --> Activate
     
@@ -203,13 +203,13 @@ graph TB
     style Ready fill:#e1f5ff
     style Redis fill:#ffe1e1
     style Complete fill:#fff5e1
-```
+\`\`\`
 
 ---
 
 ## API Request Flow
 
-```mermaid
+\`\`\`mermaid
 graph LR
     subgraph "Client"
         Client[Next.js Client]
@@ -259,13 +259,13 @@ graph LR
     style Client fill:#e1f5ff
     style Redis fill:#ffe1e1
     style Python fill:#fff5e1
-```
+\`\`\`
 
 ---
 
 ## Data Structure Relationships
 
-```mermaid
+\`\`\`mermaid
 erDiagram
     STORY ||--o{ DIARY : "generates"
     STORY ||--o{ MEMORY : "stored_in"
@@ -322,13 +322,13 @@ erDiagram
         object preferences
         array agents
     }
-```
+\`\`\`
 
 ---
 
 ## Spiral Descent Visualization
 
-```mermaid
+\`\`\`mermaid
 graph TD
     Root[Root Memory:<br/>Story.auth.1729...]
     
@@ -358,13 +358,13 @@ graph TD
     style R3B fill:#f5e1ff
     style R1A1 fill:#e1ffe1
     style R1A2 fill:#e1ffe1
-```
+\`\`\`
 
 ---
 
 ## Two-Eyed Seeing Framework
 
-```mermaid
+\`\`\`mermaid
 graph TB
     Problem[Technical Problem] --> TwoEyes{Two-Eyed Seeing}
     
@@ -407,13 +407,13 @@ graph TB
     style Western fill:#e1f5ff
     style Integration fill:#fff5e1
     style Solution fill:#ffe1e1
-```
+\`\`\`
 
 ---
 
 ## Capability Distribution Across Agents
 
-```mermaid
+\`\`\`mermaid
 graph TB
     subgraph "Ava - Companion"
         A1[NarrativeSynthesis]
@@ -469,13 +469,13 @@ graph TB
     style Redis fill:#ffe1e1
     style Stories fill:#e1f5ff
     style Diaries fill:#f5e1ff
-```
+\`\`\`
 
 ---
 
 ## Integration Timeline
 
-```mermaid
+\`\`\`mermaid
 gantt
     title Continuity of Being - Integration Phases
     dateFormat YYYY-MM-DD
@@ -488,13 +488,13 @@ gantt
     UI Components          :p5, 2025-10-19, 3d
     Testing                :p8, 2025-10-22, 2d
     Deployment             :p9, 2025-10-24, 2d
-```
+\`\`\`
 
 ---
 
 ## Security Layer
 
-```mermaid
+\`\`\`mermaid
 graph TB
     Request[API Request] --> Validate
     
@@ -532,7 +532,7 @@ graph TB
     style Process fill:#e1f5ff
     style Response fill:#f5e1ff
     style Trace fill:#fff5e1
-```
+\`\`\`
 
 ---
 

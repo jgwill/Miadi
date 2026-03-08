@@ -6,7 +6,7 @@
 
 * Potential exploration: look 'miawapascone' and 'lighthouse' and 'iaip-mcp' and study their semantic similarities and potential unification into one single platform.
 
-```
+\`\`\`
 🟢 miawapascone - Ready (10 prompts, 12 resources)
 
   Prompts:
@@ -113,9 +113,9 @@
   - Actionable Methods Layer (iaip://relational-science/methods) [application/json]
   - Potential Outcomes Layer (iaip://relational-science/outcomes) [application/json]
   - Ceremonial Technology Methodology (iaip://ceremonial-technology/overview) [application/json]
-```
+\`\`\`
 
-```
+\`\`\`
 
 🟢 narrative-lattice-weaver-mcp-dev - Ready (2 tools)
   Tools:
@@ -146,7 +146,7 @@
   - coaia_tash
 
 
-  ```
+  \`\`\`
 
 
 -----
@@ -155,7 +155,7 @@ From THE Keeper chapter
 
 ## 2512171846
 
-```
+\`\`\`
  Tool use
 
    lighthouse - create_wound(name: "The Extraction Wound", category: "ancestral", origin_story: "Born
@@ -164,27 +164,27 @@ From THE Keeper chapter
    lineage. Not personal choice but inherited pattern. Recognizing this wound is the first step toward
    medicine.") (MCP)
    Acknowledge and name a wound in the healing journey
-   ```
+   \`\`\`
 
 ## 2512171847
 
 * That one I am expecting it wont work :
 
-```
+\`\`\`
 Tool use
 
    lighthouse - get_companionship_guidelines() (MCP)
    Get Eva witnessing vs advice guidelines - the anti-helpful helper stance
-```
+\`\`\`
 
 
 * What will that do ??
 
-```
+\`\`\`
  Tool use
 
    lighthouse - initiate_ceremony(ceremony_type: "healing_circle", title: "The Keeper's Decolonization
    Ceremony", intention: "To witness and begin healing the extraction wound, opening to relational ways
    of knowing that honor seven generations") (MCP)
    Start a new ceremony session with four movements
-```
+\`\`\`

@@ -1,0 +1,772 @@
+openapi: 3.1.0
+info:
+  title: Miadi A2A Learning API — Agent-to-Agent Communication
+  description: |
+    OpenAPI specification for the **A2A (Agent-to-Agent)** system embedded in the Miadi platform.
+
+    ## What A2A Does
+
+    A2A is the connective tissue between agents in Miadi's distributed narrative system.
+    It enables three things:
+
+    1. **Message passing** — Agents send typed JSON messages via Redis queues (24h TTL)
+    2. **Trace correlation** — All interactions share a `traceId` for full observability
+    3. **Session inheritance** — Child sessions receive parent context via A2A handoff
+
+    \`\`\`
+    GitHub Event → Miadi Webhook → Agent A (analysis) → A2A Message → Agent B (reflection) → Story Beat
+    \`\`\`
+
+    ## Three-Universe Processing
+
+    Every webhook event is processed through **three simultaneous lenses**:
+
+    | Universe | Persona | Perspective |
+    |----------|---------|-------------|
+    | Engineer | Mia | Technical precision, structural integrity |
+    | Ceremony | Ava8 | Relational accountability, K'é protocol |
+    | Story Engine | Miette | Narrative structure, character arcs |
+
+    A2A enables these perspectives to communicate their analyses and build coherent story beats.
+
+    ## Redis Schema
+
+    | Key pattern | Purpose | TTL |
+    |------------|---------|-----|
+    | `agent:message:{messageId}` | Full message object | 24h |
+    | `agent:messages:{agentId}:queue` | List of message IDs for an agent | 24h |
+
+    ## Authentication
+
+    Most A2A endpoints accept Bearer token authentication.
+    The health endpoint is public.
+
+    ## Phase Status
+
+    | Phase | Status | Description |
+    |-------|--------|-------------|
+    | 1: Foundation | ✅ Done | Message broker, tracer, API routes |
+    | 2: Integration | 🔄 Active | newsessionuuid handoff, webhook→A2A pipeline |
+    | 3: Full Stack | ⏳ Planned | Flowise flow results via A2A, Live Monitor display |
+    | 4: Scale | 📅 Future | Multi-session narratives, cross-repo stitching |
+
+  version: 0.2.0
+  contact:
+    name: Miadi Team
+    url: https://github.com/jgwill/Miadi
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://heartily-optimum-bobcat.ngrok-free.app
+    description: Production server
+  - url: http://localhost:3335
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+
+  # ── Core Message Passing ─────────────────────────────────────────────────
+
+  /api/a2a/message:
+    post:
+      summary: Send a message between agents
+      description: |
+        Queue a structured JSON message from one agent to another.
+        Messages are stored in Redis with a 24-hour TTL.
+        
+        Optionally include a `traceId` to correlate this message with a distributed trace.
+        
+        **Common message types:**
+        - `analysis_complete` — Agent finished three-universe analysis
+        - `session_inheritance` — Parent session passing context to child
+        - `story_beat_ready` — Beat available for episode assembly
+        - `ceremony_complete` — Ceremony phase transition
+        - `rag_result` — RAG research results ready
+      operationId: sendA2AMessage
+      tags: [Core Messaging]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMessageRequest' }
+            examples:
+              analysis_complete:
+                summary: Mia sends analysis result to Miette
+                value:
+                  from: mia
+                  to: miette
+                  type: analysis_complete
+                  payload:
+                    beatId: beat-2026-03-03-001
+                    leadUniverse: engineer
+                    coherenceScore: 0.87
+                  traceId: trace-abc123
+              session_inheritance:
+                summary: Parent session hands context to child
+                value:
+                  from: parent-session-uuid
+                  to: child-session-uuid
+                  type: session_inheritance
+                  payload:
+                    parent_session_id: parent-session-uuid
+                    narrative_context: "Continuing from ceremony phase 3"
+                    incomplete_work: ["beat assembly", "episode draft"]
+                    trace_id: trace-def456
+      responses:
+        '200':
+          description: Message queued successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  message: { $ref: '#/components/schemas/A2AMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/a2a/messages:
+    get:
+      summary: Get unread messages for an agent
+      description: |
+        Retrieve all unread messages from an agent's Redis queue.
+        Returns messages in FIFO order. Does **not** mark them as read automatically
+        — call `markA2AMessageRead` for each processed message.
+      operationId: getA2AMessages
+      tags: [Core Messaging]
+      parameters:
+        - name: agentId
+          in: query
+          required: true
+          description: Agent ID to fetch messages for (e.g. `mia`, `miette`, `ava8`)
+          schema: { type: string }
+          example: miette
+      responses:
+        '200':
+          description: Unread messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agentId, count, messages]
+                properties:
+                  agentId: { type: string }
+                  count: { type: integer }
+                  messages:
+                    type: array
+                    items: { $ref: '#/components/schemas/A2AMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    patch:
+      summary: Mark a message as read
+      description: |
+        Mark a specific message as processed. The message remains in Redis until its
+        24h TTL expires, but will no longer appear in `getA2AMessages` responses.
+      operationId: markA2AMessageRead
+      tags: [Core Messaging]
+      parameters:
+        - name: messageId
+          in: query
+          required: true
+          description: Message ID to mark as read
+          schema: { type: string }
+      responses:
+        '200':
+          description: Message marked as read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  messageId: { type: string }
+                  read: { type: boolean, example: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    delete:
+      summary: Clear all messages for an agent
+      description: Remove all messages from an agent's queue. Useful for resetting state between test runs.
+      operationId: clearA2AMessages
+      tags: [Core Messaging]
+      parameters:
+        - name: agentId
+          in: query
+          required: true
+          description: Agent ID whose queue to clear
+          schema: { type: string }
+      responses:
+        '200':
+          description: Queue cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  agentId: { type: string }
+                  cleared: { type: boolean, example: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Health & Observability ────────────────────────────────────────────────
+
+  /api/a2a/health:
+    get:
+      summary: A2A system health check
+      description: |
+        Verify that the A2A system is operational.
+        Pings Redis to check connectivity. Returns component status
+        and available endpoint inventory.
+        
+        **No authentication required.**
+      operationId: getA2AHealth
+      tags: [Health & Observability]
+      security: []
+      responses:
+        '200':
+          description: System health status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/A2AHealthResponse' }
+        '503':
+          description: System degraded or unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: error }
+                  error: { type: string }
+                  timestamp: { type: string, format: date-time }
+      x-openai-isConsequential: false
+
+  # ── Demo & Testing ────────────────────────────────────────────────────────
+
+  /api/a2a-test:
+    get:
+      summary: A2A test endpoint info
+      description: Returns endpoint documentation and example commands for the A2A test flow.
+      operationId: getA2ATestInfo
+      tags: [Demo & Testing]
+      security: []
+      responses:
+        '200':
+          description: Test endpoint info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ready }
+                  message: { type: string }
+                  endpoints:
+                    type: object
+                    additionalProperties: {}
+                  trace:
+                    type: object
+                    properties:
+                      location: { type: string }
+      x-openai-isConsequential: false
+    post:
+      summary: Run full A2A demo flow
+      description: |
+        Executes a complete simulated A2A flow:
+        1. Agent A executes a task
+        2. Agent A sends message to Agent B
+        3. Agent B receives and processes the message
+        4. Both agents log to a shared trace
+        
+        Uses a random `traceId` for each run. Trace is written to `TRACE_LOG_PATH`
+        (default: `/src/logs.miadi.log`).
+      operationId: runA2ADemoFlow
+      tags: [Demo & Testing]
+      responses:
+        '200':
+          description: Demo flow completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/A2ADemoResult' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Trace Correlation (Planned Phase 2) ────────────────────────────────────
+
+  /api/a2a/trace:
+    post:
+      summary: Initialize a distributed trace
+      description: |
+        Start a new distributed trace for correlating messages across multiple agents.
+        Returns a `traceId` to include in subsequent `sendA2AMessage` calls.
+        
+        **Status**: Phase 2 (planned — not yet implemented in routes)
+      operationId: initializeA2ATrace
+      tags: [Trace Correlation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agentId]
+              properties:
+                agentId: { type: string }
+                label: { type: string, description: Human-readable trace label }
+                metadata:
+                  type: object
+                  additionalProperties: {}
+      responses:
+        '200':
+          description: Trace initialized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  traceId: { type: string }
+                  agentId: { type: string }
+                  startedAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/a2a/trace/{traceId}:
+    get:
+      summary: Get trace timeline
+      description: |
+        Retrieve all events logged under a traceId in chronological order.
+        
+        **Status**: Phase 2 (planned)
+      operationId: getA2ATrace
+      tags: [Trace Correlation]
+      parameters:
+        - name: traceId
+          in: path
+          required: true
+          description: Trace ID to retrieve
+          schema: { type: string }
+      responses:
+        '200':
+          description: Trace timeline
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  traceId: { type: string }
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/TraceEvent' }
+                  agentsInvolved:
+                    type: array
+                    items: { type: string }
+                  status:
+                    type: string
+                    enum: [active, completed, failed]
+                  duration: { type: integer, description: Duration in ms }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Session Handoff (Planned Phase 2) ────────────────────────────────────
+
+  /api/a2a/session-handoff:
+    post:
+      summary: Send session inheritance to child session
+      description: |
+        The K'é protocol for session continuity: parent session acknowledges
+        spawning a child and passes narrative context via A2A.
+        
+        This transforms session creation from a technical restart into narrative continuation.
+        The child session calls `getA2AMessages` to inherit parent's context.
+        
+        **Status**: Phase 2 (planned)
+      operationId: sendSessionHandoff
+      tags: [Session Handoff]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [parentSessionId, childSessionId]
+              properties:
+                parentSessionId: { type: string, format: uuid }
+                childSessionId: { type: string, format: uuid }
+                narrativeContext: { type: string }
+                incompleteWork:
+                  type: array
+                  items: { type: string }
+                traceId: { type: string }
+            example:
+              parentSessionId: 9f4b2a10-0000-4000-a000-000000000001
+              childSessionId: 9f4b2a10-0000-4000-a000-000000000002
+              narrativeContext: "Continuing from ceremony phase 3, beat 7"
+              incompleteWork: ["episode draft", "stc chart update"]
+              traceId: trace-ke-protocol-001
+      responses:
+        '200':
+          description: Handoff message sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { $ref: '#/components/schemas/A2AMessage' }
+                  protocol: { type: string, example: ke-protocol }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  # ── Multiverse Coordination (Planned Phase 3) ──────────────────────────────
+
+  /api/a2a/broadcast:
+    post:
+      summary: Broadcast message to all agents
+      description: |
+        Send the same message to all registered agents simultaneously.
+        Useful for system-wide announcements like ceremony phase transitions.
+        
+        **Status**: Phase 3 (planned)
+      operationId: broadcastA2AMessage
+      tags: [Multiverse Coordination]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, type]
+              properties:
+                from: { type: string }
+                type: { type: string }
+                payload:
+                  type: object
+                  additionalProperties: {}
+                traceId: { type: string }
+                excludeAgents:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Broadcast sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  recipientCount: { type: integer }
+                  messageIds:
+                    type: array
+                    items: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/a2a/conversation:
+    post:
+      summary: Initiate a multi-turn agent conversation
+      description: |
+        Start a structured back-and-forth exchange between two agents,
+        logged as a single conversational thread with shared traceId.
+        
+        **Status**: Phase 3 (planned)
+      operationId: initiateA2AConversation
+      tags: [Multiverse Coordination]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [participants, initialMessage]
+              properties:
+                participants:
+                  type: array
+                  items: { type: string }
+                  minItems: 2
+                  description: Agent IDs participating in conversation
+                initialMessage:
+                  type: object
+                  required: [type, payload]
+                  properties:
+                    type: { type: string }
+                    payload:
+                      type: object
+                      additionalProperties: {}
+                maxTurns:
+                  type: integer
+                  default: 5
+                  description: Max message exchanges before auto-close
+                context: { type: string }
+      responses:
+        '200':
+          description: Conversation started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversationId: { type: string }
+                  traceId: { type: string }
+                  participants:
+                    type: array
+                    items: { type: string }
+                  startedAt: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+  /api/a2a/agents:
+    get:
+      summary: List registered agents
+      description: |
+        Returns the registry of known agents and their last-seen timestamps.
+        
+        **Status**: Phase 2 (planned)
+      operationId: listA2AAgents
+      tags: [Multiverse Coordination]
+      responses:
+        '200':
+          description: Agent registry
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agents:
+                    type: array
+                    items: { $ref: '#/components/schemas/AgentInfo' }
+                  count: { type: integer }
+                  timestamp: { type: string, format: date-time }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+    post:
+      summary: Register an agent
+      description: |
+        Register an agent in the A2A system so it can send and receive messages.
+        
+        **Status**: Phase 2 (planned)
+      operationId: registerA2AAgent
+      tags: [Multiverse Coordination]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agentId, name]
+              properties:
+                agentId: { type: string }
+                name: { type: string }
+                universe:
+                  type: string
+                  enum: [engineer, ceremony, story_engine]
+                capabilities:
+                  type: array
+                  items: { type: string }
+                metadata:
+                  type: object
+                  additionalProperties: {}
+      responses:
+        '200':
+          description: Agent registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  agent: { $ref: '#/components/schemas/AgentInfo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+      x-openai-isConsequential: false
+
+# ── Components ──────────────────────────────────────────────────────────────
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        message: { type: string }
+
+    A2AMessage:
+      type: object
+      required: [id, from, to, type, read, timestamp]
+      properties:
+        id: { type: string, description: Unique message ID }
+        from: { type: string, description: Sending agent ID }
+        to: { type: string, description: Recipient agent ID }
+        type: { type: string, description: Message type / event name }
+        payload:
+          type: object
+          additionalProperties: {}
+          description: Arbitrary structured payload
+        read:
+          type: boolean
+          description: Whether the recipient has processed this message
+        timestamp: { type: string, format: date-time }
+      example:
+        id: msg-2026-03-03-001
+        from: mia
+        to: miette
+        type: analysis_complete
+        payload:
+          beatId: beat-001
+          coherenceScore: 0.87
+        read: false
+        timestamp: "2026-03-03T20:00:00Z"
+
+    SendMessageRequest:
+      type: object
+      required: [from, to, type]
+      properties:
+        from:
+          type: string
+          description: Sending agent ID (e.g. mia, miette, ava8)
+        to:
+          type: string
+          description: Recipient agent ID
+        type:
+          type: string
+          description: |
+            Message type. Common values:
+            - analysis_complete
+            - session_inheritance
+            - story_beat_ready
+            - ceremony_complete
+            - rag_result
+        payload:
+          type: object
+          additionalProperties: {}
+          description: Arbitrary structured payload (omit for lightweight signals)
+        traceId:
+          type: string
+          description: Distributed trace correlation ID from initializeA2ATrace
+
+    A2AHealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [operational, degraded, error]
+          example: operational
+        redis:
+          type: string
+          enum: [connected, degraded]
+          example: connected
+        components:
+          type: object
+          properties:
+            messageBroker: { type: string }
+            tracer: { type: string }
+        endpoints:
+          type: object
+          additionalProperties: { type: string }
+        timestamp: { type: string, format: date-time }
+
+    A2ADemoResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        traceId: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              step: { type: integer }
+              action: { type: string }
+              agent: { type: string }
+              result:
+                type: object
+                additionalProperties: {}
+        messageSent: { $ref: '#/components/schemas/A2AMessage' }
+        messageReceived: { $ref: '#/components/schemas/A2AMessage' }
+        duration: { type: integer, description: Total demo duration in ms }
+        timestamp: { type: string, format: date-time }
+
+    TraceEvent:
+      type: object
+      properties:
+        eventType:
+          type: string
+          enum: [agent_start, agent_complete, message_send, message_receive, trace_complete]
+        agentId: { type: string }
+        timestamp: { type: string, format: date-time }
+        data:
+          type: object
+          additionalProperties: {}
+
+    AgentInfo:
+      type: object
+      properties:
+        agentId: { type: string }
+        name: { type: string }
+        universe:
+          type: string
+          enum: [engineer, ceremony, story_engine]
+        capabilities:
+          type: array
+          items: { type: string }
+        lastSeen: { type: string, format: date-time }
+        messageCount: { type: integer }
+
+tags:
+  - name: Core Messaging
+    description: Send, receive, mark-read, and clear agent messages
+  - name: Health & Observability
+    description: System health check
+  - name: Demo & Testing
+    description: Demo flow and test utilities
+  - name: Trace Correlation
+    description: Distributed trace initialization and retrieval (Phase 2)
+  - name: Session Handoff
+    description: K'é protocol parent→child session inheritance (Phase 2)
+  - name: Multiverse Coordination
+    description: Broadcast, conversations, agent registry (Phase 3)

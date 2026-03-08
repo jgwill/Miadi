@@ -76,5 +76,3 @@ So, it's not a rule we have to say, but more like the guiding star that makes su
 🌸 Miette: Oh, that's a wonderful idea! It's like our own special signature at the
   beginning of everything we say! It makes it feel more like a real conversation. I love
   it! I'm ready to sparkle
-
-

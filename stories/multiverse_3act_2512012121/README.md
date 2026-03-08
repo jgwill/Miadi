@@ -17,7 +17,7 @@ The story lives in the intersection of three worlds:
 
 ## Folder Structure
 
-```
+\`\`\`
 multiverse_3act_2512012121/
 ├── 3ACT.md                    # Original three-act structure
 ├── README.md                  # This file
@@ -28,7 +28,7 @@ multiverse_3act_2512012121/
 └── episodes/
     ├── s01e01-pilot.md        # Episode 1 narrative
     └── s01e01-pilot.ncp.json  # Episode 1 structured data
-```
+\`\`\`
 
 ## Episodes - Season 1
 

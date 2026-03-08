@@ -53,9 +53,9 @@ This quickstart walks you through creating a plugin with a custom skill. You'll 
   <Step title="Create the plugin directory">
     Every plugin lives in its own directory containing a manifest and your skills, agents, or hooks. Create one now:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     mkdir my-first-plugin
-    ```
+    \`\`\`
   </Step>
 
   <Step title="Create the plugin manifest">
@@ -63,13 +63,13 @@ This quickstart walks you through creating a plugin with a custom skill. You'll 
 
     Create the `.claude-plugin` directory inside your plugin folder:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     mkdir my-first-plugin/.claude-plugin
-    ```
+    \`\`\`
 
     Then create `my-first-plugin/.claude-plugin/plugin.json` with this content:
 
-    ```json my-first-plugin/.claude-plugin/plugin.json theme={null}
+    \`\`\`json my-first-plugin/.claude-plugin/plugin.json theme={null}
     {
     "name": "my-first-plugin",
     "description": "A greeting plugin to learn the basics",
@@ -78,7 +78,7 @@ This quickstart walks you through creating a plugin with a custom skill. You'll 
     "name": "Your Name"
     }
     }
-    ```
+    \`\`\`
 
     | Field         | Purpose                                                                                                |
     | :------------ | :----------------------------------------------------------------------------------------------------- |
@@ -95,34 +95,34 @@ This quickstart walks you through creating a plugin with a custom skill. You'll 
 
     Create a skill directory in your plugin folder:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     mkdir -p my-first-plugin/skills/hello
-    ```
+    \`\`\`
 
     Then create `my-first-plugin/skills/hello/SKILL.md` with this content:
 
-    ```markdown my-first-plugin/skills/hello/SKILL.md theme={null}
+    \`\`\`markdown my-first-plugin/skills/hello/SKILL.md theme={null}
     ---
     description: Greet the user with a friendly message
     disable-model-invocation: true
     ---
 
     Greet the user warmly and ask how you can help them today.
-    ```
+    \`\`\`
   </Step>
 
   <Step title="Test your plugin">
     Run Claude Code with the `--plugin-dir` flag to load your plugin:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     claude --plugin-dir ./my-first-plugin
-    ```
+    \`\`\`
 
     Once Claude Code starts, try your new command:
 
-    ```shell  theme={null}
+    \`\`\`shell  theme={null}
     /my-first-plugin:hello
-    ```
+    \`\`\`
 
     You'll see Claude respond with a greeting. Run `/help` to see your command listed under the plugin namespace.
 
@@ -138,7 +138,7 @@ This quickstart walks you through creating a plugin with a custom skill. You'll 
 
     Update your `hello.md` file:
 
-    ```markdown my-first-plugin/commands/hello.md theme={null}
+    \`\`\`markdown my-first-plugin/commands/hello.md theme={null}
     ---
     description: Greet the user with a personalized message
     ---
@@ -146,13 +146,13 @@ This quickstart walks you through creating a plugin with a custom skill. You'll 
     # Hello Command
 
     Greet the user named "$ARGUMENTS" warmly and ask how you can help them today. Make the greeting personal and encouraging.
-    ```
+    \`\`\`
 
     Restart Claude Code to pick up the changes, then try the command with your name:
 
-    ```shell  theme={null}
+    \`\`\`shell  theme={null}
     /my-first-plugin:hello Alex
-    ```
+    \`\`\`
 
     Claude will greet you by name. For more on passing arguments to skills, see [Skills](/en/skills#pass-arguments-to-skills).
   </Step>
@@ -200,18 +200,18 @@ Plugins can include [Agent Skills](/en/skills) to extend Claude's capabilities. 
 
 Add a `skills/` directory at your plugin root with Skill folders containing `SKILL.md` files:
 
-```
+\`\`\`
 my-plugin/
 ├── .claude-plugin/
 │   └── plugin.json
 └── skills/
     └── code-review/
         └── SKILL.md
-```
+\`\`\`
 
 Each `SKILL.md` needs frontmatter with `name` and `description` fields, followed by instructions:
 
-```yaml  theme={null}
+\`\`\`yaml  theme={null}
 ---
 name: code-review
 description: Reviews code for best practices and potential issues. Use when reviewing code, checking PRs, or analyzing code quality.
@@ -222,7 +222,7 @@ When reviewing code, check for:
 2. Error handling
 3. Security concerns
 4. Test coverage
-```
+\`\`\`
 
 After installing the plugin, restart Claude Code to load the Skills. For complete Skill authoring guidance including progressive disclosure and tool restrictions, see [Agent Skills](/en/skills).
 
@@ -234,7 +234,7 @@ After installing the plugin, restart Claude Code to load the Skills. For complet
 
 LSP (Language Server Protocol) plugins give Claude real-time code intelligence. If you need to support a language that doesn't have an official LSP plugin, you can create your own by adding an `.lsp.json` file to your plugin:
 
-```json .lsp.json theme={null}
+\`\`\`json .lsp.json theme={null}
 {
   "go": {
     "command": "gopls",
@@ -244,7 +244,7 @@ LSP (Language Server Protocol) plugins give Claude real-time code intelligence. 
     }
   }
 }
-```
+\`\`\`
 
 Users installing your plugin must have the language server binary installed on their machine.
 
@@ -258,9 +258,9 @@ For plugins with many components, organize your directory structure by functiona
 
 Use the `--plugin-dir` flag to test plugins during development. This loads your plugin directly without requiring installation.
 
-```bash  theme={null}
+\`\`\`bash  theme={null}
 claude --plugin-dir ./my-plugin
-```
+\`\`\`
 
 As you make changes to your plugin, restart Claude Code to pick up the updates. Test your plugin components:
 
@@ -271,9 +271,9 @@ As you make changes to your plugin, restart Claude Code to pick up the updates. 
 <Tip>
   You can load multiple plugins at once by specifying the flag multiple times:
 
-  ```bash  theme={null}
+  \`\`\`bash  theme={null}
   claude --plugin-dir ./plugin-one --plugin-dir ./plugin-two
-  ```
+  \`\`\`
 </Tip>
 
 ### Debug plugin issues
@@ -309,25 +309,25 @@ If you already have skills or hooks in your `.claude/` directory, you can conver
   <Step title="Create the plugin structure">
     Create a new plugin directory:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     mkdir -p my-plugin/.claude-plugin
-    ```
+    \`\`\`
 
     Create the manifest file at `my-plugin/.claude-plugin/plugin.json`:
 
-    ```json my-plugin/.claude-plugin/plugin.json theme={null}
+    \`\`\`json my-plugin/.claude-plugin/plugin.json theme={null}
     {
       "name": "my-plugin",
       "description": "Migrated from standalone configuration",
       "version": "1.0.0"
     }
-    ```
+    \`\`\`
   </Step>
 
   <Step title="Copy your existing files">
     Copy your existing configurations to the plugin directory:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     # Copy commands
     cp -r .claude/commands my-plugin/
 
@@ -336,19 +336,19 @@ If you already have skills or hooks in your `.claude/` directory, you can conver
 
     # Copy skills (if any)
     cp -r .claude/skills my-plugin/
-    ```
+    \`\`\`
   </Step>
 
   <Step title="Migrate hooks">
     If you have hooks in your settings, create a hooks directory:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     mkdir my-plugin/hooks
-    ```
+    \`\`\`
 
     Create `my-plugin/hooks/hooks.json` with your hooks configuration. Copy the `hooks` object from your `.claude/settings.json` or `settings.local.json`—the format is the same:
 
-    ```json my-plugin/hooks/hooks.json theme={null}
+    \`\`\`json my-plugin/hooks/hooks.json theme={null}
     {
       "hooks": {
         "PostToolUse": [
@@ -359,15 +359,15 @@ If you already have skills or hooks in your `.claude/` directory, you can conver
         ]
       }
     }
-    ```
+    \`\`\`
   </Step>
 
   <Step title="Test your migrated plugin">
     Load your plugin to verify everything works:
 
-    ```bash  theme={null}
+    \`\`\`bash  theme={null}
     claude --plugin-dir ./my-plugin
-    ```
+    \`\`\`
 
     Test each component: run your commands, check agents appear in `/agents`, and verify hooks trigger correctly.
   </Step>

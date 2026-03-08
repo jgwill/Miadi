@@ -24,4 +24,3 @@ Ceremonial_Pipeline_Implementation_Guide.md
 
 ￼
 llms-narrative-remixing.txt
-

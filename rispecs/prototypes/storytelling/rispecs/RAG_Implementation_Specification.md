@@ -32,7 +32,7 @@ The system unifies knowledge from three distinct sources:
 - **Error Handling**: Robust recovery from network failures and malformed content
 
 **Implementation**:
-```python
+\`\`\`python
 class WebContentFetcher:
     def fetch_urls_from_scratchpad(self, scratchpad_file: str) -> List[str]:
         # Extract URLs from markdown file
@@ -41,7 +41,7 @@ class WebContentFetcher:
         # Fetch with caching and error handling
         # Convert HTML to markdown
         # Return structured content with metadata
-```
+\`\`\`
 
 ### 2.2 CoAiAPy Fuse Integration (`src/storytelling/coaia_fuse.py`) ✅ **NEW**
 
@@ -54,13 +54,13 @@ class WebContentFetcher:
 - **Error Handling**: Graceful degradation when CoAiAPy unavailable
 
 **Implementation**:
-```python
+\`\`\`python
 class CoAiAPyFuseIntegration:
     def get_dataset(self, dataset_name: str, output_format: str = "default") -> Dict[str, Any]:
         # Execute coaia fuse command
         # Process structured output
         # Return formatted content
-```
+\`\`\`
 
 ### 2.3 Enhanced RAG System (`src/storytelling/enhanced_rag.py`) ✅ **NEW**
 
@@ -73,7 +73,7 @@ class CoAiAPyFuseIntegration:
 - **Context-Aware Retrieval**: Multi-query construction for comprehensive context
 
 **Architecture**:
-```python
+\`\`\`python
 class EnhancedRAGSystem:
     def __init__(self, base_knowledge_dir: str = "enhanced_knowledge_base"):
         self.web_dir = self.base_dir / "web_content"
@@ -86,7 +86,7 @@ class EnhancedRAGSystem:
         existing_knowledge_dirs: List[str] = None
     ) -> Dict[str, Any]:
         # Unified multi-source integration
-```
+\`\`\`
 
 ### 2.4 Traditional RAG Module (`src/storytelling/rag.py`) ✅ **ENHANCED**
 
@@ -102,7 +102,7 @@ The RAG system is implemented in a dedicated module providing two main functions
 - **Default Fallback**: `sentence-transformers/all-MiniLM-L6-v2`
 
 **Implementation**:
-```python
+\`\`\`python
 def get_embedding_model(model_name: str, ollama_base_url: str = "http://localhost:11434"):
     model_lower = model_name.lower()
     
@@ -120,7 +120,7 @@ def get_embedding_model(model_name: str, ollama_base_url: str = "http://localhos
     
     else:
         return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-```
+\`\`\`
 
 #### `initialize_knowledge_base(knowledge_base_path: str, embedding_model: str)`
 **Purpose**: Creates a complete RAG pipeline from directory of markdown files
@@ -141,11 +141,11 @@ def get_embedding_model(model_name: str, ollama_base_url: str = "http://localhos
 ### 2.2 Configuration Integration (`src/willwrite/config.py`)
 
 **New Configuration Parameters**:
-```python
+\`\`\`python
 knowledge_base_path: Optional[str] = Field("", alias='KnowledgeBasePath')
 embedding_model: Optional[str] = Field("", alias='EmbeddingModel')
 ollama_base_url: str = Field("http://localhost:11434", alias='OllamaBaseUrl')  # NEW
-```
+\`\`\`
 
 **CLI Arguments**:
 - `--KnowledgeBasePath`: Directory containing markdown knowledge files
@@ -155,7 +155,7 @@ ollama_base_url: str = Field("http://localhost:11434", alias='OllamaBaseUrl')  #
 ### 2.3 Main Application Integration (`src/willwrite/main.py`)
 
 **Initialization Sequence**:
-```python
+\`\`\`python
 # 3. Initialize Knowledge Base
 retriever = None
 if config.knowledge_base_path and config.embedding_model:
@@ -175,12 +175,12 @@ initial_state: StoryState = {
     "retriever": retriever,  # Passed to graph execution
     "errors": []
 }
-```
+\`\`\`
 
 ### 2.4 Graph Integration (`src/willwrite/graph.py`)
 
 **Context Injection During Generation**:
-```python
+\`\`\`python
 def generate_single_chapter_scene_by_scene_node(state: StoryState) -> dict:
     retriever = state.get('retriever')
     # ... scene generation logic ...
@@ -193,7 +193,7 @@ def generate_single_chapter_scene_by_scene_node(state: StoryState) -> dict:
             "role": "system", 
             "content": f"<CONTEXT>\n{retrieved_context}\n</CONTEXT>"
         })
-```
+\`\`\`
 
 ## 3. Knowledge Base Structure
 
@@ -205,7 +205,7 @@ def generate_single_chapter_scene_by_scene_node(state: StoryState) -> dict:
 ### 3.2 Content Organization
 The system supports flexible knowledge organization:
 
-```
+\`\`\`
 knowledge_base/
 ├── characters/
 │   ├── main_characters.md
@@ -220,7 +220,7 @@ knowledge_base/
 └── technical/
     ├── magic_system.md
     └── terminology.md
-```
+\`\`\`
 
 ### 3.3 Document Processing
 - **Chunk Size**: 1000 characters with 200 character overlap
@@ -232,7 +232,7 @@ knowledge_base/
 ### 4.1 Ollama Embedding Models
 
 **Basic Setup with Local Ollama**:
-```bash
+\`\`\`bash
 # Install and start Ollama
 curl -fsSL https://ollama.ai/install.sh | sh
 ollama serve
@@ -243,10 +243,10 @@ ollama pull nomic-embed-text
 
 # Install Python dependencies
 pip install langchain-ollama
-```
+\`\`\`
 
 **Usage Examples**:
-```bash
+\`\`\`bash
 # Use high-quality embedding model
 python -m willwrite --Prompt story.txt \
     --KnowledgeBasePath ./my_knowledge_base \
@@ -262,7 +262,7 @@ python -m willwrite --Prompt story.txt \
     --KnowledgeBasePath ./my_knowledge_base \
     --EmbeddingModel mxbai-embed-large:latest \
     --OllamaBaseUrl http://192.168.1.100:11434
-```
+\`\`\`
 
 ### 4.2 Model Comparison
 
@@ -276,15 +276,15 @@ python -m willwrite --Prompt story.txt \
 ### 4.3 Local LLM Integration
 
 The configuration system already defaults to local Ollama models:
-```python
+\`\`\`python
 # All model parameters default to local Ollama
 initial_outline_model: str = "ollama://llama3.1:8b-instruct-q8_0@localhost:11434"
 chapter_s1_model: str = "ollama://llama3.1:8b-instruct-q8_0@localhost:11434"
 # ... etc
-```
+\`\`\`
 
 **Complete Local Setup**:
-```bash
+\`\`\`bash
 # Pull LLM model
 ollama pull llama3.1:8b
 
@@ -293,17 +293,17 @@ python -m willwrite --Prompt story.txt \
     --KnowledgeBasePath ./knowledge \
     --EmbeddingModel mxbai-embed-large:latest \
     --InitialOutlineModel ollama://llama3.1:8b@localhost:11434
-```
+\`\`\`
 
 ### 4.4 Testing Local Models
 
-```bash
+\`\`\`bash
 # Test Ollama integration
 python test_ollama_integration.py
 
 # Test with real models (if available)
 python test_real_ollama.py
-```
+\`\`\`
 
 ## 5. Retrieval Integration Points
 
@@ -319,11 +319,11 @@ python test_real_ollama.py
 
 ### 4.3 Context Format
 Retrieved context is injected using structured format:
-```xml
+\`\`\`xml
 <CONTEXT>
 [Retrieved knowledge base content relevant to current generation task]
 </CONTEXT>
-```
+\`\`\`
 
 ## 5. Performance Characteristics
 
@@ -345,7 +345,7 @@ Retrieved context is injected using structured format:
 ## 6. Dependencies and Installation
 
 ### 6.1 Required Packages
-```txt
+\`\`\`txt
 langchain>=0.3.0
 langchain-community>=0.3.0
 langchain-openai>=0.3.0
@@ -353,7 +353,7 @@ langchain-huggingface>=0.3.0
 sentence-transformers>=3.0.0
 faiss-cpu>=1.7.0
 unstructured>=0.10.0
-```
+\`\`\`
 
 ### 6.2 Optional Dependencies
 - `faiss-gpu`: For GPU-accelerated similarity search
@@ -388,7 +388,7 @@ The RAG system includes comprehensive testing:
 - **Performance Tests**: Benchmarking and scalability validation
 
 ### 8.2 Test Execution
-```bash
+\`\`\`bash
 # Quick validation (unit tests only)
 python run_rag_tests.py --mode quick
 
@@ -397,7 +397,7 @@ python run_rag_tests.py --mode full
 
 # CI/CD mode (no model downloads)
 python run_rag_tests.py --mode ci
-```
+\`\`\`
 
 ### 8.3 Validation Metrics
 - **Functionality**: 100% of specified features implemented
@@ -408,27 +408,27 @@ python run_rag_tests.py --mode ci
 ## 9. Usage Examples
 
 ### 9.1 Basic Configuration
-```bash
+\`\`\`bash
 python main.py \
   --Prompt story_prompt.txt \
   --KnowledgeBasePath ./knowledge_base \
   --EmbeddingModel sentence-transformers/all-MiniLM-L6-v2
-```
+\`\`\`
 
 ### 9.2 OpenAI Embeddings
-```bash
+\`\`\`bash
 python main.py \
   --Prompt story_prompt.txt \
   --KnowledgeBasePath ./knowledge_base \
   --EmbeddingModel text-embedding-ada-002
-```
+\`\`\`
 
 ### 9.3 Without RAG (Disabled)
-```bash
+\`\`\`bash
 python main.py \
   --Prompt story_prompt.txt
   # No KnowledgeBasePath or EmbeddingModel specified
-```
+\`\`\`
 
 ## 10. Future Enhancements
 

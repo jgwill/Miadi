@@ -6,7 +6,7 @@ Real-world usage examples for the Agent Execution API.
 
 ### Generate Character Backstory
 
-```typescript
+\`\`\`typescript
 // app/storytelling/components/CharacterGenerator.tsx
 'use client';
 
@@ -60,13 +60,13 @@ export function CharacterGenerator() {
     </div>
   );
 }
-```
+\`\`\`
 
 ## Example 2: Research Agent with Streaming
 
 ### Two-Eyed Seeing Research
 
-```typescript
+\`\`\`typescript
 // app/research/components/ResearchAgent.tsx
 'use client';
 
@@ -146,13 +146,13 @@ export function ResearchAgent() {
     </div>
   );
 }
-```
+\`\`\`
 
 ## Example 3: Code Review Agent
 
 ### Security Analysis
 
-```typescript
+\`\`\`typescript
 // app/tools/components/CodeReviewer.tsx
 'use client';
 
@@ -211,13 +211,13 @@ export function CodeReviewer() {
     </div>
   );
 }
-```
+\`\`\`
 
 ## Example 4: Analysis Agent with Spiral Memory
 
 ### Pattern Analysis
 
-```typescript
+\`\`\`typescript
 // lib/services/patternAnalysis.ts
 
 export async function analyzeStoryPatterns(storyId: string) {
@@ -278,13 +278,13 @@ export function StoryAnalysis({ storyId }: { storyId: string }) {
     </div>
   );
 }
-```
+\`\`\`
 
 ## Example 5: Multi-Agent Coordination
 
 ### Parallel Agent Execution
 
-```typescript
+\`\`\`typescript
 // lib/services/multiAgent.ts
 
 export async function coordinateMultipleAgents(storyId: string) {
@@ -356,13 +356,13 @@ async function pollUntilComplete(executionId: string) {
 
   throw new Error('Polling timeout');
 }
-```
+\`\`\`
 
 ## Example 6: Python Integration
 
 ### CLI Tool for Agent Execution
 
-```python
+\`\`\`python
 #!/usr/bin/env python3
 """
 Miadi-46 Agent CLI
@@ -436,11 +436,11 @@ if __name__ == "__main__":
 
     print("\nResult:")
     print(json.dumps(result, indent=2))
-```
+\`\`\`
 
 ### Usage
 
-```bash
+\`\`\`bash
 # Execute storytelling agent
 python agent_cli.py storytelling "Generate a fantasy kingdom with three regions"
 
@@ -452,13 +452,13 @@ python agent_cli.py analysis "Analyze writing patterns in spiral memory"
 
 # Execute code review agent
 python agent_cli.py code-review "Review security in authentication module"
-```
+\`\`\`
 
 ## Example 7: Bash Automation
 
 ### Automated Story Generation Pipeline
 
-```bash
+\`\`\`bash
 #!/bin/bash
 # story-pipeline.sh - Automated story generation workflow
 
@@ -498,7 +498,7 @@ PLOT_RESULT=$(curl -s -X POST $API_BASE/execute \
 
 echo "✅ Story pipeline complete!"
 echo "Check results in Miadi-46 spiral memory"
-```
+\`\`\`
 
 ---
 
@@ -506,7 +506,7 @@ echo "Check results in Miadi-46 spiral memory"
 
 ### With Ceremonial Diary
 
-```typescript
+\`\`\`typescript
 async function recordAgentExecution(executionId: string, result: any) {
   await fetch('/api/ceremonial-diary', {
     method: 'POST',
@@ -523,11 +523,11 @@ async function recordAgentExecution(executionId: string, result: any) {
     })
   });
 }
-```
+\`\`\`
 
 ### With Spiral Memory
 
-```typescript
+\`\`\`typescript
 async function storeAgentResultInSpiral(executionId: string, result: any) {
   await fetch('/api/memory/spiral', {
     method: 'POST',
@@ -542,7 +542,7 @@ async function storeAgentResultInSpiral(executionId: string, result: any) {
     })
   });
 }
-```
+\`\`\`
 
 ---
 

@@ -151,43 +151,43 @@
 ### ✅ Working Keys
 
 **GitHub Events:**
-```
+\`\`\`
 github:webhook:{timestamp}                           # Raw webhooks (7d TTL)
 Workspace.{owner}.{repo}:issue.{number}.{timestamp}  # Issues (30d TTL)
 Workspace.{owner}.{repo}:pr.{number}.{timestamp}     # Pull requests (30d TTL)
 Workspace.{owner}.{repo}:push.{timestamp}            # Pushes (30d TTL)
 Workspace.{owner}.{repo}:push.{timestamp}:commit.{n} # Individual commits (30d TTL)
 github:events:queue                                  # Event queue (list)
-```
+\`\`\`
 
 **SMS Events:**
-```
+\`\`\`
 sms:callback:{timestamp}                             # Raw SMS callbacks (7d TTL)
 sms:webhook:{timestamp}                              # Raw SMS webhooks (7d TTL)
 Workspace.Communication.sms:{phone}.{timestamp}      # Processed SMS (30d TTL)
 sms:events:queue                                     # SMS queue (list)
-```
+\`\`\`
 
 **Workflows:**
-```
+\`\`\`
 workflow:run:{workflowRunId}                         # Workflow tracking
 workflow:event:{workflowRunId}:{eventId}             # Workflow events
 workflow:log:{workflowId}:{timestamp}                # Workflow logs (7d TTL)
-```
+\`\`\`
 
 **Agents:**
-```
+\`\`\`
 agent:subscription:{agentId}                         # Agent subscriptions
 agent:lastProcessed:{agentId}                        # Last event ID processed
 workflow:notification:{agentId}:{timestamp}          # Agent notifications (1h TTL)
 github:subscribers:{eventType}                       # Agent subscriber sets
-```
+\`\`\`
 
 ### ❌ Unused Keys (Story Generation)
 
-```
+\`\`\`
 Story.{topic}.{timestamp}                            # Generated stories (feature broken)
-```
+\`\`\`
 
 ---
 
@@ -234,7 +234,7 @@ Story.{topic}.{timestamp}                            # Generated stories (featur
 - **Fan-out**: Working (push events split into commit sub-keys)
 
 **Validation:**
-```bash
+\`\`\`bash
 # Check if webhooks are being stored
 redis-cli SCAN 0 MATCH github:webhook:*
 
@@ -243,7 +243,7 @@ redis-cli SCAN 0 MATCH Workspace.*
 
 # Check queue
 redis-cli LLEN github:events:queue
-```
+\`\`\`
 
 ### SMS Integration ✅
 
@@ -253,13 +253,13 @@ redis-cli LLEN github:events:queue
 - **Queue population**: Working (LLEN sms:events:queue)
 
 **Validation:**
-```bash
+\`\`\`bash
 # Check SMS storage
 redis-cli SCAN 0 MATCH Workspace.Communication.sms:*
 
 # Check queue
 redis-cli LLEN sms:events:queue
-```
+\`\`\`
 
 ### Story Generation ❌
 
@@ -268,13 +268,13 @@ redis-cli LLEN sms:events:queue
 - **Fallback trigger rate**: HIGH (frequently returns raw content instead)
 
 **Evidence of failure:**
-```typescript
+\`\`\`typescript
 // From code (lines 218-244)
 if (!hasContentKeywords || hasGenericKeywords) {
   console.log('⚠️ AI response does not contain expected content keywords')
   return rawContent // Fallback
 }
-```
+\`\`\`
 
 ### QSTASH Integration ❌
 
@@ -312,13 +312,13 @@ if (!hasContentKeywords || hasGenericKeywords) {
 **Action**: ❌ **DISABLE OR REPLACE**
 
 **Option 1 (Immediate)**: Return 503 Service Unavailable
-```typescript
+\`\`\`typescript
 return NextResponse.json({
   error: "Story generation temporarily disabled",
   message: "AI output quality unacceptable. Feature under redesign.",
   recommendation: "Use /api/workflow/list to access raw event data"
 }, { status: 503 })
-```
+\`\`\`
 
 **Option 2 (Short-term)**: Replace with template-based summaries
 
@@ -328,7 +328,7 @@ return NextResponse.json({
 **Action**: ❌ **DISABLE OR DEBUG SYSTEMATICALLY**
 
 **Option 1 (Immediate)**: Return 501 Not Implemented
-```typescript
+\`\`\`typescript
 return NextResponse.json({
   error: "QSTASH integration not functional",
   message: "This feature was never successfully tested.",
@@ -338,7 +338,7 @@ return NextResponse.json({
     workflowOrchestration: "Use Upstash Workflow client directly"
   }
 }, { status: 501 })
-```
+\`\`\`
 
 **Option 2 (If critical)**: Debug systematically following Phase 1-3 in spec
 

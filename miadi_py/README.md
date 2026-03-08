@@ -23,13 +23,13 @@ Python FastAPI implementation providing feature parity with the Node.js/TypeScri
 
 ### Running the Server
 
-```bash
+\`\`\`bash
 # Using the CLI
 miadi-server --host 0.0.0.0 --port 8000 --reload
 
 # Or using uvicorn directly
 uvicorn miadi_py.main:app --host 0.0.0.0 --port 8000 --reload
-```
+\`\`\`
 
 ### Environment Variables
 

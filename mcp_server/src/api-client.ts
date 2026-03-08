@@ -79,6 +79,9 @@ apiClient.interceptors.response.use(
 );
 
 export const miadiApi = {
+  // Base URL for direct fetch calls in tool files
+  baseUrl: EH_API_URL as string,
+
   // Memory Operations
   getMemory: async (
     key?: string,
@@ -321,17 +324,25 @@ export const miadiApi = {
 
   // Lattice Operations
   getLattice: async (key: string): Promise<any> => {
-    const response = await apiClient.get(`/api/lattices/${encodeURIComponent(key)}`);
+    const response = await apiClient.get(`/api/lattice/${encodeURIComponent(key)}`);
     return response.data;
   },
 
   storeLattice: async (data: any): Promise<any> => {
+    if (data.key) {
+      // Store via individual key endpoint
+      const response = await apiClient.post(`/api/lattice/${encodeURIComponent(data.key)}`, {
+        value: data.content || data.value,
+        metadata: data.metadata
+      });
+      return response.data;
+    }
     const response = await apiClient.post('/api/lattices', data);
     return response.data;
   },
 
   deleteLattice: async (key: string): Promise<any> => {
-    const response = await apiClient.delete(`/api/lattices/${encodeURIComponent(key)}`);
+    const response = await apiClient.delete(`/api/lattice/${encodeURIComponent(key)}`);
     return response.data;
   },
 
@@ -349,6 +360,14 @@ export const miadiApi = {
   },
 
   storeRedstone: async (data: any): Promise<any> => {
+    if (data.key) {
+      // Store via individual key endpoint
+      const response = await apiClient.post(`/api/redstones/${encodeURIComponent(data.key)}`, {
+        value: data.content || data.value,
+        metadata: data.metadata
+      });
+      return response.data;
+    }
     const response = await apiClient.post('/api/redstones', data);
     return response.data;
   },
@@ -359,7 +378,7 @@ export const miadiApi = {
   },
 
   listRedstones: async (pattern?: string): Promise<string[]> => {
-    const params: any = {};
+    const params: any = { list: 'true' };
     if (pattern) params.pattern = pattern;
     const response = await apiClient.get('/api/redstones', { params });
     return response.data;

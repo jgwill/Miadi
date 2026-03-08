@@ -14,6 +14,7 @@ import { forgeTools } from './tools/forge-tools';
 import { spiralMemoryTools } from './tools/spiral-memory-tools';
 import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
 import { storytellingTools } from './tools/storytelling-tools';
+import { liveStoryMonitorTools } from './tools/live-story-monitor-tools';
 import { narrativeBridgeTools } from './tools/narrative-bridge-tools';
 import { stcTools } from './tools/stc-tools';
 import { narrativePerformanceTools } from './tools/narrative-performance-tools';
@@ -1223,6 +1224,484 @@ function defineAllTools(): void {
       logToolUsage('miadi-clear-cache', args);
       const result = await integrationTools.clearCache(args.pattern);
       return createMCPResponse(result, 'miadi-clear-cache');
+    }
+  });
+
+  // ============================================================================
+  // SPIRAL MEMORY TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-store-spiral-memory',
+    category: 'spiral-memory',
+    description: 'Store a memory in the spiral namespace pattern (namespace.topic.timestamp)',
+    schema: {
+      namespace: z.string().describe('Spiral namespace (e.g. "mia", "ceremony")'),
+      topic: z.string().describe('Topic within namespace'),
+      value: z.any().describe('Value to store'),
+      ceremonialPhase: z.string().optional().describe('Optional ceremonial phase tag'),
+      metadata: z.record(z.any()).optional().describe('Optional metadata')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-store-spiral-memory', args);
+      const result = await spiralMemoryTools.storeSpiralMemory(
+        args.namespace, args.topic, args.value, args.ceremonialPhase, args.metadata
+      );
+      return createMCPResponse(result, 'miadi-store-spiral-memory');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-spiral-memory',
+    category: 'spiral-memory',
+    description: 'Get a specific spiral memory entry by key',
+    schema: {
+      key: z.string().describe('Full spiral memory key')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-spiral-memory', args);
+      const result = await spiralMemoryTools.getSpiralMemory(args.key);
+      return createMCPResponse(result, 'miadi-get-spiral-memory');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-spiral-descent',
+    category: 'spiral-memory',
+    description: 'Traverse related memories recursively from a root key',
+    schema: {
+      key: z.string().describe('Starting key for descent'),
+      maxDepth: z.number().optional().describe('Maximum descent depth (default: 3)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-spiral-descent', args);
+      const result = await spiralMemoryTools.spiralDescent(args.key, args.maxDepth);
+      return createMCPResponse(result, 'miadi-spiral-descent');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-recent-spiral',
+    category: 'spiral-memory',
+    description: 'Get recent spiral memory entries from a namespace',
+    schema: {
+      namespace: z.string().describe('Spiral namespace to query'),
+      limit: z.number().optional().describe('Maximum entries to return (default: 10)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-recent-spiral', args);
+      const result = await spiralMemoryTools.getRecentSpiral(args.namespace, args.limit);
+      return createMCPResponse(result, 'miadi-get-recent-spiral');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-search-spiral-pattern',
+    category: 'spiral-memory',
+    description: 'Search spiral memories by glob pattern',
+    schema: {
+      pattern: z.string().describe('Glob pattern to match spiral keys')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-search-spiral-pattern', args);
+      const result = await spiralMemoryTools.searchSpiralPattern(args.pattern);
+      return createMCPResponse(result, 'miadi-search-spiral-pattern');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-get-spiral-stats',
+    category: 'spiral-memory',
+    description: 'Get statistics for a spiral namespace',
+    schema: {
+      namespace: z.string().describe('Spiral namespace to analyze')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-get-spiral-stats', args);
+      const result = await spiralMemoryTools.getSpiralStats(args.namespace);
+      return createMCPResponse(result, 'miadi-get-spiral-stats');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-spiral-queue-review',
+    category: 'spiral-memory',
+    description: 'Queue a spiral memory entry for human review',
+    schema: {
+      key: z.string().describe('Key of entry to queue for review'),
+      reason: z.string().optional().describe('Reason for review request'),
+      priority: z.enum(['low', 'medium', 'high']).optional().describe('Review priority')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-spiral-queue-review', args);
+      const result = await spiralMemoryTools.queueForReview(args.key, args.reason);
+      return createMCPResponse(result, 'miadi-spiral-queue-review');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-spiral-collect-memories',
+    category: 'spiral-memory',
+    description: 'Collect spiral memories matching multiple patterns',
+    schema: {
+      patterns: z.array(z.string()).describe('Array of glob patterns to collect from')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-spiral-collect-memories', args);
+      const result = await spiralMemoryTools.collectMemories(args.patterns);
+      return createMCPResponse(result, 'miadi-spiral-collect-memories');
+    }
+  });
+
+  // ============================================================================
+  // CEREMONIAL DIARY TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-diary-create-entry',
+    category: 'ceremonial-diary',
+    description: 'Create a new ceremonial diary entry',
+    schema: {
+      participant: z.string().describe('Participant name'),
+      phase: z.enum(['opening', 'deepening', 'integration', 'closing', 'reflection']).describe('Ceremonial phase'),
+      entryType: z.enum(['intention', 'reflection', 'walking', 'ceremony', 'insight', 'gratitude']).describe('Entry type'),
+      content: z.string().describe('Entry content'),
+      location: z.object({ latitude: z.number(), longitude: z.number() }).optional().describe('Optional GPS location')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-create-entry', args);
+      const result = await ceremonialDiaryTools.createDiaryEntry(args);
+      return createMCPResponse(result, 'miadi-diary-create-entry');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-set-intention',
+    category: 'ceremonial-diary',
+    description: 'Set a ceremonial intention',
+    schema: {
+      participant: z.string().describe('Participant name'),
+      intention: z.string().describe('Intention text'),
+      agent: z.string().optional().describe('Agent persona name'),
+      tags: z.array(z.string()).optional().describe('Tags for the intention')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-set-intention', args);
+      const result = await ceremonialDiaryTools.setIntention(args.participant, args.intention, args.agent, args.tags);
+      return createMCPResponse(result, 'miadi-diary-set-intention');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-add-reflection',
+    category: 'ceremonial-diary',
+    description: 'Add a reflection to the ceremonial diary',
+    schema: {
+      participant: z.string().describe('Participant name'),
+      reflection: z.string().describe('Reflection content'),
+      sessionId: z.string().optional().describe('Session ID to associate reflection with')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-add-reflection', args);
+      const result = await ceremonialDiaryTools.addReflection(args.participant, args.reflection, args.sessionId);
+      return createMCPResponse(result, 'miadi-diary-add-reflection');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-create-walking-entry',
+    category: 'ceremonial-diary',
+    description: 'Create a walking ceremony diary entry',
+    schema: {
+      participant: z.string().describe('Participant name'),
+      content: z.string().describe('Walking entry content/observations'),
+      location: z.object({ latitude: z.number(), longitude: z.number() }).optional().describe('Optional GPS location'),
+      activity: z.string().optional().describe('Walking activity description'),
+      weather: z.string().optional().describe('Weather conditions')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-create-walking-entry', args);
+      const result = await ceremonialDiaryTools.createWalkingEntry(
+        args.participant, args.content, args.location, args.activity, args.weather
+      );
+      return createMCPResponse(result, 'miadi-diary-create-walking-entry');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-query-entries',
+    category: 'ceremonial-diary',
+    description: 'Query ceremonial diary entries',
+    schema: {
+      participant: z.string().optional().describe('Filter by participant'),
+      phase: z.string().optional().describe('Filter by ceremonial phase'),
+      entryType: z.string().optional().describe('Filter by entry type'),
+      limit: z.number().optional().describe('Maximum entries to return')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-query-entries', args);
+      const result = await ceremonialDiaryTools.queryEntries(args);
+      return createMCPResponse(result, 'miadi-diary-query-entries');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-get-statistics',
+    category: 'ceremonial-diary',
+    description: 'Get ceremonial diary statistics',
+    schema: {
+      participant: z.string().optional().describe('Filter stats by participant')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-get-statistics', args);
+      const result = await ceremonialDiaryTools.getStatistics(args.participant);
+      return createMCPResponse(result, 'miadi-diary-get-statistics');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-find-patterns',
+    category: 'ceremonial-diary',
+    description: 'Find patterns across ceremonial diary entries',
+    schema: {
+      participant: z.string().optional().describe('Participant to analyze patterns for')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-find-patterns', args);
+      const result = await ceremonialDiaryTools.findPatterns(args.participant);
+      return createMCPResponse(result, 'miadi-diary-find-patterns');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-export-markdown',
+    category: 'ceremonial-diary',
+    description: 'Export ceremonial diary as markdown',
+    schema: {
+      participant: z.string().optional().describe('Filter by participant'),
+      startDate: z.number().optional().describe('Start date as Unix timestamp'),
+      endDate: z.number().optional().describe('End date as Unix timestamp')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-export-markdown', args);
+      const result = await ceremonialDiaryTools.exportMarkdown(args.participant, args.startDate, args.endDate);
+      return createMCPResponse(result, 'miadi-diary-export-markdown');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-diary-process-transcript',
+    category: 'ceremonial-diary',
+    description: 'Process a ceremony transcript into diary entries',
+    schema: {
+      transcript: z.string().describe('Raw ceremony transcript text'),
+      participant: z.string().optional().describe('Participant name')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-diary-process-transcript', args);
+      const result = await ceremonialDiaryTools.processCeremonyTranscript(args.participant, args.transcript);
+      return createMCPResponse(result, 'miadi-diary-process-transcript');
+    }
+  });
+
+  // ============================================================================
+  // STORYTELLING TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-story-begin-session',
+    category: 'storytelling',
+    description: 'Begin a new storytelling session',
+    schema: {
+      participant: z.string().describe('Participant or author name'),
+      agent: z.string().describe('AI agent persona to embody (e.g. "mia", "miette")'),
+      intention: z.string().describe('Storytelling intention or theme'),
+      tags: z.array(z.string()).optional().describe('Tags for the session')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-begin-session', args);
+      const result = await storytellingTools.beginSession(args.participant, args.agent, args.intention, args.tags);
+      return createMCPResponse(result, 'miadi-story-begin-session');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-generate-outline',
+    category: 'storytelling',
+    description: 'Generate a story outline for a topic',
+    schema: {
+      topic: z.string().describe('Topic or theme for the story outline'),
+      context: z.string().optional().describe('Additional context or seed'),
+      sessionId: z.string().optional().describe('Session ID for continuity')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-generate-outline', args);
+      const result = await storytellingTools.generateOutline(args.topic, args.context, args.sessionId);
+      return createMCPResponse(result, 'miadi-story-generate-outline');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-generate',
+    category: 'storytelling',
+    description: 'Generate a full story from a request',
+    schema: {
+      topic: z.string().describe('Story topic'),
+      style: z.enum(['narrative', 'technical', 'reflective', 'ceremonial']).optional().describe('Story style'),
+      length: z.enum(['short', 'medium', 'long']).optional().describe('Story length'),
+      context: z.string().optional().describe('Additional context'),
+      sessionId: z.string().optional().describe('Session ID for continuity')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-generate', args);
+      const result = await storytellingTools.generateStory(args);
+      return createMCPResponse(result, 'miadi-story-generate');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-close-session',
+    category: 'storytelling',
+    description: 'Close a storytelling session with reflection',
+    schema: {
+      sessionId: z.string().describe('Storytelling session ID to close'),
+      reflection: z.string().describe('Closing reflection on the session'),
+      learnings: z.array(z.string()).optional().describe('Key learnings'),
+      futureIntentions: z.array(z.string()).optional().describe('Future intentions')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-close-session', args);
+      const result = await storytellingTools.closeSession(
+        args.sessionId, args.reflection, args.learnings, args.futureIntentions
+      );
+      return createMCPResponse(result, 'miadi-story-close-session');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-get-context',
+    category: 'storytelling',
+    description: 'Get story context by topic across sessions',
+    schema: {
+      topic: z.string().describe('Topic to retrieve narrative context for')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-get-context', args);
+      const result = await storytellingTools.getStoryContext(args.topic);
+      return createMCPResponse(result, 'miadi-story-get-context');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-remix',
+    category: 'storytelling',
+    description: 'Remix existing stories with a new perspective',
+    schema: {
+      storyIds: z.array(z.string()).describe('IDs of stories to remix'),
+      newPerspective: z.string().describe('New perspective or angle for the remix'),
+      style: z.enum(['narrative', 'technical', 'reflective', 'ceremonial']).optional().describe('Remix style')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-remix', args);
+      const result = await storytellingTools.remixStories(args.storyIds, args.newPerspective, args.style);
+      return createMCPResponse(result, 'miadi-story-remix');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-get-active-sessions',
+    category: 'storytelling',
+    description: 'List all active storytelling sessions',
+    schema: {
+      participant: z.string().optional().describe('Filter by participant name')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-get-active-sessions', args);
+      const result = await storytellingTools.getActiveSessions(args.participant);
+      return createMCPResponse(result, 'miadi-story-get-active-sessions');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-story-store-in-spiral',
+    category: 'storytelling',
+    description: 'Store a generated story into the spiral memory system',
+    schema: {
+      story: z.any().describe('Generated story object to store'),
+      topic: z.string().describe('Topic for spiral key generation'),
+      ceremonialPhase: z.string().optional().describe('Ceremonial phase tag (default: nindoodam)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-story-store-in-spiral', args);
+      const result = await storytellingTools.storeStoryInSpiral(args.story, args.topic, args.ceremonialPhase);
+      return createMCPResponse(result, 'miadi-story-store-in-spiral');
+    }
+  });
+
+  // ============================================================================
+  // LIVE STORY MONITOR TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-live-story-generate-scene',
+    category: 'live-story-monitor',
+    description: 'Generate a live story scene from system events for a universe perspective',
+    schema: {
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).describe('Universe perspective'),
+      context: z.array(z.any()).optional().describe('Context logs to incorporate'),
+      previousSceneId: z.string().optional().describe('ID of previous scene for continuity')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-live-story-generate-scene', args);
+      const result = await liveStoryMonitorTools.generateScene(
+        args.universe, args.context, args.previousSceneId
+      );
+      return createMCPResponse(result, 'miadi-live-story-generate-scene');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-live-story-archive-scene',
+    category: 'live-story-monitor',
+    description: 'Archive a live story scene with a reflection',
+    schema: {
+      scene: z.any().describe('Scene object to archive'),
+      reflection: z.string().optional().describe('Optional reflection on the scene')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-live-story-archive-scene', args);
+      const result = await liveStoryMonitorTools.archiveScene(args.scene, args.reflection);
+      return createMCPResponse(result, 'miadi-live-story-archive-scene');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-live-story-get-archived-scenes',
+    category: 'live-story-monitor',
+    description: 'Get archived live story scenes',
+    schema: {
+      limit: z.number().optional().describe('Maximum scenes to return'),
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Filter by universe')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-live-story-get-archived-scenes', args);
+      const result = await liveStoryMonitorTools.getArchivedScenes(args.limit, args.universe);
+      return createMCPResponse(result, 'miadi-live-story-get-archived-scenes');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-live-story-get-recent-events',
+    category: 'live-story-monitor',
+    description: 'Get recent system events for live story monitor',
+    schema: {
+      limit: z.number().optional().describe('Maximum events to return'),
+      pattern: z.string().optional().describe('Event type pattern filter')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-live-story-get-recent-events', args);
+      const result = await liveStoryMonitorTools.getRecentEvents(args.limit, args.pattern);
+      return createMCPResponse(result, 'miadi-live-story-get-recent-events');
     }
   });
 }

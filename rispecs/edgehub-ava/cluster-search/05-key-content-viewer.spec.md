@@ -247,7 +247,7 @@ The viewer creates progression through:
 ### Component Interface
 
 **TypeScript Props**:
-```typescript
+\`\`\`typescript
 interface KeyContentOverlayProps {
   keyName: string                                    // Key to display
   onClose: () => void                                // Close modal callback
@@ -257,10 +257,10 @@ interface KeyContentOverlayProps {
   totalKeys?: number                                 // Total keys in list
   currentIndex?: number                              // Current position (0-based)
 }
-```
+\`\`\`
 
 **State Types**:
-```typescript
+\`\`\`typescript
 type CopiedItem = "key" | "content" | null
 
 interface ComponentState {
@@ -272,12 +272,12 @@ interface ComponentState {
   isEditing: boolean         // Edit mode active
   isSaving: boolean          // Save operation in progress
 }
-```
+\`\`\`
 
 ### Content Fetching
 
 **Fetch Function**:
-```typescript
+\`\`\`typescript
 async function fetchContent() {
   setIsLoading(true)
   setError(null)
@@ -308,19 +308,19 @@ async function fetchContent() {
     setIsLoading(false)
   }
 }
-```
+\`\`\`
 
 **Trigger Fetching**:
-```typescript
+\`\`\`typescript
 useEffect(() => {
   fetchContent()
 }, [keyName])  // Refetch when key changes
-```
+\`\`\`
 
 ### Keyboard Event Handling
 
 **Event Listener Setup**:
-```typescript
+\`\`\`typescript
 useEffect(() => {
   const handleKeyDown = (event: KeyboardEvent) => {
     // Skip if input/textarea is focused
@@ -371,12 +371,12 @@ useEffect(() => {
   document.addEventListener("keydown", handleKeyDown)
   return () => document.removeEventListener("keydown", handleKeyDown)
 }, [keyName, onClose, onNavigate, hasPrevious, hasNext, isEditing, content])
-```
+\`\`\`
 
 ### Click-Outside-to-Close
 
 **Event Listener**:
-```typescript
+\`\`\`typescript
 useEffect(() => {
   const handleClickOutside = (event: MouseEvent) => {
     if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
@@ -394,12 +394,12 @@ useEffect(() => {
   document.addEventListener("mousedown", handleClickOutside)
   return () => document.removeEventListener("mousedown", handleClickOutside)
 }, [modalRef, isEditing, onClose])
-```
+\`\`\`
 
 ### Copy Operations
 
 **Copy Key**:
-```typescript
+\`\`\`typescript
 function copyKeyToClipboard() {
   if (isLoading || error) return
 
@@ -414,10 +414,10 @@ function copyKeyToClipboard() {
 
   setTimeout(() => setCopied(null), 2000)
 }
-```
+\`\`\`
 
 **Copy Content**:
-```typescript
+\`\`\`typescript
 function copyContentToClipboard() {
   if (isLoading || error || !content) return
 
@@ -431,12 +431,12 @@ function copyContentToClipboard() {
 
   setTimeout(() => setCopied(null), 2000)
 }
-```
+\`\`\`
 
 ### Navigation Handlers
 
 **Previous/Next**:
-```typescript
+\`\`\`typescript
 function handlePrevious() {
   if (onNavigate && hasPrevious) {
     onNavigate("prev")
@@ -448,27 +448,27 @@ function handleNext() {
     onNavigate("next")
   }
 }
-```
+\`\`\`
 
 ### Editing Functionality
 
 **Enter Edit Mode**:
-```typescript
+\`\`\`typescript
 function handleEditContent() {
   setIsEditing(true)
 }
-```
+\`\`\`
 
 **Cancel Edit**:
-```typescript
+\`\`\`typescript
 function handleCancelEdit() {
   setIsEditing(false)
   fetchContent()  // Reload original content
 }
-```
+\`\`\`
 
 **Save Content**:
-```typescript
+\`\`\`typescript
 async function handleSaveContent(newContent: string, keepEditing = false) {
   try {
     setIsSaving(true)
@@ -511,19 +511,19 @@ async function handleSaveContent(newContent: string, keepEditing = false) {
     setIsSaving(false)
   }
 }
-```
+\`\`\`
 
 ### Content Rendering
 
 **View Mode**:
-```typescript
+\`\`\`typescript
 {!isEditing && (
   <ContentRenderer content={content} />
 )}
-```
+\`\`\`
 
 **Edit Mode**:
-```typescript
+\`\`\`typescript
 {isEditing && (
   isJsonContent(content) ? (
     <JsonEditor
@@ -543,12 +543,12 @@ async function handleSaveContent(newContent: string, keepEditing = false) {
     />
   )
 )}
-```
+\`\`\`
 
 ### Visual Layout
 
 **Modal Structure**:
-```
+\`\`\`
 Backdrop (fixed, full-screen, semi-transparent)
   └─ Modal Card (centered, constrained, white/gray-800)
       ├─ Header
@@ -573,7 +573,7 @@ Backdrop (fixed, full-screen, semi-transparent)
       └─ Footer
           ├─ Hints (edit mode hints)
           └─ Navigation Arrows (E/U, if onNavigate && !isEditing)
-```
+\`\`\`
 
 ### Styling Requirements
 
@@ -640,7 +640,7 @@ All elements adapt:
 ### Parent Components
 
 **AdvancedClusterView**:
-```typescript
+\`\`\`typescript
 const [viewingKey, setViewingKey] = useState<string | null>(null)
 
 // Render overlay
@@ -650,10 +650,10 @@ const [viewingKey, setViewingKey] = useState<string | null>(null)
     onClose={() => setViewingKey(null)}
   />
 )}
-```
+\`\`\`
 
 **KeyClusterVisualization** (with navigation):
-```typescript
+\`\`\`typescript
 const [viewingKey, setViewingKey] = useState<string | null>(null)
 const [viewingKeyIndex, setViewingKeyIndex] = useState<number>(-1)
 
@@ -680,7 +680,7 @@ function navigateToKey(direction: "prev" | "next") {
     currentIndex={viewingKeyIndex}
   />
 )}
-```
+\`\`\`
 
 ### Child Components
 

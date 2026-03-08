@@ -52,4 +52,4 @@ class TestSimple:
     def test_404_handling(self):
         """Test that non-existent endpoints return 404."""
         response = requests.get("http://localhost:8000/api/non-existent", timeout=5)
-        assert response.status_code == 404 
+        assert response.status_code == 404

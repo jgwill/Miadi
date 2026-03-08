@@ -220,11 +220,11 @@ The Redstones System creates advancing patterns through:
 
 ### Route Structure
 
-```
+\`\`\`
 /redstones/[key]              → Page: Display content + navigation
 /api/redstones                → API: Pattern gathering, batch collection
 /api/redstones/[key]          → API: Individual get/set operations
-```
+\`\`\`
 
 ### Key Naming Convention
 
@@ -258,9 +258,9 @@ The Redstones System creates advancing patterns through:
 - `ITERAX_TOKEN_WRITER` only
 
 **Header Format**:
-```
+\`\`\`
 Authorization: Bearer <token>
-```
+\`\`\`
 
 ### Error Handling
 
@@ -280,7 +280,7 @@ Authorization: Bearer <token>
 
 ### Page Load Flow
 
-```
+\`\`\`
 User navigates to /redstones/story.chapter1
   ↓
 [Server Component Execution]
@@ -304,11 +304,11 @@ Render page with:
 [Client-Side Hydration]
   ↓
 User sees formatted content + navigation
-```
+\`\`\`
 
 ### API Storage Flow
 
-```
+\`\`\`
 POST /api/redstones/story.chapter2
 Authorization: Bearer <writer-token>
 { "value": "# Chapter 2\n\n..." }
@@ -334,7 +334,7 @@ Return success:
   "timestamp": "2025-11-18T...",
   "message": "RedStone stored successfully"
 }
-```
+\`\`\`
 
 ## Quality Criteria Validation
 

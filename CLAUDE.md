@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Commit Discipline
+
+**Always reference the related GitHub issue in commit messages.** Format: `#<number>` in the subject line and/or `Ref: jgwill/Miadi#<number>` in the body. No commit should land without its issue trace — commits without issue references are orphaned work.
+
+---
+
 ## Quick Start
 
 ### Development Commands
@@ -97,9 +103,9 @@ The system processes GitHub webhooks through `.github-hooks/` - a local hook sys
 
 ### How It Works
 
-```
+\`\`\`
 GitHub Event → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Execution
-```
+\`\`\`
 
 ### Hook Documentation
 
@@ -115,9 +121,9 @@ For complete webhook event structures, ETL transformation pipeline, and hook exe
 3. Access event metadata via environment variables (see README)
 
 **Test a hook**:
-```bash
+\`\`\`bash
 cat sample-payload.json | WEBHOOK_EVENT_TYPE=push ./.github-hooks/push
-```
+\`\`\`
 
 ---
 
@@ -225,6 +231,7 @@ Key meta-narrative: Episodes document the system's own development. GitHub webho
 For the comprehensive RISE (Reverse Engineering, Intent extraction, Specification, Exportation) framework:
 - Location: `__llms/llms-rise-framework.txt`
 - Purpose: Creative-oriented reverse engineering and specification methodology
+- Medicine Wheel rispecs: `/workspace/repos/jgwill/medicine-wheel/rispecs/`
 
 ### Working With Rispecs
 
@@ -236,10 +243,39 @@ The `./rispecs/` directory contains RISE-compliant specifications for each syste
 - Markdown format with RISE sections
 - Can be re-implemented from scratch using only the spec
 
+**Medicine Wheel Cross-References** (see `rispecs/README.md`):
+- `article-publishing-pipeline.spec.md` — Article system with Four Directions theming
+- `narrative-medicine-wheel-bridge.spec.md` — Bridge pattern between Miadi and MW packages
+
+### Articles System
+
+The `/articles` route provides Four Directions–themed article publishing:
+- **Page**: `app/articles/page.tsx` — Grid view with direction-themed cards
+- **Detail**: `app/articles/[slug]/page.tsx` — Full markdown rendering
+- **Upload**: `app/articles/new/page.tsx` — New article upload/compose
+- **API**: `app/api/articles/route.ts` — POST endpoint for saving articles
+- **Parser**: `app/articles/lib/parseArticles.ts` — Server-side frontmatter + markdown scanning
+- **Files**: `app/articles/files/*.md` — Stored articles with YAML frontmatter
+
+### Medicine Wheel Packages
+
+Installed via npm for Indigenous-aligned integration:
+- `medicine-wheel-ontology-core` — Direction types, RelationalNode, Wilson alignment
+- `medicine-wheel-ui-components` — DirectionCard, BeatTimeline components
+- `medicine-wheel-ceremony-protocol` — Ceremony phase transitions
+- `medicine-wheel-narrative-engine` — Beat sequencing and arc validation
+
+See: `/a/src/llms/llms-medicine-wheel-packages.txt` for full package reference.
+
 #### Extra prototypes
 
 In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use in here for this project.  They are not from this project but we probably will borrow and implement from them.
 
 **See**: `rispecs/live-story-monitor/` for example
+* We never used that in a usefull way, yet !
 
+----
+Common issues
+----
+* v0 changes permission of `.github-hooks/*` and all the webhook aren't received, chmod +x 
 

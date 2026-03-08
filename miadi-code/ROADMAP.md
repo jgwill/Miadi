@@ -237,11 +237,11 @@ Only after Claude implementation is proven stable:
 ### Two-Path Chart Access
 
 **Architecture**:
-```
+\`\`\`
 MCP Operations (CLI):  coaia-narrative → Direct file
 Web UI (Visual):       coaia-visualizer → Visual editing
 Sync:                  Same JSONL file
-```
+\`\`\`
 
 **Benefits**:
 - Best tool for each use case

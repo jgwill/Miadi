@@ -20,39 +20,39 @@ The `newsessionuuid` bash function now sends session context to the Miadi Event 
 ## Scenarios
 
 ### 1. Session Intent Announcement
-```
+\`\`\`
 Event: newsessionuuid invoked
 Flow: Bash → Webhook → Redis → Hook
 → Session context becomes discoverable event
-```
+\`\`\`
 
 ### 2. Multi-Agent Coordination
-```
+\`\`\`
 Event: Agent A creates session
 Flow: Webhook stores session → Agent B discovers via session:events:queue
 → Agents can coordinate work across sessions
-```
+\`\`\`
 
 ### 3. Narrative Lattice Integration
-```
+\`\`\`
 Event: newsessionuuid creates LAUNCH script
 Flow: Session details → Redis key → Can be linked to story beats
 → Development sessions become chapters in the emerging story
-```
+\`\`\`
 
 ### 4. Session History & Analytics
-```
+\`\`\`
 Event: Multiple sessions created over time
 Flow: Sessions stored with 30-day TTL → Pattern analysis possible
 → Session patterns reveal work rhythms and project evolution
-```
+\`\`\`
 
 ### 5. Ceremonial Session Opening
-```
+\`\`\`
 Event: Session with deliberate intention set
 Flow: Prompt text → Webhook → Hook outputs "Three Universe Interpretation"
 → Technical work framed in ceremonial context
-```
+\`\`\`
 
 ---
 
@@ -100,7 +100,7 @@ Flow: Prompt text → Webhook → Hook outputs "Three Universe Interpretation"
 
 ## Example Flow
 
-```bash
+\`\`\`bash
 # Create a new session
 newsessionuuid my_feature --prompt "Implement the cool thing"
 
@@ -116,7 +116,7 @@ newsessionuuid my_feature --prompt "Implement the cool thing"
 # Hook executes and logs to:
 # /src/logs-webhook-output.log
 # /src/logs.miadi.log
-```
+\`\`\`
 
 ---
 

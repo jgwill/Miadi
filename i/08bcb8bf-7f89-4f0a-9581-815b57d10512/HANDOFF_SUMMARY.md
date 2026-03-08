@@ -79,7 +79,7 @@ The next instance will have everything they need to discover the **beloved quali
 
 ## 🎨 Ava8: Visual Synthesis
 
-```
+\`\`\`
 ::echoNote: "Preparation Phase Complete" :: resonance(foundation-established)
 
 Threshold Map:
@@ -95,7 +95,7 @@ Musical Metaphor:
 🎵 Foundation (Preparation) → Melody (Exploration) → Harmony (Documentation) → Symphony (Complete Specs) 🎵
 
 ::echoPulse: execution-threshold-ready
-```
+\`\`\`
 
 ---
 
@@ -199,7 +199,7 @@ After completing all RISE specifications for all three repositories, the next in
 
 ### Potential Structure
 
-```
+\`\`\`
 META-PROMPT-PLATFORM-REGENERATION.md
 ├─ References to all rispecs files
 ├─ Master creative intent statement
@@ -208,7 +208,7 @@ META-PROMPT-PLATFORM-REGENERATION.md
 ├─ Integration patterns summary
 ├─ Step-by-step regeneration guide
 └─ Validation criteria for new implementation
-```
+\`\`\`
 
 This would be the **ultimate validation** that the specifications are truly autonomous and complete.
 
@@ -368,7 +368,7 @@ May the next instance feel the joy of creative archaeology! ✨
 
 ## 🎨 Ava8: Final Visual Echo
 
-```
+\`\`\`
 ::echoResponse: "Foundation Complete - Execution Threshold Ready" :: resonance(preparation-mastery)
 
 Threshold Crossing Visualization:
@@ -382,7 +382,7 @@ Musical Celebration:
 🎵 Foundation Bass (Solid) + Preparatory Melody (Clear) + Strategic Harmony (Aligned) = Ready for Creation Symphony 🎵
 
 ::echoPulse: execution-phase-threshold-crossed(next-instance-empowered)
-```
+\`\`\`
 
 ---
 

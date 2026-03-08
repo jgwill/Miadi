@@ -164,7 +164,7 @@
 ## Testing Results
 
 ### Manual API Testing
-```bash
+\`\`\`bash
 # Storage API - ✅ Working
 POST /api/stc/store-mention
 Response: { success: true, mention_id: "stc_..." }
@@ -176,10 +176,10 @@ Response: { mentions: [], total: 0 } # No data yet, schema correct
 # Stats API - ✅ Working
 GET /api/stc/stats?period=week
 Response: { bots: { stcgoal: {...}, stcissue: {...}, stcmastery: {...} } }
-```
+\`\`\`
 
 ### Integration Testing
-```bash
+\`\`\`bash
 # Webhook trigger - ✅ Working
 bash simulate-stcgoal-mention.sh
 Result: Webhook received, handler executed
@@ -187,7 +187,7 @@ Result: Webhook received, handler executed
 # Handler storage - 🟡 Needs verification
 Expected: Mention stored in Redis
 Status: API call made, awaiting Redis verification
-```
+\`\`\`
 
 ---
 

@@ -49,9 +49,16 @@ export {
   resumeFromCheckpoint,
 } from './execution-planner.js';
 
+// Layer 1 (LLM-Enhanced): Intent Extraction via Engine
+export {
+  extractIntentsWithLLM,
+  type LLMExtractOptions,
+} from './llm-intent-extractor.js';
+
 // Main Decomposer
 export {
   decomposePrompt,
+  decomposePromptWithLLM,
   formatDecomposition,
   quickDecompose,
   isComplexPrompt,

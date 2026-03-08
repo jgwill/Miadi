@@ -14,7 +14,7 @@ A real-time ceremonial interface that transforms development work into living st
 
 ## System Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     LIVE STORY MONITOR                               │
 │  ┌─────────────────────────────────────────────────────────────┐    │
@@ -39,7 +39,7 @@ A real-time ceremonial interface that transforms development work into living st
 │  └─────────────┘  └───────────────────────────────────────────┘    │
 │                                           [Toast Container] →      │
 └─────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Layout Grid
 - **Total Width**: max-w-[1600px], centered
@@ -87,7 +87,7 @@ A real-time ceremonial interface that transforms development work into living st
 ## Data Model
 
 ### StoryScene
-```typescript
+\`\`\`typescript
 interface StoryScene {
   id: string;                    // Unique scene identifier
   universe: UniverseType;        // 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE'
@@ -99,10 +99,10 @@ interface StoryScene {
   reflections: string[];         // Guiding questions
   nextSeeds: string[];           // Plot development hints
 }
-```
+\`\`\`
 
 ### ContextLog
-```typescript
+\`\`\`typescript
 interface ContextLog {
   id: string;
   timestamp: string;
@@ -110,7 +110,7 @@ interface ContextLog {
   content: string;
   activeUniverse: UniverseType;
 }
-```
+\`\`\`
 
 **See**: `01-types.spec.md` for complete type definitions
 
@@ -182,35 +182,35 @@ interface ContextLog {
 ## Theme System
 
 ### Engineer's World (Cyan)
-```css
+\`\`\`css
 --accent-bg: bg-cyan-500/20
 --accent-text: text-cyan-300
 --bar-color: bg-cyan-500
 --icon: Code2
-```
+\`\`\`
 
 ### Ceremony World (Purple)
-```css
+\`\`\`css
 --accent-bg: bg-purple-500/20
 --accent-text: text-purple-300
 --bar-color: bg-purple-500
 --icon: Feather
-```
+\`\`\`
 
 ### Story Engine World (Pink)
-```css
+\`\`\`css
 --accent-bg: bg-pink-500/20
 --accent-text: text-pink-300
 --bar-color: bg-pink-500
 --icon: Sparkles
-```
+\`\`\`
 
 ---
 
 ## State Management
 
 ### Application State
-```typescript
+\`\`\`typescript
 // Core State
 activeUniverse: UniverseType          // Current perspective
 currentScene: StoryScene              // Displayed scene
@@ -223,7 +223,7 @@ toasts: ToastMessage[]                // Notification queue
 
 // Simulation State (for demo)
 simulationActive: boolean             // Enable mock data stream
-```
+\`\`\`
 
 ---
 
@@ -231,7 +231,7 @@ simulationActive: boolean             // Enable mock data stream
 
 On initial load, display ceremonial boot animation:
 
-```
+\`\`\`
 ┌─────────────────────────────────────────┐
 │                                         │
 │         [Activity Icon - Pulse]         │
@@ -245,7 +245,7 @@ On initial load, display ceremonial boot animation:
 │   [████████████████████░░░░░░░░░░]      │
 │                                         │
 └─────────────────────────────────────────┘
-```
+\`\`\`
 
 Duration: 2500ms, then transition with success toast.
 

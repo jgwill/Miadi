@@ -16,6 +16,7 @@ import {
   Rabbit,
   Sparkles,
   Volume2,
+  Brain,
   ChevronRight,
 } from "lucide-react"
 
@@ -170,6 +171,22 @@ export default function KidsGarden() {
       category: "advanced",
       emoji: "👣",
       titleColor: "text-teal-700",
+      titleShadow: "drop-shadow-sm",
+    },
+    {
+      id: "cross-attention",
+      title: "Cross-Attention Memory",
+      path: "/docs/kids/cross-attention-narrative",
+      icon: <Brain className="h-10 w-10 text-cyan-600" />,
+      description: "See how stories remember themselves across scenes!",
+      color: "bg-gradient-to-br from-cyan-100 to-indigo-200",
+      hoverColor: "hover:from-cyan-200 hover:to-indigo-300",
+      borderColor: "border-cyan-300",
+      shadowColor: "shadow-cyan-200/50",
+      buttonColor: "bg-cyan-500 hover:bg-cyan-600 text-white",
+      category: "advanced",
+      emoji: "🧠",
+      titleColor: "text-cyan-700",
       titleShadow: "drop-shadow-sm",
     },
   ]

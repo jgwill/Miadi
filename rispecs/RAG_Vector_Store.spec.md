@@ -12,7 +12,7 @@ This specification defines how the Miadi platform integrates with PostgreSQL-bas
 
 ### Vector Store Architecture
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────┐
 │                    Miadi Platform                           │
 ├─────────────────────────────────────────────────────────────┤
@@ -36,7 +36,7 @@ This specification defines how the Miadi platform integrates with PostgreSQL-bas
 │     │ Collection  │  │ (vectors)   │  │ & Sources   │   │
 │     └─────────────┘  └─────────────┘  └─────────────┘   │
 └─────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ### Integration Patterns
 
@@ -53,7 +53,7 @@ This specification defines how the Miadi platform integrates with PostgreSQL-bas
 **Scenario**: User gets retrieval results from Flowise RAG, wants full document access
 
 **Flow**:
-```typescript
+\`\`\`typescript
 // 1. Execute RAG query via Flowise
 const { uuid } = await fetch('/api/rag/execute', {
   method: 'POST',
@@ -72,7 +72,7 @@ const fullDoc = await fetch('/api/vector-store/document', {
     collectionName: 'project-docs'
   })
 });
-```
+\`\`\`
 
 **API Required**: `/api/vector-store/document`
 
@@ -81,7 +81,7 @@ const fullDoc = await fetch('/api/vector-store/document', {
 **Scenario**: Search documents without Flowise, directly from vector store
 
 **Flow**:
-```typescript
+\`\`\`typescript
 const results = await fetch('/api/vector-store/search', {
   method: 'POST',
   body: JSON.stringify({
@@ -95,7 +95,7 @@ const results = await fetch('/api/vector-store/search', {
     }
   })
 });
-```
+\`\`\`
 
 **API Required**: `/api/vector-store/search`
 
@@ -104,14 +104,14 @@ const results = await fetch('/api/vector-store/search', {
 **Scenario**: Browse available document collections and their statistics
 
 **Flow**:
-```typescript
+\`\`\`typescript
 // List all collections
 const collections = await fetch('/api/vector-store/collections');
 
 // Get collection statistics
 const stats = await fetch(`/api/vector-store/collections/${collectionName}/stats`);
 // Returns: documentCount, embeddingDimension, lastUpdated, size
-```
+\`\`\`
 
 **APIs Required**: 
 - `/api/vector-store/collections`
@@ -122,7 +122,7 @@ const stats = await fetch(`/api/vector-store/collections/${collectionName}/stats
 **Scenario**: Use RAG results in multiple platform contexts
 
 **Flow**:
-```typescript
+\`\`\`typescript
 // Store RAG results in spiral memory with vector metadata
 await fetch('/api/memory/spiral', {
   method: 'POST',
@@ -147,13 +147,13 @@ const fullDocs = await Promise.all(
     fetch(`/api/vector-store/document/${vs.documentId}`)
   )
 );
-```
+\`\`\`
 
 ## Technical Implementation
 
 ### PostgreSQL Connection Configuration
 
-```typescript
+\`\`\`typescript
 // lib/vector-store-config.ts
 export interface VectorStoreConfig {
   host: string;
@@ -174,11 +174,11 @@ export const vectorStoreConfig: VectorStoreConfig = {
   ssl: process.env.PGVECTOR_SSL === 'true',
   poolSize: parseInt(process.env.PGVECTOR_POOL_SIZE || '10')
 };
-```
+\`\`\`
 
 ### Vector Store Service
 
-```typescript
+\`\`\`typescript
 // lib/vector-store-service.ts
 import { Pool } from 'pg';
 import { vectorStoreConfig } from './vector-store-config';
@@ -215,7 +215,7 @@ export class VectorStoreService {
     // Implementation: Get collection metadata
   }
 }
-```
+\`\`\`
 
 ### API Routes
 
@@ -224,7 +224,7 @@ export class VectorStoreService {
 **Purpose**: Direct semantic search in vector store
 
 **Request**:
-```typescript
+\`\`\`typescript
 {
   query: string;
   collectionName: string;
@@ -237,10 +237,10 @@ export class VectorStoreService {
     [key: string]: any;
   };
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   results: Array<{
     pageContent: string;
@@ -256,23 +256,23 @@ export class VectorStoreService {
   query: string;
   collectionName: string;
 }
-```
+\`\`\`
 
 #### 2. `/api/vector-store/document`
 **Method**: POST  
 **Purpose**: Retrieve full document by source/ID
 
 **Request**:
-```typescript
+\`\`\`typescript
 {
   source?: string;         // Document source path
   id?: string;             // Document ID
   collectionName: string;
 }
-```
+\`\`\`
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   id: string;
   content: string;
@@ -286,14 +286,14 @@ export class VectorStoreService {
   };
   embedding?: number[];    // Optional if requested
 }
-```
+\`\`\`
 
 #### 3. `/api/vector-store/collections`
 **Method**: GET  
 **Purpose**: List available document collections
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   collections: Array<{
     name: string;
@@ -304,14 +304,14 @@ export class VectorStoreService {
     lastUpdated: string;
   }>;
 }
-```
+\`\`\`
 
 #### 4. `/api/vector-store/collections/{name}/stats`
 **Method**: GET  
 **Purpose**: Get statistics for specific collection
 
 **Response**:
-```typescript
+\`\`\`typescript
 {
   name: string;
   documentCount: number;
@@ -323,7 +323,7 @@ export class VectorStoreService {
   topCategories?: Array<{ category: string; count: number }>;
   topSources?: Array<{ source: string; count: number }>;
 }
-```
+\`\`\`
 
 ## MCP Tools Integration
 
@@ -332,7 +332,7 @@ export class VectorStoreService {
 **Tool**: `@modelcontextprotocol/server-postgres`
 
 **Configuration** (`.mcp.json`):
-```json
+\`\`\`json
 {
   "mcpServers": {
     "postgres-vector": {
@@ -345,7 +345,7 @@ export class VectorStoreService {
     }
   }
 }
-```
+\`\`\`
 
 **Available Tools**:
 - `postgres_query` - Execute SQL queries
@@ -354,7 +354,7 @@ export class VectorStoreService {
 - `postgres_select` - SELECT queries with filters
 
 **Usage in MCP Tools**:
-```typescript
+\`\`\`typescript
 // mcp_server/src/tools/vector-store-tools.ts
 export const vectorStoreSearchTool = {
   name: 'miadi-vector-search',
@@ -376,7 +376,7 @@ export const vectorStoreSearchTool = {
     });
   }
 };
-```
+\`\`\`
 
 ## Ceremonial Alignment
 
@@ -396,7 +396,7 @@ export const vectorStoreSearchTool = {
 
 **Synthesis**:
 Search results include both similarity scores AND relational context:
-```typescript
+\`\`\`typescript
 {
   result: {
     content: "...",
@@ -408,7 +408,7 @@ Search results include both similarity scores AND relational context:
     }
   }
 }
-```
+\`\`\`
 
 ## Flowise Integration Points
 
@@ -421,7 +421,7 @@ Search results include both similarity scores AND relational context:
 
 ### Document Enrichment
 
-```typescript
+\`\`\`typescript
 // Enrich Flowise results with platform context
 const enrichedResults = await Promise.all(
   flowiseResults.attachedDocuments.map(async (doc) => {
@@ -440,7 +440,7 @@ const enrichedResults = await Promise.all(
     };
   })
 );
-```
+\`\`\`
 
 ## Security Considerations
 
@@ -486,7 +486,7 @@ const enrichedResults = await Promise.all(
 
 ### Complete Workflow
 
-```typescript
+\`\`\`typescript
 // 1. Execute RAG query via Flowise
 const ragResponse = await fetch('/api/rag/execute', {
   method: 'POST',
@@ -555,7 +555,7 @@ const relatedDocs = await fetch('/api/vector-store/search', {
     filters: { ceremonialPhase: 'migwech' }
   })
 });
-```
+\`\`\`
 
 ## Integration with Existing Systems
 

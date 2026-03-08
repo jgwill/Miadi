@@ -8,5 +8,3 @@ Looking at the plan: `~/.claude/plans/federated-purring-fog.md` I am not sure I 
 
 `PRELAUNCHING_CEREMONIAL.md`
 `PRELAUNCHING_NARRATIVE.md`
-
-

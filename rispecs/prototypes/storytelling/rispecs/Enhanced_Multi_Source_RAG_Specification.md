@@ -38,7 +38,7 @@ The Enhanced Multi-Source RAG system transforms story generation from reactive c
 
 #### Core Architecture
 
-```
+\`\`\`
 Enhanced Multi-Source RAG Pipeline
 ├── Web Content Fetcher
 │   ├── URL Extraction from Scratchpad
@@ -60,7 +60,7 @@ Enhanced Multi-Source RAG Pipeline
     ├── Multi-Source Embedding
     ├── Context-Aware Retrieval
     └── Source Attribution
-```
+\`\`\`
 
 #### Advancing Pattern Implementations
 
@@ -143,18 +143,18 @@ Enhanced Multi-Source RAG Pipeline
 - **Dependencies**: Tiered optional dependencies for different feature sets
 
 **Installation Options**
-```bash
+\`\`\`bash
 pip install storytelling              # Core functionality
 pip install storytelling[enhanced]   # Multi-source RAG + tracing
 pip install storytelling[all]        # Complete feature set
-```
+\`\`\`
 
 ### Phase 4: Export (Implementation Patterns)
 
 #### Usage Patterns
 
 ##### Writer-Centric Workflow
-```bash
+\`\`\`bash
 # Interactive story generation with automatic knowledge building
 python -m storytelling
 
@@ -163,10 +163,10 @@ python -m storytelling --prompt my_story.txt
 
 # Configuration-driven generation
 python -m storytelling --config gemini-config.json --prompt story.txt
-```
+\`\`\`
 
 ##### API Integration Patterns
-```python
+\`\`\`python
 from storytelling import WillWriteConfig, generate_story
 from storytelling.enhanced_rag import create_enhanced_knowledge_base
 
@@ -185,7 +185,7 @@ config = WillWriteConfig(
 
 # Generate with tracing
 story = generate_story("My story prompt", config, retriever=rag_result['retriever'])
-```
+\`\`\`
 
 #### Deployment Patterns
 

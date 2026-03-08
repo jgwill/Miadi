@@ -84,9 +84,9 @@
 ## For Local Agent: What To Do
 
 👉 **Execute this file**:
-```bash
+\`\`\`bash
 LAUNCH___session_id__pre_issue_104__followUp_customgpt_ceremonial_platform_20251111_2511131404.sh
-```
+\`\`\`
 
 The plan embedded in that script references:
 - `workspace/customgpt-ceremonial-platform-20251111/PRE_LAUNCH_PLAN_LOCAL_AGENT_RESOURCE_RETRIEVAL.md`
@@ -113,7 +113,7 @@ The plan embedded in that script references:
 
 ## Current Folder Structure
 
-```
+\`\`\`
 workspace/customgpt-ceremonial-platform-20251111/
 │
 ├── 00_START_HERE.md ✅
@@ -130,7 +130,7 @@ workspace/customgpt-ceremonial-platform-20251111/
     ├── IAIP_directions/
     ├── The_Playful_Pedagogue_Prototype/
     └── Plan_Patterns/
-```
+\`\`\`
 
 ---
 

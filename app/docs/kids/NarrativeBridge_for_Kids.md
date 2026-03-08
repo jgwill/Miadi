@@ -56,7 +56,7 @@ This is where Miette weaves tales! She notices:
 
 When something happens (we call these "webhook events"), here's the magic journey:
 
-```
+\`\`\`
 1. 📨 Event happens (like "Issue Opened")
    ↓
 2. 🌌 Narrative Processor catches it
@@ -71,7 +71,7 @@ When something happens (we call these "webhook events"), here's the magic journe
 5. 📖 A "story beat" is created
    ↓
 6. ✨ Everyone can see what happened through all three lenses!
-```
+\`\`\`
 
 ## 🎨 The Story Beats
 

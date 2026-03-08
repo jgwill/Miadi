@@ -32,7 +32,7 @@ Standard Node.js `readline` fires on every line break, making it impossible to:
 
 ### Solution Architecture
 
-```
+\`\`\`
 User Types/Pastes
        ↓
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -50,7 +50,7 @@ User Types/Pastes
 └──────────────────────────────────────────────────────────────────────┘
        ↓
   onSubmit(fullInput: string)  // All lines joined with \n
-```
+\`\`\`
 
 ### Core Dependencies
 
@@ -96,7 +96,7 @@ Enable natural multiline input in terminal applications where:
 
 ### Class: MultilineInput
 
-```typescript
+\`\`\`typescript
 interface MultilineInputOptions {
   prompt: string;                    // Main prompt (e.g., "🌌 you> ")
   continuationPrompt?: string;       // Continuation prompt (e.g., "... ")
@@ -113,7 +113,7 @@ class MultilineInput extends EventEmitter {
   pause(): void;       // Pause for subcommands
   resume(): void;      // Resume after pause
 }
-```
+\`\`\`
 
 ### Key Bindings
 
@@ -134,7 +134,7 @@ class MultilineInput extends EventEmitter {
 
 Paste is detected by receiving multiple characters in a single `data` event:
 
-```typescript
+\`\`\`typescript
 private handleData = async (data: string): Promise<void> => {
   // Paste detection: multiple chars without escape sequence
   if (data.length > 1 && !data.startsWith('\x1B')) {
@@ -143,16 +143,16 @@ private handleData = async (data: string): Promise<void> => {
   }
   // Single character processing...
 };
-```
+\`\`\`
 
 ### Visual Rendering
 
-```
+\`\`\`
 🌌 you> First line of my prompt
 ... and this is a continuation
 ... with multiple lines
 ... [Enter to submit, Ctrl+J for more lines]
-```
+\`\`\`
 
 ---
 
@@ -160,7 +160,7 @@ private handleData = async (data: string): Promise<void> => {
 
 ### Integration Pattern
 
-```typescript
+\`\`\`typescript
 import { MultilineInput, supportsMultilineInput } from './multiline-input.js';
 
 if (supportsMultilineInput()) {
@@ -175,11 +175,11 @@ if (supportsMultilineInput()) {
 } else {
   // Fallback to readline
 }
-```
+\`\`\`
 
 ### Pause/Resume for Subcommands
 
-```typescript
+\`\`\`typescript
 // Before launching dashboard or other interactive mode
 multilineInput.pause();
 
@@ -187,15 +187,15 @@ await dashboard.start();
 
 // After dashboard exits
 multilineInput.resume();
-```
+\`\`\`
 
 ### TTY Detection
 
-```typescript
+\`\`\`typescript
 export function supportsMultilineInput(): boolean {
   return process.stdin.isTTY === true;
 }
-```
+\`\`\`
 
 ---
 

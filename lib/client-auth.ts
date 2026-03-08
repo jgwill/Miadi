@@ -50,4 +50,4 @@ export function clearAuthToken(): void {
 // Check if we have a valid token
 export function hasAuthToken(): boolean {
   return getAuthToken().length > 0;
-} 
+}

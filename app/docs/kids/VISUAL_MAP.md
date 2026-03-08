@@ -2,7 +2,7 @@
 
 ## Quick Reference: Where Everything Is & How It's Connected
 
-```
+\`\`\`
 🪄 TUSHELL MAGIC LAND
     ↓
     ├─────────────────────────────────────────────────────────────┐
@@ -207,7 +207,7 @@ KEY FEATURES
 ✅ Backward Compatibility (other topics still accessible)
 
 
-```
+\`\`\`
 
 ---
 
@@ -239,4 +239,3 @@ When the kids portal is working well, you should see:
 ---
 
 *This visual map helps orient anyone exploring the kids portal!*
-

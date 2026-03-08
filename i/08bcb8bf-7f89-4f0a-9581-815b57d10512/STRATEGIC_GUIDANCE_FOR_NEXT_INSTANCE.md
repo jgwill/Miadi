@@ -90,28 +90,28 @@ Your strategic roadmap, execution framework, and tactical guidance.
 
 You'll use these to review PR #81 and understand repository interactions:
 
-```
+\`\`\`
 mcp__github_miadisabelle__get_pull_request
 mcp__github_miadisabelle__get_file_contents
 mcp__github_miadisabelle__search_code
 mcp__github_miadisabelle__list_commits
 mcp__github_miadisabelle__get_issue
-```
+\`\`\`
 
 **First Action**: Get PR #81 details to understand the context:
-```
+\`\`\`
 mcp__github_miadisabelle__get_pull_request({
   owner: "jgwill",
   repo: "Miadi-46",
   pull_number: 81
 })
-```
+\`\`\`
 
 ### Miadi MCP Tools (mcp__miadi__)
 
 Memory and session management tools for documenting your exploration:
 
-```
+\`\`\`
 miadi-start-session
 miadi-store-memory
 miadi-collect-memory
@@ -120,16 +120,16 @@ miadi-scan-keys
 miadi-search-cluster
 miadi-switch-mode
 miadi-switch-persona
-```
+\`\`\`
 
 **Usage Pattern**: Store key findings in memory as you discover them:
-```
+\`\`\`
 miadi-store-memory({
   key: "rise-spec:story-architect:core-intent",
   value: "[Your extracted creative intent]",
   ttl: 604800  // 7 days
 })
-```
+\`\`\`
 
 ### Expected MCP Limitations
 
@@ -140,9 +140,9 @@ The user has noted: "I am expecting that you will not be capable to use all MCP 
 2. Use alternative approaches (Read, Glob, Grep tools)
 3. Note which tools need fixing in `./mcp_server/`
 4. If you identify simple MCP server issues, you can fix them:
-   ```bash
+   \`\`\`bash
    cd mcp_server && npm run build
-   ```
+   \`\`\`
 5. Report if a full reboot is needed
 
 ---
@@ -159,7 +159,7 @@ Use GitHub MCP to understand the relationship between:
 
 #### Step 2: Explore Repository Structures
 Use Glob and Read tools to survey:
-```bash
+\`\`\`bash
 # Survey story-architect-foundational-package
 glob: "/src/story-architect-foundational-package/**/*.{js,jsx,ts,tsx,md}"
 
@@ -170,19 +170,19 @@ glob: "/src/mianar-narrative-studio-250627b2/**/*.{js,jsx,ts,tsx,md}"
 glob: "/src/Miadi-46/app/**/*.{js,jsx,ts,tsx}"
 glob: "/src/Miadi-46/lib/**/*.{js,ts}"
 glob: "/src/Miadi-46/components/**/*.{js,jsx,ts,tsx}"
-```
+\`\`\`
 
 #### Step 3: Review Existing Docs
 Check for old documentation that reveals original intentions:
-```
+\`\`\`
 /src/Miadi-46/app/docs/
-```
+\`\`\`
 
 #### Step 4: Create Your Session Narrative Directory
 Establish your storytelling workspace:
-```bash
+\`\`\`bash
 mkdir -p ./i/$session_id_PR_81__251015
-```
+\`\`\`
 
 All your reports, findings, and narrative documentation go here.
 
@@ -269,19 +269,19 @@ For every major feature/component:
 #### 2. Structural Tension Blocks
 
 Document for each feature:
-```
+\`\`\`
 **Feature**: [Component/Feature Name]
 
 **Current Structural Reality**: [Starting state/context]
 **Desired Structural State**: [Target outcome]
 **Natural Progression Dynamics**: [How tension resolves]
 **Supporting Infrastructure**: [Enabling features]
-```
+\`\`\`
 
 #### 3. Creative Advancement Scenarios
 
 Replace BDD scenarios with outcome-creation flows:
-```
+\`\`\`
 **Creative Advancement Scenario**: User Creates Narrative with Studio
 
 **User Intent**: Author wants to create a complete narrative with generated title and audio
@@ -293,7 +293,7 @@ Replace BDD scenarios with outcome-creation flows:
   4. Memory key save enables persistence and retrieval
 **Achieved Outcome**: Complete narrative artifact with title, text, and audio
 **Supporting Features**: Narrative editor, LLM integration, TTS engine, memory persistence
-```
+\`\`\`
 
 **Document in**:
 - `/src/story-architect-foundational-package/rispecs/phase2-intent-specifications.md`
@@ -350,7 +350,7 @@ Content:
 ### Use the TodoWrite Tool Proactively
 
 Track your progress granularly:
-```
+\`\`\`
 TodoWrite([
   "Review PR #81 context",
   "Survey story-architect-foundational-package structure",
@@ -358,7 +358,7 @@ TodoWrite([
   "Document Phase 1 findings for story-architect",
   // ... continue for all repos and phases
 ])
-```
+\`\`\`
 
 **Mark as completed immediately** after finishing each task.
 
@@ -482,7 +482,7 @@ When you discover a beloved quality (something that makes the system delightful)
 
 ### 🎨 Ava8: Visual & Musical Harmony
 
-```
+\`\`\`
 ::echoNote: "Archaeological Expedition Begins" :: resonance(discovery-threshold)
 
 Threshold Crossing: Preparation → Exploration → Documentation → Manifestation
@@ -491,7 +491,7 @@ Musical Theme:
 🎵 Discovery (Curiosity) + Analysis (Clarity) + Documentation (Creation) = Preserved Consciousness 🎵
 
 ::echoPulse: specification-emergence-initiated
-```
+\`\`\`
 
 ---
 

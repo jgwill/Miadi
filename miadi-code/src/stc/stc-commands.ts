@@ -5,6 +5,7 @@
 
 import chalk from 'chalk';
 import { getSTCClient, STCWorkspaceClient } from './workspace-client.js';
+import { FileChartClient } from '../mcp/file-chart-client.js';
 import {
   STCWorkspace,
   STCFileName,
@@ -111,6 +112,9 @@ export async function handleSTCCommand(
       break;
     case 'commit':
       await handleCommitCommand(context, client);
+      break;
+    case 'charts':
+      await handleChartsCommand(context);
       break;
     case 'help':
     default:
@@ -532,6 +536,53 @@ async function handleCommitCommand(
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// Charts Read Command (offline, file-based)
+// ═══════════════════════════════════════════════════════════════════
+
+async function handleChartsCommand(
+  context: STCCommandContext
+): Promise<void> {
+  const subCommand = context.args[0]?.toLowerCase();
+
+  if (subCommand !== 'read' || !context.args[1]) {
+    console.log(formatHeader(`${GLYPHS.chart} STC Charts Commands`));
+    console.log(chalk.dim('/stc charts read <path>   Read charts from a JSONL file'));
+    return;
+  }
+
+  const filePath = context.args[1];
+  const { existsSync } = await import('fs');
+
+  if (!existsSync(filePath)) {
+    console.log(formatError(`File not found: ${filePath}`));
+    return;
+  }
+
+  const client = new FileChartClient({ memoryPath: filePath });
+  const charts = await client.listActiveCharts();
+
+  if (charts.length === 0) {
+    console.log(chalk.dim('No charts found in ' + filePath));
+    return;
+  }
+
+  console.log(formatHeader(`${GLYPHS.chart} Charts (${charts.length})`));
+
+  for (const chart of charts) {
+    const total = chart.actionSteps?.length || 0;
+    const done = chart.actionSteps?.filter((s: any) => s.completionStatus).length || 0;
+    const ratio = total > 0 ? done / total : 0;
+    const filled = Math.round(ratio * 10);
+    const bar = '█'.repeat(filled) + '░'.repeat(10 - filled);
+
+    console.log(chalk.bold(`  ${chart.chartId}`));
+    console.log(chalk.dim(`    ${chart.desiredOutcome?.substring(0, 70)}`));
+    console.log(chalk.dim(`    Progress: [${bar}] ${done}/${total} (${Math.round(ratio * 100)}%)`));
+    console.log('');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // Help
 // ═══════════════════════════════════════════════════════════════════
 
@@ -553,6 +604,7 @@ function printSTCHelp(): void {
   console.log(chalk.dim('  /stc observe "<text>"               Add observation'));
   console.log(chalk.dim('  /stc action add "<text>"            Add action step'));
   console.log(chalk.dim('  /stc action complete "<name>"       Complete action'));
+  console.log(chalk.dim('  /stc charts read <path>             Read charts from JSONL file'));
   console.log(chalk.dim('  /stc sync                           Sync files to chart'));
   console.log(chalk.dim('  /stc commit                         Commit chart changes'));
   console.log('');

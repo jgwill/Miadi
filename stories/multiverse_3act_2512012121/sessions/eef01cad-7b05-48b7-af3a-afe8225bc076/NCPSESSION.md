@@ -174,7 +174,7 @@ The three sentinels are now listening. Future work will give them intelligence -
 
 ## Metadata
 
-```json
+\`\`\`json
 {
   "session_id": "eef01cad-7b05-48b7-af3a-afe8225bc076",
   "issue": "jgwill/Miadi#158",
@@ -187,7 +187,7 @@ The three sentinels are now listening. Future work will give them intelligence -
   "three_universe_alignment": true,
   "narrative_coherence": "high"
 }
-```
+\`\`\`
 
 ---
 

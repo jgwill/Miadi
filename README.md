@@ -1,9 +1,11 @@
-# Narrative Group Database
+# Miadi - Narrative Group Database
 
 A powerful narrative computing hub for distributed systems, enabling advanced data management, workflow orchestration, and narrative performance capabilities.
+* OUtdated, need a looking in ./rispecs/ and upgrade this.
+
 
 ## SEE: [DEPLOYMENT](DEPLOYMENT.md)
-
+* Is outdated
 
 ![Narrative Group Database](https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image-SdZ4mejPkkZxIRYJGrUwJSBX2DLzye.png)
 
@@ -32,6 +34,25 @@ Narrative Group Database (formerly EdgeHub) is a comprehensive platform for mana
 - **Advanced Visualization**: Cluster view for key relationships and content overlays
 - **Dark/Light Mode**: Full theme support with toggle functionality
 - **Auto-refresh**: Real-time updates with visual indicators
+- **Articles System**: Four Directions–themed article publishing with markdown scanning and upload (`/articles`)
+- **Medicine Wheel Integration**: npm packages for Indigenous-aligned ontology, ceremony protocol, and narrative engine
+
+## 🔗 Medicine Wheel Integration
+
+Miadi integrates with the [Medicine Wheel Developer Suite](https://github.com/jgwill/medicine-wheel) — seven npm packages encoding Indigenous relational ontology as TypeScript code.
+
+**Installed packages:**
+- `medicine-wheel-ontology-core` — Direction types, RelationalNode, Wilson alignment scoring
+- `medicine-wheel-ui-components` — DirectionCard, BeatTimeline, OcapBadge components
+- `medicine-wheel-ceremony-protocol` — Ceremony phase transitions and governance
+- `medicine-wheel-narrative-engine` — Narrative beat sequencing and arc validation
+
+**Integration points:**
+- `/articles` — Articles themed by Four Directions (East=Vision, South=Analysis, West=Validation, North=Action)
+- `miadi-code` — Terminal agent sessions structured as ceremony phases
+- Shared rispecs in both `./rispecs/` and `/workspace/repos/jgwill/medicine-wheel/rispecs/`
+
+See: `rispecs/README.md` → "Integration with External Specifications" for full cross-reference.
 
 ## 🚀 Getting Started
 
@@ -253,3 +274,6 @@ This project is licensed under the [MIT License](LICENSE) - see the file for det
 - [Upstash Redis](https://upstash.com/)
 - [Vercel](https://vercel.com/)
 - [Tailwind CSS](https://tailwindcss.com/)
+- [Robert Fritz](https://robertfritz.com)
+- Shawn Wilson
+- Narrative Context Protocol

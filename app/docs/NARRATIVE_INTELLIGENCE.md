@@ -8,7 +8,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
 
 ### Core Components
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────────┐
 │                    Webhook Events                           │
 │  (GitHub Issues, Pushes, PRs, Sessions, etc.)               │
@@ -57,7 +57,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
 │  - Narrative Lattice Weaver                                 │
 │  - Narrative Performance                                    │
 └─────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ## The Three Universes
 
@@ -66,7 +66,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
 **Purpose**: Technical precision and structural integrity
 
 **Classification Map**:
-```typescript
+\`\`\`typescript
 {
   'issues.opened': 'feature_request',
   'issues.closed': 'task_complete',
@@ -75,7 +75,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
   'pull_request.merged': 'integration_complete',
   'newsessionuuid': 'session_initialization'
 }
-```
+\`\`\`
 
 **Context Assessment**:
 - **Priority**: CRITICAL, HIGH, NORMAL, LOW (from labels/keywords)
@@ -88,7 +88,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
 **Purpose**: Relational accountability and ceremonial practices
 
 **Classification Map**:
-```typescript
+\`\`\`typescript
 {
   'issues.opened': 'co_creation_invitation',
   'issues.closed': 'completion_acknowledgment',
@@ -97,7 +97,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
   'pull_request.merged': 'integration_celebration',
   'newsessionuuid': 'journey_beginning'
 }
-```
+\`\`\`
 
 **Context Assessment**:
 - **Seven Generation Impact**: HIGH (affects architecture/protocol) or MODERATE
@@ -110,7 +110,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
 **Purpose**: Narrative arc and meaning-making
 
 **Classification Map**:
-```typescript
+\`\`\`typescript
 {
   'issues.opened': 'inciting_incident',
   'push': 'rising_action',
@@ -118,7 +118,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
   'pull_request.merged': 'resolution',
   'newsessionuuid': 'new_chapter'
 }
-```
+\`\`\`
 
 **Context Assessment**:
 - **Narrative Function**: Core story role of the event
@@ -133,7 +133,7 @@ The Narrative Intelligence System is a groundbreaking approach to understanding 
 Analyzes a webhook event through all three universes.
 
 **Request**:
-```json
+\`\`\`json
 {
   "event_type": "issues.opened",
   "event_id": "abc123",
@@ -143,10 +143,10 @@ Analyzes a webhook event through all three universes.
   "sender": "username",
   "payload": { /* full webhook payload */ }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "engineer": {
     "intent": "feature_request",
@@ -185,23 +185,23 @@ Analyzes a webhook event through all three universes.
   "lead_universe": "story_engine",
   "coherence_score": 0.92
 }
-```
+\`\`\`
 
 ### POST /api/narrative-bridge/create-beat
 
 Creates a story beat from analyzed event.
 
 **Request**:
-```json
+\`\`\`json
 {
   "event_id": "abc123",
   "analysis": { /* ThreeUniverseAnalysis from analyze endpoint */ },
   "raw_payload": { /* original webhook payload */ }
 }
-```
+\`\`\`
 
 **Response**:
-```json
+\`\`\`json
 {
   "beat_id": "beat-abc123",
   "message": "Story beat created successfully",
@@ -230,7 +230,7 @@ Creates a story beat from analyzed event.
     }
   }
 }
-```
+\`\`\`
 
 ### GET /api/narrative-bridge/get-position
 
@@ -239,7 +239,7 @@ Gets current narrative position (act, phase).
 **Request**: Query parameter `event_id`
 
 **Response**:
-```json
+\`\`\`json
 {
   "act": 1,
   "phase": "setup",
@@ -247,13 +247,13 @@ Gets current narrative position (act, phase).
   "recent_beats": 5,
   "total_beats": 42
 }
-```
+\`\`\`
 
 ## Story Beat Structure
 
 ### Beat Components
 
-```typescript
+\`\`\`typescript
 interface StoryBeat {
   id: string;              // Unique beat identifier
   event_id: string;        // Original webhook event ID
@@ -275,7 +275,7 @@ interface StoryBeat {
   characters: string[];    // Involved characters
   metadata: Record<string, unknown>; // Additional context
 }
-```
+\`\`\`
 
 ### Narrative Progression
 
@@ -297,7 +297,7 @@ Beats follow three-act structure:
 
 Coherence measures alignment across three universes:
 
-```typescript
+\`\`\`typescript
 function calculateCoherence(
   engineer: UniversePerspective,
   ceremony: UniversePerspective,
@@ -320,7 +320,7 @@ function calculateCoherence(
   
   return Math.min(1.0, avgConfidence + bonus);
 }
-```
+\`\`\`
 
 **Interpretation**:
 - **0.9-1.0**: Excellent alignment - all three universes see clearly
@@ -334,14 +334,14 @@ function calculateCoherence(
 
 Individual hooks (issues, push, newsessionuuid) call the narrative processor:
 
-```bash
+\`\`\`bash
 # .github-hooks/issues
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
   echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   (echo "$PAYLOAD" | "$SCRIPT_DIR/narrative_processor.sh" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE") &
 fi
-```
+\`\`\`
 
 ### Processor Workflow
 
@@ -357,7 +357,7 @@ fi
 
 The system broadcasts events to connected clients:
 
-```typescript
+\`\`\`typescript
 // app/api/live-story-monitor/stream/route.ts
 export async function GET() {
   const stream = new ReadableStream({
@@ -376,7 +376,7 @@ export async function GET() {
     }
   });
 }
-```
+\`\`\`
 
 ## UI Components
 
@@ -417,12 +417,12 @@ export async function GET() {
 
 ### Redis Keys
 
-```
+\`\`\`
 ncp:event:{event_id}        - Event analysis cache (24h TTL)
 ncp:beat:{beat_id}          - Story beat data
 ncp:session:{session_id}    - Performance session data
 ncp:narrative:{narrative_key} - Generated narrative content
-```
+\`\`\`
 
 ### Event History
 
@@ -437,7 +437,7 @@ Events are retained:
 
 Future integration with Flowise or other LLM orchestration:
 
-```bash
+\`\`\`bash
 case "$LEAD_UNIVERSE" in
   "engineer")
     curl -s "$FLOWISE_URL/api/v1/prediction/tech-analyzer" -d "..."
@@ -449,20 +449,20 @@ case "$LEAD_UNIVERSE" in
     curl -s "$FLOWISE_URL/api/v1/prediction/narrative-analyzer" -d "..."
     ;;
 esac
-```
+\`\`\`
 
 ### Custom Classifications
 
 Add new event types by extending classification maps:
 
-```typescript
+\`\`\`typescript
 // In analyze/route.ts
 const intentMap: Record<string, string> = {
   'issues.opened': 'feature_request',
   'custom.event': 'custom_intent', // Add here
   // ...
 };
-```
+\`\`\`
 
 ## Best Practices
 

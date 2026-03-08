@@ -19,7 +19,7 @@ All output, including logs and the final story, must be saved within a main sess
 -   **Traceability Subdirectory:** Inside the session directory, a subdirectory named `LangchainDebug/` must be created to store the detailed LLM interaction logs.
 
 **Example Structure:**
-```
+\`\`\`
 Logs/
 └── Generation_2025-08-05_10-30-00/
     ├── LangchainDebug/
@@ -30,7 +30,7 @@ Logs/
     ├── Main.log
     ├── Story.md
     └── Story.json
-```
+\`\`\`
 
 ## 3. Enhanced Logging and Tracing Architecture ✅ **UPDATED**
 
