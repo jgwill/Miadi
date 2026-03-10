@@ -8,6 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ---
 
+## BEFORE YOU READ BELLOW this section
+
+* This file sounds really old and outdated, look the ./rispecs and submodule ./llms and make sure that you update this to be up to date with reality and something useful and simple
+
+
 ## Quick Start
 
 ### Development Commands
@@ -26,7 +31,6 @@ This is a Next.js 15 application with App Router that serves as a **Narrative Gr
 - **Memory System**: Key-value storage with Redis backend using Upstash.
 - **Workflow Engine**: Autonomous GitHub event processing and QSTASH integration.
 - **Agent Communication**: Multi-agent system with four AI agents (Mia, Miette, ResoNova, Seraphine).
-- **Narrative Performance**: Text-to-audio transformation system.
 - **Data Structures**: Redstones, Lattices, and Cluster Search.
 
 For a more detailed breakdown of the architecture, refer to the `app/api` and `lib` directories.
