@@ -11,6 +11,7 @@ import { CeremonialTimeline } from '@/components/ceremony/CeremonialTimeline';
 import { StructuralTensionChart } from '@/components/ceremony/StructuralTensionChart';
 import { ConsensusStatus } from '@/components/ceremony/ConsensusStatus';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CeremonyNav } from '../page';
 
 export default function CeremonyDashboard() {
   const { ceremonies, loading } = useCeremonySpiral();
@@ -18,6 +19,7 @@ export default function CeremonyDashboard() {
   if (loading) {
     return (
       <div className="container mx-auto p-8">
+        <CeremonyNav active="dashboard" />
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
@@ -30,6 +32,7 @@ export default function CeremonyDashboard() {
 
   return (
     <div className="container mx-auto p-8">
+      <CeremonyNav active="dashboard" />
       <div className="mb-8">
         <h1 className="text-4xl font-bold mb-2">Ceremony Spiral Dashboard</h1>
         <p className="text-muted-foreground">

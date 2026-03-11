@@ -1,0 +1,150 @@
+/**
+ * Ceremony List API — GET (list/filter) & POST (create)
+ *
+ * Uses the Medicine Wheel Data Store (Upstash Redis adapter)
+ * for ceremony CRUD via medicine-wheel key patterns.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  createCeremony,
+  getCeremony,
+  getAllCeremonies,
+  getCeremoniesByDirection,
+  getCeremoniesByType,
+  getCeremoniesTimeline,
+} from '@/lib/medicine-wheel-store';
+import type {
+  DirectionName,
+  CeremonyType,
+  CeremonyLog,
+} from 'medicine-wheel-ontology-core';
+
+const VALID_DIRECTIONS: DirectionName[] = ['east', 'south', 'west', 'north'];
+const VALID_TYPES: CeremonyType[] = [
+  'smudging',
+  'talking_circle',
+  'spirit_feeding',
+  'opening',
+  'closing',
+];
+
+// ── GET /api/ceremony/list ──────────────────────────────────────────────────
+// Query params:
+//   ?direction=east        — filter by direction
+//   ?type=opening           — filter by ceremony type
+//   ?id=ceremony-123        — fetch single ceremony by ID
+//   ?limit=20               — max results (default 50)
+//   ?timeline=true          — return in timeline order (default)
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const direction = searchParams.get('direction') as DirectionName | null;
+    const type = searchParams.get('type') as CeremonyType | null;
+    const id = searchParams.get('id');
+    const limit = Math.min(parseInt(searchParams.get('limit') ?? '50', 10), 200);
+    const timeline = searchParams.get('timeline') !== 'false';
+
+    // Single ceremony by ID
+    if (id) {
+      const ceremony = await getCeremony(id);
+      if (!ceremony) {
+        return NextResponse.json({ error: `Ceremony '${id}' not found` }, { status: 404 });
+      }
+      return NextResponse.json({ ceremony });
+    }
+
+    let ceremonies: CeremonyLog[];
+
+    if (direction) {
+      if (!VALID_DIRECTIONS.includes(direction)) {
+        return NextResponse.json(
+          { error: `Invalid direction. Must be one of: ${VALID_DIRECTIONS.join(', ')}` },
+          { status: 400 }
+        );
+      }
+      ceremonies = await getCeremoniesByDirection(direction);
+    } else if (type) {
+      if (!VALID_TYPES.includes(type)) {
+        return NextResponse.json(
+          { error: `Invalid type. Must be one of: ${VALID_TYPES.join(', ')}` },
+          { status: 400 }
+        );
+      }
+      ceremonies = await getCeremoniesByType(type);
+    } else if (timeline) {
+      ceremonies = await getCeremoniesTimeline(limit);
+    } else {
+      ceremonies = await getAllCeremonies(limit);
+    }
+
+    return NextResponse.json({
+      ceremonies: ceremonies.slice(0, limit),
+      count: ceremonies.length,
+      filters: {
+        ...(direction && { direction }),
+        ...(type && { type }),
+        limit,
+      },
+    });
+  } catch (err) {
+    console.error('[ceremony/list] GET error:', err);
+    return NextResponse.json(
+      { error: 'Failed to list ceremonies' },
+      { status: 500 }
+    );
+  }
+}
+
+// ── POST /api/ceremony/list ─────────────────────────────────────────────────
+// Body: CeremonyLog JSON (id, type, direction, participants, etc.)
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+
+    // Validate required fields
+    const { id, type, direction, participants, medicines_used, intentions, timestamp } = body;
+
+    if (!id || typeof id !== 'string') {
+      return NextResponse.json({ error: 'Missing or invalid "id"' }, { status: 400 });
+    }
+    if (!type || !VALID_TYPES.includes(type)) {
+      return NextResponse.json(
+        { error: `Invalid "type". Must be one of: ${VALID_TYPES.join(', ')}` },
+        { status: 400 }
+      );
+    }
+    if (!direction || !VALID_DIRECTIONS.includes(direction)) {
+      return NextResponse.json(
+        { error: `Invalid "direction". Must be one of: ${VALID_DIRECTIONS.join(', ')}` },
+        { status: 400 }
+      );
+    }
+
+    const ceremony: CeremonyLog = {
+      id,
+      type,
+      direction,
+      participants: Array.isArray(participants) ? participants : [],
+      medicines_used: Array.isArray(medicines_used) ? medicines_used : [],
+      intentions: Array.isArray(intentions) ? intentions : [],
+      timestamp: timestamp ?? new Date().toISOString(),
+      research_context: body.research_context,
+      relations_honored: Array.isArray(body.relations_honored)
+        ? body.relations_honored
+        : undefined,
+    };
+
+    await createCeremony(ceremony);
+
+    return NextResponse.json({ created: ceremony }, { status: 201 });
+  } catch (err) {
+    console.error('[ceremony/list] POST error:', err);
+    return NextResponse.json(
+      { error: 'Failed to create ceremony' },
+      { status: 500 }
+    );
+  }
+}
