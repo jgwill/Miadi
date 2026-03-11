@@ -8,7 +8,39 @@ import { miadiApi } from '../api-client';
  * 
  * Phases: Miigwechiwendam (Sacred Space) → Nindokendaan (Research) → 
  *         Ningwaab (Integration) → Nindoodam (Expression) → Migwech (Closing)
+ *
+ * Medicine Wheel Ceremony Tools (added for ontology-core integration):
+ *   ceremony_list     — list/filter ceremonies via /api/ceremony/list
+ *   ceremony_create   — create a ceremony log via /api/ceremony/list
+ *   ceremony_directions — Four Directions constant info
+ *   ceremony_phase    — derive current ceremony phase from ceremony count
  */
+
+// ── Medicine Wheel inline types (mirrors ontology-core, avoids cross-build import) ──
+
+export type DirectionName = 'east' | 'south' | 'west' | 'north';
+export type CeremonyType = 'smudging' | 'talking_circle' | 'spirit_feeding' | 'opening' | 'closing';
+
+export interface MWCeremonyLog {
+  id: string;
+  type: CeremonyType;
+  direction: DirectionName;
+  participants: string[];
+  medicines_used: string[];
+  intentions: string[];
+  timestamp: string;
+  research_context?: string;
+  relations_honored?: string[];
+}
+
+export type CeremonyPhaseName = 'opening' | 'council' | 'integration' | 'closure';
+
+const DIRECTIONS: Record<DirectionName, { element: string; season: string; colour: string; focus: string }> = {
+  east:  { element: 'Fire',  season: 'Spring', colour: 'Yellow', focus: 'Vision & New Beginnings' },
+  south: { element: 'Earth', season: 'Summer', colour: 'Red',    focus: 'Relationships & Trust' },
+  west:  { element: 'Water', season: 'Autumn', colour: 'Black',  focus: 'Introspection & Transformation' },
+  north: { element: 'Air',   season: 'Winter', colour: 'White',  focus: 'Wisdom & Gratitude' },
+};
 
 export type CeremonialPhase =
   | 'miigwechiwendam'  // Sacred Space / Opening
@@ -384,5 +416,146 @@ export const ceremonialDiaryTools = {
     } catch (error: any) {
       throw new Error(`Failed to process ceremony transcript: ${error.message}`);
     }
-  }
+  },
+
+  // ==========================================================================
+  // Medicine Wheel Ceremony Tools (ontology-core integration)
+  // ==========================================================================
+
+  /**
+   * List ceremonies with optional direction/type filters.
+   * Calls GET /api/ceremony/list on the Next.js API.
+   */
+  ceremonyList: async (filters?: {
+    direction?: DirectionName;
+    type?: CeremonyType;
+    id?: string;
+    limit?: number;
+    timeline?: boolean;
+  }): Promise<{
+    ceremonies: MWCeremonyLog[];
+    count: number;
+    filters: Record<string, unknown>;
+  }> => {
+    try {
+      const params = new URLSearchParams();
+      if (filters?.direction) params.append('direction', filters.direction);
+      if (filters?.type) params.append('type', filters.type);
+      if (filters?.id) params.append('id', filters.id);
+      if (filters?.limit) params.append('limit', filters.limit.toString());
+      if (filters?.timeline !== undefined) params.append('timeline', String(filters.timeline));
+
+      const qs = params.toString();
+      const url = `${miadiApi.baseUrl}/api/ceremony/list${qs ? `?${qs}` : ''}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      }
+
+      const result = (await response.json()) as any;
+
+      // Single-ceremony fetch returns { ceremony } instead of { ceremonies }
+      if (result.ceremony) {
+        return { ceremonies: [result.ceremony], count: 1, filters: { id: filters?.id } };
+      }
+
+      return {
+        ceremonies: result.ceremonies ?? [],
+        count: result.count ?? 0,
+        filters: result.filters ?? {},
+      };
+    } catch (error: any) {
+      throw new Error(`Failed to list ceremonies: ${error.message}`);
+    }
+  },
+
+  /**
+   * Create a new ceremony log.
+   * Calls POST /api/ceremony/list on the Next.js API.
+   */
+  ceremonyCreate: async (ceremony: {
+    id: string;
+    type: CeremonyType;
+    direction: DirectionName;
+    participants?: string[];
+    medicines_used?: string[];
+    intentions?: string[];
+    timestamp?: string;
+    research_context?: string;
+    relations_honored?: string[];
+  }): Promise<{ created: MWCeremonyLog }> => {
+    try {
+      const url = `${miadiApi.baseUrl}/api/ceremony/list`;
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...ceremony,
+          participants: ceremony.participants ?? [],
+          medicines_used: ceremony.medicines_used ?? [],
+          intentions: ceremony.intentions ?? [],
+          timestamp: ceremony.timestamp ?? new Date().toISOString(),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      }
+
+      const result = (await response.json()) as any;
+      return { created: result.created };
+    } catch (error: any) {
+      throw new Error(`Failed to create ceremony: ${error.message}`);
+    }
+  },
+
+  /**
+   * Get Four Directions info from ontology-core constants.
+   * Returns inline DIRECTIONS mapping (element, season, colour, focus).
+   */
+  ceremonyDirections: async (): Promise<{
+    directions: Record<DirectionName, { element: string; season: string; colour: string; focus: string }>;
+    order: DirectionName[];
+  }> => {
+    return {
+      directions: DIRECTIONS,
+      order: ['east', 'south', 'west', 'north'],
+    };
+  },
+
+  /**
+   * Derive the current ceremony phase from the total ceremony count.
+   * Four-phase cycle: opening → council → integration → closure, repeating.
+   */
+  ceremonyPhase: async (ceremonyCount: number): Promise<{
+    phase: CeremonyPhaseName;
+    phaseIndex: number;
+    cycleNumber: number;
+    description: string;
+  }> => {
+    const PHASES: { name: CeremonyPhaseName; description: string }[] = [
+      { name: 'opening',     description: 'East — Opening the circle, setting intentions' },
+      { name: 'council',     description: 'South — Council fire, relational dialogue' },
+      { name: 'integration', description: 'West — Integration, introspective synthesis' },
+      { name: 'closure',     description: 'North — Closing the circle with gratitude' },
+    ];
+
+    const count = Math.max(0, ceremonyCount);
+    const phaseIndex = count % PHASES.length;
+    const cycleNumber = Math.floor(count / PHASES.length) + 1;
+    const current = PHASES[phaseIndex];
+
+    return {
+      phase: current.name,
+      phaseIndex,
+      cycleNumber,
+      description: current.description,
+    };
+  },
 };

@@ -51,7 +51,9 @@ export const TOOL_CATEGORIES = {
   diary: [
     'miadi-create-diary', 'miadi-set-intention', 'miadi-add-reflection',
     'miadi-walking-entry', 'miadi-query-diary', 'miadi-diary-stats',
-    'miadi-diary-patterns', 'miadi-export-diary', 'miadi-process-ceremony'
+    'miadi-diary-patterns', 'miadi-export-diary', 'miadi-process-ceremony',
+    'miadi-ceremony-list', 'miadi-ceremony-create',
+    'miadi-ceremony-directions', 'miadi-ceremony-phase'
   ],
   storytelling: [
     'miadi-begin-story-session', 'miadi-generate-outline', 'miadi-generate-story',
