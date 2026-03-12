@@ -6,7 +6,7 @@ import {
   DIRECTIONS,
   DIRECTION_COLORS,
   type DirectionName,
-} from "medicine-wheel-ontology-core";
+} from "@/lib/medicine-wheel-ontology";
 import { DirectionPanel } from "@/components/ceremony/DirectionPanel";
 
 function CeremonyNav({ active }: { active: string }) {

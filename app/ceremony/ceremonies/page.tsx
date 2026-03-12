@@ -9,7 +9,7 @@ import {
   type CeremonyType,
   DIRECTION_COLORS,
   CEREMONY_ICONS,
-} from "medicine-wheel-ontology-core";
+} from "@/lib/medicine-wheel-ontology";
 import { toast } from "sonner";
 import { CeremonyNav } from "../page";
 

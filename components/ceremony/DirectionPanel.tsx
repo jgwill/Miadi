@@ -3,7 +3,7 @@
 import {
   type Direction,
   DIRECTION_COLORS,
-} from "medicine-wheel-ontology-core";
+} from "@/lib/medicine-wheel-ontology";
 import { X } from "lucide-react";
 import Link from "next/link";
 import {

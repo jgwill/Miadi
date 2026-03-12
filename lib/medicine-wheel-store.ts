@@ -36,7 +36,7 @@ import type {
   RelationalEdge,
   NarrativeBeat,
   MedicineWheelCycle,
-} from 'medicine-wheel-ontology-core';
+} from '@/lib/medicine-wheel-ontology';
 
 // ── Redis client (same pattern as lib/ceremonial-spiral.ts) ─────────────────
 

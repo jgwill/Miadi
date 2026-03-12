@@ -18,7 +18,7 @@ import type {
   DirectionName,
   CeremonyType,
   CeremonyLog,
-} from 'medicine-wheel-ontology-core';
+} from '@/lib/medicine-wheel-ontology';
 
 const VALID_DIRECTIONS: DirectionName[] = ['east', 'south', 'west', 'north'];
 const VALID_TYPES: CeremonyType[] = [
