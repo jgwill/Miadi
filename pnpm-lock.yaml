@@ -197,9 +197,33 @@ importers:
       mcp-handler:
         specifier: ^1.0.5
         version: 1.0.7(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(next@16.1.6(@babel/core@7.29.0)(@playwright/test@1.58.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))
+      medicine-wheel-ceremony-protocol:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-data-store:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-graph-viz:
+        specifier: ^0.1.3
+        version: 0.1.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      medicine-wheel-narrative-engine:
+        specifier: ^0.1.3
+        version: 0.1.3
       medicine-wheel-ontology-core:
         specifier: 0.1.4
         version: 0.1.4
+      medicine-wheel-prompt-decomposition:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-relational-query:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-session-reader:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-ui-components:
+        specifier: ^0.1.2
+        version: 0.1.2(react@19.2.4)
       mermaid:
         specifier: latest
         version: 11.13.0
@@ -4530,8 +4554,37 @@ packages:
     resolution: {integrity: sha512-aisnrDP4GNe06UcKFnV5bfMNPBUw4jsLGaWwWfnH3v02GnBuXX2MCVn5RbrWo0j3pczUilYblq7fQ7Nw2t5XKw==}
     engines: {node: '>= 0.8'}
 
+  medicine-wheel-ceremony-protocol@0.1.3:
+    resolution: {integrity: sha512-H6VTk+ni4UU5wHkvQqlvALeS2VoMlkQdg6paUJ90VfNEVR3MX/ET6lWEWjC0NM9LLSwOeSSEoaEXikhZpJe7dw==}
+
+  medicine-wheel-data-store@0.1.3:
+    resolution: {integrity: sha512-jFsWa5F6mMRzxVe29LomemxZHwpfEx+gCyVxiDzD1xxi/CzzSWGEAE0PqUJM4yK5XUGpFDP4WKM5j5ucL0lCHw==}
+
+  medicine-wheel-graph-viz@0.1.3:
+    resolution: {integrity: sha512-CCkAhfwkT/dfGDcnyR/5Uo99/tI2DJssaYnG/R+Fu0Hag6mJu/0a99ZKPtzEbEkgpGrvJtyia5U7jXIk/T8Ejw==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+
+  medicine-wheel-narrative-engine@0.1.3:
+    resolution: {integrity: sha512-Pybv9w91KB0VEvy18XqZOGBvYMwG2Fy4JZuYXhKfiDXo8z9b7rtfTtUPslw7JAnKXGQR0idw/1uRVDuVQqA9vw==}
+
   medicine-wheel-ontology-core@0.1.4:
     resolution: {integrity: sha512-rv9Z38FvF4hDWZSOfH9rQIswa1AngpcyX9esC/oCGNtixsLdkPg+JCRxlm2nbBdnYoLg2QE54g65ipwO2UL0EQ==}
+
+  medicine-wheel-prompt-decomposition@0.1.3:
+    resolution: {integrity: sha512-MMQmTUPX0HgUW2VDlEhUDQ1JNFUQOWpyHHPEfiR/BrYqweCJ30UjkktQyNCZnaqlEWku6gPdJCD2m/dwfU5j1g==}
+
+  medicine-wheel-relational-query@0.1.3:
+    resolution: {integrity: sha512-xwiOty+yBQHZTWf7t9KzNa5VN3Q+XxtDy+pWBJ3g5m0/eNTI2ohOIvgWKKXFVzOn157qUO13QjRBBXEB37mkxQ==}
+
+  medicine-wheel-session-reader@0.1.3:
+    resolution: {integrity: sha512-WBkQ7+QH9+cJhxcpxQBypGzPS6eLlolX/nGxfU2F3d+H4NIHxgidSw3+pZ3ZRiBprqkf94FvrDIDf5d6N7ZQjQ==}
+
+  medicine-wheel-ui-components@0.1.2:
+    resolution: {integrity: sha512-gNQJ0j/lj24ef7u3y1JGt0UmD02249cUV25q+c10uXdF3roWbKZHCS6BnkQGYO3garSbBIKYB9PMn3b7IQIdEg==}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
 
   merge-descriptors@1.0.3:
     resolution: {integrity: sha512-gaNvAS7TZ897/rVaZ0nMtAyxNyi/pdbjbAwUpFQpN70GqnVfOiXpeUUMKRBmzXaSQ8DdTX4/0ms62r2K+hE6mQ==}
@@ -11279,9 +11332,43 @@ snapshots:
 
   media-typer@1.1.0: {}
 
+  medicine-wheel-ceremony-protocol@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+
+  medicine-wheel-data-store@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+      redis: 4.7.1
+
+  medicine-wheel-graph-viz@0.1.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  medicine-wheel-narrative-engine@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+
   medicine-wheel-ontology-core@0.1.4:
     dependencies:
       zod: 3.25.76
+
+  medicine-wheel-prompt-decomposition@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+
+  medicine-wheel-relational-query@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+
+  medicine-wheel-session-reader@0.1.3: {}
+
+  medicine-wheel-ui-components@0.1.2(react@19.2.4):
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+      react: 19.2.4
 
   merge-descriptors@1.0.3: {}
 
