@@ -12,7 +12,7 @@ To enable the `mcp-miadi-code-pde` server, you will need to add its configuratio
 
 The `command` should point to the `dist/mcp-pde-server.js` executable within your `miadi-code` installation.
 
-```json
+\`\`\`json
 {
   "mcpServers": {
     "pde": {
@@ -48,7 +48,7 @@ The `command` should point to the `dist/mcp-pde-server.js` executable within you
     }
   }
 }
-```
+\`\`\`
 
 **Note**: Replace `/path/to/your/miadi-code/` with the actual absolute path to your Miadi-Code installation.
 
@@ -56,7 +56,7 @@ The `command` should point to the `dist/mcp-pde-server.js` executable within you
 
 During local development, if you are running `miadi-code` from its source directory, the path might look something like this:
 
-```json
+\`\`\`json
 {
   "mcpServers": {
     "pde": {
@@ -65,7 +65,7 @@ During local development, if you are running `miadi-code` from its source direct
     }
   }
 }
-```
+\`\`\`
 
 ## Available Tools
 

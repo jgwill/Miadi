@@ -333,4 +333,3 @@ path: /src/mia-code
 - **Event**: issue_comment
 - **Author**: jgwill
 - **Context**: # [Open Claude Letters Artefact](https://claude.ai/public/artifacts/db89b06f-f5a7-4e8b-a503-fa6ef24601cb)
-

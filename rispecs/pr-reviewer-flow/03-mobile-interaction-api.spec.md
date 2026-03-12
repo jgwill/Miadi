@@ -20,7 +20,7 @@ HTTP endpoints that Apple Watch and iOS Shortcuts can call to step through a PR 
 - `reviewer` (required) — User ID of the reviewer
 
 **Response (200):**
-```json
+\`\`\`json
 {
   "item_id": "uuid",
   "file": "src/foo.js",
@@ -28,79 +28,79 @@ HTTP endpoints that Apple Watch and iOS Shortcuts can call to step through a PR 
   "prompt": "What do you think about this refactor?",
   "span_id": "trace-span-id"
 }
-```
+\`\`\`
 
 **Response (200, no items):**
-```json
+\`\`\`json
 {
   "message": "No pending items",
   "done": true
 }
-```
+\`\`\`
 
 ---
 
 ### POST `/api/pr/{owner}/{repo}/{number}/feedback`
 
 **Request Body:**
-```json
+\`\`\`json
 {
   "item_id": "uuid",
   "reviewer": "human-id",
   "feedback": "dictated text from Apple Watch",
   "mode": "append"
 }
-```
+\`\`\`
 
 **Response (200):**
-```json
+\`\`\`json
 {
   "message": "Feedback recorded",
   "feedback_id": "fb-...",
   "file": "src/foo.js"
 }
-```
+\`\`\`
 
 ---
 
 ### POST `/api/pr/{owner}/{repo}/{number}/item-complete`
 
 **Request Body:**
-```json
+\`\`\`json
 {
   "item_id": "uuid",
   "reviewer": "human-id"
 }
-```
+\`\`\`
 
 **Response (200):**
-```json
+\`\`\`json
 {
   "message": "Item marked as complete",
   "item_id": "uuid"
 }
-```
+\`\`\`
 
 ---
 
 ### POST `/api/pr/{owner}/{repo}/{number}/cycle-complete`
 
 **Request Body:**
-```json
+\`\`\`json
 {
   "reviewer": "human-id",
   "mode": "draft_review"
 }
-```
+\`\`\`
 
 **Response (200):**
-```json
+\`\`\`json
 {
   "message": "Review cycle marked as draft_review",
   "reviewer": "human-id",
   "mode": "draft_review"
 }
-```
+\`\`\`
 
 ---
 
@@ -108,7 +108,7 @@ HTTP endpoints that Apple Watch and iOS Shortcuts can call to step through a PR 
 
 ### Shortcut Logic Sketch
 
-```
+\`\`\`
 1. Ask: "Which PR?" → {owner}/{repo}/{number}
 
 2. Loop:
@@ -123,7 +123,7 @@ HTTP endpoints that Apple Watch and iOS Shortcuts can call to step through a PR 
 3. Ask: "Mark review as complete?"
    → if yes: POST /cycle-complete { reviewer, mode: "draft_review" }
    → if no: end shortcut (session stays active)
-```
+\`\`\`
 
 ### Watch Considerations
 
@@ -148,18 +148,18 @@ This mirrors MMOT's discipline of turning everyday management moments into consc
 
 ### Environment Setup
 
-```bash
+\`\`\`bash
 # Set your base URL and reviewer ID
 export PR_API="https://your-host.com/api/pr"
 export OWNER="myorg"
 export REPO="myrepo"
 export PR_NUMBER="42"
 export REVIEWER="jgwill"
-```
+\`\`\`
 
 ### curl Examples
 
-```bash
+\`\`\`bash
 # 1. Get next file to review
 curl "${PR_API}/${OWNER}/${REPO}/${PR_NUMBER}/next-item?reviewer=${REVIEWER}"
 
@@ -188,11 +188,11 @@ curl -X POST "${PR_API}/${OWNER}/${REPO}/${PR_NUMBER}/cycle-complete" \
     \"reviewer\": \"${REVIEWER}\",
     \"mode\": \"draft_review\"
   }"
-```
+\`\`\`
 
 ### Python Examples
 
-```python
+\`\`\`python
 import requests
 
 BASE_URL = "https://your-host.com/api/pr"
@@ -229,11 +229,11 @@ requests.post(pr_url("/cycle-complete"), json={
     "reviewer": REVIEWER,
     "mode": "draft_review",
 })
-```
+\`\`\`
 
 ### Full Review Loop (Python)
 
-```python
+\`\`\`python
 import requests
 
 def review_pr(base_url, owner, repo, pr_number, reviewer):
@@ -276,7 +276,7 @@ def review_pr(base_url, owner, repo, pr_number, reviewer):
 
 # Usage:
 # review_pr("https://host/api/pr", "myorg", "myrepo", 42, "jgwill")
-```
+\`\`\`
 
 ---
 

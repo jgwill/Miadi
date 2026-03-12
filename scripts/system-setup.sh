@@ -5,4 +5,3 @@
 npm install tlid -g
 
 pip install tushell coaiapy coaiapy-mcp
-

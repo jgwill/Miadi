@@ -72,7 +72,7 @@ Located in: `/a/src/.pde/2603071908--b0e24122-f0f4-450d-bd71-31ced261ea0e/deep-s
 - **Tools:** All MCP tools accessible via coaia-client
 
 ### 🎯 Integration Architecture
-```
+\`\`\`
 coaia-narrative (MCP Server)
     ↓ stdio JSON-RPC
 Miadi-18 coaia-client (miadi-code)
@@ -82,7 +82,7 @@ Miadi-18 chart-manager (file I/O)
 Miadi-18 API routes (/api/stc/*)
     ↓
 Miadi-18 UI (stc-monitor)
-```
+\`\`\`
 
 ### ⚠️ Design Trade-offs (All Intentional)
 1. **No submodule:** Enables offline operations; mitigated by clear naming conventions
@@ -252,4 +252,3 @@ Miadi-18 UI (stc-monitor)
 **Total Lines:** 2700+ lines of analysis and documentation  
 **Time Investment:** ~90 minutes of deep exploration  
 **Status:** ✅ Ready for executor agent review
-

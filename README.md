@@ -65,21 +65,21 @@ A high-performance Model Context Protocol server exposing over 100 tools. It all
 
 ### Initialization
 1.  **Clone the Vessel**:
-    ```bash
+    \`\`\`bash
     git clone https://github.com/jgwill/Miadi.git
     cd Miadi
-    ```
+    \`\`\`
 2.  **Set the Environment**:
-    ```bash
+    \`\`\`bash
     cp .env.example .env
     # Edit .env with your KV_REST_API and GOOGLE_API_KEY
-    ```
+    \`\`\`
 3.  **Initiate the Ceremony**:
-    ```bash
+    \`\`\`bash
     pnpm install
     pnpm mcp:setup  # Configures the MCP bridge
     npm run dev     # Starts the portal on port 3335
-    ```
+    \`\`\`
 
 ---
 

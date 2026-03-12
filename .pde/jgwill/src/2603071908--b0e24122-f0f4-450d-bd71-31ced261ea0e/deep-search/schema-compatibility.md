@@ -18,7 +18,7 @@ The core JSONL storage format and entity/relation types are **fully compatible**
 ### Entity Types (11 total)
 Located: `/a/src/coaia-narrative/schema/data-model/entity.json`
 
-```json
+\`\`\`json
 enum entityType {
   "structural_tension_chart",    // Root chart entity
   "desired_outcome",             // Goal entity
@@ -33,7 +33,7 @@ enum entityType {
   "artifact",                     // Domain entity
   "custom"                        // Custom type fallback
 }
-```
+\`\`\`
 
 **Key Structural Tension Entities:**
 - **structural_tension_chart**: Root container with `chartId`, `level` (0=master), phase tracking
@@ -45,7 +45,7 @@ enum entityType {
 ### Relation Types (17 total)
 Located: `/a/src/coaia-narrative/schema/data-model/relation.json`
 
-```json
+\`\`\`json
 enum relationType {
   "creates_tension_with",        // Gap between reality ↔ outcome
   "advances_toward",             // Action → outcome progression
@@ -65,7 +65,7 @@ enum relationType {
   "references",
   "custom"
 }
-```
+\`\`\`
 
 **Structural Tension Relations:**
 - `creates_tension_with`: Current Reality → Desired Outcome (the fundamental gap)
@@ -76,7 +76,7 @@ enum relationType {
 ### Metadata Structure
 Located: `/a/src/coaia-narrative/src/types.ts` & schema
 
-```typescript
+\`\`\`typescript
 interface EntityMetadata {
   // Temporal
   createdAt?: string;                  // ISO 8601
@@ -135,20 +135,20 @@ interface EntityMetadata {
     type: 'DESIGN' | 'EXECUTION';
   }>;
 }
-```
+\`\`\`
 
 ### JSONL Storage Format
 Located: `/a/src/coaia-narrative/schema/data-model/storage-format.json`
 
 **Discriminated union pattern:**
-```jsonl
+\`\`\`jsonl
 {"type":"entity","name":"chart_123","entityType":"structural_tension_chart","observations":["Python learning"],"metadata":{"chartId":"chart_123","level":0}}
 {"type":"entity","name":"chart_123_desired_outcome","entityType":"desired_outcome","observations":["Deploy Django app"],"metadata":{"chartId":"chart_123"}}
 {"type":"entity","name":"chart_123_current_reality","entityType":"current_reality","observations":["Know basic syntax","No web framework experience"],"metadata":{"chartId":"chart_123"}}
 {"type":"entity","name":"chart_123_action_1","entityType":"action_step","observations":["Complete Django tutorial"],"metadata":{"chartId":"chart_123","dueDate":"2026-02-20T00:00:00Z"}}
 {"type":"relation","from":"chart_123_current_reality","to":"chart_123_desired_outcome","relationType":"creates_tension_with"}
 {"type":"relation","from":"chart_123_action_1","to":"chart_123_desired_outcome","relationType":"advances_toward"}
-```
+\`\`\`
 
 **Key characteristics:**
 - One record per line (JSONL standard)
@@ -159,12 +159,12 @@ Located: `/a/src/coaia-narrative/schema/data-model/storage-format.json`
 ### Knowledge Graph Structure
 Located: `/a/src/coaia-narrative/schema/data-model/knowledge-graph.json`
 
-```typescript
+\`\`\`typescript
 interface KnowledgeGraph {
   entities: Entity[];    // All nodes
   relations: Relation[]; // All edges
 }
-```
+\`\`\`
 
 In-memory representation that can be serialized from/to JSONL or queried directly.
 
@@ -215,7 +215,7 @@ Miadi-18 **does not import from coaia-narrative package directly**, but maintain
 ### Type Definitions (Parallel to coaia-narrative)
 Located: `/a/src/Miadi-18/lib/coaia/types.ts`
 
-```typescript
+\`\`\`typescript
 interface EntityRecord {
   type: "entity"
   name: string
@@ -251,7 +251,7 @@ interface ParsedData {
   relations: RelationRecord[]
   rootCharts: Chart[]
 }
-```
+\`\`\`
 
 **Differences from coaia-narrative:**
 - `relationType` subset: only used types (4/17)
@@ -292,7 +292,7 @@ Located: `/a/src/Miadi-18/lib/stc/`
 Located: `/a/src/Miadi-18/miadi-code/src/stc/` & `/src/mcp/coaia-client.ts`
 
 **stc-types.ts:**
-```typescript
+\`\`\`typescript
 interface STCChart {
   id: string
   desiredOutcome: string
@@ -320,7 +320,7 @@ interface STCNarrativeBeat {
   drammaticType?: string
   createdAt: string
 }
-```
+\`\`\`
 
 **coaia-client.ts:**
 Direct stdio MCP client that:
@@ -353,7 +353,7 @@ Located: `/a/src/Miadi-18/app/api/stc/`
 | `/api/stc/jsonl` | GET/POST | Raw JSONL operations |
 
 **POST /api/stc/charts actions:**
-```typescript
+\`\`\`typescript
 type Action = 
   | 'initialize'        // Create new chart
   | 'add-observation'   // Append to current reality
@@ -361,7 +361,7 @@ type Action =
   | 'add-beat'          // Add narrative beat
   | 'commit'            // Git commit changes
   | 'sync'              // Sync with coaia-narrative
-```
+\`\`\`
 
 ### UI Layer
 Located: `/a/src/Miadi-18/app/stc-monitor/page.tsx`
@@ -370,7 +370,7 @@ Located: `/a/src/Miadi-18/app/stc-monitor/page.tsx`
 - Loads all workspaces via `/api/stc/workspaces`
 - For each workspace, fetches charts via `/api/stc/charts?repository=...&full=true`
 - Maps chart data to UI summaries:
-  ```typescript
+  \`\`\`typescript
   interface ChartSummary {
     chartId: string
     repository: string
@@ -381,7 +381,7 @@ Located: `/a/src/Miadi-18/app/stc-monitor/page.tsx`
     lastUpdated: string
     actions: ActionSummary[]
   }
-  ```
+  \`\`\`
 - 30-second poll interval for live updates
 - Expandable chart details view
 
@@ -449,7 +449,7 @@ Miadi-18 has ceremony-spiral and narrative-performance hooks that can be extende
 ### 🔗 Integration Points
 
 **Direct Data Flow:**
-```
+\`\`\`
 coaia-narrative/.coaia/ (source charts)
         ↓ (JSONL files)
 Miadi-18/miadi-code/coaia-client.ts (stdio MCP)
@@ -461,7 +461,7 @@ Miadi-18/lib/coaia/jsonl-parser.ts (parser)
 Miadi-18/app/api/stc/ (API routes)
         ↓ (HTTP)
 Miadi-18/app/stc-monitor/page.tsx (UI)
-```
+\`\`\`
 
 **Where Miadi-18 Reads coaia-narrative:**
 1. **Workspace initialization**: CLI commands that invoke coaia tools
@@ -495,10 +495,10 @@ Miadi-18/app/stc-monitor/page.tsx (UI)
 **Recommendation:** Continue this if coaia-narrative is deployed externally (e.g., as MCP server binary)
 
 ### Option B: Add Git Submodule (If Unified Distribution)
-```bash
+\`\`\`bash
 cd /a/src/Miadi-18
 git submodule add https://github.com/avadisabelle/coaia-narrative.git lib/coaia-narrative-src
-```
+\`\`\`
 
 **Integration path:**
 1. Keep local `lib/coaia/` types as public API
@@ -507,26 +507,26 @@ git submodule add https://github.com/avadisabelle/coaia-narrative.git lib/coaia-
 4. Preserve file-based operations as fallback
 
 ### Option C: npm Package (If Published)
-```json
+\`\`\`json
 {
   "dependencies": {
     "coaia-narrative": "^0.1.0"
   }
 }
-```
+\`\`\`
 
 **Would enable:**
-```typescript
+\`\`\`typescript
 import { Entity, Relation, KnowledgeGraph } from 'coaia-narrative/types';
 import { parseJSONL, createChart } from 'coaia-narrative/jsonl';
-```
+\`\`\`
 
 **Status:** Not yet published; would require publishing to npm registry
 
 ### Recommendation for Executor Agent
 **Keep local types with clear schema origin comments:**
 
-```typescript
+\`\`\`typescript
 /**
  * Entity Record - JSONL storage format
  * Source: github.com/avadisabelle/coaia-narrative/schema/data-model/entity.json
@@ -539,7 +539,7 @@ export interface EntityRecord {
   observations: string[]
   metadata: Record<string, any>
 }
-```
+\`\`\`
 
 This maintains:
 - Clear provenance
@@ -643,4 +643,3 @@ The current integration is **well-designed but implicit**. Opportunities to make
 | **Knowledge Graph** | In-memory struct | Parsed from JSONL | ✅ Isomorphic |
 
 **Bottom line:** The two systems are **architecturally well-aligned**. Miadi-18 has made thoughtful design choices to maintain compatibility while adding operational independence. The risk of schema drift is managed through clear naming conventions and conservative type definitions in Miadi-18.
-

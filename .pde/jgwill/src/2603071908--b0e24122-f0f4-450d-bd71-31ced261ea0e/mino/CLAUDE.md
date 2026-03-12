@@ -35,7 +35,7 @@ When a `rise-pde-session-multi-agents` subprocess completes (launched by miaco o
 
 ### Implementation Sketch
 
-```bash
+\`\`\`bash
 # In miaco or fn_llm.sh — wrap copilot launch with gist capture
 _launch_pde_multi_agent_with_gist() {
     local _prompt="$1"
@@ -57,7 +57,7 @@ _launch_pde_multi_agent_with_gist() {
         # Or: miaco mino import "$_gist_url"
     fi
 }
-```
+\`\`\`
 
 ### The 26% Problem — Why This Matters
 
@@ -84,12 +84,12 @@ This is also a concrete decolonizing practice: instead of each agent extracting 
 
 ## Mino Development Lineage
 
-```
+\`\`\`
 mino-bimaadizi-daa (/workspace/repos/jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201)
   ↓ Full dev repo: app/, cli/, mcp/, KINSHIP.md, AGENTS.md — source of mino-mcp server
 auto-gist-to-mino pipeline (this session's design)
   ↓ Autonomous copilot → gist → mino import — zero human relay
-```
+\`\`\`
 
 ### ceremony-session-observer — Sibling, Not Ancestor
 

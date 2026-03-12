@@ -53,7 +53,7 @@ After analysis:
 
 ### Bot Registry
 
-```typescript
+\`\`\`typescript
 interface BotRegistryEntry {
   login: string;           // GitHub username
   display_name: string;    // Friendly name
@@ -61,7 +61,7 @@ interface BotRegistryEntry {
   capabilities: string[];  // ["code-review", "test-coverage", "security"]
   auth_token_env: string;  // Environment variable name for PAT
 }
-```
+\`\`\`
 
 Stored in Redis at `pr:bot:registry` or as a config file.
 
@@ -69,26 +69,26 @@ Stored in Redis at `pr:bot:registry` or as a config file.
 
 ## Redis Keys
 
-```text
+\`\`\`text
 # Bot task queue
 pr:{pr_id}:bot:{bot_user}:tasks → list of PRBotTask JSON
 
 # Bot observations per file
 pr:{pr_id}:bot:{bot_user}:file:{path}:observations → list of observation JSON
-```
+\`\`\`
 
 ---
 
 ## Relationship Encoding
 
 Every feedback item carries:
-```typescript
+\`\`\`typescript
 {
   producer_type: 'human' | 'bot';
   producer_id: string;             // GitHub login or internal ID
   related_to: string[];            // IDs of other feedback items, spans, comments
 }
-```
+\`\`\`
 
 This enables the context retrieval query:
 > "All observations and feedback related to file X in PR Y, sorted by time, grouped by producer."

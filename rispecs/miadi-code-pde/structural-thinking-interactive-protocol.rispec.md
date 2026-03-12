@@ -26,7 +26,7 @@ During the Mino-Miigwewin naming session (PDE `962db7cb`), the following workflo
 
 1. **AI generated structural thinking questions** — four types (information, clarification, implication, discrepancy) applied to a PDE-decomposed prompt
 2. **AI appended them to a `.md` file** in the template format:
-   ```xml
+   \`\`\`xml
    <pde>
      <structuralThinking>
        <informationQuestion>...</informationQuestion>
@@ -35,7 +35,7 @@ During the Mino-Miigwewin naming session (PDE `962db7cb`), the following workflo
        <discrepencyQuestion>...</discrepencyQuestion>
      </structuralThinking>
    </pde>
-   ```
+   \`\`\`
 3. **Human annotated the questions in-line** — adding `*` bullet responses directly under each question
 4. **Human corrections revealed structural insights the AI missed:**
    - An information question was flagged as "too complex or vague... or malformed"
@@ -83,7 +83,7 @@ Extend `@miadi/pde-question-engine` (jgwill/Miadi#193) to support an **interacti
 
 ### Annotation Format (observed, to be formalized)
 
-```markdown
+\`\`\`markdown
 <informationQuestion>
 1. AI-generated question text
 * Human annotation — correction, answer, or rejection
@@ -92,11 +92,11 @@ Extend `@miadi/pde-question-engine` (jgwill/Miadi#193) to support an **interacti
 * Human response
 * * Nested elaboration
 </informationQuestion>
-```
+\`\`\`
 
 ### Parsing Interface
 
-```typescript
+\`\`\`typescript
 interface AnnotatedQuestion {
   type: 'information' | 'clarification' | 'implication' | 'discrepancy'
   original: string                    // AI-generated question
@@ -120,7 +120,7 @@ interface AnnotationRoundTrip {
     droppedTo?: string                // e.g., path to IAIP article
   }[]
 }
-```
+\`\`\`
 
 ### Integration with existing specs
 
@@ -145,11 +145,11 @@ interface AnnotationRoundTrip {
 
 ### Where learnings accumulate
 
-```
+\`\`\`
 .pde/structural-thinking-workflow    ← cross-session learning (when mature)
 .pde/{uuid}.md                       ← per-session PDE output
 .mino-miigwewin/*/__.md              ← annotated structural thinking (this session's artifact)
-```
+\`\`\`
 
 ---
 

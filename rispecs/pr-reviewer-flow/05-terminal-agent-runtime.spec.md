@@ -18,7 +18,7 @@ A server-side agent runtime that ingests PRs using MCP GitHub tools, generates p
 
 Triggered by `PR_SESSION_START` event:
 
-```
+\`\`\`
 PR_SESSION_START event
   │
   ▼
@@ -36,7 +36,7 @@ For each file:
   │
   ▼
 Work queue populated → ready for mobile review
-```
+\`\`\`
 
 ### 2. Feedback Consumption
 
@@ -50,7 +50,7 @@ Agent continuously monitors for new feedback:
 
 Triggered by `REVIEW_CYCLE_COMPLETE` event:
 
-```
+\`\`\`
 REVIEW_CYCLE_COMPLETE event
   │
   ▼
@@ -68,7 +68,7 @@ Generate structured review:
   │
   ▼
 Submit via GitHub API (or store as draft in Redis)
-```
+\`\`\`
 
 ---
 
@@ -88,7 +88,7 @@ Submit via GitHub API (or store as draft in Redis)
 
 For each changed file, the agent produces:
 
-```typescript
+\`\`\`typescript
 interface FileSummary {
   file_path: string;
   change_type: 'added' | 'modified' | 'deleted' | 'renamed';
@@ -99,7 +99,7 @@ interface FileSummary {
   concerns: string[];       // Auto-detected issues
   complexity: 'low' | 'medium' | 'high';
 }
-```
+\`\`\`
 
 Summary strategies:
 - **Heuristic**: Based on diff stats, file type, and naming patterns
@@ -112,7 +112,7 @@ Summary strategies:
 
 After ingestion, the agent writes one `PRReviewWorkItem` per changed file:
 
-```typescript
+\`\`\`typescript
 const item: PRReviewWorkItem = {
   item_id: crypto.randomUUID(),
   file: fileSummary.file_path,
@@ -122,7 +122,7 @@ const item: PRReviewWorkItem = {
   span_id: traceSpanId,
   created_at: new Date().toISOString(),
 };
-```
+\`\`\`
 
 Items are ordered by:
 1. Complexity (high → low)
@@ -133,7 +133,7 @@ Items are ordered by:
 
 ## Review Synthesis Template
 
-```markdown
+\`\`\`markdown
 ## PR Review Summary
 
 **Files Reviewed**: {count}
@@ -152,7 +152,7 @@ Items are ordered by:
 
 ### Reviewer Notes
 {raw human feedback preserved for reference}
-```
+\`\`\`
 
 ---
 

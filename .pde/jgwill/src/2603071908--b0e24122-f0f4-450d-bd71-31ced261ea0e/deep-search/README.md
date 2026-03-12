@@ -28,7 +28,7 @@ This analysis documents the schema compatibility between **coaia-narrative** (da
 - **Metadata**: All coaia-narrative fields preserved in Miadi-18
 
 ### Architecture
-```
+\`\`\`
 coaia-narrative (MCP Server)
     ↓ stdio + JSON-RPC
 Miadi-18/miadi-code/coaia-client.ts
@@ -38,7 +38,7 @@ Miadi-18/lib/stc/ (file management)
 Miadi-18/app/api/stc/ (web API)
     ↓
 Miadi-18/app/stc-monitor/ (UI)
-```
+\`\`\`
 
 ### Design Rationale
 - **No submodule** — Miadi-18 maintains local types for offline-first operations

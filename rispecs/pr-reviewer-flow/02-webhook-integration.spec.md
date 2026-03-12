@@ -60,21 +60,21 @@ When detected, the webhook handler executes the bot's `.github-hooks/` handler s
 To add a new bot reviewer to the system:
 
 1. **Add to STC detector** (for webhook-level detection):
-   ```typescript
+   \`\`\`typescript
    // lib/stc-bot-detector.ts line 14
    private static readonly STC_BOTS = ['stcgoal', 'stcissue', 'stcmastery', 'your-new-bot'];
-   ```
+   \`\`\`
 
 2. **Create a hook handler** (for automated responses):
-   ```bash
+   \`\`\`bash
    # .github-hooks/your-new-bot.sh
    #!/bin/bash
    # Receives webhook payload via environment variables
    echo "Bot triggered on ${WEBHOOK_EVENT_TYPE}"
-   ```
+   \`\`\`
 
 3. **Register in bot registry** (for PR review orchestration):
-   ```bash
+   \`\`\`bash
    # Store in Redis
    curl -X POST https://your-host.com/api/memory/ \
      -H "Content-Type: application/json" \
@@ -87,7 +87,7 @@ To add a new bot reviewer to the system:
          "capabilities": ["code-review", "security"]
        }
      }'
-   ```
+   \`\`\`
 
 4. **Assign as PR reviewer** on GitHub to activate:
    - Via GitHub UI: Add bot user as reviewer
@@ -104,7 +104,7 @@ The PR review logic executes **after** the standard ETL transformation and event
 
 ### Session Creation Flow
 
-```
+\`\`\`
 GitHub pull_request webhook
   │
   ▼
@@ -122,7 +122,7 @@ PR Review Session Integration  ← NEW
   │
   └─ issue_comment with @mentions and PR context
        └─ emitEvent(BOT_MENTION) for each @mention
-```
+\`\`\`
 
 ### Error Handling
 

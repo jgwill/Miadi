@@ -68,7 +68,7 @@ Propose:
 
 Structure your report as:
 
-```
+\`\`\`
 ## PDE Content Review
 - "Here's what PDE caught well: ..."
 - "Here's what might be missing or misinterpreted: ..."
@@ -94,7 +94,7 @@ Structure your report as:
 
 ## Risk Zones
 [What's most likely to go wrong]
-```
+\`\`\`
 
 ### 5. Help the human edit
 

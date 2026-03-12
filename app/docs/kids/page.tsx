@@ -18,6 +18,7 @@ import {
   Volume2,
   Brain,
   ChevronRight,
+  Smartphone,
 } from "lucide-react"
 
 export default function KidsGarden() {
@@ -171,6 +172,22 @@ export default function KidsGarden() {
       category: "advanced",
       emoji: "🧠",
       titleColor: "text-cyan-700",
+      titleShadow: "drop-shadow-sm",
+    },
+    {
+      id: "mobile-payload",
+      title: "Mobile Payload",
+      path: "/docs/kids/mobile",
+      icon: <Smartphone className="h-10 w-10 text-slate-600" />,
+      description: "Work with agent handoff payloads on your phone!",
+      color: "bg-gradient-to-br from-slate-100 to-blue-200",
+      hoverColor: "hover:from-slate-200 hover:to-blue-300",
+      borderColor: "border-slate-300",
+      shadowColor: "shadow-slate-200/50",
+      buttonColor: "bg-slate-500 hover:bg-slate-600 text-white",
+      category: "advanced",
+      emoji: "📱",
+      titleColor: "text-slate-700",
       titleShadow: "drop-shadow-sm",
     },
   ]

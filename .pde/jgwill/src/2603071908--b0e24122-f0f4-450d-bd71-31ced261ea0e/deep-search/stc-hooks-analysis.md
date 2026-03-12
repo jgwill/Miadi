@@ -60,7 +60,7 @@ The Miadi-18 system implements three specialized STC (Structural Tension Chart) 
 
 ### Event Trigger Chain
 
-```
+\`\`\`
 GitHub Event (Issue, PR, Comment)
     ↓
 HTTP POST → /api/workflow/webhook
@@ -76,7 +76,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
   ├→ STC bot handlers if @stcgoal/@stcissue/@stcmastery mentioned
   ├→ milestone_issue_handler (if issue has milestone)
   └→ STC workspace processor (if workspace exists for repo)
-```
+\`\`\`
 
 ### Environment Variables Set by Webhook Receiver
 
@@ -95,13 +95,13 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 1. **Issue Events** (`issues` hook):
    - Actions: `opened`, `edited`, `closed`, `reopened`, `labeled`, `unlabeled`
    - Flow:
-     ```
+     \`\`\`
      Issue Event
      ├→ Narrative intelligence processing (async)
      ├→ Check for "actionnable" label trigger
      ├→ Delegate to milestone handler (if milestone exists)
      └→ Check for STC workspace → invoke stcissue bot handler
-     ```
+     \`\`\`
 
 2. **Issue Comment Events** (`issue_comment` hook):
    - Currently minimal processing (logs event)
@@ -115,11 +115,11 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 ### STC Bot Invocation Paths
 
 #### Path 1: Direct Mention in Issue/Comment
-```bash
+\`\`\`bash
 .github-hooks/issues (or issue_comment)
     ├→ Extract @stcgoal/@stcissue/@stcmastery from content
     └→ Invoke stcgoal/stcissue handler if mentioned
-```
+\`\`\`
 
 #### Path 2: Assignment/Review
 - Issue assigned to @stcissue: triggers stcissue handler
@@ -127,13 +127,13 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 - Detected via payload.issue.assignees[] and payload.pull_request.requested_reviewers[]
 
 #### Path 3: Automatic Workspace Processing
-```bash
+\`\`\`bash
 .github-hooks/stc (unified handler)
     Triggered when:
     ├→ Repository has STC workspace configured
     ├→ Called with bot name parameter: stcgoal/stcissue/stcmastery
     └→ Environment: STC_BOT_NAME, STC_WORKSPACE_PATH, STC_WORKSPACE_EXISTS
-```
+\`\`\`
 
 ---
 
@@ -146,21 +146,21 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 **Key Capabilities:**
 
 1. **Workspace Resolution**
-   ```
+   \`\`\`
    curl → /api/stc/workspaces?repository={repo}
    Response includes: localPath, exists, stcFiles.autoCreate config
-   ```
+   \`\`\`
 
 2. **STC File Detection**
    - Checks for: STC.md, STCGOAL.md, STCISSUE.md, STCMASTERY.md
    - Sets environment variables: `STC_FILE_STC_EXISTS`, `STC_FILE_STCGOAL_EXISTS`, etc.
 
 3. **Bot-Specific File Operations**
-   ```
+   \`\`\`
    BOT_NAME=stcgoal → STCGOAL.md operations
    BOT_NAME=stcissue → STCISSUE.md operations
    BOT_NAME=stcmastery → STCMASTERY.md operations
-   ```
+   \`\`\`
 
 4. **Chart Management**
    - Calls `/api/stc/charts` to initialize workspace coaia-narrative chart
@@ -168,7 +168,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
    - Handles auto-commit if workspace.bots.{bot}.autoSync = true
 
 5. **Redis Mention Storage**
-   ```
+   \`\`\`
    POST /api/stc/store-mention with JSON:
    {
      id, bot, timestamp, context, event_type, event_id,
@@ -177,7 +177,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
      interpretations: {engineer, ceremony, story_engine},
      processed: true, actions_taken: [...]
    }
-   ```
+   \`\`\`
 
 6. **Narrative Beat Generation**
    - Calls `/api/narrative-bridge/create-beat`
@@ -214,7 +214,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 - Grouped by repository + chart ID
 
 **Per-Chart Display:**
-```
+\`\`\`
 ┌─ Repository Name [Chart ID]
 │  Last Updated: YYYY-MM-DD HH:MM:SS
 │
@@ -235,18 +235,18 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 │  │  🔭 Sub-chart (telescoped action, purple)
 │  │
 │  └─ [Edit chart in STC Config →]
-```
+\`\`\`
 
 ### API Calls Made
 
 1. **Load Workspaces**
-   ```
+   \`\`\`
    GET /api/stc/workspaces
    Response: { success, count, workspaces[] }
-   ```
+   \`\`\`
 
 2. **Load Full Charts**
-   ```
+   \`\`\`
    GET /api/stc/charts?repository={repo}&full=true
    Response: {
      success,
@@ -257,7 +257,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
        actions: [{ name, observations, metadata: {completionStatus, isTelescopedChart} }]
      }]
    }
-   ```
+   \`\`\`
 
 3. **Data Extraction**
    - Extracts: `c.desiredOutcome.observations[0]` (first observation)
@@ -280,7 +280,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 **GET** - List or resolve workspace
 - Query: `?repository={owner/repo}` (optional, specific or all)
 - Response:
-  ```json
+  \`\`\`json
   {
     "success": true,
     "workspaces": [{
@@ -293,7 +293,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
       "updatedAt": "ISO-8601"
     }]
   }
-  ```
+  \`\`\`
 
 **POST** - Create or update workspace
 - Body: `{ repository, localPath, description?, stcFiles?, bots? }`
@@ -308,7 +308,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 **GET** - List or retrieve specific chart
 - Query: `?repository={repo}&name={chartName?}&full={true|false}`
 - Response:
-  ```json
+  \`\`\`json
   {
     "success": true,
     "charts": [{
@@ -320,7 +320,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
       "narrativeBeats": [...]
     }]
   }
-  ```
+  \`\`\`
 
 **POST** - Initialize chart or add content
 - Actions (via `?action=...`):
@@ -337,7 +337,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 
 **POST** - Store STC bot mention for monitoring
 - Body: `STCMention` object
-  ```json
+  \`\`\`json
   {
     "id": "stc_1741425739000_stcgoal",
     "bot": "stcgoal|stcissue|stcmastery",
@@ -360,9 +360,9 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
     "processed": true,
     "actions_taken": ["logged", "stored", ...]
   }
-  ```
+  \`\`\`
 - Response:
-  ```json
+  \`\`\`json
   {
     "success": true,
     "mention_id": "stc_1741425739000_stcgoal",
@@ -372,7 +372,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
       "bot_index": "stc:mentions:bot:stcgoal"
     }
   }
-  ```
+  \`\`\`
 
 ### `/api/stc/mentions`
 
@@ -384,7 +384,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
   - `?repository=owner/repo` (optional filter)
   - `?limit=50&offset=0` (pagination)
 - Response:
-  ```json
+  \`\`\`json
   {
     "mentions": [...full STCMention objects...],
     "total": 42,
@@ -392,7 +392,7 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
     "offset": 0,
     "filters": {...}
   }
-  ```
+  \`\`\`
 
 ### `/api/stc/stats`
 
@@ -415,34 +415,34 @@ Webhook Hook Execution (WEBHOOK_ENVIRONMENT_VARIABLES set)
 **Detection Points:**
 
 1. **Issue Content** (title + body)
-   ```
+   \`\`\`
    Searches: @stcgoal, @stcissue, @stcmastery (case-insensitive)
    Via: STCBotDetector.detectMentions() in lib/stc-bot-detector.ts
-   ```
+   \`\`\`
 
 2. **Comment Content**
-   ```
+   \`\`\`
    Searches: payload.comment.body for @stc{bot}
-   ```
+   \`\`\`
 
 3. **Assignments**
-   ```
+   \`\`\`
    Checks: payload.issue.assignees[].login
    Matches against: STC_BOTS = ['stcgoal', 'stcissue', 'stcmastery']
    Context: "assignment"
-   ```
+   \`\`\`
 
 4. **PR Review Requests**
-   ```
+   \`\`\`
    Checks: payload.pull_request.requested_reviewers[].login
    Context: "review"
-   ```
+   \`\`\`
 
 ### Label Triggers
 
 **"actionnable" Label Special Handling:**
 
-```
+\`\`\`
 Event: Label applied to issue (issues.labeled action)
 Trigger:
   if (WEBHOOK_LABEL_NAME == "actionnable") {
@@ -452,7 +452,7 @@ Trigger:
         ├→ 🕯️ Ceremony World: Log relational accountability
         └→ 📖 Story Engine: Create narrative beat
   }
-```
+\`\`\`
 
 **Current Implementation (label hook):**
 - Logs to structured log: `hook.label.actionnable`
@@ -474,7 +474,7 @@ Trigger:
 
 Each mention is stored in Redis with three-universe interpretations:
 
-```json
+\`\`\`json
 {
   "interpretations": {
     "engineer": "Goal tracking system activated|Issue management engaged|Competency tracking activated",
@@ -482,7 +482,7 @@ Each mention is stored in Redis with three-universe interpretations:
     "story_engine": "Character objective established|Conflict introduced|Development milestone marked"
   }
 }
-```
+\`\`\`
 
 **Storage Keys:**
 - Mention hash: `stc:mention:{id}`
@@ -549,7 +549,7 @@ The system currently has:
   - 🌸 **Story Engine:** "Quest mapped — hero prepares for the great work"
 
 **Gap 6: API Endpoint for SAP Generation**
-```
+\`\`\`
 POST /api/stc/charts?action=generate-sap
 Body: {
   repository: "owner/repo",
@@ -564,11 +564,11 @@ Response: {
   derivedActions: [...],
   synthesisNotes: "..."
 }
-```
+\`\`\`
 
 **Gap 7: SAP File Structure**
 Expected content model:
-```markdown
+\`\`\`markdown
 # Strategic Action Plan
 
 ## Vision Statement
@@ -603,7 +603,7 @@ Expected content model:
 
 ## Narrative Arc
 (Story Engine perspective on the plan)
-```
+\`\`\`
 
 ### Implementation Strategy
 
@@ -633,7 +633,7 @@ To create SAP capability:
 
 5. **Phase 5: Automation Triggers**
    - Add optional auto-generation rule to workspace config:
-     ```json
+     \`\`\`json
      {
        "sap": {
          "autoGenerate": true,
@@ -641,7 +641,7 @@ To create SAP capability:
          "consolidationWindow": "7d"
        }
      }
-     ```
+     \`\`\`
 
 ### Expected Outcome
 
@@ -663,7 +663,7 @@ To create SAP capability:
 
 ### System Layers
 
-```
+\`\`\`
 ┌─ GitHub Events
 │  └─ Webhook Receiver (/api/workflow/webhook)
 │     └─ Redis ETL + Environment Variables
@@ -700,7 +700,7 @@ To create SAP capability:
          ├─ STCISSUE.md (issues & current reality)
          ├─ STCMASTERY.md (competency tracking)
          └─ [Future] STRATEGICACTIONPLAN.md (SAP)
-```
+\`\`\`
 
 ### Key Protocols & Patterns
 

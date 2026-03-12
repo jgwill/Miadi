@@ -4,7 +4,7 @@ How multi-agent spawning maps to the Medicine Wheel directions in a PDE session.
 
 ## The Pattern
 
-```
+\`\`\`
                     🌅 EAST — VISION
                   PDE Decomposition
                   (rise-pde-session)
@@ -32,7 +32,7 @@ How multi-agent spawning maps to the Medicine Wheel directions in a PDE session.
               INTEGRATION
               lead agent
               commit + checkpoint
-```
+\`\`\`
 
 ## Why Four Directions, Not Pipeline
 
@@ -70,12 +70,12 @@ The deep-research skill proved these orchestration principles:
 
 ## File Ownership Protocol
 
-```
+\`\`\`
 SOUTH agents  → write to .pde/ only
 WEST agents   → write to .pde/ only
 NORTH agents  → write to assigned source files only (exclusive ownership)
 Lead agent    → reads everything, commits everything
-```
+\`\`\`
 
 When assigning NORTH agents:
 1. List all files to be created/modified from the action stack
@@ -87,7 +87,7 @@ When assigning NORTH agents:
 
 After all agents return:
 
-```
+\`\`\`
 1. Read SOUTH findings  → understand what exists, what the framework says
 2. Read WEST checklist   → know what to validate
 3. Read NORTH outputs    → see what was created
@@ -95,7 +95,7 @@ After all agents return:
 5. Resolve conflicts     → if two agents disagree, structural tension analysis
 6. Integration test      → build/lint if applicable
 7. Commit                → git add only touched files
-```
+\`\`\`
 
 ## Error Handling
 

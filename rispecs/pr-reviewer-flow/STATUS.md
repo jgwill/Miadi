@@ -53,7 +53,7 @@ Consumes `.pde/**/*.stc.jsonl` → transforms into mobile-ready action cards + d
 
 ## Testing the Flow Manually
 
-```bash
+\`\`\`bash
 # 1. Simulate creating a session
 curl -X POST http://localhost:3335/api/pr/myorg/myrepo/42/feedback \
   -H "Content-Type: application/json" \
@@ -66,7 +66,7 @@ curl "http://localhost:3335/api/pr/myorg/myrepo/42/next-item?reviewer=me"
 curl -X POST http://localhost:3335/api/pr/myorg/myrepo/42/cycle-complete \
   -H "Content-Type: application/json" \
   -d '{"reviewer":"me","mode":"draft_review"}'
-```
+\`\`\`
 
 ## Architecture Notes
 

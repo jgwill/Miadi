@@ -50,7 +50,7 @@ Schema compatibility between the two paths is A+ — intentional alignment, not 
 
 ### `lib/coaia/` vs `lib/coaia-narrative/` Responsibilities
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────┐
 │  Miadi-18                                           │
 │                                                     │
@@ -66,7 +66,7 @@ Schema compatibility between the two paths is A+ — intentional alignment, not 
 │  app/stc-monitor/          coaia-narrative upstream  │
 │                                                     │
 └─────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 | Aspect | `lib/coaia/` (Local Mirrors) | `lib/coaia-narrative/` (Submodule) |
 |--------|-----------------------------|------------------------------------|
@@ -84,11 +84,11 @@ Schema compatibility between the two paths is A+ — intentional alignment, not 
 
 **When to sync**: After updating the submodule (`lib/coaia-narrative/`), compare type signatures:
 
-```bash
+\`\`\`bash
 # From Miadi-18 root — detect drift
 diff <(grep -E "^(export |interface |type )" lib/coaia-narrative/src/types.ts) \
      <(grep -E "^(export |interface |type )" lib/coaia/types.ts)
-```
+\`\`\`
 
 **How to sync**: Manual review and update of `lib/coaia/types.ts` to reflect upstream changes. The local mirror may:
 - Add Miadi-18-specific extensions not present in coaia-narrative

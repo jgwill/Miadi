@@ -8,9 +8,9 @@ MiaDi supports multiple deployment environments controlled by the `MIADI_HOST_TY
 
 ### `cloud` (Production/Vercel)
 
-```
+\`\`\`
 MIADI_HOST_TYPE=cloud
-```
+\`\`\`
 
 **Characteristics:**
 - Serverless execution model
@@ -29,9 +29,9 @@ MIADI_HOST_TYPE=cloud
 
 ### `local` (Developer Machine)
 
-```
+\`\`\`
 MIADI_HOST_TYPE=local
-```
+\`\`\`
 
 **Characteristics:**
 - Persistent process model
@@ -84,7 +84,7 @@ The `.githook/` directory contains shell scripts triggered by GitHub events.
 
 ## Configuration Detection
 
-```typescript
+\`\`\`typescript
 import { getHostType, isCloud, isLocal, getHostDefaults } from '@/lib/host-config';
 
 // Runtime detection
@@ -99,7 +99,7 @@ if (isLocal()) {
 // Get all defaults
 const defaults = getHostDefaults();
 console.log(defaults.baseUrl);
-```
+\`\`\`
 
 ---
 
@@ -109,11 +109,11 @@ console.log(defaults.baseUrl);
 
 When scaling to multiple cloud instances:
 
-```
+\`\`\`
 MIADI_HOST_TYPE=cloud
 MIADI_REGION=us-east-1
 MIADI_INSTANCE_ID=auto
-```
+\`\`\`
 
 **Coordination mechanisms:**
 - Redis pub/sub for cross-instance events
@@ -122,7 +122,7 @@ MIADI_INSTANCE_ID=auto
 
 ### Cluster Pattern
 
-```
+\`\`\`
 ┌─────────────────────────────────────────────────────────┐
 │                    Load Balancer                        │
 └─────────────────────────────────────────────────────────┘
@@ -139,7 +139,7 @@ MIADI_INSTANCE_ID=auto
                     │   Upstash KV    │
                     │   (shared)      │
                     └─────────────────┘
-```
+\`\`\`
 
 ---
 

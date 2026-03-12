@@ -21,7 +21,7 @@
 
 ## Integration Architecture
 
-```
+\`\`\`
 coaia-narrative (Source)           Miadi-18 (Consumer)
 ┌─────────────────────────┐        ┌──────────────────────┐
 │ Entity/Relation Types   │        │ Local Type Mirrors   │
@@ -38,7 +38,7 @@ coaia-narrative (Source)           Miadi-18 (Consumer)
     └─ knowledge-graph.json  app/api/stc/ (web routes)
                                 ↓
                             stc-monitor (UI)
-```
+\`\`\`
 
 **Flow:** coaia-narrative provides the **schema** and **tools** → Miadi-18 provides the **platform** and **UI**
 
@@ -282,4 +282,3 @@ Enable coaia-narrative CLI to query Miadi-18 workspaces:
 **Execution Time:** ~90 minutes (analysis + documentation)
 
 **Confidence Level:** HIGH (20+ files examined, schema validations performed, architecture diagram verified)
-

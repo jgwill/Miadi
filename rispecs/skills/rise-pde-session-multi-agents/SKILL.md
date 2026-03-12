@@ -50,7 +50,7 @@ relevant to that facet's domain. Results land in `.pde/<pdeUUID>/deep-search/`.
 
 ### Deep-Search Agent Template
 
-```
+\`\`\`
 You are doing SOUTH direction work — analysis and learning — for a PDE facet.
 
 TODAY'S DATE: [date]
@@ -98,7 +98,7 @@ RULES:
 - Preserve structural tension framing (current reality → desired outcome)
 - Do NOT use problem-solving language (gaps, fixes, issues)
 - Use creative orientation: what wants to be created here?
-```
+\`\`\`
 
 **Scale to facet complexity:**
 - Simple facet (single file change): 1 deep-search agent
@@ -107,7 +107,7 @@ RULES:
 
 ### Rispecs Survey Agent (spawn when facets involve rispecs)
 
-```
+\`\`\`
 You are surveying existing rispecs across repositories to inform new rispecs authoring.
 
 WORKDIR: [project path]
@@ -121,7 +121,7 @@ YOUR JOB:
 5. Write to .pde/rispecs-survey.md
 
 TOOLS: Glob, Grep, Read across all referenced paths.
-```
+\`\`\`
 
 ## Phase 6: Synthesize Deep-Search Results
 
@@ -141,7 +141,7 @@ Spawn **N executor agents**, each handling a work stream from the action stack.
 
 ### Executor Agent Template
 
-```
+\`\`\`
 You are executing NORTH direction work — action that completes the cycle.
 
 PLAN CONTEXT: [full unified plan]
@@ -164,11 +164,11 @@ EXECUTION RULES:
 - Report: files created/modified + summary of each change
 
 TOOLS: Read, Edit, Write, Grep, Glob, Bash (builds/tests only).
-```
+\`\`\`
 
 ### WEST — Validation Agent (runs parallel with executors)
 
-```
+\`\`\`
 You are doing WEST direction work — reflection and validation.
 
 PLAN: [full plan]
@@ -183,7 +183,7 @@ YOUR JOB (while executors work):
 5. Write .pde/validation-checklist.md
 
 DO NOT touch source files. You prepare the checklist; lead agent runs it after.
-```
+\`\`\`
 
 ## Phase 8: Integration & Commit
 

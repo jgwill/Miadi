@@ -16,7 +16,7 @@ Complete TypeScript type definitions for the PR review flow system, covering ses
 
 ### Session Types
 
-```typescript
+\`\`\`typescript
 interface PRReviewSession {
   session_id: string;          // Unique session identifier
   owner: string;               // GitHub repo owner
@@ -28,11 +28,11 @@ interface PRReviewSession {
   active_bots: string[];       // Bot GitHub logins assigned as reviewers
   human_reviewers: string[];   // Human reviewer IDs
 }
-```
+\`\`\`
 
 ### Work Item Types
 
-```typescript
+\`\`\`typescript
 interface PRReviewWorkItem {
   item_id: string;             // UUID for this work item
   file: string;                // File path (e.g., "src/foo.js")
@@ -42,22 +42,22 @@ interface PRReviewWorkItem {
   span_id?: string;            // Trace span ID for observability
   created_at: string;          // ISO timestamp
 }
-```
+\`\`\`
 
 ### Feedback Types
 
-```typescript
+\`\`\`typescript
 interface PRReviewFeedback {
   id: string;                  // Feedback entry ID
   reviewer: string;            // Reviewer user ID
   text: string;                // Feedback text (often dictated)
   timestamp: number;           // Unix timestamp
 }
-```
+\`\`\`
 
 ### Bot Task Types
 
-```typescript
+\`\`\`typescript
 interface PRBotTask {
   id: string;                  // Task ID
   source: 'mention' | 'system';
@@ -67,11 +67,11 @@ interface PRBotTask {
   position?: number;           // Line position in diff
   timestamp: number;
 }
-```
+\`\`\`
 
 ### API Request/Response Types
 
-```typescript
+\`\`\`typescript
 // GET /next-item response
 interface NextItemResponse {
   item_id: string;
@@ -100,11 +100,11 @@ interface CycleCompleteRequest {
   reviewer: string;
   mode: 'draft_review' | 'final_review';
 }
-```
+\`\`\`
 
 ### Internal Event Types
 
-```typescript
+\`\`\`typescript
 type PRReviewEventType =
   | 'PR_SESSION_START'
   | 'PR_SESSION_UPDATE'
@@ -131,7 +131,7 @@ interface PRReviewEvent {
   mode?: 'draft_review' | 'final_review';
   timestamp: string;
 }
-```
+\`\`\`
 
 ---
 

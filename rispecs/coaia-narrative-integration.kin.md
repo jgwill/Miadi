@@ -48,7 +48,7 @@
 
 This integration sits in the **WEST** — validation, reflection, accountability.
 
-```
+\`\`\`
               🌅 EAST — Schema Detection
               coaia-narrative evolves types
                     │
@@ -59,7 +59,7 @@ This integration sits in the **WEST** — validation, reflection, accountability
               🌊 WEST — Integration Reflection
               lib/coaia/ mirrors validate
               against lib/coaia-narrative/ authority
-```
+\`\`\`
 
 **Why WEST**: This integration is fundamentally about *reflection* — looking at coaia-narrative's schema authority and reflecting it into Miadi-18's local mirrors. The WEST direction asks: "Is what we have still true? Does our mirror still reflect the source?"
 

@@ -14,7 +14,7 @@ A mobile-first PR review system that lets reviewers consume AI-generated file su
 
 ## System Architecture
 
-```
+\`\`\`
 ┌───────────────────────────────────────────────────────────────────────┐
 │                      PR REVIEWER FLOW                                 │
 │                                                                       │
@@ -33,7 +33,7 @@ A mobile-first PR review system that lets reviewers consume AI-generated file su
 │  │  App         │     │  (@mention)      │     │  Runtime (MCP)    │  │
 │  └─────────────┘     └──────────────────┘     └───────────────────┘  │
 └───────────────────────────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -94,7 +94,7 @@ A mobile-first PR review system that lets reviewers consume AI-generated file su
 ## Data Model
 
 ### PRReviewSession
-```typescript
+\`\`\`typescript
 interface PRReviewSession {
   session_id: string;
   owner: string;
@@ -106,10 +106,10 @@ interface PRReviewSession {
   active_bots: string[];
   human_reviewers: string[];
 }
-```
+\`\`\`
 
 ### PRReviewWorkItem
-```typescript
+\`\`\`typescript
 interface PRReviewWorkItem {
   item_id: string;
   file: string;
@@ -119,7 +119,7 @@ interface PRReviewWorkItem {
   span_id?: string;
   created_at: string;
 }
-```
+\`\`\`
 
 **See**: `01-types.spec.md` for complete type definitions
 
@@ -127,7 +127,7 @@ interface PRReviewWorkItem {
 
 ## Redis Key Schema
 
-```text
+\`\`\`text
 # Session mapping
 pr:{owner}:{repo}:{number}:session → PRReviewSession JSON
 
@@ -145,7 +145,7 @@ pr:{owner}:{repo}:{number}:file:{path}:human_feedback → list of feedback JSON
 
 # Internal event queue
 pr:review:events → list of PRReviewEvent JSON
-```
+\`\`\`
 
 ---
 

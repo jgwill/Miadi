@@ -16,7 +16,7 @@
 ### 1.1 Memory System
 Redis-backed key-value storage with Upstash providing spiral depth, TTL, and pattern awareness.
 
-```typescript
+\`\`\`typescript
 // Memory tool categories (9 tools)
 miadi-store-memory({ key, value, ttl? })
 miadi-get-memory({ key })
@@ -24,15 +24,15 @@ miadi-list-memories({ pattern?, limit? })
 miadi-memory-scan({ pattern, cursor?, count? })
 miadi-memory-gather({ keys })
 miadi-sync-memory({ source, target })
-```
+\`\`\`
 
 **Spiral Memory** (8 tools): Depth-based descent and search through nested memory layers.
 
-```typescript
+\`\`\`typescript
 miadi-spiral-descend({ key, depth })
 miadi-spiral-search({ query, maxDepth? })
 miadi-spiral-store({ key, value, depth })
-```
+\`\`\`
 
 ### 1.2 MCP Server (v2.1.0)
 107 tools across 17 categories with role-based filtering and 7 predefined agent roles.
@@ -64,25 +64,25 @@ miadi-spiral-store({ key, value, depth })
 ### 1.3 Workflow Engine
 GitHub event ETL pipeline with QSTASH integration for autonomous processing.
 
-```
+\`\`\`
 GitHub Webhook → /api/github/webhook
   → Event Classification (push, pull_request, issues, etc.)
   → Three-Universe Analysis (Engineer/Ceremony/Story Engine)
   → Narrative Beat Generation
   → Redis Storage + Story Monitor Update
-```
+\`\`\`
 
 ### 1.4 Live Story Monitor
 Three-universe narrative dashboard (Issue #110) — real-time ceremonial interface transforming development work into immersive story scenes.
 
-```typescript
+\`\`\`typescript
 // 5 MCP tools
 miadi-create-story-scene({ event, universes: ['engineer', 'ceremony', 'story_engine'] })
 miadi-get-active-scenes({ limit? })
 miadi-archive-scene({ sceneId })
 miadi-get-scene-history({ universe?, limit? })
 miadi-monitor-health()
-```
+\`\`\`
 
 ### 1.5 Ceremony Spiral API
 GitHub sync with ceremonial meaning — maps repository events to ceremony phases (Opening → Council → Integration → Closure).
@@ -95,12 +95,12 @@ GitHub sync with ceremonial meaning — maps repository events to ceremony phase
 
 Every interaction passes through three interpretive lenses before action:
 
-```
+\`\`\`
 User Input → Three-Universe Router
   ├── 🔧 Engineer (Mia): Technical precision, code structure, implementation details
   ├── 🎭 Ceremony (Ava): Collaborative ritual, relational accountability, Indigenous paradigm
   └── 📚 Story Engine (Miette): Narrative coherence, emotional architecture, creative framing
-```
+\`\`\`
 
 ### 2.1 Agent Personas
 
@@ -127,28 +127,28 @@ Three-Universe Terminal Agent enabling interactive development sessions with nar
 
 ### 3.1 Architecture
 
-```
+\`\`\`
 miadi chat → Prompt Analysis → Three-Universe Interpretation
   → Engine Execution (Claude/Gemini/Ollama)
   → Session State Preservation → Story Beat Creation
-```
+\`\`\`
 
 ### 3.2 PDE Module (Implemented ✅)
 
 5-layer Prompt Decomposition Engine:
 
-```
+\`\`\`
 User Prompt
   → Layer 1: Intent Extraction (explicit + implicit)
   → Layer 2: Dependency Analysis (graph + topological order)
   → Layer 3: Medicine Wheel Mapping (EAST/SOUTH/WEST/NORTH)
   → Layer 4: Workflow Generation (parallel/sequential stages)
   → Layer 5: Execution Planning (CLI commands + checkpoints)
-```
+\`\`\`
 
 **CLI Commands**:
 
-```
+\`\`\`
 /pde decompose "prompt"  - Full 5-layer decomposition
 /pde quick "prompt"      - Summary workflow view
 /pde intents "prompt"    - Intent extraction only
@@ -160,11 +160,11 @@ User Prompt
 /pde ceremony [type]     - Ceremony requirements
 /pde export [format]     - Export (json/yaml/md)
 /pde last                - Show last decomposition
-```
+\`\`\`
 
 **Type System**:
 
-```typescript
+\`\`\`typescript
 interface DecomposedPrompt {
   explicitIntents: ExplicitIntent[];
   implicitIntents: ImplicitIntent[];
@@ -174,7 +174,7 @@ interface DecomposedPrompt {
   workflow: WorkflowTemplate;
   executionPlan: ExecutionPlan;
 }
-```
+\`\`\`
 
 ### 3.3 STC Management
 
@@ -197,7 +197,7 @@ The miadi-code PDE is being elevated to an MCP tool (`miadi-code-pde`) that mirr
 
 ### 4.1 Architecture
 
-```
+\`\`\`
 Agent Session A (Decomposer)
   → miadi-code-pde::pde_decompose()
   → LLM processes systemPrompt + userMessage
@@ -210,7 +210,7 @@ Agent Session B (Partner/Reviewer)
   → Reads pde:decompositions:{uuid} from Redis
   → Applies structural-thinking validation
   → Edits .pde/<uuid>.md or provides review feedback
-```
+\`\`\`
 
 ### 4.2 Structural-Thinking Integration
 
@@ -227,12 +227,12 @@ The `mcp-structural-thinking` MCP provides 6 analytical tools that complement PD
 
 ### 4.3 Redis Storage Schema
 
-```
+\`\`\`
 pde:decompositions:{uuid}     — Full DecompositionResult JSON
 pde:events:queue               — Event queue for partner notification
 pde:sessions:{session_id}      — Session-scoped decomposition list
 pde:index:timestamp            — Sorted set for time-based queries
-```
+\`\`\`
 
 ---
 
@@ -291,10 +291,10 @@ Ownership, Control, Access, Possession — Indigenous data sovereignty framework
 
 ## 7.1 Quick Start
 
-```bash
+\`\`\`bash
 pnpm dev       # Start development server on port 3335
 pnpm build     # Build production version
-```
+\`\`\`
 
 ## 7.2 API Routes
 

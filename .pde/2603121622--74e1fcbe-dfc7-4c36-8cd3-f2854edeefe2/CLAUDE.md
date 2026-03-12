@@ -48,14 +48,14 @@ miadi-code offers the same PDE decomposition services as the legacy mcp-pde, wit
 
 ## Key Files
 
-```
+\`\`\`
 miadi-code/src/mcp-pde/     # v1 MCP server (working)
 miadi-code/src/pde/          # v1 CLI 5-layer pipeline (working)
 rispecs/miadi-code/pde/      # v2 specs (SPEC.md, STATUS.md)
 rispecs/skills/rise-pde-session-multi-agents/  # Firekeeper pattern
 llms/llms-structural-tension-charts.txt        # STC methodology
 llms/llms-stc-state-machine.md                 # Event-driven STC framing
-```
+\`\`\`
 
 ## Ambiguities Requiring Resolution
 

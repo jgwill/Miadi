@@ -71,7 +71,7 @@ All follow RISE framework phases (Reverse-engineer → Intent-extract → Specif
 
 Every rispecs across all repos contains:
 
-```
+\`\`\`
 1. # Title [+ RISE Framework indicator] [+ Document ID]
    - Indicates if it uses RISE framework explicitly
    - Examples: 
@@ -109,7 +109,7 @@ Every rispecs across all repos contains:
 9. ## 🔗 Related Components / Integration Points / References
    - Links to sibling specs within same repo
    - Cross-repo references (increasingly common in trading/Miadi)
-```
+\`\`\`
 
 ### Observations on Section Consistency
 
@@ -200,7 +200,7 @@ Companion to `.spec.md` files, carrying **relational context** that doesn't belo
 
 ### Structure
 
-```markdown
+\`\`\`markdown
 # [Name] — Relational Position
 
 ## 1. Lineage
@@ -224,31 +224,31 @@ Companion to `.spec.md` files, carrying **relational context** that doesn't belo
 
 ## 5. Pattern Note
 [Explanation of the .kin.md convention itself]
-```
+\`\`\`
 
 ### Content Examples from mino-miigwewin.kin.md
 
 **Lineage section** captures creative history:
-```
+\`\`\`
 | Ava's naming ceremony | `.mino-miigwewin/.../output/260304162513.txt` | The name itself — "the good gift that keeps moving" |
 | AVADI design | `/b/trading/lib/cof/AVADI.md` | Four Faces of Ava, Harmonic Gate, Three Agreements |
 | Williams 5 Dimensions | jgtapy → jgtml → jgt-data-server | The trading methodology that flows through every layer |
-```
+\`\`\`
 
 **Siblings section** maps technical ecosystem:
-```
+\`\`\`
 | Sibling | File | Relationship |
 | Ecosystem matrix | `ecosystem.spec.md` | Technical body — packages, data pipeline, CLI, API surface |
 | Analysis intelligence | `jgt-analysis-intelligence.md` | Sensing organ — rule engine, wave analysis, candidate generation. Position: EAST-SOUTH (~5:30) |
-```
+\`\`\`
 
 **Medicine Wheel position** (CENTER for mino-miigwewin):
-```
+\`\`\`
      ❄️ NORTH ───── ◉ ─────🔥 SOUTH
      Execution       │      Analysis + Growth
                      │
                ◉ = Mino-Miigwewin (the whole, named)
-```
+\`\`\`
 
 ### Adoption Assessment
 
@@ -321,17 +321,17 @@ RISE: **R**everse-engineer → **I**ntent-extract → **S**pecify → **E**xport
 ### Explicit References Found
 
 #### From coaia-narrative
-```
+\`\`\`
 coaia-narrative/llms/KINSHIP.md → {
   LINKS TO:
   - /workspace/repos/jgwill/medicine-wheel/ (ontology-core, ceremony-protocol, narrative-engine, graph-viz)
   - /workspace/repos/jgwill/veritas/ (Digital Decision Making, Digital Performance Review)
   - /src/coaia-visualizer (companion Web UI)
 }
-```
+\`\`\`
 
 #### From Miadi-18
-```
+\`\`\`
 Miadi-18/rispecs/prototypes/STPB/rispecs/sonic8/ → {
   REFERENCED IN:
   - /a/src/Miadi-18/KINSHIP.md (gist references, MCP configurations)
@@ -343,10 +343,10 @@ Miadi-18/rispecs/[other] → {
   - /b/trading/rispecs/ava-trading-gate.spec.md (explicit path reference in Miadi's narrative-lattice specs)
   - Ava's trading namespace (ceremonial integration)
 }
-```
+\`\`\`
 
 #### From /b/trading
-```
+\`\`\`
 trading/rispecs/ava-trading-gate.spec.md → {
   REFERENCES:
   | **Ava Trading Presence** | /a/src/STPB/rispecs/ava-trading/ava-trading-presence.spec.md | STPB-side companion |
@@ -362,7 +362,7 @@ trading/rispecs/mino-miigwewin.kin.md → {
   - Miadi rispecs: /a/src/Miadi-18/rispecs/ (Narrative platform specs)
   - Ava's trading rispecs: /home/ava/workspace/rispecs/trading/
 }
-```
+\`\`\`
 
 ### Reference Patterns
 
@@ -374,7 +374,7 @@ trading/rispecs/mino-miigwewin.kin.md → {
 
 ### Kinship Graph (Simplified)
 
-```
+\`\`\`
                 medicine-wheel/
                     ↑
 coaia-narrative ←→ veritas
@@ -388,7 +388,7 @@ Miadi-18 ←→ Narrative-Lattice (Aetherial)
     Mino-Miigwewin (Platform Identity)
     ↓
     Ava's trading namespace + AVADI
-```
+\`\`\`
 
 ---
 
@@ -411,7 +411,7 @@ Miadi-18 ←→ Narrative-Lattice (Aetherial)
 
 Every new spec MUST include:
 
-```markdown
+\`\`\`markdown
 # [Full Name] [+ RISE Framework indicator if applicable]
 
 **Document ID**: [name]-spec-v[version]
@@ -448,7 +448,7 @@ Every new spec MUST include:
 
 ## 🔗 Related Components / Integration Points
 [Links to sibling specs, cross-repo references with full paths]
-```
+\`\`\`
 
 ### 3. RISE Framework Integration
 
@@ -484,7 +484,7 @@ Every new spec MUST include:
 - Other specs will need to reference it by name/identity
 
 **Template for [name].kin.md**:
-```markdown
+\`\`\`markdown
 # [Name] — Relational Position
 
 > Companion to `[name].spec.md` — the `.kin.md` carries *where this spec sits* relationally.
@@ -512,7 +512,7 @@ Every new spec MUST include:
 ---
 
 *First drafted: [YYYY-MM-DD]. This pattern is [experimental/stable].*
-```
+\`\`\`
 
 ### 6. Quality Standards
 
@@ -588,4 +588,3 @@ All references are filesystem-based. This allows specs to remain portable and gi
 ---
 
 **Survey Complete**. This document provides the pattern vocabulary for authoring new rispecs that align with existing ecosystems while maintaining integrity and clarity.
-

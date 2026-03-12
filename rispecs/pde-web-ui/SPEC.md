@@ -91,7 +91,7 @@ Provide a web interface for browsing and inspecting PDE decompositions, making t
 
 ### Components
 
-```
+\`\`\`
 components/pde/
 ├── DecompositionCard.tsx      — Summary card for list view
 ├── DirectionBar.tsx           — Horizontal bar showing direction distribution
@@ -103,7 +103,7 @@ components/pde/
 ├── ThreeUniverseView.tsx      — Engineer/Ceremony/StoryEngine assessments
 ├── ObservationPanel.tsx       — Structural observation questions & patterns
 └── DependencyGraph.tsx        — Visual dependency graph
-```
+\`\`\`
 
 ### Four Directions Color Scheme
 
@@ -118,7 +118,7 @@ Uses `DIRECTION_META` constants consistent with the Medicine Wheel packages:
 
 ### API Integration
 
-```typescript
+\`\`\`typescript
 // Dashboard: fetch decomposition list
 const response = await fetch(`/api/pde/list?limit=${limit}&session=${sessionId}`);
 const decompositions: PdeSummary[] = await response.json();
@@ -126,7 +126,7 @@ const decompositions: PdeSummary[] = await response.json();
 // Detail: fetch single decomposition with validation
 const response = await fetch(`/api/pde/${uuid}`);
 const { decomposition, validation } = await response.json();
-```
+\`\`\`
 
 ---
 
@@ -134,12 +134,12 @@ const { decomposition, validation } = await response.json();
 
 ### File Locations
 
-```
+\`\`\`
 app/pde/page.tsx              — Dashboard page
 app/pde/[uuid]/page.tsx       — Detail page
 app/pde/layout.tsx            — Shared layout with navigation
 components/pde/               — All PDE UI components (see list above)
-```
+\`\`\`
 
 ### Dependencies
 
