@@ -254,3 +254,83 @@ path: /src/mia-code
 - **Event**: issues
 - **Author**: jgwill
 - **Context**: No comment body
+
+### Observation from GitHub Event (2026-03-08T00:23:35Z)
+
+- **Issue**: #205 - scripts/system-setup.sh
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-09T11:31:55Z)
+
+- **Issue**: #200 - Rethink the Lattice
+- **Event**: issues
+- **Author**: avadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-09T11:32:04Z)
+
+- **Issue**: #200 - Rethink the Lattice
+- **Event**: issues
+- **Author**: avadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:24:56Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:24:56Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:24:56Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:24:57Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:24:57Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:25:02Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-03-12T01:25:24Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issue_comment
+- **Author**: jgwill
+- **Context**: # [Open Claude Letters Artefact](https://claude.ai/public/artifacts/db89b06f-f5a7-4e8b-a503-fa6ef24601cb)
+
