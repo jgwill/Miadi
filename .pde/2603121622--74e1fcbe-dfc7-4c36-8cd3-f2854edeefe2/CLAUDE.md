@@ -63,10 +63,21 @@ llms/llms-stc-state-machine.md                 # Event-driven STC framing
 2. **LLM engine for server-side decomposition**: Claude API? Ollama? Configurable?
 3. **Firekeeper pattern specifics**: rispecs describe intent but need concrete extraction
 
+## Master Issue
+
+**jgwill/Miadi#214** — 🔥 Ceremony 4a4a3307: miadi-code PDE Parity + Mobile Payload Orchestration
+
+## STC Charts Generated
+
+| Session ID | Chart ID | Source |
+|---|---|---|
+| `d553e851-aad3-425d-9251-7bacb6a51393` | `chart_3bb13b3b` | PDE `8c9ca034` → `.coaia/pde/d553e851...jsonl` |
+| `pde_1773348762295` | — | PDE `1c1904c0` → `./mobile-payload-180.stc.jsonl` |
+
 ## For Next Instance
 
 If you are resuming this ceremony:
 1. Check `.pde/8c9ca034*.json` and `.pde/1c1904c0*.json` for decomposition state
-2. The master GitHub issue (created during this ceremony) tracks overall progress
-3. The STC charts (if generated via coaia-planning) are in `.coaia/pde/`
-4. The mobile payload document should be at `./mobile-payload-180.md` in this directory
+2. Master issue: **jgwill/Miadi#214**
+3. STC charts in `.coaia/pde/d553e851-aad3-425d-9251-7bacb6a51393.jsonl`
+4. Mobile STC in this directory: `mobile-payload-180.stc.jsonl`
