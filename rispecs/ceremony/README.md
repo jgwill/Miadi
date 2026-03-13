@@ -1,9 +1,17 @@
 # Ceremony Subsystem — RISE Specifications
 
-**Domain**: Miadi Ceremony Spiral  
-**Direction**: NORTH (Wisdom Synthesis)  
-**Framework**: RISE (Reverse-engineer → Intent-extract → Specify → Export)  
+**Domain**: Miadi Ceremony Spiral
+**Direction**: NORTH (Wisdom Synthesis)
+**Framework**: RISE (Reverse-engineer → Intent-extract → Specify → Export)
 **Last Updated**: 2025-07
+
+---
+
+## ⛔ IMPLEMENTATION STATUS: NOT ACCEPTABLE
+
+**Read [`NOT_ACCEPTABLE.md`](./NOT_ACCEPTABLE.md) BEFORE implementing from these specs.**
+
+The current `app/ceremony/` and `app/api/ceremony/` implementation does not conform to the Mia Platform standard (`medicine-wheel-ceremony-protocol`, TraceFlow, PDE-as-EAST, OntologicalDecomposition). These specs remain as reference material — do not build from them without first aligning to the authoritative standard.
 
 ---
 
