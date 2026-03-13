@@ -59,7 +59,8 @@ import fs from 'fs';
 import { handleSTCCommand } from './stc/stc-commands.js';
 import { handlePDECommand } from './pde/pde-commands.js';
 import { StructuralTensionDashboard } from './dashboard.js';
-import { MultilineInput, supportsMultilineInput } from './multiline-input.js';
+import { MultilineInput, supportsMultilineInput, TabCompletion } from './multiline-input.js';
+import { findMatchingCommands, getCommand } from './commands.js';
 
 // COAIA-NARRATIVE FORMATTING UTILS - Integrated for /charts command
 function formatDate(dateStr?: string): string {
@@ -142,6 +143,57 @@ async function pickSession(projectRoot: string): Promise<string | undefined> {
   });
 }
 
+function fileIcon(name: string): string {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  const icons: Record<string, string> = {
+    ts: "🔷", tsx: "🔷", js: "🟡", jsx: "🟡", json: "📋",
+    md: "📝", txt: "📄", sh: "⚙️", yaml: "📋", yml: "📋",
+    py: "🐍", rs: "🦀", go: "🔵", toml: "📋", lock: "🔒",
+    css: "🎨", html: "🌐", svg: "🖼️", png: "🖼️", jpg: "🖼️",
+  };
+  return icons[ext] || "📄";
+}
+
+function expandFileReferences(input: string): string {
+  const refPattern = /@((?:\.{0,2}\/)?[\w./_-]+[\w._-])/g;
+  let expanded = input;
+  const seen = new Set<string>();
+
+  let match;
+  while ((match = refPattern.exec(input)) !== null) {
+    const refPath = match[1];
+    if (seen.has(refPath)) continue;
+    seen.add(refPath);
+
+    const resolved = path.resolve(process.cwd(), refPath);
+    try {
+      const stat = fs.statSync(resolved);
+      if (stat.isFile()) {
+        const content = fs.readFileSync(resolved, "utf-8");
+        const maxLen = 50_000;
+        const truncated = content.length > maxLen
+          ? content.slice(0, maxLen) + "\n... [truncated]"
+          : content;
+        const block = `\n\n--- @${refPath} ---\n${truncated}\n--- end @${refPath} ---\n`;
+        expanded = expanded.replace(`@${refPath}`, refPath) + block;
+        console.log(chalk.dim(`  📎 attached ${refPath} (${stat.size} bytes)`));
+      } else if (stat.isDirectory()) {
+        const entries = fs.readdirSync(resolved)
+          .filter(e => !e.startsWith("."))
+          .slice(0, 50);
+        const listing = entries.join("\n");
+        const block = `\n\n--- @${refPath} (directory listing) ---\n${listing}\n--- end @${refPath} ---\n`;
+        expanded = expanded.replace(`@${refPath}`, refPath) + block;
+        console.log(chalk.dim(`  📁 attached ${refPath}/ listing (${entries.length} entries)`));
+      }
+    } catch {
+      // File doesn't exist — leave as-is
+    }
+  }
+
+  return expanded;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // Interactive CLI
 // ═══════════════════════════════════════════════════════════════════
@@ -193,7 +245,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   if (focusUniverse) {
     console.log(chalk.dim(`focus: ${focusUniverse} universe`));
   }
-  console.log(chalk.dim('type /help for commands, ctrl+c to exit'));
+  console.log(chalk.dim('type /help for commands, Tab to complete, @file to attach'));
 
   // Show engine and features
   const engineFeatures = getEngineCapabilities(config.engine);
@@ -208,7 +260,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   
   // Show multiline hint if supported
   if (supportsMultilineInput()) {
-    console.log(chalk.dim(`Multiline: Ctrl+J for new line, Enter to send`));
+    console.log(chalk.dim(`Multiline: Ctrl+J for new line, Tab to complete, Enter to send`));
   }
   console.log('');
 
@@ -262,8 +314,9 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
       }
 
       // Run engine
+      const expandedPrompt = expandFileReferences(trimmed);
       const result = await runEngine({
-        prompt: trimmed,
+        prompt: expandedPrompt,
         config,
         sessionId: currentSessionId,
         projectRoot,
@@ -328,6 +381,142 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
     return true;
   };
 
+  const handleTabComplete = (input: string): TabCompletion | null => {
+    // @file/path completion
+    const atIdx = input.lastIndexOf("@");
+    if (atIdx >= 0) {
+      const afterAt = input.slice(atIdx + 1);
+      if (!afterAt.includes(" ")) {
+        return completeFilePath(input, atIdx, afterAt);
+      }
+    }
+
+    // /command completion
+    if (input.startsWith("/") && !input.includes(" ")) {
+      const partial = input.slice(1);
+      const matches = findMatchingCommands(partial);
+      if (matches.length === 0) return null;
+
+      const labels = matches.map(name => {
+        const cmd = getCommand(name);
+        const desc = cmd ? cmd.description : "";
+        return desc ? `/${name}  — ${desc}` : `/${name}`;
+      });
+
+      return {
+        matches,
+        labels,
+        prefix: partial,
+        tokenStart: 0,
+        triggerChar: "/",
+      };
+    }
+
+    // /add-dir <path> directory completion
+    const addDirMatch = input.match(/^\/add-dir\s+(.*)/);
+    if (addDirMatch) {
+      const partial = addDirMatch[1];
+      return completeDirPath(input, input.indexOf(addDirMatch[1]), partial);
+    }
+
+    return null;
+  };
+
+  function completeFilePath(_input: string, atIdx: number, partial: string): TabCompletion | null {
+    const cwd = process.cwd();
+    const lastSlash = partial.lastIndexOf("/");
+    let dirPath: string;
+    let namePrefix: string;
+
+    if (lastSlash >= 0) {
+      dirPath = partial.slice(0, lastSlash + 1);
+      namePrefix = partial.slice(lastSlash + 1);
+    } else {
+      dirPath = "";
+      namePrefix = partial;
+    }
+
+    const resolvedDir = path.resolve(cwd, dirPath || ".");
+
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(resolvedDir, { withFileTypes: true });
+    } catch {
+      return null;
+    }
+
+    const lowerPrefix = namePrefix.toLowerCase();
+    const filtered = entries
+      .filter(e => !e.name.startsWith(".") && e.name.toLowerCase().startsWith(lowerPrefix))
+      .sort((a, b) => {
+        if (a.isDirectory() && !b.isDirectory()) return -1;
+        if (!a.isDirectory() && b.isDirectory()) return 1;
+        return a.name.localeCompare(b.name);
+      })
+      .slice(0, 20);
+
+    const matches = filtered.map(e => dirPath + e.name + (e.isDirectory() ? "/" : ""));
+    const labels = filtered.map(e => {
+      const icon = e.isDirectory() ? "📁" : fileIcon(e.name);
+      return `${icon} @${dirPath}${e.name}${e.isDirectory() ? "/" : ""}`;
+    });
+
+    if (matches.length === 0) return null;
+
+    return {
+      matches,
+      labels,
+      prefix: partial,
+      tokenStart: atIdx,
+      triggerChar: "@",
+      isFilePath: true,
+    };
+  }
+
+  function completeDirPath(_input: string, tokenStart: number, partial: string): TabCompletion | null {
+    const cwd = process.cwd();
+    const lastSlash = partial.lastIndexOf("/");
+    let dirPath: string;
+    let namePrefix: string;
+
+    if (lastSlash >= 0) {
+      dirPath = partial.slice(0, lastSlash + 1);
+      namePrefix = partial.slice(lastSlash + 1);
+    } else {
+      dirPath = "";
+      namePrefix = partial;
+    }
+
+    const resolvedDir = path.resolve(cwd, dirPath || ".");
+
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(resolvedDir, { withFileTypes: true });
+    } catch {
+      return null;
+    }
+
+    const lowerPrefix = namePrefix.toLowerCase();
+    const filtered = entries
+      .filter(e => e.isDirectory() && !e.name.startsWith(".") && e.name.toLowerCase().startsWith(lowerPrefix))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 20);
+
+    const matches = filtered.map(e => dirPath + e.name + "/");
+    const labels = filtered.map(e => `📁 ${dirPath}${e.name}/`);
+
+    if (matches.length === 0) return null;
+
+    return {
+      matches,
+      labels,
+      prefix: partial,
+      tokenStart,
+      triggerChar: "",
+      isFilePath: true,
+    };
+  }
+
   // ─────────────────────────────────────────────────────────────────
   // Choose Input Mode: Multiline (TTY) or Readline (non-TTY)
   // ─────────────────────────────────────────────────────────────────
@@ -339,6 +528,7 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
     multilineInput = new MultilineInput({
       prompt,
       continuationPrompt: chalk.dim('... '),
+      onTabComplete: handleTabComplete,
       onSubmit: async (input) => {
         const shouldContinue = await processInput(input);
         if (!shouldContinue) {
