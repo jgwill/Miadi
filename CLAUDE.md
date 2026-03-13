@@ -1,3 +1,20 @@
+> **⚠️ MESSAGE FROM GUILLAUME — 2025-03-12**
+>
+> As of 2025-03-12, this repository will not be maintained anymore. It has influenced many of the projects I am working on but is now difficult to maintain.
+>
+> **Successor platforms:**
+> - **jgwill/StorytellingPlatformBlueprint2510** — `/src/STPB` — https://lighthouse.sanctuaireagentique.com — Has a very interesting sets of role, management of ceremonies and started to explore NCP (storytelling)
+> - **jgwill/tushellplatform** — `/src/tushellplatform` — https://tushell.com — Was initially similar than Miadi but was recently refactored based on the Lighthouse and is called: The Portal of Knowledge and explores what Miadi from another point of view than the jgwill/workspace will do, which is Ceremonial-Technology-Development Environment
+> - **jgwill/workspace** — `/workspace` — (no public link yet) — A Ceremonial Technology Development or Medicine-Wheel Software Development
+>
+> The Miadi Platform will lead to create many packages such as:
+> - **jgwill/medicine-wheel**
+> - **jgwill/storytelling**
+>
+> ...and more as we develop the other projects, the Miadi codebase will be accessible to feed on many of its intentions that never came to maturity. Such are: "Spiral Memory", "Transforming Github Events into Stories", ...
+
+---
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
