@@ -288,6 +288,9 @@ Installed via npm for Indigenous-aligned integration:
 
 See: `/a/src/llms/llms-medicine-wheel-packages.txt` for full package reference.
 
+### coaia-narrative
+see ./lib/coaia-narrative added as submodule to help develop the STC internally
+
 #### Extra prototypes
 
 In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use in here for this project.  They are not from this project but we probably will borrow and implement from them.
@@ -299,3 +302,5 @@ In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use
 Common issues
 ----
 * v0 changes permission of `.github-hooks/*` and all the webhook aren't received, chmod +x
+
+
