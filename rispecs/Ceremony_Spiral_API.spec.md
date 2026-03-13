@@ -1,8 +1,8 @@
 # Ceremony Spiral API Specification
 
-**Version**: 1.0.0  
-**Status**: Foundation - Ready for Implementation  
-**Ceremony Date**: 2025-11-06  
+**Version**: 2.0.0  
+**Status**: Active — Medicine Wheel Integration Implemented  
+**Ceremony Date**: 2025-11-06 (Foundation) · Updated 2025-07  
 **Framework**: GitHub Sync Ceremonial Meaning Framework (INQIRY251106-followUp)
 
 ---
@@ -20,13 +20,17 @@ The Ceremony Spiral API integrates Indigenous relational accountability principl
 1. [Conceptual Foundation](#conceptual-foundation)
 2. [System Architecture](#system-architecture)
 3. [API Endpoints](#api-endpoints)
-4. [Relational Timing Alignment](#relational-timing-alignment)
-5. [Circular Exchange Patterns](#circular-exchange-patterns)
-6. [Community Sovereignty](#community-sovereignty)
-7. [Integration Points](#integration-points)
-8. [Implementation Guide](#implementation-guide)
-9. [Webhook Specifications](#webhook-specifications)
-10. [Frontend Integration](#frontend-integration)
+4. [Medicine Wheel Integration](#medicine-wheel-integration)
+5. [Ceremony List API](#ceremony-list-api)
+6. [Ceremony UI Pages](#ceremony-ui-pages)
+7. [DirectionPanel Component](#directionpanel-component)
+8. [Relational Timing Alignment](#relational-timing-alignment)
+9. [Circular Exchange Patterns](#circular-exchange-patterns)
+10. [Community Sovereignty](#community-sovereignty)
+11. [Integration Points](#integration-points)
+12. [Implementation Guide](#implementation-guide)
+13. [Webhook Specifications](#webhook-specifications)
+14. [Frontend Integration](#frontend-integration)
 
 ---
 
@@ -65,41 +69,42 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 ## System Architecture
 
 \`\`\`
-┌─────────────────────────────────────────────────────────┐
-│                  Ceremony Spiral API                     │
-│                                                          │
-│  ┌────────────────┐    ┌─────────────────┐             │
-│  │  GitHub Sync   │◄──►│  Coaia Spiral   │             │
-│  │   Webhook      │    │   Integration   │             │
-│  └────────────────┘    └─────────────────┘             │
-│          │                      │                        │
-│          ▼                      ▼                        │
-│  ┌────────────────────────────────────┐                │
-│  │     Ceremonial Event Processor      │                │
-│  │  - Issue Tracking (Relational)      │                │
-│  │  - Commit Ceremonies                │                │
-│  │  - PR Consensus Building            │                │
-│  │  - Structural Tension Charts        │                │
-│  └────────────────────────────────────┘                │
-│          │                                               │
-│          ▼                                               │
-│  ┌────────────────────────────────────┐                │
-│  │     Spiral Memory Storage           │                │
-│  │  - Ceremonial Context               │                │
-│  │  - Relationship Tracking            │                │
-│  │  - Community Consensus              │                │
-│  │  - Seven-Generation Archive         │                │
-│  └────────────────────────────────────┘                │
-│          │                                               │
-│          ▼                                               │
-│  ┌────────────────────────────────────┐                │
-│  │     React.js Frontend               │                │
-│  │  - Ceremony Dashboard               │                │
-│  │  - Relationship Visualizer          │                │
-│  │  - Consensus Interface              │                │
-│  │  - Progress Charts                  │                │
-│  └────────────────────────────────────┘                │
-└─────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                    Ceremony Spiral API                        │
+│                                                               │
+│  ┌────────────────┐  ┌─────────────────┐  ┌──────────────┐  │
+│  │  GitHub Sync   │◄►│  Coaia Spiral   │  │  Medicine     │  │
+│  │   Webhook      │  │   Integration   │  │  Wheel Pkgs   │  │
+│  └────────────────┘  └─────────────────┘  │  (9 packages) │  │
+│          │                    │            └──────┬───────┘  │
+│          ▼                    ▼                   │           │
+│  ┌────────────────────────────────────────────────┘          │
+│  │     Ceremonial Event Processor                            │
+│  │  - Issue Tracking (Relational)                            │
+│  │  - Commit Ceremonies                                      │
+│  │  - PR Consensus Building                                  │
+│  │  - Structural Tension Charts                              │
+│  └────────────────────────────────────────────────────┐      │
+│          │                                             │      │
+│          ▼                                             ▼      │
+│  ┌────────────────────────┐  ┌───────────────────────────┐  │
+│  │  Spiral Memory Storage  │  │  Medicine Wheel Data Store │  │
+│  │  - Ceremonial Context   │  │  (lib/medicine-wheel-      │  │
+│  │  - Relationship Track.  │  │   store.ts — Upstash Redis)│  │
+│  │  - Community Consensus  │  │  - Nodes & Edges (graph)   │  │
+│  │  - 7-Generation Archive │  │  - Ceremony Logs (CRUD)    │  │
+│  └────────────────────────┘  │  - Narrative Beats          │  │
+│          │                    │  - Cycles & Accountability  │  │
+│          │                    └─────────────┬─────────────┘  │
+│          ▼                                  ▼                 │
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │     Next.js Frontend (App Router)                       │  │
+│  │  /ceremony           — Interactive SVG Medicine Wheel   │  │
+│  │  /ceremony/ceremonies — Ceremony list/log + phase track │  │
+│  │  /ceremony/dashboard  — Spiral Dashboard                │  │
+│  │  DirectionPanel       — Direction detail + navigation   │  │
+│  └────────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────┘
 \`\`\`
 
 ---
@@ -558,6 +563,251 @@ Following **Sean Wilson's Indigenous research methodology**, the Ceremony Spiral
 
 ---
 
+## Medicine Wheel Integration
+
+### Structural Tension
+
+**Current Reality**: The ceremonial system relied on conceptual types and a single coaia-spiral extension pattern, with no concrete connection to the Medicine Wheel ontology or its relational data structures.
+
+**Desired Outcome**: A fully operational Medicine Wheel data layer backed by Upstash Redis, with all 9 medicine-wheel packages providing shared types, ceremony protocol, narrative engine, and UI components — enabling ceremonies, nodes, edges, beats, and cycles to be stored, queried, and visualized through the Four Directions.
+
+### Package Suite (9 packages)
+
+All packages are installed via npm and resolved through webpack aliases in `next.config.mjs` (Turbopack cannot resolve `file:` linked packages — the build **must** use `--webpack` flag: `next build --webpack`).
+
+| Package | Purpose |
+|---------|---------|
+| `medicine-wheel-ontology-core` | Direction types, RelationalNode, CeremonyLog, DIRECTION_COLORS, CEREMONY_ICONS |
+| `medicine-wheel-ceremony-protocol` | Ceremony phase transitions (opening → council → integration → closure) |
+| `medicine-wheel-narrative-engine` | Beat sequencing, arc validation, NarrativeBeat type |
+| `medicine-wheel-ui-components` | DirectionCard, BeatTimeline React components |
+| `medicine-wheel-data-store` | Reference key-pattern specification for relational storage |
+| `medicine-wheel-graph-viz` | Graph visualization utilities |
+| `medicine-wheel-relational-query` | Relational traversal helpers |
+| `medicine-wheel-prompt-decomposition` | PDE integration for ceremony prompts |
+| `medicine-wheel-session-reader` | Session reader for ceremony context |
+
+### Webpack Aliases (Build Requirement)
+
+\`\`\`javascript
+// next.config.mjs — required aliases for medicine-wheel packages
+const mwPkgs = [
+  'medicine-wheel-ontology-core',
+  'medicine-wheel-ceremony-protocol',
+  'medicine-wheel-narrative-engine',
+  'medicine-wheel-ui-components',
+  'medicine-wheel-data-store',
+  'medicine-wheel-graph-viz',
+  'medicine-wheel-relational-query',
+  'medicine-wheel-prompt-decomposition',
+  'medicine-wheel-session-reader',
+];
+
+// Each resolves via config.resolve.alias to its file: linked path
+// Build command: next build --webpack
+\`\`\`
+
+### Medicine Wheel Data Store (`lib/medicine-wheel-store.ts`)
+
+An Upstash Redis adapter that mirrors the key patterns defined by `medicine-wheel-data-store`. It lives alongside the existing `lib/ceremonial-spiral.ts` and does **not** replace the legacy key patterns — it extends the system with relational graph operations.
+
+**Entity types managed:**
+
+| Entity | Create | Read | List | Query |
+|--------|--------|------|------|-------|
+| RelationalNode | `createNode()` | `getNode(id)` | `getAllNodes(limit)` | `getNodesByType()`, `getNodesByDirection()` |
+| RelationalEdge | `createEdge()` | `getEdge(from, to)` | `getAllEdges(limit)` | `getEdgesByNode()`, `getRelatedNodes()` |
+| CeremonyLog | `createCeremony()` | `getCeremony(id)` | `getAllCeremonies(limit)` | `getCeremoniesByDirection()`, `getCeremoniesByType()`, `getCeremoniesTimeline()` |
+| NarrativeBeat | `createBeat()` | `getBeat(id)` | `getAllBeats(limit)` | `getBeatsByDirection()` |
+| MedicineWheelCycle | `createCycle()` | `getCycle(id)` | `getAllCycles(limit)` | — |
+| AccountabilityData | `trackAccountability()` | `getAccountability(id)` | — | — |
+
+**Graph traversal:** `getRelationalWeb(centerNodeId, depth)` performs BFS traversal to return connected nodes and edges within a given depth.
+
+**Demo seeding:** `seedDemoData()` populates sample nodes, edges, ceremonies, beats, and cycles for development.
+
+### Redis Key Patterns (Medicine Wheel)
+
+These key patterns coexist with the legacy `Ceremony.*` spiral keys:
+
+\`\`\`
+# ── Nodes (RelationalNode) ──────────────────────────────
+node:{id}                      (hash)  — Full node data
+nodes:type:{type}              (set)   — Node IDs by NodeType (human|land|spirit|ancestor|future|knowledge)
+nodes:direction:{direction}    (set)   — Node IDs by DirectionName (east|south|west|north)
+
+# ── Edges (RelationalEdge) ──────────────────────────────
+edge:{from}:{to}              (hash)  — Edge data (strength, ceremony_honored, obligations)
+edges:from:{id}               (set)   — Outbound neighbour IDs
+edges:to:{id}                 (set)   — Inbound neighbour IDs
+
+# ── Ceremonies (CeremonyLog) ────────────────────────────
+ceremony:{id}                 (hash)  — Full ceremony data (type, direction, participants, medicines, intentions)
+ceremonies:timeline           (zset)  — Ceremony IDs scored by timestamp (newest-first retrieval)
+ceremonies:direction:{dir}    (set)   — Ceremony IDs by direction
+ceremonies:type:{type}        (set)   — Ceremony IDs by type (smudging|talking_circle|spirit_feeding|opening|closing)
+
+# ── Narrative Beats ─────────────────────────────────────
+beat:{id}                     (hash)  — NarrativeBeat data
+beats:direction:{dir}         (set)   — Beat IDs by direction
+beats:all                     (set)   — All beat IDs
+
+# ── Cycles ──────────────────────────────────────────────
+cycle:{id}                    (hash)  — MedicineWheelCycle data
+cycles:all                    (set)   — All cycle IDs
+
+# ── Accountability ──────────────────────────────────────
+accountability:{researchId}   (hash)  — Wilson score, OCAP compliance, elders consulted
+\`\`\`
+
+---
+
+## Ceremony List API
+
+### `GET /api/ceremony/list`
+
+**Purpose**: List and filter ceremonies using the Medicine Wheel data store.
+
+**Query Parameters**:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `id` | string | — | Fetch a single ceremony by ID (returns `{ ceremony }`) |
+| `direction` | DirectionName | — | Filter by direction: `east`, `south`, `west`, `north` |
+| `type` | CeremonyType | — | Filter by type: `smudging`, `talking_circle`, `spirit_feeding`, `opening`, `closing` |
+| `limit` | number | 50 | Max results (capped at 200) |
+| `timeline` | boolean | true | Return in reverse-chronological order |
+
+**Response** (list):
+\`\`\`json
+{
+  "ceremonies": [
+    {
+      "id": "ceremony-2025-07-01",
+      "type": "opening",
+      "direction": "east",
+      "participants": ["Elder North", "Youth East"],
+      "medicines_used": ["tobacco", "sweetgrass"],
+      "intentions": ["Welcome new session cycle"],
+      "timestamp": "2025-07-01T10:00:00Z",
+      "research_context": "Cycle 2 opening",
+      "relations_honored": ["elder-youth kinship"]
+    }
+  ],
+  "count": 1,
+  "filters": { "direction": "east", "limit": 50 }
+}
+\`\`\`
+
+**Response** (single, `?id=ceremony-123`):
+\`\`\`json
+{
+  "ceremony": { ... }
+}
+\`\`\`
+
+**Error responses**: `400` for invalid direction/type, `404` for missing ID, `500` for server errors.
+
+### `POST /api/ceremony/list`
+
+**Purpose**: Create a new ceremony log entry.
+
+**Request body** (`Content-Type: application/json`):
+\`\`\`json
+{
+  "id": "ceremony-2025-07-01",
+  "type": "opening",
+  "direction": "east",
+  "participants": ["Elder North", "Youth East"],
+  "medicines_used": ["tobacco", "sweetgrass"],
+  "intentions": ["Welcome new session cycle"],
+  "research_context": "Cycle 2 opening",
+  "relations_honored": ["elder-youth kinship"]
+}
+\`\`\`
+
+**Required fields**: `id` (string), `type` (valid CeremonyType), `direction` (valid DirectionName).
+
+**Response** (`201`):
+\`\`\`json
+{
+  "created": { ... }
+}
+\`\`\`
+
+**Storage side-effects**: The ceremony is stored as a Redis hash at `ceremony:{id}`, added to `ceremonies:timeline` sorted set, `ceremonies:direction:{dir}` set, and `ceremonies:type:{type}` set.
+
+---
+
+## Ceremony UI Pages
+
+### `/ceremony` — Medicine Wheel Landing Page
+
+**Creative Advancement Scenario**: Interactive Direction Exploration
+**Desired Outcome**: A user clicks a direction on the Medicine Wheel and immediately sees its teachings, medicines, practices, and a path to ceremony logs.
+**Current Reality**: Implemented as interactive SVG with four clickable quadrants.
+**Natural Progression**: Click → DirectionPanel opens → user navigates to ceremonies or dashboard.
+
+**Behavior**:
+- Renders an interactive SVG Medicine Wheel (500×500 viewBox) with four quadrant paths for east/south/west/north
+- Each quadrant uses `DIRECTION_COLORS` from `medicine-wheel-ontology-core` and displays the Ojibwe name + season
+- Clicking a quadrant selects it (toggles); hovering brightens it
+- A center circle labeled "Balance" anchors the wheel
+- Below the SVG: four direction cards (grid) as alternate selection mechanism
+- When a direction is selected, the `DirectionPanel` component renders below with full detail
+- Navigation bar (`CeremonyNav`) links to `/ceremony`, `/ceremony/ceremonies`, `/ceremony/dashboard`
+
+**Layout**: `container mx-auto` → `CeremonyNav` → centered flex column → SVG wheel → direction cards grid → `DirectionPanel` (conditional)
+
+### `/ceremony/ceremonies` — Ceremony List & Log Page
+
+**Creative Advancement Scenario**: Ceremony Tracking & Phase Awareness
+**Desired Outcome**: A user views all ceremonies, filters by direction or type, logs new ceremonies, and sees the current ceremonial phase.
+**Current Reality**: Implemented with data fetched from `/api/ceremony/list`.
+
+**Behavior**:
+- Fetches ceremonies from `/api/ceremony/list` with filter query params on mount and when filters change
+- Phase tracker banner: derives current phase (opening → council → integration → closure) from the latest ceremony's direction, displays next phase
+- Direction filter: pill buttons for all/east/south/west/north
+- Type filter: dropdown for all/smudging/talking_circle/spirit_feeding/opening/closing
+- "Log Ceremony" button toggles an inline creation form
+- Log form: type select, direction select, participants (comma-separated), medicines, intention textarea, research context
+- Ceremony list: expandable cards with direction-colored top border, `CEREMONY_ICONS` from ontology-core, participant/medicine counts
+- Expanded view: shows intentions, participants, medicines, research context
+
+**Phase mapping** (direction → phase):
+- East → opening
+- South → council
+- West → integration
+- North → closure
+
+---
+
+## DirectionPanel Component
+
+**Location**: `components/ceremony/DirectionPanel.tsx`
+
+**Props**:
+\`\`\`typescript
+interface DirectionPanelProps {
+  direction: Direction;  // from medicine-wheel-ontology-core
+  onClose: () => void;
+}
+\`\`\`
+
+**Behavior**:
+- Receives a `Direction` object (containing `name`, `ojibwe`, `season`, `lifeStage`, `ages`, `medicine[]`, `teachings[]`, `practices[]`)
+- Renders a `Card` (shadcn/ui) with:
+  - Header: Ojibwe name + English name + direction color dot + season/lifeStage/ages
+  - Medicines: colored-bordered pills
+  - Teachings: bulleted list with colored dots
+  - Practices: secondary-bg pills
+- Footer actions: "View Ceremonies" (links to `/ceremony/ceremonies?direction={name}`) and "Spiral Dashboard" (links to `/ceremony/dashboard`)
+- Close button (X icon from lucide-react) calls `onClose`
+- Animated entry: `animate-in slide-in-from-bottom-4`
+
+---
+
 ## Relational Timing Alignment
 
 ### Concept
@@ -846,11 +1096,22 @@ export function CeremonyDashboard() {
   "dependencies": {
     "coaia-spiral": "^1.0.0",
     "@octokit/webhooks": "^12.0.0",
-    "redis": "^4.0.0",
-    "next": "^14.0.0"
+    "@upstash/redis": "latest",
+    "next": "^15.0.0",
+    "medicine-wheel-ontology-core": "file:../medicine-wheel/packages/ontology-core",
+    "medicine-wheel-ceremony-protocol": "file:../medicine-wheel/packages/ceremony-protocol",
+    "medicine-wheel-narrative-engine": "file:../medicine-wheel/packages/narrative-engine",
+    "medicine-wheel-ui-components": "file:../medicine-wheel/packages/ui-components",
+    "medicine-wheel-data-store": "file:../medicine-wheel/packages/data-store",
+    "medicine-wheel-graph-viz": "file:../medicine-wheel/packages/graph-viz",
+    "medicine-wheel-relational-query": "file:../medicine-wheel/packages/relational-query",
+    "medicine-wheel-prompt-decomposition": "file:../medicine-wheel/packages/prompt-decomposition",
+    "medicine-wheel-session-reader": "file:../medicine-wheel/packages/session-reader"
   }
 }
 \`\`\`
+
+> **Build note**: Medicine Wheel packages use `file:` links. Turbopack cannot resolve these — use `next build --webpack` and configure webpack aliases in `next.config.mjs`.
 
 #### 2. Environment Configuration
 
@@ -909,6 +1170,7 @@ ceremony-spiral/
 ├── app/
 │   ├── api/
 │   │   └── ceremony/
+│   │       ├── list/route.ts              ✅ Implemented (GET + POST)
 │   │       ├── issue/
 │   │       │   ├── create/route.ts
 │   │       │   └── [issueId]/status/route.ts
@@ -927,23 +1189,28 @@ ceremony-spiral/
 │   │       └── webhook/
 │   │           └── github/route.ts
 │   └── ceremony/
+│       ├── page.tsx                        ✅ Medicine Wheel SVG landing
+│       ├── ceremonies/page.tsx             ✅ List/log with phase tracking
 │       └── dashboard/page.tsx
 ├── lib/
-│   ├── ceremonial-spiral.ts        # Extension of coaia-spiral
-│   ├── github-ceremony-processor.ts # GitHub event processing
-│   ├── consensus-builder.ts         # Consensus workflow
-│   ├── structural-tension.ts        # Tension chart calculations
-│   └── ceremony-spiral-hooks.ts     # React hooks
+│   ├── medicine-wheel-store.ts         ✅ Upstash Redis adapter (full CRUD)
+│   ├── ceremonial-spiral.ts               Extension of coaia-spiral
+│   ├── github-ceremony-processor.ts       GitHub event processing
+│   ├── consensus-builder.ts               Consensus workflow
+│   ├── structural-tension.ts              Tension chart calculations
+│   └── ceremony-spiral-hooks.ts           React hooks
 ├── components/
 │   ├── ceremony/
+│   │   ├── DirectionPanel.tsx          ✅ Direction detail panel
 │   │   ├── CeremonyDashboard.tsx
 │   │   ├── CeremonialTimeline.tsx
 │   │   ├── ConsensusStatus.tsx
 │   │   ├── StructuralTensionChart.tsx
 │   │   └── RelationshipVisualizer.tsx
-│   └── ui/                          # shadcn/ui components
-└── types/
-    └── ceremony.ts                  # TypeScript type definitions
+│   └── ui/                                shadcn/ui components
+├── types/
+│   └── ceremony.ts                        TypeScript type definitions
+└── next.config.mjs                     ✅ Webpack aliases for MW packages
 \`\`\`
 
 ---
@@ -1304,19 +1571,32 @@ describe('Ceremony Workflow', () => {
 
 ## Roadmap
 
-### Phase 1: Foundation (Current)
+### Phase 1: Foundation
 - ✅ API Specifications Complete
 - ✅ Type Definitions
 - ✅ Architecture Design
-- [ ] Core API Implementation
+- [ ] Core Ceremonial Issue/Commit/PR API Implementation
 - [ ] Coaia-Spiral Extension
 - [ ] GitHub Webhook Integration
 
+### Phase 1.5: Medicine Wheel Integration (✅ Complete)
+- ✅ All 9 medicine-wheel packages installed and aliased
+- ✅ `lib/medicine-wheel-store.ts` — Upstash Redis adapter with full CRUD
+- ✅ `/api/ceremony/list` — GET (filter by direction/type/id/timeline) + POST (create)
+- ✅ `/ceremony` page — Interactive SVG Medicine Wheel with Four Directions
+- ✅ `/ceremony/ceremonies` page — Ceremony list/log with phase tracking
+- ✅ `DirectionPanel` component — Direction detail with teachings, medicines, practices
+- ✅ Redis key patterns for nodes, edges, ceremonies, beats, cycles, accountability
+- ✅ Webpack aliases in `next.config.mjs` for `file:` linked packages
+- ✅ Demo seed data function for development
+
 ### Phase 2: React Frontend
-- [ ] Dashboard Implementation
+- ✅ Medicine Wheel SVG Landing Page
+- ✅ Ceremony List & Logging Interface
+- ✅ Direction Detail Panel
 - [ ] Consensus Interface
 - [ ] Structural Tension Visualization
-- [ ] Relationship Visualizer
+- [ ] Relationship Visualizer (graph-viz integration)
 
 ### Phase 3: Community Features
 - [ ] Community Calendar
@@ -1362,6 +1642,6 @@ May this platform serve communities for seven generations.
 
 ---
 
-*Specification Version 1.0.0 - 2025-11-07*  
-*Ceremony Date: 2025-11-06*  
-*Status: Ready for Implementation*
+*Specification Version 2.0.0 — Medicine Wheel Integration*  
+*Foundation Ceremony Date: 2025-11-06 · Updated: 2025-07*  
+*Status: Active — Medicine Wheel Integration Implemented*

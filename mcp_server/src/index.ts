@@ -1505,6 +1505,76 @@ function defineAllTools(): void {
   });
 
   // ============================================================================
+  // MEDICINE WHEEL CEREMONY TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-ceremony-list',
+    category: 'ceremonial-diary',
+    description: 'List medicine-wheel ceremonies with optional direction/type/id filters',
+    schema: {
+      direction: z.enum(['east', 'south', 'west', 'north']).optional().describe('Filter by Four Directions'),
+      type: z.enum(['smudging', 'talking_circle', 'spirit_feeding', 'opening', 'closing']).optional().describe('Filter by ceremony type'),
+      id: z.string().optional().describe('Fetch a single ceremony by ID'),
+      limit: z.number().optional().describe('Maximum number of results (default 50, max 200)'),
+      timeline: z.boolean().optional().describe('Return in timeline order (default true)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-ceremony-list', args);
+      const result = await ceremonialDiaryTools.ceremonyList(args);
+      return createMCPResponse(result, 'miadi-ceremony-list');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-ceremony-create',
+    category: 'ceremonial-diary',
+    description: 'Create a new medicine-wheel ceremony log',
+    schema: {
+      id: z.string().describe('Unique ceremony identifier'),
+      type: z.enum(['smudging', 'talking_circle', 'spirit_feeding', 'opening', 'closing']).describe('Ceremony type'),
+      direction: z.enum(['east', 'south', 'west', 'north']).describe('Direction alignment'),
+      participants: z.array(z.string()).optional().describe('List of participant names'),
+      medicines_used: z.array(z.string()).optional().describe('Medicines used in ceremony'),
+      intentions: z.array(z.string()).optional().describe('Ceremony intentions'),
+      timestamp: z.string().optional().describe('ISO 8601 timestamp (defaults to now)'),
+      research_context: z.string().optional().describe('Research context for the ceremony'),
+      relations_honored: z.array(z.string()).optional().describe('Relations honored during ceremony')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-ceremony-create', args);
+      const result = await ceremonialDiaryTools.ceremonyCreate(args);
+      return createMCPResponse(result, 'miadi-ceremony-create');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-ceremony-directions',
+    category: 'ceremonial-diary',
+    description: 'Get Four Directions info (element, season, colour, focus for each direction)',
+    schema: {},
+    handler: async (_args: any) => {
+      logToolUsage('miadi-ceremony-directions', {});
+      const result = await ceremonialDiaryTools.ceremonyDirections();
+      return createMCPResponse(result, 'miadi-ceremony-directions');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-ceremony-phase',
+    category: 'ceremonial-diary',
+    description: 'Get current ceremony phase (opening/council/integration/closure) based on ceremony count',
+    schema: {
+      ceremonyCount: z.number().describe('Total number of ceremonies conducted so far')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-ceremony-phase', args);
+      const result = await ceremonialDiaryTools.ceremonyPhase(args.ceremonyCount);
+      return createMCPResponse(result, 'miadi-ceremony-phase');
+    }
+  });
+
+  // ============================================================================
   // STORYTELLING TOOLS
   // ============================================================================
 

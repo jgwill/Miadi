@@ -1,0 +1,328 @@
+{
+  "id": "8c9ca034-d270-41c0-9ea1-77a46f6175c0",
+  "timestamp": "2026-03-12T20:34:58.391Z",
+  "prompt": "Ceremony 4a4a3307: Evolve miadi-code to offer full PDE service parity with legacy mcp-pde MCP server, including v2 server-side API routes, Redis persistence, structural validation, PDE→STC bridge, web UI, and Firekeeper Coordinator agent pattern. Related: #196, #181, #180.",
+  "result": {
+    "primary": {
+      "action": "evolve",
+      "target": "miadi-code to full PDE service parity with legacy mcp-pde",
+      "urgency": "session",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "implement",
+        "target": "v2 server-side API routes (POST /api/pde/decompose, GET /api/pde/:uuid, GET /api/pde/list, POST /api/pde/validate, GET /api/pde/review/:uuid)",
+        "implicit": false,
+        "dependency": "shared lib types",
+        "confidence": 0.95
+      },
+      {
+        "action": "create",
+        "target": "shared lib (lib/pde-types.ts, lib/pde-redis.ts) for unified type system and Redis persistence",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "Redis persistence schema (pde:decompositions:{uuid}, pde:validations:{uuid}, pde:sessions:{session_id})",
+        "implicit": false,
+        "dependency": "shared lib types",
+        "confidence": 0.9
+      },
+      {
+        "action": "build",
+        "target": "structural validation engine for automatic PDE output validation",
+        "implicit": false,
+        "dependency": "Redis persistence",
+        "confidence": 0.85
+      },
+      {
+        "action": "implement",
+        "target": "partner notification queue (pde:events:queue) for multi-agent coordination",
+        "implicit": false,
+        "dependency": "Redis persistence",
+        "confidence": 0.85
+      },
+      {
+        "action": "build",
+        "target": "web UI (app/pde/page.tsx) with Four Directions layout and validation scores",
+        "implicit": false,
+        "dependency": "API routes",
+        "confidence": 0.9
+      },
+      {
+        "action": "integrate",
+        "target": "PDE→STC bridge using coaia-planning pde_to_plan within miadi-code",
+        "implicit": false,
+        "dependency": "shared lib types",
+        "confidence": 0.9
+      },
+      {
+        "action": "establish",
+        "target": "Firekeeper Coordinator agent pattern for multi-agent PDE session orchestration",
+        "implicit": true,
+        "dependency": "partner notification queue",
+        "confidence": 0.75
+      },
+      {
+        "action": "align",
+        "target": "miadi-code with @miadi/* package architecture from #196 kinship hub",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "support",
+        "target": "mobile voice routing (#180) utterance decomposition via PDE",
+        "implicit": true,
+        "dependency": "API routes",
+        "confidence": 0.7
+      },
+      {
+        "action": "unify",
+        "target": "v1 CLI PDE (EAST/SOUTH/WEST/NORTH) and v2 MCP PDE (east/south/west/north) type naming",
+        "implicit": true,
+        "dependency": "shared lib types",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "miadi-code/src/mcp-pde/",
+        "miadi-code/src/pde/",
+        "rispecs/miadi-code/pde/SPEC.md",
+        "rispecs/miadi-code/pde/STATUS.md",
+        "rispecs/skills/rise-pde-session-multi-agents/",
+        "llms/llms-structural-tension-charts.txt",
+        "llms/llms-stc-state-machine.md"
+      ],
+      "tools_required": [
+        "mcp-pde (pde_decompose, pde_parse_response)",
+        "coaia-planning (pde_to_plan, plan_to_stc)",
+        "coaia-pde (create_stc_from_pde, import_pde_decomposition)",
+        "github (create_issue, update_issue)"
+      ],
+      "assumptions": [
+        "v1 MCP server in miadi-code/src/mcp-pde/ is functional and tested",
+        "rispecs v2 specifications are accurate and implementation-sufficient",
+        "Redis (Upstash) is available for persistence layer",
+        "coaia-planning pde_to_plan tool is operational for PDE→STC bridge",
+        "Firekeeper Coordinator pattern is defined in rise-pde-session-multi-agents skill"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "lib/pde-types.ts",
+        "lib/pde-redis.ts",
+        "app/api/pde/decompose/route.ts",
+        "app/api/pde/[uuid]/route.ts",
+        "app/api/pde/list/route.ts",
+        "app/api/pde/validate/route.ts",
+        "app/api/pde/review/[uuid]/route.ts",
+        "app/pde/page.tsx",
+        "app/pde/[uuid]/page.tsx",
+        "components/pde/"
+      ],
+      "updates": [
+        "miadi-code/src/mcp-pde/types.ts (unify with lib/pde-types.ts)",
+        "miadi-code/src/pde/pde-types.ts (align naming)",
+        "rispecs/miadi-code/pde/STATUS.md"
+      ],
+      "communications": [
+        "Master ceremony issue on jgwill/Miadi linking #196, #181, #180",
+        "Comment on #181 with PDE parity progress",
+        "Comment on #196 with @miadi/* extraction implications"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Vision: miadi-code becomes self-sufficient PDE platform — no external mcp-pde dependency",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Vision: PDE→STC bridge creates unified creative-process pipeline within miadi-code",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Vision: Firekeeper Coordinator enables multi-agent orchestration of PDE sessions",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Analyze type divergence between v1 CLI (EAST/SOUTH) and v2 MCP (east/south) naming",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Research coaia-planning pde_to_plan transformation requirements",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Investigate Redis schema design for decomposition + validation + session persistence",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Study rise-pde-session-multi-agents skill for Firekeeper pattern extraction",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that v2 API routes match rispecs SPEC.md v2.0 contracts",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Test PDE→STC transformation produces valid coaia-narrative JSONL",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Verify partner notification queue enables multi-agent coordination",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Implement shared lib (pde-types.ts, pde-redis.ts) as foundation",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Build 5 API routes for server-side PDE access",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Build structural validation engine",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Build web UI with Four Directions layout",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Integrate PDE→STC bridge into miadi-code pipeline",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Establish Firekeeper Coordinator agent orchestration",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Create unified lib/pde-types.ts merging v1 CLI and v2 MCP type systems",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Implement lib/pde-redis.ts with Redis persistence for decompositions, validations, sessions",
+        "direction": "north",
+        "dependency": "unified types",
+        "completed": false
+      },
+      {
+        "text": "Build POST /api/pde/decompose — atomic decompose + validate + store",
+        "direction": "north",
+        "dependency": "pde-redis",
+        "completed": false
+      },
+      {
+        "text": "Build GET /api/pde/:uuid — retrieve decomposition with validation data",
+        "direction": "north",
+        "dependency": "pde-redis",
+        "completed": false
+      },
+      {
+        "text": "Build GET /api/pde/list — list decompositions with pagination",
+        "direction": "north",
+        "dependency": "pde-redis",
+        "completed": false
+      },
+      {
+        "text": "Build POST /api/pde/validate — re-run structural validation on existing decomposition",
+        "direction": "north",
+        "dependency": "structural validation engine",
+        "completed": false
+      },
+      {
+        "text": "Build structural validation engine (StructuralValidation type, scoring, direction balance)",
+        "direction": "south",
+        "dependency": "unified types",
+        "completed": false
+      },
+      {
+        "text": "Build GET /api/pde/review/:uuid — partner review package with validation + annotations",
+        "direction": "north",
+        "dependency": "structural validation engine",
+        "completed": false
+      },
+      {
+        "text": "Implement partner notification queue (pde:events:queue) via Redis pub/sub",
+        "direction": "north",
+        "dependency": "pde-redis",
+        "completed": false
+      },
+      {
+        "text": "Integrate PDE→STC bridge: call coaia-planning pde_to_plan from API layer",
+        "direction": "north",
+        "dependency": "API routes",
+        "completed": false
+      },
+      {
+        "text": "Build app/pde/page.tsx — dashboard list view with Four Directions cards",
+        "direction": "north",
+        "dependency": "API routes",
+        "completed": false
+      },
+      {
+        "text": "Build app/pde/[uuid]/page.tsx — detail view with validation scores and STC link",
+        "direction": "north",
+        "dependency": "PDE→STC bridge",
+        "completed": false
+      },
+      {
+        "text": "Extract Firekeeper Coordinator pattern from rise-pde-session-multi-agents into miadi-code",
+        "direction": "east",
+        "dependency": "partner notification queue",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "Firekeeper Coordinator agent pattern is implied but not fully specified in rispecs",
+        "suggestion": "Review rise-pde-session-multi-agents/SKILL.md and agent-templates.md for concrete pattern definition"
+      },
+      {
+        "text": "Scope of @miadi/* package extraction vs. direct implementation in miadi-code",
+        "suggestion": "Clarify whether v2 components should be built as @miadi/pde-engine package or directly in miadi-code src/"
+      },
+      {
+        "text": "Which LLM engine drives server-side PDE decomposition (Claude API? local Ollama?)",
+        "suggestion": "Specify the default LLM engine for server-side decomposition and whether it should be configurable"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  }
+}

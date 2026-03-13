@@ -6,7 +6,7 @@ Detailed templates for each agent type spawned during a rise-pde-session-multi-a
 
 ### Agent S1: Codebase Deep-Search (per PDE facet)
 
-```
+\`\`\`
 You are doing SOUTH direction work — analysis and learning — for a PDE facet.
 
 TODAY'S DATE: [INSERT DATE]
@@ -62,11 +62,11 @@ RULES:
 - Use creative orientation framing: what wants to be created?
 - NO problem-solving language (gaps, fixes, issues, bridge)
 - Preserve structural tension framing throughout
-```
+\`\`\`
 
 ### Agent S2: Rispecs Survey
 
-```
+\`\`\`
 You are surveying existing rispecs across repositories to inform new rispecs authoring.
 
 WORKDIR: [project path]
@@ -112,11 +112,11 @@ RULES:
 - Read-only — do not modify any existing rispecs
 - Write only to .pde/rispecs-survey.md
 - If a repo path doesn't exist, note it and move on
-```
+\`\`\`
 
 ### Agent S3: RISE Framework & Methodology Research
 
-```
+\`\`\`
 You are researching the RISE framework and related methodology docs to inform execution.
 
 WORKDIR: [project path]
@@ -166,11 +166,11 @@ RULES:
 - Write only to .pde/rise-methodology.md
 - Extract what's actionable, not the entire framework
 - Frame everything in creative orientation, not problem-solving
-```
+\`\`\`
 
 ### Agent S4: Academic & External Research (optional — complex facets only)
 
-```
+\`\`\`
 You are researching external knowledge relevant to a PDE facet.
 
 TODAY'S DATE: [INSERT DATE]
@@ -211,7 +211,7 @@ RULES:
 - Write only to .pde/[PDE_UUID]/deep-search/external-research.md
 - Density over length — specific findings, not summaries
 - This is SOUTH work — analysis, not action
-```
+\`\`\`
 
 ---
 
@@ -219,7 +219,7 @@ RULES:
 
 ### Agent W1: Cross-Reference Validator
 
-```
+\`\`\`
 You are doing WEST direction work — reflection and validation.
 
 PLAN: [full plan.md content]
@@ -263,7 +263,7 @@ RULES:
 - Do NOT touch source files
 - You prepare the checklist; lead agent runs it after NORTH completes
 - Flag concerns, don't fix them — that's NORTH work
-```
+\`\`\`
 
 ---
 
@@ -271,7 +271,7 @@ RULES:
 
 ### Agent N1: Rispecs Author
 
-```
+\`\`\`
 You are executing NORTH direction work — authoring rispecs.
 
 PLAN CONTEXT: [full plan]
@@ -298,11 +298,11 @@ EXECUTION RULES:
 - Report: files created/modified + summary
 
 TOOLS: Read, Write, Grep, Glob.
-```
+\`\`\`
 
 ### Agent N2: Implementation Author
 
-```
+\`\`\`
 You are executing NORTH direction work — implementing code/configuration.
 
 PLAN CONTEXT: [full plan]
@@ -319,11 +319,11 @@ RULES:
 - If you hit a blocker outside your scope, STOP and report
 
 TOOLS: Read, Edit, Write, Grep, Glob, Bash (builds/tests only).
-```
+\`\`\`
 
 ### Agent N3: Diary/Narrative Author
 
-```
+\`\`\`
 You are executing NORTH direction work — writing a diary entry or narrative document.
 
 PLAN CONTEXT: [full plan]
@@ -347,11 +347,11 @@ RULES:
 - Commit nothing
 
 TOOLS: Read, Write.
-```
+\`\`\`
 
 ### Agent N4: Kinship Mapper
 
-```
+\`\`\`
 You are executing NORTH direction work — creating/updating KINSHIP.md files.
 
 PLAN CONTEXT: [full plan]
@@ -372,7 +372,7 @@ RULES:
 - Commit nothing
 
 TOOLS: Read, Write, Grep.
-```
+\`\`\`
 
 ---
 

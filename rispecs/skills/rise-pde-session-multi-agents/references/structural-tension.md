@@ -16,7 +16,7 @@ Every structural tension chart holds three elements:
 
 Structural tension is a state of **disequilibrium** between Desired Outcome and Current Reality. Like a stretched elastic band, it is an energized, causal force that naturally seeks resolution through advancement.
 
-```
+\`\`\`
   Desired Outcome ───────────── TENSION ───────────── Current Reality
        (what you want to create)         (what actually is)
                               │
@@ -25,7 +25,7 @@ Structural tension is a state of **disequilibrium** between Desired Outcome and 
                     │  (each a chart    │
                     │   in itself)      │
                     └───────────────────┘
-```
+\`\`\`
 
 ---
 

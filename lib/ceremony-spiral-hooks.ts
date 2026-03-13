@@ -236,3 +236,84 @@ export function useUpdateConsensus() {
 
   return { updateConsensus, updating, error };
 }
+
+// ============================================================================
+// Medicine Wheel Hooks (aligned with medicine-wheel-data-store patterns)
+// ============================================================================
+
+import type { CeremonyLog, DirectionName, CeremonyType } from '@/lib/medicine-wheel-ontology';
+
+/**
+ * Fetch ceremonies from the medicine-wheel-aligned /api/ceremony/list endpoint
+ */
+export function useMedicineWheelCeremonies(filters?: {
+  direction?: DirectionName;
+  type?: CeremonyType;
+  limit?: number;
+}) {
+  const [ceremonies, setCeremonies] = useState<CeremonyLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchCeremonies = async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (filters?.direction) params.set('direction', filters.direction);
+      if (filters?.type) params.set('type', filters.type);
+      if (filters?.limit) params.set('limit', String(filters.limit));
+      params.set('timeline', 'true');
+
+      const response = await fetch(`/api/ceremony/list?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch ceremonies');
+
+      const data = await response.json();
+      setCeremonies(Array.isArray(data) ? data : data.ceremonies || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchCeremonies(); }, [filters?.direction, filters?.type, filters?.limit]);
+
+  return { ceremonies, loading, error, refetch: fetchCeremonies };
+}
+
+/**
+ * Create a ceremony via the medicine-wheel-aligned endpoint
+ */
+export function useCreateMWCeremony() {
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function createCeremony(data: {
+    type: CeremonyType;
+    direction: DirectionName;
+    participants?: string[];
+    medicines_used?: string[];
+    intentions?: string[];
+    research_context?: string;
+  }) {
+    try {
+      setCreating(true);
+      setError(null);
+      const response = await fetch('/api/ceremony/list', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to create ceremony');
+      return await response.json();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      setError(msg);
+      throw err;
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return { createCeremony, creating, error };
+}

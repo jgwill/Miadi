@@ -1,0 +1,237 @@
+{
+  "id": "1c1904c0-8f53-4e58-a309-eff84e458940",
+  "timestamp": "2026-03-12T20:35:26.428Z",
+  "prompt": "Mobile payload handoff for jgwill/Miadi#180: Create a portable discussion document capturing the voice routing system design for mobile review, covering session registry, routing engine pipeline, handoff lifecycle, 5 ingest API endpoints, and PDE-powered utterance analysis.",
+  "result": {
+    "primary": {
+      "action": "create",
+      "target": "portable mobile discussion document for #180 voice routing system design",
+      "urgency": "immediate",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "document",
+        "target": "session registry schema with MCP capabilities (id, name, project, status, mcp_capabilities, receive_message, get_context, list_tools)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "document",
+        "target": "routing engine pipeline: decompose_utterance → propose_routing → apply_feedback → finalize_units_for_ingestion",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "document",
+        "target": "handoff package lifecycle (generate on departure, fetch on mobile, update with feedback, review on return)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "document",
+        "target": "5 ingest API endpoints (/ingest/raw, /handoff/current, /handoff/update, /sessions/list, /sessions/ingest)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "explain",
+        "target": "how PDE decomposition powers the routing engine's utterance analysis",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "reference",
+        "target": "existing PDE decompositions (0d80e28b, 783e9cc6, 104a7bd8) from #180",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "mark",
+        "target": "decision points requiring human input during mobile review",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "structure",
+        "target": "document for mobile readability (short sections, clear headers, scannable format)",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "jgwill/Miadi#180 issue body",
+        ".pde/0d80e28b*.json",
+        ".pde/783e9cc6*.json",
+        ".pde/104a7bd8*.json",
+        "miadisabelle/Etuaptmumk-RSM#140"
+      ],
+      "tools_required": [
+        "mcp-pde (pde_get for existing decompositions)",
+        "github (get_issue for #180 details)"
+      ],
+      "assumptions": [
+        "User wants to leave with this payload soon — time-sensitive",
+        "Existing PDE decompositions (0d80e28b, 783e9cc6, 104a7bd8) are accessible",
+        "Document should be readable on a mobile device (phone screen)",
+        "Discussion document implies decision points need to be highlighted"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        ".pde/2603121622--74e1fcbe-dfc7-4c36-8cd3-f2854edeefe2/mobile-payload-180.md"
+      ],
+      "updates": [],
+      "communications": [
+        "Comment on #180 with mobile payload link"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Vision: self-contained mobile document that enables productive voice routing discussion anywhere",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Vision: decision points clearly marked so mobile review drives action on return",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Analyze existing PDE decompositions (0d80e28b, 783e9cc6, 104a7bd8) for current design state",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Research session registry schema requirements from #180 and parent RSM#140",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate document is mobile-readable: short paragraphs, clear headers, decision checkboxes",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Verify all 5 API endpoints and routing pipeline stages are accurately captured",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Compile session registry schema section with MCP capability fields",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Compile routing engine pipeline section with stage descriptions",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Compile handoff package lifecycle section with 4-phase flow",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Compile ingest API endpoints section with request/response sketches",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Compile PDE→routing integration section showing utterance analysis flow",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Format for mobile: short sections, decision markers, scannable layout",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Gather existing PDE decompositions (0d80e28b, 783e9cc6, 104a7bd8) and #180 issue body",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Draft session registry schema section with MCP capability interface",
+        "direction": "north",
+        "dependency": "gather sources",
+        "completed": false
+      },
+      {
+        "text": "Draft routing engine pipeline section (4 stages with data flow)",
+        "direction": "north",
+        "dependency": "gather sources",
+        "completed": false
+      },
+      {
+        "text": "Draft handoff package lifecycle section (4 phases with triggers)",
+        "direction": "north",
+        "dependency": "gather sources",
+        "completed": false
+      },
+      {
+        "text": "Draft ingest API endpoints section (5 endpoints with method/path/payload)",
+        "direction": "north",
+        "dependency": "gather sources",
+        "completed": false
+      },
+      {
+        "text": "Draft PDE→routing integration section showing utterance→decomposition→routing flow",
+        "direction": "north",
+        "dependency": "gather sources",
+        "completed": false
+      },
+      {
+        "text": "Mark decision points with ⚡ markers throughout all sections",
+        "direction": "west",
+        "dependency": "all draft sections",
+        "completed": false
+      },
+      {
+        "text": "Format final document for mobile readability",
+        "direction": "west",
+        "dependency": "decision markers",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "Existing PDE decompositions (0d80e28b, 783e9cc6, 104a7bd8) may not be in current .pde/ directory",
+        "suggestion": "Check if these IDs exist in .pde/ or if they're in a different workspace/branch"
+      },
+      {
+        "text": "Level of technical detail for mobile payload — schema pseudocode vs. prose descriptions",
+        "suggestion": "Default to concise TypeScript interfaces + prose explanations, optimized for phone screen width"
+      },
+      {
+        "text": "Whether mobile payload should include LangGraph orchestration details or defer those",
+        "suggestion": "Include as optional/deferred section since #180 marks it as optional"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  }
+}

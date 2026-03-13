@@ -16,7 +16,7 @@ The PDE module implements a 5-layer decomposition pipeline based on academic res
 
 ### File Structure (v1)
 
-```
+\`\`\`
 miadi-code/src/pde/
 ├── pde-types.ts          # TypeScript interfaces for all layers
 ├── intent-extractor.ts   # Layer 1: Intent extraction & classification
@@ -27,11 +27,11 @@ miadi-code/src/pde/
 ├── decomposer.ts         # Main orchestrator
 ├── pde-commands.ts       # CLI command handlers
 └── index.ts              # Module exports
-```
+\`\`\`
 
 ### Architecture (v1 — 5-Layer Pipeline)
 
-```
+\`\`\`
 User Prompt
     ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -64,13 +64,13 @@ User Prompt
 └─────────────────────────────────────────────────────────────┘
     ↓
 Structured DecomposedPrompt Object
-```
+\`\`\`
 
 ### Server-Side State (v2 — New)
 
 The v2 evolution adds server-level persistence, structural-thinking validation, and multi-agent coordination. Three PDE systems converge on a unified type system:
 
-```
+\`\`\`
 Agent MCP Call
     ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -85,7 +85,7 @@ Agent MCP Call
 Redis: pde:decompositions:{uuid} + pde:validations:{uuid}
     ↓
 Partner Agent / Web UI / API Consumers
-```
+\`\`\`
 
 **API Routes** (v2):
 
@@ -99,14 +99,14 @@ Partner Agent / Web UI / API Consumers
 
 **Redis Schema** (v2):
 
-```
+\`\`\`
 pde:decompositions:{uuid}      — DecompositionResult JSON
 pde:validations:{uuid}         — StructuralValidation JSON
 pde:sessions:{session_id}      — List of decomposition UUIDs
 pde:index:timestamp            — Sorted set (score=timestamp, member=uuid)
 pde:events:queue               — Event queue for partner notification
 pde:reviews:{uuid}             — Review status and partner edits
-```
+\`\`\`
 
 **MCP Tools** (v2 — Category 18: PDE):
 
@@ -171,7 +171,7 @@ Transform complex, multi-intent user prompts into structured, actionable workflo
 **Input**: Raw prompt string
 **Output**: `IntentExtractionResult`
 
-```typescript
+\`\`\`typescript
 interface IntentExtractionResult {
   explicitIntents: ExplicitIntent[];   // Action + target + constraints
   implicitIntents: ImplicitIntent[];   // Inferred requirements
@@ -179,7 +179,7 @@ interface IntentExtractionResult {
   originalPrompt: string;
   timestamp: string;
 }
-```
+\`\`\`
 
 **Intent Types**:
 - `CREATION` - Generate new artifacts
@@ -194,7 +194,7 @@ interface IntentExtractionResult {
 **Input**: `ClassifiedIntent[]`
 **Output**: `DependencyGraph`
 
-```typescript
+\`\`\`typescript
 interface DependencyGraph {
   nodes: Map<string, DependencyNode>;
   edges: DependencyEdge[];
@@ -202,7 +202,7 @@ interface DependencyGraph {
   maxDepth: number;
   executionOrder: string[][]; // Grouped by parallel stages
 }
-```
+\`\`\`
 
 **Edge Types**:
 - `prerequisite` - Must complete before
@@ -227,7 +227,7 @@ interface DependencyGraph {
 **Input**: Intents + Graph + Wheel assignments
 **Output**: `WorkflowTemplate`
 
-```typescript
+\`\`\`typescript
 interface WorkflowTemplate {
   workflowId: string;
   name: string;
@@ -235,14 +235,14 @@ interface WorkflowTemplate {
   totalTasks: number;
   createdAt: string;
 }
-```
+\`\`\`
 
 ### Layer 5: Execution Planning
 
 **Input**: `WorkflowTemplate`
 **Output**: `ExecutionPlan`
 
-```typescript
+\`\`\`typescript
 interface ExecutionPlan {
   planId: string;
   tasks: ExecutionTask[];
@@ -251,13 +251,13 @@ interface ExecutionPlan {
   status: 'pending' | 'running' | 'completed' | 'failed';
   requiredTools: string[];
 }
-```
+\`\`\`
 
 ### StructuralValidation Schema (v2)
 
 Server-side structural-thinking validation runs automatically after decomposition. Results are stored in Redis alongside the decomposition.
 
-```typescript
+\`\`\`typescript
 interface StructuralValidation {
   timestamp: string;
   reactiveScore: number;              // 0.0–1.0 from detect_reactive_patterns
@@ -281,11 +281,11 @@ interface StructuralValidation {
   };
   overallConfidence: number;          // 0.0–1.0
 }
-```
+\`\`\`
 
 ### MCP Tool Specifications (v2)
 
-```typescript
+\`\`\`typescript
 // Tool 1: Atomic decompose + validate + store
 miadi-pde-decompose-and-store({
   prompt: string,
@@ -315,7 +315,7 @@ miadi-pde-review-status({ id: string }) → ReviewStatus
 
 // Tool 6: Export to partner
 miadi-pde-export-for-partner({ id: string }) → PartnerPackage
-```
+\`\`\`
 
 ### API Route Specifications (v2)
 
@@ -343,7 +343,7 @@ miadi-pde-export-for-partner({ id: string }) → PartnerPackage
 
 ### Server-Side File Locations (v2)
 
-```
+\`\`\`
 lib/pde-types.ts           — Shared types (StructuralValidation, PdeSummary, etc.)
 lib/pde-redis.ts           — Redis read/write operations for PDE data
 app/api/pde/decompose/route.ts  — POST decompose endpoint
@@ -351,7 +351,7 @@ app/api/pde/[uuid]/route.ts     — GET single decomposition
 app/api/pde/list/route.ts       — GET list endpoint
 app/api/pde/validate/route.ts   — POST re-validate endpoint
 app/api/pde/review/[uuid]/route.ts — GET partner review package
-```
+\`\`\`
 
 ---
 
@@ -381,7 +381,7 @@ app/api/pde/review/[uuid]/route.ts — GET partner review package
 
 ### Programmatic API (v1)
 
-```typescript
+\`\`\`typescript
 import { 
   decomposePrompt, 
   formatDecomposition,
@@ -393,13 +393,13 @@ if (isComplexPrompt(userInput)) {
   const result = decomposePrompt(userInput);
   console.log(formatDecomposition(result));
 }
-```
+\`\`\`
 
 ### Server Deployment (v2)
 
 Once API routes are implemented, PDE becomes accessible to any HTTP client:
 
-```bash
+\`\`\`bash
 # Decompose via API
 curl -X POST https://miadi.example/api/pde/decompose \
   -H "Authorization: Bearer $MCP_AUTH_TOKEN" \
@@ -412,7 +412,7 @@ curl https://miadi.example/api/pde/{uuid} \
 # List recent decompositions
 curl "https://miadi.example/api/pde/list?limit=10" \
   -H "Authorization: Bearer $MCP_AUTH_TOKEN"
-```
+\`\`\`
 
 ### Skill v2 References
 

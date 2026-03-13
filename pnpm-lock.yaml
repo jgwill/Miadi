@@ -115,7 +115,7 @@ importers:
         version: 0.5.19(tailwindcss@3.4.19)
       '@upstash/redis':
         specifier: latest
-        version: 1.36.3
+        version: 1.37.0
       '@upstash/workflow':
         specifier: latest
         version: 1.1.1(zod@4.3.6)
@@ -172,7 +172,7 @@ importers:
         version: 1.0.7(@types/node@22.19.13)(flowise-embed@3.0.5)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3)
       framer-motion:
         specifier: latest
-        version: 12.35.0(@emotion/is-prop-valid@1.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        version: 12.36.0(@emotion/is-prop-valid@1.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       fs:
         specifier: latest
         version: 0.0.1-security
@@ -198,20 +198,35 @@ importers:
         specifier: ^1.0.5
         version: 1.0.7(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(next@16.1.6(@babel/core@7.29.0)(@playwright/test@1.58.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))
       medicine-wheel-ceremony-protocol:
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-data-store:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-graph-viz:
+        specifier: ^0.1.3
+        version: 0.1.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       medicine-wheel-narrative-engine:
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.3
+        version: 0.1.3
       medicine-wheel-ontology-core:
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.4
+        version: 0.1.4
+      medicine-wheel-prompt-decomposition:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-relational-query:
+        specifier: ^0.1.3
+        version: 0.1.3
+      medicine-wheel-session-reader:
+        specifier: ^0.1.3
+        version: 0.1.3
       medicine-wheel-ui-components:
-        specifier: ^0.1.0
-        version: 0.1.0(react@19.2.4)
+        specifier: ^0.1.2
+        version: 0.1.2(react@19.2.4)
       mermaid:
         specifier: latest
-        version: 11.12.3
+        version: 11.13.0
       next:
         specifier: ^16.0.7
         version: 16.1.6(@babel/core@7.29.0)(@playwright/test@1.58.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -239,13 +254,13 @@ importers:
         version: 10.1.0(@types/react@19.2.14)(react@19.2.4)
       react-resizable-panels:
         specifier: latest
-        version: 4.7.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        version: 4.7.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react-syntax-highlighter:
         specifier: latest
         version: 16.1.1(react@19.2.4)
       recharts:
         specifier: latest
-        version: 3.7.0(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react-is@18.3.1)(react@19.2.4)(redux@5.0.1)
+        version: 3.8.0(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react-is@18.3.1)(react@19.2.4)(redux@5.0.1)
       remark-gfm:
         specifier: latest
         version: 4.0.1
@@ -1552,8 +1567,8 @@ packages:
       react: '>=16.14.0'
       react-dom: '>=16.14.0'
 
-  '@mermaid-js/parser@1.0.0':
-    resolution: {integrity: sha512-vvK0Hi/VWndxoh03Mmz6wa1KDriSPjS2XMZL/1l19HFwygiObEEoEwSDxOqyLzzAI6J2PU3261JjTMTO7x+BPw==}
+  '@mermaid-js/parser@1.0.1':
+    resolution: {integrity: sha512-opmV19kN1JsK0T6HhhokHpcVkqKpF+x2pPDKKM2ThHtZAB5F4PROopk0amuVYK5qMrIA4erzpNm8gmPNJgMDxQ==}
 
   '@microsoft/fetch-event-source@2.0.1':
     resolution: {integrity: sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA==}
@@ -2678,11 +2693,14 @@ packages:
   '@ungap/structured-clone@1.3.0':
     resolution: {integrity: sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g==}
 
+  '@upsetjs/venn.js@2.0.0':
+    resolution: {integrity: sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==}
+
   '@upstash/qstash@2.9.0-rc':
     resolution: {integrity: sha512-T2VGOuK/XOFe+kppsANdiaXxpqPvnXl8XWmZzAtqZKsHWkBXPYqAvr/Pek8TZEKeOLAgc7wrl4Rm0KNqec9Fww==}
 
-  '@upstash/redis@1.36.3':
-    resolution: {integrity: sha512-wxo1ei4OHDHm4UGMgrNVz9QUEela9N/Iwi4p1JlHNSowQiPi+eljlGnfbZVkV0V4PIrjGtGFJt5GjWM5k28enA==}
+  '@upstash/redis@1.37.0':
+    resolution: {integrity: sha512-LqOJ3+XWPLSZ2rGSed5DYG3ixybxb8EhZu3yQqF7MdZX1wLBG/FRcI6xcUZXHy/SS7mmXWyadrud0HJHkOc+uw==}
 
   '@upstash/workflow@1.1.1':
     resolution: {integrity: sha512-1TWVoE8jS3bHcRGQlWgFg0j9J0MPMHD8Tm9Sq61Ix226d8S4LEwAQWPnHYxjxe5PWw/RUgMDOR8lhM62bzQWRg==}
@@ -3352,8 +3370,8 @@ packages:
     resolution: {integrity: sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==}
     engines: {node: '>=12'}
 
-  dagre-d3-es@7.0.13:
-    resolution: {integrity: sha512-efEhnxpSuwpYOKRm/L5KbqoZmNNukHa/Flty4Wp62JRvgH2ojwVgPgdYyr4twpieZnyRDdIH7PY2mopX26+j2Q==}
+  dagre-d3-es@7.0.14:
+    resolution: {integrity: sha512-P4rFMVq9ESWqmOgK+dlXvOtLwYg0i7u0HBGJER0LZDJT2VHIPAMZ/riPxqJceWMStH5+E61QxFra9kIS3AqdMg==}
 
   data-uri-to-buffer@4.0.1:
     resolution: {integrity: sha512-0R9ikRb668HB7QDxT1vkpuUBtqc53YyAwMwGeUFKRojY/NWKvdZ+9UYtRfGmhqNbRkTSVpMbmyhXipFFv2cb/A==}
@@ -3804,8 +3822,8 @@ packages:
   fraction.js@5.3.4:
     resolution: {integrity: sha512-1X1NTtiJphryn/uLQz3whtY6jK3fTqoE3ohKs0tT+Ujr1W59oopxmoEh7Lu5p6vBaPbgoM0bzveAW4Qi5RyWDQ==}
 
-  framer-motion@12.35.0:
-    resolution: {integrity: sha512-w8hghCMQ4oq10j6aZh3U2yeEQv5K69O/seDI/41PK4HtgkLrcBovUNc0ayBC3UyyU7V1mrY2yLzvYdWJX9pGZQ==}
+  framer-motion@12.36.0:
+    resolution: {integrity: sha512-4PqYHAT7gev0ke0wos+PyrcFxI0HScjm3asgU8nSYa8YzJFuwgIvdj3/s3ZaxLq0bUSboIn19A2WS/MHwLCvfw==}
     peerDependencies:
       '@emotion/is-prop-valid': '*'
       react: ^18.0.0 || ^19.0.0
@@ -4536,17 +4554,35 @@ packages:
     resolution: {integrity: sha512-aisnrDP4GNe06UcKFnV5bfMNPBUw4jsLGaWwWfnH3v02GnBuXX2MCVn5RbrWo0j3pczUilYblq7fQ7Nw2t5XKw==}
     engines: {node: '>= 0.8'}
 
-  medicine-wheel-ceremony-protocol@0.1.1:
-    resolution: {integrity: sha512-NkdRjqHl61L6u+rhg7fmvYuMQ2HvVoLqekB2qxxHtFU7GKXmBGdyq76vdgUMONU1OqI6bB8teba3+q81X/ErQg==}
+  medicine-wheel-ceremony-protocol@0.1.3:
+    resolution: {integrity: sha512-H6VTk+ni4UU5wHkvQqlvALeS2VoMlkQdg6paUJ90VfNEVR3MX/ET6lWEWjC0NM9LLSwOeSSEoaEXikhZpJe7dw==}
 
-  medicine-wheel-narrative-engine@0.1.1:
-    resolution: {integrity: sha512-0+TpYHj351oKZFIRSXMVHn7abjmyfzwqkpew0x81QZ5rBPiNmdjOyEcMjiqX3JP6gDBg38ZgCtVcQtPIw8Sarg==}
+  medicine-wheel-data-store@0.1.3:
+    resolution: {integrity: sha512-jFsWa5F6mMRzxVe29LomemxZHwpfEx+gCyVxiDzD1xxi/CzzSWGEAE0PqUJM4yK5XUGpFDP4WKM5j5ucL0lCHw==}
 
-  medicine-wheel-ontology-core@0.1.1:
-    resolution: {integrity: sha512-eSORHk+Kwm4bkjl9RmX5QV6WMzj+iRBslifylXSG6hRO+5NK4QVKYhBm2KvDmbHuxCFtas31HnBYe/koxY9HQA==}
+  medicine-wheel-graph-viz@0.1.3:
+    resolution: {integrity: sha512-CCkAhfwkT/dfGDcnyR/5Uo99/tI2DJssaYnG/R+Fu0Hag6mJu/0a99ZKPtzEbEkgpGrvJtyia5U7jXIk/T8Ejw==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
 
-  medicine-wheel-ui-components@0.1.0:
-    resolution: {integrity: sha512-1me1nM4hwm4woNNxAtPLnnVBzfQ1gDsVFCC6Degw4JULqLVeBXJn2iW9ELNr+WuNLI7FKZM4H/EA8TrRIXMbOg==}
+  medicine-wheel-narrative-engine@0.1.3:
+    resolution: {integrity: sha512-Pybv9w91KB0VEvy18XqZOGBvYMwG2Fy4JZuYXhKfiDXo8z9b7rtfTtUPslw7JAnKXGQR0idw/1uRVDuVQqA9vw==}
+
+  medicine-wheel-ontology-core@0.1.4:
+    resolution: {integrity: sha512-rv9Z38FvF4hDWZSOfH9rQIswa1AngpcyX9esC/oCGNtixsLdkPg+JCRxlm2nbBdnYoLg2QE54g65ipwO2UL0EQ==}
+
+  medicine-wheel-prompt-decomposition@0.1.3:
+    resolution: {integrity: sha512-MMQmTUPX0HgUW2VDlEhUDQ1JNFUQOWpyHHPEfiR/BrYqweCJ30UjkktQyNCZnaqlEWku6gPdJCD2m/dwfU5j1g==}
+
+  medicine-wheel-relational-query@0.1.3:
+    resolution: {integrity: sha512-xwiOty+yBQHZTWf7t9KzNa5VN3Q+XxtDy+pWBJ3g5m0/eNTI2ohOIvgWKKXFVzOn157qUO13QjRBBXEB37mkxQ==}
+
+  medicine-wheel-session-reader@0.1.3:
+    resolution: {integrity: sha512-WBkQ7+QH9+cJhxcpxQBypGzPS6eLlolX/nGxfU2F3d+H4NIHxgidSw3+pZ3ZRiBprqkf94FvrDIDf5d6N7ZQjQ==}
+
+  medicine-wheel-ui-components@0.1.2:
+    resolution: {integrity: sha512-gNQJ0j/lj24ef7u3y1JGt0UmD02249cUV25q+c10uXdF3roWbKZHCS6BnkQGYO3garSbBIKYB9PMn3b7IQIdEg==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
@@ -4564,8 +4600,8 @@ packages:
     resolution: {integrity: sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==}
     engines: {node: '>= 8'}
 
-  mermaid@11.12.3:
-    resolution: {integrity: sha512-wN5ZSgJQIC+CHJut9xaKWsknLxaFBwCPwPkGTSUYrTiHORWvpT8RxGk849HPnpUAQ+/9BPRqYb80jTpearrHzQ==}
+  mermaid@11.13.0:
+    resolution: {integrity: sha512-fEnci+Immw6lKMFI8sqzjlATTyjLkRa6axrEgLV2yHTfv8r+h1wjFbV6xeRtd4rUV1cS4EpR9rwp3Rci7TRWDw==}
 
   methods@1.1.2:
     resolution: {integrity: sha512-iclAHeNqNm68zFtnZ0e+1L2yUIdvzNoauKU4WBA3VvH/vPFieF7qfRlwUZU+DA9P9bPXIS90ulxoUoCH23sV2w==}
@@ -4705,11 +4741,11 @@ packages:
   mlly@1.8.1:
     resolution: {integrity: sha512-SnL6sNutTwRWWR/vcmCYHSADjiEesp5TGQQ0pXyLhW5IoeibRlF/CbSLailbB3CNqJUk9cVJ9dUDnbD7GrcHBQ==}
 
-  motion-dom@12.35.0:
-    resolution: {integrity: sha512-FFMLEnIejK/zDABn+vqGVAUN4T0+3fw+cVAY8MMT65yR+j5uMuvWdd4npACWhh94OVWQs79CrBBuwOwGRZAQiA==}
+  motion-dom@12.36.0:
+    resolution: {integrity: sha512-Ep1pq8P88rGJ75om8lTCA13zqd7ywPGwCqwuWwin6BKc0hMLkVfcS6qKlRqEo2+t0DwoUcgGJfXwaiFn4AOcQA==}
 
-  motion-utils@12.29.2:
-    resolution: {integrity: sha512-G3kc34H2cX2gI63RqU+cZq+zWRRPSsNIOjpdl9TN4AQwC4sgwYPl/Q/Obf/d53nOm569T0fYK+tcoSV50BWx8A==}
+  motion-utils@12.36.0:
+    resolution: {integrity: sha512-eHWisygbiwVvf6PZ1vhaHCLamvkSbPIeAYxWUuL3a2PD/TROgE7FvfHWTIH4vMl798QLfMw15nRqIaRDXTlYRg==}
 
   ms@2.0.0:
     resolution: {integrity: sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A==}
@@ -5250,8 +5286,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-resizable-panels@4.7.1:
-    resolution: {integrity: sha512-RYBRgvdZhnUds5jJWYr1up0hYFofgN1dqSwhxfBl9Savoxms0gyGF0AfaXskhxTYkXrlwc+TlQPe5UkoV+1neg==}
+  react-resizable-panels@4.7.2:
+    resolution: {integrity: sha512-1L2vyeBG96hp7N6x6rzYXJ8EjYiDiffMsqj3cd+T9aOKwscvuyCn2CuZ5q3PoUSTIJUM6Q5DgXH1bdDe6uvh2w==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -5286,8 +5322,8 @@ packages:
     resolution: {integrity: sha512-hOS089on8RduqdbhvQ5Z37A0ESjsqz6qnRcffsMU3495FuTdqSm+7bhJ29JvIOsBDEEnan5DPu9t3To9VRlMzA==}
     engines: {node: '>=8.10.0'}
 
-  recharts@3.7.0:
-    resolution: {integrity: sha512-l2VCsy3XXeraxIID9fx23eCb6iCBsxUQDnE8tWm6DFdszVAO7WVY/ChAD9wVit01y6B2PMupYiMmQwhgPHc9Ew==}
+  recharts@3.8.0:
+    resolution: {integrity: sha512-Z/m38DX3L73ExO4Tpc9/iZWHmHnlzWG4njQbxsF5aSjwqmHNDDIm0rdEBArkwsBvR8U6EirlEHiQNYWCVh9sGQ==}
     engines: {node: '>=18'}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -7534,7 +7570,7 @@ snapshots:
       - terser
       - typescript
 
-  '@mermaid-js/parser@1.0.0':
+  '@mermaid-js/parser@1.0.1':
     dependencies:
       langium: 4.2.1
 
@@ -9032,13 +9068,18 @@ snapshots:
 
   '@ungap/structured-clone@1.3.0': {}
 
+  '@upsetjs/venn.js@2.0.0':
+    optionalDependencies:
+      d3-selection: 3.0.0
+      d3-transition: 3.0.1(d3-selection@3.0.0)
+
   '@upstash/qstash@2.9.0-rc':
     dependencies:
       crypto-js: 4.2.0
       jose: 5.10.0
       neverthrow: 7.2.0
 
-  '@upstash/redis@1.36.3':
+  '@upstash/redis@1.37.0':
     dependencies:
       uncrypto: 0.1.3
 
@@ -9049,7 +9090,7 @@ snapshots:
 
   '@vercel/kv@3.0.0':
     dependencies:
-      '@upstash/redis': 1.36.3
+      '@upstash/redis': 1.37.0
 
   '@vitejs/plugin-react@3.1.0(vite@4.5.14(@types/node@22.19.13))':
     dependencies:
@@ -9779,7 +9820,7 @@ snapshots:
       d3-transition: 3.0.1(d3-selection@3.0.0)
       d3-zoom: 3.0.0
 
-  dagre-d3-es@7.0.13:
+  dagre-d3-es@7.0.14:
     dependencies:
       d3: 7.9.0
       lodash-es: 4.17.23
@@ -10328,10 +10369,10 @@ snapshots:
 
   fraction.js@5.3.4: {}
 
-  framer-motion@12.35.0(@emotion/is-prop-valid@1.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  framer-motion@12.36.0(@emotion/is-prop-valid@1.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
-      motion-dom: 12.35.0
-      motion-utils: 12.29.2
+      motion-dom: 12.36.0
+      motion-utils: 12.36.0
       tslib: 2.8.1
     optionalDependencies:
       '@emotion/is-prop-valid': 1.4.0
@@ -11291,21 +11332,42 @@ snapshots:
 
   media-typer@1.1.0: {}
 
-  medicine-wheel-ceremony-protocol@0.1.1:
+  medicine-wheel-ceremony-protocol@0.1.3:
     dependencies:
-      medicine-wheel-ontology-core: 0.1.1
+      medicine-wheel-ontology-core: 0.1.4
 
-  medicine-wheel-narrative-engine@0.1.1:
+  medicine-wheel-data-store@0.1.3:
     dependencies:
-      medicine-wheel-ontology-core: 0.1.1
+      medicine-wheel-ontology-core: 0.1.4
+      redis: 4.7.1
 
-  medicine-wheel-ontology-core@0.1.1:
+  medicine-wheel-graph-viz@0.1.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+      react: 19.2.4
+      react-dom: 19.2.4(react@19.2.4)
+
+  medicine-wheel-narrative-engine@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+
+  medicine-wheel-ontology-core@0.1.4:
     dependencies:
       zod: 3.25.76
 
-  medicine-wheel-ui-components@0.1.0(react@19.2.4):
+  medicine-wheel-prompt-decomposition@0.1.3:
     dependencies:
-      medicine-wheel-ontology-core: 0.1.1
+      medicine-wheel-ontology-core: 0.1.4
+
+  medicine-wheel-relational-query@0.1.3:
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
+
+  medicine-wheel-session-reader@0.1.3: {}
+
+  medicine-wheel-ui-components@0.1.2(react@19.2.4):
+    dependencies:
+      medicine-wheel-ontology-core: 0.1.4
       react: 19.2.4
 
   merge-descriptors@1.0.3: {}
@@ -11316,18 +11378,19 @@ snapshots:
 
   merge2@1.4.1: {}
 
-  mermaid@11.12.3:
+  mermaid@11.13.0:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
       '@iconify/utils': 3.1.0
-      '@mermaid-js/parser': 1.0.0
+      '@mermaid-js/parser': 1.0.1
       '@types/d3': 7.4.3
+      '@upsetjs/venn.js': 2.0.0
       cytoscape: 3.33.1
       cytoscape-cose-bilkent: 4.1.0(cytoscape@3.33.1)
       cytoscape-fcose: 2.2.0(cytoscape@3.33.1)
       d3: 7.9.0
       d3-sankey: 0.12.3
-      dagre-d3-es: 7.0.13
+      dagre-d3-es: 7.0.14
       dayjs: 1.11.19
       dompurify: 3.3.1
       katex: 0.16.33
@@ -11578,11 +11641,11 @@ snapshots:
       pkg-types: 1.3.1
       ufo: 1.6.3
 
-  motion-dom@12.35.0:
+  motion-dom@12.36.0:
     dependencies:
-      motion-utils: 12.29.2
+      motion-utils: 12.36.0
 
-  motion-utils@12.29.2: {}
+  motion-utils@12.36.0: {}
 
   ms@2.0.0: {}
 
@@ -12084,7 +12147,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.14
 
-  react-resizable-panels@4.7.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  react-resizable-panels@4.7.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
@@ -12127,7 +12190,7 @@ snapshots:
     dependencies:
       picomatch: 2.3.1
 
-  recharts@3.7.0(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react-is@18.3.1)(react@19.2.4)(redux@5.0.1):
+  recharts@3.8.0(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react-is@18.3.1)(react@19.2.4)(redux@5.0.1):
     dependencies:
       '@reduxjs/toolkit': 2.11.2(react-redux@9.2.0(@types/react@19.2.14)(react@19.2.4)(redux@5.0.1))(react@19.2.4)
       clsx: 2.1.1

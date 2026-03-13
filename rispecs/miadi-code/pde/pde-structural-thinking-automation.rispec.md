@@ -72,7 +72,7 @@ Automate the full PDE+Structural-Thinking pipeline at Miadi's server level so th
 
 ### New MCP Tools (Category 18: PDE)
 
-```typescript
+\`\`\`typescript
 // Tool 1: Atomic decompose + validate + store
 miadi-pde-decompose-and-store({
   prompt: string,
@@ -102,11 +102,11 @@ miadi-pde-review-status({ id: string }) → ReviewStatus
 
 // Tool 6: Export to partner
 miadi-pde-export-for-partner({ id: string }) → PartnerPackage
-```
+\`\`\`
 
 ### Structural Validation Schema
 
-```typescript
+\`\`\`typescript
 interface StructuralValidation {
   timestamp: string;
   reactiveScore: number;              // 0.0–1.0 from detect_reactive_patterns
@@ -130,28 +130,28 @@ interface StructuralValidation {
   };
   overallConfidence: number;          // 0.0–1.0
 }
-```
+\`\`\`
 
 ### API Routes
 
-```
+\`\`\`
 POST /api/pde/decompose    — Full pipeline: decompose + validate + store
 GET  /api/pde/:uuid        — Retrieve decomposition + validation
 GET  /api/pde/list         — List decompositions (query: ?session=&limit=)
 POST /api/pde/validate     — Re-run structural validation on existing decomposition
 GET  /api/pde/review/:uuid — Partner review package
-```
+\`\`\`
 
 ### Redis Schema
 
-```
+\`\`\`
 pde:decompositions:{uuid}          — DecompositionResult JSON
 pde:validations:{uuid}             — StructuralValidation JSON
 pde:sessions:{session_id}          — List of decomposition UUIDs
 pde:index:timestamp                — Sorted set (score=timestamp, member=uuid)
 pde:events:queue                   — Event queue for partner notification
 pde:reviews:{uuid}                 — Review status and partner edits
-```
+\`\`\`
 
 ### Skill Evolution
 
@@ -184,9 +184,9 @@ The `rise-pde-session` and `pde-review-companion` skills evolve to support the a
 
 ### Dependencies
 
-```
+\`\`\`
 Unify types → Add API routes → Register MCP tools → Redis indexing
                                                   → Auto-validation → Partner notification
                                                                    → Evolved skills
 MCP SDK upgrade (parallel track)
-```
+\`\`\`
