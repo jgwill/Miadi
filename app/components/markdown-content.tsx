@@ -1,5 +1,6 @@
 "use client"
 
+// Markdown rendering with Mermaid diagram support
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { MermaidRenderer } from "@/components/mermaid-renderer"

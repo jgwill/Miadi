@@ -23,7 +23,7 @@ The dashboard creates a single point of awareness for the ceremony subsystem —
 - `CeremonyNav` active on "dashboard" tab
 
 ### Layout Structure
-```
+\`\`\`
 ┌──────────────────────────────────────────────────────────────┐
 │  [Medicine Wheel]  [Ceremonies]  [Dashboard ←active]         │
 ├──────────────────────────────────────────────────────────────┤
@@ -43,7 +43,7 @@ The dashboard creates a single point of awareness for the ceremony subsystem —
 │  CeremonialTimeline               │  ConsensusStatus         │
 │  [ceremony events over time]      │  [active consensus]      │
 └───────────────────────────────────┴──────────────────────────┘
-```
+\`\`\`
 
 ### Grid Layout
 - **Top row**: 3 summary cards in `lg:grid-cols-3`
@@ -60,12 +60,12 @@ The dashboard creates a single point of awareness for the ceremony subsystem —
 A React hook that provides ceremony data to dashboard components with loading state management.
 
 ### Returns
-```typescript
+\`\`\`typescript
 {
   ceremonies: CeremonyLog[];   // All ceremony records
   loading: boolean;            // Data loading state
 }
-```
+\`\`\`
 
 ---
 

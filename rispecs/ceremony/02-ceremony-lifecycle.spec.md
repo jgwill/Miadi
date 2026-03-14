@@ -31,12 +31,12 @@ Retrieves ceremonies from the Medicine Wheel store with optional filtering by di
 ### Response Shape
 
 **Single ceremony (by ID):**
-```typescript
+\`\`\`typescript
 { ceremony: CeremonyLog }
-```
+\`\`\`
 
 **List response:**
-```typescript
+\`\`\`typescript
 {
   ceremonies: CeremonyLog[],
   count: number,
@@ -46,16 +46,16 @@ Retrieves ceremonies from the Medicine Wheel store with optional filtering by di
     limit: number
   }
 }
-```
+\`\`\`
 
 ### Resolution Logic
-```
+\`\`\`
 id provided?       → getCeremony(id)
 direction provided? → getCeremoniesByDirection(direction)
 type provided?      → getCeremoniesByType(type)
 timeline=true?      → getCeremoniesTimeline(limit)
 else               → getAllCeremonies(limit)
-```
+\`\`\`
 
 ### Validation
 - Direction must be in `['east', 'south', 'west', 'north']`
@@ -70,7 +70,7 @@ else               → getAllCeremonies(limit)
 Creates a new ceremony record in the Medicine Wheel store.
 
 ### Request Body: `CeremonyLog`
-```typescript
+\`\`\`typescript
 {
   id: string;                      // Required — unique ceremony identifier
   type: CeremonyType;             // Required — ceremony type
@@ -82,7 +82,7 @@ Creates a new ceremony record in the Medicine Wheel store.
   research_context?: string;      // Optional — research context description
   relations_honored?: string[];   // Optional — honored relations
 }
-```
+\`\`\`
 
 ### Validation
 - `id` must be a non-empty string
@@ -91,9 +91,9 @@ Creates a new ceremony record in the Medicine Wheel store.
 - Arrays default to empty if not provided
 
 ### Response
-```typescript
+\`\`\`typescript
 { created: CeremonyLog }  // 201 Created
-```
+\`\`\`
 
 ---
 
@@ -106,13 +106,13 @@ Creates a new ceremony record in the Medicine Wheel store.
 A ceremony exploration page where participants filter by direction and type, view ceremony details, and log new ceremonies — all within a culturally respectful interface that uses direction colors and ceremony icons.
 
 ### State
-```typescript
+\`\`\`typescript
 const [ceremonies, setCeremonies] = useState<CeremonyLog[]>([]);
 const [filterDir, setFilterDir] = useState<string>("all");
 const [filterType, setFilterType] = useState<string>("all");
 const [showForm, setShowForm] = useState(false);
 const [expandedId, setExpandedId] = useState<string | null>(null);
-```
+\`\`\`
 
 ### Behavior
 - On mount and filter change, fetches `/api/ceremony/list` with query parameters
@@ -122,7 +122,7 @@ const [expandedId, setExpandedId] = useState<string | null>(null);
 - "Log Ceremony" button toggles the creation form
 
 ### Filter Controls
-```
+\`\`\`
 ┌─ Direction ─────────┐  ┌─ Type ──────────────┐
 │ ○ All                │  │ ○ All                │
 │ ○ East (Yellow)      │  │ ○ 🌿 Smudging       │
@@ -131,7 +131,7 @@ const [expandedId, setExpandedId] = useState<string | null>(null);
 │ ○ North (White)      │  │ ○ 🌅 Opening         │
 └──────────────────────┘  │ ○ 🌙 Closing         │
                           └──────────────────────┘
-```
+\`\`\`
 
 ### Ceremony Logging Form
 
@@ -155,7 +155,7 @@ const [expandedId, setExpandedId] = useState<string | null>(null);
 
 From `medicine-wheel-ontology-core`:
 
-```typescript
+\`\`\`typescript
 interface CeremonyLog {
   id: string;
   type: CeremonyType;
@@ -167,7 +167,7 @@ interface CeremonyLog {
   research_context?: string;
   relations_honored?: string[];
 }
-```
+\`\`\`
 
 ### Valid Types
 | Type | Icon | Description |

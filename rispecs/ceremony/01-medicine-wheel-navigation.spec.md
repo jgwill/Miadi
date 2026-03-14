@@ -30,10 +30,10 @@ The Medicine Wheel UI creates a visual entry point into the ceremony subsystem �
 - Contains `DirectionPanel` (conditionally rendered when direction selected)
 
 ### State
-```typescript
+\`\`\`typescript
 const [selected, setSelected] = useState<DirectionName | null>(null);
 const [hovered, setHovered] = useState<DirectionName | null>(null);
-```
+\`\`\`
 
 ---
 
@@ -48,11 +48,11 @@ const [hovered, setHovered] = useState<DirectionName | null>(null);
 - Inactive tabs show hover state with `hover:bg-secondary`
 
 ### Layout
-```
+\`\`\`
 ┌─ [Medicine Wheel] ─ [Ceremonies] ─ [Dashboard] ─┐
 │          ↑ active tab highlighted                │
 └──────────────────────────────────────────────────┘
-```
+\`\`\`
 
 ---
 
@@ -76,12 +76,12 @@ A circular SVG that embodies the Medicine Wheel — four colored quadrants repre
 | North | White | 225° | 315° | Top |
 
 ### Path Generation
-```typescript
+\`\`\`typescript
 function quadrantPath(startAngle: number, endAngle: number): string {
   // SVG arc path from center to circumference
   // M center → L start point → A arc → Z close
 }
-```
+\`\`\`
 
 ### Interactions
 - **Click**: Sets `selected` to the direction, opening `DirectionPanel`
@@ -98,11 +98,11 @@ function quadrantPath(startAngle: number, endAngle: number): string {
 When a participant selects a direction from the wheel, the panel reveals the direction's full ceremonial context — Ojibwe name, season, medicine, life stage, teachings, and practices — creating a learning moment embedded in the navigation itself.
 
 ### Props
-```typescript
+\`\`\`typescript
 {
   direction: DirectionDefinition  // From DIRECTIONS array in medicine-wheel-ontology-core
 }
-```
+\`\`\`
 
 ### Content Structure
 Each direction panel presents:
@@ -127,16 +127,16 @@ Each direction panel presents:
 ## Navigation Architecture
 
 ### Tab Flow
-```
+\`\`\`
 /ceremony (Medicine Wheel) ←→ /ceremony/ceremonies (List) ←→ /ceremony/dashboard (Dashboard)
-```
+\`\`\`
 
 ### Direction Selection Flow
-```
+\`\`\`
 SVG Quadrant Click → setSelected(direction) → DirectionPanel renders
   → Teachings, medicines, practices displayed
   → User may navigate to /ceremony/ceremonies?direction=east for filtered ceremonies
-```
+\`\`\`
 
 ---
 

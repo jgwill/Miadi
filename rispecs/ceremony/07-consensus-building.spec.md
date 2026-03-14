@@ -21,9 +21,9 @@ Consensus building transforms PR reviews from approval checkboxes into ceremonia
 | **Agreement** | Community alignment confirmed | Ready to merge |
 
 ### Phase Progression Flow
-```
+\`\`\`
 Review → (2+ viewpoints) → Dialogue → (3+ viewpoints) → Synthesis → (consensus reached) → Agreement
-```
+\`\`\`
 
 ---
 
@@ -33,7 +33,7 @@ Review → (2+ viewpoints) → Dialogue → (3+ viewpoints) → Synthesis → (c
 **Auth**: Write access (writer tokens only)
 
 ### Request Body: `ConsensusUpdateRequest`
-```typescript
+\`\`\`typescript
 {
   participant: string;                   // Required — who is contributing
   perspective: "indigenous" | "western"; // Required — perspective type
@@ -44,10 +44,10 @@ Review → (2+ viewpoints) → Dialogue → (3+ viewpoints) → Synthesis → (c
     }
   }
 }
-```
+\`\`\`
 
 ### Response: `ConsensusUpdateResponse`
-```typescript
+\`\`\`typescript
 {
   consensusProgress: {
     phase: string;                       // Current consensus phase
@@ -60,10 +60,10 @@ Review → (2+ viewpoints) → Dialogue → (3+ viewpoints) → Synthesis → (c
     readyToMerge: boolean;
   }
 }
-```
+\`\`\`
 
 ### Processing Logic
-```typescript
+\`\`\`typescript
 // 1. Record viewpoint
 const updatedStatus = await consensusBuilder.updateConsensus(
   ceremonyId,          // "pr-{prNumber}"
@@ -84,7 +84,7 @@ if (phase === 'Synthesis' && reached) → 'Agreement'
 // 4. Determine readiness
 nextPhase = reached ? 'Ready to Merge' : currentPhase;
 readyToMerge = reached;
-```
+\`\`\`
 
 ---
 
@@ -101,7 +101,7 @@ From `@/lib/ceremonial-spiral`:
 | `getConsensusStatus` | `(ceremonyId)` | Query current status |
 
 ### Consensus Status Shape
-```typescript
+\`\`\`typescript
 {
   phase: string;                         // Current consensus phase
   reached: boolean;                      // Has consensus been reached
@@ -113,7 +113,7 @@ From `@/lib/ceremonial-spiral`:
     concerns?: string;
   }>;
 }
-```
+\`\`\`
 
 ---
 
@@ -123,54 +123,54 @@ From `@/lib/ceremonial-spiral`:
 The consensus system tracks Indigenous and Western perspectives separately, requiring both before merge — embodying Etuaptmumk (Two-Eyed Seeing) methodology.
 
 ### Perspective Collection
-```
+\`\`\`
 Indigenous perspectives → updatedStatus.viewpoints.filter(v => v.perspective === 'indigenous')
 Western perspectives    → updatedStatus.viewpoints.filter(v => v.perspective === 'western')
-```
+\`\`\`
 
 ### Response Presentation
-```typescript
+\`\`\`typescript
 perspectives: {
   indigenous: ['Agreement statement 1', 'Agreement statement 2'],
   western: ['Agreement statement 1']
 }
-```
+\`\`\`
 
 ---
 
 ## Consensus in PR Lifecycle
 
 ### Initialization (PR Create)
-```typescript
+\`\`\`typescript
 // POST /api/ceremony/pr/create
 await consensusBuilder.initializeConsensus(
   ceremonyId,
   ceremony.participants,
   body.ceremonialContext.consensusProcess.minimumParticipants
 );
-```
+\`\`\`
 
 ### Viewpoint Collection (Consensus Update)
-```typescript
+\`\`\`typescript
 // POST /api/ceremony/pr/[prNumber]/consensus-update
 await consensusBuilder.updateConsensus(ceremonyId, participant, perspective, agreement, concerns);
-```
+\`\`\`
 
 ### Merge Gate (PR Merge)
-```typescript
+\`\`\`typescript
 // POST /api/ceremony/pr/[prNumber]/merge
 const consensusStatus = await consensusBuilder.getConsensusStatus(ceremonyId);
 if (!consensusStatus?.reached) {
   return NextResponse.json({ error: 'Community consensus not reached' }, { status: 400 });
 }
-```
+\`\`\`
 
 ### Issue Status Integration
-```typescript
+\`\`\`typescript
 // GET /api/ceremony/issue/[issueId]/status
 const consensusStatus = await consensusBuilder.getConsensusStatus(issueId);
 // Included in response.communityConsensus
-```
+\`\`\`
 
 ---
 
@@ -189,7 +189,7 @@ const consensusStatus = await consensusBuilder.getConsensusStatus(issueId);
 
 ## Data Flow
 
-```
+\`\`\`
 PR Created
   → consensusBuilder.initializeConsensus()
   → Consensus phase: "Review"
@@ -206,7 +206,7 @@ Merge requested
   → consensusBuilder.getConsensusStatus()
   → reached === true? → Merge proceeds
   → reached === false? → 400: "Community consensus not reached"
-```
+\`\`\`
 
 ---
 

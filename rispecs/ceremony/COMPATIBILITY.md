@@ -200,11 +200,11 @@ These are NOT needed now — they would only matter if a web UI needs to display
 
 ### Integration Pattern
 The recommended integration pattern is:
-```
+\`\`\`
 User → Miadi MCP Server → Miadi API (ceremony, STC, narrative)
 User → Medicine Wheel MCP Server → Redis (relational memory, deep ceremonial guidance)
 Both → Shared Redis instance (when co-deployed)
-```
+\`\`\`
 
 ---
 

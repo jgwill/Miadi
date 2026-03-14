@@ -22,7 +22,7 @@ By embedding ceremony in Git operations, the structural tension between "code as
 Prepares a commit with ceremonial acknowledgment. Creates a ceremony record in spiral memory in "prepared" state. Does not execute the Git commit — it creates the ceremonial context that must exist before finalization.
 
 #### Request Body: `CommitCeremonyRequest`
-```typescript
+\`\`\`typescript
 {
   repository: string;                  // Required — repo identifier
   branch: string;                      // Required — branch name
@@ -37,10 +37,10 @@ Prepares a commit with ceremonial acknowledgment. Creates a ceremony record in s
     ceremonialPhase: CeremonialPhase;  // Current phase
   }
 }
-```
+\`\`\`
 
 #### Response: `CommitCeremonyResponse`
-```typescript
+\`\`\`typescript
 {
   commitCeremonyId: string;            // "ceremony-commit-{timestamp}"
   prepared: true,
@@ -52,13 +52,13 @@ Prepares a commit with ceremonial acknowledgment. Creates a ceremony record in s
   requiresCommunityConsensus: boolean, // From request
   nextSteps: string[]                  // Dynamic based on consensus requirement
 }
-```
+\`\`\`
 
 #### Next Steps Logic
-```
+\`\`\`
 communityReview = true  → ['Community review', 'Consensus building', 'Ceremonial merge']
 communityReview = false → ['Finalize commit', 'Ceremonial closing']
-```
+\`\`\`
 
 ---
 
@@ -71,7 +71,7 @@ communityReview = false → ['Finalize commit', 'Ceremonial closing']
 Finalizes a prepared commit after consensus. Generates a commit hash, stores the finalized ceremony in Redis via spiral key pattern, and returns the archive record.
 
 #### Request Body
-```typescript
+\`\`\`typescript
 {
   commitCeremonyId: string;            // Required — from prepare response
   consensusReached: boolean;           // Required
@@ -80,10 +80,10 @@ Finalizes a prepared commit after consensus. Generates a commit hash, stores the
     // Additional closure data
   }
 }
-```
+\`\`\`
 
 #### Response
-```typescript
+\`\`\`typescript
 {
   commitHash: string;                  // Generated hex hash
   githubUrl: string;                   // GitHub commit URL
@@ -95,16 +95,16 @@ Finalizes a prepared commit after consensus. Generates a commit hash, stores the
     communityConsensus: string;
   }
 }
-```
+\`\`\`
 
 #### Redis Storage
-```typescript
+\`\`\`typescript
 // Key: "Ceremony.Commit.{commitHash}.{timestamp}"
 {
   commitCeremonyId, commitHash, consensusReached,
   finalAcknowledgment, phase, timestamp
 }
-```
+\`\`\`
 
 ---
 
@@ -119,7 +119,7 @@ Finalizes a prepared commit after consensus. Generates a commit hash, stores the
 Creates a PR with embedded consensus-building workflow. Initializes the consensus process with community participants, requiring both Indigenous and Western perspectives before merge.
 
 #### Request Body: `PRCreationRequest`
-```typescript
+\`\`\`typescript
 {
   repository: string;                  // Required
   prContent: any;                      // Required — PR content
@@ -133,10 +133,10 @@ Creates a PR with embedded consensus-building workflow. Initializes the consensu
     }
   }
 }
-```
+\`\`\`
 
 #### Response: `PRCreationResponse`
-```typescript
+\`\`\`typescript
 {
   prNumber: number;
   ceremonialId: string;                // spiralKey
@@ -153,13 +153,13 @@ Creates a PR with embedded consensus-building workflow. Initializes the consensu
     }
   }
 }
-```
+\`\`\`
 
 #### Consensus Initialization
-```
+\`\`\`
 ceremonialSpiral.storeCeremony(ceremony)
 consensusBuilder.initializeConsensus(ceremonyId, participants, minimumParticipants)
-```
+\`\`\`
 
 ---
 
@@ -176,7 +176,7 @@ Performs ceremonial merge after community consensus is reached. Verifies consens
 - Returns `400` if consensus not reached
 
 #### Request Body
-```typescript
+\`\`\`typescript
 {
   ceremonialClosure: {                 // Required
     acknowledgments: {
@@ -187,10 +187,10 @@ Performs ceremonial merge after community consensus is reached. Verifies consens
     relationshipImpacts: string;
   }
 }
-```
+\`\`\`
 
 #### Response
-```typescript
+\`\`\`typescript
 {
   merged: true,
   mergeCommitHash: string;             // "merge-{random}"
@@ -203,7 +203,7 @@ Performs ceremonial merge after community consensus is reached. Verifies consens
   },
   nextCeremony: "Reflection and Integration"
 }
-```
+\`\`\`
 
 #### Participant Roles in Merge Ceremony
 | Source | Role | Perspective |
@@ -225,7 +225,7 @@ Performs ceremonial merge after community consensus is reached. Verifies consens
 Creates a ceremonial issue synchronized with ceremonial timing. Embeds structural tension tracking directly in the ceremony record.
 
 #### Request Body: `IssueCreationRequest`
-```typescript
+\`\`\`typescript
 {
   repository: string;                  // Required
   issueContent: any;                   // Required
@@ -239,10 +239,10 @@ Creates a ceremonial issue synchronized with ceremonial timing. Embeds structura
     tensionAnalysis: string;
   }
 }
-```
+\`\`\`
 
 #### Response: `IssueCreationResponse`
-```typescript
+\`\`\`typescript
 {
   issueId: string;                     // "issue-{timestamp}"
   ceremonialId: string;
@@ -255,10 +255,10 @@ Creates a ceremonial issue synchronized with ceremonial timing. Embeds structura
     impacts: string[];
   }
 }
-```
+\`\`\`
 
 #### Phase Progression
-```typescript
+\`\`\`typescript
 const phaseSequence = {
   miigwechiwendam: 'nindokendaan',
   nindokendaan: 'ningwaab',
@@ -266,7 +266,7 @@ const phaseSequence = {
   nindoodam: 'migwech',
   migwech: 'miigwechiwendam'  // Spiral returns to beginning
 };
-```
+\`\`\`
 
 ---
 
@@ -279,7 +279,7 @@ const phaseSequence = {
 Returns ceremonial status including community consensus state and structural tension progress.
 
 #### Response
-```typescript
+\`\`\`typescript
 {
   issueId: string;
   ceremonialPhase: CeremonialPhase;
@@ -298,7 +298,7 @@ Returns ceremonial status including community consensus state and structural ten
     indirectlyAffected: string[];
   }
 }
-```
+\`\`\`
 
 ---
 
@@ -313,43 +313,43 @@ Returns ceremonial status including community consensus state and structural ten
 Receives GitHub webhook events and processes them through a ceremonial lens via `processGitHubEvent()`. Not all events produce ceremonial output — events without ceremonial significance return a neutral response.
 
 #### Webhook Validation
-```
+\`\`\`
 1. Extract x-hub-signature-256 header
 2. Non-production: allow unsigned requests for testing
 3. Production: HMAC-SHA256 validation against GITHUB_WEBHOOK_SECRET
 4. Compute sha256=HMAC(payload, secret) and compare
-```
+\`\`\`
 
 #### Event Processing
-```typescript
+\`\`\`typescript
 const result = await processGitHubEvent(
   { type: eventType, payload },  // eventType from x-github-event header
   repository                      // from payload.repository.full_name
 );
-```
+\`\`\`
 
 #### Response (processed)
-```typescript
+\`\`\`typescript
 {
   message: "Event processed ceremonially",
   eventType: string;
   ceremony: CeremonyData[];         // Array of ceremony records
 }
-```
+\`\`\`
 
 #### Response (not processed)
-```typescript
+\`\`\`typescript
 {
   message: "Event not processed ceremonially",
   eventType: string;
 }
-```
+\`\`\`
 
 #### Health Check
 `GET /api/ceremony/webhook/github` returns:
-```typescript
+\`\`\`typescript
 { message: "Ceremony Spiral GitHub webhook endpoint", status: "active" }
-```
+\`\`\`
 
 ---
 
