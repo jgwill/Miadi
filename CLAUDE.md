@@ -302,5 +302,3 @@ In  `./rispecs/prototypes/*` are rispecs from other prototypes that we might use
 Common issues
 ----
 * v0 changes permission of `.github-hooks/*` and all the webhook aren't received, chmod +x
-
-

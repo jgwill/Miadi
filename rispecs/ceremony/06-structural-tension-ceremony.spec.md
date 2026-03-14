@@ -25,7 +25,7 @@ The tension chart makes structural tension visible and shared — rather than tr
 
 ### Response: `TensionChartData`
 
-```typescript
+\`\`\`typescript
 {
   repository: string;
   timeframe: string;
@@ -48,10 +48,10 @@ The tension chart makes structural tension visible and shared — rather than tr
     collectiveContributions: any;       // Community contribution data
   }
 }
-```
+\`\`\`
 
 ### Data Assembly Flow
-```
+\`\`\`
 1. structuralTensionTracker.getChartData(repository, timeframe)
    → { dates, completionPercentages, ceremonies }
 2. structuralTensionTracker.getCollectiveProgress(repository)
@@ -59,7 +59,7 @@ The tension chart makes structural tension visible and shared — rather than tr
 3. Calculate currentPercentage from latest completionPercentages entry
 4. Compute creativeDistance = 100 - currentPercentage
 5. Assemble TensionChartData response
-```
+\`\`\`
 
 ---
 
@@ -82,9 +82,9 @@ The vision the community is creating:
 
 ### Creative Distance
 The creative distance between current reality and desired outcome:
-```
+\`\`\`
 creativeDistance = 100 - completionPercentage
-```
+\`\`\`
 This creative distance is not a deficit — it is the structural force that naturally draws the system toward resolution. As ceremonies accumulate and milestones manifest, the distance narrows through creative advancement.
 
 ### Progress Chart

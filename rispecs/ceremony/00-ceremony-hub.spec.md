@@ -56,9 +56,9 @@ The ceremony subsystem operates through five phases that map to Indigenous resea
 | 5 | Migwech | Ceremonial Closing | Center | Gratitude, archival, next cycle |
 
 **Phase Progression:**
-```
+\`\`\`
 miigwechiwendam → nindokendaan → ningwaab → nindoodam → migwech → miigwechiwendam
-```
+\`\`\`
 
 ---
 
@@ -73,7 +73,7 @@ miigwechiwendam → nindokendaan → ningwaab → nindoodam → migwech → miig
 - GitHub webhook uses `GITHUB_WEBHOOK_SECRET` with HMAC-SHA256 signature validation
 - Non-production environments allow relaxed webhook validation for testing
 
-```typescript
+\`\`\`typescript
 function validateToken(request: Request, requireWriter = false): boolean {
   const token = request.headers.get('Authorization')?.substring(7);
   if (requireWriter) {
@@ -83,7 +83,7 @@ function validateToken(request: Request, requireWriter = false): boolean {
          token === process.env.ITERAX_TOKEN_WRITER ||
          token === process.env.THREEWAY_TOKEN;
 }
-```
+\`\`\`
 
 ---
 
@@ -130,29 +130,29 @@ Persistence layer for ceremony finalization and spiral key storage.
 ## Data Flow Patterns
 
 ### Ceremony Creation Flow
-```
+\`\`\`
 UI Form → POST /api/ceremony/list → medicine-wheel-store.createCeremony() → Redis
-```
+\`\`\`
 
 ### Ceremonial Git Flow
-```
+\`\`\`
 POST commit/prepare → ceremonialSpiral.storeCeremony() → Redis (prepared state)
 POST commit/finalize → redis.set(spiralKey, {...}) → Redis (finalized, commitHash)
-```
+\`\`\`
 
 ### Consensus Flow
-```
+\`\`\`
 POST pr/create → consensusBuilder.initializeConsensus()
 POST pr/[n]/consensus-update → consensusBuilder.updateConsensus()
   → Review → Dialogue → Synthesis → Agreement
 POST pr/[n]/merge → consensusBuilder.getConsensusStatus() → merge if reached
-```
+\`\`\`
 
 ### Archive Flow
-```
+\`\`\`
 POST archive/store → ceremonialSpiral.storeCeremony() → spiralKey + preservation metadata
 GET archive/retrieve → ceremonialSpiral.retrieveCeremonyHistory() + getRelationalConnections()
-```
+\`\`\`
 
 ---
 

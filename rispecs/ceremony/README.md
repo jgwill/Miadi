@@ -35,7 +35,7 @@ The Ceremony Subsystem in Miadi integrates Indigenous relational accountability 
 
 ## Architecture Context
 
-```
+\`\`\`
 Miadi/app/
 ├── ceremony/                    # UI Pages
 │   ├── page.tsx                 # Medicine Wheel Hub (01)
@@ -57,7 +57,7 @@ Miadi/app/
     │   ├── tension/chart/       # GET tension (06)
     │   └── webhook/github/      # POST webhook (05)
     └── ceremonial-diary/        # GET/POST diary (03)
-```
+\`\`\`
 
 ## Key Dependencies
 

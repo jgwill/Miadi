@@ -42,7 +42,7 @@ The `?action=` query parameter routes to specialized handlers:
 ### Request Bodies
 
 **Default Entry:**
-```typescript
+\`\`\`typescript
 {
   content: string;           // Required — diary content
   participant: Participant;  // Required — who is writing
@@ -58,30 +58,30 @@ The `?action=` query parameter routes to specialized handlers:
     [key: string]: any;     // Extensible metadata
   }
 }
-```
+\`\`\`
 
 **Intention Entry:**
-```typescript
+\`\`\`typescript
 {
   intention: string;         // Required — ceremonial intention
   participant: Participant;  // Required
   agent?: string;
   metadata?: any;
 }
-```
+\`\`\`
 
 **Reflection Entry:**
-```typescript
+\`\`\`typescript
 {
   reflection: string;        // Required — closing reflection
   participant: Participant;  // Required
   agent?: string;
   metadata?: any;
 }
-```
+\`\`\`
 
 **Walking Entry:**
-```typescript
+\`\`\`typescript
 {
   content: string;           // Required — walking observation
   participant: Participant;  // Required
@@ -93,27 +93,27 @@ The `?action=` query parameter routes to specialized handlers:
   agent?: string;
   metadata?: any;
 }
-```
+\`\`\`
 
 ### Response Shapes
 
 **Default/Intention/Reflection:**
-```typescript
+\`\`\`typescript
 {
   success: true,
   entry: DiaryEntry,
   message?: string  // e.g., "Intention set - ceremonial space opened"
 }
-```
+\`\`\`
 
 **Walking:**
-```typescript
+\`\`\`typescript
 {
   success: true,
   entry: DiaryEntry,
   message: "Walking reflection captured"
 }
-```
+\`\`\`
 
 ---
 
@@ -138,16 +138,16 @@ The `?action=` query parameter routes to specialized handlers:
 ### Response by Mode
 
 **Query (default):**
-```typescript
+\`\`\`typescript
 {
   success: true,
   entries: DiaryEntry[],
   count: number
 }
-```
+\`\`\`
 
 **Statistics (`?stats=true&participant=X`):**
-```typescript
+\`\`\`typescript
 {
   success: true,
   stats: {
@@ -155,25 +155,25 @@ The `?action=` query parameter routes to specialized handlers:
     // Phase distribution, entry type counts, activity metrics
   }
 }
-```
+\`\`\`
 
 **Patterns (`?patterns=true&participant=X`):**
-```typescript
+\`\`\`typescript
 {
   success: true,
   patterns: {
     // Recurring themes, emotional trajectories, phase preferences
   }
 }
-```
+\`\`\`
 
 **Last entry (`?last=true&participant=X`):**
-```typescript
+\`\`\`typescript
 {
   success: true,
   entry: DiaryEntry
 }
-```
+\`\`\`
 
 **Export (`?export=markdown`):**
 Returns `text/markdown` content with `Content-Disposition: attachment` header.
@@ -215,7 +215,7 @@ Returns journey summary as `text/markdown`.
 
 ## Data: `DiaryEntry`
 
-```typescript
+\`\`\`typescript
 interface DiaryEntry {
   id: string;
   content: string;
@@ -233,7 +233,7 @@ interface DiaryEntry {
   };
   timestamp: string;  // ISO 8601
 }
-```
+\`\`\`
 
 ---
 
