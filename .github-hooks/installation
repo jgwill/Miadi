@@ -1,0 +1,64 @@
+#!/bin/bash
+# .github-hooks/installation
+# Triggered when a GitHub App is installed, uninstalled, or suspended on a repository/org
+# x-github-event: installation
+# Actions: created, deleted, suspend, unsuspend, new_permissions_accepted
+
+PAYLOAD=$(cat)
+
+ACTION=$(echo "$PAYLOAD" | jq -r '.action // "unknown"')
+SENDER=$(echo "$PAYLOAD" | jq -r '.sender.login // "unknown"')
+INSTALLATION_ID=$(echo "$PAYLOAD" | jq -r '.installation.id // "unknown"')
+ACCOUNT_LOGIN=$(echo "$PAYLOAD" | jq -r '.installation.account.login // "unknown"')
+ACCOUNT_TYPE=$(echo "$PAYLOAD" | jq -r '.installation.account.type // "unknown"')
+REPOS=$(echo "$PAYLOAD" | jq -r '[.repositories[]?.full_name] | join(", ") // "none"')
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+LOG_FILE="/a/src/logs.miadi.log"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📦 GitHub App Installation Event" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Action: $ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "👤 Account: $ACCOUNT_LOGIN ($ACCOUNT_TYPE)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔑 Installation ID: $INSTALLATION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repositories: $REPOS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "👤 Sender: $SENDER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Structured log
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.installation\",\"data\":{\"action\":\"$ACTION\",\"account\":\"$ACCOUNT_LOGIN\",\"type\":\"$ACCOUNT_TYPE\",\"installationId\":\"$INSTALLATION_ID\",\"sender\":\"$SENDER\"}}" >> "$LOG_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ACTION-SPECIFIC HANDLING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+case "$ACTION" in
+  created)
+    echo "✅ App installed by $ACCOUNT_LOGIN — new relationship formed" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    # Clone repos granted access to (similar to ping hook pattern)
+    echo "$PAYLOAD" | jq -r '.repositories[]?.full_name // empty' | while read -r REPO_FULL_NAME; do
+      CLONE_PATH="/workspace/repos/$(echo "$REPO_FULL_NAME" | tr '/' '/')"
+      if [ ! -d "$CLONE_PATH" ]; then
+        echo "📥 Cloning $REPO_FULL_NAME to workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+        mkdir -p "$(dirname "$CLONE_PATH")"
+        git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+        git clone "git@github.com:${REPO_FULL_NAME}.git" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
+    done
+    ;;
+  deleted)
+    echo "🗑️ App uninstalled by $ACCOUNT_LOGIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    ;;
+  suspend)
+    echo "⏸️ App suspended for $ACCOUNT_LOGIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    ;;
+  unsuspend)
+    echo "▶️ App unsuspended for $ACCOUNT_LOGIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    ;;
+  new_permissions_accepted)
+    echo "🔐 New permissions accepted by $ACCOUNT_LOGIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    ;;
+esac
+
+exit 0

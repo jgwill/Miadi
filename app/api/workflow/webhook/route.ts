@@ -93,6 +93,119 @@ export async function POST(request: Request) {
     // Define hookEnv at an appropriate scope
     let hookEnv: { [key: string]: string } = {};
 
+    // --- START: Installation Registry Logic ---
+
+    if (eventType === 'installation') {
+      const action = body.action; // created, deleted, suspend, unsuspend, new_permissions_accepted
+      const installation = body.installation;
+      const installationId = installation?.id;
+      const accountLogin = installation?.account?.login || 'unknown';
+      const accountType = installation?.account?.type || 'unknown';
+      const sender = body.sender?.login || 'unknown';
+      const ts = new Date().toISOString();
+
+      console.log(`Processing installation event: ${action} for ${accountLogin} (${installationId})`);
+
+      const pipeline = redis.pipeline();
+
+      if (action === 'created') {
+        pipeline.hset(`installations:registry:${installationId}`, {
+          account_login: accountLogin,
+          account_type: accountType,
+          status: 'active',
+          installed_at: ts,
+          installed_by: sender,
+          updated_at: ts,
+        });
+        pipeline.sadd('installations:active', String(installationId));
+
+        // Index repos granted access
+        const repos = body.repositories || [];
+        for (const repo of repos) {
+          pipeline.sadd(`installations:repos:${installationId}`, repo.full_name);
+          pipeline.set(`installations:by_repo:${repo.full_name}`, String(installationId));
+        }
+      }
+
+      if (action === 'deleted') {
+        pipeline.hset(`installations:registry:${installationId}`, {
+          status: 'deleted',
+          updated_at: ts,
+          deleted_at: ts,
+        });
+        pipeline.srem('installations:active', String(installationId));
+      }
+
+      if (action === 'suspend') {
+        pipeline.hset(`installations:registry:${installationId}`, {
+          status: 'suspended',
+          updated_at: ts,
+        });
+        pipeline.srem('installations:active', String(installationId));
+      }
+
+      if (action === 'unsuspend') {
+        pipeline.hset(`installations:registry:${installationId}`, {
+          status: 'active',
+          updated_at: ts,
+        });
+        pipeline.sadd('installations:active', String(installationId));
+      }
+
+      if (action === 'new_permissions_accepted') {
+        pipeline.hset(`installations:registry:${installationId}`, {
+          updated_at: ts,
+        });
+      }
+
+      // Event log (capped at 500 entries)
+      pipeline.lpush('installations:events', JSON.stringify({
+        action, installation_id: installationId, account: accountLogin,
+        account_type: accountType, timestamp: ts, sender,
+      }));
+      pipeline.ltrim('installations:events', 0, 499);
+
+      await pipeline.exec();
+
+      hookEnv = {
+        ...hookEnv,
+        WEBHOOK_INSTALLATION_ID: String(installationId),
+        WEBHOOK_ACCOUNT_LOGIN: accountLogin,
+        WEBHOOK_ACCOUNT_TYPE: accountType,
+        WEBHOOK_SENDER: sender,
+      };
+    }
+
+    // --- START: Installation Repositories Logic ---
+
+    if (eventType === 'installation_repositories') {
+      const action = body.action; // added, removed
+      const installationId = body.installation?.id;
+      const pipeline = redis.pipeline();
+
+      if (action === 'added' && body.repositories_added) {
+        for (const repo of body.repositories_added) {
+          pipeline.sadd(`installations:repos:${installationId}`, repo.full_name);
+          pipeline.set(`installations:by_repo:${repo.full_name}`, String(installationId));
+        }
+      }
+
+      if (action === 'removed' && body.repositories_removed) {
+        for (const repo of body.repositories_removed) {
+          pipeline.srem(`installations:repos:${installationId}`, repo.full_name);
+          pipeline.del(`installations:by_repo:${repo.full_name}`);
+        }
+      }
+
+      pipeline.hset(`installations:registry:${installationId}`, {
+        updated_at: new Date().toISOString(),
+      });
+
+      await pipeline.exec();
+    }
+
+    // --- END: Installation Registry Logic ---
+
     // --- START: New Label Inventory Logic ---
 
     if (eventType === 'label') {
