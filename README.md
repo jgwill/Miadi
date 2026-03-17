@@ -12,6 +12,8 @@
 > - **jgwill/storytelling**
 >
 > ...and more as we develop the other projects, the Miadi codebase will be accessible to feed on many of its intentions that never came to maturity. Such are: "Spiral Memory", "Transforming Github Events into Stories", ...
+>
+> **Sunset as Donor**: In Indigenous ways of knowing, the sunset phase is not death but transformation—what was alive becomes nourishment for what emerges. This codebase becomes a **donor organ**: future projects feed on its mature patterns without trying to keep it alive. The intentions persist; the implementation target releases.
 
 ---
 
