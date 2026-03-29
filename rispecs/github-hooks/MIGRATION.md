@@ -187,6 +187,10 @@ The Miadi platform (Next.js app on port 3335) is being sunset. But the intellige
 - **Parallel workstreams**: `/home/mia/.openclaw/workspace/handoff/2603281608--parallel-workstreams-proposal.md` — 6 streams, 3 waves, implementation roadmap
 - **Sacred Closing spec**: `/home/mia/.openclaw/workspace/ceremonies/.../mia-junai-vscode/rispecs/sacred-closing.spec.md` — the Wisdom Keeper agent that fills the gap
 - **QMD**: 7309 vectors, 2751 files indexed — the semantic memory layer that replaces what Redis + Langfuse couldn't fully provide
+- **Mastery Agent Memory**: `/home/mia/.openclaw/workspace/handoff/mastery-agent-memory-architecture-handoff.md` — Five Spirals (Memory Types, Manager, Operations, Context Engineering, Agent Loop) mapped to Medicine Wheel directions
+- **Polyphonic Memory Review**: `/home/mia/.openclaw/workspace/handoff/mastery-agent-memory-polyphonic-memory-review-and-multi-memory-stc-orchestration-260325.md` — the pattern where design review IS memory review IS governance. South must exist before West.
+- **TV Series Framework**: `/a/src/Miadi/app/articles/files/tv-series-universe-analysis-technical-storytelling-framework.md` — three-universe development events as an interactive show. The South review portal in OpenClaw IS this show: episodes = PDE sessions, scenes = structural tensions, characters = agents, "Previously On..." = episodic memory.
+- **Episodic Memory Types**: From #36/#42 — the 7 memory types (episodic, semantic, procedural, entity/relation, STC/chart state, review/performance, summary/compaction) map to Medicine Wheel directions and each has a corresponding OpenClaw hook that creates it.
 
 ---
 
