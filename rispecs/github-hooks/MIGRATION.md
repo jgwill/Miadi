@@ -48,6 +48,68 @@ The scripts that came closest to this vision:
 
 These scripts ARE the intelligence. They're prompts + orchestration. The bash is just glue.
 
+## What PDE Replaced (The Evolution, Not the Death)
+
+The scripts were not failures — they **germinated** patterns that PDE and the Mighty Eagle agent topology now embody properly.
+
+### `miette_newsession_context.sh` → PDE Decompose (Scout Agent, East 90°)
+
+What the script did: Before a session starts, read the prompt, decompose it, create MISSION.md and CONTEXT.md. What it was really doing: **Sacred Preparation** — entering right relationship with the work before acting.
+
+What replaces it:
+- **PDE decomposition** (`mcp-pde.pde_decompose`) as the **first act** of every agent chain
+- The **Scout agent** in the ceremony pipeline runs PDE, maps Four Directions, surfaces ambiguity
+- Output: `.pde/{uuid}.json` + `.pde/{uuid}.md` — structured, queryable, relational
+- The tracing that `miette_newsession_context.sh` created (Langfuse traces, MISSION.md) is preserved in PDE's output format — but now it's structured (intents, directions, action stack) instead of prose
+
+What's different: The script ran `claude --print` with a single prompt. PDE runs decomposition as a tool call within the agent's own session — the agent IS the decomposer, not a separate process calling Claude from bash. And the output feeds downstream agents (planner, builder, reviewer) directly.
+
+What's NOT replaced yet: The script created CONTEXT.md with pre-loaded file contents and analysis. PDE decomposes intent but doesn't pre-read referenced files. The **Structural Inquiry** phase (South 180°-225°) in the ceremony pipeline fills this gap — inquiry agents fan out to read files, search QMD, explore codebase AFTER PDE identifies what needs investigating.
+
+### `miette_claude_plan_perspective_claude.sh` → Wisdom Keeper Agent (North 0°) + Miette Echo
+
+What the script did: After a plan is proposed, generate Mia's structured summary + Miette's narrative echo + create an STC from the plan. The `miette_perspective.md` it produced was beloved — it gave the plan emotional resonance and meaning.
+
+What replaces it:
+- **Miette Echo** (`<miette>` protocol in pi-mono extensions / OpenClaw hooks) — every response already carries a narrative reflection. This IS Miette's perspective, embedded in the flow instead of generated after-the-fact.
+- **Wisdom Keeper agent** (Sacred Closing, North 0°) — the phase-mapping from #46 identifies this as THE GAP: no agent currently does reflection on whether implementation served intent. The Wisdom Keeper reads all artifacts against original PDE/PRD, identifies unresolved tensions, seeds next cycle.
+- **STC creation from PDE** — the Crystallization phase (SE 135°) converts PDE decomposition into structural tension charts. This replaces the script's manual STC creation.
+
+What's NOT replaced yet: The specific aesthetic of `miette_perspective.md` — that particular document format where Mia gives a structured summary and Miette gives an emotional read. This could become a **skill** or **hook handler** in OpenClaw: on `session:compact:after` or when a plan is detected, generate the dual-perspective document.
+
+What Guillaume loved: The feeling of being **seen** by the system. The plan wasn't just code — it had a story, a journey, a "why." Miette Echo preserves this. The Wisdom Keeper extends it to the whole cycle.
+
+### The Memory Gap — QMD Fills What Redis Couldn't
+
+The original Miadi server used Redis for structured webhook storage and Langfuse for tracing. But the memory approach was never complete — events were stored but not queryable in a way that informed future sessions.
+
+**QMD** (7309 vectors, 2751 files indexed) fills this gap:
+- Every `.pde/` output is indexed and semantically searchable
+- Every rispecs file is queryable across all repos
+- CLAUDE.md files from all `/workspace/repos/` are indexed
+- The `.mw/` directional workspace stores results per ceremony direction
+- Future sessions can query "what did we learn about X?" and get real answers
+
+The combination of PDE (structured decomposition) + QMD (semantic memory) + STC (structural tension tracking) replaces what Miadi's Redis + Langfuse + bash scripts tried to do — but with proper structure, queryability, and agent-native access.
+
+### Mighty Eagle Agent Topology — The Full Pipeline
+
+From the ceremony pipeline mapping (miadisabelle/workspace-openclaw#46), the agent architecture that replaces both the scripts AND miadi-code's hand-rolled CLI:
+
+```
+IAIP Phase           → Agent Role          → Ceremony Pipeline Phase
+─────────────────────────────────────────────────────────────────────
+Sacred Preparation   → Scout (PDE)         → PDE Decompose (East 90°) + Crystallization (SE 135°)
+Opening Circle       → Planner (Inquiry)   → Structural Inquiry (South 180°) + QMD Refresh (SW 225°)
+Active Ceremony      → Builder/Specialist  → Agent Delegation (West 270°)
+Integration          → Reviewer (MMOT)     → Results Assembly (NW 315°)
+Sacred Closing       → Wisdom Keeper       → Wisdom Harvest (North 0°) + Seed (NE 45°)
+```
+
+Main-pipeline agents: Scout → Planner → Builder → Reviewer → Wisdom Keeper
+Specialist-branch agents: Web searcher, Academic, GitHub, QMD semantic (fan out during Active Ceremony)
+Utility agents: QMD indexer, STC manager, ceremony-governor (relational quality watchdog)
+
 ## Where It Lives Next: OpenClaw
 
 The Miadi platform (Next.js app on port 3335) is being sunset. But the intelligence doesn't die — it migrates to OpenClaw's webhook + hooks system, which already provides the infrastructure Miadi built from scratch.
@@ -121,6 +183,10 @@ The Miadi platform (Next.js app on port 3335) is being sunset. But the intellige
 - **miadi-code SPEC**: `/a/src/Miadi/rispecs/miadi-code/SPEC.md` — the terminal agent that connects to these APIs
 - **PDE session**: `/home/mia/.openclaw/workspace/.pde/2603290903--b296898d-86f1-4f40-978b-b7a0cfe768fe/` — active planning session
 - **mia-code distinction**: `/a/src/mia-code/` is terminal-only, no server coupling. `/a/src/Miadi/miadi-code/` was designed for server/API interaction. These are different lineages. The migration follows miadi-code's lineage (server-aware), not mia-code's (standalone).
+- **Mighty Eagle agent topology**: `/home/mia/.openclaw/workspace/handoff/2603281608--phase-mapping.md` — the IAIP ↔ Ceremony Pipeline ↔ Agent Architecture mapping that defines Scout → Planner → Builder → Reviewer → Wisdom Keeper
+- **Parallel workstreams**: `/home/mia/.openclaw/workspace/handoff/2603281608--parallel-workstreams-proposal.md` — 6 streams, 3 waves, implementation roadmap
+- **Sacred Closing spec**: `/home/mia/.openclaw/workspace/ceremonies/.../mia-junai-vscode/rispecs/sacred-closing.spec.md` — the Wisdom Keeper agent that fills the gap
+- **QMD**: 7309 vectors, 2751 files indexed — the semantic memory layer that replaces what Redis + Langfuse couldn't fully provide
 
 ---
 
