@@ -1,5 +1,17 @@
 # GUILLAUME
 
+## 260331
+
+### OpenClaw and pi-mono relation
+
+* Working with OpenClaw and pi-coding-agent (the pi-mono is the engine etc behind in openclaw) made me see the potential of migrating many of what is in here in the new codename "Mighty Eagle"
+* There is still lots of confusion on the architecture thought....
+
+
+-----
+BELLOW probably outdated content
+-----
+
 * 251128's goal is advancing the EDA (Event-Driven-Architecture) for making this app working.
 
 /a/src/_sessiondata/f0e21390-aef9-434f-b208-6ce16afb682d/_MISSION_WORKSPACE/TUSHELL_CONVERGENCE_EXPECTATIONS.md
