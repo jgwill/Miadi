@@ -418,6 +418,38 @@
       },
       "createdAt": "2026-04-14T15:25:12.909Z",
       "updatedAt": "2026-04-14T15:25:12.909Z"
+    },
+    {
+      "id": "jgwill-gaia",
+      "repository": "jgwill/gaia",
+      "localPath": "/src/gaia/linux_migration",
+      "description": "operating system install script",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T15:38:27.633Z",
+      "updatedAt": "2026-04-14T15:38:27.633Z"
     }
   ],
   "defaults": {
