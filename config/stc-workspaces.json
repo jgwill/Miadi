@@ -130,6 +130,294 @@
       },
       "createdAt": "2026-02-26T12:32:30.270Z",
       "updatedAt": "2026-02-26T12:32:30.270Z"
+    },
+    {
+      "id": "jgwill-dummass",
+      "repository": "jgwill/dummass",
+      "localPath": "/src/dummass",
+      "description": "A dummy repo to this this whole thing :)  - Expecting that now, when I create new issue, the .coaia and STC*md will be worked on in the /src/dummass and not in /workspace which was before",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:13:33.432Z",
+      "updatedAt": "2026-04-14T14:13:33.432Z"
+    },
+    {
+      "id": "jgwill-binscripts",
+      "repository": "jgwill/binscripts",
+      "localPath": "/opt/binscripts",
+      "description": "Local Binscripts :)",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:18:37.629Z",
+      "updatedAt": "2026-04-14T14:18:37.629Z"
+    },
+    {
+      "id": "jgwill-workspace",
+      "repository": "jgwill/workspace",
+      "localPath": "/workspace",
+      "description": "jgwill/workspace is the Main workspace used by Miadi",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:39:33.378Z",
+      "updatedAt": "2026-04-14T14:39:33.378Z"
+    },
+    {
+      "id": "jgwill-echonexus",
+      "repository": "jgwill/EchoNexus",
+      "localPath": "/src/EchoNexus",
+      "description": "jgwill/EchoNexus",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:45:21.247Z",
+      "updatedAt": "2026-04-14T14:45:21.247Z"
+    },
+    {
+      "id": "jgwill-echothreads",
+      "repository": "jgwill/EchoThreads",
+      "localPath": "/src/EchoThreads",
+      "description": "jgwill/EchoThreads",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:45:35.155Z",
+      "updatedAt": "2026-04-14T14:45:35.155Z"
+    },
+    {
+      "id": "avadisabelle-coaia-narrative",
+      "repository": "avadisabelle/coaia-narrative",
+      "localPath": "/src/coaia-narrative",
+      "description": "avadisabelle/coaia-narrative - Creative Orientation AI Assistant Narrative exploration",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:46:51.480Z",
+      "updatedAt": "2026-04-14T14:46:51.480Z"
+    },
+    {
+      "id": "jgwill-coaia-visualizer",
+      "repository": "jgwill/coaia-visualizer",
+      "localPath": "/src/coaia-visualizer",
+      "description": "future generation after avadisabelle/coaia-narrative - Creative Orientation AI Assistant Narrative exploration that can launch visually etc",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T14:47:35.355Z",
+      "updatedAt": "2026-04-14T14:47:35.355Z"
+    },
+    {
+      "id": "miadisabelle-workspace-openclaw",
+      "repository": "miadisabelle/workspace-openclaw",
+      "localPath": "/home/mia/.openclaw/workspace",
+      "description": "MiaClaw workspace.  She runs on Gaia.",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T15:00:36.447Z",
+      "updatedAt": "2026-04-14T15:00:36.447Z"
+    },
+    {
+      "id": "jgwill-miadi",
+      "repository": "jgwill/Miadi",
+      "localPath": "/src/Miadi",
+      "description": "Miadi is a wonderful platform that deals with bunch of stuff for Guillaume.  Mighty Eagle will be the next generation when it major refactoring will be done :)",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-14T15:25:12.909Z",
+      "updatedAt": "2026-04-14T15:25:12.909Z"
     }
   ],
   "defaults": {
