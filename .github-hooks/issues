@@ -12,6 +12,7 @@ ISSUE_AUTHOR=$(echo "$PAYLOAD" | jq -r '.issue.author // "unknown"')
 LABELS=$(echo "$PAYLOAD" | jq -r '.issue.labels | join(", ") // "none"')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+WORKSPACE_PATH="/workspace/repos/$WEBHOOK_REPOSITORY"
 
 # Build clickable links
 REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
@@ -21,6 +22,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "📋 Issue Event Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📍 Path: '$WORKSPACE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔢 Issue: [#$ISSUE_NUMBER]($ISSUE_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📝 Title: $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"

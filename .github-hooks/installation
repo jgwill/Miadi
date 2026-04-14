@@ -39,6 +39,7 @@ case "$ACTION" in
     # Clone repos granted access to (similar to ping hook pattern)
     echo "$PAYLOAD" | jq -r '.repositories[]?.full_name // empty' | while read -r REPO_FULL_NAME; do
       CLONE_PATH="/workspace/repos/$(echo "$REPO_FULL_NAME" | tr '/' '/')"
+      echo "📍 Path: '$CLONE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
       if [ ! -d "$CLONE_PATH" ]; then
         echo "📥 Cloning $REPO_FULL_NAME to workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
         mkdir -p "$(dirname "$CLONE_PATH")"

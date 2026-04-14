@@ -18,6 +18,7 @@ REPO_NAME=$(echo "$PAYLOAD" | jq -r '.repository.name // "unknown"')
 REPO_DEFAULT_BRANCH=$(echo "$PAYLOAD" | jq -r '.repository.defaultBranch // "main"')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+REPO_WORKSPACE="/workspace/repos/$REPO_OWNER/$REPO_NAME"
 
 # Only proceed if this issue has a milestone
 if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ]; then
@@ -59,6 +60,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "🎯 Milestone-Bound Issue Created" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📁 Repository: $REPO_OWNER/$REPO_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📍 Path: '$REPO_WORKSPACE'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📝 Title: $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Milestone: $MILESTONE_TITLE (#$MILESTONE_NUMBER)" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -73,8 +75,6 @@ echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # REPOSITORY WORKSPACE PREPARATION
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-REPO_WORKSPACE="/workspace/repos/$REPO_OWNER/$REPO_NAME"
 
 echo "🔧 Preparing repository workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 

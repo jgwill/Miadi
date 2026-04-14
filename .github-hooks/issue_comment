@@ -9,6 +9,7 @@ COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
 COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 100)
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+WORKSPACE_PATH="/workspace/repos/$WEBHOOK_REPOSITORY"
 
 # Build clickable links
 REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
@@ -18,6 +19,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "💬 Issue Comment Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📍 Path: '$WORKSPACE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔢 Issue: [#$ISSUE_NUMBER]($ISSUE_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Author: $COMMENT_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"

@@ -15,6 +15,7 @@ DEFAULT_BRANCH=$(echo "$PAYLOAD" | jq -r '.repository.defaultBranch // "main"')
 HOOK_ID=$(echo "$PAYLOAD" | jq -r '.hook.id // "unknown"')
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+CLONE_PATH="/workspace/repos/$REPO_OWNER/$REPO_NAME"
 
 # Build clickable repo link
 REPO_URL="https://github.com/${REPO_FULL_NAME}"
@@ -23,6 +24,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "🌊 New Repository Webhook Registered - River Flowing" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📍 Path: '$CLONE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Owner: $REPO_OWNER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📦 Name: $REPO_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 URL: $REPO_URL" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -49,8 +51,6 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 # This would enable the agent to work with the repo's code
 # Example location: /workspace/repos/$REPO_OWNER/$REPO_NAME
 #
-CLONE_PATH="/workspace/repos/$REPO_OWNER/$REPO_NAME"
-
 # Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
 git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
 
