@@ -5,6 +5,11 @@
  * Manages milestone chains — lifecycle tracking for milestone-scoped PDE orchestration.
  * Uses idempotent get-or-create (SETNX) to prevent race conditions from duplicate webhooks.
  *
+ * Storage:
+ *   - Redis (Upstash): hot path, TTL'd, drives live orchestration.
+ *   - Neon (Postgres): durable shadow — every mutation is mirrored so lineage
+ *     survives the Redis TTL. Reads fall back to Neon if Redis is empty.
+ *
  * POST body:
  *   { action: "get-or-create", repository: string, milestoneNumber: number, rootPdeId: string }
  *   { action: "update-status", repository: string, milestoneNumber: number, status: MilestoneChainStatus }
@@ -21,11 +26,25 @@ import {
   updateMilestoneChainStatus,
   attachChildPde,
 } from "@/lib/pde-redis"
+import * as neon from "@/lib/pde-neon"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
+
+/**
+ * Fire-and-log helper: awaits a Neon shadow write but never throws.
+ * Any failure is traced so the hot Redis path stays unaffected.
+ */
+async function shadow<T>(label: string, op: Promise<T>): Promise<T | null> {
+  try {
+    return await op
+  } catch (err) {
+    trace(`pde.neon.shadow.${label}.error`, { error: String(err) })
+    return null
+  }
+}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -47,12 +66,24 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const chain = await getMilestoneChain(redis, repo, milestoneNumber)
+  // Hot path: Redis first
+  let chain = await getMilestoneChain(redis, repo, milestoneNumber)
+  let source: "redis" | "neon" | null = chain ? "redis" : null
+
+  // Cold path: durable Neon fallback for expired/evicted chains
   if (!chain) {
-    return NextResponse.json({ exists: false, chain: null })
+    const fromNeon = await shadow("get", neon.getMilestoneChain(repo, milestoneNumber))
+    if (fromNeon) {
+      chain = fromNeon
+      source = "neon"
+    }
   }
 
-  return NextResponse.json({ exists: true, chain })
+  if (!chain) {
+    return NextResponse.json({ exists: false, chain: null, source: null })
+  }
+
+  return NextResponse.json({ exists: true, chain, source })
 }
 
 export async function POST(request: NextRequest) {
@@ -77,6 +108,7 @@ export async function POST(request: NextRequest) {
           )
         }
 
+        // Hot path: Redis drives the authoritative created/exists signal.
         const result = await getOrCreateMilestoneChain(redis, repository, milestoneNumber, rootPdeId)
         trace("api.milestone-chain.getOrCreate", {
           repository,
@@ -84,6 +116,12 @@ export async function POST(request: NextRequest) {
           created: result.created,
           rootPdeId: result.chain.rootPdeId,
         })
+
+        // Durable shadow write to Neon (idempotent via ON CONFLICT DO NOTHING).
+        await shadow(
+          "getOrCreate",
+          neon.getOrCreateMilestoneChain(repository, milestoneNumber, rootPdeId)
+        )
 
         return NextResponse.json({
           success: true,
@@ -109,6 +147,12 @@ export async function POST(request: NextRequest) {
           )
         }
 
+        // Mirror status change to Neon.
+        await shadow(
+          "updateStatus",
+          neon.updateMilestoneChainStatus(repository, milestoneNumber, status)
+        )
+
         return NextResponse.json({ success: true, chain: updated })
       }
 
@@ -125,6 +169,15 @@ export async function POST(request: NextRequest) {
           repo: repository,
           milestoneNumber,
         })
+
+        // Mirror the edge + counter bump to Neon.
+        await shadow(
+          "attachChild",
+          neon.attachChildPde(parentPdeId, childPdeId, issueNumber, {
+            repo: repository,
+            milestoneNumber,
+          })
+        )
 
         return NextResponse.json({ success: true })
       }

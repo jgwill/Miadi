@@ -1,171 +1,349 @@
-import { neon } from '@neondatabase/serverless'
+/**
+ * PDE Neon helpers — durable shadow of Upstash Redis milestone orchestration.
+ *
+ * Pairs with `lib/pde-redis.ts`. Redis stays the hot/fast path; Neon stores
+ * the same data in relational form so lineage survives the Redis TTL.
+ *
+ * Tables (created by scripts/001-create-milestone-tables.sql):
+ *   workspaces, milestones, milestone_chains, pde_nodes, pde_edges,
+ *   engine_sessions, stc_charts
+ *
+ * Public API mirrors the 4 core milestone-chain functions from pde-redis.ts:
+ *   getOrCreateMilestoneChain, getMilestoneChain,
+ *   updateMilestoneChainStatus, attachChildPde
+ *
+ * Plus lightweight upserts for workspaces, milestones, pde_nodes, and
+ * stc_charts to support durable lineage and read fallbacks.
+ */
+
+import { neon } from "@neondatabase/serverless"
+import { trace } from "@/lib/tracer"
+import type { MilestoneChain, MilestoneChainStatus } from "./pde-types"
+
+// ---------------------------------------------------------------------------
+// Client
+// ---------------------------------------------------------------------------
 
 const sql = neon(process.env.DATABASE_URL!)
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Workspace operations
-// ─────────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
+// Row <-> MilestoneChain mapping
+// ---------------------------------------------------------------------------
 
-export async function upsertWorkspace(owner: string, repo: string) {
-  const id = `${owner}/${repo}`
-  await sql`
-    INSERT INTO workspaces (id, owner, repo, updated_at)
-    VALUES (${id}, ${owner}, ${repo}, NOW())
-    ON CONFLICT (owner, repo) DO UPDATE SET updated_at = NOW()
-  `
-  return id
+interface MilestoneChainRow {
+  id: number
+  repository: string
+  milestone_number: number
+  root_pde_id: string
+  chart_name: string
+  status: MilestoneChainStatus
+  child_count: number
+  last_issue_number: number | null
+  last_child_attached_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+function rowToChain(r: MilestoneChainRow): MilestoneChain {
+  return {
+    repository: r.repository,
+    milestoneNumber: r.milestone_number,
+    rootPdeId: r.root_pde_id,
+    chartName: r.chart_name,
+    status: r.status,
+    childCount: r.child_count,
+    lastIssueNumber: r.last_issue_number ?? undefined,
+    lastChildAttachedAt: r.last_child_attached_at ?? undefined,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// WORKSPACES
+// ---------------------------------------------------------------------------
+
+/**
+ * Upsert a workspace row keyed on repository ("owner/repo"). Returns its id.
+ */
+export async function upsertWorkspace(owner: string, repo: string): Promise<number> {
+  const repository = `${owner}/${repo}`
+  const rows = (await sql`
+    INSERT INTO workspaces (repository, owner, repo)
+    VALUES (${repository}, ${owner}, ${repo})
+    ON CONFLICT (repository) DO UPDATE SET updated_at = NOW()
+    RETURNING id
+  `) as Array<{ id: number }>
+  return rows[0].id
 }
 
 export async function getWorkspace(owner: string, repo: string) {
+  const repository = `${owner}/${repo}`
   const rows = await sql`
-    SELECT * FROM workspaces WHERE owner = ${owner} AND repo = ${repo}
+    SELECT * FROM workspaces WHERE repository = ${repository} LIMIT 1
   `
-  return rows[0] || null
+  return rows[0] ?? null
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Milestone operations
-// ─────────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
+// MILESTONES
+// ---------------------------------------------------------------------------
 
 export async function upsertMilestone(
-  workspaceId: string,
-  number: number,
-  title: string,
-  state = 'open'
-) {
-  const id = `${workspaceId}#${number}`
-  await sql`
-    INSERT INTO milestones (id, workspace_id, number, title, state, updated_at)
-    VALUES (${id}, ${workspaceId}, ${number}, ${title}, ${state}, NOW())
-    ON CONFLICT (workspace_id, number) DO UPDATE 
-    SET title = EXCLUDED.title, state = EXCLUDED.state, updated_at = NOW()
-  `
-  return id
-}
-
-export async function getMilestone(workspaceId: string, number: number) {
-  const rows = await sql`
-    SELECT * FROM milestones 
-    WHERE workspace_id = ${workspaceId} AND number = ${number}
-  `
-  return rows[0] || null
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// MilestoneChain persistence (durable shadow of Redis)
-// ─────────────────────────────────────────────────────────────────────────────
-
-export interface MilestoneChainRow {
-  id: string
-  milestone_id: string
-  workspace_id: string
-  owner: string
-  repo: string
-  milestone_number: number
-  milestone_title: string
-  chart_name: string
-  issue_number?: number
-  pde_id?: string
-  status: string
-  current_node?: string
-  nodes_completed: number
-  total_nodes: number
-  created_at: Date
-  updated_at: Date
-}
-
-export async function saveMilestoneChain(chain: {
-  id: string
-  owner: string
-  repo: string
-  milestoneNumber: number
-  milestoneTitle: string
-  chartName: string
-  issueNumber?: number
-  pdeId?: string
-  status?: string
-  currentNode?: string
-  nodesCompleted?: number
-  totalNodes?: number
-}) {
-  const workspaceId = await upsertWorkspace(chain.owner, chain.repo)
-  const milestoneId = await upsertMilestone(
-    workspaceId,
-    chain.milestoneNumber,
-    chain.milestoneTitle
-  )
-
-  await sql`
-    INSERT INTO milestone_chains (
-      id, milestone_id, workspace_id, owner, repo,
-      milestone_number, milestone_title, chart_name,
-      issue_number, pde_id, status, current_node,
-      nodes_completed, total_nodes, updated_at
-    )
-    VALUES (
-      ${chain.id}, ${milestoneId}, ${workspaceId}, ${chain.owner}, ${chain.repo},
-      ${chain.milestoneNumber}, ${chain.milestoneTitle}, ${chain.chartName},
-      ${chain.issueNumber ?? null}, ${chain.pdeId ?? null},
-      ${chain.status ?? 'pending'}, ${chain.currentNode ?? null},
-      ${chain.nodesCompleted ?? 0}, ${chain.totalNodes ?? 0}, NOW()
-    )
-    ON CONFLICT (id) DO UPDATE SET
-      status = EXCLUDED.status,
-      current_node = EXCLUDED.current_node,
-      nodes_completed = EXCLUDED.nodes_completed,
-      total_nodes = EXCLUDED.total_nodes,
-      pde_id = EXCLUDED.pde_id,
+  workspaceId: number,
+  milestoneNumber: number,
+  milestoneTitle: string | null,
+  state: string = "open",
+): Promise<number> {
+  const rows = (await sql`
+    INSERT INTO milestones (workspace_id, milestone_number, milestone_title, state)
+    VALUES (${workspaceId}, ${milestoneNumber}, ${milestoneTitle}, ${state})
+    ON CONFLICT (workspace_id, milestone_number) DO UPDATE SET
+      milestone_title = COALESCE(EXCLUDED.milestone_title, milestones.milestone_title),
+      state = EXCLUDED.state,
       updated_at = NOW()
-  `
+    RETURNING id
+  `) as Array<{ id: number }>
+  return rows[0].id
 }
 
-export async function getMilestoneChain(id: string): Promise<MilestoneChainRow | null> {
-  const rows = await sql`SELECT * FROM milestone_chains WHERE id = ${id}`
-  return rows[0] || null
+// ---------------------------------------------------------------------------
+// MILESTONE CHAIN — durable get-or-create via ON CONFLICT DO NOTHING
+// ---------------------------------------------------------------------------
+
+/**
+ * Durable get-or-create. Mirrors Redis SETNX idempotency using
+ * `INSERT ... ON CONFLICT (repository, milestone_number) DO NOTHING RETURNING`.
+ * If RETURNING is empty, the row already existed — we SELECT it.
+ */
+export async function getOrCreateMilestoneChain(
+  repository: string,
+  milestoneNumber: number,
+  rootPdeId: string,
+): Promise<{ chain: MilestoneChain; created: boolean }> {
+  const chartName = `milestone-${milestoneNumber}-${repository.replace("/", "-")}`
+
+  const inserted = (await sql`
+    INSERT INTO milestone_chains (
+      repository, milestone_number, root_pde_id, chart_name, status, child_count
+    )
+    VALUES (${repository}, ${milestoneNumber}, ${rootPdeId}, ${chartName}, 'initialized', 0)
+    ON CONFLICT (repository, milestone_number) DO NOTHING
+    RETURNING *
+  `) as MilestoneChainRow[]
+
+  if (inserted.length > 0) {
+    trace("pde.neon.chain.created", { repository, milestoneNumber, rootPdeId, chartName })
+    return { chain: rowToChain(inserted[0]), created: true }
+  }
+
+  const existing = (await sql`
+    SELECT * FROM milestone_chains
+    WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
+    LIMIT 1
+  `) as MilestoneChainRow[]
+
+  if (existing.length === 0) {
+    trace("pde.neon.chain.readError", { repository, milestoneNumber })
+    throw new Error(`Milestone chain ${repository}#${milestoneNumber} not found after conflict`)
+  }
+
+  trace("pde.neon.chain.exists", { repository, milestoneNumber })
+  return { chain: rowToChain(existing[0]), created: false }
 }
 
+/**
+ * Read a milestone chain by (repository, milestoneNumber). Returns null if missing.
+ */
+export async function getMilestoneChain(
+  repository: string,
+  milestoneNumber: number,
+): Promise<MilestoneChain | null> {
+  const rows = (await sql`
+    SELECT * FROM milestone_chains
+    WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
+    LIMIT 1
+  `) as MilestoneChainRow[]
+
+  if (rows.length === 0) return null
+  return rowToChain(rows[0])
+}
+
+/**
+ * List all milestone chains for a repository (optionally filtered by milestone).
+ */
 export async function listMilestoneChains(
-  owner: string,
-  repo: string,
-  milestoneNumber?: number
-): Promise<MilestoneChainRow[]> {
-  if (milestoneNumber !== undefined) {
-    return await sql`
-      SELECT * FROM milestone_chains
-      WHERE owner = ${owner} AND repo = ${repo} AND milestone_number = ${milestoneNumber}
-      ORDER BY created_at DESC
+  repository: string,
+  milestoneNumber?: number,
+): Promise<MilestoneChain[]> {
+  const rows = milestoneNumber !== undefined
+    ? (await sql`
+        SELECT * FROM milestone_chains
+        WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
+        ORDER BY created_at DESC
+      `) as MilestoneChainRow[]
+    : (await sql`
+        SELECT * FROM milestone_chains
+        WHERE repository = ${repository}
+        ORDER BY created_at DESC
+      `) as MilestoneChainRow[]
+  return rows.map(rowToChain)
+}
+
+/**
+ * Update the lifecycle status of a milestone chain.
+ */
+export async function updateMilestoneChainStatus(
+  repository: string,
+  milestoneNumber: number,
+  status: MilestoneChainStatus,
+): Promise<MilestoneChain | null> {
+  const rows = (await sql`
+    UPDATE milestone_chains
+    SET status = ${status}, updated_at = NOW()
+    WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
+    RETURNING *
+  `) as MilestoneChainRow[]
+
+  if (rows.length === 0) return null
+  trace("pde.neon.chain.statusUpdate", { repository, milestoneNumber, status })
+  return rowToChain(rows[0])
+}
+
+// ---------------------------------------------------------------------------
+// PDE TREE — parent-child edge persistence
+// ---------------------------------------------------------------------------
+
+/**
+ * Persist a parent->child edge and bump the milestone chain child counters.
+ * Idempotent via UNIQUE(parent_pde_id, child_pde_id).
+ */
+export async function attachChildPde(
+  parentPdeId: string,
+  childPdeId: string,
+  issueNumber?: number,
+  milestoneInfo?: { repo: string; milestoneNumber: number },
+): Promise<void> {
+  const chainRepo = milestoneInfo?.repo ?? null
+  const chainMilestone = milestoneInfo?.milestoneNumber ?? null
+  const issue = issueNumber ?? null
+
+  await sql`
+    INSERT INTO pde_edges (
+      parent_pde_id, child_pde_id, issue_number,
+      chain_repository, chain_milestone_number
+    )
+    VALUES (${parentPdeId}, ${childPdeId}, ${issue}, ${chainRepo}, ${chainMilestone})
+    ON CONFLICT (parent_pde_id, child_pde_id) DO NOTHING
+  `
+
+  if (milestoneInfo) {
+    await sql`
+      UPDATE milestone_chains
+      SET
+        child_count = child_count + 1,
+        last_child_attached_at = NOW(),
+        last_issue_number = COALESCE(${issue}, last_issue_number),
+        updated_at = NOW()
+      WHERE repository = ${milestoneInfo.repo}
+        AND milestone_number = ${milestoneInfo.milestoneNumber}
     `
   }
-  return await sql`
-    SELECT * FROM milestone_chains
-    WHERE owner = ${owner} AND repo = ${repo}
-    ORDER BY created_at DESC
-  `
+
+  trace("pde.neon.tree.childAttached", { parentPdeId, childPdeId, issueNumber })
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STC Chart persistence
-// ─────────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
+// PDE NODE — optional durable shadow of stored events
+// ---------------------------------------------------------------------------
 
-export async function saveSTCChart(
-  workspaceId: string,
-  chartName: string,
-  chartData: any,
-  milestoneId?: string
-) {
-  const id = `${workspaceId}:${chartName}`
+/**
+ * Upsert a PDE node row. Non-breaking — safe to call alongside Redis writes.
+ */
+export async function upsertPdeNode(params: {
+  pdeId: string
+  parentPdeId?: string | null
+  chainRepository?: string | null
+  chainMilestoneNumber?: number | null
+  issueNumber?: number | null
+  prompt?: string | null
+  eventPayload: unknown
+  validation?: unknown
+  treeMeta?: unknown
+}): Promise<void> {
   await sql`
-    INSERT INTO stc_charts (id, workspace_id, chart_name, milestone_id, chart_data, updated_at)
-    VALUES (${id}, ${workspaceId}, ${chartName}, ${milestoneId ?? null}, ${JSON.stringify(chartData)}, NOW())
-    ON CONFLICT (workspace_id, chart_name) DO UPDATE
-    SET chart_data = EXCLUDED.chart_data, milestone_id = EXCLUDED.milestone_id, updated_at = NOW()
+    INSERT INTO pde_nodes (
+      pde_id, parent_pde_id, chain_repository, chain_milestone_number,
+      issue_number, prompt, event_payload, validation, tree_meta
+    )
+    VALUES (
+      ${params.pdeId},
+      ${params.parentPdeId ?? null},
+      ${params.chainRepository ?? null},
+      ${params.chainMilestoneNumber ?? null},
+      ${params.issueNumber ?? null},
+      ${params.prompt ?? null},
+      ${JSON.stringify(params.eventPayload)}::jsonb,
+      ${params.validation ? JSON.stringify(params.validation) : null}::jsonb,
+      ${JSON.stringify(params.treeMeta ?? {})}::jsonb
+    )
+    ON CONFLICT (pde_id) DO UPDATE SET
+      parent_pde_id = EXCLUDED.parent_pde_id,
+      chain_repository = EXCLUDED.chain_repository,
+      chain_milestone_number = EXCLUDED.chain_milestone_number,
+      issue_number = EXCLUDED.issue_number,
+      prompt = EXCLUDED.prompt,
+      event_payload = EXCLUDED.event_payload,
+      validation = EXCLUDED.validation,
+      tree_meta = EXCLUDED.tree_meta,
+      updated_at = NOW()
   `
+  trace("pde.neon.node.upserted", { pdeId: params.pdeId })
 }
 
-export async function getSTCChart(workspaceId: string, chartName: string) {
+// ---------------------------------------------------------------------------
+// STC CHARTS — subchart storage
+// ---------------------------------------------------------------------------
+
+export async function upsertStcChart(params: {
+  repository: string
+  chartName: string
+  milestoneNumber?: number | null
+  observations?: unknown[]
+  actionSteps?: unknown[]
+  narrativeBeats?: unknown[]
+  chartData?: unknown
+}): Promise<void> {
+  await sql`
+    INSERT INTO stc_charts (
+      repository, chart_name, milestone_number,
+      observations, action_steps, narrative_beats, chart_data
+    )
+    VALUES (
+      ${params.repository},
+      ${params.chartName},
+      ${params.milestoneNumber ?? null},
+      ${JSON.stringify(params.observations ?? [])}::jsonb,
+      ${JSON.stringify(params.actionSteps ?? [])}::jsonb,
+      ${JSON.stringify(params.narrativeBeats ?? [])}::jsonb,
+      ${JSON.stringify(params.chartData ?? {})}::jsonb
+    )
+    ON CONFLICT (repository, chart_name) DO UPDATE SET
+      milestone_number = COALESCE(EXCLUDED.milestone_number, stc_charts.milestone_number),
+      observations = EXCLUDED.observations,
+      action_steps = EXCLUDED.action_steps,
+      narrative_beats = EXCLUDED.narrative_beats,
+      chart_data = EXCLUDED.chart_data,
+      updated_at = NOW()
+  `
+  trace("pde.neon.stcChart.upserted", { repository: params.repository, chartName: params.chartName })
+}
+
+export async function getStcChart(repository: string, chartName: string) {
   const rows = await sql`
     SELECT * FROM stc_charts
-    WHERE workspace_id = ${workspaceId} AND chart_name = ${chartName}
+    WHERE repository = ${repository} AND chart_name = ${chartName}
+    LIMIT 1
   `
-  return rows[0] || null
+  return rows[0] ?? null
 }
