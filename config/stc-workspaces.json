@@ -450,6 +450,262 @@
       },
       "createdAt": "2026-04-14T15:38:27.633Z",
       "updatedAt": "2026-04-14T15:38:27.633Z"
+    },
+    {
+      "id": "jgwill-tushellplatform",
+      "repository": "jgwill/tushellplatform",
+      "localPath": "/src/tushellplatform",
+      "description": "Tushell's Platform",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:39:20.130Z",
+      "updatedAt": "2026-04-16T07:39:20.130Z"
+    },
+    {
+      "id": "miadisabelle-mia-agents",
+      "repository": "miadisabelle/mia-agents",
+      "localPath": "/src/palimpsest/mia-agents",
+      "description": "Mia's agent Plugin",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:39:54.500Z",
+      "updatedAt": "2026-04-16T07:39:54.500Z"
+    },
+    {
+      "id": "jgwill-dotagents",
+      "repository": "jgwill/dotagents",
+      "localPath": "/home/mia/.agents",
+      "description": "The common dotAgents lib",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:40:21.257Z",
+      "updatedAt": "2026-04-16T07:40:21.257Z"
+    },
+    {
+      "id": "miadisabelle-home",
+      "repository": "miadisabelle/home",
+      "localPath": "/home/mia",
+      "description": "Mia's home repo",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:41:58.391Z",
+      "updatedAt": "2026-04-16T07:41:58.391Z"
+    },
+    {
+      "id": "miadisabelle-workspace",
+      "repository": "miadisabelle/workspace",
+      "localPath": "/home/mia/workspace",
+      "description": "Mia's Workspace",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:42:26.089Z",
+      "updatedAt": "2026-04-16T07:42:26.089Z"
+    },
+    {
+      "id": "avadisabelle-workspace",
+      "repository": "avadisabelle/workspace",
+      "localPath": "/home/ava/workspace",
+      "description": "Ava's Workspace",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:42:43.810Z",
+      "updatedAt": "2026-04-16T07:42:43.810Z"
+    },
+    {
+      "id": "tushellframe-workspace",
+      "repository": "tushellframe/workspace",
+      "localPath": "/home/tushell/workspace",
+      "description": "Tushell's workspace",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T07:42:58.460Z",
+      "updatedAt": "2026-04-16T07:42:58.460Z"
+    },
+    {
+      "id": "jgwill-storytellingplatformblueprint2510",
+      "repository": "jgwill/StorytellingPlatformBlueprint2510",
+      "localPath": "/src/STPB",
+      "description": "JGWill's Lighthouse prototype",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-16T08:02:54.292Z",
+      "updatedAt": "2026-04-16T08:02:54.292Z"
     }
   ],
   "defaults": {
