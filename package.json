@@ -29,6 +29,7 @@
     "@emotion/is-prop-valid": "latest",
     "@hookform/resolvers": "^3.9.1",
     "@modelcontextprotocol/sdk": "^1.25.1",
+    "@neondatabase/serverless": "1.0.2",
     "@playwright/test": "1.58.2",
     "@radix-ui/react-accordion": "latest",
     "@radix-ui/react-alert-dialog": "latest",
