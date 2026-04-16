@@ -1,122 +1,200 @@
 #!/bin/bash
 # .github-hooks/milestone_issue_handler
-# Triggered when a GitHub issue with a milestone is created or updated
-# Prepares repository-specific development context for milestone-driven work
+# Triggered when a GitHub issue with a milestone is created or updated.
+#
+# Responsibilities (post-rewrite, 2026-04-16):
+#   1. Get-or-create a milestone chain via /api/pde/milestone-chain
+#   2. Initialize the milestone subchart via /api/stc/charts
+#   3. When a new issue joins a milestone, create a child PDE linked to the root
+#
+# Chart routing (which chart an observation lands in) is handled by the `stc` handler,
+# NOT this handler. This handler owns PDE priming and chain lifecycle.
 
 PAYLOAD=$(cat)
 
-# Extract issue and milestone information
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PAYLOAD EXTRACTION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
 ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
 ISSUE_BODY=$(echo "$PAYLOAD" | jq -r '.issue.body // ""')
-ISSUE_LABELS=$(echo "$PAYLOAD" | jq -r '.issue.labels | join(", ") // "none"')
+ISSUE_LABELS=$(echo "$PAYLOAD" | jq -r '[.issue.labels[].name] | join(", ") // "none"')
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // ""')
 MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.milestone.number // 0')
 MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.due_on // ""')
-REPO_OWNER=$(echo "$PAYLOAD" | jq -r '.repository.owner // "unknown"')
+REPO_OWNER=$(echo "$PAYLOAD" | jq -r '.repository.owner.login // .repository.owner // "unknown"')
 REPO_NAME=$(echo "$PAYLOAD" | jq -r '.repository.name // "unknown"')
-REPO_DEFAULT_BRANCH=$(echo "$PAYLOAD" | jq -r '.repository.defaultBranch // "main"')
+REPO_FULL_NAME="${REPO_OWNER}/${REPO_NAME}"
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
-REPO_WORKSPACE="/workspace/repos/$REPO_OWNER/$REPO_NAME"
+MIADI_API="http://localhost:3335"
+LOG_FILE="/a/src/logs.miadi.log"
 
 # Only proceed if this issue has a milestone
-if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ]; then
+if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ] 2>/dev/null; then
     echo "ℹ️  Issue #$ISSUE_NUMBER has no milestone - skipping milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
     exit 0
 fi
 
 # Only trigger on "opened" or "milestoned" actions
 if [ "$WEBHOOK_ACTION" != "opened" ] && [ "$WEBHOOK_ACTION" != "milestoned" ]; then
-    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not 'opened' or 'milestoned') - skipping milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not 'opened' or 'milestoned') - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
     exit 0
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# DEDUPLICATION CHECK
+# DEDUPLICATION CHECK (event-scoped key)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# Prevent duplicate webhook events from spawning multiple sessions
 DEDUP_DIR="/a/src/_sessiondata/webhook_dedup"
 mkdir -p "$DEDUP_DIR"
-DEDUP_FILE="$DEDUP_DIR/${REPO_OWNER}_${REPO_NAME}_${ISSUE_NUMBER}_${WEBHOOK_ACTION}"
+DEDUP_FILE="$DEDUP_DIR/milestone_${REPO_OWNER}_${REPO_NAME}_${ISSUE_NUMBER}_${MILESTONE_NUMBER}_${WEBHOOK_ACTION}"
 
-# Check if this event was already processed recently (within 10 seconds)
 if [ -f "$DEDUP_FILE" ]; then
     FILE_AGE=$(($(date +%s) - $(stat -c %Y "$DEDUP_FILE" 2>/dev/null || stat -f %m "$DEDUP_FILE" 2>/dev/null)))
     if [ "$FILE_AGE" -lt 10 ]; then
-        echo "ℹ️  Duplicate webhook event detected (processed ${FILE_AGE}s ago) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "ℹ️  Duplicate milestone event (${FILE_AGE}s ago) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
         exit 0
     fi
 fi
-
-# Mark this event as processed
 touch "$DEDUP_FILE"
+find "$DEDUP_DIR" -type f -name "milestone_*" -mmin +1 -delete 2>/dev/null || true
 
-# Cleanup old dedup files (older than 1 minute)
-find "$DEDUP_DIR" -type f -mmin +1 -delete 2>/dev/null || true
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# LOG
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CHART_NAME="milestone-${MILESTONE_NUMBER}-$(echo "$REPO_FULL_NAME" | tr '/' '-')"
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🎯 Milestone-Bound Issue Created" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Milestone Issue Handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📁 Repository: $REPO_OWNER/$REPO_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📍 Path: '$REPO_WORKSPACE'" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📝 Title: $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: $REPO_FULL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: #$ISSUE_NUMBER — $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🎯 Milestone: $MILESTONE_TITLE (#$MILESTONE_NUMBER)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "📅 Due Date: ${MILESTONE_DUE:-"No due date"}" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🏷️  Labels: $ISSUE_LABELS" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📊 Chart: $CHART_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📅 Due: ${MILESTONE_DUE:-"No due date"}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⚡ Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-LOG_FILE="/a/src/logs.miadi.log"
-echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"milestone\":\"$MILESTONE_TITLE\",\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":\"$MILESTONE_TITLE\",\"milestoneNumber\":$MILESTONE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"chart\":\"$CHART_NAME\"}}" >> "$LOG_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# REPOSITORY WORKSPACE PREPARATION
+# WORKSPACE RESOLUTION (via API, same as stc handler)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-echo "🔧 Preparing repository workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+WORKSPACE_INFO=$(curl -s "${MIADI_API}/api/stc/workspaces?repository=${REPO_FULL_NAME}")
+WORKSPACE_PATH=$(echo "$WORKSPACE_INFO" | jq -r '.workspace.localPath // ""')
+WORKSPACE_EXISTS=$(echo "$WORKSPACE_INFO" | jq -r '.exists // false')
 
-# Ensure workspace directory exists
-mkdir -p "/workspace/repos/$REPO_OWNER"
-
-# Clone or update repository
-if [ ! -d "$REPO_WORKSPACE" ]; then
-    echo "📥 Cloning repository to $REPO_WORKSPACE..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-    sudo -u $GIT_USER git clone "https://github.com/$REPO_OWNER/$REPO_NAME.git" "$REPO_WORKSPACE" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-else
-    echo "🔄 Updating repository at $REPO_WORKSPACE..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-    (cd "$REPO_WORKSPACE" && sudo -u $GIT_USER git fetch origin && sudo -u $GIT_USER git checkout "$REPO_DEFAULT_BRANCH" && sudo -u $GIT_USER git pull origin "$REPO_DEFAULT_BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+if [ "$WORKSPACE_EXISTS" != "true" ] || [ -z "$WORKSPACE_PATH" ]; then
+    echo "⚠️  No workspace found for $REPO_FULL_NAME — skipping PDE priming" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
 fi
+echo "📍 Workspace: $WORKSPACE_PATH" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-if [ ! -d "$REPO_WORKSPACE" ]; then
-    echo "❌ Failed to prepare repository workspace" | tee -a "$WEBHOOK_OUTPUT_FILE"
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STEP 1: Get-or-create milestone chain
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Generate a root PDE ID (deterministic from milestone identity, so idempotent)
+ROOT_PDE_ID="milestone-root-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}"
+
+echo "🔗 Registering milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+CHAIN_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"action\": \"get-or-create\",
+    \"repository\": \"$REPO_FULL_NAME\",
+    \"milestoneNumber\": $MILESTONE_NUMBER,
+    \"rootPdeId\": \"$ROOT_PDE_ID\"
+  }")
+
+CHAIN_CREATED=$(echo "$CHAIN_RESPONSE" | jq -r '.created // false')
+CHAIN_SUCCESS=$(echo "$CHAIN_RESPONSE" | jq -r '.success // false')
+CHAIN_ROOT_PDE=$(echo "$CHAIN_RESPONSE" | jq -r '.chain.rootPdeId // ""')
+
+if [ "$CHAIN_SUCCESS" != "true" ]; then
+    echo "❌ Failed to register milestone chain" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "   Response: $CHAIN_RESPONSE" | tee -a "$WEBHOOK_OUTPUT_FILE"
     exit 1
 fi
 
-# Configure git safe.directory to prevent dubious ownership errors in downstream processes
-echo "🔐 Configuring git safe.directory for narrative pipeline..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-sudo -u $GIT_USER git config --global --add safe.directory "$REPO_WORKSPACE" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-echo "✅ Repository workspace ready at $REPO_WORKSPACE" | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# MILESTONE CONTEXT PREPARATION
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-echo "🎭 Triggering milestone issue context generation..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-# Call orchestrator script (background process)
-ORCHESTRATOR_SCRIPT="/src/miette/claude-plan-insights/generate_milestone_context.sh"
-if [ -x "$ORCHESTRATOR_SCRIPT" ]; then
-    (cd "$REPO_WORKSPACE" && \
-        echo "$PAYLOAD" | "$ORCHESTRATOR_SCRIPT" 2>&1) &
-    echo "✅ Context generation triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+if [ "$CHAIN_CREATED" = "true" ]; then
+    echo "   ✨ New milestone chain created (root PDE: $CHAIN_ROOT_PDE)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 else
-    echo "⚠️  Orchestrator script not found: $ORCHESTRATOR_SCRIPT" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "   ✅ Milestone chain already exists (root PDE: $CHAIN_ROOT_PDE)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STEP 2: Initialize milestone subchart (idempotent)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+echo "📊 Initializing milestone subchart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+CHART_INIT=$(curl -s -X POST "${MIADI_API}/api/stc/charts" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"action\": \"initialize\",
+    \"repository\": \"$REPO_FULL_NAME\",
+    \"name\": \"$CHART_NAME\"
+  }")
+
+CHART_SUCCESS=$(echo "$CHART_INIT" | jq -r '.success // false')
+if [ "$CHART_SUCCESS" = "true" ]; then
+    echo "   ✅ Subchart ready: .coaia/${CHART_NAME}.jsonl" | tee -a "$WEBHOOK_OUTPUT_FILE"
+else
+    echo "   ⚠️  Chart init response: $(echo "$CHART_INIT" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STEP 3: Attach this issue as a child PDE (for milestoned events)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Generate child PDE ID from issue identity
+CHILD_PDE_ID="milestone-child-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}-issue-${ISSUE_NUMBER}"
+
+echo "🌱 Attaching issue #$ISSUE_NUMBER to milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+ATTACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"action\": \"attach-child\",
+    \"repository\": \"$REPO_FULL_NAME\",
+    \"milestoneNumber\": $MILESTONE_NUMBER,
+    \"parentPdeId\": \"$CHAIN_ROOT_PDE\",
+    \"childPdeId\": \"$CHILD_PDE_ID\",
+    \"issueNumber\": $ISSUE_NUMBER
+  }")
+
+ATTACH_SUCCESS=$(echo "$ATTACH_RESPONSE" | jq -r '.success // false')
+if [ "$ATTACH_SUCCESS" = "true" ]; then
+    echo "   ✅ Issue #$ISSUE_NUMBER linked to milestone PDE tree" | tee -a "$WEBHOOK_OUTPUT_FILE"
+else
+    echo "   ⚠️  Child attach response: $(echo "$ATTACH_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STEP 4: (Optional) Trigger miaco PDE root decomposition if chain was just created
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+if [ "$CHAIN_CREATED" = "true" ]; then
+    MIACO_BIN=$(which miaco 2>/dev/null || echo "/src/mia-code/miaco/bin/miaco")
+    if [ -x "$MIACO_BIN" ]; then
+        MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. First issue: #${ISSUE_NUMBER} — ${ISSUE_TITLE}"
+        echo "🧠 Triggering root PDE decomposition via miaco..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+        (cd "$WORKSPACE_PATH" && \
+            "$MIACO_BIN" decompose run \
+                --engine codex \
+                -w "$WORKSPACE_PATH" \
+                -p "$MILESTONE_PROMPT" 2>&1 | tail -5) &
+        echo "   ✅ miaco decomposition triggered (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+        echo "   ⚠️  miaco not found at $MIACO_BIN — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+fi
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "✅ Milestone handler complete" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 exit 0
