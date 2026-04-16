@@ -24,6 +24,21 @@ COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // .sender.login // "u
 COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 500)
 PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
 
+# ── Milestone detection for chart routing ──
+MILESTONE_NUMBER=""
+MILESTONE_TITLE=""
+if [ -n "$PAYLOAD" ]; then
+  MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.milestone.number // empty')
+  MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // empty')
+fi
+
+# Compute chart name — milestone subchart or default
+CHART_NAME=""
+if [ -n "$MILESTONE_NUMBER" ]; then
+  CHART_NAME="milestone-${MILESTONE_NUMBER}-$(echo "$REPO_FULL_NAME" | tr '/' '-')"
+  echo "📌 Milestone #${MILESTONE_NUMBER} (${MILESTONE_TITLE}) detected: routing to chart '${CHART_NAME}'" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # WORKSPACE RESOLUTION - Find local workspace for this repo
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -239,23 +254,30 @@ fi
 if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   echo "📊 Managing workspace coaia-narrative chart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   
+  # Build chart name JSON fragment for milestone-aware routing
+  CHART_NAME_JSON=""
+  if [ -n "$CHART_NAME" ]; then
+    CHART_NAME_JSON=", \"name\": \"$CHART_NAME\""
+  fi
+
   # Check workspace autoSync config for this bot
   WORKSPACE_AUTO_SYNC=$(echo "$WORKSPACE_INFO" | jq -r ".workspace.bots.${BOT_NAME}.autoSync // false")
   
   # Initialize chart if it doesn't exist
   CHART_INIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
     -H "Content-Type: application/json" \
-    -d "{\"action\": \"initialize\", \"repository\": \"$REPO_FULL_NAME\"}" 2>/dev/null)
+    -d "{\"action\": \"initialize\", \"repository\": \"$REPO_FULL_NAME\"$CHART_NAME_JSON}" 2>/dev/null)
   
   CHART_INIT_SUCCESS=$(echo "$CHART_INIT_RESPONSE" | jq -r '.success // false')
   if [ "$CHART_INIT_SUCCESS" = "true" ]; then
-    echo "   ✓ Chart ready for $REPO_FULL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    CHART_LABEL="${CHART_NAME:-default}"
+    echo "   ✓ Chart ready for $REPO_FULL_NAME (chart: $CHART_LABEL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
     # Add observation about this webhook event
     OBSERVATION="@${BOT_NAME} triggered: Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE} (${EVENT_TYPE})"
     curl -s -X POST http://localhost:3335/api/stc/charts \
       -H "Content-Type: application/json" \
-      -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"}" >/dev/null 2>&1
+      -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" >/dev/null 2>&1
     
     echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
@@ -271,7 +293,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
       COMMIT_MSG="[coaia] @${BOT_NAME} Issue #${ISSUE_NUMBER} - ${EVENT_TYPE}"
       COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
         -H "Content-Type: application/json" \
-        -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"}" 2>/dev/null)
+        -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" 2>/dev/null)
       
       COMMIT_SUCCESS=$(echo "$COMMIT_RESPONSE" | jq -r '.success // false')
       COMMIT_MESSAGE=$(echo "$COMMIT_RESPONSE" | jq -r '.message // "unknown"')
