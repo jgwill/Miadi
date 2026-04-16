@@ -1,0 +1,278 @@
+{
+  "id": "534a894e-5ba5-4552-9c57-eb209f4d2120",
+  "timestamp": "2026-04-16T10:16:35.434Z",
+  "engine": "codex",
+  "model": "gpt-5.4",
+  "prompt": "🧠: Title: Miadi STC Governance for Session-Primed Work Orchestration. End-\n  result: a parent PDE that reverse-engineers charting precedents, extracts\n  routing intent, specifies repo/milestone state-machine governance, and\n  exports handoff-ready issue, discussion, and rispec directions for later\n  implementation. 🌸\n\n\n\n## CHILD\n\n\n🧠: Title: Mission Framing for Milestone-Aware CoAiA Chart Routing. End-\n  result: a parent PDE that reverse-engineers current STCBot precedents,\n  extracts intent, specifies repo-vs-milestone chart behavior and hook\n  guardrails, then exports a handoff-ready workspace-openclaw issue plus\n  discussion #63 note. 🌸 coherent next ceremony",
+  "result": {
+    "primary": {
+      "action": "produce",
+      "target": "a parent PDE for STC governance and milestone-aware chart routing that is handoff-ready for later implementation",
+      "urgency": "session",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "reverse-engineer",
+        "target": "charting precedents and current STCBot precedents",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.94
+      },
+      {
+        "action": "extract",
+        "target": "routing intent for session-primed and milestone-aware work orchestration",
+        "implicit": false,
+        "dependency": "reverse-engineer charting precedents and current STCBot precedents",
+        "confidence": 0.92
+      },
+      {
+        "action": "specify",
+        "target": "repo and milestone state-machine governance",
+        "implicit": false,
+        "dependency": "extract routing intent for session-primed and milestone-aware work orchestration",
+        "confidence": 0.9
+      },
+      {
+        "action": "specify",
+        "target": "repo-vs-milestone chart behavior and hook guardrails",
+        "implicit": false,
+        "dependency": "extract routing intent for session-primed and milestone-aware work orchestration",
+        "confidence": 0.91
+      },
+      {
+        "action": "export",
+        "target": "handoff-ready issue, discussion, and rispec directions",
+        "implicit": false,
+        "dependency": "specify repo and milestone state-machine governance",
+        "confidence": 0.93
+      },
+      {
+        "action": "create",
+        "target": "a workspace-openclaw issue and a discussion #63 note",
+        "implicit": false,
+        "dependency": "export handoff-ready issue, discussion, and rispec directions",
+        "confidence": 0.89
+      },
+      {
+        "action": "prepare",
+        "target": "materials for later implementation rather than immediate coding",
+        "implicit": true,
+        "dependency": "create a workspace-openclaw issue and a discussion #63 note",
+        "confidence": 0.84
+      },
+      {
+        "action": "align",
+        "target": "the output into a coherent next ceremony",
+        "implicit": true,
+        "dependency": "create a workspace-openclaw issue and a discussion #63 note",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "STCBot precedent documentation or source files",
+        "existing chart routing logic or specifications",
+        "repo and milestone governance documents",
+        "hook or guardrail implementation references",
+        "discussion #63 content",
+        "workspace-openclaw issue templates or repository context",
+        "rispec templates or prior rispec direction documents"
+      ],
+      "tools_required": [
+        "repository search",
+        "file reader",
+        "PDE decomposition tooling",
+        "issue and discussion authoring tool",
+        "specification drafting tool"
+      ],
+      "assumptions": [
+        "Current STCBot precedents exist and can be reverse-engineered.",
+        "Chart routing precedents exist and are relevant to the target governance model.",
+        "Repo and milestone behavior should be governed by a state machine.",
+        "A workspace-openclaw issue is the intended issue destination.",
+        "Discussion #63 already exists and is the correct discussion thread to update.",
+        "Rispec directions are an expected deliverable format for handoff.",
+        "The desired output is planning and handoff material for later implementation, not immediate implementation."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "parent PDE document for Miadi STC governance",
+        "parent PDE document for milestone-aware chart routing",
+        "handoff-ready governance specification",
+        "rispec directions document",
+        "workspace-openclaw issue draft",
+        "discussion #63 note draft"
+      ],
+      "updates": [
+        "discussion #63 note",
+        "existing governance or routing specification if one already exists"
+      ],
+      "communications": [
+        "workspace-openclaw issue",
+        "discussion #63 note",
+        "handoff package for later implementation"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Define the desired parent PDE outcome for session-primed STC governance and milestone-aware chart routing.",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Clarify how repo-level versus milestone-level routing behavior should differ.",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Determine what a coherent next ceremony should look like after handoff.",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Investigate charting precedents and current STCBot precedents.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Extract routing intent from current patterns and governance expectations.",
+          "confidence": 0.92,
+          "implicit": false
+        },
+        {
+          "text": "Analyze hook guardrails needed to separate repo and milestone behavior safely.",
+          "confidence": 0.89,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Review whether the exported issue, discussion note, and rispec directions are handoff-ready.",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Validate that the state-machine governance is consistent with discovered precedents.",
+          "confidence": 0.88,
+          "implicit": false
+        },
+        {
+          "text": "Check that the final framing supports later implementation without requiring missing context.",
+          "confidence": 0.84,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Produce the parent PDE and related handoff artifacts.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Draft the workspace-openclaw issue and discussion #63 note.",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Export rispec directions for later implementation.",
+          "confidence": 0.91,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Clarify the target outcome and scope of the parent PDE for STC governance and milestone-aware chart routing.",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Reverse-engineer charting precedents and current STCBot precedents.",
+        "direction": "south",
+        "dependency": "Clarify the target outcome and scope of the parent PDE for STC governance and milestone-aware chart routing.",
+        "completed": false
+      },
+      {
+        "text": "Extract routing intent from the discovered precedents.",
+        "direction": "south",
+        "dependency": "Reverse-engineer charting precedents and current STCBot precedents.",
+        "completed": false
+      },
+      {
+        "text": "Specify repo and milestone state-machine governance.",
+        "direction": "north",
+        "dependency": "Extract routing intent from the discovered precedents.",
+        "completed": false
+      },
+      {
+        "text": "Specify repo-vs-milestone chart behavior and hook guardrails.",
+        "direction": "north",
+        "dependency": "Extract routing intent from the discovered precedents.",
+        "completed": false
+      },
+      {
+        "text": "Validate that the governance and guardrails align with the precedents and intended handoff scope.",
+        "direction": "west",
+        "dependency": "Specify repo-vs-milestone chart behavior and hook guardrails.",
+        "completed": false
+      },
+      {
+        "text": "Export a handoff-ready workspace-openclaw issue, discussion #63 note, and rispec directions.",
+        "direction": "north",
+        "dependency": "Validate that the governance and guardrails align with the precedents and intended handoff scope.",
+        "completed": false
+      },
+      {
+        "text": "Review the exported materials for coherence as the next ceremony.",
+        "direction": "west",
+        "dependency": "Export a handoff-ready workspace-openclaw issue, discussion #63 note, and rispec directions.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The exact source of 'charting precedents' is unspecified.",
+        "suggestion": "Identify the repository, documents, or modules that count as the authoritative precedent set."
+      },
+      {
+        "text": "The term 'parent PDE' is clear as a deliverable type but unclear in expected format or storage location.",
+        "suggestion": "Specify the template, schema, and destination file or system for the parent PDE."
+      },
+      {
+        "text": "The scope of 'routing intent' is not fully defined.",
+        "suggestion": "Clarify whether routing intent refers to issue routing, chart selection, automation hooks, workflow transitions, or all of these."
+      },
+      {
+        "text": "The state-machine definition for repo and milestone governance is requested, but state names and transitions are not provided.",
+        "suggestion": "List the required states, triggers, and transition rules expected in the governance model."
+      },
+      {
+        "text": "The term 'hook guardrails' is underspecified.",
+        "suggestion": "Clarify which hooks are in scope and what kinds of failures or misroutes the guardrails must prevent."
+      },
+      {
+        "text": "The meaning and format of 'rispec directions' is not defined.",
+        "suggestion": "Provide an example or template for rispec directions so the export format matches expectations."
+      },
+      {
+        "text": "The destination and repository context for the 'workspace-openclaw issue' are implied but not explicit.",
+        "suggestion": "Specify the repository, project, or tracker where the issue should be opened."
+      },
+      {
+        "text": "The instruction 'coherent next ceremony' is evocative but operationally vague.",
+        "suggestion": "Define the concrete criteria that make the handoff coherent for the next session or implementer."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604160616--534a894e-5ba5-4552-9c57-eb209f4d2120"
+}
