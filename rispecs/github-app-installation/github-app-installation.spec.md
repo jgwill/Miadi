@@ -32,9 +32,9 @@ Without an installation registry, the system has no awareness of its own deploym
 ### 1. Webhook Configuration
 
 **Webhook URL** (set in GitHub App settings):
-```
+\`\`\`
 https://{DEPLOYMENT_HOST}/api/workflow/webhook
-```
+\`\`\`
 
 **Events to subscribe to:**
 - `installation` — App installed/uninstalled/suspended
@@ -62,7 +62,7 @@ https://{DEPLOYMENT_HOST}/api/workflow/webhook
 
 ### 3. Redis Installation Registry Schema
 
-```
+\`\`\`
 # Per-installation record (hash)
 installations:registry:{installation_id}
   → account_login: string
@@ -88,12 +88,12 @@ installations:by_repo:{owner}/{repo}
 # Event log (list, capped)
 installations:events
   → [{action, installation_id, account, timestamp, sender}, ...]
-```
+\`\`\`
 
 ### 4. API Route (Future)
 
 **`GET /api/installations`** — List active installations
-```json
+\`\`\`json
 {
   "installations": [
     {
@@ -106,7 +106,7 @@ installations:events
     }
   ]
 }
-```
+\`\`\`
 
 **`GET /api/installations/:id`** — Detail for one installation
 

@@ -20,14 +20,14 @@
 ### What `pde-redis.ts` Already Provides
 
 Key schema (from `pde-redis.ts` lines 5-10):
-```
+\`\`\`
 pde:decompositions:{uuid}   — PdeStoredEvent JSON
 pde:validations:{uuid}      — StructuralValidation JSON
 pde:sessions:{session_id}   — List of decomposition UUIDs
 pde:index:timestamp          — Sorted set (score=unix_ms, member=uuid)
 pde:events:queue             — Event queue for partner notification
 pde:reviews:{uuid}           — PdeReviewPackage JSON
-```
+\`\`\`
 
 Functions: `storePdeDecomposition`, `getPdeDecomposition`, `listPdeDecompositions`, `storePdeValidation`, `getPdeReviewPackage`
 
@@ -53,7 +53,7 @@ Per descendant PDE specification, the relational layer adds:
 
 ### Postgres Entities (6 types)
 
-```
+\`\`\`
 milestones
 ├── id, github_milestone_id, github_repo, title, state
 ├── pde_root_uuid, engine_session_id
@@ -85,7 +85,7 @@ engine_sessions
 ├── milestone_id (FK, nullable), pde_root_uuid
 ├── created_at, last_used_at
 └── metadata (JSONB)
-```
+\`\`\`
 
 ### Design Decisions
 

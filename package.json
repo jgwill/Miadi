@@ -8,7 +8,7 @@
     "dev": "next dev --webpack --port 3335",
     "format": "prettier --write .",
     "health": "curl -s http://localhost:3335/api/health | jq .",
-    "lint": "next lint",
+    "lint": "eslint .",
     "mcp:deploy": "./scripts/deploy-mcp.sh",
     "mcp:setup": "./scripts/setup-mcp.sh",
     "mcp:test": "curl -s http://localhost:3335/api/mcp?health=true | jq .",

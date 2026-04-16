@@ -1,9 +1,7 @@
 # MINO - jgwill/Miadi
 
-```
+\`\`\`
 https://gist.github.com/miadisabelle/27f50357f965cba5e438d7efe07c14fd,"minoId: 7646f09e-d8fe-4166-8348-15a8ade6c9e2, perspectives generated. Worked on the A2A that Miadi attempted to make working. Honestly, my mastery of this protocol makes it hard to finish it. I see llms/llms-miadi-a2a-human-guide.md llms/llms-miadi-a2a-llm-guide.md that were written so we shall try to see if that could help us achive something acceptable or help me understand and have a better vision of what would be the next step to have my agents working autonomously an interact with me only when needed", "Our agents could join that session to theirs and send follow-up prompts when required copilot --resume=79338b63-f00f-4f65-92e3-731984a974d5 under mia@gaia account", "workingDir: [ ./, ./mcp_server/, ./app , ./rispecs , ./llms/ ]
 https://gist.github.com/miadisabelle/663b6d9499a4a15775d8b9bb9b5d03f3,"minoId: 0417a8a4-bece-45d4-bb7a-097f93f68c6c, perspectives generated. Exported: 2026-03-03 1:56:46 PM. worked on the Miadi-18/.github-hooks/pde-received , see @mcp-pde/PDE_MIADI_WEBHOOK.md that should enable to fire at Miadi the legacy PDE that we create. It alse wrote Miadi-18/app/api/pde/webhook/route.ts etc", "cwd of the session /src", " After that session, other agents worked on decomposition and push it further, see /src/.mcp.pde-to-stc.json and the various 2 other MPC (coaia-pde and coaia-planning) which are capable to process PDE into a Structural Tension Chart. @Miadi-18/miadi-code/src/mcp-pde/ is a newer version that we will want probably to keep evolving and migrate out of jgwill/Miadi (maybe as jgwill/miadi-code) will see because it will need its client/server architecture with multiple-agents.", "workingDir: [/src/mcp-pde , ./miadi-code , ./rispecs/miadi-code , ./app/pde ./app/api/pde]"
 
-```
-
-
+\`\`\`

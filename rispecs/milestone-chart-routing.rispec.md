@@ -35,21 +35,21 @@ Milestone subchart names follow: `milestone-{milestoneNumber}-{owner}-{repo}`
 
 ### Modified Components
 
-```
+\`\`\`
 lib/pde-types.ts          — PdeTreeMeta, MilestoneChain types
 lib/pde-redis.ts          — getOrCreateMilestoneChain, attachChildPde, listChildPdes
 .github-hooks/stc         — milestone detection + chartName routing
 .github-hooks/milestone_issue_handler  — PDE root creation + chain init
-```
+\`\`\`
 
 ### Unmodified Components
 
-```
+\`\`\`
 lib/stc/chart-manager.ts  — already supports chartName
 app/api/stc/charts/route.ts — already accepts name parameter
 config/stc-workspaces.json — no changes needed
 scripts/mino-bimaadizi-daa-stc.sh — no changes needed
-```
+\`\`\`
 
 ### Event Matrix
 
@@ -63,11 +63,11 @@ scripts/mino-bimaadizi-daa-stc.sh — no changes needed
 
 ### Redis Key Schema
 
-```
+\`\`\`
 pde:milestone:{repo}:{number}    — MilestoneChain JSON (SETNX idempotent)
 pde:children:{parent_uuid}       — Sorted set of child PDE UUIDs
 pde:decompositions:{uuid}        — Extended PdeStoredEvent with treeMeta
-```
+\`\`\`
 
 ### Idempotency
 

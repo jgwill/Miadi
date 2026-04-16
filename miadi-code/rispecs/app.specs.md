@@ -21,7 +21,7 @@ Miadi-Code enables developers to create multi-perspective prompt analysis where 
 
 ## Lineage Map
 
-```
+\`\`\`
 IAIP/lib/pde/types.ts (canonical DecompositionResult)
   │
   ├── mcp-pde v2.0.1 (MCP server, CLI)
@@ -40,7 +40,7 @@ IAIP/lib/pde/types.ts (canonical DecompositionResult)
   │           └── ava-langgraph-inquiry-routing-engine (StateGraph with ceremony_hold)
   │
   └── workspace-openclaw (origin of inquiry-routing concept, .mw/ pattern)
-```
+\`\`\`
 
 ## Sibling Relationships
 

@@ -31,7 +31,7 @@ Mighty Eagle enables developers to create multi-perspective inquiry flows where 
 
 ### New Module: `src/inquiry-routing/`
 
-```
+\`\`\`
 src/inquiry-routing/
 ├── index.ts              — Module exports + convenience pipeline
 ├── generator.ts          — DecompositionResult → Inquiry[] (from directions, ambiguities, assumptions)
@@ -39,11 +39,11 @@ src/inquiry-routing/
 ├── router.ts             — Channel classification (qmd-local, deep-search, workspace-scan)
 ├── formatter.ts          — Output formatting (JSON, markdown, webhook payload)
 └── types.ts              — Inquiry, InquiryBatch, UniverseEnrichment interfaces
-```
+\`\`\`
 
 ### Key Types
 
-```typescript
+\`\`\`typescript
 interface UniverseEnrichment {
   mia: {
     technical_angle: string;       // How Mia (Engineer) refines this inquiry
@@ -86,7 +86,7 @@ interface MightyEagleInquiryBatch {
     ava_ceremony_holds: string[];          // IDs Ava flags for relational review
   };
 }
-```
+\`\`\`
 
 ### Three-Universe Enrichment Logic
 
@@ -107,7 +107,7 @@ The `ceremony_hold` status triggers when:
 
 Current webhook dispatch sends DecompositionResult. Extended to also send InquiryBatch:
 
-```typescript
+\`\`\`typescript
 // In src/mcp-pde/webhook.ts — extended
 export async function sendToMiadi(
   decomposition: StoredDecomposition,
@@ -121,7 +121,7 @@ export async function sendToMiadi(
   };
   // Fire-and-forget to PDE_MIADI_WEBHOOK
 }
-```
+\`\`\`
 
 ### Integration with Existing Systems
 

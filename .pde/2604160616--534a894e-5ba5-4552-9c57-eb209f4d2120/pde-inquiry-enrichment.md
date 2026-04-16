@@ -9,19 +9,19 @@
 
 ## 🔎 search: produce a parent PDE for STC governance and milestone-aware chart routing that is handoff-ready for later implementation
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🔎 search: extract routing intent for session-primed and milestone-aware work orchestration
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🔎 search: specify repo and milestone state-machine governance
 
-```
+\`\`\`
 qmd://llms-txt/llms-full.txt:63 #e7e041
 Title: llms-full
 Score:  91%
@@ -31,41 +31,41 @@ Score:  91%
 > A collection of file paths related to different aspects of the Miadi and Miette projects. It references webhook hook scripts, a "world-building" exploration repository, and log files for tracing specific issue resolutions.
 - **Link**: [llms-jgwill-miadi-issue-150-milestone.txt](./llms-jgwill-miadi-issue-150-milestone.txt)
 - **Related**: llms-jgwill-miadi-issue-115-github-hooks-issues-subissues.md
-```
+\`\`\`
 
 ## 🔎 search: specify repo-vs-milestone chart behavior and hook guardrails
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🔎 search: export handoff-ready issue, discussion, and rispec directions
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🔎 search: Clarify the target outcome and scope of the parent PDE for STC governance and milestone-aware chart routing.
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🔎 search: Reverse-engineer charting precedents and current STCBot precedents.
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🔎 search: Extract routing intent from the discovered precedents.
 
-```
+\`\`\`
 No results found.
-```
+\`\`\`
 
 ## 🧠 query: The exact source of 'charting precedents' is unspecified.
 
-```
+\`\`\`
 qmd://rispecs/repos/jgwill/coaia-visualizer/rispecs/pde-integration-spec.md:19 #9af108
 Title: 🔮 Future Integration: PDE-Sourced Chart Visualization
 Score:  88%
@@ -97,11 +97,11 @@ issue: jgwill/Miadi#156
 
 
 ... (20 more lines)
-```
+\`\`\`
 
 ## 🧠 query: The term 'parent PDE' is clear as a deliverable type but unclear in expected format or storage location.
 
-```
+\`\`\`
 qmd://rispecs/repos/jgwill/mianar/rispecs/narrative/audio-parameters-spec.md:35 #02cb3d
 Title: Audio Parameters Specification
 Score:  88%
@@ -133,11 +133,11 @@ Score:  45%
 4. **`pde_list` merges both formats** — deduplicates by ID if a PDE exists in both
 5. **No migration script needed** — coexistence is the strategy
 ... (23 more lines)
-```
+\`\`\`
 
 ## 🧠 query: The scope of 'routing intent' is not fully defined.
 
-```
+\`\`\`
 qmd://rispecs/repos/narintel/rispecs/narrative-tracing-langchain-rispec.md:33 #580a3d
 Title: 📊 Narrative Tracing Integration
 Score:  90%
@@ -169,4 +169,4 @@ Score:  43%
 - The ceremonial intent — what is honored through the act of asking
 
 ... (22 more lines)
-```
+\`\`\`

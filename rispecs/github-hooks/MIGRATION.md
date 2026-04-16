@@ -13,9 +13,9 @@
 The `.github-hooks/` system was the Miadi platform's **server-side intelligence**: bash scripts triggered by GitHub webhooks that make the development environment alive.
 
 The flow:
-```
+\`\`\`
 GitHub event → POST /api/workflow/webhook (Next.js) → GitHubWebhookETL → Redis → .github-hooks/{event}
-```
+\`\`\`
 
 ## What Worked
 
@@ -96,7 +96,7 @@ The combination of PDE (structured decomposition) + QMD (semantic memory) + STC 
 
 From the ceremony pipeline mapping (miadisabelle/workspace-openclaw#46), the agent architecture that replaces both the scripts AND miadi-code's hand-rolled CLI:
 
-```
+\`\`\`
 IAIP Phase           → Agent Role          → Ceremony Pipeline Phase
 ─────────────────────────────────────────────────────────────────────
 Sacred Preparation   → Scout (PDE)         → PDE Decompose (East 90°) + Crystallization (SE 135°)
@@ -104,7 +104,7 @@ Opening Circle       → Planner (Inquiry)   → Structural Inquiry (South 180°
 Active Ceremony      → Builder/Specialist  → Agent Delegation (West 270°)
 Integration          → Reviewer (MMOT)     → Results Assembly (NW 315°)
 Sacred Closing       → Wisdom Keeper       → Wisdom Harvest (North 0°) + Seed (NE 45°)
-```
+\`\`\`
 
 Main-pipeline agents: Scout → Planner → Builder → Reviewer → Wisdom Keeper
 Specialist-branch agents: Web searcher, Academic, GitHub, QMD semantic (fan out during Active Ceremony)

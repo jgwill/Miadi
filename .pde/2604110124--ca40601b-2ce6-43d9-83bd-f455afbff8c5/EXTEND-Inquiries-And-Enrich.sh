@@ -5,4 +5,3 @@ miaco qmd-inquiry-decompose run --pde $PDE_UUID
 echo "------------------------------_"
 echo "------pde-to-st---------------"
 miaco pde-to-st run --pde  $PDE_UUID
-

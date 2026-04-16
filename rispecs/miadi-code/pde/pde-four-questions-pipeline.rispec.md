@@ -69,7 +69,7 @@ Adopt miaco's `.pde/<YYMMDDHHmm>--<uuid>/` folder convention. Currently miadi-co
 
 ### Architecture
 
-```
+\`\`\`
 miadi-code MCP PDE Server
 ├── pde_decompose        (existing)
 ├── pde_parse_response   (existing)
@@ -90,7 +90,7 @@ Redis Keys
 ├── /api/pde/:uuid/enrichment  (NEW)
 ├── /api/pde/:uuid/four-questions (NEW)
 └── /pde/:uuid                 (existing page, add tabs)
-```
+\`\`\`
 
 ### System Prompt
 

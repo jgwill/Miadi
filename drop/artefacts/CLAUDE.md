@@ -5,5 +5,3 @@
 ## `claude-ai/*`
 
 * There would be a way to integrate such artefacts.  jgwill/tushellplatform has a prototype in its `/app/handouts`
-
-
