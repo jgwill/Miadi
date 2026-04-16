@@ -18,6 +18,9 @@ import type {
   StructuralValidation,
   PdeSummary,
   PdeReviewPackage,
+  MilestoneChain,
+  MilestoneChainStatus,
+  PdeTreeMeta,
 } from "./pde-types"
 
 const PDE_ROOT_KEY = process.env.PDE_ROOT_KEY || "pde:decompositions"
@@ -253,4 +256,151 @@ export async function getPdeReviewPackage(
   await redis.set(reviewKey(id), JSON.stringify(pkg), { ex: PDE_TTL })
   trace("pde.redis.review.generated", { id, questionCount: pkg.partnerQuestions.length })
   return pkg
+}
+
+// ---------------------------------------------------------------------------
+// MILESTONE CHAIN — get-or-create with SETNX idempotency
+// ---------------------------------------------------------------------------
+
+function milestoneKey(repo: string, milestoneNumber: number): string {
+  return `pde:milestone:${repo}:${milestoneNumber}`
+}
+
+function childrenKey(parentId: string): string {
+  return `pde:children:${parentId}`
+}
+
+/**
+ * Get-or-create a milestone chain. Uses atomic SETNX to prevent race conditions.
+ * Returns { chain, created } where created=true if this call created it.
+ */
+export async function getOrCreateMilestoneChain(
+  redis: Redis,
+  repo: string,
+  milestoneNumber: number,
+  rootPdeId: string,
+): Promise<{ chain: MilestoneChain; created: boolean }> {
+  const key = milestoneKey(repo, milestoneNumber)
+  const now = new Date().toISOString()
+  const chartName = `milestone-${milestoneNumber}-${repo.replace('/', '-')}`
+
+  const newChain: MilestoneChain = {
+    milestoneNumber,
+    repository: repo,
+    status: 'initialized',
+    rootPdeId,
+    chartName,
+    childCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  // Atomic set-if-not-exists
+  const wasSet = await redis.setnx(key, JSON.stringify(newChain))
+
+  if (wasSet) {
+    trace("pde.milestone.chain.created", { repo, milestoneNumber, rootPdeId, chartName })
+    return { chain: newChain, created: true }
+  }
+
+  // Already existed — read current state
+  const existing = safeParse<MilestoneChain>(await redis.get(key))
+  if (!existing) {
+    trace("pde.milestone.chain.readError", { repo, milestoneNumber })
+    return { chain: newChain, created: false }
+  }
+
+  trace("pde.milestone.chain.exists", { repo, milestoneNumber, rootPdeId: existing.rootPdeId })
+  return { chain: existing, created: false }
+}
+
+/**
+ * Get a milestone chain by repo and number.
+ */
+export async function getMilestoneChain(
+  redis: Redis,
+  repo: string,
+  milestoneNumber: number,
+): Promise<MilestoneChain | null> {
+  const raw = await redis.get(milestoneKey(repo, milestoneNumber))
+  return safeParse<MilestoneChain>(raw)
+}
+
+/**
+ * Update milestone chain status.
+ */
+export async function updateMilestoneChainStatus(
+  redis: Redis,
+  repo: string,
+  milestoneNumber: number,
+  status: MilestoneChainStatus,
+): Promise<MilestoneChain | null> {
+  const chain = await getMilestoneChain(redis, repo, milestoneNumber)
+  if (!chain) return null
+
+  chain.status = status
+  chain.updatedAt = new Date().toISOString()
+
+  await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
+  trace("pde.milestone.chain.statusUpdate", { repo, milestoneNumber, status })
+  return chain
+}
+
+// ---------------------------------------------------------------------------
+// PDE TREE — parent-child linking
+// ---------------------------------------------------------------------------
+
+/**
+ * Register a child PDE under a parent. Updates child count in milestone chain.
+ */
+export async function attachChildPde(
+  redis: Redis,
+  parentPdeId: string,
+  childPdeId: string,
+  issueNumber?: number,
+  milestoneInfo?: { repo: string; milestoneNumber: number },
+): Promise<void> {
+  const now = Date.now()
+
+  // Add child to parent's sorted set (score = timestamp)
+  await redis.zadd(childrenKey(parentPdeId), { score: now, member: childPdeId })
+
+  // Update the child's stored event with tree metadata
+  const childEvent = await getPdeDecomposition(redis, childPdeId)
+  if (childEvent) {
+    childEvent.treeMeta = {
+      ...childEvent.treeMeta,
+      parentPdeId,
+      ...(milestoneInfo && {
+        milestoneId: milestoneInfo.milestoneNumber,
+        milestoneRepo: milestoneInfo.repo,
+      }),
+    }
+    await redis.set(redisKey(childPdeId), JSON.stringify(childEvent))
+  }
+
+  // Update milestone chain counters if milestone info provided
+  if (milestoneInfo) {
+    const chain = await getMilestoneChain(redis, milestoneInfo.repo, milestoneInfo.milestoneNumber)
+    if (chain) {
+      chain.childCount += 1
+      chain.lastChildAttachedAt = new Date(now).toISOString()
+      if (issueNumber) chain.lastIssueNumber = issueNumber
+      chain.updatedAt = new Date(now).toISOString()
+      await redis.set(milestoneKey(milestoneInfo.repo, milestoneInfo.milestoneNumber), JSON.stringify(chain))
+    }
+  }
+
+  trace("pde.tree.childAttached", { parentPdeId, childPdeId, issueNumber })
+}
+
+/**
+ * List children of a PDE node.
+ */
+export async function listChildPdes(
+  redis: Redis,
+  parentPdeId: string,
+  limit = 50,
+): Promise<string[]> {
+  return redis.zrange(childrenKey(parentPdeId), 0, limit - 1, { rev: true })
 }

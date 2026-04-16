@@ -152,6 +152,37 @@ export interface PdeStoredEvent {
   processedAt: string
   workflow: string
   validation?: StructuralValidation
+  treeMeta?: PdeTreeMeta
+}
+
+// ---------------------------------------------------------------------------
+// PDE Tree Metadata — parent-child linking for milestone orchestration
+// ---------------------------------------------------------------------------
+
+export interface PdeTreeMeta {
+  parentPdeId?: string
+  milestoneId?: number
+  milestoneRepo?: string // "owner/repo" format
+  chainId?: string // UUID linking to milestone chain
+}
+
+// ---------------------------------------------------------------------------
+// Milestone Chain — lifecycle tracking for milestone orchestration
+// ---------------------------------------------------------------------------
+
+export type MilestoneChainStatus = 'initialized' | 'ready' | 'active' | 'closed'
+
+export interface MilestoneChain {
+  milestoneNumber: number
+  repository: string // "owner/repo"
+  status: MilestoneChainStatus
+  rootPdeId: string // UUID of the root PDE decomposition
+  chartName: string // e.g., "milestone-42-jgwill-Miadi"
+  childCount: number
+  lastChildAttachedAt?: string // ISO timestamp
+  lastIssueNumber?: number
+  createdAt: string
+  updatedAt: string
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,5 @@
+🧠: Title: Miadi STC Governance for Session-Primed Work Orchestration. End-
+  result: a parent PDE that reverse-engineers charting precedents, extracts
+  routing intent, specifies repo/milestone state-machine governance, and
+  exports handoff-ready issue, discussion, and rispec directions for later
+  implementation. 🌸
