@@ -266,8 +266,19 @@ if [ "$SHOULD_TRIGGER" = "true" ]; then
 
         echo "🧠 Triggering root PDE decomposition via miaco..." | tee -a "$WEBHOOK_OUTPUT_FILE"
         echo "   📋 metadata: $METADATA_JSON" | tee -a "$WEBHOOK_OUTPUT_FILE"
-        (cd "$WORKSPACE_PATH" && \
-            "$MIACO_BIN" "${MIACO_ARGS[@]}" 2>&1 | tail -5) &
+        (
+            MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" "${MIACO_ARGS[@]}" 2>&1)
+            MIACO_UUID=$(echo "$MIACO_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+            if [ -n "$MIACO_UUID" ]; then
+                curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
+                    -H "Content-Type: application/json" \
+                    -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$MIACO_UUID\"}"
+                echo "   ✅ Root PDE updated to real UUID: $MIACO_UUID"
+            else
+                echo "   ⚠️  No UUID found in miaco output — keeping synthetic root"
+            fi
+            echo "$MIACO_OUTPUT" | tail -5
+        ) >> "$WEBHOOK_OUTPUT_FILE" 2>&1 &
         echo "   ✅ miaco decomposition triggered (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
         echo "   ⚠️  miaco not found at $MIACO_BIN — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
