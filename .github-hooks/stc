@@ -27,9 +27,24 @@ PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
 # ── Milestone detection for chart routing ──
 MILESTONE_NUMBER=""
 MILESTONE_TITLE=""
+WEBHOOK_ACTION=$(echo "$PAYLOAD" | jq -r '.action // ""')
+
 if [ -n "$PAYLOAD" ]; then
   MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.milestone.number // empty')
   MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // empty')
+
+  # For demilestoned events, .issue.milestone is null — read the milestone
+  # being LEFT from .changes.milestone (GitHub webhook v2 format: .changes
+  # contains the previous value of whatever field changed).
+  if [ -z "$MILESTONE_NUMBER" ] && [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
+    MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.changes.milestone.number // empty')
+    MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.changes.milestone.title // empty')
+    if [ -n "$MILESTONE_NUMBER" ]; then
+      echo "📌 Demilestoned: routing closing observation to leaving milestone #${MILESTONE_NUMBER}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "⚠️  Demilestoned event but no milestone found in .changes — falling back to default chart" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+  fi
 fi
 
 # Compute chart name — milestone subchart or default

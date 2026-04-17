@@ -1,0 +1,180 @@
+#!/bin/bash
+# .github-hooks/milestone
+# Handles bare GitHub milestone events: created, closed, deleted, edited.
+# GitHub sends a `milestone` event (NOT `issues` event) when milestones
+# themselves are created, closed, deleted, or edited.
+#
+# Responsibilities:
+#   - created:  Register an empty milestone chain + initialize subchart
+#   - closed:   Transition chain status to "closed"
+#   - deleted:  Transition chain status to "archived" (not completed — milestone was deleted)
+#   - edited:   No-op (chart name uses milestone NUMBER, not title)
+
+PAYLOAD=$(cat)
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+MIADI_API="http://localhost:3335"
+LOG_FILE="/a/src/logs.miadi.log"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# PAYLOAD EXTRACTION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Bare milestone event has .milestone at top level, NOT .issue.milestone
+MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // 0')
+MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // ""')
+MILESTONE_STATE=$(echo "$PAYLOAD" | jq -r '.milestone.state // ""')
+MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.milestone.due_on // ""')
+REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown/unknown"')
+REPO_OWNER="${REPO_FULL_NAME%%/*}"
+REPO_NAME="${REPO_FULL_NAME#*/}"
+ACTION=$(echo "$PAYLOAD" | jq -r '.action // ""')
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# VALIDATION
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+if [ -z "$ACTION" ]; then
+  echo "⚠️  No action in milestone event payload — exiting" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  exit 0
+fi
+
+if [ "$MILESTONE_NUMBER" -eq 0 ] 2>/dev/null; then
+  echo "⚠️  Milestone number is 0 or missing — exiting" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  exit 0
+fi
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DEDUPLICATION CHECK
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DEDUP_DIR="/a/src/_sessiondata/webhook_dedup"
+mkdir -p "$DEDUP_DIR"
+DEDUP_FILE="$DEDUP_DIR/milestone_event_${REPO_OWNER}_${REPO_NAME}_${MILESTONE_NUMBER}_${ACTION}"
+
+if [ -f "$DEDUP_FILE" ]; then
+  FILE_AGE=$(($(date +%s) - $(stat -c %Y "$DEDUP_FILE" 2>/dev/null || stat -f %m "$DEDUP_FILE" 2>/dev/null)))
+  if [ "$FILE_AGE" -lt 10 ]; then
+    echo "ℹ️  Duplicate milestone event (${FILE_AGE}s ago) — skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+  fi
+fi
+touch "$DEDUP_FILE"
+find "$DEDUP_DIR" -type f -name "milestone_event_*" -mmin +1 -delete 2>/dev/null || true
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# LOGGING
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHART_NAME="milestone-${MILESTONE_NUMBER}-$(echo "$REPO_FULL_NAME" | tr '/' '-')"
+ROOT_PDE_ID="milestone-root-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🏁 Milestone Event Handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: $REPO_FULL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎯 Milestone: $MILESTONE_TITLE (#$MILESTONE_NUMBER)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📊 Chart: $CHART_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📅 Due: ${MILESTONE_DUE:-"No due date"}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⚡ Action: $ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔄 State: $MILESTONE_STATE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"milestone\":\"$MILESTONE_TITLE\",\"milestoneNumber\":$MILESTONE_NUMBER,\"action\":\"$ACTION\",\"state\":\"$MILESTONE_STATE\",\"chart\":\"$CHART_NAME\"}}" >> "$LOG_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ACTION DISPATCH
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+case "$ACTION" in
+
+  created)
+    # ── STEP 1: Register empty milestone chain ──
+    echo "🔗 Registering milestone chain (created)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    CHAIN_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
+      -H "Content-Type: application/json" \
+      -d "{
+        \"action\": \"get-or-create\",
+        \"repository\": \"$REPO_FULL_NAME\",
+        \"milestoneNumber\": $MILESTONE_NUMBER,
+        \"rootPdeId\": \"$ROOT_PDE_ID\"
+      }")
+
+    CHAIN_SUCCESS=$(echo "$CHAIN_RESPONSE" | jq -r '.success // false')
+    if [ "$CHAIN_SUCCESS" = "true" ]; then
+      echo "   ✅ Milestone chain registered (root PDE: $ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "   ❌ Failed to register milestone chain" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      echo "   Response: $CHAIN_RESPONSE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+
+    # ── STEP 2: Initialize milestone subchart ──
+    echo "📊 Initializing milestone subchart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    CHART_INIT=$(curl -s -X POST "${MIADI_API}/api/stc/charts" \
+      -H "Content-Type: application/json" \
+      -d "{
+        \"action\": \"initialize\",
+        \"repository\": \"$REPO_FULL_NAME\",
+        \"name\": \"$CHART_NAME\"
+      }")
+
+    CHART_SUCCESS=$(echo "$CHART_INIT" | jq -r '.success // false')
+    if [ "$CHART_SUCCESS" = "true" ]; then
+      echo "   ✅ Subchart initialized: .coaia/${CHART_NAME}.jsonl" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "   ⚠️  Chart init response: $(echo "$CHART_INIT" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+    ;;
+
+  closed)
+    # ── Transition chain to "closed" ──
+    echo "🔒 Closing milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    STATUS_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
+      -H "Content-Type: application/json" \
+      -d "{
+        \"action\": \"update-status\",
+        \"repository\": \"$REPO_FULL_NAME\",
+        \"milestoneNumber\": $MILESTONE_NUMBER,
+        \"status\": \"closed\"
+      }")
+
+    STATUS_SUCCESS=$(echo "$STATUS_RESPONSE" | jq -r '.success // false')
+    if [ "$STATUS_SUCCESS" = "true" ]; then
+      echo "   ✅ Milestone chain status → closed" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "   ⚠️  Status update response: $(echo "$STATUS_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+    ;;
+
+  deleted)
+    # ── Transition chain to "archived" (deleted ≠ achieved) ──
+    echo "🗃️  Archiving milestone chain (milestone deleted)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    STATUS_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
+      -H "Content-Type: application/json" \
+      -d "{
+        \"action\": \"update-status\",
+        \"repository\": \"$REPO_FULL_NAME\",
+        \"milestoneNumber\": $MILESTONE_NUMBER,
+        \"status\": \"archived\"
+      }")
+
+    STATUS_SUCCESS=$(echo "$STATUS_RESPONSE" | jq -r '.success // false')
+    if [ "$STATUS_SUCCESS" = "true" ]; then
+      echo "   ✅ Milestone chain status → archived" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "   ⚠️  Status update response: $(echo "$STATUS_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+    ;;
+
+  edited)
+    # ── No-op: chart name uses milestone NUMBER, not title ──
+    echo "ℹ️  Milestone edited — no chart action needed (chart keyed by number, not title)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    ;;
+
+  *)
+    echo "⚠️  Unknown milestone action: $ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    ;;
+
+esac
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "✅ Milestone event handler complete ($ACTION)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+exit 0
