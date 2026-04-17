@@ -1,0 +1,47 @@
+{
+  "eventType": "issues",
+  "eventId": "github:issues:fixture-milestoned",
+  "timestamp": "2026-04-17T17:00:00.000Z",
+  "action": "milestoned",
+  "repository": {
+    "owner": "jgwill",
+    "name": "dummass",
+    "fullName": "jgwill/dummass",
+    "htmlUrl": "https://github.com/jgwill/dummass",
+    "private": false,
+    "defaultBranch": "main"
+  },
+  "sender": {
+    "login": "miadisabelle",
+    "type": "User",
+    "url": "https://github.com/miadisabelle"
+  },
+  "milestone": {
+    "number": 2,
+    "title": "A Truly Dummass Idea: Hello World Gets a Friend",
+    "description": "Second test pass on upgraded Miadi platform.",
+    "state": "open",
+    "due_on": null,
+    "html_url": "https://github.com/jgwill/dummass/milestone/2"
+  },
+  "issue": {
+    "number": 20,
+    "title": "Fixture Replay: Friend Waves Back",
+    "body": "Replayed from webhook-replay-fixtures. Expected to attach cleanly to milestone #2 chain.",
+    "state": "open",
+    "url": "https://github.com/jgwill/dummass/issues/20",
+    "user": { "login": "miadisabelle", "type": "User", "url": "https://github.com/miadisabelle" },
+    "labels": [],
+    "assignees": [],
+    "milestone": {
+      "number": 2,
+      "title": "A Truly Dummass Idea: Hello World Gets a Friend",
+      "description": "Second test pass on upgraded Miadi platform.",
+      "state": "open",
+      "due_on": null,
+      "html_url": "https://github.com/jgwill/dummass/milestone/2"
+    },
+    "createdAt": "2026-04-17T17:00:00Z",
+    "updatedAt": "2026-04-17T17:00:00Z"
+  }
+}

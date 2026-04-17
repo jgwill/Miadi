@@ -31,28 +31,13 @@ WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 MIADI_API="http://localhost:3335"
 LOG_FILE="/a/src/logs.miadi.log"
 
-# Only proceed if this issue has a milestone
-if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ] 2>/dev/null; then
-    echo "ℹ️  Issue #$ISSUE_NUMBER has no milestone - skipping milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    exit 0
-fi
-
-# Only trigger on actions we handle
-case "$WEBHOOK_ACTION" in
-  opened|milestoned|demilestoned) ;;
-  *)
-    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not opened/milestoned/demilestoned) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    exit 0
-    ;;
-esac
-
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# DEMILESTONED: detach child from OLD milestone, then exit
+# ACTION DISPATCH — demilestoned handled FIRST because .issue.milestone is null
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
     # GitHub's issues.demilestoned payload carries the leaving milestone at
-    # top-level .milestone. Some webhook variants nest it under
-    # .changes.milestone.from — read both.
+    # top-level .milestone (NOT .issue.milestone, which is null).
+    # Some webhook variants nest it under .changes.milestone.from — read both.
     OLD_MS_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // .changes.milestone.from.number // 0')
     OLD_MS_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // .changes.milestone.from.title // ""')
 
@@ -61,9 +46,7 @@ if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
         exit 0
     fi
 
-    OLD_REPO_OWNER="${REPO_FULL_NAME%%/*}"
-    OLD_REPO_NAME="${REPO_FULL_NAME#*/}"
-    OLD_CHILD_PDE_ID="milestone-child-${OLD_REPO_OWNER}-${OLD_REPO_NAME}-${OLD_MS_NUMBER}-issue-${ISSUE_NUMBER}"
+    OLD_CHILD_PDE_ID="milestone-child-$(echo "$REPO_FULL_NAME" | tr '/' '-')-${OLD_MS_NUMBER}-issue-${ISSUE_NUMBER}"
 
     echo "🔓 Detaching issue #$ISSUE_NUMBER from milestone #$OLD_MS_NUMBER ($OLD_MS_TITLE)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     DETACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
@@ -76,13 +59,31 @@ if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
       }")
 
     DETACH_SUCCESS=$(echo "$DETACH_RESPONSE" | jq -r '.success // false')
-    if [ "$DETACH_SUCCESS" = "true" ]; then
-        echo "   ✅ Issue #$ISSUE_NUMBER detached from milestone #$OLD_MS_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    DETACH_REMOVED=$(echo "$DETACH_RESPONSE" | jq -r '.removed // false')
+    if [ "$DETACH_SUCCESS" = "true" ] && [ "$DETACH_REMOVED" = "true" ]; then
+        echo "   ✅ Issue #$ISSUE_NUMBER detached from milestone #$OLD_MS_NUMBER (child removed + count decremented)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    elif [ "$DETACH_SUCCESS" = "true" ]; then
+        echo "   ⚠️  Detach returned success but child was not in the set (already detached?)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-        echo "   ⚠️  Detach response: $(echo "$DETACH_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   ❌ Detach failed: $(echo "$DETACH_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
 
-    echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.detach\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"oldMilestone\":$OLD_MS_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+    echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.detach\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"oldMilestone\":$OLD_MS_NUMBER,\"removed\":$DETACH_REMOVED,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+    exit 0
+fi
+
+# Only trigger on actions we handle (demilestoned already handled above)
+case "$WEBHOOK_ACTION" in
+  opened|milestoned) ;;
+  *)
+    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not opened/milestoned/demilestoned) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+    ;;
+esac
+
+# Only proceed if this issue has a milestone (required for opened/milestoned)
+if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ] 2>/dev/null; then
+    echo "ℹ️  Issue #$ISSUE_NUMBER has no milestone - skipping milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
     exit 0
 fi
 
