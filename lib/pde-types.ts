@@ -182,6 +182,7 @@ export interface MilestoneChain {
   lastChildAttachedAt?: string // ISO timestamp
   lastIssueNumber?: number
   closedAt?: string // ISO timestamp — set when status transitions to 'closed' or 'archived'
+  ghMilestoneCreatedAt?: string // ISO timestamp from GitHub's milestone.created_at
   createdAt: string
   updatedAt: string
 }

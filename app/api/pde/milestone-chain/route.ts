@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
 
     switch (action) {
       case "get-or-create": {
-        const { rootPdeId } = body
+        const { rootPdeId, ghMilestoneCreatedAt } = body
         if (!rootPdeId) {
           return NextResponse.json(
             { error: "Bad Request", message: "rootPdeId required for get-or-create" },
@@ -130,6 +130,17 @@ export async function POST(request: NextRequest) {
 
         // Hot path: Redis drives the authoritative created/exists signal.
         const result = await getOrCreateMilestoneChain(redis, repository, milestoneNumber, rootPdeId)
+
+        // Stamp GitHub's milestone.created_at if provided and not yet set
+        if (ghMilestoneCreatedAt && !result.chain.ghMilestoneCreatedAt) {
+          result.chain.ghMilestoneCreatedAt = ghMilestoneCreatedAt
+          result.chain.updatedAt = new Date().toISOString()
+          await redis.set(
+            `pde:milestone:${repository}:${milestoneNumber}`,
+            JSON.stringify(result.chain)
+          )
+        }
+
         trace("api.milestone-chain.getOrCreate", {
           repository,
           milestoneNumber,

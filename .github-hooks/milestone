@@ -24,6 +24,7 @@ MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // 0')
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // ""')
 MILESTONE_STATE=$(echo "$PAYLOAD" | jq -r '.milestone.state // ""')
 MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.milestone.due_on // ""')
+GH_MILESTONE_CREATED_AT=$(echo "$PAYLOAD" | jq -r '.milestone.created_at // ""')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown/unknown"')
 REPO_OWNER="${REPO_FULL_NAME%%/*}"
 REPO_NAME="${REPO_FULL_NAME#*/}"
@@ -93,7 +94,8 @@ case "$ACTION" in
         \"action\": \"get-or-create\",
         \"repository\": \"$REPO_FULL_NAME\",
         \"milestoneNumber\": $MILESTONE_NUMBER,
-        \"rootPdeId\": \"$ROOT_PDE_ID\"
+        \"rootPdeId\": \"$ROOT_PDE_ID\",
+        \"ghMilestoneCreatedAt\": \"$GH_MILESTONE_CREATED_AT\"
       }")
 
     CHAIN_SUCCESS=$(echo "$CHAIN_RESPONSE" | jq -r '.success // false')
