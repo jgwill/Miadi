@@ -170,7 +170,7 @@ export interface PdeTreeMeta {
 // Milestone Chain — lifecycle tracking for milestone orchestration
 // ---------------------------------------------------------------------------
 
-export type MilestoneChainStatus = 'initialized' | 'ready' | 'active' | 'closed'
+export type MilestoneChainStatus = 'initialized' | 'ready' | 'active' | 'closed' | 'archived'
 
 export interface MilestoneChain {
   milestoneNumber: number
@@ -181,6 +181,7 @@ export interface MilestoneChain {
   childCount: number
   lastChildAttachedAt?: string // ISO timestamp
   lastIssueNumber?: number
+  closedAt?: string // ISO timestamp — set when status transitions to 'closed' or 'archived'
   createdAt: string
   updatedAt: string
 }

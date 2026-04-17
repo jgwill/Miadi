@@ -340,6 +340,9 @@ export async function updateMilestoneChainStatus(
 
   chain.status = status
   chain.updatedAt = new Date().toISOString()
+  if (status === "closed" || status === "archived") {
+    chain.closedAt = chain.closedAt || new Date().toISOString()
+  }
 
   await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
   trace("pde.milestone.chain.statusUpdate", { repo, milestoneNumber, status })
