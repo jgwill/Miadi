@@ -362,10 +362,10 @@ export async function attachChildPde(
 ): Promise<void> {
   const now = Date.now()
 
-  // Add child to parent's sorted set (score = timestamp)
-  await redis.zadd(childrenKey(parentPdeId), { score: now, member: childPdeId })
+  // ZADD returns 1 if newly added, 0 if member already existed (score updated)
+  const added = await redis.zadd(childrenKey(parentPdeId), { score: now, member: childPdeId })
 
-  // Update the child's stored event with tree metadata
+  // Always update tree metadata on the child (idempotent overwrite is fine)
   const childEvent = await getPdeDecomposition(redis, childPdeId)
   if (childEvent) {
     childEvent.treeMeta = {
@@ -379,8 +379,9 @@ export async function attachChildPde(
     await redis.set(redisKey(childPdeId), JSON.stringify(childEvent))
   }
 
-  // Update milestone chain counters if milestone info provided
-  if (milestoneInfo) {
+  // Only increment counters when the child is NEW (prevents double-count from
+  // duplicate webhook events like issues.opened + issues.milestoned)
+  if (added === 1 && milestoneInfo) {
     const chain = await getMilestoneChain(redis, milestoneInfo.repo, milestoneInfo.milestoneNumber)
     if (chain) {
       chain.childCount += 1
@@ -391,7 +392,7 @@ export async function attachChildPde(
     }
   }
 
-  trace("pde.tree.childAttached", { parentPdeId, childPdeId, issueNumber })
+  trace("pde.tree.childAttached", { parentPdeId, childPdeId, issueNumber, newChild: added === 1 })
 }
 
 /**
@@ -403,4 +404,46 @@ export async function listChildPdes(
   limit = 50,
 ): Promise<string[]> {
   return redis.zrange(childrenKey(parentPdeId), 0, limit - 1, { rev: true })
+}
+
+/**
+ * Detach a child PDE from its parent. Decrements milestone chain childCount.
+ */
+export async function detachChildPde(
+  redis: Redis,
+  parentPdeId: string,
+  childPdeId: string,
+  milestoneInfo?: { repo: string; milestoneNumber: number },
+): Promise<boolean> {
+  const removed = await redis.zrem(childrenKey(parentPdeId), childPdeId)
+
+  if (removed > 0 && milestoneInfo) {
+    const chain = await getMilestoneChain(redis, milestoneInfo.repo, milestoneInfo.milestoneNumber)
+    if (chain && chain.childCount > 0) {
+      chain.childCount -= 1
+      chain.updatedAt = new Date().toISOString()
+      await redis.set(milestoneKey(milestoneInfo.repo, milestoneInfo.milestoneNumber), JSON.stringify(chain))
+    }
+  }
+
+  trace("pde.tree.childDetached", { parentPdeId, childPdeId, removed: removed > 0 })
+  return removed > 0
+}
+
+/**
+ * Overwrite the rootPdeId on an existing milestone chain.
+ */
+export async function updateMilestoneChainRootPde(
+  redis: Redis,
+  repo: string,
+  milestoneNumber: number,
+  newRootPdeId: string,
+): Promise<MilestoneChain | null> {
+  const chain = await getMilestoneChain(redis, repo, milestoneNumber)
+  if (!chain) return null
+  chain.rootPdeId = newRootPdeId
+  chain.updatedAt = new Date().toISOString()
+  await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
+  trace("pde.milestone.chain.rootUpdated", { repo, milestoneNumber, newRootPdeId })
+  return chain
 }

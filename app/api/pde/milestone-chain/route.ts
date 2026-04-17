@@ -14,6 +14,9 @@
  *   { action: "get-or-create", repository: string, milestoneNumber: number, rootPdeId: string }
  *   { action: "update-status", repository: string, milestoneNumber: number, status: MilestoneChainStatus }
  *   { action: "attach-child", repository: string, milestoneNumber: number, parentPdeId: string, childPdeId: string, issueNumber?: number }
+ *   { action: "list-children", repository: string, milestoneNumber: number }
+ *   { action: "detach-child", repository: string, milestoneNumber: number, childPdeId: string }
+ *   { action: "reset-root", repository: string, milestoneNumber: number, rootPdeId: string }
  */
 
 import { NextRequest, NextResponse } from "next/server"
@@ -25,6 +28,9 @@ import {
   getMilestoneChain,
   updateMilestoneChainStatus,
   attachChildPde,
+  listChildPdes,
+  detachChildPde,
+  updateMilestoneChainRootPde,
 } from "@/lib/pde-redis"
 import * as neon from "@/lib/pde-neon"
 
@@ -180,6 +186,93 @@ export async function POST(request: NextRequest) {
         )
 
         return NextResponse.json({ success: true })
+      }
+
+      case "list-children": {
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        const children = await listChildPdes(redis, chain.rootPdeId)
+        trace("api.milestone-chain.listChildren", {
+          repository,
+          milestoneNumber,
+          rootPdeId: chain.rootPdeId,
+          count: children.length,
+        })
+
+        return NextResponse.json({ success: true, children, chain })
+      }
+
+      case "detach-child": {
+        const { childPdeId: detachId } = body
+        if (!detachId) {
+          return NextResponse.json(
+            { error: "Bad Request", message: "childPdeId required for detach-child" },
+            { status: 400 }
+          )
+        }
+
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        const removed = await detachChildPde(redis, chain.rootPdeId, detachId, {
+          repo: repository,
+          milestoneNumber,
+        })
+
+        // Neon doesn't have detach yet — trace the gap for future implementation
+        trace("api.milestone-chain.detachChild.neonGap", {
+          repository,
+          milestoneNumber,
+          childPdeId: detachId,
+          note: "pde-neon.ts does not implement detachChildPde yet",
+        })
+
+        return NextResponse.json({ success: true, removed })
+      }
+
+      case "reset-root": {
+        const { rootPdeId: newRootId } = body
+        if (!newRootId) {
+          return NextResponse.json(
+            { error: "Bad Request", message: "rootPdeId required for reset-root" },
+            { status: 400 }
+          )
+        }
+
+        const updated = await updateMilestoneChainRootPde(
+          redis,
+          repository,
+          milestoneNumber,
+          newRootId,
+        )
+        if (!updated) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        // Mirror to Neon if possible — currently no dedicated function,
+        // so we trace the gap
+        trace("api.milestone-chain.resetRoot.neonGap", {
+          repository,
+          milestoneNumber,
+          newRootPdeId: newRootId,
+          note: "pde-neon.ts does not implement resetRoot yet",
+        })
+
+        return NextResponse.json({ success: true, chain: updated })
       }
 
       default:
