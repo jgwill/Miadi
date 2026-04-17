@@ -706,6 +706,38 @@
       },
       "createdAt": "2026-04-16T08:02:54.292Z",
       "updatedAt": "2026-04-16T08:02:54.292Z"
+    },
+    {
+      "id": "miadisabelle-etuaptmumk-rsm",
+      "repository": "miadisabelle/Etuaptmumk-RSM",
+      "localPath": "/src/IAIP",
+      "description": "Etuaptmumk-RSM or the Indigenous AI Platform (or Protocol) is the first prototype.  It is where I store article, deep-search, inquiries...",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-17T15:42:16.777Z",
+      "updatedAt": "2026-04-17T15:42:16.777Z"
     }
   ],
   "defaults": {
