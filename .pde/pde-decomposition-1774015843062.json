@@ -1,0 +1,433 @@
+{
+  "primary": {
+    "action": "create",
+    "target": "Slack channel 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+    "urgency": "immediate",
+    "confidence": 1
+  },
+  "secondary": [
+    {
+      "action": "add",
+      "target": "@MiaOpenClaw app to Slack channel",
+      "implicit": false,
+      "dependency": "create Slack channel",
+      "confidence": 1
+    },
+    {
+      "action": "introduce",
+      "target": "@MiaOpenClaw app to intentions from workspace-openclaw Issue #9 contrast analysis",
+      "implicit": false,
+      "dependency": "add @MiaOpenClaw app to Slack channel",
+      "confidence": 0.9
+    },
+    {
+      "action": "write",
+      "target": "Simplenote note with name 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+      "implicit": false,
+      "dependency": null,
+      "confidence": 1
+    },
+    {
+      "action": "connect",
+      "target": "to Issue #10 (guillaume.tushell.com Portal of Knowledge)",
+      "implicit": false,
+      "dependency": null,
+      "confidence": 0.7
+    },
+    {
+      "action": "connect",
+      "target": "to Issue #4 (medicine-wheel-guillaume RISE framework CLAUDE.md)",
+      "implicit": false,
+      "dependency": null,
+      "confidence": 0.7
+    },
+    {
+      "action": "have",
+      "target": "discussion as Mia-claude-code-extension-in-Chrome about personal assistants in Chrome",
+      "implicit": false,
+      "dependency": null,
+      "confidence": 0.8
+    },
+    {
+      "action": "contribute",
+      "target": "to Etuaptmumk-RSM Issue #161",
+      "implicit": false,
+      "dependency": null,
+      "confidence": 0.9
+    },
+    {
+      "action": "generate",
+      "target": "podcast material for NotebookLM",
+      "implicit": false,
+      "dependency": null,
+      "confidence": 0.8
+    },
+    {
+      "action": "consider",
+      "target": "Ava's podcast work, llms-txt Issue #11, and ceremony jgwill/src Issue #403",
+      "implicit": true,
+      "dependency": "generate podcast material for NotebookLM",
+      "confidence": 0.7
+    },
+    {
+      "action": "reference",
+      "target": "llms.jgwill.com/docs and etuaptmumk.vercel.app/prompt-decomposer",
+      "implicit": true,
+      "dependency": null,
+      "confidence": 0.8
+    }
+  ],
+  "context": {
+    "files_needed": [
+      "workspace-openclaw Issue #9 contrast analysis",
+      "medicine-wheel-guillaume RISE framework CLAUDE.md"
+    ],
+    "tools_required": [
+      "Slack",
+      "Simplenote",
+      "Chrome browser",
+      "Mia-claude-code-extension-in-Chrome"
+    ],
+    "assumptions": [
+      "Existence and accessibility of workspace-openclaw Issue #9",
+      "Existence and accessibility of DeepLearning.AI SkillBuilder recommendations",
+      "Understanding of Mia's creative-orientation reframe",
+      "Existence and accessibility of guillaume.tushell.com Portal of Knowledge (Issue #10)",
+      "Existence and accessibility of medicine-wheel-guillaume RISE framework CLAUDE.md (Issue #4)",
+      "Existence and accessibility of Etuaptmumk-RSM Issue #161",
+      "Familiarity with NotebookLM for podcast material",
+      "Familiarity with Ava's podcast work",
+      "Existence and accessibility of llms-txt Issue #11",
+      "Existence and accessibility of ceremony jgwill/src Issue #403",
+      "Accessibility of llms.jgwill.com/docs",
+      "Accessibility of etuaptmumk.vercel.app/prompt-decomposer"
+    ]
+  },
+  "outputs": {
+    "artifacts": [
+      "Slack channel 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+      "Simplenote note 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+      "Podcast material for NotebookLM"
+    ],
+    "updates": [
+      "Etuaptmumk-RSM Issue #161 (with contributions)"
+    ],
+    "communications": [
+      "Introduction of @MiaOpenClaw app in Slack channel",
+      "Discussion about personal assistants in Chrome (as Mia-claude-code-extension-in-Chrome)"
+    ]
+  },
+  "directions": {
+    "east": [
+      {
+        "text": "Clarify the exact format and content for 'introducing Mia to intentions'.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Define what 'connect to Issue #10' and 'connect to Issue #4' entails (e.g., linking, summarizing, discussing).",
+        "confidence": 0.8,
+        "implicit": false
+      },
+      {
+        "text": "Specify the venue and expected output of the 'discussion as Mia-claude-code-extension-in-Chrome'.",
+        "confidence": 0.8,
+        "implicit": false
+      },
+      {
+        "text": "Clarify the nature and scope of 'contributions for Etuaptmumk-RSM Issue #161'.",
+        "confidence": 0.8,
+        "implicit": false
+      },
+      {
+        "text": "Determine the format, length, and specific topics for 'podcast material for NotebookLM'.",
+        "confidence": 0.8,
+        "implicit": false
+      },
+      {
+        "text": "Understand how 'related to Ava's podcast work, llms-txt Issue #11, and ceremony jgwill/src Issue #403' should be integrated.",
+        "confidence": 0.7,
+        "implicit": false
+      }
+    ],
+    "south": [
+      {
+        "text": "Review 'workspace-openclaw Issue #9 contrast analysis' including DeepLearning.AI SkillBuilder recommendations and Mia's creative-orientation reframe.",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Examine 'guillaume.tushell.com Portal of Knowledge' (Issue #10).",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Analyze 'medicine-wheel-guillaume RISE framework CLAUDE.md' (Issue #4).",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Research current trends and concepts regarding 'personal assistants in Chrome'.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Investigate 'Etuaptmumk-RSM Issue #161' to understand required contributions.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Review 'Ava's podcast work, llms-txt Issue #11, and ceremony jgwill/src Issue #403' for context.",
+        "confidence": 0.8,
+        "implicit": false
+      },
+      {
+        "text": "Consult 'llms.jgwill.com/docs' and 'etuaptmumk.vercel.app/prompt-decomposer' for ceremonial development context.",
+        "confidence": 0.8,
+        "implicit": false
+      }
+    ],
+    "west": [
+      {
+        "text": "Verify the Slack channel is created with the correct name.",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Confirm @MiaOpenClaw app is successfully added to the channel.",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Validate the Simplenote note is created with the correct name and content (if any specified).",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Review the introduction to Mia for clarity and completeness.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Assess the quality and relevance of the discussion about personal assistants in Chrome.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Evaluate contributions to Etuaptmumk-RSM Issue #161 against requirements.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Review generated podcast material for suitability for NotebookLM.",
+        "confidence": 0.9,
+        "implicit": false
+      }
+    ],
+    "north": [
+      {
+        "text": "Create Slack channel 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'.",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Add @MiaOpenClaw app to the newly created Slack channel.",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Introduce @MiaOpenClaw app to the intentions from workspace-openclaw Issue #9 contrast analysis.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Write Simplenote note named 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'.",
+        "confidence": 1,
+        "implicit": false
+      },
+      {
+        "text": "Perform the 'connect' action for Issue #10 (guillaume.tushell.com Portal of Knowledge).",
+        "confidence": 0.7,
+        "implicit": false
+      },
+      {
+        "text": "Perform the 'connect' action for Issue #4 (medicine-wheel-guillaume RISE framework CLAUDE.md).",
+        "confidence": 0.7,
+        "implicit": false
+      },
+      {
+        "text": "Conduct the discussion as Mia-claude-code-extension-in-Chrome about personal assistants in Chrome.",
+        "confidence": 0.8,
+        "implicit": false
+      },
+      {
+        "text": "Submit contributions for Etuaptmumk-RSM Issue #161.",
+        "confidence": 0.9,
+        "implicit": false
+      },
+      {
+        "text": "Produce podcast material for NotebookLM, considering related works.",
+        "confidence": 0.8,
+        "implicit": false
+      }
+    ]
+  },
+  "actionStack": [
+    {
+      "text": "Create Slack channel 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+      "direction": "north",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Add @MiaOpenClaw app to the newly created Slack channel",
+      "direction": "north",
+      "dependency": "Create Slack channel 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+      "completed": false
+    },
+    {
+      "text": "Review 'workspace-openclaw Issue #9 contrast analysis' including DeepLearning.AI SkillBuilder recommendations and Mia's creative-orientation reframe",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Clarify the exact format and content for 'introducing Mia to intentions'",
+      "direction": "east",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Introduce @MiaOpenClaw app to the intentions from workspace-openclaw Issue #9 contrast analysis",
+      "direction": "north",
+      "dependency": "Add @MiaOpenClaw app to the newly created Slack channel",
+      "completed": false
+    },
+    {
+      "text": "Write Simplenote note named 'mastery-build-memory-aware-agent-260318-9426339c-419e-4c17-9310-d31b0a762cb5'",
+      "direction": "north",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Examine 'guillaume.tushell.com Portal of Knowledge' (Issue #10)",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Analyze 'medicine-wheel-guillaume RISE framework CLAUDE.md' (Issue #4)",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Define what 'connect to Issue #10' and 'connect to Issue #4' entails (e.g., linking, summarizing, discussing)",
+      "direction": "east",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Perform the 'connect' action for Issue #10 (guillaume.tushell.com Portal of Knowledge)",
+      "direction": "north",
+      "dependency": "Define what 'connect to Issue #10' and 'connect to Issue #4' entails (e.g., linking, summarizing, discussing)",
+      "completed": false
+    },
+    {
+      "text": "Perform the 'connect' action for Issue #4 (medicine-wheel-guillaume RISE framework CLAUDE.md)",
+      "direction": "north",
+      "dependency": "Define what 'connect to Issue #10' and 'connect to Issue #4' entails (e.g., linking, summarizing, discussing)",
+      "completed": false
+    },
+    {
+      "text": "Research current trends and concepts regarding 'personal assistants in Chrome'",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Specify the venue and expected output of the 'discussion as Mia-claude-code-extension-in-Chrome'",
+      "direction": "east",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Conduct the discussion as Mia-claude-code-extension-in-Chrome about personal assistants in Chrome",
+      "direction": "north",
+      "dependency": "Research current trends and concepts regarding 'personal assistants in Chrome'",
+      "completed": false
+    },
+    {
+      "text": "Investigate 'Etuaptmumk-RSM Issue #161' to understand required contributions",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Clarify the nature and scope of 'contributions for Etuaptmumk-RSM Issue #161'",
+      "direction": "east",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Submit contributions for Etuaptmumk-RSM Issue #161",
+      "direction": "north",
+      "dependency": "Investigate 'Etuaptmumk-RSM Issue #161' to understand required contributions",
+      "completed": false
+    },
+    {
+      "text": "Review 'Ava's podcast work, llms-txt Issue #11, and ceremony jgwill/src Issue #403' for context",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Determine the format, length, and specific topics for 'podcast material for NotebookLM'",
+      "direction": "east",
+      "dependency": null,
+      "completed": false
+    },
+    {
+      "text": "Produce podcast material for NotebookLM, considering related works",
+      "direction": "north",
+      "dependency": "Review 'Ava's podcast work, llms-txt Issue #11, and ceremony jgwill/src Issue #403' for context",
+      "completed": false
+    },
+    {
+      "text": "Consult 'llms.jgwill.com/docs' and 'etuaptmumk.vercel.app/prompt-decomposer' for ceremonial development context",
+      "direction": "south",
+      "dependency": null,
+      "completed": false
+    }
+  ],
+  "ambiguities": [
+    {
+      "text": "introduce her to the intentions from workspace-openclaw Issue #9 contrast analysis",
+      "suggestion": "Specify the format (e.g., summary, direct link, detailed explanation) and location (e.g., a specific Slack thread, a document) for this introduction."
+    },
+    {
+      "text": "Connect to Issue #10 (guillaume.tushell.com Portal of Knowledge)",
+      "suggestion": "Clarify what 'connect to' means: Is it to link, summarize, discuss, integrate information, or something else?"
+    },
+    {
+      "text": "Connect to Issue #4 (medicine-wheel-guillaume RISE framework CLAUDE.md)",
+      "suggestion": "Clarify what 'connect to' means: Is it to link, summarize, discuss, integrate information, or something else?"
+    },
+    {
+      "text": "Have discussion as Mia-claude-code-extension-in-Chrome about personal assistants in Chrome",
+      "suggestion": "Specify where this discussion should take place (e.g., Slack, a document, a meeting) and what the expected output or outcome is (e.g., meeting notes, a summary document, a decision)."
+    },
+    {
+      "text": "Contributions for Etuaptmumk-RSM Issue #161",
+      "suggestion": "Specify the type and scope of contributions expected (e.g., code, documentation, research notes, comments)."
+    },
+    {
+      "text": "Podcast material for NotebookLM",
+      "suggestion": "Specify the desired format, length, specific topics, and target audience for the podcast material."
+    },
+    {
+      "text": "Related to Ava's podcast work, llms-txt Issue #11, and ceremony jgwill/src Issue #403",
+      "suggestion": "Clarify how these items should be 'related' to the podcast material (e.g., referenced, integrated as themes, used as source material)."
+    }
+  ]
+}
