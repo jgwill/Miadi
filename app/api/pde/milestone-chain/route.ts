@@ -34,6 +34,7 @@ import {
   detachChildPde,
   updateMilestoneChainRootPde,
   reconcileMilestoneChainCount,
+  stampGhMilestoneCreatedAt,
 } from "@/lib/pde-redis"
 import * as neon from "@/lib/pde-neon"
 
@@ -310,7 +311,7 @@ export async function POST(request: NextRequest) {
       }
 
       case "backfill-gh-created-at": {
-        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        let chain = await getMilestoneChain(redis, repository, milestoneNumber)
         if (!chain) {
           return NextResponse.json(
             { error: "Not Found", message: "Milestone chain not found" },
@@ -360,17 +361,8 @@ export async function POST(request: NextRequest) {
         }
 
         if (ghCreatedAt) {
-          chain.ghMilestoneCreatedAt = ghCreatedAt
-          chain.updatedAt = new Date().toISOString()
-          await redis.set(
-            `pde:milestone:${repository}:${milestoneNumber}`,
-            JSON.stringify(chain)
-          )
-          trace("api.milestone-chain.backfill-gh-created-at.success", {
-            repository,
-            milestoneNumber,
-            ghMilestoneCreatedAt: ghCreatedAt,
-          })
+          const updated = await stampGhMilestoneCreatedAt(redis, repository, milestoneNumber, ghCreatedAt)
+          if (updated) chain = updated
         }
 
         return NextResponse.json({

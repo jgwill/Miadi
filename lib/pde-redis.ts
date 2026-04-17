@@ -487,3 +487,21 @@ export async function reconcileMilestoneChainCount(
 
   return { chain, corrected: false, previousCount }
 }
+
+/**
+ * Stamp ghMilestoneCreatedAt on a chain (used by backfill action).
+ */
+export async function stampGhMilestoneCreatedAt(
+  redis: Redis,
+  repo: string,
+  milestoneNumber: number,
+  ghCreatedAt: string
+): Promise<MilestoneChain | null> {
+  const chain = await getMilestoneChain(redis, repo, milestoneNumber)
+  if (!chain) return null
+  chain.ghMilestoneCreatedAt = ghCreatedAt
+  chain.updatedAt = new Date().toISOString()
+  await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
+  trace("pde.milestone.chain.ghCreatedAtStamped", { repo, milestoneNumber, ghCreatedAt })
+  return chain
+}

@@ -173,6 +173,7 @@ export class GitHubWebhookETL {
           description: payload.milestone.description || '',
           state: payload.milestone.state || 'open',
           due_on: payload.milestone.due_on || null,
+          created_at: payload.milestone.created_at || null,
           html_url: payload.milestone.html_url || '',
         },
       }),
