@@ -385,12 +385,15 @@ export async function attachChildPde(
   // Only increment counters when the child is NEW (prevents double-count from
   // duplicate webhook events like issues.opened + issues.milestoned)
   if (added != null && added >= 1 && milestoneInfo) {
+    // Re-read chain right before write to minimize race window with concurrent
+    // status updates (e.g., updateMilestoneChainStatus setting closed/closedAt)
     const chain = await getMilestoneChain(redis, milestoneInfo.repo, milestoneInfo.milestoneNumber)
     if (chain) {
-      chain.childCount += 1
+      chain.childCount = (chain.childCount || 0) + 1
       chain.lastChildAttachedAt = new Date(now).toISOString()
       if (issueNumber) chain.lastIssueNumber = issueNumber
       chain.updatedAt = new Date(now).toISOString()
+      // Preserve status fields — never regress status or closedAt
       await redis.set(milestoneKey(milestoneInfo.repo, milestoneInfo.milestoneNumber), JSON.stringify(chain))
     }
   }
