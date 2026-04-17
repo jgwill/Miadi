@@ -23,9 +23,9 @@ ISSUE_LABELS=$(echo "$PAYLOAD" | jq -r '[.issue.labels[].name] | join(", ") // "
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // ""')
 MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.milestone.number // 0')
 MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.due_on // ""')
-REPO_OWNER=$(echo "$PAYLOAD" | jq -r '.repository.owner.login // .repository.owner // "unknown"')
-REPO_NAME=$(echo "$PAYLOAD" | jq -r '.repository.name // "unknown"')
-REPO_FULL_NAME="${REPO_OWNER}/${REPO_NAME}"
+REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown/unknown"')
+REPO_OWNER="${REPO_FULL_NAME%%/*}"
+REPO_NAME="${REPO_FULL_NAME#*/}"
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 MIADI_API="http://localhost:3335"
