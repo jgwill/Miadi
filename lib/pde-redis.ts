@@ -450,3 +450,32 @@ export async function updateMilestoneChainRootPde(
   trace("pde.milestone.chain.rootUpdated", { repo, milestoneNumber, newRootPdeId })
   return chain
 }
+
+/**
+ * Reconcile childCount with the actual size of the children sorted set.
+ * Returns the corrected chain, or null if no chain exists.
+ */
+export async function reconcileMilestoneChainCount(
+  redis: Redis,
+  repo: string,
+  milestoneNumber: number,
+): Promise<{ chain: MilestoneChain; corrected: boolean; previousCount: number } | null> {
+  const chain = await getMilestoneChain(redis, repo, milestoneNumber)
+  if (!chain) return null
+
+  const children = await listChildPdes(redis, chain.rootPdeId, 1000)
+  const actualCount = children.length
+  const previousCount = chain.childCount
+
+  if (actualCount !== previousCount) {
+    chain.childCount = actualCount
+    chain.updatedAt = new Date().toISOString()
+    await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
+    trace("pde.milestone.chain.countReconciled", {
+      repo, milestoneNumber, previousCount, actualCount,
+    })
+    return { chain, corrected: true, previousCount }
+  }
+
+  return { chain, corrected: false, previousCount }
+}

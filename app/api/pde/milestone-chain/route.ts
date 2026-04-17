@@ -17,6 +17,7 @@
  *   { action: "list-children", repository: string, milestoneNumber: number }
  *   { action: "detach-child", repository: string, milestoneNumber: number, childPdeId: string }
  *   { action: "reset-root", repository: string, milestoneNumber: number, rootPdeId: string }
+ *   { action: "reconcile-count", repository: string, milestoneNumber: number }
  */
 
 import { NextRequest, NextResponse } from "next/server"
@@ -31,6 +32,7 @@ import {
   listChildPdes,
   detachChildPde,
   updateMilestoneChainRootPde,
+  reconcileMilestoneChainCount,
 } from "@/lib/pde-redis"
 import * as neon from "@/lib/pde-neon"
 
@@ -273,6 +275,23 @@ export async function POST(request: NextRequest) {
         })
 
         return NextResponse.json({ success: true, chain: updated })
+      }
+
+      case "reconcile-count": {
+        const result = await reconcileMilestoneChainCount(redis, repository, milestoneNumber)
+        if (!result) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        return NextResponse.json({
+          success: true,
+          corrected: result.corrected,
+          previousCount: result.previousCount,
+          chain: result.chain,
+        })
       }
 
       default:
