@@ -381,7 +381,7 @@ export async function attachChildPde(
 
   // Only increment counters when the child is NEW (prevents double-count from
   // duplicate webhook events like issues.opened + issues.milestoned)
-  if (added === 1 && milestoneInfo) {
+  if (added != null && added >= 1 && milestoneInfo) {
     const chain = await getMilestoneChain(redis, milestoneInfo.repo, milestoneInfo.milestoneNumber)
     if (chain) {
       chain.childCount += 1

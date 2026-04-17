@@ -125,6 +125,11 @@ export interface AgentFriendlyGitHubEvent {
 
   // Action context (for events like issue.opened, pr.closed, etc.)
   action?: string
+
+  // Webhook changes object — contains previous values for fields that changed.
+  // Preserved from the raw GitHub payload so handlers can read old state
+  // (e.g., .changes.milestone for demilestoned events).
+  changes?: Record<string, any>
   
   // User who triggered the event
   sender: {
@@ -146,7 +151,8 @@ export class GitHubWebhookETL {
       timestamp: new Date().toISOString(),
       repository: this.extractRepository(payload),
       sender: this.extractSender(payload),
-      action: payload.action
+      action: payload.action,
+      ...(payload.changes && { changes: payload.changes }),
     }
 
     // Add event-specific data based on event type

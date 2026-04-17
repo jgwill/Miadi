@@ -34,11 +34,11 @@ if [ -n "$PAYLOAD" ]; then
   MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // empty')
 
   # For demilestoned events, .issue.milestone is null — read the milestone
-  # being LEFT from .changes.milestone (GitHub webhook v2 format: .changes
-  # contains the previous value of whatever field changed).
+  # being LEFT from .changes.milestone.from (GitHub webhook format: .changes
+  # nests the previous value under .from).
   if [ -z "$MILESTONE_NUMBER" ] && [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
-    MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.changes.milestone.number // empty')
-    MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.changes.milestone.title // empty')
+    MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.changes.milestone.from.number // empty')
+    MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.changes.milestone.from.title // empty')
     if [ -n "$MILESTONE_NUMBER" ]; then
       echo "📌 Demilestoned: routing closing observation to leaving milestone #${MILESTONE_NUMBER}" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
