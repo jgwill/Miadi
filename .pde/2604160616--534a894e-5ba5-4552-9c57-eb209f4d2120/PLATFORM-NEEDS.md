@@ -132,3 +132,4 @@ The others (R, S, U, V, X, Y) wait for a concrete trigger — an incident, a UI 
 ---
 
 **Kept out of this file on purpose:** anything already in A–P, anything in the three _archived_* rispecs, anything that would duplicate `validation-checklist.md` oracles. If you catch yourself pasting an oracle block here, move it back to the checklist.
+  
