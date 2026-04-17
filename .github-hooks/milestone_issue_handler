@@ -244,12 +244,30 @@ if [ "$SHOULD_TRIGGER" = "true" ]; then
     MIACO_BIN=$(which miaco 2>/dev/null || echo "/src/mia-code/miaco/bin/miaco")
     if [ -x "$MIACO_BIN" ]; then
         MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. First issue: #${ISSUE_NUMBER} — ${ISSUE_TITLE}"
+        ISSUE_URL="https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}"
+
+        # Build miaco args with structured metadata so the decomposition
+        # carries provenance back to the issue and milestone chain
+        MIACO_ARGS=(decompose run --engine codex -w "$WORKSPACE_PATH" -p "$MILESTONE_PROMPT")
+
+        # Thread parent PDE when root is a real miaco UUID
+        if [ "$ROOT_IS_SYNTHETIC" = "false" ] && [ -n "$CHAIN_ROOT_PDE" ]; then
+            MIACO_ARGS+=(--parent "$CHAIN_ROOT_PDE")
+        fi
+
+        # Structured metadata — always included
+        METADATA_JSON=$(jq -n \
+          --arg repo "$REPO_FULL_NAME" \
+          --argjson ms "$MILESTONE_NUMBER" \
+          --argjson issue "$ISSUE_NUMBER" \
+          --arg issueUrl "$ISSUE_URL" \
+          --arg milestoneTitle "$MILESTONE_TITLE" \
+          '{repository: $repo, milestoneNumber: $ms, issueNumber: $issue, issueUrl: $issueUrl, milestoneTitle: $milestoneTitle}')
+
         echo "🧠 Triggering root PDE decomposition via miaco..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   📋 metadata: $METADATA_JSON" | tee -a "$WEBHOOK_OUTPUT_FILE"
         (cd "$WORKSPACE_PATH" && \
-            "$MIACO_BIN" decompose run \
-                --engine codex \
-                -w "$WORKSPACE_PATH" \
-                -p "$MILESTONE_PROMPT" 2>&1 | tail -5) &
+            "$MIACO_BIN" "${MIACO_ARGS[@]}" 2>&1 | tail -5) &
         echo "   ✅ miaco decomposition triggered (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
         echo "   ⚠️  miaco not found at $MIACO_BIN — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
