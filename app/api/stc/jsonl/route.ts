@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { resolveWorkspace } from '@/lib/stc/workspace-resolver';
 import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-manager';
+import { trace } from '@/lib/tracer';
 
 function getCoaiaDir(workspacePath: string): string {
   return path.join(workspacePath, '.coaia');
@@ -76,7 +77,29 @@ export async function PUT(request: NextRequest) {
     }
 
     const filePath = path.join(coaiaDir, file);
-    fs.writeFileSync(filePath, content);
+
+    // Sanitize: strip empty-observation entity lines before writing
+    const sanitized = content
+      .split('\n')
+      .filter((line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed) return false;
+        try {
+          const rec = JSON.parse(trimmed);
+          if (rec.type === 'entity') {
+            if (!rec.entityType || !rec.observations || rec.observations.length === 0) {
+              trace('stc.jsonl.put.skippedInvalidRecord', { file, entityType: rec.entityType ?? null });
+              return false;
+            }
+          }
+          return true;
+        } catch {
+          return true; // preserve non-JSON lines
+        }
+      })
+      .join('\n') + '\n';
+
+    fs.writeFileSync(filePath, sanitized);
 
     // Auto-commit if enabled
     const shouldCommit = isAutoCommitEnabled(repository);

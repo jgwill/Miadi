@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { resolveWorkspace, STCWorkspace } from './workspace-resolver';
+import { trace } from '../tracer';
 
 export interface WorkspaceChart {
   chartId: string;
@@ -45,6 +46,47 @@ export function getSTCChartPath(workspacePath: string, chartName?: string): stri
   const coaiaDir = getCoaiaDir(workspacePath);
   const filename = chartName ? `${chartName}.jsonl` : STC_CHART_SUFFIX;
   return path.join(coaiaDir, filename);
+}
+
+/**
+ * Check whether a chart record is valid for persistence.
+ * Entity records must have a non-null entityType AND at least one observation.
+ * Relation records are always valid (they don't carry observations).
+ */
+function isValidRecord(record: ChartRecord): boolean {
+  if (record.type === 'relation') return true;
+  // Entity records: entityType must be truthy and observations non-empty
+  if (!record.entityType) return false;
+  if (!record.observations || record.observations.length === 0) return false;
+  return true;
+}
+
+/**
+ * Write chart records to JSONL, filtering out invalid entity lines.
+ * Emits a trace when bad records are skipped.
+ */
+function writeChartRecords(chartPath: string, records: ChartRecord[]): void {
+  const clean: ChartRecord[] = [];
+  let skipped = 0;
+
+  for (const r of records) {
+    if (isValidRecord(r)) {
+      clean.push(r);
+    } else {
+      skipped++;
+      trace('stc.chart.skippedInvalidRecord', {
+        chartPath,
+        entityType: r.entityType ?? null,
+        observationsLength: r.observations?.length ?? 0,
+      });
+    }
+  }
+
+  if (skipped > 0) {
+    trace('stc.chart.hygieneSummary', { chartPath, skipped, kept: clean.length });
+  }
+
+  fs.writeFileSync(chartPath, clean.map(r => JSON.stringify(r)).join('\n') + '\n');
 }
 
 /**
@@ -157,8 +199,7 @@ export function initializeWorkspaceChart(
     ];
 
     // Write JSONL file
-    const content = records.map(r => JSON.stringify(r)).join('\n') + '\n';
-    fs.writeFileSync(chartPath, content);
+    writeChartRecords(chartPath, records);
 
     return { success: true, chartPath };
   } catch (error) {
@@ -222,8 +263,7 @@ export function addChartObservation(
     }
 
     // Write back
-    const newContent = records.map(r => JSON.stringify(r)).join('\n') + '\n';
-    fs.writeFileSync(chartPath, newContent);
+    writeChartRecords(chartPath, records);
 
     return { success: true };
   } catch (error) {
@@ -313,8 +353,7 @@ export function addChartActionStep(
 
     records.push(actionEntity, actionRelation, advanceRelation);
 
-    const newContent = records.map(r => JSON.stringify(r)).join('\n') + '\n';
-    fs.writeFileSync(chartPath, newContent);
+    writeChartRecords(chartPath, records);
 
     return { success: true, actionId };
   } catch (error) {
@@ -401,8 +440,7 @@ export function addChartNarrativeBeat(
 
     records.push(beatEntity, beatRelation);
 
-    const newContent = records.map(r => JSON.stringify(r)).join('\n') + '\n';
-    fs.writeFileSync(chartPath, newContent);
+    writeChartRecords(chartPath, records);
 
     return { success: true, beatId };
   } catch (error) {
@@ -710,7 +748,7 @@ export function updateChartDesiredOutcome(
     records[idx].observations = [text];
     if (records[idx].metadata) records[idx].metadata!.updatedAt = new Date().toISOString();
 
-    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, records);
     return { success: true };
   } catch (error) {
     return { success: false, error: `Failed to update desired outcome: ${error}` };
@@ -757,7 +795,7 @@ export function updateChartCurrentReality(
     cr.observations[index] = text;
     if (cr.metadata) cr.metadata.updatedAt = new Date().toISOString();
 
-    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, records);
     return { success: true };
   } catch (error) {
     return { success: false, error: `Failed to update current reality: ${error}` };
@@ -803,7 +841,7 @@ export function deleteChartCurrentReality(
     cr.observations.splice(index, 1);
     if (cr.metadata) cr.metadata.updatedAt = new Date().toISOString();
 
-    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, records);
     return { success: true };
   } catch (error) {
     return { success: false, error: `Failed to delete observation: ${error}` };
@@ -845,7 +883,7 @@ export function updateChartActionStep(
     records[actionIdx].observations = [text];
     if (records[actionIdx].metadata) records[actionIdx].metadata!.updatedAt = new Date().toISOString();
 
-    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, records);
     return { success: true };
   } catch (error) {
     return { success: false, error: `Failed to update action step: ${error}` };
@@ -888,7 +926,7 @@ export function deleteChartActionStep(
       return { success: false, error: 'Action step not found' };
     }
 
-    fs.writeFileSync(chartPath, filtered.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, filtered);
     return { success: true };
   } catch (error) {
     return { success: false, error: `Failed to delete action step: ${error}` };
@@ -937,7 +975,7 @@ export function toggleChartActionStep(
       delete action.metadata.completedAt;
     }
 
-    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, records);
     return { success: true, completed: newStatus };
   } catch (error) {
     return { success: false, error: `Failed to toggle action: ${error}` };
@@ -1056,7 +1094,7 @@ export function telescopeChartActionStep(
     ];
 
     records.push(...newRecords);
-    fs.writeFileSync(chartPath, records.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeChartRecords(chartPath, records);
     return { success: true, newChartId };
   } catch (error) {
     return { success: false, error: `Failed to telescope action: ${error}` };
