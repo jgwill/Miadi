@@ -218,10 +218,29 @@ else
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# STEP 4: (Optional) Trigger miaco PDE root decomposition if chain was just created
+# STEP 4: Trigger miaco PDE root decomposition on first real issue
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# The bare milestone handler may pre-create the chain on milestone.created,
+# so CHAIN_CREATED is false when the first issue arrives. We also fire miaco
+# when the chain already exists with a synthetic rootPdeId and had zero
+# children before this attach (meaning this issue IS the first one).
 
+PREV_CHILD_COUNT=$(echo "$CHAIN_RESPONSE" | jq -r '.chain.childCount // 0')
+ROOT_IS_SYNTHETIC=false
+case "$CHAIN_ROOT_PDE" in
+  milestone-root-*) ROOT_IS_SYNTHETIC=true ;;
+esac
+
+SHOULD_TRIGGER=false
 if [ "$CHAIN_CREATED" = "true" ]; then
+    SHOULD_TRIGGER=true
+    echo "   🧠 miaco trigger: chain just created" | tee -a "$WEBHOOK_OUTPUT_FILE"
+elif [ "$ROOT_IS_SYNTHETIC" = "true" ] && [ "$PREV_CHILD_COUNT" -eq 0 ] 2>/dev/null; then
+    SHOULD_TRIGGER=true
+    echo "   🧠 miaco trigger: first child on pre-created chain (synthetic root)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+if [ "$SHOULD_TRIGGER" = "true" ]; then
     MIACO_BIN=$(which miaco 2>/dev/null || echo "/src/mia-code/miaco/bin/miaco")
     if [ -x "$MIACO_BIN" ]; then
         MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. First issue: #${ISSUE_NUMBER} — ${ISSUE_TITLE}"
