@@ -18,6 +18,7 @@
  *   { action: "detach-child", repository: string, milestoneNumber: number, childPdeId: string }
  *   { action: "reset-root", repository: string, milestoneNumber: number, rootPdeId: string }
  *   { action: "reconcile-count", repository: string, milestoneNumber: number }
+ *   { action: "backfill-gh-created-at", repository: string, milestoneNumber: number }
  */
 
 import { NextRequest, NextResponse } from "next/server"
@@ -306,6 +307,78 @@ export async function POST(request: NextRequest) {
         })
 
         return NextResponse.json({ success: true, chain: updated })
+      }
+
+      case "backfill-gh-created-at": {
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        if (chain.ghMilestoneCreatedAt) {
+          return NextResponse.json({
+            success: true,
+            alreadySet: true,
+            ghMilestoneCreatedAt: chain.ghMilestoneCreatedAt,
+            chain,
+          })
+        }
+
+        // Fire-and-forget-safe: attempt GitHub API, but never fail the response
+        let ghCreatedAt: string | null = null
+        try {
+          const ghToken = process.env.GITHUB_TOKEN
+          if (!ghToken) throw new Error("GITHUB_TOKEN not configured")
+
+          const ghRes = await fetch(
+            `https://api.github.com/repos/${repository}/milestones/${milestoneNumber}`,
+            {
+              headers: {
+                Authorization: `Bearer ${ghToken}`,
+                Accept: "application/vnd.github+json",
+              },
+            }
+          )
+          if (!ghRes.ok) throw new Error(`GitHub API ${ghRes.status}: ${ghRes.statusText}`)
+
+          const ghData = await ghRes.json()
+          ghCreatedAt = ghData.created_at ?? null
+        } catch (err) {
+          trace("api.milestone-chain.backfill-gh-created-at.github-error", {
+            repository,
+            milestoneNumber,
+            error: String(err),
+          })
+          return NextResponse.json({
+            success: false,
+            message: `GitHub API call failed: ${String(err)}`,
+            chain,
+          })
+        }
+
+        if (ghCreatedAt) {
+          chain.ghMilestoneCreatedAt = ghCreatedAt
+          chain.updatedAt = new Date().toISOString()
+          await redis.set(
+            `pde:milestone:${repository}:${milestoneNumber}`,
+            JSON.stringify(chain)
+          )
+          trace("api.milestone-chain.backfill-gh-created-at.success", {
+            repository,
+            milestoneNumber,
+            ghMilestoneCreatedAt: ghCreatedAt,
+          })
+        }
+
+        return NextResponse.json({
+          success: true,
+          backfilled: !!ghCreatedAt,
+          ghMilestoneCreatedAt: ghCreatedAt,
+          chain,
+        })
       }
 
       case "reconcile-count": {
