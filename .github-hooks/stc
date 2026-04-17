@@ -290,12 +290,23 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
     echo "   ✓ Chart ready for $REPO_FULL_NAME (chart: $CHART_LABEL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
     # Add observation about this webhook event
-    OBSERVATION="@${BOT_NAME} triggered: Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE} (${EVENT_TYPE})"
-    curl -s -X POST http://localhost:3335/api/stc/charts \
-      -H "Content-Type: application/json" \
-      -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" >/dev/null 2>&1
-    
-    echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    # Dedup: When a new issue is created inside a milestone, GitHub fires BOTH
+    # issues.opened and issues.milestoned. Skip the opened observation when the
+    # issue already has a milestone — the milestoned event will write it instead.
+    SKIP_OBSERVATION=false
+    if [ "$WEBHOOK_ACTION" = "opened" ] && [ -n "$MILESTONE_NUMBER" ]; then
+      SKIP_OBSERVATION=true
+      echo "   ℹ️  Skipping opened observation (issue has milestone — milestoned event will write it)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+
+    if [ "$SKIP_OBSERVATION" = "false" ]; then
+      OBSERVATION="@${BOT_NAME} triggered: Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE} (${EVENT_TYPE})"
+      curl -s -X POST http://localhost:3335/api/stc/charts \
+        -H "Content-Type: application/json" \
+        -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" >/dev/null 2>&1
+      
+      echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
     
     # Auto-commit: enabled if env var is true OR workspace autoSync is true
     SHOULD_COMMIT="false"
