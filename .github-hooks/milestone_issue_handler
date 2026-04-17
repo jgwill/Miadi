@@ -50,11 +50,14 @@ esac
 # DEMILESTONED: detach child from OLD milestone, then exit
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
-    OLD_MS_NUMBER=$(echo "$PAYLOAD" | jq -r '.changes.milestone.from.number // 0')
-    OLD_MS_TITLE=$(echo "$PAYLOAD" | jq -r '.changes.milestone.from.title // ""')
+    # GitHub's issues.demilestoned payload carries the leaving milestone at
+    # top-level .milestone. Some webhook variants nest it under
+    # .changes.milestone.from — read both.
+    OLD_MS_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // .changes.milestone.from.number // 0')
+    OLD_MS_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // .changes.milestone.from.title // ""')
 
-    if [ "$OLD_MS_NUMBER" -eq 0 ] 2>/dev/null || [ -z "$OLD_MS_TITLE" ]; then
-        echo "⚠️  Demilestoned but no old milestone in .changes — nothing to detach" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    if [ "$OLD_MS_NUMBER" -eq 0 ] 2>/dev/null; then
+        echo "⚠️  Demilestoned but no old milestone found in payload — nothing to detach" | tee -a "$WEBHOOK_OUTPUT_FILE"
         exit 0
     fi
 

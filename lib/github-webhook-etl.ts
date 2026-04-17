@@ -130,6 +130,19 @@ export interface AgentFriendlyGitHubEvent {
   // Preserved from the raw GitHub payload so handlers can read old state
   // (e.g., .changes.milestone for demilestoned events).
   changes?: Record<string, any>
+
+  // Top-level milestone from the raw payload. GitHub includes this on
+  // `issues.demilestoned` (and `milestoned`) as the milestone being
+  // left/joined — distinct from `issue.milestone` which reflects current
+  // state (null after demilestone).
+  milestone?: {
+    number: number
+    title: string
+    description: string
+    state: string
+    due_on: string | null
+    html_url: string
+  }
   
   // User who triggered the event
   sender: {
@@ -153,6 +166,16 @@ export class GitHubWebhookETL {
       sender: this.extractSender(payload),
       action: payload.action,
       ...(payload.changes && { changes: payload.changes }),
+      ...(payload.milestone && {
+        milestone: {
+          number: payload.milestone.number || 0,
+          title: payload.milestone.title || '',
+          description: payload.milestone.description || '',
+          state: payload.milestone.state || 'open',
+          due_on: payload.milestone.due_on || null,
+          html_url: payload.milestone.html_url || '',
+        },
+      }),
     }
 
     // Add event-specific data based on event type

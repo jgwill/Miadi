@@ -34,15 +34,16 @@ if [ -n "$PAYLOAD" ]; then
   MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // empty')
 
   # For demilestoned events, .issue.milestone is null — read the milestone
-  # being LEFT from .changes.milestone.from (GitHub webhook format: .changes
-  # nests the previous value under .from).
+  # being LEFT from top-level .milestone (GitHub's actual payload shape for
+  # issues.demilestoned). Fall back to .changes.milestone.from for payloads
+  # that do carry the changes envelope.
   if [ -z "$MILESTONE_NUMBER" ] && [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
-    MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.changes.milestone.from.number // empty')
-    MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.changes.milestone.from.title // empty')
+    MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // .changes.milestone.from.number // empty')
+    MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // .changes.milestone.from.title // empty')
     if [ -n "$MILESTONE_NUMBER" ]; then
       echo "📌 Demilestoned: routing closing observation to leaving milestone #${MILESTONE_NUMBER}" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-      echo "⚠️  Demilestoned event but no milestone found in .changes — falling back to default chart" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      echo "⚠️  Demilestoned event but no milestone found — falling back to default chart" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
   fi
 fi
