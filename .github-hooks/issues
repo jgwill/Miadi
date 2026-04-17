@@ -61,8 +61,12 @@ fi
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // ""')
 MILESTONE_HANDLER="/a/src/Miadi/.github-hooks/milestone_issue_handler"
 
-if [ -n "$MILESTONE_TITLE" ] && [ -x "$MILESTONE_HANDLER" ]; then
-  echo "🎯 Issue #$ISSUE_NUMBER has milestone '$MILESTONE_TITLE' - delegating to milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
+# Dispatch when issue has a milestone OR when demilestoned (issue.milestone is
+# null on demilestoned — the leaving milestone lives at top-level .milestone)
+if [ -x "$MILESTONE_HANDLER" ] && { [ -n "$MILESTONE_TITLE" ] || [ "$WEBHOOK_ACTION" = "demilestoned" ]; }; then
+  DISPATCH_REASON="has milestone '$MILESTONE_TITLE'"
+  [ "$WEBHOOK_ACTION" = "demilestoned" ] && DISPATCH_REASON="demilestoned (leaving milestone)"
+  echo "🎯 Issue #$ISSUE_NUMBER $DISPATCH_REASON - delegating to milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
   (echo "$PAYLOAD" | "$MILESTONE_HANDLER" 2>&1) &
 fi
 
