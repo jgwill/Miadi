@@ -382,6 +382,11 @@ export async function attachChildPde(
     await redis.set(redisKey(childPdeId), JSON.stringify(childEvent))
   }
 
+  // Re-attach: member already existed in the sorted set — no counter bump needed
+  if (added != null && added < 1) {
+    trace("pde.chain.attach.reattach-noop", { parentPdeId, childPdeId })
+  }
+
   // Only increment counters when the child is NEW (prevents double-count from
   // duplicate webhook events like issues.opened + issues.milestoned)
   if (added != null && added >= 1 && milestoneInfo) {
