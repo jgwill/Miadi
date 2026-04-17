@@ -185,6 +185,14 @@ export async function POST(request: NextRequest) {
           )
         }
 
+        // Validate issueNumber is a positive integer
+        if (issueNumber !== undefined && (typeof issueNumber !== "number" || issueNumber < 1 || !Number.isInteger(issueNumber))) {
+          return NextResponse.json(
+            { error: "Bad Request", message: "issueNumber must be a positive integer" },
+            { status: 400 }
+          )
+        }
+
         await attachChildPde(redis, parentPdeId, childPdeId, issueNumber, {
           repo: repository,
           milestoneNumber,
