@@ -37,9 +37,49 @@ if [ -z "$MILESTONE_TITLE" ] || [ "$MILESTONE_NUMBER" -eq 0 ] 2>/dev/null; then
     exit 0
 fi
 
-# Only trigger on "opened" or "milestoned" actions
-if [ "$WEBHOOK_ACTION" != "opened" ] && [ "$WEBHOOK_ACTION" != "milestoned" ]; then
-    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not 'opened' or 'milestoned') - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+# Only trigger on actions we handle
+case "$WEBHOOK_ACTION" in
+  opened|milestoned|demilestoned) ;;
+  *)
+    echo "ℹ️  Action is '$WEBHOOK_ACTION' (not opened/milestoned/demilestoned) - skipping" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+    ;;
+esac
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DEMILESTONED: detach child from OLD milestone, then exit
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
+    OLD_MS_NUMBER=$(echo "$PAYLOAD" | jq -r '.changes.milestone.number // 0')
+    OLD_MS_TITLE=$(echo "$PAYLOAD" | jq -r '.changes.milestone.title // ""')
+
+    if [ "$OLD_MS_NUMBER" -eq 0 ] 2>/dev/null || [ -z "$OLD_MS_TITLE" ]; then
+        echo "⚠️  Demilestoned but no old milestone in .changes — nothing to detach" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        exit 0
+    fi
+
+    OLD_REPO_OWNER="${REPO_FULL_NAME%%/*}"
+    OLD_REPO_NAME="${REPO_FULL_NAME#*/}"
+    OLD_CHILD_PDE_ID="milestone-child-${OLD_REPO_OWNER}-${OLD_REPO_NAME}-${OLD_MS_NUMBER}-issue-${ISSUE_NUMBER}"
+
+    echo "🔓 Detaching issue #$ISSUE_NUMBER from milestone #$OLD_MS_NUMBER ($OLD_MS_TITLE)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    DETACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
+      -H "Content-Type: application/json" \
+      -d "{
+        \"action\": \"detach-child\",
+        \"repository\": \"$REPO_FULL_NAME\",
+        \"milestoneNumber\": $OLD_MS_NUMBER,
+        \"childPdeId\": \"$OLD_CHILD_PDE_ID\"
+      }")
+
+    DETACH_SUCCESS=$(echo "$DETACH_RESPONSE" | jq -r '.success // false')
+    if [ "$DETACH_SUCCESS" = "true" ]; then
+        echo "   ✅ Issue #$ISSUE_NUMBER detached from milestone #$OLD_MS_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+        echo "   ⚠️  Detach response: $(echo "$DETACH_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+
+    echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.detach\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"oldMilestone\":$OLD_MS_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
     exit 0
 fi
 
