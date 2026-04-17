@@ -91,7 +91,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ exists: false, chain: null, source: null })
   }
 
-  return NextResponse.json({ exists: true, chain, source })
+  // Surface continuation pointer for operators
+  const isSynthetic = chain.rootPdeId.startsWith("milestone-root-")
+  const continuation = {
+    hasMiacoRoot: !isSynthetic,
+    command: isSynthetic
+      ? `miaco decompose run --engine codex -w <workdir> -p "Milestone: ${repo}#milestone-${milestoneNumber}"`
+      : `miaco continue --pde ${chain.rootPdeId} --workdir <workdir>`,
+    note: isSynthetic
+      ? "Root PDE is synthetic — run this command to seed a real miaco decomposition, then call reset-root with the resulting UUID."
+      : "Root PDE is a real miaco UUID — use this command to resume the codex session.",
+  }
+
+  return NextResponse.json({ exists: true, chain, source, continuation })
 }
 
 export async function POST(request: NextRequest) {
