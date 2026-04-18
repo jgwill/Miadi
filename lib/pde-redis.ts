@@ -442,6 +442,54 @@ export async function detachChildPde(
 }
 
 /**
+ * Resolve a child PDE — swap a synthetic child ID with the real miaco UUID.
+ * Preserves the child's score (timestamp) in the sorted set.
+ * Idempotent: if oldChildPdeId doesn't exist or newChildPdeId already exists, returns early.
+ */
+export async function resolveChildPde(
+  redis: Redis,
+  parentPdeId: string,
+  oldChildPdeId: string,
+  newChildPdeId: string,
+  milestoneInfo?: { repo: string; milestoneNumber: number },
+): Promise<{ resolved: boolean; alreadyResolved: boolean }> {
+  // Check if already resolved (new ID already in the set)
+  const existingScore = await redis.zscore(childrenKey(parentPdeId), newChildPdeId)
+  if (existingScore !== null) {
+    trace("pde.chain.resolve.already-resolved", { parentPdeId, oldChildPdeId, newChildPdeId })
+    return { resolved: false, alreadyResolved: true }
+  }
+
+  // Get the old child's score (timestamp) to preserve ordering
+  const oldScore = await redis.zscore(childrenKey(parentPdeId), oldChildPdeId)
+  if (oldScore === null) {
+    trace("pde.chain.resolve.old-not-found", { parentPdeId, oldChildPdeId })
+    return { resolved: false, alreadyResolved: false }
+  }
+
+  // Atomic swap: remove old, add new with same score
+  await redis.zrem(childrenKey(parentPdeId), oldChildPdeId)
+  await redis.zadd(childrenKey(parentPdeId), { score: Number(oldScore), member: newChildPdeId })
+
+  // Transfer tree metadata from old child to new child if it exists
+  const oldChildEvent = await getPdeDecomposition(redis, oldChildPdeId)
+  if (oldChildEvent?.treeMeta) {
+    const newChildEvent = await getPdeDecomposition(redis, newChildPdeId)
+    if (newChildEvent) {
+      newChildEvent.treeMeta = {
+        ...oldChildEvent.treeMeta,
+        ...newChildEvent.treeMeta,
+        parentPdeId,
+      }
+      await redis.set(redisKey(newChildPdeId), JSON.stringify(newChildEvent))
+    }
+  }
+
+  trace("pde.chain.resolve.swapped", { parentPdeId, oldChildPdeId, newChildPdeId })
+  return { resolved: true, alreadyResolved: false }
+}
+
+/**
  * Overwrite the rootPdeId on an existing milestone chain.
  */
 export async function updateMilestoneChainRootPde(

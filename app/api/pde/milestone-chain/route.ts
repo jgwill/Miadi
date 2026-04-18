@@ -18,6 +18,7 @@
  *   { action: "detach-child", repository: string, milestoneNumber: number, childPdeId: string }
  *   { action: "reset-root", repository: string, milestoneNumber: number, rootPdeId: string }
  *   { action: "reconcile-count", repository: string, milestoneNumber: number }
+ *   { action: "resolve-child", repository: string, milestoneNumber: number, oldChildPdeId: string, newChildPdeId: string }
  *   { action: "backfill-gh-created-at", repository: string, milestoneNumber: number }
  */
 
@@ -32,6 +33,7 @@ import {
   attachChildPde,
   listChildPdes,
   detachChildPde,
+  resolveChildPde,
   updateMilestoneChainRootPde,
   reconcileMilestoneChainCount,
   stampGhMilestoneCreatedAt,
@@ -371,6 +373,42 @@ export async function POST(request: NextRequest) {
           ghMilestoneCreatedAt: ghCreatedAt,
           chain,
         })
+      }
+
+      case "resolve-child": {
+        const { oldChildPdeId, newChildPdeId } = body
+        if (!oldChildPdeId || !newChildPdeId) {
+          return NextResponse.json(
+            { error: "Bad Request", message: "oldChildPdeId and newChildPdeId required for resolve-child" },
+            { status: 400 }
+          )
+        }
+
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        const result = await resolveChildPde(
+          redis,
+          chain.rootPdeId,
+          oldChildPdeId,
+          newChildPdeId,
+          { repo: repository, milestoneNumber }
+        )
+
+        trace("api.milestone-chain.resolveChild", {
+          repository,
+          milestoneNumber,
+          oldChildPdeId,
+          newChildPdeId,
+          ...result,
+        })
+
+        return NextResponse.json({ success: true, ...result })
       }
 
       case "reconcile-count": {
