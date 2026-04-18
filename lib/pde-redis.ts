@@ -469,9 +469,9 @@ export async function resolveChildPde(
     return { resolved: false, alreadyResolved: false }
   }
 
-  // Atomic swap: remove old, add new with same score
-  await redis.zrem(childrenKey(parentPdeId), oldChildPdeId)
+  // ZADD first, then ZREM — crash between leaves duplicate (reconcilable) not data loss
   await redis.zadd(childrenKey(parentPdeId), { score: Number(oldScore), member: newChildPdeId })
+  await redis.zrem(childrenKey(parentPdeId), oldChildPdeId)
 
   // Transfer tree metadata from old child to new child if it exists
   const oldChildEvent = await getPdeDecomposition(redis, oldChildPdeId)
@@ -502,10 +502,33 @@ export async function updateMilestoneChainRootPde(
 ): Promise<MilestoneChain | null> {
   const chain = await getMilestoneChain(redis, repo, milestoneNumber)
   if (!chain) return null
+
+  const oldRootPdeId = chain.rootPdeId
   chain.rootPdeId = newRootPdeId
   chain.updatedAt = new Date().toISOString()
   await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
-  trace("pde.milestone.chain.rootUpdated", { repo, milestoneNumber, newRootPdeId })
+
+  // Migrate children sorted set from old root key to new root key
+  if (oldRootPdeId && oldRootPdeId !== newRootPdeId) {
+    const oldCKey = childrenKey(oldRootPdeId)
+    const newCKey = childrenKey(newRootPdeId)
+    const existingChildren = await redis.zrange(oldCKey, 0, -1, { withScores: true })
+    if (existingChildren && existingChildren.length > 0) {
+      // Upstash zrange withScores returns [member, score, member, score, ...]
+      const zaddArgs: { score: number; member: string }[] = []
+      for (let i = 0; i < existingChildren.length; i += 2) {
+        zaddArgs.push({ score: Number(existingChildren[i + 1]), member: String(existingChildren[i]) })
+      }
+      if (zaddArgs.length > 0) {
+        for (const arg of zaddArgs) {
+          await redis.zadd(newCKey, arg)
+        }
+        await redis.del(oldCKey)
+      }
+    }
+  }
+
+  trace("pde.milestone.chain.rootUpdated", { repo, milestoneNumber, newRootPdeId, oldRootPdeId })
   return chain
 }
 

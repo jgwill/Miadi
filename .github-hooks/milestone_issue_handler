@@ -71,6 +71,9 @@ if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
     DETACH_REMOVED=$(echo "$DETACH_RESPONSE" | jq -r '.removed // false')
     if [ "$DETACH_SUCCESS" = "true" ] && [ "$DETACH_REMOVED" = "true" ]; then
         echo "   ✅ Issue #$ISSUE_NUMBER detached from milestone #$OLD_MS_NUMBER (child removed + count decremented)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    elif [ "$DETACH_SUCCESS" = "true" ] && [ "$DETACH_REMOVED" = "false" ]; then
+        echo "   ⚠️  Child $OLD_CHILD_PDE_ID not found in sorted set — may have been resolved to real UUID by miaco" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   ℹ️  Use list-children + reconcile to clean up if needed" | tee -a "$WEBHOOK_OUTPUT_FILE"
     elif [ "$DETACH_SUCCESS" = "true" ]; then
         echo "   ⚠️  Detach returned success but child was not in the set (already detached?)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
