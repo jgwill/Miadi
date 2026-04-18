@@ -218,87 +218,154 @@ else
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# STEP 4: Trigger miaco PDE root decomposition on first real issue
+# STEP 4: Miaco PDE decomposition — root + per-child threading
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# The bare milestone handler may pre-create the chain on milestone.created,
-# so CHAIN_CREATED is false when the first issue arrives. We also fire miaco
-# when the chain already exists with a synthetic rootPdeId and had zero
-# children before this attach (meaning this issue IS the first one).
+# Option B (serialize root then children) — correctness over latency.
+# miaco 0.7.0+ provides --child-kind, --format json, --meta.
 
+ATTACH_NEW_CHILD=$(echo "$ATTACH_RESPONSE" | jq -r '.newChild // false')
 PREV_CHILD_COUNT=$(echo "$CHAIN_RESPONSE" | jq -r '.chain.childCount // 0')
 ROOT_IS_SYNTHETIC=false
 case "$CHAIN_ROOT_PDE" in
   milestone-root-*) ROOT_IS_SYNTHETIC=true ;;
 esac
 
-SHOULD_TRIGGER=false
-if [ "$CHAIN_CREATED" = "true" ]; then
-    SHOULD_TRIGGER=true
-    echo "   🧠 miaco trigger: chain just created" | tee -a "$WEBHOOK_OUTPUT_FILE"
-elif [ "$ROOT_IS_SYNTHETIC" = "true" ] && [ "$PREV_CHILD_COUNT" -eq 0 ] 2>/dev/null; then
-    SHOULD_TRIGGER=true
-    echo "   🧠 miaco trigger: first child on pre-created chain (synthetic root)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+# ── Miaco binary discovery (shared by root + child flows) ──
+if [ -n "$MIADI_MIACO_BIN" ] && [ -x "$MIADI_MIACO_BIN" ]; then
+    MIACO_BIN="$MIADI_MIACO_BIN"
+elif command -v miaco >/dev/null 2>&1; then
+    MIACO_BIN=$(command -v miaco)
+else
+    MIACO_BIN=""
+    for _candidate in \
+        $(ls -1 /home/*/.nvm/versions/node/*/bin/miaco 2>/dev/null | sort -t/ -k7 -V -r) \
+        /usr/local/bin/miaco \
+        /opt/miaco/bin/miaco \
+        /src/mia-code/miaco/bin/miaco; do
+        if [ -x "$_candidate" ]; then MIACO_BIN="$_candidate"; break; fi
+    done
+    unset _candidate
 fi
 
-if [ "$SHOULD_TRIGGER" = "true" ]; then
-    # Smart miaco discovery (HF1) — ordered candidate search
-    if [ -n "$MIADI_MIACO_BIN" ] && [ -x "$MIADI_MIACO_BIN" ]; then
-        MIACO_BIN="$MIADI_MIACO_BIN"
-    elif command -v miaco >/dev/null 2>&1; then
-        MIACO_BIN=$(command -v miaco)
-    else
-        MIACO_BIN=""
-        for _candidate in \
-            $(ls -1 /home/*/.nvm/versions/node/*/bin/miaco 2>/dev/null | sort -t/ -k7 -V -r) \
-            /usr/local/bin/miaco \
-            /opt/miaco/bin/miaco \
-            /src/mia-code/miaco/bin/miaco; do
-            if [ -x "$_candidate" ]; then MIACO_BIN="$_candidate"; break; fi
-        done
-        unset _candidate
+if [ ! -x "$MIACO_BIN" ]; then
+    echo "   ⚠️  miaco not found — all candidates missed. Root + child PDE decomposition deferred." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "✅ Milestone handler complete (no miaco)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+fi
+
+echo "   📍 miaco resolved: $MIACO_BIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+ISSUE_URL="https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}"
+
+# ── Shared metadata (used by both root + child calls) ──
+BASE_METADATA_JSON=$(jq -n \
+  --arg repo "$REPO_FULL_NAME" \
+  --argjson ms "$MILESTONE_NUMBER" \
+  --argjson issue "$ISSUE_NUMBER" \
+  --arg issueUrl "$ISSUE_URL" \
+  --arg milestoneTitle "$MILESTONE_TITLE" \
+  '{repository: $repo, milestoneNumber: $ms, issueNumber: $issue, issueUrl: $issueUrl, milestoneTitle: $milestoneTitle}')
+
+# ── ROOT DECOMPOSITION (first child on synthetic root) ──
+SHOULD_TRIGGER_ROOT=false
+if [ "$CHAIN_CREATED" = "true" ]; then
+    SHOULD_TRIGGER_ROOT=true
+    echo "   🧠 Root miaco trigger: chain just created" | tee -a "$WEBHOOK_OUTPUT_FILE"
+elif [ "$ROOT_IS_SYNTHETIC" = "true" ] && [ "$PREV_CHILD_COUNT" -eq 0 ] 2>/dev/null; then
+    SHOULD_TRIGGER_ROOT=true
+    echo "   🧠 Root miaco trigger: first child on pre-created chain (synthetic root)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+
+if [ "$SHOULD_TRIGGER_ROOT" = "true" ]; then
+    # Root prompt is milestone-only (no first-issue contamination)
+    ROOT_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}."
+    ROOT_METADATA=$(echo "$BASE_METADATA_JSON" | jq --arg rootPde "$ROOT_PDE_ID" '. + {syntheticRootPdeId: $rootPde}')
+
+    echo "🧠 Triggering ROOT PDE decomposition via miaco (foreground, serialized)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "   📋 metadata: $ROOT_METADATA" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+    # FOREGROUND (Option B) — serialize root before child so --parent works
+    ROOT_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
+        --engine codex \
+        -w "$WORKSPACE_PATH" \
+        --child-kind milestone \
+        --format json \
+        --meta "$ROOT_METADATA" \
+        -p "$ROOT_PROMPT" 2>&1) || true
+
+    # Extract UUID from --format json output (stable contract: {uuid, parent, kind, ...})
+    ROOT_UUID=$(echo "$ROOT_OUTPUT" | grep -E '^\{' | jq -r '.uuid // empty' 2>/dev/null | head -1)
+    # Fallback to regex if --format json didn't produce structured output
+    if [ -z "$ROOT_UUID" ]; then
+        ROOT_UUID=$(echo "$ROOT_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
     fi
-    if [ -x "$MIACO_BIN" ]; then
-        echo "   📍 miaco resolved: $MIACO_BIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
-        MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. First issue: #${ISSUE_NUMBER} — ${ISSUE_TITLE}"
-        ISSUE_URL="https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}"
 
-        # Build miaco args with structured metadata so the decomposition
-        # carries provenance back to the issue and milestone chain
-        MIACO_ARGS=(decompose run --engine codex -w "$WORKSPACE_PATH" -p "$MILESTONE_PROMPT")
-
-        # Thread parent PDE when root is a real miaco UUID
-        if [ "$ROOT_IS_SYNTHETIC" = "false" ] && [ -n "$CHAIN_ROOT_PDE" ]; then
-            MIACO_ARGS+=(--parent "$CHAIN_ROOT_PDE")
-        fi
-
-        # Structured metadata — always included
-        METADATA_JSON=$(jq -n \
-          --arg repo "$REPO_FULL_NAME" \
-          --argjson ms "$MILESTONE_NUMBER" \
-          --argjson issue "$ISSUE_NUMBER" \
-          --arg issueUrl "$ISSUE_URL" \
-          --arg milestoneTitle "$MILESTONE_TITLE" \
-          '{repository: $repo, milestoneNumber: $ms, issueNumber: $issue, issueUrl: $issueUrl, milestoneTitle: $milestoneTitle}')
-
-        echo "🧠 Triggering root PDE decomposition via miaco..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-        echo "   📋 metadata: $METADATA_JSON" | tee -a "$WEBHOOK_OUTPUT_FILE"
-        (
-            MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" "${MIACO_ARGS[@]}" 2>&1)
-            MIACO_UUID=$(echo "$MIACO_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
-            if [ -n "$MIACO_UUID" ]; then
-                curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
-                    -H "Content-Type: application/json" \
-                    -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$MIACO_UUID\"}"
-                echo "   ✅ Root PDE updated to real UUID: $MIACO_UUID"
-            else
-                echo "   ⚠️  No UUID found in miaco output — keeping synthetic root"
-            fi
-            echo "$MIACO_OUTPUT" | tail -5
-        ) >> "$WEBHOOK_OUTPUT_FILE" 2>&1 &
-        echo "   ✅ miaco decomposition triggered (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    if [ -n "$ROOT_UUID" ]; then
+        # Reset synthetic root → real UUID
+        curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
+            -H "Content-Type: application/json" \
+            -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$ROOT_UUID\"}" >/dev/null
+        CHAIN_ROOT_PDE="$ROOT_UUID"
+        ROOT_IS_SYNTHETIC=false
+        echo "   ✅ Root PDE updated to real UUID: $ROOT_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-        echo "   ⚠️  miaco not found (all candidates missed) — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   ⚠️  No UUID found in root miaco output — keeping synthetic root" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   📄 miaco tail: $(echo "$ROOT_OUTPUT" | tail -3)" >> "$WEBHOOK_OUTPUT_FILE"
     fi
+fi
+
+# ── CHILD DECOMPOSITION (per-child, only on fresh attach + real root) ──
+if [ "$ATTACH_NEW_CHILD" = "true" ] && [ "$ROOT_IS_SYNTHETIC" = "false" ]; then
+    # Truncate issue body at 4KB to avoid shell arg limits and prompt overflow
+    ISSUE_BODY_TRUNCATED=$(echo "$ISSUE_BODY" | head -c 4096)
+    if [ ${#ISSUE_BODY} -gt 4096 ]; then
+        ISSUE_BODY_TRUNCATED="${ISSUE_BODY_TRUNCATED}…(truncated)"
+    fi
+
+    CHILD_PROMPT="Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}
+
+${ISSUE_BODY_TRUNCATED}"
+
+    CHILD_METADATA=$(echo "$BASE_METADATA_JSON" | jq \
+        --arg parentPde "$CHAIN_ROOT_PDE" \
+        --arg childPde "$CHILD_PDE_ID" \
+        '. + {parentPdeId: $parentPde, childPdeId: $childPde}')
+
+    echo "🧠 Triggering CHILD decomposition via miaco (parent=$CHAIN_ROOT_PDE) for issue #$ISSUE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "   📋 child metadata: $CHILD_METADATA" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+    CHILD_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
+        --engine codex \
+        -w "$WORKSPACE_PATH" \
+        --parent "$CHAIN_ROOT_PDE" \
+        --child-kind issue \
+        --format json \
+        --meta "$CHILD_METADATA" \
+        -p "$CHILD_PROMPT" 2>&1) || true
+
+    # Extract UUID — prefer JSON, fallback to regex
+    CHILD_UUID=$(echo "$CHILD_OUTPUT" | grep -E '^\{' | jq -r '.uuid // empty' 2>/dev/null | head -1)
+    if [ -z "$CHILD_UUID" ]; then
+        CHILD_UUID=$(echo "$CHILD_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+    fi
+
+    if [ -n "$CHILD_UUID" ]; then
+        # Resolve synthetic child ID → real miaco UUID
+        RESOLVE_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
+            -H "Content-Type: application/json" \
+            -d "{\"action\":\"resolve-child\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"oldChildPdeId\":\"$CHILD_PDE_ID\",\"newChildPdeId\":\"$CHILD_UUID\"}")
+        RESOLVED=$(echo "$RESOLVE_RESPONSE" | jq -r '.resolved // false')
+        echo "   ✅ Child PDE resolved: $CHILD_UUID (resolved=$RESOLVED)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+        echo "   ⚠️  No UUID from child miaco — child PDE stays synthetic: $CHILD_PDE_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   📄 miaco tail: $(echo "$CHILD_OUTPUT" | tail -3)" >> "$WEBHOOK_OUTPUT_FILE"
+    fi
+elif [ "$ATTACH_NEW_CHILD" != "true" ]; then
+    echo "   ℹ️  Re-attach (not a new child) — skipping child decomposition" | tee -a "$WEBHOOK_OUTPUT_FILE"
+elif [ "$ROOT_IS_SYNTHETIC" = "true" ]; then
+    echo "   ⚠️  Skipping child decomposition — root is synthetic, cannot thread --parent" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
