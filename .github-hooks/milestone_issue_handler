@@ -241,8 +241,24 @@ elif [ "$ROOT_IS_SYNTHETIC" = "true" ] && [ "$PREV_CHILD_COUNT" -eq 0 ] 2>/dev/n
 fi
 
 if [ "$SHOULD_TRIGGER" = "true" ]; then
-    MIACO_BIN=$(which miaco 2>/dev/null || echo "/src/mia-code/miaco/bin/miaco")
+    # Smart miaco discovery (HF1) — ordered candidate search
+    if [ -n "$MIADI_MIACO_BIN" ] && [ -x "$MIADI_MIACO_BIN" ]; then
+        MIACO_BIN="$MIADI_MIACO_BIN"
+    elif command -v miaco >/dev/null 2>&1; then
+        MIACO_BIN=$(command -v miaco)
+    else
+        MIACO_BIN=""
+        for _candidate in \
+            $(ls -1 /home/*/.nvm/versions/node/*/bin/miaco 2>/dev/null | sort -t/ -k7 -V -r) \
+            /usr/local/bin/miaco \
+            /opt/miaco/bin/miaco \
+            /src/mia-code/miaco/bin/miaco; do
+            if [ -x "$_candidate" ]; then MIACO_BIN="$_candidate"; break; fi
+        done
+        unset _candidate
+    fi
     if [ -x "$MIACO_BIN" ]; then
+        echo "   📍 miaco resolved: $MIACO_BIN" | tee -a "$WEBHOOK_OUTPUT_FILE"
         MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. First issue: #${ISSUE_NUMBER} — ${ISSUE_TITLE}"
         ISSUE_URL="https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}"
 
@@ -281,7 +297,7 @@ if [ "$SHOULD_TRIGGER" = "true" ]; then
         ) >> "$WEBHOOK_OUTPUT_FILE" 2>&1 &
         echo "   ✅ miaco decomposition triggered (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-        echo "   ⚠️  miaco not found at $MIACO_BIN — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   ⚠️  miaco not found (all candidates missed) — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
 fi
 
