@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        await attachChildPde(redis, parentPdeId, childPdeId, issueNumber, {
+        const { newChild } = await attachChildPde(redis, parentPdeId, childPdeId, issueNumber, {
           repo: repository,
           milestoneNumber,
         })
@@ -222,7 +222,7 @@ export async function POST(request: NextRequest) {
           })
         )
 
-        return NextResponse.json({ success: true })
+        return NextResponse.json({ success: true, newChild })
       }
 
       case "list-children": {

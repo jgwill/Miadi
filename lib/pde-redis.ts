@@ -362,7 +362,7 @@ export async function attachChildPde(
   childPdeId: string,
   issueNumber?: number,
   milestoneInfo?: { repo: string; milestoneNumber: number },
-): Promise<void> {
+): Promise<{ newChild: boolean }> {
   const now = Date.now()
 
   // ZADD returns 1 if newly added, 0 if member already existed (score updated)
@@ -403,7 +403,9 @@ export async function attachChildPde(
     }
   }
 
-  trace("pde.tree.childAttached", { parentPdeId, childPdeId, issueNumber, newChild: added === 1 })
+  const isNew = added != null && added >= 1
+  trace("pde.tree.childAttached", { parentPdeId, childPdeId, issueNumber, newChild: isNew })
+  return { newChild: isNew }
 }
 
 /**
