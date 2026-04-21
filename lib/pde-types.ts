@@ -203,6 +203,22 @@ export interface PdeReviewPackage {
 }
 
 // ---------------------------------------------------------------------------
+// Child retry failure — emitted when retry-child-decomposition fails
+// ---------------------------------------------------------------------------
+
+export type ChildRetryFailureReason = "exec-error" | "no-uuid"
+
+export interface ChildRetryFailure {
+  childPdeId: string
+  parentPdeId?: string
+  repository: string
+  milestoneNumber: number
+  reason: ChildRetryFailureReason
+  errorMessage?: string
+  attemptedAt: string // ISO timestamp
+}
+
+// ---------------------------------------------------------------------------
 // PDE list summary (lightweight for index views)
 // ---------------------------------------------------------------------------
 

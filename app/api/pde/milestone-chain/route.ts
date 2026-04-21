@@ -38,6 +38,7 @@ import {
   updateMilestoneChainRootPde,
   reconcileMilestoneChainCount,
   stampGhMilestoneCreatedAt,
+  markChildRetryFailed,
 } from "@/lib/pde-redis"
 import * as neon from "@/lib/pde-neon"
 
@@ -575,12 +576,41 @@ export async function POST(request: NextRequest) {
             })
           }
 
-          return NextResponse.json({
-            success: true,
-            note: "Steer executed but no new UUID emitted — child may already be valid or steer needs a different prompt.",
-            rawTail: steerRaw.slice(-300),
-          })
+          // Steer ran but emitted no recoverable UUID — record the failure so
+          // operators can distinguish "never retried" from "retry yielded no UUID".
+          const noUuidFailure = {
+            childPdeId: retryChildId,
+            parentPdeId: retryChain.rootPdeId,
+            repository,
+            milestoneNumber,
+            reason: "no-uuid" as const,
+            attemptedAt: new Date().toISOString(),
+          }
+          await markChildRetryFailed(redis, noUuidFailure)
+          await shadow("retryChildDecomposition.noUuid", neon.recordChildRetryFailure(noUuidFailure))
+
+          return NextResponse.json(
+            {
+              success: false,
+              retryFailure: { recorded: true, reason: "no-uuid" },
+              note: "Steer executed but no new UUID emitted — child may already be valid or steer needs a different prompt.",
+              rawTail: steerRaw.slice(-300),
+            },
+            { status: 422 }
+          )
         } catch (execErr) {
+          const execFailure = {
+            childPdeId: retryChildId,
+            parentPdeId: retryChain.rootPdeId,
+            repository,
+            milestoneNumber,
+            reason: "exec-error" as const,
+            errorMessage: String(execErr),
+            attemptedAt: new Date().toISOString(),
+          }
+          await markChildRetryFailed(redis, execFailure)
+          await shadow("retryChildDecomposition.execError", neon.recordChildRetryFailure(execFailure))
+
           trace("api.milestone-chain.retryChildDecomposition.execError", {
             repository,
             milestoneNumber,
@@ -588,7 +618,12 @@ export async function POST(request: NextRequest) {
             error: String(execErr),
           })
           return NextResponse.json(
-            { success: false, error: "Steer exec failed", message: String(execErr) },
+            {
+              success: false,
+              retryFailure: { recorded: true, reason: "exec-error" },
+              error: "Steer exec failed",
+              message: String(execErr),
+            },
             { status: 500 }
           )
         }

@@ -21,6 +21,7 @@ import type {
   MilestoneChain,
   MilestoneChainStatus,
   PdeTreeMeta,
+  ChildRetryFailure,
 } from "./pde-types"
 
 const PDE_ROOT_KEY = process.env.PDE_ROOT_KEY || "pde:decompositions"
@@ -577,4 +578,41 @@ export async function stampGhMilestoneCreatedAt(
   await redis.set(milestoneKey(repo, milestoneNumber), JSON.stringify(chain))
   trace("pde.milestone.chain.ghCreatedAtStamped", { repo, milestoneNumber, ghCreatedAt })
   return chain
+}
+
+// ---------------------------------------------------------------------------
+// CHILD RETRY FAILURE — chain-visible record of retry-child-decomposition failures
+// ---------------------------------------------------------------------------
+
+function retryFailedKey(childPdeId: string): string {
+  return `pde:retry-failed:${childPdeId}`
+}
+
+/**
+ * Record that a retry-child-decomposition attempt failed for the given child.
+ * The failure record is keyed by childPdeId so operators can query it directly.
+ * TTL mirrors the standard PDE TTL so the record survives as long as the chain.
+ */
+export async function markChildRetryFailed(
+  redis: Redis,
+  failure: ChildRetryFailure,
+): Promise<void> {
+  await redis.set(retryFailedKey(failure.childPdeId), JSON.stringify(failure), { ex: PDE_TTL })
+  trace("pde.redis.retryFailed.marked", {
+    childPdeId: failure.childPdeId,
+    reason: failure.reason,
+    repository: failure.repository,
+    milestoneNumber: failure.milestoneNumber,
+  })
+}
+
+/**
+ * Retrieve the retry failure record for a child PDE, or null if none exists.
+ */
+export async function getChildRetryFailure(
+  redis: Redis,
+  childPdeId: string,
+): Promise<ChildRetryFailure | null> {
+  const raw = await redis.get(retryFailedKey(childPdeId))
+  return safeParse<ChildRetryFailure>(raw)
 }

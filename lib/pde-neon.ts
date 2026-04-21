@@ -6,7 +6,7 @@
  *
  * Tables (created by scripts/001-create-milestone-tables.sql):
  *   workspaces, milestones, milestone_chains, pde_nodes, pde_edges,
- *   engine_sessions, stc_charts
+ *   engine_sessions, stc_charts, pde_child_retry_failures (auto-bootstrapped)
  *
  * Public API mirrors the 4 core milestone-chain functions from pde-redis.ts:
  *   getOrCreateMilestoneChain, getMilestoneChain,
@@ -18,7 +18,7 @@
 
 import { neon } from "@neondatabase/serverless"
 import { trace } from "@/lib/tracer"
-import type { MilestoneChain, MilestoneChainStatus } from "./pde-types"
+import type { MilestoneChain, MilestoneChainStatus, ChildRetryFailure } from "./pde-types"
 
 // ---------------------------------------------------------------------------
 // Client
@@ -445,4 +445,54 @@ export async function getStcChart(repository: string, chartName: string) {
     LIMIT 1
   `
   return rows[0] ?? null
+}
+
+// ---------------------------------------------------------------------------
+// CHILD RETRY FAILURE — durable mirror of Redis retry failure records (loop-5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Record a retry-child-decomposition failure durably in Neon.
+ * Bootstraps the `pde_child_retry_failures` table on first use so no separate
+ * migration is required for this additive loop-5 feature.
+ *
+ * Ref: jgwill/Miadi#239, jgwill/Miadi#241, jgwill/Miadi#245
+ */
+export async function recordChildRetryFailure(failure: ChildRetryFailure): Promise<void> {
+  // Self-bootstrapping: safe to call concurrently — IF NOT EXISTS is idempotent.
+  await sql`
+    CREATE TABLE IF NOT EXISTS pde_child_retry_failures (
+      id               SERIAL       PRIMARY KEY,
+      child_pde_id     TEXT         NOT NULL,
+      parent_pde_id    TEXT,
+      repository       TEXT         NOT NULL,
+      milestone_number INT          NOT NULL,
+      reason           TEXT         NOT NULL,
+      error_message    TEXT,
+      attempted_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    )
+  `
+
+  await sql`
+    INSERT INTO pde_child_retry_failures (
+      child_pde_id, parent_pde_id, repository, milestone_number,
+      reason, error_message, attempted_at
+    )
+    VALUES (
+      ${failure.childPdeId},
+      ${failure.parentPdeId ?? null},
+      ${failure.repository},
+      ${failure.milestoneNumber},
+      ${failure.reason},
+      ${failure.errorMessage ?? null},
+      ${failure.attemptedAt}
+    )
+  `
+
+  trace("pde.neon.retryFailed.recorded", {
+    childPdeId: failure.childPdeId,
+    reason: failure.reason,
+    repository: failure.repository,
+    milestoneNumber: failure.milestoneNumber,
+  })
 }
