@@ -578,6 +578,9 @@ export async function POST(request: NextRequest) {
 
           // Steer ran but emitted no recoverable UUID — record the failure so
           // operators can distinguish "never retried" from "retry yielded no UUID".
+          // Isolated try/catch: recording errors must NOT fall through to the
+          // exec-error catch below, which would misclassify a Redis/Neon write
+          // failure as an execution failure and emit a wrong reason + wrong HTTP shape.
           const noUuidFailure = {
             childPdeId: retryChildId,
             parentPdeId: retryChain.rootPdeId,
@@ -586,8 +589,24 @@ export async function POST(request: NextRequest) {
             reason: "no-uuid" as const,
             attemptedAt: new Date().toISOString(),
           }
-          await markChildRetryFailed(redis, noUuidFailure)
-          await shadow("retryChildDecomposition.noUuid", neon.recordChildRetryFailure(noUuidFailure))
+          try {
+            await markChildRetryFailed(redis, noUuidFailure)
+            await shadow("retryChildDecomposition.noUuid", neon.recordChildRetryFailure(noUuidFailure))
+          } catch (recordErr) {
+            // The exec itself succeeded (no UUID was emitted); only the failure
+            // recording threw.  Return an honest error shape so the operator
+            // knows the real cause rather than seeing a fabricated "exec-error".
+            return NextResponse.json(
+              {
+                success: false,
+                retryFailure: { recorded: false, reason: "no-uuid" },
+                error: "Failed to record no-uuid retry failure",
+                message: String(recordErr),
+                note: "Steer ran and emitted no UUID, but the failure could not be persisted.",
+              },
+              { status: 500 }
+            )
+          }
 
           return NextResponse.json(
             {
