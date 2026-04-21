@@ -254,6 +254,97 @@ export async function attachChildPde(
 }
 
 // ---------------------------------------------------------------------------
+// PDE TREE — resolve and detach (loop-4 parity)
+// ---------------------------------------------------------------------------
+
+/**
+ * Resolve a child PDE in Neon: delete the old synthetic edge and insert the
+ * real miaco UUID edge, preserving any milestone chain association.
+ *
+ * Idempotent: if oldChildPdeId edge is absent the delete is a no-op; if
+ * newChildPdeId edge already exists the insert is skipped via ON CONFLICT.
+ *
+ * Ref: jgwill/Miadi#239, jgwill/Miadi#241, jgwill/Miadi#245
+ */
+export async function resolveChildPde(
+  parentPdeId: string,
+  oldChildPdeId: string,
+  newChildPdeId: string,
+  milestoneInfo?: { repo: string; milestoneNumber: number },
+): Promise<{ resolved: boolean }> {
+  // Fetch the old edge to carry over its metadata to the new edge
+  const oldEdgeRows = (await sql`
+    SELECT issue_number, chain_repository, chain_milestone_number
+    FROM pde_edges
+    WHERE parent_pde_id = ${parentPdeId} AND child_pde_id = ${oldChildPdeId}
+    LIMIT 1
+  `) as Array<{
+    issue_number: number | null
+    chain_repository: string | null
+    chain_milestone_number: number | null
+  }>
+
+  const chainRepo = milestoneInfo?.repo ?? oldEdgeRows[0]?.chain_repository ?? null
+  const chainMilestone = milestoneInfo?.milestoneNumber ?? oldEdgeRows[0]?.chain_milestone_number ?? null
+  const issueNum = oldEdgeRows[0]?.issue_number ?? null
+
+  // Insert new edge (idempotent)
+  await sql`
+    INSERT INTO pde_edges (
+      parent_pde_id, child_pde_id, issue_number,
+      chain_repository, chain_milestone_number
+    )
+    VALUES (${parentPdeId}, ${newChildPdeId}, ${issueNum}, ${chainRepo}, ${chainMilestone})
+    ON CONFLICT (parent_pde_id, child_pde_id) DO NOTHING
+  `
+
+  // Delete old edge
+  await sql`
+    DELETE FROM pde_edges
+    WHERE parent_pde_id = ${parentPdeId} AND child_pde_id = ${oldChildPdeId}
+  `
+
+  const resolved = oldEdgeRows.length > 0
+  trace("pde.neon.tree.childResolved", { parentPdeId, oldChildPdeId, newChildPdeId, resolved })
+  return { resolved }
+}
+
+/**
+ * Detach a child PDE in Neon: delete the edge and, if milestoneInfo is
+ * provided and child_count > 0, decrement milestone_chains.child_count.
+ *
+ * Ref: jgwill/Miadi#239, jgwill/Miadi#241, jgwill/Miadi#245
+ */
+export async function detachChildPde(
+  parentPdeId: string,
+  childPdeId: string,
+  milestoneInfo?: { repo: string; milestoneNumber: number },
+): Promise<{ removed: boolean }> {
+  const deleted = (await sql`
+    DELETE FROM pde_edges
+    WHERE parent_pde_id = ${parentPdeId} AND child_pde_id = ${childPdeId}
+    RETURNING child_pde_id
+  `) as Array<{ child_pde_id: string }>
+
+  const removed = deleted.length > 0
+
+  if (removed && milestoneInfo) {
+    await sql`
+      UPDATE milestone_chains
+      SET
+        child_count = GREATEST(child_count - 1, 0),
+        updated_at = NOW()
+      WHERE repository = ${milestoneInfo.repo}
+        AND milestone_number = ${milestoneInfo.milestoneNumber}
+        AND child_count > 0
+    `
+  }
+
+  trace("pde.neon.tree.childDetached", { parentPdeId, childPdeId, removed })
+  return { removed }
+}
+
+// ---------------------------------------------------------------------------
 // PDE NODE — optional durable shadow of stored events
 // ---------------------------------------------------------------------------
 

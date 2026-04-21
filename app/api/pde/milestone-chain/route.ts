@@ -268,13 +268,11 @@ export async function POST(request: NextRequest) {
           milestoneNumber,
         })
 
-        // Neon doesn't have detach yet — trace the gap for future implementation
-        trace("api.milestone-chain.detachChild.neonGap", {
-          repository,
-          milestoneNumber,
-          childPdeId: detachId,
-          note: "pde-neon.ts does not implement detachChildPde yet",
-        })
+        // Neon shadow — durable parity for detach-child (loop-4)
+        await shadow(
+          "detachChild",
+          neon.detachChildPde(chain.rootPdeId, detachId, { repo: repository, milestoneNumber }),
+        )
 
         return NextResponse.json({ success: true, removed })
       }
@@ -399,6 +397,12 @@ export async function POST(request: NextRequest) {
           oldChildPdeId,
           newChildPdeId,
           { repo: repository, milestoneNumber }
+        )
+
+        // Neon shadow — durable parity for resolve-child (loop-4)
+        await shadow(
+          "resolveChild",
+          neon.resolveChildPde(chain.rootPdeId, oldChildPdeId, newChildPdeId, { repo: repository, milestoneNumber }),
         )
 
         trace("api.milestone-chain.resolveChild", {
