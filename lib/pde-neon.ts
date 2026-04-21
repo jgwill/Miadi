@@ -258,11 +258,19 @@ export async function attachChildPde(
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve a child PDE in Neon: delete the old synthetic edge and insert the
+ * Resolve a child PDE in Neon: delete the old synthetic edge then insert the
  * real miaco UUID edge, preserving any milestone chain association.
  *
- * Idempotent: if oldChildPdeId edge is absent the delete is a no-op; if
- * newChildPdeId edge already exists the insert is skipped via ON CONFLICT.
+ * Ordering: DELETE old edge first, INSERT new edge second.
+ * These two statements are not wrapped in a transaction (the `shadow()` wrapper
+ * is fire-and-log). The deliberate failure mode is therefore a *missing* new
+ * edge rather than a duplicate / ghost pair:
+ *   - failure before DELETE  → old edge still present, new edge absent  (safe re-run)
+ *   - failure after DELETE, before INSERT → no edge present              (re-run or re-attach)
+ *   - failure after INSERT   → new edge present, old edge gone            (clean state)
+ *
+ * A ghost duplicate (both edges present) is explicitly prevented by this order.
+ * INSERT uses ON CONFLICT DO NOTHING so a retry after the DELETE step is safe.
  *
  * Ref: jgwill/Miadi#239, jgwill/Miadi#241, jgwill/Miadi#245
  */
@@ -272,7 +280,7 @@ export async function resolveChildPde(
   newChildPdeId: string,
   milestoneInfo?: { repo: string; milestoneNumber: number },
 ): Promise<{ resolved: boolean }> {
-  // Fetch the old edge to carry over its metadata to the new edge
+  // Fetch the old edge first to carry over its metadata to the new edge
   const oldEdgeRows = (await sql`
     SELECT issue_number, chain_repository, chain_milestone_number
     FROM pde_edges
@@ -288,7 +296,13 @@ export async function resolveChildPde(
   const chainMilestone = milestoneInfo?.milestoneNumber ?? oldEdgeRows[0]?.chain_milestone_number ?? null
   const issueNum = oldEdgeRows[0]?.issue_number ?? null
 
-  // Insert new edge (idempotent)
+  // DELETE old edge first — ensures ghost state is impossible on partial failure
+  await sql`
+    DELETE FROM pde_edges
+    WHERE parent_pde_id = ${parentPdeId} AND child_pde_id = ${oldChildPdeId}
+  `
+
+  // INSERT new edge (idempotent via ON CONFLICT — safe to retry after a crash here)
   await sql`
     INSERT INTO pde_edges (
       parent_pde_id, child_pde_id, issue_number,
@@ -296,12 +310,6 @@ export async function resolveChildPde(
     )
     VALUES (${parentPdeId}, ${newChildPdeId}, ${issueNum}, ${chainRepo}, ${chainMilestone})
     ON CONFLICT (parent_pde_id, child_pde_id) DO NOTHING
-  `
-
-  // Delete old edge
-  await sql`
-    DELETE FROM pde_edges
-    WHERE parent_pde_id = ${parentPdeId} AND child_pde_id = ${oldChildPdeId}
   `
 
   const resolved = oldEdgeRows.length > 0
