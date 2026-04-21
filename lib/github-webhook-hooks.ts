@@ -9,6 +9,7 @@ import { promises as fs } from 'fs';
 import { join } from 'path';
 import { trace } from '@/lib/tracer';
 import type { AgentFriendlyGitHubEvent } from '@/lib/github-webhook-etl';
+import { getTimeoutForEvent } from './github-webhook-timeouts';
 
 export interface HookExecutionResult {
   hook: string;
@@ -72,6 +73,15 @@ export class GitHubWebhookHooks {
       trace('hooks.execute.error', { eventType, error: String(error) });
       return [];
     }
+  }
+
+  /**
+   * Return the exec timeout (ms) for the given event type.
+   * Delegates to the per-event timeout table so callers and tests can verify
+   * the mapping without triggering the full hook execution path.
+   */
+  static getTimeoutForEvent(eventType: string): number {
+    return getTimeoutForEvent(eventType);
   }
 
   /**
@@ -174,7 +184,7 @@ export class GitHubWebhookHooks {
           {
             env,
             cwd: process.cwd(),
-            timeout: 30000, // 30 second timeout
+            timeout: getTimeoutForEvent(eventType), // per-event timeout
             maxBuffer: 1024 * 1024, // 1MB buffer
           },
           (error, stdout, stderr) => {

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Fake miaco stub — MISSING --child-kind, --meta, --format (incompatible).
+# Simulates the old tushell v25.2.1 behavior seen during the live replay failure.
+if [[ "$*" == *"--help"* ]]; then
+  cat <<'HELP'
+Usage: miaco decompose run [options]
+Options:
+  -p, --prompt <text>    Prompt to decompose
+  -e, --engine <engine>  Engine: copilot | claude | gemini | codex
+  -m, --model <model>    Model override
+  --parent <uuid>        Parent PDE UUID for nesting
+  -w, --workdir <path>   Working directory for .pde/ storage
+  --json                 Output raw JSON
+  -h, --help             display help for command
+HELP
+  # Note: NO --child-kind, --meta, or --format <fmt> flags
+  exit 0
+fi
+echo "error: unknown option '--child-kind'" >&2
+exit 1

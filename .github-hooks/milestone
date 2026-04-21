@@ -25,6 +25,13 @@ if ! type resolve_miaco_bin >/dev/null 2>&1; then
     echo "⚠️  resolve_miaco_bin helper missing or broken — miaco discovery will fail" >> "$WEBHOOK_OUTPUT_FILE"
 fi
 
+# Source engine binary resolver — resolves nvm-managed bins for PATH-restricted
+# webhook server contexts and exports MIA_CODE_*_BIN for miaco to consume.
+if [ -f "$SCRIPT_DIR/handlers/resolve_engine_bin.sh" ]; then
+    source "$SCRIPT_DIR/handlers/resolve_engine_bin.sh"
+    export_engine_bins
+fi
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # PAYLOAD EXTRACTION
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -141,7 +148,7 @@ case "$ACTION" in
     if [ "$WORKSPACE_EXISTS" != "true" ] || [ -z "$WORKSPACE_PATH" ]; then
         echo "   ⚠️  No workspace found for $REPO_FULL_NAME — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-        MIACO_BIN=$(resolve_miaco_bin 2>/dev/null) || MIACO_BIN=""
+        MIACO_BIN=$(resolve_miaco_bin "$WORKSPACE_PATH" 2>/dev/null) || MIACO_BIN=""
         if [ -x "$MIACO_BIN" ]; then
             MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. State: ${MILESTONE_STATE}."
             METADATA_JSON=$(jq -n \
@@ -156,7 +163,7 @@ case "$ACTION" in
 
             # FOREGROUND — root UUID must be in Redis before first issue webhook arrives
             MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
-                --engine codex \
+                --engine claude \
                 -w "$WORKSPACE_PATH" \
                 --child-kind milestone \
                 --format json \

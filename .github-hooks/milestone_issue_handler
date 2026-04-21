@@ -21,6 +21,13 @@ if ! type resolve_miaco_bin >/dev/null 2>&1; then
     echo "⚠️  resolve_miaco_bin helper missing or broken — miaco discovery will fail" >> "$WEBHOOK_OUTPUT_FILE"
 fi
 
+# Source engine binary resolver — resolves nvm-managed bins for PATH-restricted
+# webhook server contexts and exports MIA_CODE_*_BIN for miaco to consume.
+if [ -f "$SCRIPT_DIR/handlers/resolve_engine_bin.sh" ]; then
+    source "$SCRIPT_DIR/handlers/resolve_engine_bin.sh"
+    export_engine_bins
+fi
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # PAYLOAD EXTRACTION
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -247,7 +254,7 @@ esac
 # the chain. In practice, milestone creation precedes issue assignment. (jgwill/Miadi#241)
 
 # ── Miaco binary discovery (sourced shared helper — HF2) ──
-MIACO_BIN=$(resolve_miaco_bin 2>/dev/null) || MIACO_BIN=""
+MIACO_BIN=$(resolve_miaco_bin "$WORKSPACE_PATH" 2>/dev/null) || MIACO_BIN=""
 
 if [ ! -x "$MIACO_BIN" ]; then
     echo "   ⚠️  miaco not found — child PDE decomposition deferred." | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -327,7 +334,7 @@ Structural tension: current_reality vs desired_state"
 # END OF OUTPUT (malformed)"
     else
         CHILD_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
-            --engine codex \
+            --engine claude \
             -w "$WORKSPACE_PATH" \
             --parent "$CHAIN_ROOT_PDE" \
             --child-kind issue \
@@ -380,7 +387,7 @@ Structural tension: current_reality vs desired_state"
             STEER_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" steer \
                 --pde "$STEER_PDE_UUID" \
                 -p "$STEER_PROMPT" \
-                --engine codex \
+                --engine claude \
                 -w "$WORKSPACE_PATH" \
                 --json 2>&1) || true
 
