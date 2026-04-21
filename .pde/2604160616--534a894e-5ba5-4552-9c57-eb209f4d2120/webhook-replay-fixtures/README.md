@@ -20,17 +20,24 @@ cat $FIX/milestoned-new-issue.json | WEBHOOK_EVENT_TYPE=issues ./.github-hooks/s
 cat $FIX/milestone-closed.json | WEBHOOK_EVENT_TYPE=milestone ./.github-hooks/milestone
 
 # ── AA: Adversarial broken-JSON recovery (jgwill/Miadi#239, #241, #245) ──
-# MIACO_FORCE_MALFORMED=1 instructs the handler to inject a malformed miaco output
-# and exercise the steer-recovery branch without touching a live model call.
+# MIACO_FORCE_MALFORMED=1 instructs the handler to:
+#   1. Create a synthetic PDE directory (mtime >= MIACO_CALL_TS) so the STEP 4b
+#      mtime-anchor scan finds a candidate — miaco itself is NOT called (avoids
+#      live API calls), but the side-effect (dir creation) is simulated.
+#   2. Set CHILD_OUTPUT to a malformed string so UUID extraction fails.
+#   3. STEP 4b fires, finds the synthetic dir, and attempts miaco steer into it.
 #
 # Pass path (steer succeeds and emits a UUID):
 #   tail -f /src/logs-webhook-output.log | grep -E '(Steer|STEER|recovery)'
 #   expected: "✅ Steer recovery succeeded: recovered UUID=<uuid>"
 #
-# Fail path (steer also produces no UUID — no recent .pde dir to steer into):
+# Fail path (steer also produces no UUID — miaco unavailable or steer fails on synthetic dir):
 #   expected: "❌ STEER RECOVERY FAILED" and a structured JSON line in /a/src/logs.miadi.log
 #   with label "hook.milestone_issue_handler.steer_recovery.failed"
 #   guaranteed NOT silent — child stays synthetic but failure is logged explicitly.
+#
+# In either case, the steer-recovery BRANCH is now genuinely reached (fixed loop-3
+# regression: previously no PDE dir existed → STEER_PDE_UUID="" → branch was dead code).
 MIACO_FORCE_MALFORMED=1 WEBHOOK_ACTION=milestoned WEBHOOK_EVENT_TYPE=issues \
   cat $FIX/milestoned-broken-json.json | ./.github-hooks/milestone_issue_handler
 ```

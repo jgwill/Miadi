@@ -2,7 +2,11 @@
 # Loop-3 oracle: verify MIACO_CALL_TS anchor correctly filters PDE dirs by mtime
 # Scenario 1: confirms stale dir (pre-anchor) is excluded.
 # Scenario 2: demonstrates residual same-second risk — any dir with mtime == anchor
-#             qualifies, including a concurrent handler's dir.
+#             qualifies.  Exposure surface is broader than concurrent handlers only:
+#             it includes any PDE dir whose mtime lands in the same wall-clock second
+#             as MIACO_CALL_TS, among them a recently-completed prior handler whose
+#             directory happened to be stamped in this same second (filesystem mtime
+#             granularity, clock skew, or rapid sequential events).
 
 set -euo pipefail
 PASS=0; FAIL=0; WARN=0
@@ -52,7 +56,9 @@ fi
 echo ""
 echo "--- Scenario 2: same-second mtime (residual risk demonstration) ---"
 ANCHOR2=$(date +%s)
-# Both dirs land in the same wall-clock second as the anchor
+# Both dirs land in the same wall-clock second as the anchor.
+# This demonstrates the full exposure surface: any dir — from a concurrent handler
+# OR a recently-completed prior handler — qualifies when its mtime == MIACO_CALL_TS.
 _c=$(_mk_dir "S2-conc--cccccccc-0000-0000-0000-000000000003" 0)
 _d=$(_mk_dir "S2-own---dddddddd-0000-0000-0000-000000000004" 0)
 
@@ -61,6 +67,8 @@ if [ "$UUID2" = "cccccccc-0000-0000-0000-000000000003" ] || \
    [ "$UUID2" = "dddddddd-0000-0000-0000-000000000004" ] || \
    [ "$UUID2" = "bbbbbbbb-0000-0000-0000-000000000002" ]; then
   echo "⚠️  RESIDUAL RISK confirmed: got UUID='$UUID2' — any same-second dir qualifies."
+  echo "   Exposure: concurrent handlers AND recently-completed prior handlers whose"
+  echo "   mtime lands in the same wall-clock second as MIACO_CALL_TS."
   echo "   This is the documented loop-3 same-second caveat (jgwill/Miadi#245)."
   echo "   Fix requires sub-second mtime (nanosecond stat) or miaco session-tag flag."
   (( WARN++ )) || true

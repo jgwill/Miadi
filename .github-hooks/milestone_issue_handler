@@ -301,14 +301,24 @@ ${ISSUE_BODY_TRUNCATED}"
     # Anchor timestamp: captured immediately before the miaco call so that the
     # STEP 4b recency scan can accept only PDE directories whose mtime is at or
     # after this moment, rather than relying on a broad 60-second window.
-    # Residual risk: if two handlers call miaco within the same wall-clock second,
-    # both directories share an identical mtime and the scan may still pick the
-    # wrong one.  See jgwill/Miadi#245 loop-3 caveat.
+    # Residual same-second risk: any PDE directory whose mtime equals MIACO_CALL_TS
+    # qualifies — this includes a concurrent handler that called miaco at the same
+    # wall-clock second AND any previously-completed handler whose directory mtime
+    # happens to land in this same second (e.g. filesystem timestamp granularity,
+    # clock skew, or rapid sequential events).  See jgwill/Miadi#245 loop-3 caveat.
     MIACO_CALL_TS=$(date +%s)
 
     # ── Test hook: MIACO_FORCE_MALFORMED=1 injects a broken JSON payload to exercise steer recovery (AA) ──
     if [ "${MIACO_FORCE_MALFORMED:-0}" = "1" ]; then
         echo "   ⚠️  [TEST MODE] MIACO_FORCE_MALFORMED=1 — injecting malformed output to exercise steer recovery" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        # Create a synthetic PDE directory with mtime >= MIACO_CALL_TS so the STEP 4b
+        # mtime-anchor scan can find it and reach the steer-recovery branch.
+        # Without this, miaco never ran so no dir exists, making the steer path
+        # permanently unreachable under test mode despite the fixture's claim.
+        _test_uuid="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen 2>/dev/null || printf 'deadbeef-%04x-%04x-%04x-%012x' $RANDOM $RANDOM $RANDOM $RANDOM)"
+        _test_pde_dir="$WORKSPACE_PATH/.pde/$(date +%y%m%d%H%M)--${_test_uuid}"
+        mkdir -p "$_test_pde_dir"
+        echo "   🧪 [TEST MODE] Synthetic PDE dir created: $_test_pde_dir" | tee -a "$WEBHOOK_OUTPUT_FILE"
         CHILD_OUTPUT="Thinking deeply about issue #${ISSUE_NUMBER}…
 
 Here is my decomposition:
