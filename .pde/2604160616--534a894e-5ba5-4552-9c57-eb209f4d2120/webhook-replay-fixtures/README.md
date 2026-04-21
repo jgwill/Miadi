@@ -18,6 +18,21 @@ cat $FIX/milestoned-new-issue.json | WEBHOOK_EVENT_TYPE=issues ./.github-hooks/s
 
 # Milestone closed — expected: chain.status transitions to 'completed'
 cat $FIX/milestone-closed.json | WEBHOOK_EVENT_TYPE=milestone ./.github-hooks/milestone
+
+# ── AA: Adversarial broken-JSON recovery (jgwill/Miadi#239, #241, #245) ──
+# MIACO_FORCE_MALFORMED=1 instructs the handler to inject a malformed miaco output
+# and exercise the steer-recovery branch without touching a live model call.
+#
+# Pass path (steer succeeds and emits a UUID):
+#   tail -f /src/logs-webhook-output.log | grep -E '(Steer|STEER|recovery)'
+#   expected: "✅ Steer recovery succeeded: recovered UUID=<uuid>"
+#
+# Fail path (steer also produces no UUID — no recent .pde dir to steer into):
+#   expected: "❌ STEER RECOVERY FAILED" and a structured JSON line in /a/src/logs.miadi.log
+#   with label "hook.milestone_issue_handler.steer_recovery.failed"
+#   guaranteed NOT silent — child stays synthetic but failure is logged explicitly.
+MIACO_FORCE_MALFORMED=1 WEBHOOK_ACTION=milestoned WEBHOOK_EVENT_TYPE=issues \
+  cat $FIX/milestoned-broken-json.json | ./.github-hooks/milestone_issue_handler
 ```
 
 ## Using with jgwill/dummass live state
@@ -31,6 +46,7 @@ The fixtures target `jgwill/dummass` and real milestones (#2) / issues (#19, #20
 | `demilestoned-real.json` | `issues.demilestoned` | FOLLOW-UP item B (detach decrement) + stc demilestone routing |
 | `milestoned-new-issue.json` | `issues.milestoned` | FOLLOW-UP item A (miaco trigger on first real child) + idempotent attach |
 | `milestone-closed.json` | `milestone.closed` | FOLLOW-UP item D (status → completed) |
+| `milestoned-broken-json.json` | `issues.milestoned` + `MIACO_FORCE_MALFORMED=1` | **AA** — invalid-JSON steer recovery path: first miaco emission malformed → steer fires → recovered UUID visible, or failure is explicit (never silent). |
 
 ## Shape notes
 

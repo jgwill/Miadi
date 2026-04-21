@@ -20,7 +20,7 @@
 | Loop | Objective | Subagents Spawned | Commit SHA(s) | Oracle Result | Next-Step Steer | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Restore orchestration discipline: verify kit-vs-suite boundary artifact and patch reusable skills for subagent-only execution plus steer-aware loop handling. | `kit-boundary-scout`, `discipline-skill-scout`, `adversarial-scout`, `skill-implementer-loop1`, `skill-review-loop1`, `skill-reviser-loop1`, `skill-validator-loop1` | `workspace: 1e1c49d` | PASS — skill set validated, no blockers. Non-blocking doc nit remains: bridge skill does not mention `--format` / `--json`. | Loop 2: ship AA invalid-JSON recovery via `miaco steer` in `milestone_issue_handler`, add `retry-child-decomposition`, and prove recovery with an adversarial replay fixture. | done |
-| 2 | - | - | - | - | - | pending |
+| 2 | Ship AA: invalid-JSON steer recovery in milestone_issue_handler + retry-child-decomposition route action + adversarial replay fixture | none (direct impl) | TBD | - | Loop 3: operator route exec path (resolve_miaco_bin in Next.js env) + Neon shadow for resolveChild + MilestoneChainStatus steer-failed state | in_progress |
 | 3 | - | - | - | - | - | pending |
 | 4 | - | - | - | - | - | pending |
 | 5 | - | - | - | - | - | pending |

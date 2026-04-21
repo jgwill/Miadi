@@ -298,19 +298,94 @@ ${ISSUE_BODY_TRUNCATED}"
     echo "🧠 Triggering CHILD decomposition via miaco (parent=$CHAIN_ROOT_PDE) for issue #$ISSUE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "   📋 child metadata: $CHILD_METADATA" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-    CHILD_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
-        --engine codex \
-        -w "$WORKSPACE_PATH" \
-        --parent "$CHAIN_ROOT_PDE" \
-        --child-kind issue \
-        --format json \
-        --meta "$CHILD_METADATA" \
-        -p "$CHILD_PROMPT" 2>&1) || true
+    # ── Test hook: MIACO_FORCE_MALFORMED=1 injects a broken JSON payload to exercise steer recovery (AA) ──
+    if [ "${MIACO_FORCE_MALFORMED:-0}" = "1" ]; then
+        echo "   ⚠️  [TEST MODE] MIACO_FORCE_MALFORMED=1 — injecting malformed output to exercise steer recovery" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        CHILD_OUTPUT="Thinking deeply about issue #${ISSUE_NUMBER}…
+
+Here is my decomposition:
+{ id: '${CHAIN_ROOT_PDE}', title: 'unterminated json, oops"
+Structural tension: current_reality vs desired_state"
+# END OF OUTPUT (malformed)"
+    else
+        CHILD_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
+            --engine codex \
+            -w "$WORKSPACE_PATH" \
+            --parent "$CHAIN_ROOT_PDE" \
+            --child-kind issue \
+            --format json \
+            --meta "$CHILD_METADATA" \
+            -p "$CHILD_PROMPT" 2>&1) || true
+    fi
 
     # Extract UUID — prefer JSON, fallback to regex
     CHILD_UUID=$(echo "$CHILD_OUTPUT" | grep -E '^\{' | jq -r '.uuid // empty' 2>/dev/null | head -1)
     if [ -z "$CHILD_UUID" ]; then
         CHILD_UUID=$(echo "$CHILD_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+    fi
+
+    # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # STEP 4b: Invalid-JSON recovery via miaco steer (AA — jgwill/Miadi#239, #241, #245)
+    # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # When miaco emits malformed/non-JSON output, it still creates a PDE directory.
+    # We locate that directory (by recency), then steer the session to re-emit valid JSON.
+    # Success → resolve child UUID normally.
+    # Failure → explicit log + structured error entry. Never a silent drop.
+    if [ -z "$CHILD_UUID" ]; then
+        echo "   ⚠️  No UUID from child miaco output — attempting steer recovery..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "   📄 miaco raw tail: $(echo "$CHILD_OUTPUT" | tail -5 | tr '\n' '|')" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+        STEER_PDE_UUID=""
+        if [ -d "$WORKSPACE_PATH/.pde" ]; then
+            # Find the most recently created PDE dir (within 60s) that carries a UUID in its name.
+            # miaco names dirs as `YYMMDDHHMM--<uuid>` or bare `<uuid>`.
+            while IFS= read -r _d; do
+                _age=$(( $(date +%s) - $(stat -c %Y "$_d" 2>/dev/null || stat -f %m "$_d" 2>/dev/null || echo 0) ))
+                if [ "$_age" -lt 60 ]; then
+                    _candidate_uuid=$(basename "$_d" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+                    if [ -n "$_candidate_uuid" ]; then
+                        STEER_PDE_UUID="$_candidate_uuid"
+                        break
+                    fi
+                fi
+            done < <(find "$WORKSPACE_PATH/.pde" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | \
+                     xargs ls -dt 2>/dev/null)
+        fi
+
+        if [ -n "$STEER_PDE_UUID" ]; then
+            echo "   🔄 Steering PDE $STEER_PDE_UUID for JSON recovery..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+            STEER_PROMPT="Your last output for issue #${ISSUE_NUMBER} (${ISSUE_TITLE}) contained invalid JSON. Please re-emit the decomposition result as valid JSON only, with no additional prose. Use --format json output shape."
+            STEER_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" steer \
+                --pde "$STEER_PDE_UUID" \
+                -p "$STEER_PROMPT" \
+                --engine codex \
+                -w "$WORKSPACE_PATH" \
+                --json 2>&1) || true
+
+            # Extract UUID from steer output — same two-pass approach as primary
+            CHILD_UUID=$(echo "$STEER_OUTPUT" | grep -E '^\{' | jq -r '.uuid // empty' 2>/dev/null | head -1)
+            if [ -z "$CHILD_UUID" ]; then
+                CHILD_UUID=$(echo "$STEER_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+            fi
+
+            if [ -n "$CHILD_UUID" ]; then
+                echo "   ✅ Steer recovery succeeded: recovered UUID=$CHILD_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.steer_recovery.ok\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":$MILESTONE_NUMBER,\"steeredPde\":\"$STEER_PDE_UUID\",\"recoveredUuid\":\"$CHILD_UUID\"}}" >> "$LOG_FILE"
+            else
+                # ── Explicit failure — visible in log, output file, and structured event ──
+                echo "   ❌ STEER RECOVERY FAILED for issue #$ISSUE_NUMBER in $REPO_FULL_NAME milestone #$MILESTONE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "   ❌ Steered PDE: $STEER_PDE_UUID — steer also produced no valid JSON" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "   ❌ Child stays synthetic: $CHILD_PDE_ID — operator action required" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "   💡 To retry manually: miaco steer --pde $STEER_PDE_UUID -p '<corrected prompt>' --json -w $WORKSPACE_PATH" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "   💡 Then call: POST /api/pde/milestone-chain {action:retry-child-decomposition, childPdeId:<uuid>, workdir:$WORKSPACE_PATH}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.steer_recovery.failed\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":$MILESTONE_NUMBER,\"syntheticChildPde\":\"$CHILD_PDE_ID\",\"steeredPde\":\"$STEER_PDE_UUID\",\"steerTail\":\"$(echo "$STEER_OUTPUT" | tail -2 | tr '\n' '|')\"}}" >> "$LOG_FILE"
+            fi
+        else
+            # No PDE dir found within the time window — miaco did not create a session
+            echo "   ❌ No recent PDE directory found — miaco may not have created a session (empty output or pre-flight error)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+            echo "   ❌ Child stays synthetic: $CHILD_PDE_ID — manual re-decomposition required" | tee -a "$WEBHOOK_OUTPUT_FILE"
+            echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.child_decompose.no_pde_dir\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":$MILESTONE_NUMBER,\"syntheticChildPde\":\"$CHILD_PDE_ID\",\"miacoTail\":\"$(echo "$CHILD_OUTPUT" | tail -2 | tr '\n' '|')\"}}" >> "$LOG_FILE"
+        fi
     fi
 
     if [ -n "$CHILD_UUID" ]; then
@@ -320,9 +395,6 @@ ${ISSUE_BODY_TRUNCATED}"
             -d "{\"action\":\"resolve-child\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"oldChildPdeId\":\"$CHILD_PDE_ID\",\"newChildPdeId\":\"$CHILD_UUID\"}")
         RESOLVED=$(echo "$RESOLVE_RESPONSE" | jq -r '.resolved // false')
         echo "   ✅ Child PDE resolved: $CHILD_UUID (resolved=$RESOLVED)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    else
-        echo "   ⚠️  No UUID from child miaco — child PDE stays synthetic: $CHILD_PDE_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
-        echo "   📄 miaco tail: $(echo "$CHILD_OUTPUT" | tail -3)" >> "$WEBHOOK_OUTPUT_FILE"
     fi
 elif [ "$ATTACH_NEW_CHILD" != "true" ]; then
     echo "   ℹ️  Re-attach (not a new child) — skipping child decomposition" | tee -a "$WEBHOOK_OUTPUT_FILE"

@@ -20,6 +20,7 @@
  *   { action: "reconcile-count", repository: string, milestoneNumber: number }
  *   { action: "resolve-child", repository: string, milestoneNumber: number, oldChildPdeId: string, newChildPdeId: string }
  *   { action: "backfill-gh-created-at", repository: string, milestoneNumber: number }
+ *   { action: "retry-child-decomposition", repository: string, milestoneNumber: number, childPdeId: string, workdir?: string, prompt?: string }
  */
 
 import { NextRequest, NextResponse } from "next/server"
@@ -426,6 +427,129 @@ export async function POST(request: NextRequest) {
           previousCount: result.previousCount,
           chain: result.chain,
         })
+      }
+
+      // ── Operator action: retry invalid-JSON child decomposition via miaco steer (AA) ──
+      // POST { action: "retry-child-decomposition", repository, milestoneNumber, childPdeId, workdir?, prompt? }
+      //
+      // When workdir + a real UUID childPdeId are both supplied, executes `miaco steer`
+      // directly and resolves the chain entry if a new UUID is recovered.
+      // When either is missing (e.g. childPdeId is still synthetic), returns a deferred
+      // response with the exact command to run manually.
+      case "retry-child-decomposition": {
+        const { childPdeId: retryChildId, workdir: retryWorkdir, prompt: retryPrompt } = body
+        if (!retryChildId) {
+          return NextResponse.json(
+            { error: "Bad Request", message: "childPdeId required for retry-child-decomposition" },
+            { status: 400 }
+          )
+        }
+
+        const retryChain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!retryChain) {
+          return NextResponse.json(
+            { error: "Not Found", message: "Milestone chain not found" },
+            { status: 404 }
+          )
+        }
+
+        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        const isRealUuid = UUID_RE.test(retryChildId)
+
+        // Without workdir or a real UUID we can only hand back the repair command.
+        if (!retryWorkdir || !isRealUuid) {
+          const steerCmd = isRealUuid
+            ? `miaco steer --pde ${retryChildId} --json -w <workdir> -p "Your last output contained invalid JSON. Re-emit as valid JSON only."`
+            : `miaco decompose run --parent ${retryChain.rootPdeId} --child-kind issue --format json -p "<issue prompt>" -w <workdir>`
+
+          trace("api.milestone-chain.retryChildDecomposition.deferred", {
+            repository,
+            milestoneNumber,
+            childPdeId: retryChildId,
+            isRealUuid,
+            reason: !retryWorkdir ? "workdir missing" : "synthetic childPdeId",
+          })
+
+          return NextResponse.json({
+            success: false,
+            retryDeferred: true,
+            reason: !retryWorkdir
+              ? "workdir is required for automated retry — provide it in the POST body"
+              : "childPdeId is synthetic (no real miaco session yet) — use a full re-decompose command instead",
+            steerCommand: steerCmd,
+            resolveCommand: `POST /api/pde/milestone-chain { action: "resolve-child", repository: "${repository}", milestoneNumber: ${milestoneNumber}, oldChildPdeId: "${retryChildId}", newChildPdeId: "<recovered-uuid>" }`,
+            note: "Run steerCommand from workspace root, then call resolve-child with the recovered UUID.",
+          })
+        }
+
+        // workdir + real UUID present — exec steer directly.
+        try {
+          const { execSync } = await import("child_process")
+          const steerPromptText =
+            retryPrompt ??
+            "Your last output contained invalid JSON. Please re-emit the decomposition result as valid JSON only, with no additional prose."
+
+          const steerRaw = execSync(
+            `miaco steer --pde ${retryChildId} --json --no-persist -w ${retryWorkdir} -p ${JSON.stringify(steerPromptText)}`,
+            { encoding: "utf8", timeout: 60_000, cwd: retryWorkdir }
+          )
+
+          // Two-pass UUID extraction: JSON line first, raw regex fallback
+          let recoveredUuid: string | null = null
+          for (const line of steerRaw.split("\n")) {
+            const trimmed = line.trim()
+            if (trimmed.startsWith("{")) {
+              try {
+                recoveredUuid = (JSON.parse(trimmed) as { uuid?: string }).uuid ?? null
+              } catch { /* non-JSON line — skip */ }
+            }
+            if (recoveredUuid) break
+          }
+          if (!recoveredUuid) {
+            const m = steerRaw.match(UUID_RE)
+            recoveredUuid = m?.[0] ?? null
+          }
+
+          trace("api.milestone-chain.retryChildDecomposition.steer", {
+            repository,
+            milestoneNumber,
+            childPdeId: retryChildId,
+            recoveredUuid,
+          })
+
+          if (recoveredUuid && recoveredUuid !== retryChildId) {
+            const resolveResult = await resolveChildPde(
+              redis,
+              retryChain.rootPdeId,
+              retryChildId,
+              recoveredUuid,
+              { repo: repository, milestoneNumber }
+            )
+            return NextResponse.json({
+              success: true,
+              recoveredUuid,
+              resolved: resolveResult.resolved,
+              alreadyResolved: resolveResult.alreadyResolved,
+            })
+          }
+
+          return NextResponse.json({
+            success: true,
+            note: "Steer executed but no new UUID emitted — child may already be valid or steer needs a different prompt.",
+            rawTail: steerRaw.slice(-300),
+          })
+        } catch (execErr) {
+          trace("api.milestone-chain.retryChildDecomposition.execError", {
+            repository,
+            milestoneNumber,
+            childPdeId: retryChildId,
+            error: String(execErr),
+          })
+          return NextResponse.json(
+            { success: false, error: "Steer exec failed", message: String(execErr) },
+            { status: 500 }
+          )
+        }
       }
 
       default:

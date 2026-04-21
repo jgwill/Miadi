@@ -1,0 +1,47 @@
+{
+  "eventType": "issues",
+  "eventId": "github:issues:fixture-broken-json-recovery",
+  "timestamp": "2026-04-20T09:00:00.000Z",
+  "action": "milestoned",
+  "repository": {
+    "owner": "jgwill",
+    "name": "dummass",
+    "fullName": "jgwill/dummass",
+    "htmlUrl": "https://github.com/jgwill/dummass",
+    "private": false,
+    "defaultBranch": "main"
+  },
+  "sender": {
+    "login": "miadisabelle",
+    "type": "User",
+    "url": "https://github.com/miadisabelle"
+  },
+  "milestone": {
+    "number": 2,
+    "title": "A Truly Dummass Idea: Hello World Gets a Friend",
+    "description": "Second test pass on upgraded Miadi platform.",
+    "state": "open",
+    "due_on": null,
+    "html_url": "https://github.com/jgwill/dummass/milestone/2"
+  },
+  "issue": {
+    "number": 21,
+    "title": "Adversarial: Broken JSON Recovery Test",
+    "body": "This fixture drives the broken-JSON steer-recovery path (AA — jgwill/Miadi#239, #241, #245).\n\nThe handler is invoked with MIACO_FORCE_MALFORMED=1 to simulate miaco emitting invalid JSON.\nExpected behaviour:\n1. Primary UUID extraction fails (no valid JSON in output).\n2. Handler finds the most-recently-created .pde/ directory (within 60s window).\n3. Handler invokes `miaco steer --pde <uuid> ... --json` for recovery.\n4. If steer succeeds: child UUID resolved in milestone chain.\n5. If steer fails: explicit ❌ log + structured JSON error event written — no silent drop.",
+    "state": "open",
+    "url": "https://github.com/jgwill/dummass/issues/21",
+    "user": { "login": "miadisabelle", "type": "User", "url": "https://github.com/miadisabelle" },
+    "labels": [],
+    "assignees": [],
+    "milestone": {
+      "number": 2,
+      "title": "A Truly Dummass Idea: Hello World Gets a Friend",
+      "description": "Second test pass on upgraded Miadi platform.",
+      "state": "open",
+      "due_on": null,
+      "html_url": "https://github.com/jgwill/dummass/milestone/2"
+    },
+    "createdAt": "2026-04-20T09:00:00Z",
+    "updatedAt": "2026-04-20T09:00:00Z"
+  }
+}
