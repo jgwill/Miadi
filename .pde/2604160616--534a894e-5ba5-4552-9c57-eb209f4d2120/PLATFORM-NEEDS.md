@@ -119,6 +119,56 @@
 
 ---
 
+## AA — Invalid-JSON recovery handler (blocked on `jgwill/src#454`)
+
+**Source:** Live test 2026-04-19 — issue #27 attached to `jgwill/dummass` M#9 triggered miaco child decomposition that returned `Error: Invalid JSON: Unterminated fractional number at position 1801`. Engine session was alive and correct; only the final JSON emission was malformed. Current webhook silently drops the decomposition on parse failure.
+
+**Upstream dep.** `jgwill/src#454` — "miaco: non-interactive prompt injection into existing PDE session." Filed 2026-04-19 as child of `#448`. **SHIPPED as `mia-co@0.7.1` on 2026-04-19.** Final CLI shape: `miaco steer --pde <uuid> --prompt <text>` (top-level subcommand, NOT `miaco decompose steer` — renamed because steering serves purposes beyond decomposition). AA is now UNBLOCKED — ready to implement.
+
+**Verified capabilities of `miaco steer` in 0.7.1** (run `miaco steer --help` to confirm):
+- `--pde <uuid>` — resolves the PDE directory, reads engine + session_id from meta.json
+- `-p, --prompt <text>` — non-interactive prompt injection
+- `-e, --engine <engine>` — override engine (copilot | claude | gemini | codex); defaults to the PDE's stored engine
+- `-m, --model <model>` — override model
+- `-w, --workdir <path>` — workdir for .pde/ storage
+- `--format <text|json>` / `--json` — structured output
+- `--no-persist` — skip writing `steers/<timestamp>.md` artifact (default: persist)
+
+**Gap.** `.github-hooks/milestone_issue_handler` captures miaco stdout/stderr, greps for a UUID, and if missing leaves the child with a synthetic placeholder. No error propagation to operator, no retry path, no STC beat emitted on failure. The LLM's reasoning is abandoned.
+
+**Desired state.**
+1. After miaco child invocation, detect `Invalid JSON` (or generic non-zero exit) patterns in stderr/stdout.
+2. If the partial child PDE directory was created (common — miaco writes meta.json early), fire `miaco steer --pde <child-uuid> --prompt "Your last output contained invalid JSON. Re-emit only the decomposition as a single JSON object, no prose, no markdown fences. Schema: decomposition v2."` — capture the re-emitted JSON, write it into the child PDE directory.
+3. If no child dir exists, log the miaco stderr tail into the chain's Redis entry under `children[].lastError` and emit STC beat `{event: "decomposition-failed", issueNumber, reason: "<truncated stderr>"}` on the milestone subchart.
+4. Expose admin action `POST /api/pde/milestone-chain { action: "retry-child-decomposition", milestoneNumber, issueNumber }` so operator can re-fire via curl or the future `/pde` web UI (item T).
+
+**Files to touch.**
+- `.github-hooks/milestone_issue_handler` — add error-detection block after child miaco call, add steer-retry logic.
+- `app/api/pde/milestone-chain/route.ts` — add `retry-child-decomposition` action.
+- `lib/coaia/` — STC beat type for decomposition-failed.
+
+**Oracle.**
+1. Rig a test PDE that returns intentionally-broken JSON (e.g., via `MIACO_FORCE_BAD_JSON=1` flag on a test build, or a fixture prompt known to produce invalid output).
+2. Webhook fires → first miaco call fails with Invalid JSON → handler detects, fires `miaco steer` with the re-prompt.
+3. Child PDE directory ends up with valid JSON decomposition; STC subchart has no `decomposition-failed` beat (because recovery succeeded).
+4. If retry also fails, STC beat is emitted with `reason: "retry also failed: <reason>"` and child stays synthetic in Redis — but now visible in the subchart, not silently lost.
+
+**Downstream value (per operator note).** The same `miaco steer` primitive that AA consumes for error recovery also powers:
+- `/pde` web UI prompt box — operator types a follow-up against an existing PDE, fires it as a steer call.
+- Milestone-close ceremony reflection (item S extension) — steer each child session for "what did we learn."
+- Agentic coordinator chains without new session spawns.
+
+This means AA is not a narrow bug-fix — it's the Miadi-side harness for a durable capability. Worth doing properly when unblocked.
+
+**Non-goals.**
+- Don't retry more than once per child per webhook. Infinite loops are worse than silent failure.
+- Don't try to "fix" the JSON ourselves (e.g., regex-repair the unterminated number). Always go back to the session.
+- Don't block the webhook response on the retry — fire it async, update Redis when it returns.
+
+**Unblock signal.** ✅ UNBLOCKED as of 2026-04-19. `miaco steer --help` returns a real help page on `mia-co@0.7.1+`. package.json already bumped to `^0.7.1`. **0.7.1 is the hard minimum** — 0.7.0 exposed steer as `miaco decompose steer` (renamed top-level in 0.7.1). Any AA implementation must assume `miaco steer` directly. Ready to implement AA next loop.
+
+---
+
 ## Prioritization guidance for next session
 
 When opening the next session after loops 5–10 complete, **do not auto-ship Q–Y**. Let the operator pick 3–5 based on the state of the platform then. Recommended starter trio:
