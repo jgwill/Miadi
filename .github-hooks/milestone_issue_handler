@@ -298,6 +298,14 @@ ${ISSUE_BODY_TRUNCATED}"
     echo "🧠 Triggering CHILD decomposition via miaco (parent=$CHAIN_ROOT_PDE) for issue #$ISSUE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "   📋 child metadata: $CHILD_METADATA" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
+    # Anchor timestamp: captured immediately before the miaco call so that the
+    # STEP 4b recency scan can accept only PDE directories whose mtime is at or
+    # after this moment, rather than relying on a broad 60-second window.
+    # Residual risk: if two handlers call miaco within the same wall-clock second,
+    # both directories share an identical mtime and the scan may still pick the
+    # wrong one.  See jgwill/Miadi#245 loop-3 caveat.
+    MIACO_CALL_TS=$(date +%s)
+
     # ── Test hook: MIACO_FORCE_MALFORMED=1 injects a broken JSON payload to exercise steer recovery (AA) ──
     if [ "${MIACO_FORCE_MALFORMED:-0}" = "1" ]; then
         echo "   ⚠️  [TEST MODE] MIACO_FORCE_MALFORMED=1 — injecting malformed output to exercise steer recovery" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -337,11 +345,15 @@ Structural tension: current_reality vs desired_state"
 
         STEER_PDE_UUID=""
         if [ -d "$WORKSPACE_PATH/.pde" ]; then
-            # Find the most recently created PDE dir (within 60s) that carries a UUID in its name.
-            # miaco names dirs as `YYMMDDHHMM--<uuid>` or bare `<uuid>`.
+            # Find the most-recently-modified PDE dir whose mtime >= MIACO_CALL_TS.
+            # Using the pre-call timestamp anchor (set above) instead of a broad
+            # 60-second recency window eliminates the race window where a concurrent
+            # handler's PDE directory — created before our miaco call — could be
+            # matched here.  miaco names dirs as `YYMMDDHHMM--<uuid>` or bare `<uuid>`.
+            # Residual same-second risk: documented in jgwill/Miadi#245 loop-3 caveat.
             while IFS= read -r _d; do
-                _age=$(( $(date +%s) - $(stat -c %Y "$_d" 2>/dev/null || stat -f %m "$_d" 2>/dev/null || echo 0) ))
-                if [ "$_age" -lt 60 ]; then
+                _mtime=$(stat -c %Y "$_d" 2>/dev/null || stat -f %m "$_d" 2>/dev/null || echo 0)
+                if [ "$_mtime" -ge "$MIACO_CALL_TS" ]; then
                     _candidate_uuid=$(basename "$_d" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
                     if [ -n "$_candidate_uuid" ]; then
                         STEER_PDE_UUID="$_candidate_uuid"
@@ -388,8 +400,8 @@ Structural tension: current_reality vs desired_state"
                 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.steer_recovery.failed\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":$MILESTONE_NUMBER,\"syntheticChildPde\":\"$CHILD_PDE_ID\",\"steeredPde\":\"$STEER_PDE_UUID\",\"steerTail\":\"$(echo "$STEER_OUTPUT" | tail -2 | tr '\n' '|')\"}}" >> "$LOG_FILE"
             fi
         else
-            # No PDE dir found within the time window — miaco did not create a session
-            echo "   ❌ No recent PDE directory found — miaco may not have created a session (empty output or pre-flight error)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+            # No PDE dir found at or after MIACO_CALL_TS — miaco did not create a session
+            echo "   ❌ No PDE directory found with mtime >= MIACO_CALL_TS ($MIACO_CALL_TS) — miaco may not have created a session (empty output or pre-flight error)" | tee -a "$WEBHOOK_OUTPUT_FILE"
             echo "   ❌ Child stays synthetic: $CHILD_PDE_ID — manual re-decomposition required" | tee -a "$WEBHOOK_OUTPUT_FILE"
             echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.child_decompose.no_pde_dir\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":$MILESTONE_NUMBER,\"syntheticChildPde\":\"$CHILD_PDE_ID\",\"miacoTail\":\"$(echo "$CHILD_OUTPUT" | tail -2 | tr '\n' '|')\"}}" >> "$LOG_FILE"
         fi

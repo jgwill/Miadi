@@ -1,0 +1,17 @@
+{
+  "action": "milestoned",
+  "issue": {
+    "number": 241,
+    "title": "AA steer recovery race window — issue 241 (alt fixture)",
+    "body": "Alternate replay fixture for concurrent malformed-output oracle (loop 3).",
+    "labels": [],
+    "milestone": {
+      "number": 10,
+      "title": "Sprint 10",
+      "due_on": null
+    }
+  },
+  "repository": {
+    "fullName": "jgwill/Miadi"
+  }
+}
