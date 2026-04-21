@@ -1,3 +1,6 @@
+> **⚠️ MESSAGE FROM GUILLAUME — 2025-04-21**
+> Working on it a little to try to make it more clean and ready for retirements, I am discovering that some few things needs exploration such as the milestone handler and all around PR #240
+
 > **⚠️ MESSAGE FROM GUILLAUME — 2025-03-12**
 >
 > As of 2025-03-12, this repository will not be maintained anymore. It has influenced many of the projects I am working on but is now difficult to maintain.
