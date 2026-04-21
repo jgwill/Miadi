@@ -63,12 +63,38 @@ Produces structured log entry with label `hook.milestone_issue_handler.steer_rec
 
 ---
 
-## Known Gaps for Loop 3+
+## REVISE (loop 2 — corrective commit)
 
-1. **Route exec requires miaco in PATH** — the `retry-child-decomposition` route action calls `miaco` via `execSync`. If the Next.js process PATH doesn't include the nvm-managed miaco bin, this will fail. A future loop should add the same `resolve_miaco_bin` discovery logic (bash subshell or env injection) to the route.
+### Fixes applied
 
-2. **Steer recovery time window is 60s** — if the webhook delivery is delayed (GitHub retries), the 60s window may miss the PDE dir. Could be extended to 5min or driven by a timestamp in the chain state.
+1. **Critical — shell injection** (`route.ts`): Replaced `execSync` with `execFileSync` + args
+   array. Added `MIADI_MIACO_BIN` resolver guard — route degrades to `retryDeferred` with an
+   explicit error when the env var is absent, eliminating both the shell injection and the bare
+   `miaco` PATH problem in one change. Validates that `workdir` is an absolute path.
 
-3. **`MilestoneChainStatus` type does not include a `steer-failed` state** — failures are currently signaled via log only, not via chain status. A future loop could add `steer-failed` to the union type and update `update-status` call accordingly.
+2. **High — UUID regex fallback** (`route.ts`): Introduced two distinct regexes:
+   `UUID_VALIDATOR_RE` (anchored, for identity checks) and `UUID_EXTRACT_RE` (unanchored, for
+   extraction from multi-line output). The fallback `.match()` now uses the unanchored form.
 
-4. **`retry-child-decomposition` Neon shadow** — the route action does not mirror the resolved child to Neon after exec. Add `shadow("resolveChild", neon.resolveChild(...))` in a future loop.
+3. **High — bare `miaco` in route** (`route.ts`): Eliminated. Route now requires
+   `MIADI_MIACO_BIN` env var and returns a clear operator-facing error when it is not set.
+
+4. **High — false-positive steer UUID** (`.github-hooks/milestone_issue_handler`): Added guard
+   after UUID extraction from steer output — if `CHILD_UUID` equals `STEER_PDE_UUID` or
+   `CHILD_PDE_ID`, it is discarded as a false positive and `CHILD_UUID` is reset to empty.
+
+5. **Medium — 60-second recency scan race** (unblocked): Cannot be fixed cleanly without
+   upstream miaco changes or significant hook complexity increase. Documented in
+   `coordination/loop-2-blocker-recency-scan.md` with concrete unblock strategy.
+
+## Remaining Known Gaps (loop 3+)
+
+1. **Steer recovery time window is 60s** — race between concurrent events documented in
+   `loop-2-blocker-recency-scan.md`.
+
+2. **`MilestoneChainStatus` type does not include a `steer-failed` state** — failures signaled
+   via log only, not via chain status.
+
+3. **`retry-child-decomposition` Neon shadow** — route action does not mirror the resolved
+   child to Neon after exec. Add `shadow("resolveChild", neon.resolveChild(...))` in a future
+   loop.

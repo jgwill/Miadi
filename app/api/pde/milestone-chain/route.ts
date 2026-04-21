@@ -432,10 +432,10 @@ export async function POST(request: NextRequest) {
       // ── Operator action: retry invalid-JSON child decomposition via miaco steer (AA) ──
       // POST { action: "retry-child-decomposition", repository, milestoneNumber, childPdeId, workdir?, prompt? }
       //
-      // When workdir + a real UUID childPdeId are both supplied, executes `miaco steer`
-      // directly and resolves the chain entry if a new UUID is recovered.
-      // When either is missing (e.g. childPdeId is still synthetic), returns a deferred
-      // response with the exact command to run manually.
+      // Requires MIADI_MIACO_BIN env var pointing to the absolute miaco binary path.
+      // When workdir + a real UUID childPdeId are both supplied AND MIADI_MIACO_BIN is set,
+      // executes `miaco steer` directly and resolves the chain entry if a new UUID is recovered.
+      // In any other case, returns a deferred response with the exact command to run manually.
       case "retry-child-decomposition": {
         const { childPdeId: retryChildId, workdir: retryWorkdir, prompt: retryPrompt } = body
         if (!retryChildId) {
@@ -453,48 +453,83 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-        const isRealUuid = UUID_RE.test(retryChildId)
+        // Anchored validator — only for identity checks, never for extraction from multi-line output
+        const UUID_VALIDATOR_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+        // Unanchored extractor — for scanning arbitrary output that may contain UUIDs anywhere
+        const UUID_EXTRACT_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
-        // Without workdir or a real UUID we can only hand back the repair command.
-        if (!retryWorkdir || !isRealUuid) {
+        const isRealUuid = UUID_VALIDATOR_RE.test(retryChildId)
+
+        // Resolve miaco binary from explicit env — do not rely on process PATH in production.
+        const miacoBin = process.env.MIADI_MIACO_BIN ?? null
+
+        const deferReason = !miacoBin
+          ? "MIADI_MIACO_BIN is not set — cannot safely resolve the miaco binary in this environment. Set MIADI_MIACO_BIN to the absolute binary path and retry."
+          : !retryWorkdir
+            ? "workdir is required for automated retry — provide it in the POST body"
+            : !isRealUuid
+              ? "childPdeId is synthetic (no real miaco session yet) — use a full re-decompose command instead"
+              : null
+
+        if (deferReason) {
           const steerCmd = isRealUuid
-            ? `miaco steer --pde ${retryChildId} --json -w <workdir> -p "Your last output contained invalid JSON. Re-emit as valid JSON only."`
-            : `miaco decompose run --parent ${retryChain.rootPdeId} --child-kind issue --format json -p "<issue prompt>" -w <workdir>`
+            ? `${miacoBin ?? "miaco"} steer --pde ${retryChildId} --json -w <workdir> -p "Your last output contained invalid JSON. Re-emit as valid JSON only."`
+            : `${miacoBin ?? "miaco"} decompose run --parent ${retryChain.rootPdeId} --child-kind issue --format json -p "<issue prompt>" -w <workdir>`
 
           trace("api.milestone-chain.retryChildDecomposition.deferred", {
             repository,
             milestoneNumber,
             childPdeId: retryChildId,
             isRealUuid,
-            reason: !retryWorkdir ? "workdir missing" : "synthetic childPdeId",
+            miacoBinSet: !!miacoBin,
+            reason: deferReason,
           })
 
           return NextResponse.json({
             success: false,
             retryDeferred: true,
-            reason: !retryWorkdir
-              ? "workdir is required for automated retry — provide it in the POST body"
-              : "childPdeId is synthetic (no real miaco session yet) — use a full re-decompose command instead",
+            reason: deferReason,
             steerCommand: steerCmd,
             resolveCommand: `POST /api/pde/milestone-chain { action: "resolve-child", repository: "${repository}", milestoneNumber: ${milestoneNumber}, oldChildPdeId: "${retryChildId}", newChildPdeId: "<recovered-uuid>" }`,
             note: "Run steerCommand from workspace root, then call resolve-child with the recovered UUID.",
           })
         }
 
-        // workdir + real UUID present — exec steer directly.
+        // Validate workdir: must be an absolute path (no null bytes, no traversal tricks).
+        if (!retryWorkdir.startsWith("/") || retryWorkdir.includes("\0")) {
+          return NextResponse.json(
+            { error: "Bad Request", message: "workdir must be an absolute path" },
+            { status: 400 }
+          )
+        }
+
+        // workdir + real UUID + resolved binary present — exec steer directly.
+        // execFileSync passes args as an array; no shell is involved, so workdir/prompt
+        // cannot be shell-injected regardless of their content.
         try {
-          const { execSync } = await import("child_process")
+          const { execFileSync } = await import("child_process")
           const steerPromptText =
             retryPrompt ??
             "Your last output contained invalid JSON. Please re-emit the decomposition result as valid JSON only, with no additional prose."
 
-          const steerRaw = execSync(
-            `miaco steer --pde ${retryChildId} --json --no-persist -w ${retryWorkdir} -p ${JSON.stringify(steerPromptText)}`,
-            { encoding: "utf8", timeout: 60_000, cwd: retryWorkdir }
-          )
+          const steerArgs = [
+            "steer",
+            "--pde", retryChildId,
+            "--json",
+            "--no-persist",
+            "-w", retryWorkdir,
+            "-p", steerPromptText,
+          ]
 
-          // Two-pass UUID extraction: JSON line first, raw regex fallback
+          const steerRaw = execFileSync(miacoBin!, steerArgs, {
+            encoding: "utf8",
+            timeout: 60_000,
+            cwd: retryWorkdir,
+          })
+
+          // Two-pass UUID extraction: JSON line first, then unanchored regex over full output.
+          // UUID_EXTRACT_RE (unanchored) is required here — UUID_VALIDATOR_RE anchors at line
+          // boundaries and will never match inside a multi-line string.
           let recoveredUuid: string | null = null
           for (const line of steerRaw.split("\n")) {
             const trimmed = line.trim()
@@ -506,9 +541,12 @@ export async function POST(request: NextRequest) {
             if (recoveredUuid) break
           }
           if (!recoveredUuid) {
-            const m = steerRaw.match(UUID_RE)
+            const m = steerRaw.match(UUID_EXTRACT_RE)
             recoveredUuid = m?.[0] ?? null
           }
+
+          // Guard: recovered UUID must differ from the input child we are retrying.
+          if (recoveredUuid === retryChildId) recoveredUuid = null
 
           trace("api.milestone-chain.retryChildDecomposition.steer", {
             repository,
@@ -517,7 +555,7 @@ export async function POST(request: NextRequest) {
             recoveredUuid,
           })
 
-          if (recoveredUuid && recoveredUuid !== retryChildId) {
+          if (recoveredUuid) {
             const resolveResult = await resolveChildPde(
               redis,
               retryChain.rootPdeId,

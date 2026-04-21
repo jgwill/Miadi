@@ -368,6 +368,13 @@ Structural tension: current_reality vs desired_state"
                 CHILD_UUID=$(echo "$STEER_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
             fi
 
+            # Guard: steer output must yield a UUID that is genuinely new —
+            # not the steered PDE itself (echo-back) and not the synthetic child placeholder.
+            if [ "$CHILD_UUID" = "$STEER_PDE_UUID" ] || [ "$CHILD_UUID" = "$CHILD_PDE_ID" ]; then
+                echo "   ⚠️  Recovered UUID ($CHILD_UUID) matches steered PDE or synthetic child — discarding (false positive)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                CHILD_UUID=""
+            fi
+
             if [ -n "$CHILD_UUID" ]; then
                 echo "   ✅ Steer recovery succeeded: recovered UUID=$CHILD_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
                 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.milestone_issue_handler.steer_recovery.ok\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"milestone\":$MILESTONE_NUMBER,\"steeredPde\":\"$STEER_PDE_UUID\",\"recoveredUuid\":\"$CHILD_UUID\"}}" >> "$LOG_FILE"
