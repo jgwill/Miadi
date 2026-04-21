@@ -627,8 +627,26 @@ export async function POST(request: NextRequest) {
             errorMessage: String(execErr),
             attemptedAt: new Date().toISOString(),
           }
-          await markChildRetryFailed(redis, execFailure)
-          await shadow("retryChildDecomposition.execError", neon.recordChildRetryFailure(execFailure))
+          // Isolated try/catch: recording errors must NOT escape to the outer
+          // catch, which would emit a generic 500 and drop the retryFailure shape.
+          try {
+            await markChildRetryFailed(redis, execFailure)
+            await shadow("retryChildDecomposition.execError", neon.recordChildRetryFailure(execFailure))
+          } catch (recordErr) {
+            // Steer threw (exec-error) AND the failure recording also threw.
+            // Return an honest structured response so the operator sees both facts.
+            return NextResponse.json(
+              {
+                success: false,
+                retryFailure: { recorded: false, reason: "exec-error" },
+                error: "Steer exec failed and failure recording also failed",
+                execError: String(execErr),
+                recordError: String(recordErr),
+                note: "Steer execution failed; the exec-error could not be persisted to Redis/Neon.",
+              },
+              { status: 500 }
+            )
+          }
 
           trace("api.milestone-chain.retryChildDecomposition.execError", {
             repository,
