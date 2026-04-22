@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 import { MiadiConfig, Engine } from './types.js';
+import { resolveBinaryPath } from './engines/binary-resolver.js';
 
 const CONFIG_DIR = join(homedir(), '.config', 'miadi-code');
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
@@ -13,9 +14,9 @@ const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
 const DEFAULT_CONFIG: MiadiConfig = {
   engine: 'claude',
   model: 'sonnet',
-  geminiBinary: 'gemini',
-  claudeBinary: 'claude',
-  copilotBinary: 'copilot',
+  geminiBinary: resolveBinaryPath('gemini'),
+  claudeBinary: resolveBinaryPath('claude'),
+  copilotBinary: resolveBinaryPath('copilot'),
   ollamaHost: 'http://localhost:11434',
   yoloMode: false,
   headlessOutputFormat: 'stream-json',
@@ -32,6 +33,33 @@ export function getConfigPath(): string {
   return CONFIG_PATH;
 }
 
+/**
+ * Merge a saved (possibly stale) config into the freshly-resolved defaults.
+ *
+ * Binary path fields are treated specially: if the saved value is a bare name
+ * (not an absolute path starting with '/'), it came from an old config written
+ * before the binary-resolver existed and must not override the freshly-resolved
+ * absolute path in defaults.
+ *
+ * Exported for unit testing.
+ */
+export function _mergeSavedConfig(defaults: MiadiConfig, saved: Partial<MiadiConfig>): MiadiConfig {
+  const merged = { ...defaults, ...saved };
+
+  // Binary path fields: if the saved value is a bare name (not absolute), it came from
+  // a stale config written before the binary-resolver existed. Prefer the freshly-resolved
+  // default so the runtime never spawns a bare `claude`/`gemini` in PATH-restricted contexts.
+  const binaryFields = ['claudeBinary', 'geminiBinary', 'copilotBinary'] as const;
+  for (const field of binaryFields) {
+    const savedVal = saved[field];
+    if (savedVal !== undefined && !savedVal.startsWith('/')) {
+      merged[field] = defaults[field];
+    }
+  }
+
+  return merged;
+}
+
 export function loadConfig(): MiadiConfig {
   if (!existsSync(CONFIG_DIR)) {
     mkdirSync(CONFIG_DIR, { recursive: true });
@@ -45,7 +73,7 @@ export function loadConfig(): MiadiConfig {
   try {
     const raw = readFileSync(CONFIG_PATH, 'utf8');
     const saved = JSON.parse(raw) as Partial<MiadiConfig>;
-    return { ...DEFAULT_CONFIG, ...saved };
+    return _mergeSavedConfig(DEFAULT_CONFIG, saved);
   } catch {
     return { ...DEFAULT_CONFIG };
   }

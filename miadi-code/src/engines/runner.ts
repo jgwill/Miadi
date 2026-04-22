@@ -6,6 +6,7 @@
 import { spawn, ChildProcess } from 'child_process';
 import { MiadiConfig, EngineEvent, EngineResult, Engine } from '../types.js';
 import { getModelForEngine } from '../config.js';
+export { resolveBinaryPath, resolveEngineBinaries } from './binary-resolver.js';
 
 export interface EngineOptions {
   prompt: string;
