@@ -41,6 +41,7 @@ import {
   markChildRetryFailed,
 } from "@/lib/pde-redis"
 import * as neon from "@/lib/pde-neon"
+import { recordRetryFailureWithShadow } from "../../../../lib/retry-failure-recording"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -589,9 +590,12 @@ export async function POST(request: NextRequest) {
             reason: "no-uuid" as const,
             attemptedAt: new Date().toISOString(),
           }
+          let noUuidRecording: { recorded: boolean; shadowRecorded: boolean }
           try {
-            await markChildRetryFailed(redis, noUuidFailure)
-            await shadow("retryChildDecomposition.noUuid", neon.recordChildRetryFailure(noUuidFailure))
+            noUuidRecording = await recordRetryFailureWithShadow(
+              () => markChildRetryFailed(redis, noUuidFailure),
+              () => neon.recordChildRetryFailure(noUuidFailure),
+            )
           } catch (recordErr) {
             // The exec itself succeeded (no UUID was emitted); only the failure
             // recording threw.  Return an honest error shape so the operator
@@ -599,7 +603,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
               {
                 success: false,
-                retryFailure: { recorded: false, reason: "no-uuid" },
+                retryFailure: { recorded: false, shadowRecorded: false, reason: "no-uuid" },
                 error: "Failed to record no-uuid retry failure",
                 message: String(recordErr),
                 note: "Steer ran and emitted no UUID, but the failure could not be persisted.",
@@ -611,7 +615,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             {
               success: false,
-              retryFailure: { recorded: true, reason: "no-uuid" },
+              retryFailure: { ...noUuidRecording, reason: "no-uuid" },
               note: "Steer executed but no new UUID emitted — child may already be valid or steer needs a different prompt.",
               rawTail: steerRaw.slice(-300),
             },
@@ -629,16 +633,19 @@ export async function POST(request: NextRequest) {
           }
           // Isolated try/catch: recording errors must NOT escape to the outer
           // catch, which would emit a generic 500 and drop the retryFailure shape.
+          let execRecording: { recorded: boolean; shadowRecorded: boolean }
           try {
-            await markChildRetryFailed(redis, execFailure)
-            await shadow("retryChildDecomposition.execError", neon.recordChildRetryFailure(execFailure))
+            execRecording = await recordRetryFailureWithShadow(
+              () => markChildRetryFailed(redis, execFailure),
+              () => neon.recordChildRetryFailure(execFailure),
+            )
           } catch (recordErr) {
             // Steer threw (exec-error) AND the failure recording also threw.
             // Return an honest structured response so the operator sees both facts.
             return NextResponse.json(
               {
                 success: false,
-                retryFailure: { recorded: false, reason: "exec-error" },
+                retryFailure: { recorded: false, shadowRecorded: false, reason: "exec-error" },
                 error: "Steer exec failed and failure recording also failed",
                 execError: String(execErr),
                 recordError: String(recordErr),
@@ -657,7 +664,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             {
               success: false,
-              retryFailure: { recorded: true, reason: "exec-error" },
+              retryFailure: { ...execRecording, reason: "exec-error" },
               error: "Steer exec failed",
               message: String(execErr),
             },
