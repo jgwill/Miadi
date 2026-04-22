@@ -83,13 +83,18 @@ Do not invent shiny side quests before these are assessed.
 
 Loop contract:
 - 10 loops total.
+- **Between-loop sleep: 1500 seconds (25 minutes) enforced via bash `sleep 1500`** before starting the next loop. This mirrors the `rise-pde-session-multi-agents-v2` cadence and gives the human operator a durable review window on each shipped loop. Do not skip, shorten, or replace with polling — the wait itself is the review gate.
+  - During sleep: do nothing. No background tool calls, no speculative scouting, no pre-spawning of next-loop subagents.
+  - On wake: diff `.pde/` for operator edits first, then read the next-step steer from `loop-state.md` before spawning the implementer team.
+  - If the human posts an edit or message mid-sleep, treat it as a steering signal and fold it into the next loop's objective.
 - Each loop must end with:
   - what shipped,
   - commit SHA(s),
   - validation/oracle result,
-  - exact next-loop steer.
-- If a loop yields only analysis, immediately convert that analysis into a steer artifact and spawn the next implementing subagent within the same loop if time remains.
-- If blocked, write the blocker as a local artifact with the unblock test, not as vague prose.
+  - exact next-loop steer written into `loop-state.md`,
+  - then `sleep 1500` before loop N+1 begins.
+- If a loop yields only analysis, immediately convert that analysis into a steer artifact and spawn the next implementing subagent within the same loop if time remains — but still honor the 25-minute gate before loop N+1.
+- If blocked, write the blocker as a local artifact with the unblock test, not as vague prose. A blocked loop still consumes its sleep window; do not roll it forward.
 
 Definition of success for this session:
 - The PDE folder contains stronger, operator-usable steering for future loops.
