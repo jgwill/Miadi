@@ -1,5 +1,22 @@
+<followUp tlid=2604211815>
 
-<followUp tlid=2604200841>
+## miadi-code vs mia-co (miaco)
+
+I see a potential issue in viewing that the main agent is orchestrating to work with : `~/.config/miadi-code/config.json` which implies it is working with 'miadi-code' and not 'mia-co' which are two different packages.
+
+Given that in my mind, the 'miadi-code' was always what we would use todo all that job, it had never produced what 'mia-co' (which the source code is into `/src/mia-code/miaco` and the agent developping it has saved `MIACO-CAPABILITIES.md` where he describes what he did and maybe something to drop him requirements... but that is not the point here...)... 
+
+I dont know what todo with that, thought I think that for sure, the way 'mia-co' evoluted with 'miaco steer','miaco decompose run' and ather commands, we need to reverse engineering the values proposed in `/src/mia-code/miaco` to ensule that 'miadi-code' is capable to serve the platform it was meant to connect with and that with 'miadi-code' we would be capable todo all the same things that we are capable todo with the miaco.
+
+For certain, I would like both to work but that seems like dreaming and I loved where we started being when using 'miaco' therefore supporting 'miaco' first as we stated it would be priority...
+... I would put on the plate to work on making the desired and complex 'miadi-code' capablo todo the same as second in line...
+
+For sure, the last session of the agent had worked on 'miadi-code' and it is ok but will that make the desired simple feature working.... not if 'miadi-code' was envisionned because it does not have all that 'miaco' developped....
+
+
+</followUp>
+
+<followUp tlid=2604200841 status=considered>
 Tried to create in jgwill/Miadi: 
 ## 🎯 Milestone: Miadi Skill Ecology and Plugin-Oriented Agent Orchestration (#2)
 
@@ -41,7 +58,7 @@ For sure you have some learning regarding the new feature : miaco steer --help  
 In this session, you will do a special 'meta-agent' job, as the orchestrator of what will happen, you will have a subagent with claude-opus-4.6 study `/workspace/repos/miadisabelle/mia-awesome-copilot/agents` to construct the work that we have todo.
 </followUp>
 
-<followUp tlid=2604190648 status=draft version=1>
+<followUp tlid=2604190648 status=considered version=1>
 
 Well start a new orchestration loop again and you will have subagents with claude-opus-4.6 design the orchestration by having them analyze the following skills in order to achieve the first mission which is to have a new orchestration skill for your session type and another for the one that edits the PDE in the loop interval of the 10 iterations that you go thru.
 
