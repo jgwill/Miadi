@@ -1,0 +1,311 @@
+{
+  "id": "e2a4a449-19c6-4aa2-9475-d4a21ec56565",
+  "timestamp": "2026-04-23T09:24:01.933Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Milestone: Medicine Wheel × Miadi — Full Integration (v0.2 lockstep) (jgwill/Miadi#milestone-3). Due: 2026-04-30T00:00:00Z. State: open.",
+  "result": {
+    "primary": {
+      "action": "integrate",
+      "target": "Medicine Wheel package suite with Miadi platform",
+      "urgency": "persistent",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "synchronize",
+        "target": "Medicine Wheel package versions to v0.2",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "validate",
+        "target": "lockstep versioning across all Medicine Wheel packages",
+        "implicit": false,
+        "dependency": "synchronize versions",
+        "confidence": 0.85
+      },
+      {
+        "action": "update",
+        "target": "Miadi codebase to consume v0.2 Medicine Wheel APIs",
+        "implicit": false,
+        "dependency": "synchronize versions",
+        "confidence": 0.9
+      },
+      {
+        "action": "implement",
+        "target": "Four Directions pattern throughout Miadi features",
+        "implicit": true,
+        "dependency": "update Miadi codebase",
+        "confidence": 0.75
+      },
+      {
+        "action": "migrate",
+        "target": "existing Miadi narrative structures to Medicine Wheel schema",
+        "implicit": true,
+        "dependency": "implement Four Directions pattern",
+        "confidence": 0.7
+      },
+      {
+        "action": "test",
+        "target": "integration points between Miadi and Medicine Wheel",
+        "implicit": false,
+        "dependency": "update Miadi codebase",
+        "confidence": 0.85
+      },
+      {
+        "action": "document",
+        "target": "integration architecture and usage patterns",
+        "implicit": true,
+        "dependency": "validate integration",
+        "confidence": 0.8
+      },
+      {
+        "action": "verify",
+        "target": "backward compatibility and migration paths",
+        "implicit": true,
+        "dependency": "migrate narrative structures",
+        "confidence": 0.75
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "rispecs/narrative-medicine-wheel-bridge.spec.md",
+        "rispecs/article-publishing-pipeline.spec.md",
+        "app/articles/**",
+        "lib/coaia-narrative/**",
+        "types/medicine-wheel.ts",
+        "CLAUDE.md"
+      ],
+      "tools_required": [
+        "pnpm",
+        "git",
+        "npm registry access",
+        "typescript compiler",
+        "testing framework"
+      ],
+      "assumptions": [
+        "Medicine Wheel packages exist at v0.2 or can be upgraded to v0.2",
+        "lockstep versioning means all MW packages share same version number",
+        "Miadi platform is ready for Medicine Wheel integration",
+        "existing narrative structures can be migrated without data loss",
+        "deadline of 2026-04-30 allows for thorough integration work"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "types/medicine-wheel-integration.ts",
+        "lib/medicine-wheel-adapter.ts",
+        "tests/medicine-wheel-integration.test.ts",
+        "docs/medicine-wheel-integration-guide.md"
+      ],
+      "updates": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "app/articles/page.tsx",
+        "app/articles/[slug]/page.tsx",
+        "lib/coaia-narrative/**",
+        "rispecs/narrative-medicine-wheel-bridge.spec.md",
+        "CLAUDE.md"
+      ],
+      "communications": [
+        "GitHub milestone tracking issue updates",
+        "Integration completion PR",
+        "Migration guide documentation",
+        "Breaking changes announcement if any"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand current Medicine Wheel package architecture and v0.2 API surface",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Clarify lockstep versioning requirements and coordination mechanism",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Envision integrated Four Directions pattern across Miadi features",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Define success criteria for full integration",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Investigate current Medicine Wheel package versions and dependencies",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Research existing Miadi narrative structures and their compatibility",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Analyze integration points between articles system and Medicine Wheel UI components",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Study migration patterns from existing schemas to Medicine Wheel ontology",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate Medicine Wheel package installation and version synchronization",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Test integrated Four Directions components in Miadi UI",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Review migration completeness and data integrity",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Verify backward compatibility with existing Miadi features",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Update package.json to Medicine Wheel v0.2 dependencies",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Implement Medicine Wheel adapter layer in Miadi",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Execute narrative structure migration to Medicine Wheel schema",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Deploy integrated system with full Medicine Wheel support",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Understand Medicine Wheel v0.2 package architecture and APIs",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Investigate current Medicine Wheel package versions in Miadi",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Update package.json to Medicine Wheel v0.2 lockstep versions",
+        "direction": "north",
+        "dependency": "Investigate current versions",
+        "completed": false
+      },
+      {
+        "text": "Validate package installation and version synchronization",
+        "direction": "west",
+        "dependency": "Update package.json",
+        "completed": false
+      },
+      {
+        "text": "Research existing Miadi narrative structures",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Envision integrated Four Directions pattern across features",
+        "direction": "east",
+        "dependency": "Research narrative structures",
+        "completed": false
+      },
+      {
+        "text": "Implement Medicine Wheel adapter layer",
+        "direction": "north",
+        "dependency": "Validate package installation",
+        "completed": false
+      },
+      {
+        "text": "Test integrated Four Directions components",
+        "direction": "west",
+        "dependency": "Implement adapter layer",
+        "completed": false
+      },
+      {
+        "text": "Execute narrative structure migration",
+        "direction": "north",
+        "dependency": "Test integrated components",
+        "completed": false
+      },
+      {
+        "text": "Review migration completeness and data integrity",
+        "direction": "west",
+        "dependency": "Execute migration",
+        "completed": false
+      },
+      {
+        "text": "Document integration architecture and usage patterns",
+        "direction": "north",
+        "dependency": "Review migration",
+        "completed": false
+      },
+      {
+        "text": "Deploy integrated system with full Medicine Wheel support",
+        "direction": "north",
+        "dependency": "Document integration",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What does 'lockstep versioning' mean exactly - same version number across all MW packages or synchronized update cadence?",
+        "suggestion": "Clarify versioning strategy in Medicine Wheel package documentation or coordination guidelines"
+      },
+      {
+        "text": "Which Miadi features need Four Directions integration - all features or specific subsystems?",
+        "suggestion": "Define scope of integration in rispecs or create feature-specific integration checklist"
+      },
+      {
+        "text": "How should existing narrative data be migrated - automated conversion or manual curation?",
+        "suggestion": "Specify migration strategy and tooling requirements in migration plan"
+      },
+      {
+        "text": "What happens to features that don't map cleanly to Four Directions pattern?",
+        "suggestion": "Define fallback patterns or exceptions for non-directional features"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604230524--e2a4a449-19c6-4aa2-9475-d4a21ec56565",
+  "pde_dir": "/src/Miadi/.pde/2604230524--e2a4a449-19c6-4aa2-9475-d4a21ec56565",
+  "child_kind": "milestone"
+}

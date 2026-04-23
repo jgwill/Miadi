@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "root_pde_id": "e2a4a449-19c6-4aa2-9475-d4a21ec56565",
+  "child_kind": "milestone",
+  "provenance": {
+    "repository": "jgwill/Miadi",
+    "milestoneNumber": 3,
+    "milestoneTitle": "Medicine Wheel × Miadi — Full Integration (v0.2 lockstep)",
+    "kind": "milestone-root"
+  },
+  "engine": "claude",
+  "model": "sonnet",
+  "session_id": "b14bb7b9-2f69-4312-89f6-db8025f8bf36",
+  "session_id_source": "engine",
+  "created_at": "2026-04-23T09:24:01.936Z",
+  "updated_at": "2026-04-23T09:24:01.945Z"
+}
