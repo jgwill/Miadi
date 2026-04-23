@@ -25,6 +25,11 @@ if ! type resolve_miaco_bin >/dev/null 2>&1; then
     echo "⚠️  resolve_miaco_bin helper missing or broken — miaco discovery will fail" >> "$WEBHOOK_OUTPUT_FILE"
 fi
 
+# Source caller-owned UUID helpers for root PDE decomposition
+if [ -f "$SCRIPT_DIR/handlers/root_decompose_helpers.sh" ]; then
+    source "$SCRIPT_DIR/handlers/root_decompose_helpers.sh"
+fi
+
 # Source engine binary resolver — resolves nvm-managed bins for PATH-restricted
 # webhook server contexts and exports MIA_CODE_*_BIN for miaco to consume.
 if [ -f "$SCRIPT_DIR/handlers/resolve_engine_bin.sh" ]; then
@@ -139,7 +144,7 @@ case "$ACTION" in
       echo "   ⚠️  Chart init response: $(echo "$CHART_INIT" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
 
-    # ── STEP 3: Trigger miaco root PDE decomposition (HF2) ──
+    # ── STEP 3: Trigger miaco root PDE decomposition (caller-owned UUID) ──
     # Workspace resolution — same pattern as milestone_issue_handler
     WORKSPACE_INFO=$(curl -s "${MIADI_API}/api/stc/workspaces?repository=${REPO_FULL_NAME}")
     WORKSPACE_PATH=$(echo "$WORKSPACE_INFO" | jq -r '.workspace.localPath // ""')
@@ -148,51 +153,59 @@ case "$ACTION" in
     if [ "$WORKSPACE_EXISTS" != "true" ] || [ -z "$WORKSPACE_PATH" ]; then
         echo "   ⚠️  No workspace found for $REPO_FULL_NAME — root PDE decomposition deferred" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-        MIACO_BIN=$(resolve_miaco_bin "$WORKSPACE_PATH" 2>/dev/null) || MIACO_BIN=""
-        if [ -x "$MIACO_BIN" ]; then
-            MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. State: ${MILESTONE_STATE}."
-            METADATA_JSON=$(jq -n \
-              --arg repo "$REPO_FULL_NAME" \
-              --argjson ms "$MILESTONE_NUMBER" \
-              --arg milestoneTitle "$MILESTONE_TITLE" \
-              --arg kind "milestone-root" \
-              '{repository: $repo, milestoneNumber: $ms, milestoneTitle: $milestoneTitle, kind: $kind}')
+        # Skip guard: if the chain already has a real UUID, a prior run succeeded.
+        # Don't re-run decomposition on a duplicate or replayed milestone.created event.
+        EXISTING_ROOT_PDE=$(echo "$CHAIN_RESPONSE" | jq -r '.chain.rootPdeId // ""')
+        if should_skip_root_decomposition "$EXISTING_ROOT_PDE"; then
+            echo "   ℹ️  Chain already has real root UUID ($EXISTING_ROOT_PDE) — skipping decomposition (duplicate/replayed event)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        else
+            MIACO_BIN=$(resolve_miaco_bin "$WORKSPACE_PATH" 2>/dev/null) || MIACO_BIN=""
+            if [ -x "$MIACO_BIN" ]; then
+                MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. State: ${MILESTONE_STATE}."
+                METADATA_JSON=$(jq -n \
+                  --arg repo "$REPO_FULL_NAME" \
+                  --argjson ms "$MILESTONE_NUMBER" \
+                  --arg milestoneTitle "$MILESTONE_TITLE" \
+                  --arg kind "milestone-root" \
+                  '{repository: $repo, milestoneNumber: $ms, milestoneTitle: $milestoneTitle, kind: $kind}')
 
-            echo "   🧠 Triggering root PDE decomposition for milestone #$MILESTONE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-            echo "   📍 miaco: $MIACO_BIN | workspace: $WORKSPACE_PATH" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                # Mint caller-owned UUID before invoking miaco.
+                # The UUID is authoritative — no scraping of miaco output.
+                OWNED_UUID=$(mint_uuid_v4)
+                echo "   🧠 Triggering root PDE decomposition for milestone #$MILESTONE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+                echo "   📍 miaco: $MIACO_BIN | workspace: $WORKSPACE_PATH | owned UUID: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-            # FOREGROUND — root UUID must be in Redis before first issue webhook arrives
-            MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
-                --engine claude \
-                -w "$WORKSPACE_PATH" \
-                --child-kind milestone \
-                --format json \
-                --meta "$METADATA_JSON" \
-                -p "$MILESTONE_PROMPT" 2>&1) || true
+                # FOREGROUND — root UUID must be in Redis before first issue webhook arrives.
+                # Pass --uuid so miaco uses our caller-owned UUID (no UUID scraping needed).
+                MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
+                    --uuid "$OWNED_UUID" \
+                    --engine claude \
+                    -w "$WORKSPACE_PATH" \
+                    --child-kind milestone \
+                    --format json \
+                    --meta "$METADATA_JSON" \
+                    -p "$MILESTONE_PROMPT" 2>&1)
+                MIACO_EXIT=$?
 
-            # Extract UUID — prefer JSON, fallback to regex
-            MIACO_UUID=$(echo "$MIACO_OUTPUT" | grep -E '^\{' | jq -r '.uuid // empty' 2>/dev/null | head -1)
-            if [ -z "$MIACO_UUID" ]; then
-                MIACO_UUID=$(echo "$MIACO_OUTPUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
-            fi
-
-            if [ -n "$MIACO_UUID" ]; then
-                RESET_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
-                    -H "Content-Type: application/json" \
-                    -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$MIACO_UUID\"}")
-                RESET_OK=$(echo "$RESET_RESPONSE" | jq -r '.success // false' 2>/dev/null)
-                if [ "$RESET_OK" = "true" ]; then
-                    echo "   ✅ Root PDE: $MIACO_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                # Materialization check: success if miaco exited 0 OR the PDE dir was created.
+                if [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; then
+                    RESET_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
+                        -H "Content-Type: application/json" \
+                        -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$OWNED_UUID\"}")
+                    RESET_OK=$(echo "$RESET_RESPONSE" | jq -r '.success // false' 2>/dev/null)
+                    if [ "$RESET_OK" = "true" ]; then
+                        echo "   ✅ Root PDE: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                    else
+                        echo "   ⚠️  reset-root call returned non-success for UUID $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                        echo "   📄 response: $RESET_RESPONSE" >> "$WEBHOOK_OUTPUT_FILE"
+                    fi
                 else
-                    echo "   ⚠️  reset-root call returned non-success for UUID $MIACO_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
-                    echo "   📄 response: $RESET_RESPONSE" >> "$WEBHOOK_OUTPUT_FILE"
+                    echo "   ⚠️  miaco exited $MIACO_EXIT and no PDE dir found — root stays synthetic ($ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                    echo "   📄 miaco output: $MIACO_OUTPUT" >> "$WEBHOOK_OUTPUT_FILE"
                 fi
             else
-                echo "   ⚠️  No UUID in miaco output — root stays synthetic ($ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-                echo "   📄 miaco tail: $(echo "$MIACO_OUTPUT" | tail -3)" >> "$WEBHOOK_OUTPUT_FILE"
+                echo "   ⚠️  miaco not found — root decomposition deferred for M#$MILESTONE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
             fi
-        else
-            echo "   ⚠️  miaco not found — root decomposition deferred for M#$MILESTONE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
         fi
     fi
     ;;
