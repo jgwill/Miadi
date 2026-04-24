@@ -3,7 +3,7 @@
 **Version**: 1.0  
 **Issue**: #158  
 **Date**: 2026-01-21  
-**Status**: 🟢 CORE COMPLETE | 🟡 UI IN PROGRESS
+**Status**: 🟢 CORE COMPLETE (but it is just a first draft of something) | 🟡 UI IN PROGRESS
 
 ---
 
