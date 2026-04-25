@@ -30,6 +30,7 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | STC spec | `../stc/SPEC.md` | Structural tension and workspace-aware execution model |
 | Dashboard spec | `../dashboard/SPEC.md` | Human-facing operator experience reference |
 | Multiline input spec | `../multiline-input/SPEC.md` | Input ergonomics reference |
+| Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific use of Miadi A2A for delegation, subprocess, and continuation |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
 | GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |
 

@@ -15,6 +15,7 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 - Baseline: capability parity with Miadi-Code
 - Shape: thin adapter + replaceable runtime boundary
 - Relationship: successor to the older “intelligent agent” idea
+- A2A runtime interpretation: specified under `./a2a/` as the delegation and continuation contract
 
 ## What is not yet built
 
