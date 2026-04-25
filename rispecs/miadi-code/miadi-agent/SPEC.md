@@ -1,0 +1,185 @@
+# Miadi-Agent Runtime RISE Specification
+
+**Version**: 1.0  
+**Document ID**: miadi-agent-runtime-rise-spec-v1.0  
+**Status**: Sketch  
+**Target Boundary**: `./runtime/hermes-agent`  
+**Working Name**: `miadi-agent`
+
+---
+
+## Core Creative Intent
+
+Miadi-Agent is the execution runtime that lets Miadi operate as a living, conversational service rather than only a CLI or web application. It is the forked Hermes-agent runtime that will live inside the Miadi server/service boundary and act as the agentic counterpart to the existing Miadi-Code tooling.
+
+The intent is not merely to duplicate an old agent folder. The intent is to create a **stable runtime layer** that can:
+- converse with the user inside the Miadi space
+- execute delegated work reliably
+- preserve continuity across sessions
+- match, at minimum, the capabilities already proven in Miadi-Code
+- remain replaceable as a forked runtime boundary rather than becoming tangled in app code
+
+---
+
+## Related Specifications
+
+| Specification | Path | Relationship |
+|---|---|---|
+| Miadi-Code master spec | `../SPEC.md` | Baseline capability inventory and current platform intent |
+| PDE spec | `../pde/SPEC.md` | Prompt decomposition and task structuring baseline |
+| STC spec | `../stc/SPEC.md` | Structural tension and workspace-aware execution model |
+| Dashboard spec | `../dashboard/SPEC.md` | Human-facing operator experience reference |
+| Multiline input spec | `../multiline-input/SPEC.md` | Input ergonomics reference |
+| Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
+| GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |
+
+---
+
+## Current Reality
+
+- Miadi-Code already implements the current command-and-context ecosystem.
+- The former “intelligent agent” idea did not mature into a durable runtime boundary.
+- The Hermes-agent fork is the best candidate to become that runtime.
+- We want the runtime to live under a named boundary such as `./runtime/hermes-agent` and be treated as a service component, not as random application code.
+
+In practice, this means:
+- the runtime can be checked out as a fork, submodule, or pinned artifact
+- the service can launch it as a separate execution envelope
+- the Miadi app can delegate work into it without owning every implementation detail
+
+---
+
+## Structural Tension
+
+### Tension 1: Capability parity vs. implementation freedom
+
+Miadi-Agent must be capable of the same family of behaviors that Miadi-Code already supports, but it does not need to share the same internal implementation.
+
+### Tension 2: Service boundary vs. codebase entanglement
+
+The runtime should live inside the Miadi server/service ecosystem, but remain isolated enough that upgrades, rollbacks, and replacement stay possible.
+
+### Tension 3: Forked runtime vs. long-term maintenance
+
+Forking Hermes-agent gives us a starting point, but the fork must not become an unbounded rewrite that cannot be maintained or reasoned about.
+
+---
+
+## Desired Outcome
+
+Miadi-Agent can run inside the Miadi service boundary and provide a durable agent space where we can:
+- talk to the platform through the agent
+- delegate work to the agent
+- inspect and evolve the agent’s behavior
+- keep parity with Miadi-Code features
+- later move the runtime behind a clearer package/container boundary if needed
+
+---
+
+## Capability Parity Baseline
+
+Miadi-Agent should be at least capable of the same functional areas as Miadi-Code:
+
+1. **Prompt understanding and decomposition**
+   - parse complex prompts
+   - split tasks into actionable units
+   - preserve implicit requirements
+
+2. **Workspace-aware execution**
+   - read the active repo context
+   - work against mapped local paths
+   - understand STC/workspace state
+
+3. **Structural tension / chart-driven planning**
+   - preserve desired outcome vs current reality framing
+   - reason about progress steps
+   - coordinate with chart-like state if applicable
+
+4. **Interactive operator conversation**
+   - respond inside the Miadi space
+   - maintain session continuity
+   - support human-in-the-loop refinement
+
+5. **Task execution and delegation**
+   - create files, scripts, plans, or follow-up work
+   - hand off sub-tasks cleanly
+   - support future Copilot/agent delegation workflows
+
+6. **Service integration**
+   - run inside Miadi server/service boundaries
+   - expose a narrow API or command surface
+   - produce logs, traces, and artifacts that the platform can inspect
+
+---
+
+## Proposed Shape
+
+```text
+/src/Miadi/
+  runtime/
+    hermes-agent/      # forked runtime checkout / submodule / pinned artifact
+      adapter/
+      config/
+      scripts/
+      logs/
+```
+
+The Miadi-side code should stay thin:
+- an adapter layer
+- service launch wiring
+- contract translation
+- environment/config loading
+
+The runtime itself should own:
+- execution lifecycle
+- agent bootstrap
+- conversation/task handling
+- logging/tracing
+- capability dispatch
+
+---
+
+## Creative Advancement Scenarios
+
+### 1. Conversation inside the service
+**Desired Outcome**: the platform can hold an actual discussion with the agent in its own space.  
+**Current Reality**: the old agent concept never became durable.  
+**Natural Progression**: the service hosts a dedicated runtime boundary that maintains state across turns.  
+**Resolution**: the agent becomes a living participant instead of a dead folder.
+
+### 2. Capability parity without entanglement
+**Desired Outcome**: Miadi-Agent can do at least what Miadi-Code can do.  
+**Current Reality**: Miadi-Code already carries the proven workflow surface.  
+**Natural Progression**: Miadi-Agent adopts the same capability map while keeping a separate runtime boundary.  
+**Resolution**: we preserve function while improving architecture.
+
+### 3. Replaceable runtime
+**Desired Outcome**: the agent runtime can be upgraded or swapped later.  
+**Current Reality**: tightly coupled agent code tends to become brittle.  
+**Natural Progression**: the fork is treated as a boundary with a narrow contract.  
+**Resolution**: the service can evolve without freezing the runtime forever.
+
+---
+
+## Initial Acceptance Criteria
+
+- A named runtime boundary exists at `./runtime/hermes-agent` or its equivalent sandboxed deployment path.
+- The runtime can be checked out from a pinned fork or submodule without mixing into unrelated app code.
+- Miadi-Agent can receive and execute delegated tasks in the Miadi service context.
+- The runtime supports the same core capabilities as Miadi-Code or a clearly documented equivalent.
+- The old “intelligent agent” idea is replaced by a concrete, inspectable runtime contract.
+
+---
+
+## Open Questions
+
+- Is Miadi-Agent best shipped as a local process, service container, or separate package?
+- Which Miadi-Code features must be exact parity, and which can be service-native equivalents?
+- What is the minimum API surface the Miadi server/service needs from the runtime?
+- Should the runtime eventually become its own repo, or remain a forked boundary under Miadi?
+
+---
+
+## Notes
+
+This spec intentionally treats Miadi-Code as the capability baseline, not the final destination. The runtime is allowed to differ in implementation as long as it can still participate in the same work flows and remain a good conversation partner inside the Miadi space.

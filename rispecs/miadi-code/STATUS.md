@@ -125,9 +125,12 @@ rispecs/miadi-code/
 ├── dashboard/
 │   ├── SPEC.md               # TUI pattern specification
 │   └── STATUS.md             # Dashboard implementation status
-└── multiline-input/
-    ├── SPEC.md               # Multiline input specification
-    └── STATUS.md             # Multiline input status
+├── multiline-input/
+│   ├── SPEC.md               # Multiline input specification
+│   └── STATUS.md             # Multiline input status
+└── miadi-agent/
+    ├── SPEC.md               # Forked Hermes-agent runtime specification
+    └── STATUS.md             # Runtime boundary status
 \`\`\`
 
 ---
