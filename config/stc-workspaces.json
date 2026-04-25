@@ -738,6 +738,38 @@
       },
       "createdAt": "2026-04-17T15:42:16.777Z",
       "updatedAt": "2026-04-17T15:42:16.777Z"
+    },
+    {
+      "id": "jgwill-miadi-orchestration-kit",
+      "repository": "jgwill/miadi-orchestration-kit",
+      "localPath": "/workspace/repos/jgwill/miadi-orchestration-kit",
+      "description": "Will be used as part of jgwill/Miadi#243 which will be a Milestone where we have all that we need to orchestrate sessions from any type of agents.",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-25T12:27:30.233Z",
+      "updatedAt": "2026-04-25T12:27:30.232Z"
     }
   ],
   "defaults": {
