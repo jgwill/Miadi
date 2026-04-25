@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
+import type { STCBotName } from '@/lib/stc-bot-detector';
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -38,7 +39,9 @@ export async function GET(request: NextRequest) {
       bots: {} as Record<string, any>,
     };
     
-    const bots = bot ? [bot] : ['stcgoal', 'stcissue', 'stcmastery'];
+    const bots: STCBotName[] = bot
+      ? [bot as STCBotName]
+      : ['stcgoal', 'stcissue', 'stcmastery', 'stckin'];
     
     for (const botName of bots) {
       const botStats: any = {

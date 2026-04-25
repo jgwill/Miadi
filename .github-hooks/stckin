@@ -1,0 +1,66 @@
+#!/bin/bash
+# .github-hooks/stckin
+# Triggered when @stckin bot is mentioned or assigned
+# Handles kinship mapping and relational continuity
+
+PAYLOAD=$(cat)
+
+# Extract event information
+EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
+REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
+REPO_URL="https://github.com/${REPO_FULL_NAME}"
+
+# Extract mention/assignment context
+MENTIONED_IN=$(echo "$PAYLOAD" | jq -r '.mention.context // "unknown"')
+ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
+ASSIGNEE=$(echo "$PAYLOAD" | jq -r '.issue.assignee // "none"')
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+LOG_FILE="/a/src/logs.miadi.log"
+WORKSPACE_PATH="/workspace/repos/$REPO_FULL_NAME"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🤝 STCKin Bot Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📍 Path: '$WORKSPACE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔔 Event Type: $EVENT_TYPE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Mentioned In: $MENTIONED_IN" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Issue: #$ISSUE_NUMBER - $ISSUE_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "👤 Assignee: $ASSIGNEE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💬 Comment Author: $COMMENT_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer's World: Kinship mapping and repository relationship context engaged" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony World: Relations, responsibilities, and boundaries acknowledged" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine World: Lineage and bridge-scene continuity recorded" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# Log to structured log file
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.stckin\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"issue\":$ISSUE_NUMBER,\"eventType\":\"$EVENT_TYPE\",\"assignee\":\"$ASSIGNEE\"}}" >> "$LOG_FILE"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "🤝 Processing kinship and relational continuity..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   ↳ Context: ${COMMENT_BODY:-No direct kinship note provided}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "✅ STCKin bot processing initiated" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# MINO-BIMAADIZI-DAA HANDLER (Recursive-Safe)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+MINO_HANDLER="$REPO_ROOT/scripts/mino-bimaadizi-daa-stc.sh"
+
+if [ -x "$MINO_HANDLER" ]; then
+  ENRICHED_PAYLOAD=$(echo "$PAYLOAD" | jq --arg bot "stckin" '. + {stcBotName: $bot}')
+  echo "$ENRICHED_PAYLOAD" | "$MINO_HANDLER"
+elif [ -x "$SCRIPT_DIR/stc" ]; then
+  echo "$PAYLOAD" | "$SCRIPT_DIR/stc" "stckin"
+fi
+
+exit 0

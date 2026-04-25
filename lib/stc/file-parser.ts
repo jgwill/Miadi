@@ -41,6 +41,14 @@ export interface STCMastery {
   linkedGoals?: string[];
 }
 
+export interface STCKin {
+  title: string;
+  identityAndPurpose: string[];
+  lineageAndRelations: string[];
+  responsibilitiesAndBoundaries: string[];
+  accountabilityAndChangeLog: string[];
+}
+
 export interface STCChart {
   id: string;
   title: string;
@@ -277,6 +285,59 @@ export function parseSTCMasteryFile(content: string): STCMastery[] {
 }
 
 /**
+ * Parse STCKIN.md file content
+ */
+export function parseSTCKinFile(content: string): STCKin[] {
+  const kinshipThreads: STCKin[] = [];
+
+  const sections = content.split(/^## /gm).filter(s => s.trim());
+
+  for (const section of sections) {
+    const lines = section.split('\n');
+    const title = lines[0]?.trim() || 'Untitled Kinship Thread';
+
+    const kinshipThread: STCKin = {
+      title,
+      identityAndPurpose: [],
+      lineageAndRelations: [],
+      responsibilitiesAndBoundaries: [],
+      accountabilityAndChangeLog: [],
+    };
+
+    let currentField: keyof Omit<STCKin, 'title'> = 'identityAndPurpose';
+
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+
+      if (line.startsWith('### Identity and Purpose')) {
+        currentField = 'identityAndPurpose';
+        continue;
+      } else if (line.startsWith('### Lineage and Relations')) {
+        currentField = 'lineageAndRelations';
+        continue;
+      } else if (line.startsWith('### Responsibilities and Boundaries')) {
+        currentField = 'responsibilitiesAndBoundaries';
+        continue;
+      } else if (line.startsWith('### Accountability and Change Log')) {
+        currentField = 'accountabilityAndChangeLog';
+        continue;
+      }
+
+      const trimmedLine = line.trim();
+      if (!trimmedLine || !trimmedLine.startsWith('- ')) continue;
+
+      kinshipThread[currentField].push(trimmedLine.substring(2));
+    }
+
+    if (kinshipThread.title && kinshipThread.title !== 'Untitled Kinship Thread') {
+      kinshipThreads.push(kinshipThread);
+    }
+  }
+
+  return kinshipThreads;
+}
+
+/**
  * Parse full STC.md chart file
  */
 export function parseSTCFile(content: string): STCChart | null {
@@ -400,6 +461,36 @@ export function generateSTCMasteryTemplate(): string {
 ### Practice Areas
 - Deliberate practice focus 1
 - Deliberate practice focus 2
+`;
+}
+
+export function generateSTCKinTemplate(): string {
+  return `# STC Kinship
+
+## Example Kinship Thread
+
+### Identity and Purpose
+- Name: example-repo
+- Local role in this system: clarify how this place participates in the wider STC flow
+- What this place tends / protects: name the relation, boundary, or memory being held
+- What this place offers (its gifts): describe the support this place gives others
+
+### Lineage and Relations
+- Ancestors: parent repos, prior sessions, or teachings this work comes from
+- Descendants: children, subdirectories, or spawned threads that depend on this relation
+- Siblings: peer services or repos walking alongside this work
+- Related hubs: other roots with strong relational accountability here
+
+### Responsibilities and Boundaries
+- Responsibilities: what must be cared for because this relation exists
+- Reciprocity: how acknowledgment or benefit returns to those in relation
+- Boundaries and NOs: what this place must protect against
+- Special protocols: any sharing or editing rules that apply here
+
+### Accountability and Change Log
+- Steward(s): who tends this relation
+- Review rhythm: when this kinship description should be revisited
+- [YYYY-MM-DD] @stckin - captured or refined a kinship observation
 `;
 }
 

@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
 import type { STCMention } from '../store-mention/route';
+import type { STCBotName } from '@/lib/stc-bot-detector';
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -15,7 +16,7 @@ const redis = new Redis({
 interface MentionsQuery {
   startDate?: string;
   endDate?: string;
-  bot?: 'stcgoal' | 'stcissue' | 'stcmastery';
+  bot?: STCBotName;
   context?: string;
   repository?: string;
   limit?: number;

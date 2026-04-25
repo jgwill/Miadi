@@ -17,6 +17,7 @@ interface STCWorkspace {
     stcgoal: { enabled: boolean; autoSync: boolean };
     stcissue: { enabled: boolean; autoSync: boolean };
     stcmastery: { enabled: boolean; autoSync: boolean };
+    stckin: { enabled: boolean; autoSync: boolean };
   };
   createdAt: string;
   updatedAt: string;
@@ -239,7 +240,7 @@ export default function STCConfigPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex gap-4">
+                  <div className="mt-4 flex flex-wrap gap-4">
                     <div className="flex items-center gap-2">
                       <span
                         className={`w-2 h-2 rounded-full ${
@@ -264,6 +265,14 @@ export default function STCConfigPage() {
                       />
                       <span className="text-sm">@stcmastery</span>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          ws.bots.stckin.enabled ? 'bg-green-500' : 'bg-gray-500'
+                        }`}
+                      />
+                      <span className="text-sm">@stckin</span>
+                    </div>
                   </div>
 
                   <div className="mt-3 text-xs text-gray-500">
@@ -287,7 +296,7 @@ export default function STCConfigPage() {
 
         <div className="mt-8 p-6 bg-gray-800/50 rounded-lg border border-gray-700">
           <h2 className="text-lg font-semibold mb-3">📚 STC Files</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
             <div className="bg-gray-700/50 p-3 rounded">
               <div className="font-medium text-cyan-400">STC.md</div>
               <div className="text-gray-400">Master chart overview</div>
@@ -303,6 +312,10 @@ export default function STCConfigPage() {
             <div className="bg-gray-700/50 p-3 rounded">
               <div className="font-medium text-purple-400">STCMASTERY.md</div>
               <div className="text-gray-400">Skills to develop</div>
+            </div>
+            <div className="bg-gray-700/50 p-3 rounded">
+              <div className="font-medium text-pink-400">STCKIN.md</div>
+              <div className="text-gray-400">Kinship and relations</div>
             </div>
           </div>
         </div>

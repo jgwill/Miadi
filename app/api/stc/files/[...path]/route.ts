@@ -13,10 +13,12 @@ import {
   parseSTCFile,
   parseSTCGoalFile,
   parseSTCIssueFile,
+  parseSTCKinFile,
   parseSTCMasteryFile,
   generateSTCTemplate,
   generateSTCGoalTemplate,
   generateSTCIssueTemplate,
+  generateSTCKinTemplate,
   generateSTCMasteryTemplate,
 } from '@/lib/stc/file-parser';
 
@@ -24,7 +26,7 @@ interface RouteContext {
   params: Promise<{ path: string[] }>;
 }
 
-const VALID_FILES = ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md'];
+const VALID_FILES = ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md', 'STCKIN.md'];
 
 /**
  * GET /api/stc/files/[owner]/[repo]/[filename]
@@ -182,6 +184,8 @@ function parseFileByName(filename: string, content: string): any {
       return parseSTCGoalFile(content);
     case 'STCISSUE.md':
       return parseSTCIssueFile(content);
+    case 'STCKIN.md':
+      return parseSTCKinFile(content);
     case 'STCMASTERY.md':
       return parseSTCMasteryFile(content);
     default:
@@ -197,6 +201,8 @@ function getTemplateByName(filename: string): string {
       return generateSTCGoalTemplate();
     case 'STCISSUE.md':
       return generateSTCIssueTemplate();
+    case 'STCKIN.md':
+      return generateSTCKinTemplate();
     case 'STCMASTERY.md':
       return generateSTCMasteryTemplate();
     default:
