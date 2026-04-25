@@ -11,6 +11,7 @@ A2A gives Miadi a durable handoff surface where one agent, session, or future ex
 - `02-tracing-observability.spec.md` — trace lifecycle and logging expectations
 - `03-http-api.spec.md` — send/receive/read/clear/health contracts
 - `04-session-inheritance-and-agent-handoff.spec.md` — child-session continuation and future external-agent collaboration
+- `05-miadi-agent-runtime-extension.spec.md` — pointer from the A2A foundation to Miadi-Agent runtime-boundary usage
 - `STATUS.md` — implementation grounding, commit provenance, and next gaps
 
 ## How to Use These Specs

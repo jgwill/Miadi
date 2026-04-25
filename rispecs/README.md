@@ -39,6 +39,8 @@ Real-time ceremonial interface transforming development work into immersive stor
 Redis-backed message handoff, trace-aware coordination, session inheritance, and future cross-runtime collaboration surface for Miadi-agent and external agent runtimes.
 
 - **Master Spec**: `a2a/00-a2a-master.spec.md`
+- **Runtime Extension Pointer**: `a2a/05-miadi-agent-runtime-extension.spec.md`
+- **Miadi-Agent Runtime Interpretation**: `miadi-code/miadi-agent/a2a/SPEC.md`
 - **Status**: `a2a/STATUS.md`
 
 ### 🔗 [mcp-server/](./mcp-server/)
