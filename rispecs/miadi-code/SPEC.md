@@ -22,6 +22,7 @@ Miadi-Code is a **Three-Universe Terminal Agent** that enables users to create c
 | **Structural Tension Charting** | `./stc/SPEC.md` | Multi-chart hierarchical context management |
 | **MW Bridge** | `/workspace/repos/jgwill/medicine-wheel/rispecs/narrative-medicine-wheel-bridge.spec.md` | Medicine Wheel integration pattern |
 | **MW Ceremony Protocol** | `/workspace/repos/jgwill/medicine-wheel/rispecs/ceremony-protocol.spec.md` | Ceremony phase management |
+| **Miadi-Agent Runtime** | `./miadi-agent/SPEC.md` | Forked Hermes-agent runtime boundary and parity target |
 
 ---
 
