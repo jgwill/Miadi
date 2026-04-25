@@ -33,6 +33,14 @@ Contains:
 
 Real-time ceremonial interface transforming development work into immersive story scenes across three interconnected universes. See [live-story-monitor/STATUS.md](./live-story-monitor/STATUS.md) for full implementation status.
 
+### 🤝 [a2a/](./a2a/)
+**Agent-to-Agent Communication** — Foundation working, integration in progress
+
+Redis-backed message handoff, trace-aware coordination, session inheritance, and future cross-runtime collaboration surface for Miadi-agent and external agent runtimes.
+
+- **Master Spec**: `a2a/00-a2a-master.spec.md`
+- **Status**: `a2a/STATUS.md`
+
 ### 🔗 [mcp-server/](./mcp-server/)
 **MCP Server** — ✅ Active v2.1.0
 
