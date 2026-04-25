@@ -72,6 +72,8 @@ Fork the original Hermes-agent repo into a Miadi-owned runtime boundary called *
 - `rispecs/miadi-code/miadi-agent/a2a/`
 - `rispecs/a2a/05-miadi-agent-runtime-extension.spec.md`
 - `/workspace/wikis/Miadi` notes or related runtime-thinking surface
+- `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
+- `rispecs/hermes-agent-runtime/README.md`
 - adapter/config/launch scripts inside the sandbox
 
 ## Validation
