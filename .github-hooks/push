@@ -77,13 +77,23 @@ fi
 
 if [ -d "$CLONE_PATH" ]; then
   DIRTY_STATUS=$(cd "$CLONE_PATH" && sudo -u "$GIT_USER" git status --porcelain 2>/dev/null)
+  BLOCKING_STATUS=$(printf '%s\n' "$DIRTY_STATUS" | grep -v '^?? ' || true)
+  UNTRACKED_STATUS=$(printf '%s\n' "$DIRTY_STATUS" | grep '^?? ' || true)
 
-  if [ -n "$DIRTY_STATUS" ]; then
-    echo "⚠️ Repository has local changes; skipping auto-update to avoid overwriting work" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    echo "$DIRTY_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  if [ -n "$BLOCKING_STATUS" ]; then
+    echo "⚠️ Repository has tracked local changes; skipping auto-update to avoid overwriting work" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "$BLOCKING_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    if [ -n "$UNTRACKED_STATUS" ]; then
+      echo "ⓘ Untracked files are present but were not the reason for skipping:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
   else
     (
       cd "$CLONE_PATH" || exit 1
+      if [ -n "$UNTRACKED_STATUS" ]; then
+        echo "ⓘ Repository has untracked files; preserving them and attempting fast-forward update" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
       sudo -u "$GIT_USER" git pull --ff-only 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
       PULL_RESULT=${PIPESTATUS[0]}
       if [ $PULL_RESULT -eq 0 ]; then
