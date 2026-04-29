@@ -1,0 +1,165 @@
+# Ref: jgwill/Miadi#265
+"""
+Approval Queue — R5 of Hermes Navigator.
+
+Proposed terminal actions are queued, reviewed, and approved before execution.
+Backed by SQLite for persistence across daemon restarts.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+import aiosqlite
+
+from hermes_navigator.models import ProposedAction
+
+_DEFAULT_DB = Path.home() / ".hermes" / "sessions.db"
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS approval_queue (
+    id               TEXT PRIMARY KEY,
+    description      TEXT NOT NULL,
+    target_universe  TEXT NOT NULL DEFAULT '',
+    terminal_id      TEXT,
+    command          TEXT NOT NULL,
+    status           TEXT NOT NULL DEFAULT 'pending',
+    created_at       TEXT NOT NULL,
+    resolved_at      TEXT,
+    rejection_reason TEXT
+);
+"""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _row_to_action(row: aiosqlite.Row) -> ProposedAction:
+    return ProposedAction(
+        id=row["id"],
+        description=row["description"],
+        target_universe=row["target_universe"],
+        terminal_id=row["terminal_id"],
+        command=row["command"],
+        status=row["status"],
+        created_at=row["created_at"],
+        resolved_at=row["resolved_at"],
+        rejection_reason=row["rejection_reason"],
+    )
+
+
+class ApprovalQueue:
+    """
+    Manages proposed actions awaiting user review before terminal execution.
+    """
+
+    def __init__(self, db_path: Path | None = None) -> None:
+        self._db_path = db_path or _DEFAULT_DB
+        self._db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    async def _get_conn(self) -> aiosqlite.Connection:
+        conn = await aiosqlite.connect(self._db_path)
+        conn.row_factory = aiosqlite.Row
+        await conn.executescript(_SCHEMA)
+        await conn.commit()
+        return conn
+
+    async def propose(self, action: ProposedAction) -> str:
+        """Add an action to the approval queue. Returns the action_id."""
+        if not action.id:
+            action.id = str(uuid.uuid4())
+
+        async with await self._get_conn() as conn:
+            await conn.execute(
+                """
+                INSERT INTO approval_queue
+                    (id, description, target_universe, terminal_id, command,
+                     status, created_at, resolved_at, rejection_reason)
+                VALUES (?, ?, ?, ?, ?, 'pending', ?, NULL, NULL)
+                """,
+                (
+                    action.id,
+                    action.description,
+                    action.target_universe,
+                    action.terminal_id,
+                    action.command,
+                    action.created_at or _now(),
+                ),
+            )
+            await conn.commit()
+
+        return action.id
+
+    async def approve(self, action_id: str) -> None:
+        """Approve a pending action and execute it."""
+        async with await self._get_conn() as conn:
+            async with conn.execute(
+                "SELECT * FROM approval_queue WHERE id = ? AND status = 'pending'",
+                (action_id,),
+            ) as cur:
+                row = await cur.fetchone()
+
+            if not row:
+                raise ValueError(f"No pending action found with id={action_id!r}")
+
+            action = _row_to_action(row)
+            self.execute_approved(action)
+
+            await conn.execute(
+                "UPDATE approval_queue SET status = 'executed', resolved_at = ? WHERE id = ?",
+                (_now(), action_id),
+            )
+            await conn.commit()
+
+    async def reject(self, action_id: str, reason: str | None = None) -> None:
+        """Reject a pending action."""
+        async with await self._get_conn() as conn:
+            await conn.execute(
+                """
+                UPDATE approval_queue
+                SET status = 'rejected', resolved_at = ?, rejection_reason = ?
+                WHERE id = ? AND status = 'pending'
+                """,
+                (_now(), reason or "", action_id),
+            )
+            await conn.commit()
+
+    async def list_pending(self) -> list[ProposedAction]:
+        """Return all pending actions, ordered by created_at."""
+        async with await self._get_conn() as conn:
+            async with conn.execute(
+                "SELECT * FROM approval_queue WHERE status = 'pending' ORDER BY created_at"
+            ) as cur:
+                rows = await cur.fetchall()
+        return [_row_to_action(r) for r in rows]
+
+    def execute_approved(self, action: ProposedAction) -> None:
+        """
+        Execute an approved action in the target terminal.
+        If terminal_id is set, sends command to that tmux pane.
+        Otherwise, runs the command in a subprocess.
+        """
+        if action.terminal_id:
+            try:
+                subprocess.run(
+                    ["tmux", "send-keys", "-t", action.terminal_id,
+                     action.command, "Enter"],
+                    check=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired,
+                    FileNotFoundError, OSError) as exc:
+                raise RuntimeError(f"Failed to send command to pane {action.terminal_id}: {exc}") from exc
+        else:
+            subprocess.run(
+                action.command,
+                shell=True,  # noqa: S602 — user-approved action
+                check=True,
+                timeout=30,
+            )

@@ -1,0 +1,107 @@
+# Ref: jgwill/Miadi#265
+"""Configuration management for Hermes Navigator."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from hermes_navigator.models import NavigatorMode
+
+DEFAULT_CONFIG_DIR = Path.home() / ".hermes"
+
+
+@dataclass
+class NavigatorConfig:
+    """Runtime configuration for Hermes Navigator."""
+
+    mode: NavigatorMode = NavigatorMode.OBSERVER
+    daemon_interval: float = 5.0
+    session_db_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "sessions.db"
+    )
+    context_log_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "context" / "log.ndjson"
+    )
+    universes_config_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "universes.yml"
+    )
+    pid_file_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "daemon.pid"
+    )
+    latest_snapshot_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "context" / "latest.json"
+    )
+    daemon_socket_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "daemon.sock"
+    )
+    # Telegram (Phase 3)
+    telegram_enabled: bool = False
+    telegram_token: str = ""
+    telegram_chat_id: str = ""
+
+
+def _expand(value: str) -> Path:
+    """Expand ~ and env vars in a path string."""
+    return Path(os.path.expandvars(os.path.expanduser(value)))
+
+
+def load_config(config_dir: Path | None = None) -> NavigatorConfig:
+    """
+    Load navigator config from ~/.hermes/config.yml.
+    Falls back to defaults for any missing keys.
+    """
+    base = config_dir or DEFAULT_CONFIG_DIR
+    config_file = base / "config.yml"
+
+    cfg = NavigatorConfig()
+
+    if not config_file.exists():
+        return cfg
+
+    with config_file.open() as fh:
+        raw = yaml.safe_load(fh) or {}
+
+    if "mode" in raw:
+        cfg.mode = NavigatorMode(raw["mode"])
+    if "daemon_interval" in raw:
+        cfg.daemon_interval = float(raw["daemon_interval"])
+    if "session_db" in raw:
+        cfg.session_db_path = _expand(raw["session_db"])
+    if "context_log" in raw:
+        cfg.context_log_path = _expand(raw["context_log"])
+    if "universes_config" in raw:
+        cfg.universes_config_path = _expand(raw["universes_config"])
+
+    telegram = raw.get("telegram", {})
+    cfg.telegram_enabled = bool(telegram.get("enabled", False))
+    cfg.telegram_token = str(telegram.get("token", ""))
+    cfg.telegram_chat_id = str(telegram.get("chat_id", ""))
+
+    return cfg
+
+
+def save_config(config: NavigatorConfig, config_dir: Path | None = None) -> None:
+    """Persist config to ~/.hermes/config.yml."""
+    base = config_dir or DEFAULT_CONFIG_DIR
+    base.mkdir(parents=True, exist_ok=True)
+    config_file = base / "config.yml"
+
+    raw = {
+        "mode": config.mode.value,
+        "daemon_interval": config.daemon_interval,
+        "session_db": str(config.session_db_path),
+        "context_log": str(config.context_log_path),
+        "universes_config": str(config.universes_config_path),
+        "telegram": {
+            "enabled": config.telegram_enabled,
+            "token": config.telegram_token,
+            "chat_id": config.telegram_chat_id,
+        },
+    }
+
+    with config_file.open("w") as fh:
+        yaml.safe_dump(raw, fh, default_flow_style=False)
