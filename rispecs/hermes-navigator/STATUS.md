@@ -1,15 +1,35 @@
 # Hermes Navigator — Status
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
-**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)  
-**Branch:** `copilot/develop-multiverse-context-management-hermes-nav-v1`  
-**Last Updated:** 2025-01-16  
+**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
+**Branch:** `copilot/develop-multiverse-context-management`
+**Last Updated:** 2026-04-29
 
 ---
 
-## Current Phase: Phase 1 — R1 + R4 (Universe Detection + Terminal Focus)
+## Current Phase: Phase 0/1 — Spec Completion + Minimum Useful Slice
 
-Phase 1 goal: William can run `hnavig detect` and `hnavig focus <universe>` today.
+Phase 1 implementation exists as a greenfield Python package under
+`runtime/hermes-navigator/`. The current completion work is to make the
+`rispecs/hermes-navigator/` contract honest enough for the next Copilot session
+to implement remaining runtime, interface, and safety work without re-litigating
+the architecture.
+
+---
+
+## Source Inputs For Current Review
+
+| Source | Role |
+|--------|------|
+| `.mia/multiverse-context-spec.md` | Original R1-R8 intent and open questions |
+| `.mia/multiverse-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md` | Research grounding for MCM, Hermes/OpenClaw, safety, relation graph |
+| `.mia/260429191911.claude-pr-267-review-01.txt` | Claude review identifying spec gaps |
+| `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md` | Imported survey on terminal/session/agent building blocks |
+| `llms/llms-rise-framework.txt` | RISE language, structural tension, and creative advancement framing |
+
+The last two `.mia/` documents were added to PR #267 after the previous Copilot
+session and should be treated as new context for the next one.
 
 ---
 
@@ -17,81 +37,145 @@ Phase 1 goal: William can run `hnavig detect` and `hnavig focus <universe>` toda
 
 | Component | Requirement | File | Status |
 |-----------|-------------|------|--------|
-| Models | All | `hermes_navigator/models.py` | ✅ Scaffolded |
-| Config | All | `hermes_navigator/config.py` | ✅ Scaffolded |
-| Universe Detector | R1 | `hermes_navigator/universe_detector.py` | ✅ Scaffolded |
-| Universe Focus | R4 | `hermes_navigator/focus.py` | ✅ Scaffolded |
-| Context Engine | R2 | `hermes_navigator/context_engine.py` | ✅ Scaffolded |
-| Session Store | R7 | `hermes_navigator/session_store.py` | ✅ Scaffolded |
-| Approval Queue | R5 | `hermes_navigator/approval_queue.py` | ✅ Scaffolded |
-| Daemon | — | `hermes_navigator/daemon.py` | ✅ Scaffolded |
-| CLI | All | `hermes_navigator/cli.py` | ✅ Scaffolded |
-| Skill Manifest | R8 | `skills/navigator.skill.yml` | ✅ Written |
-| Example Config | — | `examples/universes.yml` | ✅ Written |
-| pyproject.toml | — | `pyproject.toml` | ✅ Written |
-| README | — | `README.md` | ✅ Written |
+| Models | All | `hermes_navigator/models.py` | Implemented scaffold |
+| Config | All | `hermes_navigator/config.py` | Implemented scaffold |
+| Universe Detector | R1 | `hermes_navigator/universe_detector.py` | Implemented and tested |
+| Universe Focus | R4 | `hermes_navigator/focus.py` | Implemented and tested |
+| Context Engine | R2 | `hermes_navigator/context_engine.py` | Implemented scaffold with tests |
+| Session Store | R7 | `hermes_navigator/session_store.py` | Implemented and tested |
+| Approval Queue | R5 | `hermes_navigator/approval_queue.py` | Implemented and tested |
+| Mode Gating | R3 | `config.py`, `cli.py`, `07-mode-and-safety.spec.md` | Implemented basic toggle; spec upgraded |
+| Daemon | R9 | `hermes_navigator/daemon.py`, `06-daemon-lifecycle.spec.md` | Implemented basic socket daemon; lifecycle spec added |
+| Desktop UI | R6a | `05-ui-surface.spec.md` | Specified; implementation not started |
+| Telegram Bridge | R6b | `09-telegram-bridge.spec.md` | Specified; implementation not started |
+| Universe Relational Graph | R10 | `10-universe-relational-graph.spec.md` | Schema-compatible spec; implementation not started |
+| Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
+| Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
+| Example Config | — | `examples/universes.yml` | Written; relation fields need code/config follow-up |
+| Tests | — | `runtime/hermes-navigator/tests/` | 46 tests present in PR |
 
-### Spec Status
+---
+
+## Spec Status
 
 | Spec | File | Status |
 |------|------|--------|
-| Master Spec | `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md` | ✅ Draft |
-| Universe Detection | `rispecs/hermes-navigator/01-universe-detection.spec.md` | ✅ Draft |
-| Context Engine | `rispecs/hermes-navigator/02-context-engine.spec.md` | ✅ Draft |
-| Session Store | `rispecs/hermes-navigator/03-session-store.spec.md` | ✅ Draft |
-| Skill Contract | `rispecs/hermes-navigator/04-skill-contract.spec.md` | ✅ Draft |
+| Master Spec | `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md` | Upgraded to v1.1 completion contract |
+| Universe Detection | `rispecs/hermes-navigator/01-universe-detection.spec.md` | Upgraded with tmux-only v1 substrate and relation fields |
+| Context Engine | `rispecs/hermes-navigator/02-context-engine.spec.md` | Upgraded with event model and write-integrity requirements |
+| Session Store | `rispecs/hermes-navigator/03-session-store.spec.md` | Upgraded with partial unique index and same-host Telegram boundary |
+| Skill Contract | `rispecs/hermes-navigator/04-skill-contract.spec.md` | Upgraded with versioning, proposal freedom, and audit policy |
+| UI Surface | `rispecs/hermes-navigator/05-ui-surface.spec.md` | Draft; authoritative R6a desktop UI direction |
+| Daemon Lifecycle | `rispecs/hermes-navigator/06-daemon-lifecycle.spec.md` | New draft |
+| Mode And Safety | `rispecs/hermes-navigator/07-mode-and-safety.spec.md` | New draft |
+| Threat Model | `rispecs/hermes-navigator/08-threat-model.spec.md` | New draft |
+| Telegram Bridge | `rispecs/hermes-navigator/09-telegram-bridge.spec.md` | New draft |
+| Universe Relational Graph | `rispecs/hermes-navigator/10-universe-relational-graph.spec.md` | New draft |
 
 ---
 
-## Decision Log (Q1–Q7 Initial Positions)
+## Decision Log
+
+### Original Question Reconciliation
+
+| # | Original question | Decision | Status |
+|---|-------------------|----------|--------|
+| OQ1 | Fork base: OpenClaw or Hermes-agent? | **PR #267 is neither fork.** It is a greenfield `hnavig` package implementing a Hermes-style skill manifest. | Decided/documented |
+| OQ2 | Universe-detection signal priority? | Env > tmux name > git remote > path prefix > heuristic. | Implemented |
+| OQ3 | Persistence across reboot? | Local SQLite + files under `~/.hermes` for v1; Redis/graph later. | Implemented basic |
+| OQ4 | Permission scaffolding? | Observer default; active-controller human-enabled; approval/audit required. | Spec upgraded; code follow-up |
+| OQ5 | Browser context observer? | Deferred post-v1. | Decided |
+| OQ6 | NCP relationship? | Navigator is a sibling context layer with future NCP event export. | Decided/documented |
+| OQ7 | Fourth universe learning from three? | Explicit relational graph; v1 schema-compatible, v2 queryable. | Decided/documented |
+
+### Implementation Decisions
 
 | # | Question | Decision | Status |
 |---|----------|----------|--------|
-| Q1 | Single binary or daemon+CLI? | **Daemon + thin CLI client** — CLI queries daemon socket for live state | Decided |
-| Q2 | Universe config format? | **Flat YAML at `~/.hermes/universes.yml`** | Decided |
-| Q3 | Session storage backend? | **SQLite v1** at `~/.hermes/sessions.db`, Redis option in v2 | Decided |
-| Q4 | Observer vs active-controller mode? | **Config flag** stored in `~/.hermes/config.yml`, toggled via `hnavig mode` | Decided |
-| Q5 | Telegram integration timing? | **Phase 3** — after core R1+R4+R2+R5 are stable | Decided |
-| Q6 | Browser context collection? | **Deferred** — terminal data is higher value and less fragile | Decided |
-| Q7 | Confidence threshold for action? | **≥40** for display actions, **≥80** for auto-actions without approval | Decided |
+| D1 | Single binary or daemon+CLI? | Daemon + thin CLI client. | Implemented basic |
+| D2 | Universe config format? | Flat YAML at `~/.hermes/universes.yml`. | Implemented basic |
+| D3 | Session storage backend? | SQLite v1 at `~/.hermes/sessions.db`, Redis option in v2. | Implemented |
+| D4 | Observer vs active-controller mode? | Config flag stored in `~/.hermes/config.yml`, toggled by human. | Implemented basic |
+| D5 | Desktop vs Telegram priority? | Desktop overlay is R6a primary; Telegram is R6b walking surface. | Specified |
+| D6 | Browser context collection? | Deferred. | Decided |
+| D7 | Confidence thresholds? | >=40 display, >=50 observer focus, >=70 active focus, >=80 auto-action. | Implemented constants |
 
 ---
 
-## Phase 1 Exit Criteria
+## Phase Exit Criteria
 
-- [ ] `pip install -e runtime/hermes-navigator` succeeds
+### Phase 0 — Spec Completion
+
+- [x] Fork-base pivot documented
+- [x] R6 split into R6a desktop and R6b Telegram
+- [x] Daemon lifecycle spec added
+- [x] Mode/safety spec added
+- [x] Threat model added
+- [x] Telegram bridge spec added
+- [x] Relational graph spec added
+- [ ] Code/config follow-up generated by Copilot from these specs
+
+### Phase 1 — Minimum Useful Slice
+
+- [ ] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
 - [ ] `hnavig detect --cwd ~/src/Miadi` returns a universe match
-- [ ] `hnavig focus miadi` in OBSERVER mode prints terminal list (or "no tmux" graceful message)
+- [ ] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
+- [ ] `hnavig focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
 - [ ] `~/.hermes/universes.yml` is the single config source
 - [ ] `hnavig context` reads from `~/.hermes/context/latest.json`
 
+### Phase 2 — Safe Always-On Controller
+
+- [ ] Versioned daemon socket envelope implemented
+- [ ] Socket and `~/.hermes` data permissions checked
+- [ ] Atomic `latest.json` write implemented or explicitly accepted as lossy
+- [ ] Active-controller mode TTL/downgrade policy implemented
+- [ ] `~/.hermes/audit/actions.ndjson` implemented
+- [ ] Unknown action types fail closed
+
+### Phase 3 — Interfaces
+
+- [ ] Desktop overlay prototype reads daemon context
+- [ ] Desktop overlay shows approval cards with exact command bytes
+- [ ] Telegram bridge supports allowlisted `/resume`, `/sessions`, `/context`, `/proposals`, `/reject`
+- [ ] Telegram token storage is outside repo config
+- [ ] Remote approval remains disabled until threat model review
+
+### Phase 4 — Relational Multiverse
+
+- [ ] `universes.yml` parser accepts optional `direction` and `relations`
+- [ ] `relation.list(universe)` exposed through daemon/skill
+- [ ] Fourth universe learning scenario documented in UI and CLI examples
+- [ ] NCP export path prototyped for session/action events
+
 ---
 
-## Next Actions for Local Agents
+## Recommendations For Next Copilot Session
 
-1. **Install and smoke-test Phase 1:**
-   ```bash
-   cd runtime/hermes-navigator
-   pip install -e .
-   hnavig --help
-   hnavig detect --cwd ~/src/Miadi
-   ```
-
-2. **Create `~/.hermes/universes.yml`** using `examples/universes.yml` as template
-
-3. **Verify universe detection:** Run against real working directories and tmux panes
-
-4. **Phase 2 kickoff:** Implement `context_engine.py` `start_continuous()`, wire daemon
-
-5. **Reference issue #265** in all commits related to this work
+1. Implement the low-risk config/schema follow-up first: `direction` and
+   `relations` fields in `UniverseConfig`, example config, and parser tests.
+2. Add daemon lifecycle hardening: versioned request envelope, socket permission
+   checks, single-instance PID handling, and structured errors.
+3. Add audit logging for mode transitions and approval lifecycle events before
+   expanding active-controller behavior.
+4. Align `03-session-store.spec.md` schema with the implemented partial unique
+   index and add a `session show`/rehydration detail path.
+5. Add skill manifest versioning semantics and parity tests for one non-Claude
+   Hermes-class caller path, even if the second caller is a fixture.
+6. Keep Telegram same-host and single-user for v1; do not add remote bridge
+   networking in this PR.
+7. Do not broaden beyond tmux until the current tmux contract is measured and
+   stable; WezTerm/tmuxp/Zellij are future substrate adapters, not v1 blockers.
 
 ---
 
 ## Known Gaps / Future Work
 
-- `BrowserCollector` intentionally deferred — no spec decision yet on approach
-- Telegram bridge (`telegram_bridge.py`) is Phase 3, not scaffolded
-- `EditorCollector` is Phase 2 — API defined in spec, not implemented
-- `inotify`/`fsevents` config reload (Phase 2 improvement over polling)
-- Redis session backend (v2 upgrade path)
-- Desktop overlay UI (R6) — not specified in detail yet; Telegram is Phase 3 substitute
+- Desktop overlay implementation not started.
+- Telegram bridge implementation not started.
+- Relation graph is specified but not implemented.
+- NCP export adapter is future work.
+- BrowserCollector intentionally deferred.
+- EditorCollector API exists but implementation remains future work.
+- Supervisor templates for systemd/launchd not yet written.
+- Threat model needs review before active-controller is described as production-safe.

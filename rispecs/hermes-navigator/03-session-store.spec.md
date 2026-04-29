@@ -1,11 +1,12 @@
 # R7 — Session Store / Cross-Channel Continuity RISE Spec
 <!-- Ref: jgwill/Miadi#265 -->
 
-**Version:** 1.0  
-**Status:** Draft  
-**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)  
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`  
-**Date:** 2025-01-16  
+**Version:** 1.0
+**Status:** Draft
+**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
+**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Date:** 2026-04-29
 
 ---
 
@@ -57,7 +58,7 @@ The `continuation` field is compatible with `01-launch-contract.spec.md` `contin
 
 ## Storage Backend
 
-**v1:** SQLite at `~/.hermes/sessions.db` — zero infrastructure, human-inspectable.  
+**v1:** SQLite at `~/.hermes/sessions.db` — zero infrastructure, human-inspectable.
 **v2 path:** Redis for multi-host shared sessions (additive upgrade, same API).
 
 ### DB Schema
@@ -65,7 +66,7 @@ The `continuation` field is compatible with `01-launch-contract.spec.md` `contin
 ```sql
 CREATE TABLE sessions (
     id              TEXT PRIMARY KEY,      -- UUID
-    name            TEXT NOT NULL UNIQUE,
+    name            TEXT NOT NULL,
     created_at      TEXT NOT NULL,         -- ISO-8601
     last_active     TEXT NOT NULL,         -- ISO-8601
     channel_history TEXT NOT NULL,         -- JSON array
@@ -76,7 +77,12 @@ CREATE TABLE sessions (
 
 CREATE INDEX idx_sessions_name ON sessions(name);
 CREATE INDEX idx_sessions_status ON sessions(status);
+CREATE UNIQUE INDEX idx_sessions_active_name ON sessions(name)
+  WHERE status = 'active';
 ```
+
+Archived sessions are preserved and do not block reuse of the same human session
+name. Active names remain unique.
 
 ---
 
@@ -107,6 +113,9 @@ class SessionStore:
     async def list_sessions(self, include_archived: bool = False) -> list[NamedSession]:
         """List all sessions, ordered by last_active descending."""
 
+    async def show_session(self, name: str) -> NamedSession | None:
+        """Read a session without appending to channel_history."""
+
     async def archive_session(self, session_id: str) -> None:
         """Mark session as archived. Does not delete data."""
 ```
@@ -126,7 +135,10 @@ When `hnavig session resume <name>` (or Telegram `/resume <name>`) is called:
 4. Update `last_active` and `channel_history`
 5. Return structured response to calling channel
 
-**Cross-channel identity:** The `session_id` is the same regardless of channel. Desktop and Telegram share the same SQLite DB (same filesystem). For remote Telegram access, the daemon exposes the session API over its Unix socket, and a Telegram bridge process queries it.
+**Cross-channel identity:** The `session_id` is the same regardless of channel.
+Desktop and Telegram share the same SQLite DB through the same host-local daemon
+socket. The v1 Telegram bridge co-locates with the daemon; remote-host bridges
+are out of scope until a network transport and stronger auth model exist.
 
 ---
 
@@ -148,6 +160,11 @@ Compatible with `01-launch-contract.spec.md`:
 }
 ```
 
+The referenced launch contract is
+`rispecs/miadi-code/miadi-agent/contracts/01-launch-contract.spec.md`. Navigator
+does not own provider-native resume; it stores the continuation references that
+the Miadi-Agent runtime can consume.
+
 ---
 
 ## Creative Advancement Scenarios
@@ -163,3 +180,9 @@ William creates a session on desktop, walks to another room, opens Telegram. He 
 ### Scenario C — Session Archaeology
 
 William runs `hnavig session list`. He sees 12 sessions spanning 3 months. He archives 8 old ones with `hnavig session archive <name>`. The 4 active ones remain. Each session's `created_at` and `last_active` tell the story of his work streams over time.
+
+### Scenario D — Name Reuse After Archival
+
+William archives `miadi-spec-sprint` after merge. Next month he starts a fresh
+session with the same human-readable name. SQLite permits it because only active
+session names are unique; the archived record remains available by ID.
