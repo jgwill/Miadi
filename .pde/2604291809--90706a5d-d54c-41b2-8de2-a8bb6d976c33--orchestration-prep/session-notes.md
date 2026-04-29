@@ -36,6 +36,15 @@ Launch an interactive Copilot session with `gpt-5.4` to perform a deep review of
 - Risks or blockers
 - Suggested next actions
 
+## Starter prompt contract
+
+Use `starter-prompt.txt` as the actual launch prompt. It explicitly names:
+
+- the three subordinate lanes,
+- the kit/skill surfaces to use,
+- the expected synthesis shape,
+- the requirement to run doublecheck on the final answer.
+
 ## Notes for the operator
 
 If the launched session needs a seed prompt, reuse the objective in `launch-script.sh` and keep the response grounded in the files above rather than general guesses.

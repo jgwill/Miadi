@@ -16,6 +16,7 @@ This prep bundle is for an interactive Copilot session that will inspect the Mia
 9. `/workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-adversarial-review-kit/README.md`
 10. `/workspace/repos/jgwill/miadi-orchestration-kit/copilot/stckin-orchestration-kit/README.md`
 11. `/workspace/repos/miadisabelle/mia-awesome-copilot/plugins/doublecheck/README.md`
+12. `/src/Miadi/.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep/starter-prompt.txt`
 
 ## Why these matter
 
@@ -25,6 +26,7 @@ This prep bundle is for an interactive Copilot session that will inspect the Mia
 - The current and prior PDE folders provide the exact launch history and decomposition shape.
 - The orchestration-kit docs show the reusable launch, review, and session-charter patterns.
 - `doublecheck` is the best verification companion if the launched session produces claims that need independent checking.
+- `starter-prompt.txt` contains the explicit lane split and kit-aware launch contract.
 
 ## Launch roots to keep in scope
 
@@ -45,3 +47,4 @@ This prep bundle is for an interactive Copilot session that will inspect the Mia
 - Clear grouping by improvement area
 - Direct references back to the current PDE, prior PDE, and repo docs
 - Any ambiguities called out explicitly instead of being smoothed over
+- A final response validated by doublecheck before return

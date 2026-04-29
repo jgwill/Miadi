@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PREP_ROOT="$SCRIPT_DIR"
 CURRENT_PDE_ROOT="$REPO_ROOT/.pde/2604291809--e9a2db94-ca37-43d5-a52d-dc29d8db40c2"
 PRIOR_PDE_ROOT="$REPO_ROOT/.pde/2604160616--534a894e-5ba5-4552-9c57-eb209f4d2120"
@@ -12,6 +12,7 @@ STCKIN_KIT="$ORCH_KIT_ROOT/copilot/stckin-orchestration-kit"
 ADVERSARIAL_KIT="$ORCH_KIT_ROOT/copilot/miadi-adversarial-review-kit"
 AWESOME_COPILOT_ROOT="/workspace/repos/miadisabelle/mia-awesome-copilot"
 DOUBLECHECK_KIT="$AWESOME_COPILOT_ROOT/plugins/doublecheck"
+STARTER_PROMPT_FILE="$PREP_ROOT/starter-prompt.txt"
 
 required_paths=(
   "$REPO_ROOT"
@@ -24,6 +25,7 @@ required_paths=(
   "$ADVERSARIAL_KIT"
   "$AWESOME_COPILOT_ROOT"
   "$DOUBLECHECK_KIT"
+  "$STARTER_PROMPT_FILE"
 )
 
 for path in "${required_paths[@]}"; do
@@ -62,12 +64,10 @@ Recommended companion docs:
   - $ORCH_KIT_ROOT/copilot/miadi-adversarial-review-kit/README.md
   - $ORCH_KIT_ROOT/copilot/stckin-orchestration-kit/README.md
   - $AWESOME_COPILOT_ROOT/plugins/doublecheck/README.md
+  - $STARTER_PROMPT_FILE
 
 Launch prompt:
-  Deep dive the application, identify improvement areas, and return a structured
-  recommendation list. Use the current PDE, the prior PDE, and the docs above.
-  Prefer subordinate lanes for raw inspection; keep the main lane focused on
-  synthesis and recommendations.
+  See $STARTER_PROMPT_FILE
 EOF
 
 exec copilot \
@@ -75,6 +75,7 @@ exec copilot \
   --reasoning-effort high \
   --plugin-dir "$ADVERSARIAL_KIT" \
   --plugin-dir "$STCKIN_KIT" \
+  --plugin-dir "$DOUBLECHECK_KIT" \
   --add-dir "$REPO_ROOT" \
   --add-dir "$PREP_ROOT" \
   --add-dir "$CURRENT_PDE_ROOT" \
