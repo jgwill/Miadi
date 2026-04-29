@@ -1,7 +1,7 @@
 # Miadi-Agent Phase 1 Launch Contract
 
-**Document ID**: `miadi-agent-launch-contract-v1`  
-**Status**: Draft / implementation-facing  
+**Document ID**: `miadi-agent-launch-contract-v1`
+**Status**: Draft / implementation-facing
 **Applies to**: `miadi-agent` service identity at runtime boundary `runtime/hermes-agent`
 
 ---
