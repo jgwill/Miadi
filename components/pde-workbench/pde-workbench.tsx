@@ -15,6 +15,19 @@ import React, {
   Fragment,
 } from "react"
 
+// ─── UUID helper ──────────────────────────────────────────────────────────────
+
+function newUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  // Fallback for environments without crypto.randomUUID
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16)
+  })
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type ChildKind =
@@ -463,10 +476,11 @@ function Editable({
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
-    if (ref.current && ref.current.innerText !== (value ?? "")) {
+    // Only sync value from props when not actively editing, to avoid clobbering cursor position
+    if (!editing && ref.current && ref.current.innerText !== (value ?? "")) {
       ref.current.innerText = value ?? ""
     }
-  }, [value])
+  }, [value, editing])
 
   return (
     <div
@@ -1375,7 +1389,7 @@ function CreatePdeView({
           <div className="expert-grid">
             <div><label>--session-id</label><input className="wb-input" value={sessionId} onChange={(e) => setSessionId(e.target.value)} placeholder="manual session capture" /></div>
             <div><label>--uuid</label><input className="wb-input" placeholder="caller-owned uuid" /></div>
-            <div style={{ gridColumn: "1/3" }}><label>--meta (JSON)</label><input className="wb-input" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder='{"issueNumber":457}' /></div>
+      <div style={{ gridColumn: "1/3" }}><label>--meta (JSON)</label><input className="wb-input" value={meta} onChange={(e) => setMeta(e.target.value)} placeholder='{"issueNumber":457}' /></div>
             <div><label>--workdir</label><input className="wb-input" placeholder="-w /path/to/repo" /></div>
           </div>
         </div>
@@ -1463,7 +1477,7 @@ export function PdeWorkbench() {
 
   const onCreatePde = useCallback(
     (opts: { prompt: string; engine: string; model: string; kind: ChildKind; parent: string; sessionId: string; meta: string }) => {
-      const newId = crypto.randomUUID()
+      const newId = newUuid()
       const ts = new Date().toISOString()
       const folder = `.pde/${ts.slice(2, 4)}${ts.slice(5, 7)}${ts.slice(8, 10)}${ts.slice(11, 13)}${ts.slice(14, 16)}--${newId}/`
       const parentPde = opts.parent ? data.pdes[opts.parent] : null
