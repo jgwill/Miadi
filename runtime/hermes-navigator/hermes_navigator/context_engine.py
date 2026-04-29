@@ -12,7 +12,8 @@ import asyncio
 import json
 import re
 import subprocess
-from datetime import datetime, timezone
+import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from hermes_navigator.models import ContextSnapshot, TerminalContext
@@ -20,6 +21,7 @@ from hermes_navigator.universe_detector import UniverseDetector
 
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 _PROMPT_PATTERNS = re.compile(r"^[\$❯%#>]\s+")
+_LOG_MAX_BYTES = 10 * 1024 * 1024  # 10 MB before rotation
 
 
 def _strip_ansi(text: str) -> str:
@@ -38,6 +40,53 @@ def _extract_commands(scrollback: str, limit: int = 20) -> list[str]:
         if len(commands) >= limit:
             break
     return list(reversed(commands))
+
+
+def _parse_since(since: str) -> datetime | None:
+    """Parse a relative time string like '30m', '2h', '1d' into a UTC cutoff datetime."""
+    m = re.fullmatch(r"(\d+)([mhd])", since.strip())
+    if not m:
+        return None
+    value, unit = int(m.group(1)), m.group(2)
+    delta = {"m": timedelta(minutes=value), "h": timedelta(hours=value), "d": timedelta(days=value)}[unit]
+    return datetime.now(timezone.utc) - delta
+
+
+def _snapshot_before_cutoff(snapshot: "ContextSnapshot", cutoff: datetime) -> bool:
+    """Return True if snapshot.timestamp is earlier than the cutoff."""
+    ts_str = snapshot.timestamp
+    if not ts_str:
+        return True
+    try:
+        ts = datetime.fromisoformat(ts_str)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        return ts < cutoff
+    except ValueError:
+        return True
+
+
+def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
+    """Deserialize a snapshot dict (from JSON) back to a ContextSnapshot."""
+    terminals = [
+        TerminalContext(
+            pid=t["pid"],
+            cwd=t["cwd"],
+            tmux_pane=t["tmux_pane"],
+            universe_id=t.get("universe_id"),
+            universe_confidence=t.get("universe_confidence", 0),
+            recent_commands=t.get("recent_commands", []),
+            is_active=t.get("is_active", False),
+            captured_at=t.get("captured_at", ""),
+        )
+        for t in raw.get("terminals", [])
+    ]
+    return ContextSnapshot(
+        snapshot_id=raw.get("snapshot_id", ""),
+        timestamp=raw.get("timestamp", ""),
+        terminals=terminals,
+        universe_summary=raw.get("universe_summary", {}),
+    )
 
 
 class ContextEngine:
@@ -158,7 +207,7 @@ class ContextEngine:
         return snapshot
 
     def _persist_snapshot(self, snapshot: ContextSnapshot) -> None:
-        """Write snapshot to latest.json and append to log.ndjson."""
+        """Write snapshot to latest.json and append to log.ndjson (with size-based rotation)."""
         latest = self._store_path / "latest.json"
         log = self._store_path / "log.ndjson"
 
@@ -166,6 +215,11 @@ class ContextEngine:
 
         with latest.open("w") as fh:
             json.dump(data, fh, indent=2)
+
+        # Rotate log if it exceeds the size limit before appending
+        if log.exists() and log.stat().st_size >= _LOG_MAX_BYTES:
+            rotated = self._store_path / "log.ndjson.1"
+            log.rename(rotated)
 
         with log.open("a") as fh:
             fh.write(json.dumps(data) + "\n")
@@ -181,41 +235,67 @@ class ContextEngine:
     ) -> ContextSnapshot:
         """
         Return the latest snapshot, optionally filtered.
-        Falls back to reading latest.json from disk if no in-memory snapshot.
+
+        ``universe_id``: if set, only terminals in that universe are returned.
+        ``since``: relative time string like "30m", "2h", "1d". If the cached
+            snapshot is older than this window, the NDJSON log is scanned for the
+            most-recent snapshot within the window.
         """
+        cutoff: datetime | None = _parse_since(since) if since else None
         snapshot = self._latest_snapshot
 
-        if snapshot is None:
+        if snapshot is None or (cutoff and _snapshot_before_cutoff(snapshot, cutoff)):
+            # Try to satisfy the request from disk
             latest = self._store_path / "latest.json"
             if latest.exists():
                 with latest.open() as fh:
                     raw = json.load(fh)
-                terminals = [
-                    TerminalContext(
-                        pid=t["pid"],
-                        cwd=t["cwd"],
-                        tmux_pane=t["tmux_pane"],
-                        universe_id=t.get("universe_id"),
-                        universe_confidence=t.get("universe_confidence", 0),
-                        recent_commands=t.get("recent_commands", []),
-                        is_active=t.get("is_active", False),
-                        captured_at=t.get("captured_at", ""),
-                    )
-                    for t in raw.get("terminals", [])
-                ]
-                snapshot = ContextSnapshot(
-                    snapshot_id=raw.get("snapshot_id", ""),
-                    timestamp=raw.get("timestamp", ""),
-                    terminals=terminals,
-                    universe_summary=raw.get("universe_summary", {}),
-                )
-            else:
-                snapshot = ContextSnapshot()
+                snapshot = _dict_to_snapshot(raw)
+
+        # If latest.json is still too old, scan the NDJSON log
+        if cutoff and snapshot is not None and _snapshot_before_cutoff(snapshot, cutoff):
+            from_log = self._scan_log_since(cutoff)
+            if from_log is not None:
+                snapshot = from_log
+
+        if snapshot is None:
+            snapshot = ContextSnapshot()
 
         if universe_id:
             return snapshot.for_universe(universe_id)
 
         return snapshot
+
+    def _scan_log_since(self, cutoff: datetime) -> ContextSnapshot | None:
+        """Return the most-recent snapshot from log.ndjson that is >= cutoff."""
+        log = self._store_path / "log.ndjson"
+        if not log.exists():
+            return None
+        best: ContextSnapshot | None = None
+        try:
+            with log.open() as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        raw = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    ts_str = raw.get("timestamp", "")
+                    if not ts_str:
+                        continue
+                    try:
+                        ts = datetime.fromisoformat(ts_str)
+                        if ts.tzinfo is None:
+                            ts = ts.replace(tzinfo=timezone.utc)
+                    except ValueError:
+                        continue
+                    if ts >= cutoff:
+                        best = _dict_to_snapshot(raw)
+        except OSError:
+            pass
+        return best
 
     # ------------------------------------------------------------------
     # Continuous collection

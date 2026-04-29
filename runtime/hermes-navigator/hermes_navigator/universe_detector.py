@@ -2,12 +2,14 @@
 """
 Universe Detector — R1 of Hermes Navigator.
 
-Priority chain (highest confidence wins):
-  1. EXPLICIT   (100) — HERMES_UNIVERSE env var
-  2. TMUX_NAME  (90)  — tmux session/window name pattern
-  3. GIT_REMOTE (80)  — git remote URL match
-  4. PATH_PREFIX(70)  — working directory prefix
-  5. HEURISTIC  (50)  — process name substring (last resort)
+Implemented priority chain (highest confidence wins):
+  1. EXPLICIT   (100) — HERMES_UNIVERSE env var or per-universe env_var
+  2. TMUX_NAME  (90)  — tmux session/window name pattern match
+  3. GIT_REMOTE (80)  — git remote URL substring match
+  4. PATH_PREFIX(70)  — working directory prefix (longest match wins)
+
+Planned (not yet implemented):
+  5. HEURISTIC  (50)  — process name substring (future)
 """
 
 from __future__ import annotations
@@ -245,7 +247,6 @@ class UniverseDetector:
 
     def detect(
         self,
-        pid: int | None = None,
         cwd: str | None = None,
         tmux_pane: str | None = None,
         env: dict | None = None,
@@ -253,13 +254,19 @@ class UniverseDetector:
         """
         Orchestrate all detection signals for a terminal.
         Returns the highest-confidence match, or None if below threshold (40).
+
+        Priority order: EXPLICIT > TMUX_NAME > GIT_REMOTE > PATH_PREFIX.
+        When no signals produce candidates, returns None.
         """
         candidates: list[UniverseMatch] = []
 
-        # Resolve env from pane if not provided
-        effective_env = env or {}
-        if tmux_pane and not env:
+        # Resolve env: caller > tmux pane > current process environment
+        if env is not None:
+            effective_env = env
+        elif tmux_pane:
             effective_env = self._get_pane_env(tmux_pane)
+        else:
+            effective_env = dict(os.environ)
 
         # Resolve cwd from pane if not provided
         effective_cwd = cwd

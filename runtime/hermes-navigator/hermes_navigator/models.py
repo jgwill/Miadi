@@ -158,5 +158,6 @@ class FocusResult:
 
     universe: str
     terminals_found: list[TerminalContext]
-    action_taken: str  # "listed" | "switched" | "no_terminals"
+    action_taken: str  # "listed" | "proposed" | "switched" | "no_terminals" | "switch_failed"
     approval_required: bool = False
+    proposed_target_pane: str | None = None  # pane to activate once approved

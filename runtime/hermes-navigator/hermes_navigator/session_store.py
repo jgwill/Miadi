@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import json
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import AsyncGenerator
 
 import aiosqlite
 
@@ -22,7 +24,7 @@ _DEFAULT_DB = Path.home() / ".hermes" / "sessions.db"
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     id              TEXT PRIMARY KEY,
-    name            TEXT NOT NULL UNIQUE,
+    name            TEXT NOT NULL,
     created_at      TEXT NOT NULL,
     last_active     TEXT NOT NULL,
     channel_history TEXT NOT NULL DEFAULT '[]',
@@ -32,6 +34,8 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_name ON sessions(name);
 CREATE INDEX IF NOT EXISTS idx_sessions_status ON sessions(status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_name_active
+    ON sessions(name) WHERE status = 'active';
 """
 
 
@@ -62,13 +66,14 @@ class SessionStore:
         self._db_path = db_path or _DEFAULT_DB
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    async def _get_conn(self) -> aiosqlite.Connection:
-        """Open and configure connection; caller is responsible for closing."""
-        conn = await aiosqlite.connect(self._db_path)
-        conn.row_factory = aiosqlite.Row
-        await conn.executescript(_SCHEMA)
-        await conn.commit()
-        return conn
+    @asynccontextmanager
+    async def _get_conn(self) -> AsyncGenerator[aiosqlite.Connection, None]:
+        """Open, configure, and yield a connection; auto-close on exit."""
+        async with aiosqlite.connect(self._db_path) as conn:
+            conn.row_factory = aiosqlite.Row
+            await conn.executescript(_SCHEMA)
+            await conn.commit()
+            yield conn
 
     async def create_session(self, name: str) -> NamedSession:
         """
@@ -87,7 +92,7 @@ class SessionStore:
             status="active",
         )
 
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             # Check for existing active session
             async with conn.execute(
                 "SELECT id FROM sessions WHERE name = ? AND status = 'active'", (name,)
@@ -124,7 +129,7 @@ class SessionStore:
         Load a named session. Updates last_active and appends channel to history.
         Returns None if not found.
         """
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             async with conn.execute(
                 "SELECT * FROM sessions WHERE name = ? AND status = 'active'", (name,)
             ) as cur:
@@ -156,7 +161,7 @@ class SessionStore:
         continuation: dict,
     ) -> None:
         """Update session with new context refs and continuation payload."""
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             await conn.execute(
                 """
                 UPDATE sessions
@@ -176,7 +181,7 @@ class SessionStore:
         self, include_archived: bool = False
     ) -> list[NamedSession]:
         """List sessions ordered by last_active descending."""
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             if include_archived:
                 query = "SELECT * FROM sessions ORDER BY last_active DESC"
                 params: tuple = ()
@@ -191,7 +196,7 @@ class SessionStore:
 
     async def archive_session(self, session_id: str) -> None:
         """Mark session as archived. Data is preserved."""
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             await conn.execute(
                 "UPDATE sessions SET status = 'archived' WHERE id = ?",
                 (session_id,),

@@ -125,18 +125,50 @@ class NavigatorDaemon:
         self._write_pid()
 
         loop = asyncio.get_running_loop()
-        loop.add_signal_handler(signal.SIGTERM, lambda: loop.stop())
-        loop.add_signal_handler(signal.SIGINT, lambda: loop.stop())
+        shutdown_event = asyncio.Event()
+
+        def _request_shutdown() -> None:
+            shutdown_event.set()
+
+        installed_signals: list[int] = []
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:
+                loop.add_signal_handler(sig, _request_shutdown)
+                installed_signals.append(sig)
+            except NotImplementedError:
+                pass  # Windows: signal handlers not supported on event loop
 
         try:
             server = await self._start_socket_server()
             async with server:
-                # Run context collection in parallel with the socket server
-                await asyncio.gather(
-                    self._engine.start_continuous(interval),
-                    server.serve_forever(),
+                engine_task = asyncio.create_task(
+                    self._engine.start_continuous(interval)
                 )
+                server_task = asyncio.create_task(server.serve_forever())
+                shutdown_task = asyncio.create_task(shutdown_event.wait())
+
+                try:
+                    done, _ = await asyncio.wait(
+                        {engine_task, server_task, shutdown_task},
+                        return_when=asyncio.FIRST_COMPLETED,
+                    )
+                    # Re-raise unexpected task failures (not triggered by shutdown)
+                    if shutdown_task not in done:
+                        for task in done:
+                            task.result()
+                finally:
+                    for task in (engine_task, server_task, shutdown_task):
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(
+                        engine_task,
+                        server_task,
+                        shutdown_task,
+                        return_exceptions=True,
+                    )
         finally:
+            for sig in installed_signals:
+                loop.remove_signal_handler(sig)
             self._remove_pid()
             self._config.daemon_socket_path.unlink(missing_ok=True)
 

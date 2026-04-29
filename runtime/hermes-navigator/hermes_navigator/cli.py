@@ -67,7 +67,7 @@ def main(ctx: click.Context) -> None:
 @click.option("--pane", default=None, help="tmux pane ID (e.g. %42)")
 @click.option("--cwd", default=None, help="Working directory to test")
 @click.option("--all-panes", "all_panes", is_flag=True, default=False,
-              help="Detect universe for all tmux panes")
+              help="Detect universe for all panes in all tmux sessions")
 @click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
 @click.pass_context
 def detect(ctx: click.Context, pane: str | None, cwd: str | None,
@@ -157,7 +157,10 @@ def focus(ctx: click.Context, universe: str) -> None:
     if result.action_taken == "no_terminals":
         console.print(f"[yellow]No terminals detected[/yellow] for universe "
                       f"[bold cyan]{result.universe}[/bold cyan]")
-        console.print("[dim]Run `hnavig daemon` first, or set HERMES_UNIVERSE env var.[/dim]")
+        console.print(
+            "[dim]Run `hnavig daemon` first so Navigator can collect a fresh "
+            "context snapshot, then try `hnavig focus` again.[/dim]"
+        )
         return
 
     if result.action_taken == "listed":
@@ -170,6 +173,22 @@ def focus(ctx: click.Context, universe: str) -> None:
             active_mark = "●" if t.is_active else " "
             table.add_row(t.tmux_pane, t.cwd, str(t.pid), active_mark)
         console.print(table)
+    elif result.action_taken == "proposed" and result.approval_required:
+        # Active-controller: show proposed action and require explicit confirmation
+        target_pane = result.proposed_target_pane
+        console.print(
+            f"[bold]Proposed:[/bold] switch tmux to pane [cyan]{target_pane}[/cyan] "
+            f"in universe [bold cyan]{result.universe}[/bold cyan]"
+        )
+        if click.confirm("Approve?", default=False):
+            success = focus_op._switch_to_pane(target_pane)  # type: ignore[arg-type]
+            if success:
+                console.print(f"[green]✓[/green] Switched to [bold cyan]{result.universe}[/bold cyan]")
+            else:
+                console.print("[red]Switch failed[/red] — check tmux pane ID")
+        else:
+            console.print("[dim]Rejected.[/dim]")
+        return
     elif result.action_taken == "switched":
         console.print(f"[green]✓[/green] Switched to [bold cyan]{result.universe}[/bold cyan] "
                       f"({len(result.terminals_found)} terminals)")
@@ -189,15 +208,17 @@ def focus(ctx: click.Context, universe: str) -> None:
 
 @main.command()
 @click.option("--universe", default=None, help="Filter by universe name")
+@click.option("--since", default=None,
+              help="Filter to activity since a relative time (e.g. 30m, 2h, 1d)")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table", "summary"]))
 @click.pass_context
-def context(ctx: click.Context, universe: str | None, fmt: str) -> None:
+def context(ctx: click.Context, universe: str | None, since: str | None, fmt: str) -> None:
     """Show environment context snapshot (R2)."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
     engine = _get_engine(cfg, detector)
 
-    snapshot = engine.get_context(universe_id=universe)
+    snapshot = engine.get_context(universe_id=universe, since=since)
 
     if fmt == "json":
         click.echo(json.dumps(snapshot.to_dict(), indent=2))
