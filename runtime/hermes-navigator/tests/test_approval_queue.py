@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -133,7 +133,3 @@ def test_execute_approved_subprocess_no_shell(queue: ApprovalQueue) -> None:
         queue.execute_approved(action)
         _, kwargs = mock_run.call_args
         assert not kwargs.get("shell", False)
-
-
-# Convenience import for MagicMock
-from unittest.mock import MagicMock  # noqa: E402

@@ -136,7 +136,7 @@ class NavigatorDaemon:
                 loop.add_signal_handler(sig, _request_shutdown)
                 installed_signals.append(sig)
             except NotImplementedError:
-                pass  # Windows: signal handlers not supported on event loop
+                pass  # Platform does not support signal handlers on the event loop
 
         try:
             server = await self._start_socket_server()
