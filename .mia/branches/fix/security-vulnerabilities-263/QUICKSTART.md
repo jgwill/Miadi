@@ -11,6 +11,8 @@ You are continuing work on **jgwill/Miadi#263** - a comprehensive security vulne
 1. **Primary Review**: `.mia/review-security-vulnerability-260429.md` - The vulnerability assessment
 2. **Orchestration Plan**: `ORCHESTRATION_PLAN.md` - The complete subagent coordination strategy
 3. **Execution Log**: `EXECUTION_LOG.md` - Current progress and timeline
+4. **Reusable Kit Rispecs**: `/workspace/repos/jgwill/miadi-orchestration-kit/rispecs/security-remediation-orchestration/README.md`
+5. **Reusable Conductor Skill**: `/workspace/repos/jgwill/miadi-orchestration-kit/skills/miadi-mightyeagle-issue-263/SKILL.md`
 
 ### Step 2: Check Current Status
 ```sql
@@ -95,6 +97,20 @@ All subagent outputs go in: `.mia/branches/fix/security-vulnerabilities-263/`
 ├── validation/               # Phase 3 outputs
 └── architecture/             # Diagrams and threat models
 ```
+
+## 🔗 Reusable Kit Linkage
+
+This issue now has linked reusable orchestration assets in `jgwill/miadi-orchestration-kit`.
+
+**Related issues**
+- `jgwill/Miadi#264` - Miadi-side adoption of reusable security-remediation orchestration assets
+- `jgwill/miadi-orchestration-kit#7` - Security-remediation orchestration rispecs and issue-263 conductor skill
+
+**Reusable paths**
+- `/workspace/repos/jgwill/miadi-orchestration-kit/rispecs/security-remediation-orchestration`
+- `/workspace/repos/jgwill/miadi-orchestration-kit/skills/miadi-mightyeagle-issue-263/SKILL.md`
+
+Use the Miadi-side `.mia/...` folder for issue-local evidence and execution state. Use the orchestration-kit paths for reusable RISE guidance, launch patterns, and review/revision contracts.
 
 ## ✅ Quality Gates
 
