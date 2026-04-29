@@ -9,6 +9,7 @@ Backed by SQLite for persistence across daemon restarts.
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 import uuid
 from datetime import datetime, timezone
@@ -158,8 +159,7 @@ class ApprovalQueue:
                 raise RuntimeError(f"Failed to send command to pane {action.terminal_id}: {exc}") from exc
         else:
             subprocess.run(
-                action.command,
-                shell=True,  # noqa: S602 — user-approved action
+                shlex.split(action.command),
                 check=True,
                 timeout=30,
             )

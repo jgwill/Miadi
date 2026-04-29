@@ -225,7 +225,7 @@ def context(ctx: click.Context, universe: str | None, fmt: str) -> None:
             t.universe_id or "[dim]unknown[/dim]",
             str(t.universe_confidence),
             t.cwd,
-            last_cmd[:60],
+            last_cmd[:_MAX_COMMAND_DISPLAY_LENGTH],
         )
 
     console.print(table)

@@ -227,5 +227,5 @@ class ContextEngine:
             try:
                 self.take_snapshot()
             except Exception:
-                pass  # never crash the daemon on a collection error
+                pass  # never crash the daemon on a collection error; visible in latest.json age
             await asyncio.sleep(interval)
