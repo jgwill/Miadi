@@ -1,6 +1,6 @@
 # Miadi-Agent Phase 1 Responsibility Table
 
-**Document ID**: `miadi-agent-responsibility-table-v1`  
+**Document ID**: `miadi-agent-responsibility-table-v1`
 **Status**: Draft / implementation-facing
 
 ---

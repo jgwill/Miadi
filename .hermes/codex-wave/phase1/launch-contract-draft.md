@@ -1,7 +1,7 @@
 # Phase 1 Launch Contract Draft: miadi-agent
 
-**Runtime boundary:** `runtime/hermes-agent`  
-**Service identity:** `miadi-agent`  
+**Runtime boundary:** `runtime/hermes-agent`
+**Service identity:** `miadi-agent`
 **Status:** Draft for phase-1 stabilization
 
 ## Purpose

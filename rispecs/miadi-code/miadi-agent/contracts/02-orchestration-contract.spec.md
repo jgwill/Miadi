@@ -1,7 +1,7 @@
 # Miadi-Agent Phase 1 Orchestration Contract
 
-**Document ID**: `miadi-agent-orchestration-contract-v1`  
-**Status**: Draft / implementation-facing  
+**Document ID**: `miadi-agent-orchestration-contract-v1`
+**Status**: Draft / implementation-facing
 **Layer**: above launch contract, below `miadi-orchestration-kit` recipes
 
 ---
