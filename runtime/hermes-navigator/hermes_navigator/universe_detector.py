@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from hermes_navigator.models import UniverseConfig, UniverseMatch
+from hermes_navigator.models import UniverseConfig, UniverseMatch, THRESHOLD_DISPLAY
 
 _CONFIDENCE = {
     "EXPLICIT": 100,
@@ -294,7 +294,7 @@ class UniverseDetector:
 
         # Return highest confidence; ties broken by priority order (list order above)
         best = max(candidates, key=lambda x: x.confidence)
-        if best.confidence < UniverseMatch.THRESHOLD_DISPLAY:
+        if best.confidence < THRESHOLD_DISPLAY:
             return None
 
         return best

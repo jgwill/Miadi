@@ -226,6 +226,7 @@ class ContextEngine:
         while True:
             try:
                 self.take_snapshot()
-            except Exception:
-                pass  # never crash the daemon on a collection error; visible in latest.json age
+            except Exception as exc:  # noqa: BLE001
+                import sys
+                print(f"[context_engine] collection error: {exc}", file=sys.stderr)
             await asyncio.sleep(interval)

@@ -16,6 +16,7 @@ import asyncio
 import json
 import os
 import signal
+import sys
 from pathlib import Path
 
 from hermes_navigator.config import NavigatorConfig, load_config
@@ -69,8 +70,6 @@ class NavigatorDaemon:
             writer.write(json.dumps(response).encode() + b"\n")
             await writer.drain()
         except (json.JSONDecodeError, asyncio.TimeoutError, OSError) as exc:
-            # Log to stderr so daemon operators can see connection issues
-            import sys
             print(f"[daemon] client handler error: {exc}", file=sys.stderr)
         finally:
             writer.close()

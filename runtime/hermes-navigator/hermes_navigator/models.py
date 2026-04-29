@@ -41,17 +41,18 @@ class UniverseMatch:
     signal_type: str  # EXPLICIT | TMUX_NAME | GIT_REMOTE | PATH_PREFIX | HEURISTIC
     source_detail: str  # what matched (e.g., path, remote URL, env var value)
 
-    # Confidence thresholds from spec
-    THRESHOLD_DISPLAY: int = 40
-    THRESHOLD_FOCUS_OBSERVER: int = 50
-    THRESHOLD_FOCUS_ACTIVE: int = 70
-    THRESHOLD_AUTO_ACTION: int = 80
-
     def is_actionable(self, mode: NavigatorMode) -> bool:
         """Return True if confidence meets the threshold for the given mode."""
         if mode == NavigatorMode.OBSERVER:
-            return self.confidence >= self.THRESHOLD_FOCUS_OBSERVER
-        return self.confidence >= self.THRESHOLD_FOCUS_ACTIVE
+            return self.confidence >= THRESHOLD_FOCUS_OBSERVER
+        return self.confidence >= THRESHOLD_FOCUS_ACTIVE
+
+
+# Confidence thresholds (from spec decision log Q7)
+THRESHOLD_DISPLAY: int = 40       # minimum to show a result
+THRESHOLD_FOCUS_OBSERVER: int = 50  # minimum to report in observer mode
+THRESHOLD_FOCUS_ACTIVE: int = 70   # minimum to allow focus in active-controller
+THRESHOLD_AUTO_ACTION: int = 80    # minimum for automatic (no-approval) actions
 
 
 @dataclass

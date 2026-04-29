@@ -34,6 +34,8 @@ from hermes_navigator.universe_detector import UniverseDetector
 
 console = Console()
 
+_MAX_COMMAND_DISPLAY_LENGTH = 50
+
 
 def _get_detector(cfg: NavigatorConfig) -> UniverseDetector:
     return UniverseDetector(cfg.universes_config_path)
