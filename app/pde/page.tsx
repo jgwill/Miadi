@@ -60,6 +60,24 @@ export default function PdeDashboard() {
         </Card>
       </div>
 
+      {/* Workbench CTA */}
+      <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950">
+        <CardContent className="pt-6 flex items-center gap-4">
+          <div className="flex-1">
+            <p className="font-semibold text-amber-900 dark:text-amber-200">PDE Workbench — interactive UI</p>
+            <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
+              Full-viewport workbench: decompose prompts, run inquiry chains, visualise lineage, send steers.
+            </p>
+          </div>
+          <a
+            href="/pde/workbench"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-amber-700 text-white text-sm font-medium hover:bg-amber-800 transition-colors"
+          >
+            Open Workbench →
+          </a>
+        </CardContent>
+      </Card>
+
       <Separator />
 
       {/* Content */}
