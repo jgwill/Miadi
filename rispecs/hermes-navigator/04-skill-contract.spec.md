@@ -1,5 +1,5 @@
 # R8 — Hermes Skill Interface Contract RISE Spec
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.0
 **Status:** Draft
@@ -57,9 +57,11 @@ mode_gated:
     - context.get
     - session.resume
     - session.list
+    - propose.send
+    - propose.list
+    - propose.reject
   active_controller:
     - focus.activate
-    - propose.send
     - propose.approve
 ```
 
@@ -148,6 +150,31 @@ propose.send:
     action_id: {type: string}
     status: {type: string, enum: [pending]}
   approval_required: false
+  errors:
+    - universe_not_found
+    - invalid_action_type
+
+propose.list:
+  description: "List pending proposed actions"
+  input:
+    target_universe: {type: string, required: false}
+  output:
+    actions: {type: array, items: ProposedAction}
+  errors:
+    - daemon_not_running
+
+propose.reject:
+  description: "Reject a pending proposed action"
+  input:
+    action_id: {type: string, required: true}
+    reason: {type: string, required: false}
+  output:
+    rejected: {type: boolean}
+    action_id: {type: string}
+  errors:
+    - action_not_found
+    - action_already_resolved
+    - action_expired
 
 propose.approve:
   description: "Approve and execute a proposed action"
@@ -159,6 +186,7 @@ propose.approve:
   errors:
     - action_not_found
     - action_already_resolved
+    - action_expired
     - execution_failed
 ```
 
@@ -201,6 +229,9 @@ class ProposedAction:
     rejection_reason: str | None
 ```
 
+`signal_type`, action `status`, and action type fields should become enums or
+literal unions in implementation code before broadening provider callers.
+
 ### Action Lifecycle
 
 ```
@@ -221,8 +252,8 @@ changing their status back to pending.
 
 | Mode | Available Actions | How to activate |
 |------|------------------|-----------------|
-| `OBSERVER` (default) | `focus.report`, `context.get`, `session.resume`, `session.list` | Default on install |
-| `ACTIVE_CONTROLLER` | All observer actions + `focus.activate`, `propose.send`, `propose.approve` | `hnavig mode controller` |
+| `OBSERVER` (default) | `focus.report`, `context.get`, `session.resume`, `session.list`, `propose.send`, `propose.list`, `propose.reject` | Default on install |
+| `ACTIVE_CONTROLLER` | All observer actions + `focus.activate`, `propose.approve` | `hnavig mode controller` |
 
 **Safety rule:** `ACTIVE_CONTROLLER` mode must be explicitly enabled. It does not activate automatically, even if a skill call requests it. A mode error is returned to the caller.
 

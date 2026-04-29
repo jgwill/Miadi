@@ -1,5 +1,5 @@
 # R1 — Universe Detection RISE Spec
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.0
 **Status:** Draft
@@ -97,6 +97,10 @@ Match against each universe's `remotes` list (substring or domain match).
 
 **PATH_PREFIX:** Expand `~` in root paths. Check `cwd.startswith(expanded_root)`.
 Use longest-match winner if multiple universes share a path tree.
+If two `PATH_PREFIX` matches have the same depth, run `GIT_REMOTE` against the
+cwd and prefer the universe whose remote matches. If both path depth and remote
+evidence are identical, return an ambiguous low-confidence match instead of
+silently choosing one.
 
 **HEURISTIC:** Check process command-line for universe name substrings.
 Confidence fixed at 50; used only when no higher-confidence signal is available.

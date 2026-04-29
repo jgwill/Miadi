@@ -26,10 +26,11 @@ the architecture.
 | `.mia/multiverse-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md` | Research grounding for MCM, Hermes/OpenClaw, safety, relation graph |
 | `.mia/260429191911.claude-pr-267-review-01.txt` | Claude review identifying spec gaps |
 | `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md` | Imported survey on terminal/session/agent building blocks |
+| `.mia/2604291951--miadi-pr-267_rispecs_hermes-navigator_______Produc.perplexity.md` | Perplexity spec review against the original five Hermes Navigator specs |
 | `llms/llms-rise-framework.txt` | RISE language, structural tension, and creative advancement framing |
 
-The last two `.mia/` documents were added to PR #267 after the previous Copilot
-session and should be treated as new context for the next one.
+The last three `.mia/` documents were added to PR #267 after the previous
+Copilot session and should be treated as new context for the next one.
 
 ---
 
@@ -166,6 +167,10 @@ session and should be treated as new context for the next one.
    networking in this PR.
 7. Do not broaden beyond tmux until the current tmux contract is measured and
    stable; WezTerm/tmuxp/Zellij are future substrate adapters, not v1 blockers.
+8. Address Perplexity's remaining original-spec findings now that the blockers
+   are named: context snapshot indexing/retention, timestamped channel events,
+   enum/literal typing for status fields, `action_expired` surfaces, and prompt
+   parsing noise guards.
 
 ---
 
