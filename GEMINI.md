@@ -1,3 +1,70 @@
+# GEMINI.md - Miadi Agent Guidance
+
+Read `AGENTS.md` first. It is the provider-neutral repository contract for this
+checkout. This file gives Gemini-facing guidance and keeps the older Miadi-18
+overview below as background only.
+
+## Current Branch Directive
+
+Primary branch: `feat/miadi-agent-runtime-250`
+
+The current work is not general Miadi-18 roadmap work. The branch is defining
+the Hermes-derived runtime that becomes Miadi-Agent:
+
+- target identity: `miadi-agent`
+- technical boundary: `runtime/hermes-agent`
+- architecture: thin Miadi adapter, isolated runtime boundary
+- baseline: capability parity with Miadi-Code
+- first deliverables: launch contract, orchestration contract, responsibility
+  table, and provider-neutral handoff rules
+
+Use these current sources before the historical overview below:
+
+1. `AGENTS.md`
+2. `CLAUDE.md`
+3. `rispecs/miadi-code/miadi-agent/SPEC.md`
+4. `rispecs/miadi-code/miadi-agent/STATUS.md`
+5. `rispecs/miadi-code/miadi-agent/contracts/`
+6. `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
+
+## Gemini Operating Rules
+
+- Preserve staged, unstaged, and untracked user work. Run `git status --short`
+  before and after git operations that can move or hide changes.
+- Do not chain stash, cherry-pick, reset, pull, rebase, or push commands without
+  checking the index and worktree between steps.
+- Reference the relevant GitHub issue in every commit. Use `#250` for runtime
+  boundary work, `#252` for Miadi-Agent rispecs, `#254` for A2A/fork/promotion,
+  `#258` for git sync safety, `#263/#264` for security remediation, and `#265`
+  for Hermes Navigator focus work.
+- When unrelated work is already staged, use a path-limited commit for only the
+  intended files. If a needed file is new, stage only that file first. Do not
+  use bare `git commit -m ...` or `git add .` in a dirty worktree.
+- Keep Miadi app code thin. Runtime lifecycle belongs under
+  `runtime/hermes-agent`; provider CLI details belong in provider shims.
+- Treat A2A as historical/reference until a narrow runtime contract validates it
+  again.
+
+## EURY Knowledge Inquiry
+
+Use EURY/QMD when local files do not give enough context, especially for
+cross-instance memory, previous orchestration waves, or knowledge-system work.
+
+Preferred command:
+
+```bash
+QMD_LIMIT=4 ./scripts/whispering_inquiry.sh search "query terms" --line-numbers
+```
+
+Use heavier `query` mode only when EURY has enough model capacity. If it fails
+with VRAM or context allocation errors, fall back to `search`. The older wrapper
+`scripts/remote_qmd_query_eury.sh` is also available.
+
+## Historical Project Overview
+
+The section below is retained for background. If it conflicts with `AGENTS.md`,
+`CLAUDE.md`, active rispecs, or GitHub issues, the active branch material wins.
+
 # GEMINI.md - Miadi-18 Project Overview
 
 This document provides a comprehensive overview of the Miadi-18 project, its architecture, development status, and future roadmap. It also defines the AI agent embodiment for interaction within this repository.
