@@ -1,0 +1,250 @@
+{
+  "id": "baae450c-74a9-49d5-8cf4-2070c657476f",
+  "timestamp": "2026-04-28T15:37:17.133Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Milestone: Ceremory mia-code/miaco/.pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af (jgwill/Miadi#milestone-4). Due: 2026-04-29T00:00:00Z. State: open.",
+  "result": {
+    "primary": {
+      "action": "decompose",
+      "target": "Milestone ceremony for mia-code/miaco/.pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af",
+      "urgency": "immediate",
+      "confidence": 0.85
+    },
+    "secondary": [
+      {
+        "action": "analyze",
+        "target": "PDE artifact structure and ceremony requirements",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "identify",
+        "target": "milestone scope and deliverables",
+        "implicit": true,
+        "dependency": "analyze PDE artifact structure",
+        "confidence": 0.7
+      },
+      {
+        "action": "extract",
+        "target": "actionable tasks from milestone ceremony",
+        "implicit": true,
+        "dependency": "identify milestone scope",
+        "confidence": 0.75
+      },
+      {
+        "action": "map",
+        "target": "tasks to Four Directions framework",
+        "implicit": true,
+        "dependency": "extract actionable tasks",
+        "confidence": 0.8
+      },
+      {
+        "action": "validate",
+        "target": "milestone completion criteria and deadline",
+        "implicit": true,
+        "dependency": "map tasks to Four Directions",
+        "confidence": 0.7
+      }
+    ],
+    "context": {
+      "files_needed": [
+        ".pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af/meta.json",
+        ".pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af/*.md",
+        "jgwill/Miadi milestone-4 details",
+        "mia-code/miaco PDE structure"
+      ],
+      "tools_required": [
+        "Read",
+        "Glob",
+        "Grep",
+        "WebFetch or gh CLI for milestone details"
+      ],
+      "assumptions": [
+        "The milestone is tracked at jgwill/Miadi#milestone-4",
+        "The PDE directory contains ceremony decomposition artifacts",
+        "The milestone is self-contained with no parent context",
+        "Deadline is 2026-04-29",
+        "State is currently open"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "PDE decomposition summary",
+        "Milestone action plan structured by Four Directions",
+        "Dependency graph for milestone tasks"
+      ],
+      "updates": [
+        ".pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af/decomposition.json",
+        ".pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af/action-stack.md"
+      ],
+      "communications": [
+        "Milestone decomposition summary for jgwill/Miadi#milestone-4",
+        "Ceremony report in PDE format"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand the ceremony's desired outcome",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Clarify milestone scope and vision",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Identify what success looks like for this milestone",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Read PDE meta.json and markdown files",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Fetch milestone details from jgwill/Miadi",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Research mia-code/miaco PDE ceremony patterns",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate milestone completion criteria",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Review PDE structure against ceremony requirements",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Check deadline feasibility (2026-04-29)",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Decompose milestone into actionable tasks",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Map tasks to Four Directions",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Create dependency-ordered action stack",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Generate ceremony decomposition artifacts",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read .pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af/meta.json",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read all .md files in PDE directory",
+        "direction": "south",
+        "dependency": "Read meta.json",
+        "completed": false
+      },
+      {
+        "text": "Fetch jgwill/Miadi milestone-4 details via gh CLI or API",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Identify milestone vision and desired outcome",
+        "direction": "east",
+        "dependency": "Read PDE files and milestone details",
+        "completed": false
+      },
+      {
+        "text": "Extract actionable tasks from PDE artifacts",
+        "direction": "north",
+        "dependency": "Identify milestone vision",
+        "completed": false
+      },
+      {
+        "text": "Map extracted tasks to Four Directions",
+        "direction": "north",
+        "dependency": "Extract actionable tasks",
+        "completed": false
+      },
+      {
+        "text": "Validate milestone completion criteria and deadline",
+        "direction": "west",
+        "dependency": "Map tasks to Four Directions",
+        "completed": false
+      },
+      {
+        "text": "Create dependency graph for milestone tasks",
+        "direction": "north",
+        "dependency": "Validate completion criteria",
+        "completed": false
+      },
+      {
+        "text": "Generate decomposition.json artifact",
+        "direction": "north",
+        "dependency": "Create dependency graph",
+        "completed": false
+      },
+      {
+        "text": "Generate action-stack.md summary",
+        "direction": "north",
+        "dependency": "Generate decomposition.json",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What specific deliverables are required for milestone completion?",
+        "suggestion": "Read PDE meta.json and milestone description for explicit success criteria"
+      },
+      {
+        "text": "What is the ceremony protocol for mia-code/miaco PDE?",
+        "suggestion": "Search for ceremony patterns in mia-code or miaco documentation"
+      },
+      {
+        "text": "How should downstream issues be threaded as children?",
+        "suggestion": "Clarify if GitHub issue creation is required or if decomposition output is sufficient"
+      },
+      {
+        "text": "What is the relationship between the PDE ID (2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af) and the milestone?",
+        "suggestion": "Examine meta.json for PDE-milestone linkage"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604281137--baae450c-74a9-49d5-8cf4-2070c657476f",
+  "pde_dir": "/src/Miadi/.pde/2604281137--baae450c-74a9-49d5-8cf4-2070c657476f",
+  "child_kind": "milestone"
+}
