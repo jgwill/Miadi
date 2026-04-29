@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "root_pde_id": "baae450c-74a9-49d5-8cf4-2070c657476f",
+  "child_kind": "milestone",
+  "provenance": {
+    "repository": "jgwill/Miadi",
+    "milestoneNumber": 4,
+    "milestoneTitle": "Ceremory mia-code/miaco/.pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af",
+    "kind": "milestone-root"
+  },
+  "engine": "claude",
+  "model": "sonnet",
+  "session_id": "9bb1c695-ed29-41d1-bc5f-bf0c89647748",
+  "session_id_source": "engine",
+  "created_at": "2026-04-28T15:37:17.137Z",
+  "updated_at": "2026-04-29T18:52:42.875Z",
+  "children": [
+    {
+      "uuid": "5c2c2fb0-c864-4f50-863e-c4f2e64c391a",
+      "kind": "issue",
+      "created_at": "2026-04-29T18:52:42.872Z"
+    },
+    {
+      "uuid": "5316a9f1-4ee5-4465-bcf2-fc7e23154558",
+      "kind": "claude-code-parent-session-fork",
+      "created_at": "2026-04-29T18:50:42.873Z",
+      "notes": "this entry was manually saved to keep track and potentially extend miaco to support something like: miaco fork --pde <pde_id>  which would create a new session from the main session.  I used that one to create the github issue jgwill/Miadi#266"
+    }
+  ]
+}
