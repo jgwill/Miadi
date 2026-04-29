@@ -1,11 +1,12 @@
 # R1 — Universe Detection RISE Spec
 <!-- Ref: jgwill/Miadi#265 -->
 
-**Version:** 1.0  
-**Status:** Draft  
-**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)  
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`  
-**Date:** 2025-01-16  
+**Version:** 1.0
+**Status:** Draft
+**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
+**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Date:** 2026-04-29
 
 ---
 
@@ -55,6 +56,8 @@ class UniverseConfig:
     remotes: list[str]           # ["github.com/jgwill/Miadi"]
     env_var: str | None          # "MIADI_UNIVERSE" (optional per-universe override)
     tmux_pattern: str | None     # "miadi-*" glob pattern
+    direction: str | None        # east | south | west | north | center (UI/R10)
+    relations: list[UniverseRelation]  # optional R10 learning/parity edges
 
 @dataclass
 class UniverseMatch:
@@ -80,19 +83,22 @@ Signals are evaluated in priority order. The **highest-confidence match wins**. 
 
 ### Detection Rules
 
-**EXPLICIT:** Check `HERMES_UNIVERSE` in pane environment via `tmux show-environment -t <pane>`.  
-Fallback: check subprocess environment via `/proc/<pid>/environ` (Linux) or `lsof` (macOS).
+**EXPLICIT:** Check `HERMES_UNIVERSE` in pane environment via `tmux show-environment -t <pane>`.
+Fallback for direct CLI detection: check the current process environment. Reading
+arbitrary foreground process environments via `/proc/<pid>/environ` (Linux) or
+`lsof`/platform equivalents (macOS) is not part of the implemented PR #267
+surface and should be treated as a future adapter.
 
-**TMUX_NAME:** Read `tmux display-message -p -t <pane> "#{session_name}:#{window_name}"`.  
+**TMUX_NAME:** Read `tmux display-message -p -t <pane> "#{session_name}:#{window_name}"`.
 Match against each universe's `tmux_pattern` using `fnmatch`.
 
-**GIT_REMOTE:** Run `git -C <cwd> remote get-url origin 2>/dev/null`.  
+**GIT_REMOTE:** Run `git -C <cwd> remote get-url origin 2>/dev/null`.
 Match against each universe's `remotes` list (substring or domain match).
 
-**PATH_PREFIX:** Expand `~` in root paths. Check `cwd.startswith(expanded_root)`.  
+**PATH_PREFIX:** Expand `~` in root paths. Check `cwd.startswith(expanded_root)`.
 Use longest-match winner if multiple universes share a path tree.
 
-**HEURISTIC:** Check process command-line for universe name substrings.  
+**HEURISTIC:** Check process command-line for universe name substrings.
 Confidence fixed at 50; used only when no higher-confidence signal is available.
 
 ---
@@ -112,6 +118,11 @@ universes:
       - "github.com/jgwill/Miadi"
     env_var: "MIADI_UNIVERSE"
     tmux_pattern: "miadi-*"
+    direction: "east"
+    relations:
+      - type: synchronizes_with
+        target: aureon
+        rationale: "Runtime parity review"
 
   - name: aureon
     aliases: [aur]
@@ -123,6 +134,24 @@ universes:
 ```
 
 Registry is loaded at detector init and can be reloaded via SIGHUP or config watch.
+
+`direction` and `relations` are optional v1 fields. The detector does not need
+them to compute identity, but it must preserve them for the UI surface and the
+R10 relational graph.
+
+---
+
+## Platform And Substrate Policy
+
+**v1 terminal substrate:** tmux only for pane enumeration and focusable terminal
+state. Direct path/git detection works outside tmux, but `detect_all_panes()` is
+tmux-backed.
+
+Surveyed tools such as tmuxp, Tmuxinator, WezTerm workspaces, Kitty sessions,
+Tabby profiles, Zellij, and iTerm2/tmux control mode are future substrate
+adapters. They must not alter the v1 detection contract; they should translate
+their panes/workspaces into the same `TerminalContext` and `UniverseMatch`
+models.
 
 ---
 
@@ -141,7 +170,6 @@ Registry is loaded at detector init and can be reloaded via SIGHUP or config wat
 class UniverseDetector:
     def detect(
         self,
-        pid: int | None = None,
         cwd: str | None = None,
         tmux_pane: str | None = None,
         env: dict | None = None,
@@ -192,9 +220,21 @@ Two universes share a parent path (`~/src/`). Detection uses longest-prefix-matc
 
 | Use case | Minimum confidence |
 |----------|--------------------|
-| Display in context view | ≥ 40 |
-| `hnavig focus` (OBSERVER mode, list only) | ≥ 50 |
-| `hnavig focus` (ACTIVE mode, tmux switch) | ≥ 70 |
-| Auto-action without approval | ≥ 80 |
+| Display in context view | >= 40 |
+| `hnavig focus` (OBSERVER mode, list only) | >= 50 |
+| `hnavig focus` (ACTIVE mode, tmux switch) | >= 70 |
+| Auto-action without approval | >= 80 |
 
 Below threshold, result is returned with `confidence < threshold` flag; callers decide how to surface.
+
+---
+
+## Regression Requirements
+
+- Explicit env beats tmux name, git remote, and path.
+- Tmux name beats git remote and path.
+- Git remote breaks equal-depth path ambiguity.
+- Longest path prefix wins when two roots match.
+- Unknown or below-threshold panes appear as unknown in context views rather than
+  disappearing.
+- Optional `direction` and `relations` fields round-trip through config loading.

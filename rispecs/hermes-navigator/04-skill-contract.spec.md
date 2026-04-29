@@ -1,11 +1,12 @@
 # R8 — Hermes Skill Interface Contract RISE Spec
 <!-- Ref: jgwill/Miadi#265 -->
 
-**Version:** 1.0  
-**Status:** Draft  
-**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)  
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`  
-**Date:** 2025-01-16  
+**Version:** 1.0
+**Status:** Draft
+**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
+**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Date:** 2026-04-29
 
 ---
 
@@ -44,6 +45,7 @@ Skills are defined in YAML. The manifest is the machine-readable contract.
 skill_id: hermes.navigator.v1
 name: Hermes Navigator
 version: "1.0.0"
+compatible_with: ["hermes.navigator.daemon.v1"]
 description: "Multiverse context management — universe detection, focus, and session continuity"
 issue: "jgwill/Miadi#265"
 runtime: "hermes_navigator.cli"
@@ -62,6 +64,23 @@ mode_gated:
 ```
 
 **Mode gating:** Actions in `observer` list are always available. Actions in `active_controller` list require the navigator to be in `ACTIVE_CONTROLLER` mode. Calling a controller action in observer mode returns `mode_error: requires active_controller mode`.
+
+Proposal creation is intentionally allowed in observer mode when implemented as
+`proposal.create` / `propose.send`: adding an item to the queue is not terminal
+execution. Approval and execution remain active-controller gated.
+
+---
+
+## Versioning Policy
+
+- `skill_id: hermes.navigator.v1` is stable for the v1 action namespace.
+- `version` follows semantic versioning for the manifest document.
+- Adding optional input fields is minor-version compatible.
+- Removing fields, changing required input shape, or changing output semantics
+  requires `hermes.navigator.v2`.
+- `compatible_with` lists daemon/socket contracts the manifest expects.
+- Cross-provider parity is not considered proven until the same fixture manifest
+  is loaded by at least two Hermes-class caller harnesses.
 
 ---
 
@@ -128,6 +147,7 @@ propose.send:
   output:
     action_id: {type: string}
     status: {type: string, enum: [pending]}
+  approval_required: false
 
 propose.approve:
   description: "Approve and execute a proposed action"
@@ -191,6 +211,10 @@ PENDING → approved? → APPROVED → execute() → EXECUTED
 
 Actions expire after 10 minutes if not resolved (configurable).
 
+Lifecycle events append to `~/.hermes/audit/actions.ndjson`. Rejected, expired,
+executed, and failed actions are terminal states and cannot be replayed by
+changing their status back to pending.
+
 ---
 
 ## Observer vs Active-Controller Mode Gating
@@ -203,6 +227,10 @@ Actions expire after 10 minutes if not resolved (configurable).
 **Safety rule:** `ACTIVE_CONTROLLER` mode must be explicitly enabled. It does not activate automatically, even if a skill call requests it. A mode error is returned to the caller.
 
 **Persistence:** Mode is stored in `~/.hermes/config.yml`. It survives daemon restarts.
+
+Recommended safety policy: controller mode downgrades to observer on daemon
+restart unless `persist_controller_across_restart: true` is explicitly set.
+Controller mode may also carry a TTL.
 
 ---
 
@@ -219,3 +247,10 @@ The same `navigator.skill.yml` manifest is loaded by a Gemini-based Hermes agent
 ### Scenario C — Approval Queue as Safety Net
 
 An agent proposes 5 terminal cleanup actions. All 5 enter the approval queue. William reviews with `hnavig propose list`. He approves 3 and rejects 2. Only the approved actions execute. The rejected ones are logged with his rejection reason for agent learning.
+
+### Scenario D — Cross-Provider Fixture
+
+A Claude harness and a Gemini harness load the same `navigator.skill.yml`
+fixture. Both discover `context.get`, `session.resume`, and `proposal.create`
+with the same input/output schemas. The parity test proves the manifest, not
+provider prose, is the shared capability contract.

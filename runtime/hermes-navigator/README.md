@@ -255,4 +255,10 @@ runtime/hermes-navigator/
 - Context Engine: `rispecs/hermes-navigator/02-context-engine.spec.md`
 - Session Store: `rispecs/hermes-navigator/03-session-store.spec.md`
 - Skill Contract: `rispecs/hermes-navigator/04-skill-contract.spec.md`
+- UI Surface: `rispecs/hermes-navigator/05-ui-surface.spec.md`
+- Daemon Lifecycle: `rispecs/hermes-navigator/06-daemon-lifecycle.spec.md`
+- Mode And Safety: `rispecs/hermes-navigator/07-mode-and-safety.spec.md`
+- Threat Model: `rispecs/hermes-navigator/08-threat-model.spec.md`
+- Telegram Bridge: `rispecs/hermes-navigator/09-telegram-bridge.spec.md`
+- Universe Relational Graph: `rispecs/hermes-navigator/10-universe-relational-graph.spec.md`
 - Status: `rispecs/hermes-navigator/STATUS.md`

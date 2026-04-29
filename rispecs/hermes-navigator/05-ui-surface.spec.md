@@ -1,11 +1,13 @@
 # Hermes Navigator v1 — UI Surface RISE Spec
 <!-- Ref: jgwill/Miadi#265 -->
 
-**Version:** 0.1  
-**Status:** Draft  
-**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)  
-**Framework:** RISE (Reverse-engineer → Intent-extract → Specify → Export)  
-**Companion:** Design agent UI questions answered as authoritative decisions  
+**Version:** 0.1
+**Status:** Draft
+**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
+**Framework:** RISE (Reverse-engineer → Intent-extract → Specify → Export)
+**Companion:** Design agent UI questions answered as authoritative decisions
+**Date:** 2026-04-29
 
 ---
 
@@ -25,6 +27,10 @@ environment actionable — without ever demanding attention before it is invited
 
 These decisions answer the design agent's questions. They are binding for the
 initial prototype. Variants may be explored within the budget noted.
+
+This file is the R6a desktop interface spec. Telegram is R6b and is specified
+separately in `09-telegram-bridge.spec.md`; it is not a substitute for the
+desktop overlay.
 
 ---
 
@@ -302,5 +308,9 @@ and sends approval responses back via the Unix socket.
 |----------|-------------|
 | `00-hermes-navigator-master.spec.md` | Master spec — requirements and phases |
 | `04-skill-contract.spec.md` | Skill actions exposed to the UI |
+| `06-daemon-lifecycle.spec.md` | Socket contract the UI calls |
+| `07-mode-and-safety.spec.md` | Approval and mode-state behavior |
+| `09-telegram-bridge.spec.md` | R6b walking interface |
+| `10-universe-relational-graph.spec.md` | Fourth quadrant / learning relation model |
 | `runtime/hermes-navigator/hermes_navigator/cli.py` | CLI the UI drives via daemon socket |
 | `jgwill/Miadi#265` | Tracking issue |
