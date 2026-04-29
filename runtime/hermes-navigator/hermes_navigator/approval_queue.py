@@ -12,8 +12,10 @@ import json
 import shlex
 import subprocess
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import AsyncGenerator
 
 import aiosqlite
 
@@ -63,19 +65,21 @@ class ApprovalQueue:
         self._db_path = db_path or _DEFAULT_DB
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    async def _get_conn(self) -> aiosqlite.Connection:
-        conn = await aiosqlite.connect(self._db_path)
-        conn.row_factory = aiosqlite.Row
-        await conn.executescript(_SCHEMA)
-        await conn.commit()
-        return conn
+    @asynccontextmanager
+    async def _get_conn(self) -> AsyncGenerator[aiosqlite.Connection, None]:
+        """Open, configure, and yield a connection; auto-close on exit."""
+        async with aiosqlite.connect(self._db_path) as conn:
+            conn.row_factory = aiosqlite.Row
+            await conn.executescript(_SCHEMA)
+            await conn.commit()
+            yield conn
 
     async def propose(self, action: ProposedAction) -> str:
         """Add an action to the approval queue. Returns the action_id."""
         if not action.id:
             action.id = str(uuid.uuid4())
 
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             await conn.execute(
                 """
                 INSERT INTO approval_queue
@@ -97,8 +101,8 @@ class ApprovalQueue:
         return action.id
 
     async def approve(self, action_id: str) -> None:
-        """Approve a pending action and execute it."""
-        async with await self._get_conn() as conn:
+        """Approve a pending action and execute it. Records failure if execution raises."""
+        async with self._get_conn() as conn:
             async with conn.execute(
                 "SELECT * FROM approval_queue WHERE id = ? AND status = 'pending'",
                 (action_id,),
@@ -109,7 +113,17 @@ class ApprovalQueue:
                 raise ValueError(f"No pending action found with id={action_id!r}")
 
             action = _row_to_action(row)
-            self.execute_approved(action)
+            try:
+                self.execute_approved(action)
+            except Exception as exc:
+                await conn.execute(
+                    """UPDATE approval_queue
+                       SET status = 'failed', resolved_at = ?, rejection_reason = ?
+                       WHERE id = ?""",
+                    (_now(), str(exc), action_id),
+                )
+                await conn.commit()
+                raise
 
             await conn.execute(
                 "UPDATE approval_queue SET status = 'executed', resolved_at = ? WHERE id = ?",
@@ -119,7 +133,7 @@ class ApprovalQueue:
 
     async def reject(self, action_id: str, reason: str | None = None) -> None:
         """Reject a pending action."""
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             await conn.execute(
                 """
                 UPDATE approval_queue
@@ -132,7 +146,7 @@ class ApprovalQueue:
 
     async def list_pending(self) -> list[ProposedAction]:
         """Return all pending actions, ordered by created_at."""
-        async with await self._get_conn() as conn:
+        async with self._get_conn() as conn:
             async with conn.execute(
                 "SELECT * FROM approval_queue WHERE status = 'pending' ORDER BY created_at"
             ) as cur:
@@ -154,9 +168,18 @@ class ApprovalQueue:
         """
         if action.terminal_id:
             try:
+                # Send command text verbatim (no shell expansion) then Enter as a
+                # separate key press. Two-call approach is required because tmux
+                # send-keys treats each CLI argument as a key name, not literal text.
                 subprocess.run(
-                    ["tmux", "send-keys", "-t", action.terminal_id,
-                     action.command, "Enter"],
+                    ["tmux", "send-keys", "-l", "-t", action.terminal_id,
+                     action.command],
+                    check=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                subprocess.run(
+                    ["tmux", "send-keys", "-t", action.terminal_id, "C-m"],
                     check=True,
                     capture_output=True,
                     timeout=10,

@@ -79,15 +79,15 @@ class UniverseFocus:
                 approval_required=False,
             )
 
-        # ACTIVE_CONTROLLER: switch to first active pane, or first pane if none active
+        # ACTIVE_CONTROLLER: propose focus change — caller must confirm before executing.
+        # The skill manifest marks focus.activate as approval_required: true.
         target = next((t for t in terminals if t.is_active), terminals[0])
-        success = self._switch_to_pane(target.tmux_pane)
-
         return FocusResult(
             universe=canonical,
             terminals_found=terminals,
-            action_taken="switched" if success else "switch_failed",
-            approval_required=False,
+            action_taken="proposed",
+            approval_required=True,
+            proposed_target_pane=target.tmux_pane,
         )
 
     def _switch_to_pane(self, pane_id: str) -> bool:

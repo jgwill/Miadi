@@ -53,7 +53,7 @@ Phase 1 goal: William can run `hnavig detect` and `hnavig focus <universe>` toda
 | Q4 | Observer vs active-controller mode? | **Config flag** stored in `~/.hermes/config.yml`, toggled via `hnavig mode` | Decided |
 | Q5 | Telegram integration timing? | **Phase 3** — after core R1+R4+R2+R5 are stable | Decided |
 | Q6 | Browser context collection? | **Deferred** — terminal data is higher value and less fragile | Decided |
-| Q7 | Confidence threshold for action? | **≥70** for display actions, **≥80** for auto-actions without approval | Decided |
+| Q7 | Confidence threshold for action? | **≥40** for display actions, **≥80** for auto-actions without approval | Decided |
 
 ---
 
