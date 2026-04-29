@@ -1,5 +1,5 @@
 # Hermes Navigator v1 — UI Surface RISE Spec
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 0.1
 **Status:** Draft
@@ -287,6 +287,11 @@ Everywhere else, the UI/UX is the primary communication channel.
 **Recommended shell:** Tauri (Rust + WebView) for minimal footprint. Fallback: a
 tiny Electron app. The Python daemon is always separate — the shell only renders
 and sends approval responses back via the Unix socket.
+
+Focus activation v1 is tmux-first: the overlay calls the daemon, the daemon
+activates tmux pane/session focus, and OS window-manager raising is best-effort.
+Kubuntu `wmctrl`/`xdotool`, macOS AppleScript, and terminal-emulator native APIs
+are future shell adapters and must be optional so tmux focus remains testable.
 
 ---
 

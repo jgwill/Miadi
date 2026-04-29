@@ -1,5 +1,5 @@
 # Hermes Navigator v1 — Master RISE Spec
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.1
 **Status:** Draft / completion contract
@@ -32,6 +32,7 @@ This version incorporates:
 - `.mia/multiverse-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md`
 - `.mia/260429191911.claude-pr-267-review-01.txt`
 - `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md`
+- `.mia/2604291951--miadi-pr-267_rispecs_hermes-navigator_______Produc.perplexity.md`
 - `llms/llms-rise-framework.txt`
 
 ---
@@ -318,7 +319,7 @@ William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill t
 | Hermes Runtime Master | `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Parent runtime spec |
 | NCP / Story Layer | `stories/multiverse_3act_2512012121/` and NCP-aligned specs | Optional narrative export target; not required for core functions |
 | Universe Detection | `rispecs/hermes-navigator/01-universe-detection.spec.md` | R1 detail |
-| Context Engine | `rispecs/hermes-navigator/02-context-engine.spec.md` | R2 detail |
+| Context Engine | `rispecs/hermes-navigator/02-context-engine.spec.md` | R2 detail, including reserved `EditorCollector` API |
 | Session Store | `rispecs/hermes-navigator/03-session-store.spec.md` | R7 detail |
 | Skill Contract | `rispecs/hermes-navigator/04-skill-contract.spec.md` | R8 detail |
 | UI Surface | `rispecs/hermes-navigator/05-ui-surface.spec.md` | R6a desktop overlay and visual vocabulary |

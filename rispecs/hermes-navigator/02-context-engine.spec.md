@@ -1,5 +1,5 @@
 # R2 — Always-On Context Engine RISE Spec
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.0
 **Status:** Draft
@@ -72,6 +72,10 @@ layouts are out of scope until they can be represented through the same
 - Treat command extraction as best-effort. Starship, p10k, multiline prompts,
   and custom shell themes can reduce accuracy. Shell history integration is a
   future improvement and should not block context snapshots.
+- Ignore candidate command lines longer than the configured capture limit and
+  prefer lines that contain a prompt delimiter plus non-whitespace command text.
+  This reduces false positives from output lines that begin with `$HOME`,
+  `%PATH%`, or other prompt-like strings.
 
 ### EditorCollector (Phase 2 scope, API defined now)
 
@@ -162,6 +166,10 @@ Context snapshots are serialized as **NDJSON** (Newline-Delimited JSON):
 - A 5-second polling interval creates roughly 17,000 snapshot opportunities per
   day. This is acceptable for v1 if rotation is working, but long-term UI work
   should measure disk churn and consider coalescing identical snapshots.
+- Retention target: keep at least 6 hours of snapshots at the 120-pane baseline.
+  If `log.ndjson` rotation cannot satisfy that target, add either a SQLite
+  `context_snapshots` index keyed by `snapshot_id` or a daemon-maintained
+  UUID-to-offset index for active/rotated log files.
 
 ---
 

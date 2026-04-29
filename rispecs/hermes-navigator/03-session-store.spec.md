@@ -1,5 +1,5 @@
 # R7 — Session Store / Cross-Channel Continuity RISE Spec
-<!-- Ref: jgwill/Miadi#265 -->
+<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.0
 **Status:** Draft
@@ -53,6 +53,11 @@ class NamedSession:
 ```
 
 The `continuation` field is compatible with `01-launch-contract.spec.md` `continuation_payload` format, enabling a Hermes agent to resume exactly where it left off.
+
+`channel_history` remains a simple ordered channel list for the implemented v1
+shape. Before session archaeology becomes a UI feature, add either
+`channel_events: list[{channel, timestamp}]` or a normalized `session_events`
+table so channel switches retain their own timestamps.
 
 ---
 
