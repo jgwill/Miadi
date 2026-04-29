@@ -68,8 +68,10 @@ class NavigatorDaemon:
             response = await self._dispatch(request)
             writer.write(json.dumps(response).encode() + b"\n")
             await writer.drain()
-        except (json.JSONDecodeError, asyncio.TimeoutError, OSError):
-            pass
+        except (json.JSONDecodeError, asyncio.TimeoutError, OSError) as exc:
+            # Log to stderr so daemon operators can see connection issues
+            import sys
+            print(f"[daemon] client handler error: {exc}", file=sys.stderr)
         finally:
             writer.close()
 

@@ -294,7 +294,7 @@ class UniverseDetector:
 
         # Return highest confidence; ties broken by priority order (list order above)
         best = max(candidates, key=lambda x: x.confidence)
-        if best.confidence < 40:
+        if best.confidence < UniverseMatch.THRESHOLD_DISPLAY:
             return None
 
         return best
