@@ -142,8 +142,15 @@ class ApprovalQueue:
     def execute_approved(self, action: ProposedAction) -> None:
         """
         Execute an approved action in the target terminal.
-        If terminal_id is set, sends command to that tmux pane.
-        Otherwise, runs the command in a subprocess.
+
+        Commands reach this method only after explicit user approval via the
+        `approve` coroutine. The approval UI (CLI or Telegram) always displays
+        the full command string before the user confirms, so the user has
+        reviewed the exact bytes that will be executed.
+
+        If terminal_id is set, sends the command to that tmux pane via
+        `tmux send-keys` (no shell expansion — the string is sent verbatim as
+        keystrokes). Otherwise runs via shlex.split (no shell=True).
         """
         if action.terminal_id:
             try:
