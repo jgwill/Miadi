@@ -1,0 +1,149 @@
+skill_id: hermes.navigator.v1
+name: Hermes Navigator
+version: "1.0.0"
+description: "Multiverse context management — universe detection, focus, and session continuity"
+issue: "jgwill/Miadi#265"
+runtime: "hermes_navigator.cli"
+entry_point: "runtime/hermes-navigator"
+
+# Mode gating: observer actions are always available.
+# active_controller actions require `hnavig mode controller` to be set.
+mode_gated:
+  observer:
+    - focus.report
+    - context.get
+    - session.resume
+    - session.list
+  active_controller:
+    - focus.activate
+    - propose.send
+    - propose.approve
+
+actions:
+  focus.report:
+    description: "List terminals for a named universe (observer mode)"
+    input:
+      universe:
+        type: string
+        required: true
+        description: "Universe name or alias (e.g. 'miadi', 'aur')"
+    output:
+      terminals:
+        type: array
+        items: TerminalContext
+      universe_id:
+        type: string
+      confidence_min:
+        type: integer
+    errors:
+      - universe_not_found
+      - no_terminals_detected
+
+  focus.activate:
+    description: "Switch tmux focus to the terminal group for a universe (active controller only)"
+    input:
+      universe:
+        type: string
+        required: true
+    output:
+      activated:
+        type: boolean
+      pane_ids:
+        type: array
+        items: string
+    approval_required: true
+    errors:
+      - universe_not_found
+      - tmux_unavailable
+      - approval_denied
+
+  context.get:
+    description: "Return current context snapshot, optionally filtered by universe"
+    input:
+      universe:
+        type: string
+        required: false
+        description: "Filter to a specific universe"
+      format:
+        type: string
+        enum: [json, table, summary]
+        default: summary
+      since:
+        type: string
+        required: false
+        description: "ISO-8601 timestamp — return snapshot after this time"
+    output:
+      snapshot:
+        type: object
+        schema: ContextSnapshot
+    errors:
+      - no_snapshot_available
+      - daemon_not_running
+
+  session.resume:
+    description: "Rehydrate a named session and return its continuation payload"
+    input:
+      name:
+        type: string
+        required: true
+        description: "Session name (e.g. 'aureon-refactor-2025')"
+    output:
+      session:
+        type: object
+        schema: NamedSession
+      continuation:
+        type: object
+        nullable: true
+    errors:
+      - session_not_found
+
+  session.list:
+    description: "List all named sessions"
+    input:
+      include_archived:
+        type: boolean
+        default: false
+    output:
+      sessions:
+        type: array
+        items: NamedSession
+
+  propose.send:
+    description: "Add a proposed action to the approval queue"
+    input:
+      action:
+        type: object
+        properties:
+          description:
+            type: string
+            required: true
+          target_universe:
+            type: string
+          terminal_id:
+            type: string
+            description: "tmux pane id (e.g. '%42')"
+          command:
+            type: string
+            required: true
+    output:
+      action_id:
+        type: string
+      status:
+        type: string
+        enum: [pending]
+
+  propose.approve:
+    description: "Approve and execute a proposed action from the queue"
+    input:
+      action_id:
+        type: string
+        required: true
+    output:
+      executed:
+        type: boolean
+      result:
+        type: string
+    errors:
+      - action_not_found
+      - action_already_resolved
+      - execution_failed

@@ -1,0 +1,40 @@
+# Hermes Navigator — Universe Registry
+# Ref: jgwill/Miadi#265
+# Place this file at: ~/.hermes/universes.yml
+#
+# Universe detection signal priority (highest confidence wins):
+#   1. HERMES_UNIVERSE env var  (confidence: 100)
+#   2. tmux_pattern match       (confidence:  90)
+#   3. git remote URL match     (confidence:  80)
+#   4. path roots prefix match  (confidence:  70)
+#   5. process heuristic        (confidence:  50)
+
+universes:
+  - name: miadi
+    aliases: [main, mia]
+    roots:
+      - ~/src/Miadi
+      - ~/work/Miadi
+      - ~/runner/work/Miadi/Miadi
+    remotes:
+      - "github.com/jgwill/Miadi"
+    env_var: "MIADI_UNIVERSE"
+    tmux_pattern: "miadi-*"
+
+  - name: aureon
+    aliases: [aur]
+    roots:
+      - ~/src/aureon
+      - ~/work/aureon
+    remotes:
+      - "github.com/jgwill/aureon"
+    tmux_pattern: "aureon-*"
+
+  - name: medicine-wheel
+    aliases: [mw, wheel]
+    roots:
+      - ~/src/medicine-wheel
+      - ~/work/medicine-wheel
+    remotes:
+      - "github.com/jgwill/medicine-wheel"
+    tmux_pattern: "wheel-*"
