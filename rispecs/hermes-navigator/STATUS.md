@@ -1,20 +1,28 @@
 # Hermes Navigator — Status
-<!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
+<!-- Ref: jgwill/Miadi#265; jgwill/Miadi#250; PR: jgwill/Miadi#267 -->
 
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**ECF Issue:** [jgwill/Miadi#250](https://github.com/jgwill/Miadi/issues/250)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
-**Branch:** `copilot/develop-multiverse-context-management`
-**Last Updated:** 2026-04-29
+**Branch:** `copilot/create-functional-prototype`
+**Last Updated:** 2026-04-30
 
 ---
 
-## Current Phase: Phase 0/1 — Spec Completion + Minimum Useful Slice
+## Current Phase: Phase 1/2 — ECF Prototype + Minimum Useful Slice
 
 Phase 1 implementation exists as a greenfield Python package under
-`runtime/hermes-navigator/`. The current completion work is to make the
-`rispecs/hermes-navigator/` contract honest enough for the next Copilot session
-to implement remaining runtime, interface, and safety work without re-litigating
-the architecture.
+`runtime/hermes-navigator/`. The ECF (Environment Context Fabric) prototype
+has been implemented, adding desktop window observation, workspace scene
+management, and a scene launcher (controller mode) to the existing tmux-based
+universe detection substrate.
+
+**ECF additions (jgwill/Miadi#250):**
+- `DesktopObserver` — `hnavig ecf observe` (wmctrl + /proc fallback)
+- `SceneStore` — `hnavig scene activate/snapshot/resume/list` (SQLite backend)
+- `SceneLauncher` — opens terminals/editors/browsers for a scene (ACTIVE_CONTROLLER)
+- `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
+- 98 tests pass (22 new: 14 scene, 8 desktop_observer)
 
 ---
 
@@ -38,8 +46,8 @@ Copilot session and should be treated as new context for the next one.
 
 | Component | Requirement | File | Status |
 |-----------|-------------|------|--------|
-| Models | All | `hermes_navigator/models.py` | Implemented scaffold |
-| Config | All | `hermes_navigator/config.py` | Implemented scaffold |
+| Models | All | `hermes_navigator/models.py` | Implemented scaffold + ECF models |
+| Config | All | `hermes_navigator/config.py` | Implemented scaffold + scene_db_path |
 | Universe Detector | R1 | `hermes_navigator/universe_detector.py` | Implemented and tested |
 | Universe Focus | R4 | `hermes_navigator/focus.py` | Implemented and tested |
 | Context Engine | R2 | `hermes_navigator/context_engine.py` | Implemented scaffold with tests |
@@ -47,13 +55,16 @@ Copilot session and should be treated as new context for the next one.
 | Approval Queue | R5 | `hermes_navigator/approval_queue.py` | Implemented and tested |
 | Mode Gating | R3 | `config.py`, `cli.py`, `07-mode-and-safety.spec.md` | Implemented basic toggle; spec upgraded |
 | Daemon | R9 | `hermes_navigator/daemon.py`, `06-daemon-lifecycle.spec.md` | Implemented basic socket daemon; lifecycle spec added |
+| **Desktop Observer** | **R-ECF** | **`hermes_navigator/desktop_observer.py`** | **Implemented (wmctrl + /proc fallback)** |
+| **Scene Store** | **R-ECF** | **`hermes_navigator/scene.py`** | **Implemented (activate/snapshot/resume)** |
+| **Scene Launcher** | **R-ECF** | **`hermes_navigator/scene.py`** | **Implemented (ACTIVE_CONTROLLER mode)** |
 | Desktop UI | R6a | `05-ui-surface.spec.md` | Specified; implementation not started |
 | Telegram Bridge | R6b | `09-telegram-bridge.spec.md` | Specified; implementation not started |
 | Universe Relational Graph | R10 | `10-universe-relational-graph.spec.md` | Schema-compatible spec; implementation not started |
 | Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/universes.yml` | Written; relation fields need code/config follow-up |
-| Tests | — | `runtime/hermes-navigator/tests/` | 46 tests present in PR |
+| Tests | — | `runtime/hermes-navigator/tests/` | **98 tests** (22 new ECF tests) |
 
 ---
 
@@ -118,12 +129,16 @@ Copilot session and should be treated as new context for the next one.
 
 ### Phase 1 — Minimum Useful Slice
 
-- [ ] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
+- [x] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
 - [ ] `hnavig detect --cwd ~/src/Miadi` returns a universe match
 - [ ] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
 - [ ] `hnavig focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
-- [ ] `~/.hermes/universes.yml` is the single config source
+- [x] `~/.hermes/universes.yml` is the single config source
 - [ ] `hnavig context` reads from `~/.hermes/context/latest.json`
+- [x] **`hnavig ecf observe` enumerates open windows (wmctrl + /proc fallback)**
+- [x] **`hnavig scene activate <path>` creates/updates a workspace scene**
+- [x] **`hnavig scene snapshot` freezes the current scene**
+- [x] **`hnavig scene resume <name>` restores a scene**
 
 ### Phase 2 — Safe Always-On Controller
 

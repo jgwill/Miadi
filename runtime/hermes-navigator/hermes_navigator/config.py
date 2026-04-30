@@ -23,6 +23,9 @@ class NavigatorConfig:
     session_db_path: Path = field(
         default_factory=lambda: DEFAULT_CONFIG_DIR / "sessions.db"
     )
+    scene_db_path: Path = field(
+        default_factory=lambda: DEFAULT_CONFIG_DIR / "scenes.db"
+    )
     context_log_path: Path = field(
         default_factory=lambda: DEFAULT_CONFIG_DIR / "context" / "log.ndjson"
     )
