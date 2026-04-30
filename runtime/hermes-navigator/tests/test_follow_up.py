@@ -132,6 +132,9 @@ def test_audit_logger_creates_dir(tmp_path: Path) -> None:
     audit_dir = tmp_path / "audit"
     logger = AuditLogger(audit_dir=audit_dir)
     assert audit_dir.exists()
+    # Directory should be user-only (0o700)
+    dir_mode = os.stat(audit_dir).st_mode & 0o777
+    assert dir_mode == 0o700, f"Expected 0700, got {oct(dir_mode)}"
 
 
 def test_audit_log_mode_enabled(tmp_path: Path) -> None:
@@ -240,6 +243,11 @@ async def test_get_session_returns_without_updating(store: SessionStore) -> None
     # last_active should NOT change (no resume)
     assert fetched.last_active == created.last_active
     assert fetched.channel_history == []
+
+    # Contrast with resume_session which DOES update last_active and channel_history
+    resumed = await store.resume_session("read-test", channel="cli")
+    assert resumed is not None
+    assert resumed.channel_history == ["cli"]
 
 
 async def test_get_session_none_for_missing(store: SessionStore) -> None:

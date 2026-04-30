@@ -109,7 +109,7 @@ class NavigatorDaemon:
             try:
                 proc_stat = Path(f"/proc/{existing_pid}/status")
                 if proc_stat.exists():
-                    uid_line = [l for l in proc_stat.read_text().splitlines() if l.startswith("Uid:")]
+                    uid_line = [line for line in proc_stat.read_text().splitlines() if line.startswith("Uid:")]
                     if uid_line:
                         # "Uid:  real  effective  saved  fs"
                         proc_uid = int(uid_line[0].split()[1])
@@ -174,12 +174,10 @@ class NavigatorDaemon:
     ) -> None:
         """Handle a single CLI connection."""
         try:
-            raw = await asyncio.wait_for(reader.read(_MAX_REQUEST_BYTES), timeout=5.0)
-            # Find the first newline (support both framed and bare requests)
-            newline_pos = raw.find(b"\n")
-            if newline_pos >= 0:
-                raw = raw[:newline_pos]
-            if not raw:
+            # readuntil reads exactly one newline-terminated request.
+            # The stream reader's default buffer limit (64 KiB) caps request size.
+            raw = await asyncio.wait_for(reader.readuntil(b"\n"), timeout=5.0)
+            if not raw.strip():
                 return
             try:
                 request = json.loads(raw.decode())
@@ -188,7 +186,8 @@ class NavigatorDaemon:
             response = await self._dispatch(request)
             writer.write(json.dumps(response).encode() + b"\n")
             await writer.drain()
-        except (asyncio.TimeoutError, OSError) as exc:
+        except (asyncio.IncompleteReadError, asyncio.LimitOverrunError,
+                asyncio.TimeoutError, OSError) as exc:
             print(f"[daemon] client handler error: {exc}", file=sys.stderr)
         finally:
             writer.close()

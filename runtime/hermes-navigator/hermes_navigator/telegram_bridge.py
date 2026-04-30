@@ -121,11 +121,10 @@ class TelegramBridge:
         if not self._allowed(update):
             await self._deny(update, context)
             return
-        import asyncio
         from hermes_navigator.session_store import SessionStore
 
         store = SessionStore(self._config.session_db_path)
-        sessions = asyncio.get_event_loop().run_until_complete(store.list_sessions())
+        sessions = await store.list_sessions()
         if not sessions:
             text = "No active sessions."
         else:
@@ -150,13 +149,10 @@ class TelegramBridge:
             return
 
         name = context.args[0]
-        import asyncio
         from hermes_navigator.session_store import SessionStore
 
         store = SessionStore(self._config.session_db_path)
-        session = asyncio.get_event_loop().run_until_complete(
-            store.resume_session(name, channel="telegram")
-        )
+        session = await store.resume_session(name, channel="telegram")
         if session is None:
             if update.message:
                 await update.message.reply_text(f"Session not found: {name!r}")
@@ -207,11 +203,10 @@ class TelegramBridge:
         if not self._allowed(update):
             await self._deny(update, context)
             return
-        import asyncio
         from hermes_navigator.approval_queue import ApprovalQueue
 
         queue = ApprovalQueue(self._config.session_db_path)
-        pending = asyncio.get_event_loop().run_until_complete(queue.list_pending())
+        pending = await queue.list_pending()
         if not pending:
             text = "No pending proposals."
         else:
@@ -241,11 +236,10 @@ class TelegramBridge:
 
         action_id = context.args[0]
         reason = " ".join(context.args[1:]) if len(context.args) > 1 else "rejected via Telegram"
-        import asyncio
         from hermes_navigator.approval_queue import ApprovalQueue
 
         queue = ApprovalQueue(self._config.session_db_path)
-        asyncio.get_event_loop().run_until_complete(queue.reject(action_id, reason=reason))
+        await queue.reject(action_id, reason=reason)
         if update.message:
             await update.message.reply_text(f"Rejected: {action_id[:8]}")
 
