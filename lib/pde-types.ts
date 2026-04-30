@@ -82,12 +82,26 @@ export interface DecompositionResult {
 // StoredDecomposition — persisted form with metadata
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Decomposition options
+// ---------------------------------------------------------------------------
+
+export interface DecompositionOptions {
+  extractImplicit: boolean
+  mapDependencies: boolean
+}
+
+export const DEFAULT_OPTIONS: DecompositionOptions = {
+  extractImplicit: true,
+  mapDependencies: true,
+}
+
 export interface StoredDecomposition {
   id: string
   timestamp: string
   prompt: string
   result: DecompositionResult
-  options: { extractImplicit: boolean; mapDependencies: boolean }
+  options: DecompositionOptions
   markdownPath?: string
 }
 
