@@ -1379,7 +1379,7 @@ function CreatePdeView({
               <option key={p.uuid} value={p.uuid}>{p.kind} · {shortUuid(p.uuid)} · {p.title}</option>
             ))}
           </select>
-          <div className="help">Parent&apos;s primary intent will be injected as background only.</div>
+          <div className="help">Parent's primary intent will be injected as background only.</div>
         </div>
       )}
 
@@ -1491,7 +1491,16 @@ export function PdeWorkbench() {
           parent_pde_id: opts.parent || null,
           parent_pde_dir: parentPde ? parentPde.folder : null,
           child_kind: opts.kind, children: [],
-          provenance: opts.meta ? (() => { try { return JSON.parse(opts.meta) as Record<string, unknown> } catch { return {} } })() : {},
+          provenance: opts.meta
+            ? (() => {
+                try {
+                  return JSON.parse(opts.meta) as Record<string, unknown>
+                } catch (e) {
+                  console.warn("PDE Workbench: could not parse --meta JSON:", e)
+                  return {}
+                }
+              })()
+            : {},
           engine: opts.engine, model: opts.model || "default",
           session_id: opts.sessionId || parentPde?.meta.session_id || null,
           session_id_source: opts.sessionId ? "manual" : (opts.parent ? "inherited" : "engine"),
@@ -1527,7 +1536,7 @@ export function PdeWorkbench() {
     ? [
         { id: "decomposition",   label: "Decomposition",  badge: pde.decomposition.action_stack.length },
         { id: "inquiry",         label: "Inquiry chain",  badge: pde.enrichment ? "✓" : "○" },
-        { id: "four-questions",  label: "Four Questions", badge: pde.four_questions ? Object.values(pde.four_questions).reduce((s: number, a) => s + (a as unknown[]).length, 0) : "○" },
+        { id: "four-questions",  label: "Four Questions", badge: pde.four_questions ? (pde.four_questions.information.length + pde.four_questions.clarification.length + pde.four_questions.implication.length + pde.four_questions.discrepancy.length) : "○" },
         { id: "lineage",         label: "Lineage graph" },
         { id: "steers",          label: "Steers",         badge: (pde.steers ?? []).length },
         { id: "meta",            label: "Meta · session" },
