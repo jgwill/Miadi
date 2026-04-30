@@ -206,14 +206,30 @@ class ContextEngine:
         return snapshot
 
     def _persist_snapshot(self, snapshot: ContextSnapshot) -> None:
-        """Write snapshot to latest.json and append to log.ndjson (with size-based rotation)."""
+        """Write snapshot to latest.json (atomic) and append to log.ndjson (with size-based rotation)."""
         latest = self._store_path / "latest.json"
         log = self._store_path / "log.ndjson"
 
         data = snapshot.to_dict()
 
-        with latest.open("w") as fh:
-            json.dump(data, fh, indent=2)
+        # Atomic write: write to a temp file then rename into place so readers
+        # never see a partial write of latest.json.
+        tmp = latest.with_suffix(".json.tmp")
+        try:
+            with tmp.open("w") as fh:
+                json.dump(data, fh, indent=2)
+                fh.flush()
+                import os as _os
+                _os.fsync(fh.fileno())
+            tmp.replace(latest)
+        except OSError:
+            # Fall back to direct write if rename fails (cross-device edge case)
+            with latest.open("w") as fh:
+                json.dump(data, fh, indent=2)
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
         # Rotate log if it exceeds the size limit before appending
         if log.exists() and log.stat().st_size >= _LOG_MAX_BYTES:

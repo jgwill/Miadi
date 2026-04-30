@@ -17,6 +17,15 @@ class NavigatorMode(str, Enum):
 
 
 @dataclass
+class UniverseRelation:
+    """Directional relation between two universes (R10 — schema-compatible v1 seed)."""
+
+    type: str  # learns_from | teaches | inherits_from | mirrors | diverges_from | synchronizes_with
+    target: str
+    rationale: str | None = None
+
+
+@dataclass
 class UniverseConfig:
     """Universe definition loaded from universes.yml."""
 
@@ -26,6 +35,9 @@ class UniverseConfig:
     remotes: list[str] = field(default_factory=list)
     env_var: str | None = None
     tmux_pattern: str | None = None
+    # R10 relational graph fields (optional, schema-compatible in v1)
+    direction: str | None = None  # Medicine Wheel direction: north/south/east/west
+    relations: list[UniverseRelation] = field(default_factory=list)
 
     def matches_alias(self, candidate: str) -> bool:
         """Return True if candidate is the universe name or an alias."""
@@ -141,14 +153,17 @@ class ProposedAction:
 
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     description: str = ""
+    action_type: str = "focus"  # focus | send_keys | spawn_terminal | run_local_command
     target_universe: str = ""
     terminal_id: str | None = None  # tmux pane id
     command: str = ""
-    status: str = "pending"  # pending | approved | rejected | executed | failed
+    requested_by: str = "local-user"  # provider/user/interface identity
+    status: str = "pending"  # pending | approved | rejected | executed | failed | expired
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
     resolved_at: str | None = None
+    expires_at: str | None = None  # optional expiry; daemon downgrades to expired
     rejection_reason: str | None = None
 
 

@@ -1,27 +1,44 @@
 skill_id: hermes.navigator.v1
 name: Hermes Navigator
-version: "1.0.0"
-description: "Multiverse context management — universe detection, focus, and session continuity"
+version: "1.1.0"
+description: "Multiverse context management — universe detection, focus, session continuity, and approval queue"
 issue: "jgwill/Miadi#265"
 runtime: "hermes_navigator.cli"
 entry_point: "runtime/hermes-navigator"
+schema_version: "hermes.navigator.daemon.v1"
+
+# Semver versioning semantics:
+#   MAJOR — breaking contract change (skill_id increment required)
+#   MINOR — new observer-safe action added; backward compatible
+#   PATCH — bug fix; no API surface change
+compatible_with:
+  - claude-code
+  - gemini
+  - copilot
+  - ava-pi-coding-agent
 
 # Mode gating: observer actions are always available.
-# active_controller actions require `hnavig mode controller` to be set.
+# active_controller actions require `hnavig mode controller` to be set by the
+# LOCAL HUMAN. Agents and skill calls CANNOT enable active-controller mode.
 mode_gated:
   observer:
     - focus.report
     - context.get
+    - session.create
     - session.resume
     - session.list
+    - session.show
+    - propose.send
+    - propose.list
+    - propose.reject
   active_controller:
     - focus.activate
-    - propose.send
     - propose.approve
 
 actions:
   focus.report:
     description: "List terminals for a named universe (observer mode)"
+    mode: observer
     input:
       universe:
         type: string
@@ -41,6 +58,7 @@ actions:
 
   focus.activate:
     description: "Switch tmux focus to the terminal group for a universe (active controller only)"
+    mode: active_controller
     input:
       universe:
         type: string
@@ -56,9 +74,11 @@ actions:
       - universe_not_found
       - tmux_unavailable
       - approval_denied
+      - mode_not_controller
 
   context.get:
     description: "Return current context snapshot, optionally filtered by universe"
+    mode: observer
     input:
       universe:
         type: string
@@ -71,7 +91,7 @@ actions:
       since:
         type: string
         required: false
-        description: "ISO-8601 timestamp — return snapshot after this time"
+        description: "Relative time filter: 30m, 2h, 1d"
     output:
       snapshot:
         type: object
@@ -80,13 +100,31 @@ actions:
       - no_snapshot_available
       - daemon_not_running
 
+  session.create:
+    description: "Create a new named session"
+    mode: observer
+    input:
+      name:
+        type: string
+        required: true
+    output:
+      session:
+        type: object
+        schema: NamedSession
+    errors:
+      - session_already_exists
+
   session.resume:
-    description: "Rehydrate a named session and return its continuation payload"
+    description: "Rehydrate a named session and return its continuation payload (marks session active)"
+    mode: observer
     input:
       name:
         type: string
         required: true
         description: "Session name (e.g. 'aureon-refactor-2025')"
+      channel:
+        type: string
+        default: desktop
     output:
       session:
         type: object
@@ -97,8 +135,23 @@ actions:
     errors:
       - session_not_found
 
+  session.show:
+    description: "Return session details without updating last_active (read-only inspection)"
+    mode: observer
+    input:
+      name:
+        type: string
+        required: true
+    output:
+      session:
+        type: object
+        schema: NamedSession
+    errors:
+      - session_not_found
+
   session.list:
     description: "List all named sessions"
+    mode: observer
     input:
       include_archived:
         type: boolean
@@ -109,7 +162,8 @@ actions:
         items: NamedSession
 
   propose.send:
-    description: "Add a proposed action to the approval queue"
+    description: "Add a proposed action to the approval queue (observer-safe — does not execute)"
+    mode: observer
     input:
       action:
         type: object
@@ -117,6 +171,10 @@ actions:
           description:
             type: string
             required: true
+          action_type:
+            type: string
+            enum: [focus, send_keys, spawn_terminal, run_local_command]
+            default: focus
           target_universe:
             type: string
           terminal_id:
@@ -131,9 +189,40 @@ actions:
       status:
         type: string
         enum: [pending]
+    errors:
+      - invalid_action_type
+      - run_local_command_denied
+
+  propose.list:
+    description: "List pending proposed actions"
+    mode: observer
+    input: {}
+    output:
+      actions:
+        type: array
+        items: ProposedAction
+
+  propose.reject:
+    description: "Reject a pending proposed action (observer-safe)"
+    mode: observer
+    input:
+      action_id:
+        type: string
+        required: true
+      reason:
+        type: string
+        required: false
+    output:
+      rejected:
+        type: boolean
+    errors:
+      - action_not_found
+      - action_already_resolved
+      - action_expired
 
   propose.approve:
-    description: "Approve and execute a proposed action from the queue"
+    description: "Approve and execute a proposed action from the queue (active controller only)"
+    mode: active_controller
     input:
       action_id:
         type: string
@@ -146,4 +235,31 @@ actions:
     errors:
       - action_not_found
       - action_already_resolved
+      - action_expired
       - execution_failed
+      - mode_not_controller
+
+# Standard error codes used across actions
+error_codes:
+  universe_not_found:
+    description: "Requested universe is not in the configured registry"
+  session_not_found:
+    description: "No active session with the given name"
+  session_already_exists:
+    description: "An active session with this name already exists"
+  action_not_found:
+    description: "No pending action with the given ID"
+  action_already_resolved:
+    description: "Action has already been executed, rejected, or expired"
+  action_expired:
+    description: "Action TTL elapsed before it was approved or rejected"
+  mode_not_controller:
+    description: "Action requires active-controller mode which is not currently enabled"
+  approval_denied:
+    description: "User rejected the proposed action"
+  execution_failed:
+    description: "tmux or subprocess execution raised an error"
+  daemon_not_running:
+    description: "No daemon socket found at the configured path"
+  run_local_command_denied:
+    description: "run_local_command action type is disabled by default safety policy"

@@ -19,6 +19,7 @@ from typing import AsyncGenerator
 
 import aiosqlite
 
+from hermes_navigator.audit import AuditLogger
 from hermes_navigator.models import ProposedAction
 
 _DEFAULT_DB = Path.home() / ".hermes" / "sessions.db"
@@ -27,12 +28,15 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS approval_queue (
     id               TEXT PRIMARY KEY,
     description      TEXT NOT NULL,
+    action_type      TEXT NOT NULL DEFAULT 'focus',
     target_universe  TEXT NOT NULL DEFAULT '',
     terminal_id      TEXT,
     command          TEXT NOT NULL,
+    requested_by     TEXT NOT NULL DEFAULT 'local-user',
     status           TEXT NOT NULL DEFAULT 'pending',
     created_at       TEXT NOT NULL,
     resolved_at      TEXT,
+    expires_at       TEXT,
     rejection_reason TEXT
 );
 """
@@ -46,12 +50,15 @@ def _row_to_action(row: aiosqlite.Row) -> ProposedAction:
     return ProposedAction(
         id=row["id"],
         description=row["description"],
+        action_type=row["action_type"] if "action_type" in row.keys() else "focus",
         target_universe=row["target_universe"],
         terminal_id=row["terminal_id"],
         command=row["command"],
+        requested_by=row["requested_by"] if "requested_by" in row.keys() else "local-user",
         status=row["status"],
         created_at=row["created_at"],
         resolved_at=row["resolved_at"],
+        expires_at=row["expires_at"] if "expires_at" in row.keys() else None,
         rejection_reason=row["rejection_reason"],
     )
 
@@ -61,9 +68,10 @@ class ApprovalQueue:
     Manages proposed actions awaiting user review before terminal execution.
     """
 
-    def __init__(self, db_path: Path | None = None) -> None:
+    def __init__(self, db_path: Path | None = None, audit_logger: AuditLogger | None = None) -> None:
         self._db_path = db_path or _DEFAULT_DB
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._audit = audit_logger or AuditLogger()
 
     @asynccontextmanager
     async def _get_conn(self) -> AsyncGenerator[aiosqlite.Connection, None]:
@@ -83,21 +91,32 @@ class ApprovalQueue:
             await conn.execute(
                 """
                 INSERT INTO approval_queue
-                    (id, description, target_universe, terminal_id, command,
-                     status, created_at, resolved_at, rejection_reason)
-                VALUES (?, ?, ?, ?, ?, 'pending', ?, NULL, NULL)
+                    (id, description, action_type, target_universe, terminal_id, command,
+                     requested_by, status, created_at, resolved_at, expires_at, rejection_reason)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, NULL, ?, NULL)
                 """,
                 (
                     action.id,
                     action.description,
+                    action.action_type,
                     action.target_universe,
                     action.terminal_id,
                     action.command,
+                    action.requested_by,
                     action.created_at or _now(),
+                    action.expires_at,
                 ),
             )
             await conn.commit()
 
+        self._audit.log_proposal_created(
+            action_id=action.id,
+            action_type=action.action_type,
+            target_universe=action.target_universe,
+            terminal_id=action.terminal_id,
+            command=action.command,
+            requested_by=action.requested_by,
+        )
         return action.id
 
     async def approve(self, action_id: str) -> None:
@@ -113,6 +132,12 @@ class ApprovalQueue:
                 raise ValueError(f"No pending action found with id={action_id!r}")
 
             action = _row_to_action(row)
+            self._audit.log_proposal_approved(
+                action_id=action_id,
+                target_universe=action.target_universe,
+                terminal_id=action.terminal_id,
+                command=action.command,
+            )
             try:
                 self.execute_approved(action)
             except Exception as exc:
@@ -123,6 +148,7 @@ class ApprovalQueue:
                     (_now(), str(exc), action_id),
                 )
                 await conn.commit()
+                self._audit.log_proposal_failed(action_id=action_id, error=str(exc))
                 raise
 
             await conn.execute(
@@ -130,6 +156,12 @@ class ApprovalQueue:
                 (_now(), action_id),
             )
             await conn.commit()
+            self._audit.log_proposal_executed(
+                action_id=action_id,
+                target_universe=action.target_universe,
+                terminal_id=action.terminal_id,
+                command=action.command,
+            )
 
     async def reject(self, action_id: str, reason: str | None = None) -> None:
         """Reject a pending action."""
@@ -143,6 +175,8 @@ class ApprovalQueue:
                 (_now(), reason or "", action_id),
             )
             await conn.commit()
+
+        self._audit.log_proposal_rejected(action_id=action_id, reason=reason)
 
     async def list_pending(self) -> list[ProposedAction]:
         """Return all pending actions, ordered by created_at."""

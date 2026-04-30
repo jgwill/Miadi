@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from hermes_navigator.models import UniverseConfig, UniverseMatch, THRESHOLD_DISPLAY
+from hermes_navigator.models import UniverseConfig, UniverseMatch, UniverseRelation, THRESHOLD_DISPLAY
 
 _CONFIDENCE = {
     "EXPLICIT": 100,
@@ -60,6 +60,14 @@ class UniverseDetector:
 
         universes = []
         for entry in raw.get("universes", []):
+            relations = [
+                UniverseRelation(
+                    type=r.get("type", ""),
+                    target=r.get("target", ""),
+                    rationale=r.get("rationale"),
+                )
+                for r in entry.get("relations", [])
+            ]
             universes.append(
                 UniverseConfig(
                     name=entry.get("name", ""),
@@ -68,6 +76,8 @@ class UniverseDetector:
                     remotes=entry.get("remotes", []),
                     env_var=entry.get("env_var"),
                     tmux_pattern=entry.get("tmux_pattern"),
+                    direction=entry.get("direction"),
+                    relations=relations,
                 )
             )
         self._universes = universes

@@ -38,10 +38,15 @@ class NavigatorConfig:
     daemon_socket_path: Path = field(
         default_factory=lambda: DEFAULT_CONFIG_DIR / "daemon.sock"
     )
-    # Telegram (Phase 3)
+    # Controller safety policy (07-mode-and-safety.spec.md)
+    controller_ttl_minutes: int = 30          # 0 = no expiry
+    controller_enabled_at: str = ""           # ISO-8601 when controller was last enabled
+    persist_controller_across_restart: bool = False  # off by default
+    # Telegram (Phase 3 / R6b)
     telegram_enabled: bool = False
-    telegram_token: str = ""
-    telegram_chat_id: str = ""
+    telegram_token: str = ""                  # must be set outside repo config
+    telegram_allowlist: list[str] = field(default_factory=list)  # user IDs
+    telegram_remote_approval: bool = False    # disabled by default
 
 
 def _expand(value: str) -> Path:
@@ -76,10 +81,18 @@ def load_config(config_dir: Path | None = None) -> NavigatorConfig:
     if "universes_config" in raw:
         cfg.universes_config_path = _expand(raw["universes_config"])
 
+    controller_cfg = raw.get("controller", {})
+    cfg.controller_ttl_minutes = int(controller_cfg.get("ttl_minutes", 30))
+    cfg.controller_enabled_at = str(controller_cfg.get("enabled_at", ""))
+    cfg.persist_controller_across_restart = bool(
+        controller_cfg.get("persist_across_restart", False)
+    )
+
     telegram = raw.get("telegram", {})
     cfg.telegram_enabled = bool(telegram.get("enabled", False))
     cfg.telegram_token = str(telegram.get("token", ""))
-    cfg.telegram_chat_id = str(telegram.get("chat_id", ""))
+    cfg.telegram_allowlist = [str(u) for u in telegram.get("allowlist", [])]
+    cfg.telegram_remote_approval = bool(telegram.get("remote_approval", False))
 
     return cfg
 
@@ -96,10 +109,16 @@ def save_config(config: NavigatorConfig, config_dir: Path | None = None) -> None
         "session_db": str(config.session_db_path),
         "context_log": str(config.context_log_path),
         "universes_config": str(config.universes_config_path),
+        "controller": {
+            "ttl_minutes": config.controller_ttl_minutes,
+            "enabled_at": config.controller_enabled_at,
+            "persist_across_restart": config.persist_controller_across_restart,
+        },
         "telegram": {
             "enabled": config.telegram_enabled,
             "token": config.telegram_token,
-            "chat_id": config.telegram_chat_id,
+            "allowlist": config.telegram_allowlist,
+            "remote_approval": config.telegram_remote_approval,
         },
     }
 
