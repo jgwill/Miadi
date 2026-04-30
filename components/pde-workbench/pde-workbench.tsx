@@ -549,7 +549,12 @@ function TreeNode({
         role="button"
         tabIndex={0}
         onClick={() => onSelect(pde.uuid)}
-        onKeyDown={(e) => e.key === "Enter" && onSelect(pde.uuid)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault()
+            onSelect(pde.uuid)
+          }
+        }}
       >
         <span
           className={`caret ${hasChildren ? "" : "empty"}`}
@@ -614,7 +619,7 @@ function Sidebar({
     <div className="sidebar">
       <div className="sidebar-header">
         <span className="title">PDE Tree</span>
-        <button className="icon-btn" type="button" title="Refresh unavailable — data is local/sample only" disabled aria-disabled={true}>
+        <button className="icon-btn" type="button" title="Refresh unavailable — data is local/sample only" disabled>
           <Icon name="rotate" size={14} />
         </button>
       </div>
@@ -699,7 +704,9 @@ function Breadcrumb({
         role="button"
         tabIndex={0}
         onClick={() => onSelect(null)}
-        onKeyDown={(e) => e.key === "Enter" && onSelect(null)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(null) }
+        }}
       >
         .pde/
       </span>
@@ -711,7 +718,9 @@ function Breadcrumb({
             role="button"
             tabIndex={0}
             onClick={() => onSelect(p.uuid)}
-            onKeyDown={(e) => e.key === "Enter" && onSelect(p.uuid)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(p.uuid) }
+            }}
           >
             <KindChip kind={p.kind} />
             <span style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
