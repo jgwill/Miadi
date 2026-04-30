@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import subprocess
 from datetime import datetime, timedelta, timezone
@@ -219,8 +220,7 @@ class ContextEngine:
             with tmp.open("w") as fh:
                 json.dump(data, fh, indent=2)
                 fh.flush()
-                import os as _os
-                _os.fsync(fh.fileno())
+                os.fsync(fh.fileno())
             tmp.replace(latest)
         except OSError:
             # Fall back to direct write if rename fails (cross-device edge case)

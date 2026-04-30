@@ -50,15 +50,15 @@ def _row_to_action(row: aiosqlite.Row) -> ProposedAction:
     return ProposedAction(
         id=row["id"],
         description=row["description"],
-        action_type=row["action_type"] if "action_type" in row.keys() else "focus",
+        action_type=row["action_type"] if "action_type" in row else "focus",
         target_universe=row["target_universe"],
         terminal_id=row["terminal_id"],
         command=row["command"],
-        requested_by=row["requested_by"] if "requested_by" in row.keys() else "local-user",
+        requested_by=row["requested_by"] if "requested_by" in row else "local-user",
         status=row["status"],
         created_at=row["created_at"],
         resolved_at=row["resolved_at"],
-        expires_at=row["expires_at"] if "expires_at" in row.keys() else None,
+        expires_at=row["expires_at"] if "expires_at" in row else None,
         rejection_reason=row["rejection_reason"],
     )
 
