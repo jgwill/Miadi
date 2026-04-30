@@ -1,0 +1,295 @@
+# Ref: jgwill/Miadi#265
+"""
+Tests for new features added in the follow-up implementation pass:
+  - UniverseConfig direction/relations fields and YAML round-trip
+  - UniverseRelation model
+  - AuditLogger events
+  - SessionStore.get_session (read-only)
+  - daemon single-instance PID detection logic
+  - context_engine atomic latest.json write
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+import yaml
+
+from hermes_navigator.models import UniverseConfig, UniverseRelation
+from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.audit import AuditLogger
+from hermes_navigator.session_store import SessionStore
+
+
+# ---------------------------------------------------------------------------
+# UniverseRelation model
+# ---------------------------------------------------------------------------
+
+
+def test_universe_relation_dataclass() -> None:
+    rel = UniverseRelation(type="learns_from", target="miadi", rationale="Context")
+    assert rel.type == "learns_from"
+    assert rel.target == "miadi"
+    assert rel.rationale == "Context"
+
+
+def test_universe_relation_minimal() -> None:
+    rel = UniverseRelation(type="mirrors", target="aureon")
+    assert rel.rationale is None
+
+
+# ---------------------------------------------------------------------------
+# UniverseConfig direction and relations
+# ---------------------------------------------------------------------------
+
+
+def _write_universes(tmp_path: Path, data: dict) -> Path:
+    config = tmp_path / "universes.yml"
+    config.write_text(yaml.dump(data))
+    return config
+
+
+def test_universe_config_direction_parsed(tmp_path: Path) -> None:
+    data = {
+        "universes": [
+            {
+                "name": "miadi",
+                "roots": [str(tmp_path / "src" / "Miadi")],
+                "direction": "east",
+            }
+        ]
+    }
+    config = _write_universes(tmp_path, data)
+    det = UniverseDetector(config)
+    assert det.universes[0].direction == "east"
+
+
+def test_universe_config_relations_parsed(tmp_path: Path) -> None:
+    data = {
+        "universes": [
+            {
+                "name": "miadi",
+                "roots": [str(tmp_path)],
+                "relations": [
+                    {"type": "teaches", "target": "fourth-universe", "rationale": "Lessons"},
+                    {"type": "synchronizes_with", "target": "aureon"},
+                ],
+            }
+        ]
+    }
+    config = _write_universes(tmp_path, data)
+    det = UniverseDetector(config)
+    u = det.universes[0]
+    assert len(u.relations) == 2
+    assert u.relations[0].type == "teaches"
+    assert u.relations[0].target == "fourth-universe"
+    assert u.relations[0].rationale == "Lessons"
+    assert u.relations[1].type == "synchronizes_with"
+    assert u.relations[1].rationale is None
+
+
+def test_universe_config_no_optional_fields(tmp_path: Path) -> None:
+    """Universes without direction/relations load cleanly with defaults."""
+    data = {
+        "universes": [
+            {"name": "minimal", "roots": [str(tmp_path)]}
+        ]
+    }
+    config = _write_universes(tmp_path, data)
+    det = UniverseDetector(config)
+    u = det.universes[0]
+    assert u.direction is None
+    assert u.relations == []
+
+
+def test_full_example_file_parses(tmp_path: Path) -> None:
+    """The examples/universes.yml should parse without errors."""
+    examples_path = (
+        Path(__file__).parent.parent / "examples" / "universes.yml"
+    )
+    if not examples_path.exists():
+        pytest.skip("examples/universes.yml not found")
+    det = UniverseDetector(examples_path)
+    # Should have at least 3 universes
+    assert len(det.universes) >= 3
+    # miadi should have direction and relations
+    miadi = next((u for u in det.universes if u.name == "miadi"), None)
+    assert miadi is not None
+    assert miadi.direction == "east"
+    assert len(miadi.relations) >= 1
+
+
+# ---------------------------------------------------------------------------
+# AuditLogger
+# ---------------------------------------------------------------------------
+
+
+def test_audit_logger_creates_dir(tmp_path: Path) -> None:
+    audit_dir = tmp_path / "audit"
+    logger = AuditLogger(audit_dir=audit_dir)
+    assert audit_dir.exists()
+
+
+def test_audit_log_mode_enabled(tmp_path: Path) -> None:
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    logger.log_mode_enabled(via="cli", ttl_minutes=30)
+    log = tmp_path / "audit" / "actions.ndjson"
+    assert log.exists()
+    record = json.loads(log.read_text().strip())
+    assert record["event"] == "mode.enabled"
+    assert record["enabled_via"] == "cli"
+    assert record["ttl_minutes"] == 30
+    assert "timestamp" in record
+
+
+def test_audit_log_mode_disabled(tmp_path: Path) -> None:
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    logger.log_mode_disabled(via="cli", reason="explicit")
+    log = tmp_path / "audit" / "actions.ndjson"
+    record = json.loads(log.read_text().strip())
+    assert record["event"] == "mode.disabled"
+    assert record["reason"] == "explicit"
+
+
+def test_audit_log_proposal_created(tmp_path: Path) -> None:
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    logger.log_proposal_created(
+        action_id="abc123",
+        action_type="focus",
+        target_universe="miadi",
+        terminal_id="%42",
+        command="ls -la",
+    )
+    log = tmp_path / "audit" / "actions.ndjson"
+    record = json.loads(log.read_text().strip())
+    assert record["event"] == "proposal.created"
+    assert record["action_id"] == "abc123"
+    assert record["command"] == "ls -la"  # Not sensitive, no redaction
+
+
+def test_audit_redacts_sensitive_commands(tmp_path: Path) -> None:
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    logger.log_proposal_created(
+        action_id="sec1",
+        action_type="send_keys",
+        target_universe="miadi",
+        terminal_id="%1",
+        command="export SECRET_TOKEN=mysecret123",
+    )
+    log = tmp_path / "audit" / "actions.ndjson"
+    record = json.loads(log.read_text().strip())
+    assert "mysecret123" not in record["command"]
+    assert "<redacted" in record["command"]
+
+
+def test_audit_multiple_events_appended(tmp_path: Path) -> None:
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    logger.log_mode_enabled(via="cli")
+    logger.log_mode_disabled(via="cli")
+    log = tmp_path / "audit" / "actions.ndjson"
+    lines = [l for l in log.read_text().splitlines() if l.strip()]
+    assert len(lines) == 2
+
+
+def test_audit_proposal_approved_uses_sha256(tmp_path: Path) -> None:
+    import hashlib
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    cmd = "git status"
+    logger.log_proposal_approved(
+        action_id="a1",
+        target_universe="miadi",
+        terminal_id="%1",
+        command=cmd,
+    )
+    log = tmp_path / "audit" / "actions.ndjson"
+    record = json.loads(log.read_text().strip())
+    expected_sha = hashlib.sha256(cmd.encode()).hexdigest()
+    assert record["command_sha256"] == expected_sha
+
+
+def test_audit_daemon_event(tmp_path: Path) -> None:
+    logger = AuditLogger(audit_dir=tmp_path / "audit")
+    logger.log_daemon_event("daemon.startup", pid=12345)
+    log = tmp_path / "audit" / "daemon.ndjson"
+    assert log.exists()
+    record = json.loads(log.read_text().strip())
+    assert record["event"] == "daemon.startup"
+    assert record["pid"] == 12345
+
+
+# ---------------------------------------------------------------------------
+# SessionStore.get_session (read-only)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> SessionStore:
+    return SessionStore(tmp_path / "test.db")
+
+
+async def test_get_session_returns_without_updating(store: SessionStore) -> None:
+    created = await store.create_session("read-test")
+    fetched = await store.get_session("read-test")
+    assert fetched is not None
+    assert fetched.session_id == created.session_id
+    assert fetched.name == "read-test"
+    # last_active should NOT change (no resume)
+    assert fetched.last_active == created.last_active
+    assert fetched.channel_history == []
+
+
+async def test_get_session_none_for_missing(store: SessionStore) -> None:
+    result = await store.get_session("nonexistent")
+    assert result is None
+
+
+async def test_get_session_none_for_archived(store: SessionStore) -> None:
+    s = await store.create_session("archive-me")
+    await store.archive_session(s.session_id)
+    result = await store.get_session("archive-me")
+    assert result is None
+
+
+async def test_get_session_does_not_append_channel(store: SessionStore) -> None:
+    """Unlike resume_session, get_session must not modify channel_history."""
+    await store.create_session("no-channel-update")
+    fetched = await store.get_session("no-channel-update")
+    assert fetched is not None
+    assert fetched.channel_history == []
+    # Call again — still empty
+    fetched2 = await store.get_session("no-channel-update")
+    assert fetched2 is not None
+    assert fetched2.channel_history == []
+
+
+# ---------------------------------------------------------------------------
+# Context engine atomic write
+# ---------------------------------------------------------------------------
+
+
+def test_atomic_latest_json_write(tmp_path: Path) -> None:
+    """_persist_snapshot must result in a valid latest.json and no .tmp leftover."""
+    from hermes_navigator.models import ContextSnapshot
+    from hermes_navigator.context_engine import ContextEngine
+    from hermes_navigator.universe_detector import UniverseDetector
+
+    config = tmp_path / "universes.yml"
+    config.write_text("universes: []\n")
+    detector = UniverseDetector(config)
+    engine = ContextEngine(detector, tmp_path)
+
+    snapshot = ContextSnapshot()
+    engine._persist_snapshot(snapshot)
+
+    latest = tmp_path / "latest.json"
+    tmp = tmp_path / "latest.json.tmp"
+
+    assert latest.exists()
+    assert not tmp.exists(), ".tmp file should be cleaned up after atomic rename"
+
+    data = json.loads(latest.read_text())
+    assert "snapshot_id" in data

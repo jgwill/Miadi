@@ -194,6 +194,22 @@ class SessionStore:
 
         return [_row_to_session(r) for r in rows]
 
+    async def get_session(self, name: str) -> NamedSession | None:
+        """
+        Return session data without updating last_active or channel_history.
+        Use for read-only inspection (e.g. `hnavig session show`).
+        Returns None if no active session with this name exists.
+        """
+        async with self._get_conn() as conn:
+            async with conn.execute(
+                "SELECT * FROM sessions WHERE name = ? AND status = 'active'", (name,)
+            ) as cur:
+                row = await cur.fetchone()
+
+        if not row:
+            return None
+        return _row_to_session(row)
+
     async def archive_session(self, session_id: str) -> None:
         """Mark session as archived. Data is preserved."""
         async with self._get_conn() as conn:

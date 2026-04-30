@@ -5,9 +5,26 @@ Navigator Daemon — background process for continuous context collection.
 Runs ContextEngine.start_continuous() and exposes a Unix socket API
 for CLI commands to query state without re-detecting everything each time.
 
-Protocol: newline-delimited JSON request/response over a Unix domain socket.
-Request:  {"action": "get_context", "universe": "miadi"}
-Response: {"ok": true, "data": {...}}
+Protocol (versioned envelope, newline-delimited JSON over Unix domain socket):
+
+Request:
+  {
+    "contract_version": "hermes.navigator.daemon.v1",
+    "request_id": "<uuid>",
+    "action": "get_context",
+    "payload": {"universe": "miadi"}
+  }
+
+Backward-compatible: the old minimal shape {"action": "..."} is still accepted
+for Phase 1 CLI compatibility.
+
+Response:
+  {"contract_version": "hermes.navigator.daemon.v1", "request_id": "<uuid>",
+   "ok": true, "data": {...}}
+
+Error:
+  {"contract_version": "hermes.navigator.daemon.v1", "request_id": null,
+   "ok": false, "error": {"code": "unknown_action", "message": "...", "retryable": false}}
 """
 
 from __future__ import annotations
@@ -16,12 +33,38 @@ import asyncio
 import json
 import os
 import signal
+import stat
 import sys
 from pathlib import Path
 
+from hermes_navigator.audit import AuditLogger
 from hermes_navigator.config import NavigatorConfig, load_config
 from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.universe_detector import UniverseDetector
+
+_CONTRACT_VERSION = "hermes.navigator.daemon.v1"
+_MAX_REQUEST_BYTES = 64 * 1024  # 64 KiB
+
+
+def _make_response(request_id: str | None, ok: bool, data: object = None, error: dict | None = None) -> dict:
+    resp: dict = {
+        "contract_version": _CONTRACT_VERSION,
+        "request_id": request_id,
+        "ok": ok,
+    }
+    if ok:
+        resp["data"] = data
+    else:
+        resp["error"] = error or {}
+    return resp
+
+
+def _make_error(request_id: str | None, code: str, message: str, retryable: bool = False) -> dict:
+    return _make_response(request_id, ok=False, error={
+        "code": code,
+        "message": message,
+        "retryable": retryable,
+    })
 
 
 class NavigatorDaemon:
@@ -37,15 +80,82 @@ class NavigatorDaemon:
             detector=self._detector,
             store_path=self._config.context_log_path.parent,
         )
+        self._audit = AuditLogger()
 
     # ------------------------------------------------------------------
-    # PID management
+    # PID management — single-instance enforcement
     # ------------------------------------------------------------------
+
+    def _check_single_instance(self) -> None:
+        """
+        Refuse to start if a live daemon owned by the same user is already running.
+        Removes stale PID/socket files and logs the cleanup event.
+        """
+        pid_file = self._config.pid_file_path
+        if not pid_file.exists():
+            return
+
+        try:
+            existing_pid = int(pid_file.read_text().strip())
+        except (ValueError, OSError):
+            # Unreadable PID file — treat as stale
+            self._cleanup_stale(pid_file)
+            return
+
+        # Check if the process is live and belongs to us
+        try:
+            os.kill(existing_pid, 0)
+            # Process exists — is it owned by the same user?
+            try:
+                proc_stat = Path(f"/proc/{existing_pid}/status")
+                if proc_stat.exists():
+                    uid_line = [l for l in proc_stat.read_text().splitlines() if l.startswith("Uid:")]
+                    if uid_line:
+                        # "Uid:  real  effective  saved  fs"
+                        proc_uid = int(uid_line[0].split()[1])
+                        if proc_uid != os.getuid():
+                            # Different user — don't block on their PID
+                            self._cleanup_stale(pid_file)
+                            return
+            except OSError:
+                pass
+            # It's a live process owned by this user — refuse start
+            socket_path = str(self._config.daemon_socket_path)
+            error = {
+                "ok": False,
+                "error": {
+                    "code": "daemon_already_running",
+                    "pid": existing_pid,
+                    "socket": socket_path,
+                },
+            }
+            print(json.dumps(error), file=sys.stderr)
+            raise SystemExit(1)
+        except ProcessLookupError:
+            # PID is stale
+            self._cleanup_stale(pid_file)
+
+    def _cleanup_stale(self, pid_file: Path) -> None:
+        """Remove stale PID + socket files and log the event."""
+        self._audit.log_daemon_event("stale_pid_cleanup", pid_file=str(pid_file))
+        try:
+            pid_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+        try:
+            self._config.daemon_socket_path.unlink(missing_ok=True)
+        except OSError:
+            pass
 
     def _write_pid(self) -> None:
         pid_file = self._config.pid_file_path
         pid_file.parent.mkdir(parents=True, exist_ok=True)
+        # Restrict PID file to owner
         pid_file.write_text(str(os.getpid()))
+        try:
+            os.chmod(pid_file, 0o600)
+        except OSError:
+            pass
 
     def _remove_pid(self) -> None:
         try:
@@ -64,12 +174,21 @@ class NavigatorDaemon:
     ) -> None:
         """Handle a single CLI connection."""
         try:
-            raw = await asyncio.wait_for(reader.readline(), timeout=5.0)
-            request = json.loads(raw.decode())
+            raw = await asyncio.wait_for(reader.read(_MAX_REQUEST_BYTES), timeout=5.0)
+            # Find the first newline (support both framed and bare requests)
+            newline_pos = raw.find(b"\n")
+            if newline_pos >= 0:
+                raw = raw[:newline_pos]
+            if not raw:
+                return
+            try:
+                request = json.loads(raw.decode())
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                request = {}
             response = await self._dispatch(request)
             writer.write(json.dumps(response).encode() + b"\n")
             await writer.drain()
-        except (json.JSONDecodeError, asyncio.TimeoutError, OSError) as exc:
+        except (asyncio.TimeoutError, OSError) as exc:
             print(f"[daemon] client handler error: {exc}", file=sys.stderr)
         finally:
             writer.close()
@@ -77,43 +196,61 @@ class NavigatorDaemon:
     async def _dispatch(self, request: dict) -> dict:
         """Route a socket request to the appropriate handler."""
         action = request.get("action", "")
+        request_id: str | None = request.get("request_id")
+        # Merge top-level and payload keys for backward compatibility
+        payload: dict = request.get("payload", {})
+        merged = {**payload, **{k: v for k, v in request.items()
+                                if k not in ("action", "payload", "contract_version", "request_id")}}
 
         if action == "get_context":
-            universe = request.get("universe")
+            universe = merged.get("universe")
             snapshot = self._engine.get_context(universe_id=universe)
-            return {"ok": True, "data": snapshot.to_dict()}
+            return _make_response(request_id, ok=True, data=snapshot.to_dict())
 
         if action == "ping":
-            return {"ok": True, "data": "pong"}
+            return _make_response(request_id, ok=True, data="pong")
 
         if action == "detect":
-            cwd = request.get("cwd")
-            pane = request.get("pane")
+            cwd = merged.get("cwd")
+            pane = merged.get("pane")
             match = self._detector.detect(cwd=cwd, tmux_pane=pane)
             if match:
-                return {
-                    "ok": True,
-                    "data": {
-                        "universe_id": match.universe_id,
-                        "confidence": match.confidence,
-                        "signal_type": match.signal_type,
-                        "source_detail": match.source_detail,
-                    },
-                }
-            return {"ok": True, "data": None}
+                return _make_response(request_id, ok=True, data={
+                    "universe_id": match.universe_id,
+                    "confidence": match.confidence,
+                    "signal_type": match.signal_type,
+                    "source_detail": match.source_detail,
+                })
+            return _make_response(request_id, ok=True, data=None)
 
-        return {"ok": False, "error": f"Unknown action: {action!r}"}
+        # Unknown action — fail closed (per 07-mode-and-safety.spec.md)
+        return _make_error(
+            request_id,
+            code="unknown_action",
+            message=f"Unknown action: {action!r}",
+            retryable=False,
+        )
 
     async def _start_socket_server(self) -> asyncio.AbstractServer:
-        """Start Unix domain socket server."""
+        """Start Unix domain socket server with user-only permissions."""
         socket_path = self._config.daemon_socket_path
         socket_path.parent.mkdir(parents=True, exist_ok=True)
+        # Protect parent directory (user-only)
+        try:
+            os.chmod(socket_path.parent, 0o700)
+        except OSError:
+            pass
         socket_path.unlink(missing_ok=True)
 
         server = await asyncio.start_unix_server(
             self._handle_client,
             path=str(socket_path),
         )
+        # Restrict socket to owner after bind
+        try:
+            os.chmod(socket_path, 0o600)
+        except OSError:
+            pass
         return server
 
     # ------------------------------------------------------------------
@@ -121,8 +258,10 @@ class NavigatorDaemon:
     # ------------------------------------------------------------------
 
     async def run(self, interval: float = 5.0) -> None:
-        """Start daemon: write PID, start socket server, run collection loop."""
+        """Start daemon: check single-instance, write PID, start socket server, run collection loop."""
+        self._check_single_instance()
         self._write_pid()
+        self._audit.log_daemon_event("daemon.startup", pid=os.getpid())
 
         loop = asyncio.get_running_loop()
         shutdown_event = asyncio.Event()
@@ -169,6 +308,7 @@ class NavigatorDaemon:
         finally:
             for sig in installed_signals:
                 loop.remove_signal_handler(sig)
+            self._audit.log_daemon_event("daemon.shutdown", pid=os.getpid())
             self._remove_pid()
             self._config.daemon_socket_path.unlink(missing_ok=True)
 
@@ -192,3 +332,4 @@ async def query_daemon(request: dict, socket_path: Path) -> dict | None:
         return json.loads(raw.decode())
     except (OSError, asyncio.TimeoutError, json.JSONDecodeError):
         return None
+

@@ -24,6 +24,7 @@ from rich.console import Console
 from rich.table import Table
 from rich import print as rprint
 
+from hermes_navigator.audit import AuditLogger
 from hermes_navigator.config import load_config, save_config, NavigatorConfig
 from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.daemon import NavigatorDaemon, query_daemon
@@ -359,6 +360,46 @@ def session_list(ctx: click.Context, archived: bool) -> None:
     asyncio.run(_run())
 
 
+@session.command("show")
+@click.argument("name")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def session_show(ctx: click.Context, name: str, fmt: str) -> None:
+    """Show session details without marking it as resumed (read-only)."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SessionStore(cfg.session_db_path)
+
+    async def _run() -> None:
+        s = await store.get_session(name)
+        if not s:
+            console.print(f"[yellow]Session not found:[/yellow] {name!r}")
+            sys.exit(1)
+
+        if fmt == "json":
+            click.echo(json.dumps({
+                "session_id": s.session_id,
+                "name": s.name,
+                "created_at": s.created_at,
+                "last_active": s.last_active,
+                "status": s.status,
+                "channel_history": s.channel_history,
+                "context_refs": s.context_refs,
+                "continuation": s.continuation,
+            }, indent=2))
+            return
+
+        console.print(f"[bold]{s.name}[/bold] [dim]({s.session_id[:8]})[/dim]")
+        console.print(f"  Status:      {s.status}")
+        console.print(f"  Created:     {s.created_at}")
+        console.print(f"  Last active: {s.last_active}")
+        console.print(f"  Channels:    {' → '.join(s.channel_history[-5:]) or '[none]'}")
+        console.print(f"  Context refs: {len(s.context_refs)}")
+        if s.continuation:
+            console.print(f"  Continuation: {json.dumps(s.continuation, indent=4)}")
+
+    asyncio.run(_run())
+
+
 @session.command("archive")
 @click.argument("name")
 @click.pass_context
@@ -386,24 +427,65 @@ def session_archive(ctx: click.Context, name: str) -> None:
 @main.command()
 @click.argument("new_mode", required=False,
                 type=click.Choice(["observer", "controller"]))
+@click.option("--ttl", default=None, type=int,
+              help="Controller TTL in minutes (overrides config default). 0 = no expiry.")
 @click.pass_context
-def mode(ctx: click.Context, new_mode: str | None) -> None:
-    """Get or set operating mode (observer / controller)."""
+def mode(ctx: click.Context, new_mode: str | None, ttl: int | None) -> None:
+    """Get or set operating mode (observer / controller).
+
+    Enabling controller mode requires human confirmation.
+    Agents cannot enable active-controller mode.
+    """
     cfg: NavigatorConfig = ctx.obj["config"]
 
     if new_mode is None:
         console.print(f"Current mode: [bold]{cfg.mode.value}[/bold]")
+        if cfg.mode == NavigatorMode.ACTIVE_CONTROLLER and cfg.controller_ttl_minutes:
+            console.print(
+                f"[dim]Controller TTL: {cfg.controller_ttl_minutes}m "
+                f"(enabled at: {cfg.controller_enabled_at or 'unknown'})[/dim]"
+            )
         return
 
-    cfg.mode = NavigatorMode(new_mode)
-    save_config(cfg)
-    console.print(f"[green]✓[/green] Mode set to [bold]{cfg.mode.value}[/bold]")
+    requested = NavigatorMode(new_mode)
+    audit = AuditLogger()
 
-    if cfg.mode == NavigatorMode.ACTIVE_CONTROLLER:
+    if requested == NavigatorMode.ACTIVE_CONTROLLER:
+        if cfg.mode == NavigatorMode.ACTIVE_CONTROLLER:
+            console.print("[dim]Already in controller mode.[/dim]")
+            return
+        # Require human confirmation before enabling controller mode
+        console.print(
+            "[yellow]⚠[/yellow]  Active controller mode allows tmux actions after approval.\n"
+            "   Agents and skill calls cannot enable this — only the local user.\n"
+        )
+        if not click.confirm("Enable active-controller mode?", default=False):
+            console.print("[dim]Cancelled.[/dim]")
+            return
+
+        effective_ttl = ttl if ttl is not None else cfg.controller_ttl_minutes
+        from datetime import datetime, timezone
+        cfg.mode = NavigatorMode.ACTIVE_CONTROLLER
+        cfg.controller_ttl_minutes = effective_ttl
+        cfg.controller_enabled_at = datetime.now(timezone.utc).isoformat()
+        save_config(cfg)
+        audit.log_mode_enabled(via="cli", ttl_minutes=effective_ttl if effective_ttl else None)
+        console.print(
+            f"[green]✓[/green] Mode set to [bold]{cfg.mode.value}[/bold]"
+            + (f" (TTL: {effective_ttl}m)" if effective_ttl else " (no TTL)")
+        )
         console.print(
             "[yellow]⚠[/yellow]  Active controller mode enabled — "
             "tmux actions will execute after approval."
         )
+    else:
+        was_controller = cfg.mode == NavigatorMode.ACTIVE_CONTROLLER
+        cfg.mode = NavigatorMode.OBSERVER
+        cfg.controller_enabled_at = ""
+        save_config(cfg)
+        if was_controller:
+            audit.log_mode_disabled(via="cli", reason="explicit")
+        console.print(f"[green]✓[/green] Mode set to [bold]{cfg.mode.value}[/bold]")
 
 
 # ---------------------------------------------------------------------------
