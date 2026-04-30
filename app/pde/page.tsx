@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import type { PdeSummary } from "@/lib/pde-types"
 import { DecompositionCard } from "@/components/pde/decomposition-card"
 import { Card, CardContent } from "@/components/ui/card"
@@ -69,12 +70,12 @@ export default function PdeDashboard() {
               Full-viewport workbench: decompose prompts, run inquiry chains, visualise lineage, send steers.
             </p>
           </div>
-          <a
+          <Link
             href="/pde/workbench"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-amber-700 text-white text-sm font-medium hover:bg-amber-800 transition-colors"
           >
             Open Workbench →
-          </a>
+          </Link>
         </CardContent>
       </Card>
 

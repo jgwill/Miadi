@@ -4,12 +4,10 @@
    Tokens from colors_and_type.css + workbench.css
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
-
 /* ============================================================
-   CSS VARIABLES
+   CSS VARIABLES — scoped to .wb-root to prevent global leakage
    ============================================================ */
-:root {
+.wb-root {
   --wb-parchment-50:  #faf7f0;
   --wb-parchment-100: #f4efe3;
   --wb-parchment-200: #ebe2ce;
@@ -39,9 +37,9 @@
   --wb-border-1: #d9ccae; --wb-border-2: #ebe2ce; --wb-border-strong: #1e232b;
   --wb-accent: #b84a23; --wb-accent-hover: #7d2a0d; --wb-accent-soft: #fbe9e2; --wb-accent-ink: #faf7f0;
   --wb-status-success: #4a7a3a; --wb-status-warning: #c97a1e; --wb-status-danger: #7d1e3a; --wb-status-info: #456083;
-  --wb-font-serif: 'Newsreader', Georgia, serif;
+  --wb-font-serif: var(--wb-nf-serif, Georgia, serif);
   --wb-font-sans:  'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --wb-font-mono:  'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wb-font-mono:  var(--wb-nf-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   --wb-space-1: 4px; --wb-space-2: 8px; --wb-space-3: 12px; --wb-space-4: 16px;
   --wb-space-5: 24px; --wb-space-6: 32px; --wb-space-7: 48px; --wb-space-8: 64px; --wb-space-9: 96px;
   --wb-radius-xs: 2px; --wb-radius-sm: 4px; --wb-radius-md: 6px; --wb-radius-lg: 10px; --wb-radius-xl: 16px; --wb-radius-full: 999px;
