@@ -176,3 +176,97 @@ class FocusResult:
     action_taken: str  # "listed" | "proposed" | "switched" | "no_terminals" | "switch_failed"
     approval_required: bool = False
     proposed_target_pane: str | None = None  # pane to activate once approved
+
+
+# ---------------------------------------------------------------------------
+# ECF — Environment Context Fabric (R-ECF / jgwill/Miadi#250)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class WindowEvent:
+    """Normalized desktop window event emitted by the DesktopObserver."""
+
+    timestamp: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+    window_id: str = ""
+    app: str = ""
+    title: str = ""
+    pid: int = 0
+    cwd: str | None = None
+    repo_root: str | None = None
+    activity_id: str | None = None   # KDE Plasma activity UUID
+    desktop_id: str | None = None    # virtual desktop index
+    focus_state: str = "background"  # "focused" | "background" | "minimized"
+    context_confidence: int = 0      # 0-100
+
+    def to_dict(self) -> dict:
+        return {
+            "timestamp": self.timestamp,
+            "window_id": self.window_id,
+            "app": self.app,
+            "title": self.title,
+            "pid": self.pid,
+            "cwd": self.cwd,
+            "repo_root": self.repo_root,
+            "activity_id": self.activity_id,
+            "desktop_id": self.desktop_id,
+            "focus_state": self.focus_state,
+            "context_confidence": self.context_confidence,
+        }
+
+
+class SceneProfile(str, Enum):
+    """Work profile for a workspace scene."""
+
+    CODING = "coding"
+    REVIEW = "review"
+    INCIDENT = "incident"
+    RESEARCH = "research"
+
+
+@dataclass
+class SceneWindow:
+    """A single window/pane definition within a scene."""
+
+    app: str        # "terminal" | "editor" | "browser"
+    target: str     # path for terminal/editor, URL for browser
+    role: str = "main"  # "main" | "secondary" | "reference"
+
+    def to_dict(self) -> dict:
+        return {"app": self.app, "target": self.target, "role": self.role}
+
+
+@dataclass
+class Scene:
+    """A workspace scene — reproducible project layout."""
+
+    scene_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    name: str = ""
+    project_id: str = ""    # universe_id or project name
+    project_path: str = ""  # absolute path to repo root
+    profile: SceneProfile = SceneProfile.CODING
+    issue_ref: str | None = None
+    windows: list[SceneWindow] = field(default_factory=list)
+    created_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+    last_activated: str | None = None
+    status: str = "active"  # "active" | "snapshot" | "archived"
+    context_snapshot_id: str | None = None
+
+    def to_dict(self) -> dict:
+        return {
+            "scene_id": self.scene_id,
+            "name": self.name,
+            "project_id": self.project_id,
+            "project_path": self.project_path,
+            "profile": self.profile.value,
+            "issue_ref": self.issue_ref,
+            "windows": [w.to_dict() for w in self.windows],
+            "created_at": self.created_at,
+            "last_activated": self.last_activated,
+            "status": self.status,
+            "context_snapshot_id": self.context_snapshot_id,
+        }

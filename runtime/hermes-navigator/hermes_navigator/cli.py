@@ -28,8 +28,10 @@ from hermes_navigator.audit import AuditLogger
 from hermes_navigator.config import load_config, save_config, NavigatorConfig
 from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.daemon import NavigatorDaemon, query_daemon
+from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
-from hermes_navigator.models import NavigatorMode, ProposedAction
+from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.scene import SceneLauncher, SceneStore
 from hermes_navigator.session_store import SessionStore
 from hermes_navigator.universe_detector import UniverseDetector
 
@@ -513,5 +515,269 @@ def daemon(ctx: click.Context, interval: float) -> None:
     asyncio.run(d.run(interval=interval))
 
 
-if __name__ == "__main__":
+# ---------------------------------------------------------------------------
+# ecf — Environment Context Fabric (R-ECF / jgwill/Miadi#250)
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def ecf() -> None:
+    """Environment Context Fabric commands (ECF observation plane)."""
+
+
+@ecf.command("observe")
+@click.option("--stream", is_flag=True, default=False,
+              help="Emit events continuously (one per line, JSON).")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def ecf_observe(ctx: click.Context, stream: bool, fmt: str) -> None:
+    """Enumerate open windows and processes, emit normalized WindowEvents."""
+    observer = DesktopObserver()
+
+    if stream:
+        # Continuous mode: emit events once per second until interrupted
+        import time
+        console.print("[dim]Streaming window events — Ctrl+C to stop[/dim]")
+        try:
+            while True:
+                events = observer.enumerate_windows()
+                for ev in events:
+                    click.echo(json.dumps(ev.to_dict()))
+                time.sleep(1.0)
+        except KeyboardInterrupt:
+            pass
+        return
+
+    events = observer.enumerate_windows()
+
+    if fmt == "json":
+        click.echo(json.dumps([e.to_dict() for e in events], indent=2))
+        return
+
+    if not events:
+        console.print(
+            "[dim]No windows detected. "
+            "wmctrl / xdotool are optional; falling back to /proc. "
+            "Install wmctrl for richer window metadata.[/dim]"
+        )
+        return
+
+    table = Table(title="Open Windows (ECF Observation)")
+    table.add_column("WinID", style="dim")
+    table.add_column("App", style="bold cyan")
+    table.add_column("PID", justify="right", style="dim")
+    table.add_column("CWD")
+    table.add_column("Repo Root", style="green")
+    table.add_column("Focus")
+    table.add_column("Conf", justify="right")
+
+    for ev in events:
+        table.add_row(
+            ev.window_id,
+            ev.app,
+            str(ev.pid),
+            ev.cwd or "—",
+            ev.repo_root or "—",
+            ev.focus_state,
+            str(ev.context_confidence),
+        )
+    console.print(table)
+
+
+# ---------------------------------------------------------------------------
+# scene — workspace scene management (ECF actuation plane)
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def scene() -> None:
+    """Manage workspace scenes (activate, snapshot, resume, list)."""
+
+
+@scene.command("activate")
+@click.argument("project_path", default=".", type=click.Path(exists=True))
+@click.option("--profile", "profile_str", default="coding",
+              type=click.Choice([p.value for p in SceneProfile]),
+              help="Work profile for the scene.")
+@click.option("--name", "name", default=None, help="Scene name (default: repo dirname).")
+@click.option("--issue", "issue_ref", default=None,
+              help="Issue reference (e.g. jgwill/Miadi#250).")
+@click.option("--launch", "do_launch", is_flag=True, default=False,
+              help="Also open windows (requires ACTIVE_CONTROLLER mode).")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
+                   name: str | None, issue_ref: str | None, do_launch: bool,
+                   fmt: str) -> None:
+    """Activate a workspace scene for a project directory.
+
+    Records the scene in the scene store. With --launch (controller mode only),
+    also opens terminal/editor/browser windows.
+    """
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SceneStore(cfg.scene_db_path)
+    profile = SceneProfile(profile_str)
+
+    async def _run() -> None:
+        sc = await store.activate_scene(
+            project_path=project_path,
+            profile=profile,
+            name=name,
+            issue_ref=issue_ref,
+        )
+
+        if do_launch:
+            if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+                console.print(
+                    "[yellow]⚠[/yellow]  --launch requires ACTIVE_CONTROLLER mode.\n"
+                    "   Run `hnavig mode controller` first to enable it."
+                )
+            else:
+                launcher = SceneLauncher()
+                errors = launcher.launch(sc)
+                if errors:
+                    for err in errors:
+                        console.print(f"[red]Launch error:[/red] {err}")
+                else:
+                    console.print("[green]✓[/green] All windows launched.")
+
+        if fmt == "json":
+            click.echo(json.dumps(sc.to_dict(), indent=2))
+            return
+
+        console.print(
+            f"[green]✓ Scene activated:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.scene_id[:8]})[/dim]"
+        )
+        console.print(f"  Project:  {sc.project_path}")
+        console.print(f"  Profile:  {sc.profile.value}")
+        if sc.issue_ref:
+            console.print(f"  Issue:    {sc.issue_ref}")
+        console.print(f"  Windows:  {len(sc.windows)}")
+        if cfg.mode == NavigatorMode.OBSERVER and not do_launch:
+            console.print(
+                "[dim]  Tip: add --launch and run `hnavig mode controller` "
+                "to open windows automatically.[/dim]"
+            )
+
+    asyncio.run(_run())
+
+
+@scene.command("snapshot")
+@click.argument("name", required=False)
+@click.option("--scene-id", "scene_id", default=None, help="Scene ID to snapshot.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def scene_snapshot(ctx: click.Context, name: str | None, scene_id: str | None,
+                   fmt: str) -> None:
+    """Snapshot the current (or named) scene — freezes it for later resume."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SceneStore(cfg.scene_db_path)
+
+    async def _run() -> None:
+        sc = await store.snapshot_scene(scene_id=scene_id, name=name)
+        if not sc:
+            console.print("[yellow]No active scene found to snapshot.[/yellow]")
+            return
+
+        if fmt == "json":
+            click.echo(json.dumps(sc.to_dict(), indent=2))
+            return
+
+        console.print(
+            f"[green]✓ Snapshot saved:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.scene_id[:8]})[/dim]"
+        )
+        console.print(f"  Status: {sc.status}")
+
+    asyncio.run(_run())
+
+
+@scene.command("resume")
+@click.argument("name")
+@click.option("--launch", "do_launch", is_flag=True, default=False,
+              help="Also re-open windows (requires ACTIVE_CONTROLLER mode).")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def scene_resume(ctx: click.Context, name: str, do_launch: bool, fmt: str) -> None:
+    """Resume a named scene (marks it active, optionally re-opens windows)."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SceneStore(cfg.scene_db_path)
+
+    async def _run() -> None:
+        sc = await store.resume_scene(name)
+        if not sc:
+            console.print(f"[yellow]Scene not found:[/yellow] {name!r}")
+            return
+
+        if do_launch:
+            if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+                console.print(
+                    "[yellow]⚠[/yellow]  --launch requires ACTIVE_CONTROLLER mode."
+                )
+            else:
+                launcher = SceneLauncher()
+                errors = launcher.launch(sc)
+                for err in errors:
+                    console.print(f"[red]Launch error:[/red] {err}")
+
+        if fmt == "json":
+            click.echo(json.dumps(sc.to_dict(), indent=2))
+            return
+
+        console.print(f"[green]✓ Resumed:[/green] [bold]{sc.name}[/bold]")
+        console.print(f"  Project:  {sc.project_path}")
+        console.print(f"  Profile:  {sc.profile.value}")
+        console.print(f"  Windows:  {len(sc.windows)}")
+
+    asyncio.run(_run())
+
+
+@scene.command("list")
+@click.option("--archived", is_flag=True, default=False,
+              help="Include archived scenes.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def scene_list(ctx: click.Context, archived: bool, fmt: str) -> None:
+    """List workspace scenes."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SceneStore(cfg.scene_db_path)
+
+    async def _run() -> None:
+        scenes = await store.list_scenes(include_archived=archived)
+
+        if fmt == "json":
+            click.echo(json.dumps([sc.to_dict() for sc in scenes], indent=2))
+            return
+
+        if not scenes:
+            console.print("[dim]No scenes found.[/dim]")
+            return
+
+        table = Table(title="Workspace Scenes")
+        table.add_column("Name", style="bold")
+        table.add_column("Profile")
+        table.add_column("Status")
+        table.add_column("Project")
+        table.add_column("Issue")
+        table.add_column("Last Activated")
+        table.add_column("ID", style="dim")
+
+        for sc in scenes:
+            status_style = "green" if sc.status == "active" else "dim"
+            table.add_row(
+                sc.name,
+                sc.profile.value,
+                f"[{status_style}]{sc.status}[/{status_style}]",
+                sc.project_path,
+                sc.issue_ref or "—",
+                (sc.last_activated or "")[:16],
+                sc.scene_id[:8],
+            )
+        console.print(table)
+
+    asyncio.run(_run())
+
+
+
     main()
