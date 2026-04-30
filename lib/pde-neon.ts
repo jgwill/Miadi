@@ -40,6 +40,8 @@ interface MilestoneChainRow {
   child_count: number
   last_issue_number: number | null
   last_child_attached_at: string | null
+  closed_at: string | null
+  gh_milestone_created_at: string | null
   created_at: string
   updated_at: string
 }
@@ -54,6 +56,8 @@ function rowToChain(r: MilestoneChainRow): MilestoneChain {
     childCount: r.child_count,
     lastIssueNumber: r.last_issue_number ?? undefined,
     lastChildAttachedAt: r.last_child_attached_at ?? undefined,
+    closedAt: r.closed_at ?? undefined,
+    ghMilestoneCreatedAt: r.gh_milestone_created_at ?? undefined,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }
@@ -192,18 +196,30 @@ export async function listMilestoneChains(
 
 /**
  * Update the lifecycle status of a milestone chain.
+ * Sets closedAt timestamp when transitioning to closed or archived.
  */
 export async function updateMilestoneChainStatus(
   repository: string,
   milestoneNumber: number,
   status: MilestoneChainStatus,
 ): Promise<MilestoneChain | null> {
-  const rows = (await sql`
-    UPDATE milestone_chains
-    SET status = ${status}, updated_at = NOW()
-    WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
-    RETURNING *
-  `) as MilestoneChainRow[]
+  const shouldSetClosedAt = status === "closed" || status === "archived"
+
+  const rows = shouldSetClosedAt
+    ? ((await sql`
+        UPDATE milestone_chains
+        SET status = ${status}, 
+            closed_at = COALESCE(closed_at, NOW()),
+            updated_at = NOW()
+        WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
+        RETURNING *
+      `) as MilestoneChainRow[])
+    : ((await sql`
+        UPDATE milestone_chains
+        SET status = ${status}, updated_at = NOW()
+        WHERE repository = ${repository} AND milestone_number = ${milestoneNumber}
+        RETURNING *
+      `) as MilestoneChainRow[])
 
   if (rows.length === 0) return null
   trace("pde.neon.chain.statusUpdate", { repository, milestoneNumber, status })
