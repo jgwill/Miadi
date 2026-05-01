@@ -18,8 +18,7 @@ from typing import AsyncGenerator
 import aiosqlite
 
 from hermes_navigator.models import NamedSession
-
-_DEFAULT_DB = Path.home() / ".hermes" / "sessions.db"
+from hermes_navigator.paths import get_config_dir
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -63,7 +62,7 @@ class SessionStore:
     """
 
     def __init__(self, db_path: Path | None = None) -> None:
-        self._db_path = db_path or _DEFAULT_DB
+        self._db_path = db_path or (get_config_dir() / "sessions.db")
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
 
     @asynccontextmanager

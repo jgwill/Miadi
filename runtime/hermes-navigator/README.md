@@ -44,6 +44,30 @@ hnavig context
 hnavig daemon
 ```
 
+## Fast Demo Path For This Branch
+
+Want to try the workspace/context slice without touching your real
+`~/.hermes` state?
+
+```bash
+cd runtime/hermes-navigator
+pip install -e .
+./examples/demo-miadi-workspace.sh /usr/local/src/mightyeagle
+```
+
+What this does:
+- sets `HNAVIG_HOME` to an isolated temp directory
+- writes a one-universe config pointed at the repo you pass in
+- runs `detect`, `ecf observe`, `scene activate`, `scene list`, `scene snapshot`, and `scene resume`
+- leaves the generated SQLite/files behind so you can inspect them after the run
+
+You can also point the runtime at any alternate state directory yourself:
+
+```bash
+export HNAVIG_HOME=/tmp/hnavig-demo
+hnavig detect --cwd /usr/local/src/mightyeagle
+```
+
 ---
 
 ## Configuration

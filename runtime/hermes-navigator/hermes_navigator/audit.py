@@ -25,7 +25,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-_DEFAULT_AUDIT_DIR = Path.home() / ".hermes" / "audit"
+from hermes_navigator.paths import get_config_dir
 _AUDIT_FILE = "actions.ndjson"
 _DAEMON_AUDIT_FILE = "daemon.ndjson"
 
@@ -60,7 +60,7 @@ class AuditLogger:
     """
 
     def __init__(self, audit_dir: Path | None = None) -> None:
-        self._audit_dir = audit_dir or _DEFAULT_AUDIT_DIR
+        self._audit_dir = audit_dir or (get_config_dir() / "audit")
         self._audit_dir.mkdir(parents=True, exist_ok=True)
         # Protect audit directory (user-only read/write)
         try:

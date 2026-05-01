@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 
 from hermes_navigator.models import UniverseConfig, UniverseMatch, UniverseRelation, THRESHOLD_DISPLAY
+from hermes_navigator.paths import get_config_dir
 
 _CONFIDENCE = {
     "EXPLICIT": 100,
@@ -31,17 +32,14 @@ _CONFIDENCE = {
     "HEURISTIC": 50,
 }
 
-DEFAULT_UNIVERSES_PATH = Path.home() / ".hermes" / "universes.yml"
-
-
 class UniverseDetector:
     """
     Detects which universe a terminal, pane, or working directory belongs to.
-    Loads universe definitions from ~/.hermes/universes.yml.
+    Loads universe definitions from the navigator state directory.
     """
 
     def __init__(self, config_path: Path | None = None) -> None:
-        self._config_path = config_path or DEFAULT_UNIVERSES_PATH
+        self._config_path = config_path or (get_config_dir() / "universes.yml")
         self._universes: list[UniverseConfig] = []
         self.load_universes()
 
