@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.local/schemas/a2a-task-result.v1.schema.json",
+  "title": "A2ATaskResultV1",
+  "type": "object",
+  "required": ["schemaVersion", "taskId", "status", "summary"],
+  "properties": {
+    "schemaVersion": { "const": "a2a-task-result.v1" },
+    "taskId": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["succeeded", "failed", "partial", "continuation_required", "rejected"]
+    },
+    "summary": { "type": "string" },
+    "artifacts": {
+      "type": "array",
+      "items": { "$ref": "a2a-envelope.v1.schema.json#/$defs/payloadRef" }
+    },
+    "continuation": {
+      "type": "object",
+      "properties": {
+        "required": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "nextTaskRequest": { "$ref": "a2a-task-request.v1.schema.json" }
+      },
+      "additionalProperties": false
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message", "retryable"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "retryable": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "startedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "turns": { "type": "integer", "minimum": 0 },
+        "toolCalls": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
