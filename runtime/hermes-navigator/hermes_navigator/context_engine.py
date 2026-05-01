@@ -12,6 +12,7 @@ import asyncio
 import json
 import os
 import re
+import sqlite3
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +24,16 @@ from hermes_navigator.universe_detector import UniverseDetector
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 _PROMPT_PATTERNS = re.compile(r"^[\$❯%#>]\s+")
 _LOG_MAX_BYTES = 10 * 1024 * 1024  # 10 MB before rotation
+_INDEX_SCHEMA = """
+CREATE TABLE IF NOT EXISTS context_snapshots (
+    snapshot_id     TEXT PRIMARY KEY,
+    timestamp       TEXT NOT NULL,
+    timestamp_epoch REAL NOT NULL,
+    payload         TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_context_snapshots_timestamp_epoch
+    ON context_snapshots(timestamp_epoch);
+"""
 
 
 def _strip_ansi(text: str) -> str:
@@ -53,18 +64,33 @@ def _parse_since(since: str) -> datetime | None:
     return datetime.now(timezone.utc) - delta
 
 
+def _parse_timestamp(timestamp: str) -> datetime | None:
+    """Parse a snapshot timestamp as an aware UTC datetime."""
+    if not timestamp:
+        return None
+    try:
+        ts = datetime.fromisoformat(timestamp)
+    except ValueError:
+        return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts.astimezone(timezone.utc)
+
+
+def _timestamp_epoch(timestamp: str) -> float:
+    """Return a sortable epoch for snapshot index queries."""
+    ts = _parse_timestamp(timestamp)
+    if ts is None:
+        return 0.0
+    return ts.timestamp()
+
+
 def _snapshot_before_cutoff(snapshot: "ContextSnapshot", cutoff: datetime) -> bool:
     """Return True if snapshot.timestamp is earlier than the cutoff."""
-    ts_str = snapshot.timestamp
-    if not ts_str:
+    ts = _parse_timestamp(snapshot.timestamp)
+    if ts is None:
         return True
-    try:
-        ts = datetime.fromisoformat(ts_str)
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-        return ts < cutoff
-    except ValueError:
-        return True
+    return ts < cutoff
 
 
 def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
@@ -107,6 +133,10 @@ class ContextEngine:
         self._store_path = store_path or (get_config_dir() / "context")
         self._store_path.mkdir(parents=True, exist_ok=True)
         self._latest_snapshot: ContextSnapshot | None = None
+
+    @property
+    def _index_path(self) -> Path:
+        return self._store_path / "snapshots.sqlite3"
 
     # ------------------------------------------------------------------
     # Terminal collection
@@ -213,6 +243,7 @@ class ContextEngine:
         log = self._store_path / "log.ndjson"
 
         data = snapshot.to_dict()
+        payload = json.dumps(data)
 
         # Atomic write: write to a temp file then rename into place so readers
         # never see a partial write of latest.json.
@@ -238,7 +269,94 @@ class ContextEngine:
             log.rename(rotated)
 
         with log.open("a") as fh:
-            fh.write(json.dumps(data) + "\n")
+            fh.write(payload + "\n")
+
+        self._index_snapshot(data, payload)
+
+    def _index_snapshot(self, data: dict, payload: str) -> None:
+        """Record a durable snapshot lookup by id and timestamp."""
+        snapshot_id = data.get("snapshot_id")
+        timestamp = data.get("timestamp")
+        if not snapshot_id or not timestamp:
+            return
+
+        try:
+            with sqlite3.connect(self._index_path) as conn:
+                conn.executescript(_INDEX_SCHEMA)
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO context_snapshots
+                        (snapshot_id, timestamp, timestamp_epoch, payload)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        snapshot_id,
+                        timestamp,
+                        _timestamp_epoch(timestamp),
+                        payload,
+                    ),
+                )
+        except (OSError, sqlite3.Error):
+            # latest.json and log.ndjson remain the authoritative write path.
+            # Index failures should degrade lookup, not collection.
+            return
+
+    def _snapshot_from_index_payload(self, payload: str) -> ContextSnapshot | None:
+        try:
+            raw = json.loads(payload)
+        except json.JSONDecodeError:
+            return None
+        return _dict_to_snapshot(raw)
+
+    def get_snapshot(
+        self,
+        snapshot_id: str,
+        universe_id: str | None = None,
+    ) -> ContextSnapshot | None:
+        """
+        Resolve a persisted snapshot by id without scanning log.ndjson.
+
+        This is the stable lookup surface for session continuity flows that store
+        snapshot ids in ``NamedSession.context_refs``.
+        """
+        if not snapshot_id:
+            return None
+
+        snapshot: ContextSnapshot | None = None
+        row = None
+        if self._index_path.exists():
+            try:
+                with sqlite3.connect(self._index_path) as conn:
+                    conn.executescript(_INDEX_SCHEMA)
+                    row = conn.execute(
+                        """
+                        SELECT payload FROM context_snapshots
+                        WHERE snapshot_id = ?
+                        """,
+                        (snapshot_id,),
+                    ).fetchone()
+            except (OSError, sqlite3.Error):
+                row = None
+
+        if row is not None:
+            snapshot = self._snapshot_from_index_payload(row[0])
+
+        if snapshot is None:
+            latest = self._store_path / "latest.json"
+            if latest.exists():
+                try:
+                    with latest.open() as fh:
+                        raw = json.load(fh)
+                except (OSError, json.JSONDecodeError):
+                    raw = {}
+                if raw.get("snapshot_id") == snapshot_id:
+                    snapshot = _dict_to_snapshot(raw)
+
+        if snapshot is None:
+            return None
+        if universe_id:
+            return snapshot.for_universe(universe_id)
+        return snapshot
 
     # ------------------------------------------------------------------
     # Query API
@@ -254,8 +372,8 @@ class ContextEngine:
 
         ``universe_id``: if set, only terminals in that universe are returned.
         ``since``: relative time string like "30m", "2h", "1d". If the cached
-            snapshot is older than this window, the NDJSON log is scanned for the
-            most-recent snapshot within the window.
+            snapshot is older than this window, the snapshot index is queried
+            before falling back to log.ndjson.
         """
         cutoff: datetime | None = _parse_since(since) if since else None
         snapshot = self._latest_snapshot
@@ -268,11 +386,16 @@ class ContextEngine:
                     raw = json.load(fh)
                 snapshot = _dict_to_snapshot(raw)
 
-        # If latest.json is still too old, scan the NDJSON log
-        if cutoff and snapshot is not None and _snapshot_before_cutoff(snapshot, cutoff):
-            from_log = self._scan_log_since(cutoff)
-            if from_log is not None:
-                snapshot = from_log
+        # If latest.json is missing or still too old, query the index before
+        # falling back to the linear NDJSON path used by pre-index stores.
+        if cutoff and (snapshot is None or _snapshot_before_cutoff(snapshot, cutoff)):
+            from_index = self._get_latest_snapshot_since_from_index(cutoff)
+            if from_index is not None:
+                snapshot = from_index
+            else:
+                from_log = self._scan_log_since(cutoff)
+                if from_log is not None:
+                    snapshot = from_log
 
         if snapshot is None:
             snapshot = ContextSnapshot()
@@ -281,6 +404,32 @@ class ContextEngine:
             return snapshot.for_universe(universe_id)
 
         return snapshot
+
+    def _get_latest_snapshot_since_from_index(
+        self, cutoff: datetime
+    ) -> ContextSnapshot | None:
+        """Return the most-recent indexed snapshot at or after cutoff."""
+        if not self._index_path.exists():
+            return None
+
+        try:
+            with sqlite3.connect(self._index_path) as conn:
+                conn.executescript(_INDEX_SCHEMA)
+                row = conn.execute(
+                    """
+                    SELECT payload FROM context_snapshots
+                    WHERE timestamp_epoch >= ?
+                    ORDER BY timestamp_epoch DESC, snapshot_id DESC
+                    LIMIT 1
+                    """,
+                    (cutoff.astimezone(timezone.utc).timestamp(),),
+                ).fetchone()
+        except (OSError, sqlite3.Error):
+            return None
+
+        if row is None:
+            return None
+        return self._snapshot_from_index_payload(row[0])
 
     def _scan_log_since(self, cutoff: datetime) -> ContextSnapshot | None:
         """Return the most-recent snapshot from log.ndjson that is >= cutoff."""
@@ -299,13 +448,8 @@ class ContextEngine:
                     except json.JSONDecodeError:
                         continue
                     ts_str = raw.get("timestamp", "")
-                    if not ts_str:
-                        continue
-                    try:
-                        ts = datetime.fromisoformat(ts_str)
-                        if ts.tzinfo is None:
-                            ts = ts.replace(tzinfo=timezone.utc)
-                    except ValueError:
+                    ts = _parse_timestamp(ts_str)
+                    if ts is None:
                         continue
                     if ts >= cutoff:
                         best = _dict_to_snapshot(raw)
