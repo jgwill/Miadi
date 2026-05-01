@@ -135,6 +135,82 @@ def test_log_rotation_on_size(engine: ContextEngine, tmp_path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Indexed snapshot retrieval
+# ---------------------------------------------------------------------------
+
+
+def test_get_snapshot_uses_durable_index_without_log(
+    engine: ContextEngine, tmp_path
+) -> None:
+    target = ContextSnapshot(
+        snapshot_id="snap-target",
+        timestamp=(datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat(),
+        terminals=[
+            TerminalContext(
+                pid=1234,
+                cwd="/home/user/miadi",
+                tmux_pane="%7",
+                universe_id="miadi",
+                universe_confidence=90,
+                recent_commands=["pytest tests/test_context_engine.py"],
+                is_active=True,
+            )
+        ],
+        universe_summary={"miadi": 1},
+    )
+    engine._persist_snapshot(ContextSnapshot(snapshot_id="snap-before"))
+    engine._persist_snapshot(target)
+
+    (tmp_path / "ctx" / "log.ndjson").unlink()
+    reloaded = ContextEngine(
+        detector=UniverseDetector(tmp_path / "universes.yml"),
+        store_path=tmp_path / "ctx",
+    )
+
+    snapshot = reloaded.get_snapshot("snap-target")
+
+    assert snapshot is not None
+    assert snapshot.snapshot_id == "snap-target"
+    assert snapshot.terminals[0].tmux_pane == "%7"
+    assert snapshot.terminals[0].recent_commands == [
+        "pytest tests/test_context_engine.py"
+    ]
+
+
+def test_get_context_since_can_use_index_when_log_missing(
+    engine: ContextEngine, tmp_path
+) -> None:
+    old = ContextSnapshot(
+        snapshot_id="snap-old",
+        timestamp=(datetime.now(timezone.utc) - timedelta(hours=2)).isoformat(),
+    )
+    recent = ContextSnapshot(
+        snapshot_id="snap-recent",
+        timestamp=(datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat(),
+        terminals=[
+            TerminalContext(
+                pid=4321,
+                cwd="/home/user/aureon",
+                tmux_pane="%9",
+                universe_id="aureon",
+                universe_confidence=85,
+            )
+        ],
+        universe_summary={"aureon": 1},
+    )
+    engine._persist_snapshot(recent)
+    engine._persist_snapshot(old)
+    engine._latest_snapshot = old
+
+    (tmp_path / "ctx" / "log.ndjson").unlink()
+
+    snapshot = engine.get_context(since="1h")
+
+    assert snapshot.snapshot_id == "snap-recent"
+    assert snapshot.terminals[0].tmux_pane == "%9"
+
+
+# ---------------------------------------------------------------------------
 # get_context with since
 # ---------------------------------------------------------------------------
 
