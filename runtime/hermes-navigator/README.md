@@ -31,6 +31,10 @@ cp examples/universes.yml ~/.hermes/universes.yml
 # Detect universe for current directory
 hnavig detect
 
+# Check and install system dependencies (tmux, wmctrl, xdotool)
+hnavig doctor
+hnavig doctor --install
+
 # Detect for a specific path
 hnavig detect --cwd ~/src/Miadi
 
@@ -112,6 +116,16 @@ See `examples/config.yml` for full options.
 ---
 
 ## Commands
+
+### System Health
+
+```bash
+# Check system dependencies (tmux, wmctrl, xdotool)
+hnavig doctor
+
+# Install missing dependencies
+hnavig doctor --install
+```
 
 ### Detection
 
