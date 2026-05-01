@@ -207,17 +207,28 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
               help="List or activate matching desktop windows instead of tmux panes.")
 @click.option("--activate", is_flag=True, default=False,
               help="With --desktop, activate the best matching desktop window.")
+@click.option("--window-id", default=None,
+              help="With --desktop --activate, activate a specific window ID.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]),
+              help="Output format for --desktop window listings.")
 @click.pass_context
-def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool) -> None:
+def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
+          window_id: str | None, fmt: str) -> None:
     """List or switch to a universe's terminal group (R4)."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
 
     if desktop:
-        _focus_desktop_windows(cfg, detector, universe, activate)
+        _focus_desktop_windows(cfg, detector, universe, activate, window_id, fmt)
         return
     if activate:
         console.print("[yellow]--activate currently applies to --desktop focus.[/yellow]")
+        sys.exit(2)
+    if window_id:
+        console.print("[yellow]--window-id requires --desktop --activate.[/yellow]")
+        sys.exit(2)
+    if fmt != "table":
+        console.print("[yellow]--format currently applies to --desktop focus.[/yellow]")
         sys.exit(2)
 
     engine = _get_engine(cfg, detector)
@@ -283,12 +294,17 @@ def _focus_desktop_windows(
     detector: UniverseDetector,
     universe: str,
     activate: bool,
+    window_id: str | None,
+    fmt: str,
 ) -> None:
     """List or activate desktop windows associated with a universe."""
     focus_op = DesktopFocus(detector)
     windows = focus_op.list_universe_windows(universe)
 
     if not windows:
+        if fmt == "json":
+            click.echo(json.dumps({"universe": universe, "windows": []}, indent=2))
+            return
         console.print(
             f"[yellow]No desktop windows detected[/yellow] for universe "
             f"[bold cyan]{universe}[/bold cyan]"
@@ -299,29 +315,45 @@ def _focus_desktop_windows(
         )
         return
 
-    table = Table(title=f"Desktop Windows: {universe}")
-    table.add_column("WinID", style="dim")
-    table.add_column("App", style="bold cyan")
-    table.add_column("Title")
-    table.add_column("CWD")
-    table.add_column("Repo Root", style="green")
-    table.add_column("Focus")
-    for win in windows:
-        table.add_row(
-            win.window_id,
-            win.app,
-            win.title,
-            win.cwd or "-",
-            win.repo_root or "-",
-            win.focus_state,
-        )
-    console.print(table)
+    if fmt == "json":
+        click.echo(json.dumps({
+            "universe": universe,
+            "windows": [win.to_dict() for win in windows],
+        }, indent=2))
+    else:
+        table = Table(title=f"Desktop Windows: {universe}")
+        table.add_column("WinID", style="dim")
+        table.add_column("App", style="bold cyan")
+        table.add_column("Title")
+        table.add_column("CWD")
+        table.add_column("Repo Root", style="green")
+        table.add_column("Focus")
+        for win in windows:
+            table.add_row(
+                win.window_id,
+                win.app,
+                win.title,
+                win.cwd or "-",
+                win.repo_root or "-",
+                win.focus_state,
+            )
+        console.print(table)
 
     if not activate:
-        console.print(
-            "[dim]Add `--activate` from controller mode to raise the first window.[/dim]"
-        )
+        if fmt != "json":
+            console.print(
+                "[dim]Add `--activate` from controller mode to raise the first window. "
+                "Use `--window-id` to choose an exact target.[/dim]"
+            )
         return
+
+    target = (
+        next((win for win in windows if win.window_id == window_id), None)
+        if window_id else windows[0]
+    )
+    if target is None:
+        console.print(f"[yellow]Window not found in universe {universe!r}:[/yellow] {window_id}")
+        sys.exit(1)
 
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
@@ -336,7 +368,6 @@ def _focus_desktop_windows(
         )
         sys.exit(2)
 
-    target = windows[0]
     console.print(
         f"[bold]Proposed:[/bold] activate window [cyan]{target.window_id}[/cyan] "
         f"({target.title})"

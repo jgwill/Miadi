@@ -113,6 +113,69 @@ def test_cli_desktop_focus_lists_windows(
     assert "0x1" in result.output
 
 
+def test_cli_desktop_focus_json_output(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    repo = tmp_path / "Miadi"
+    repo.mkdir()
+    _write_universes(tmp_path, repo)
+
+    win = WindowEvent(
+        window_id="0x1",
+        app="terminal",
+        title="mia@gaia: Miadi",
+        cwd=str(repo),
+        repo_root=str(repo),
+    )
+
+    runner = CliRunner()
+    with patch(
+        "hermes_navigator.cli.DesktopFocus.list_universe_windows",
+        return_value=[win],
+    ):
+        result = runner.invoke(
+            main,
+            ["focus", "miadi", "--desktop", "--format", "json"],
+        )
+
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert payload["universe"] == "miadi"
+    assert payload["windows"][0]["window_id"] == "0x1"
+
+
+def test_cli_desktop_activation_reports_unknown_window(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    repo = tmp_path / "Miadi"
+    repo.mkdir()
+    _write_universes(tmp_path, repo)
+    win = WindowEvent(
+        window_id="0x1",
+        app="terminal",
+        title="mia@gaia: Miadi",
+        cwd=str(repo),
+        repo_root=str(repo),
+    )
+
+    runner = CliRunner()
+    with patch(
+        "hermes_navigator.cli.DesktopFocus.list_universe_windows",
+        return_value=[win],
+    ):
+        result = runner.invoke(
+            main,
+            ["focus", "miadi", "--desktop", "--activate", "--window-id", "0x2"],
+        )
+
+    assert result.exit_code == 1
+    assert "Window not found" in result.output
+
+
 def test_cli_desktop_activation_requires_interactive_approval(
     tmp_path: Path, monkeypatch
 ) -> None:

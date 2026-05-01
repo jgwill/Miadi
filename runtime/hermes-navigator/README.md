@@ -152,10 +152,12 @@ hnavig focus miadi
 
 # List matching desktop terminal windows (Terminator/Konsole/etc.)
 hnavig focus miadi --desktop
+hnavig focus miadi --desktop --format json
 
 # Activate a matching desktop window (controller mode + approval required)
 hnavig mode controller
 hnavig focus miadi --desktop --activate
+hnavig focus miadi --desktop --activate --window-id 0x00eaf0d8
 
 # Activate tmux focus to universe pane group (controller mode required)
 hnavig mode controller

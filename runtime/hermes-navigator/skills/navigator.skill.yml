@@ -92,6 +92,10 @@ actions:
         type: string
         required: true
         description: "Universe name or alias (e.g. 'miadi', 'aur')"
+      format:
+        type: string
+        enum: [json, table]
+        default: table
     output:
       windows:
         type: array
@@ -114,6 +118,10 @@ actions:
       universe:
         type: string
         required: true
+      window_id:
+        type: string
+        required: false
+        description: "Specific desktop window id from focus.desktop.report"
     output:
       activated:
         type: boolean
