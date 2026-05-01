@@ -367,9 +367,11 @@ class SceneLauncher:
         return f"unknown app type: {win.app!r}"
 
     def _open_terminal(self, cwd: str) -> str | None:
-        for cmd in ["konsole", "x-terminal-emulator", "xterm"]:
+        for cmd in ["terminator", "konsole", "x-terminal-emulator", "xterm"]:
             if shutil.which(cmd):
-                if cmd == "konsole":
+                if cmd == "terminator":
+                    args = [cmd, "--working-directory", cwd]
+                elif cmd == "konsole":
                     args = [cmd, "--workdir", cwd]
                 else:
                     args = [cmd]
@@ -378,7 +380,7 @@ class SceneLauncher:
                     return None
                 except OSError as exc:
                     return f"terminal launch failed: {exc}"
-        return "no supported terminal found (konsole, x-terminal-emulator, xterm)"
+        return "no supported terminal found (terminator, konsole, x-terminal-emulator, xterm)"
 
     def _open_editor(self, path: str) -> str | None:
         resolved = Path(path).expanduser().resolve()

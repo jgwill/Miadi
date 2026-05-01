@@ -7,13 +7,17 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from hermes_navigator.audit import AuditLogger
 from hermes_navigator.approval_queue import ApprovalQueue
 from hermes_navigator.models import ProposedAction
 
 
 @pytest.fixture
 def queue(tmp_path):
-    return ApprovalQueue(tmp_path / "test.db")
+    return ApprovalQueue(
+        tmp_path / "test.db",
+        audit_logger=AuditLogger(audit_dir=tmp_path / "audit"),
+    )
 
 
 def _make_action(**kwargs) -> ProposedAction:

@@ -150,6 +150,13 @@ hnavig detect --all-panes
 # List terminals for a universe (observer mode)
 hnavig focus miadi
 
+# List matching desktop terminal windows (Terminator/Konsole/etc.)
+hnavig focus miadi --desktop
+
+# Activate a matching desktop window (controller mode + approval required)
+hnavig mode controller
+hnavig focus miadi --desktop --activate
+
 # Activate tmux focus to universe pane group (controller mode required)
 hnavig mode controller
 hnavig focus miadi
@@ -208,6 +215,10 @@ hnavig daemon
 
 # Start with custom poll interval
 hnavig daemon --interval 10
+
+# Scene launch opens a terminal/editor for a stored workspace. On systems with
+# Terminator installed, Navigator prefers Terminator for new terminal windows.
+hnavig scene activate /path/to/project --launch
 
 # Daemon writes to:
 #   ~/.hermes/context/latest.json    (last snapshot)

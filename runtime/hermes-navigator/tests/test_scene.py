@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 
 from hermes_navigator.models import SceneProfile
-from hermes_navigator.scene import SceneStore, SceneWindow
+from hermes_navigator.scene import SceneLauncher, SceneStore, SceneWindow
 
 
 @pytest.fixture
@@ -185,3 +187,20 @@ async def test_research_profile_has_browser(store: SceneStore, tmp_path) -> None
     sc = await store.activate_scene(project_path=str(tmp_path), profile=SceneProfile.RESEARCH)
     apps = {w.app for w in sc.windows}
     assert "browser" in apps
+
+
+def test_scene_launcher_prefers_terminator_for_terminal(tmp_path) -> None:
+    launcher = SceneLauncher()
+    with (
+        patch("hermes_navigator.scene.shutil.which",
+              side_effect=lambda cmd: f"/usr/bin/{cmd}" if cmd == "terminator" else None),
+        patch("hermes_navigator.scene.subprocess.Popen") as popen,
+    ):
+        popen.return_value = MagicMock()
+        err = launcher._open_terminal(str(tmp_path))
+
+    assert err is None
+    popen.assert_called_once_with(
+        ["terminator", "--working-directory", str(tmp_path)],
+        cwd=str(tmp_path),
+    )

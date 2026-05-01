@@ -12,6 +12,7 @@ import pytest
 from hermes_navigator.desktop_observer import (
     DesktopObserver,
     _classify_app,
+    _cwd_from_terminal_title,
     _find_git_root,
 )
 from hermes_navigator.models import WindowEvent
@@ -23,7 +24,7 @@ from hermes_navigator.models import WindowEvent
 
 
 def test_classify_terminal_apps() -> None:
-    for app in ("konsole", "xterm", "alacritty", "kitty"):
+    for app in ("konsole", "xterm", "alacritty", "kitty", "terminator"):
         assert _classify_app(app) == "terminal", f"{app!r} should be terminal"
 
 
@@ -74,6 +75,27 @@ def test_find_git_root_at_root_itself(tmp_path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# _cwd_from_terminal_title
+# ---------------------------------------------------------------------------
+
+
+def test_cwd_from_terminator_title_local_host(tmp_path) -> None:
+    with patch("hermes_navigator.desktop_observer._local_hostnames",
+               return_value={"gaia"}):
+        cwd = _cwd_from_terminal_title(f"mia@gaia: {tmp_path}")
+
+    assert cwd == str(tmp_path.resolve())
+
+
+def test_cwd_from_terminator_title_ignores_remote_host(tmp_path) -> None:
+    with patch("hermes_navigator.desktop_observer._local_hostnames",
+               return_value={"gaia"}):
+        cwd = _cwd_from_terminal_title(f"mia@eury: {tmp_path}")
+
+    assert cwd is None
+
+
+# ---------------------------------------------------------------------------
 # DesktopObserver.enumerate_windows (wmctrl path)
 # ---------------------------------------------------------------------------
 
@@ -81,6 +103,10 @@ WMCTRL_OUTPUT = """\
 0x04000001  0  1234  0 0 1920 1080  myhost  Konsole
 0x04000002  0  5678  0 0 800  600   myhost  kate — myproject
 0x04000003  1  9999  0 0 1920 1080  myhost  Firefox
+"""
+
+WMCTRL_TERMINATOR_OUTPUT = """\
+0x00eaf0d8 -1  5523  0 0 1200 800  gaia  mia@gaia: {cwd}
 """
 
 
@@ -127,6 +153,41 @@ def test_enumerate_windows_wmctrl_unavailable() -> None:
         # In CI there are no terminal processes to find, so result may be []
         events = observer.enumerate_windows()
         assert isinstance(events, list)
+
+
+def test_enumerate_windows_uses_terminator_title_cwd(tmp_path) -> None:
+    (tmp_path / ".git").mkdir()
+    parent_cwd = tmp_path.parent
+
+    def fake_run(args, **kwargs):
+        m = MagicMock()
+        if "wmctrl" in args:
+            m.returncode = 0
+            m.stdout = WMCTRL_TERMINATOR_OUTPUT.format(cwd=tmp_path)
+        elif "xdotool" in args:
+            m.returncode = 0
+            m.stdout = ""
+        else:
+            m.returncode = 1
+            m.stdout = ""
+        return m
+
+    with (
+        patch("hermes_navigator.desktop_observer.subprocess.run", side_effect=fake_run),
+        patch("hermes_navigator.desktop_observer._proc_cwd",
+              return_value=str(parent_cwd)),
+        patch("hermes_navigator.desktop_observer._proc_comm",
+              return_value="terminator"),
+        patch("hermes_navigator.desktop_observer._local_hostnames",
+              return_value={"gaia"}),
+    ):
+        observer = DesktopObserver()
+        events = observer.enumerate_windows()
+
+    assert len(events) == 1
+    assert events[0].app == "terminal"
+    assert events[0].cwd == str(tmp_path.resolve())
+    assert events[0].repo_root == str(tmp_path)
 
 
 # ---------------------------------------------------------------------------

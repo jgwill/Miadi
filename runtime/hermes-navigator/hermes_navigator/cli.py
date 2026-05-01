@@ -30,6 +30,7 @@ from hermes_navigator.audit import AuditLogger
 from hermes_navigator.config import load_config, save_config, NavigatorConfig
 from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.daemon import NavigatorDaemon, query_daemon
+from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
 from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
@@ -202,11 +203,23 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
 
 @main.command()
 @click.argument("universe")
+@click.option("--desktop", is_flag=True, default=False,
+              help="List or activate matching desktop windows instead of tmux panes.")
+@click.option("--activate", is_flag=True, default=False,
+              help="With --desktop, activate the best matching desktop window.")
 @click.pass_context
-def focus(ctx: click.Context, universe: str) -> None:
+def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool) -> None:
     """List or switch to a universe's terminal group (R4)."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
+
+    if desktop:
+        _focus_desktop_windows(cfg, detector, universe, activate)
+        return
+    if activate:
+        console.print("[yellow]--activate currently applies to --desktop focus.[/yellow]")
+        sys.exit(2)
+
     engine = _get_engine(cfg, detector)
     focus_op = UniverseFocus(detector, engine)
 
@@ -238,6 +251,12 @@ def focus(ctx: click.Context, universe: str) -> None:
             f"[bold]Proposed:[/bold] switch tmux to pane [cyan]{target_pane}[/cyan] "
             f"in universe [bold cyan]{result.universe}[/bold cyan]"
         )
+        if not sys.stdin.isatty():
+            console.print(
+                "[yellow]Approval required:[/yellow] active-controller focus "
+                "must be approved from an interactive local terminal."
+            )
+            sys.exit(2)
         if click.confirm("Approve?", default=False):
             success = focus_op._switch_to_pane(target_pane)  # type: ignore[arg-type]
             if success:
@@ -257,6 +276,78 @@ def focus(ctx: click.Context, universe: str) -> None:
         console.print(
             f"[dim]Run `hnavig mode controller` to enable tmux switching.[/dim]"
         )
+
+
+def _focus_desktop_windows(
+    cfg: NavigatorConfig,
+    detector: UniverseDetector,
+    universe: str,
+    activate: bool,
+) -> None:
+    """List or activate desktop windows associated with a universe."""
+    focus_op = DesktopFocus(detector)
+    windows = focus_op.list_universe_windows(universe)
+
+    if not windows:
+        console.print(
+            f"[yellow]No desktop windows detected[/yellow] for universe "
+            f"[bold cyan]{universe}[/bold cyan]"
+        )
+        console.print(
+            "[dim]Use `hnavig ecf observe` to inspect visible windows, or "
+            "`hnavig scene activate <path> --launch` to open a workspace.[/dim]"
+        )
+        return
+
+    table = Table(title=f"Desktop Windows: {universe}")
+    table.add_column("WinID", style="dim")
+    table.add_column("App", style="bold cyan")
+    table.add_column("Title")
+    table.add_column("CWD")
+    table.add_column("Repo Root", style="green")
+    table.add_column("Focus")
+    for win in windows:
+        table.add_row(
+            win.window_id,
+            win.app,
+            win.title,
+            win.cwd or "-",
+            win.repo_root or "-",
+            win.focus_state,
+        )
+    console.print(table)
+
+    if not activate:
+        console.print(
+            "[dim]Add `--activate` from controller mode to raise the first window.[/dim]"
+        )
+        return
+
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Activation requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Approval required:[/yellow] desktop activation must be "
+            "approved from an interactive local terminal."
+        )
+        sys.exit(2)
+
+    target = windows[0]
+    console.print(
+        f"[bold]Proposed:[/bold] activate window [cyan]{target.window_id}[/cyan] "
+        f"({target.title})"
+    )
+    if not click.confirm("Approve?", default=False):
+        console.print("[dim]Rejected.[/dim]")
+        return
+    if focus_op.activate_window(target.window_id):
+        console.print(f"[green]✓[/green] Activated [cyan]{target.window_id}[/cyan]")
+    else:
+        console.print("[red]Activation failed[/red] — check wmctrl/window id.")
 
 
 # ---------------------------------------------------------------------------
@@ -511,6 +602,12 @@ def mode(ctx: click.Context, new_mode: str | None, ttl: int | None) -> None:
         if cfg.mode == NavigatorMode.ACTIVE_CONTROLLER:
             console.print("[dim]Already in controller mode.[/dim]")
             return
+        if not sys.stdin.isatty():
+            console.print(
+                "[yellow]Requires interactive approval:[/yellow] "
+                "only a local human terminal can enable active-controller mode."
+            )
+            sys.exit(2)
         # Require human confirmation before enabling controller mode
         console.print(
             "[yellow]⚠[/yellow]  Active controller mode allows tmux actions after approval.\n"

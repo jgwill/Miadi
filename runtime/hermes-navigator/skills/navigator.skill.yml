@@ -1,8 +1,11 @@
 skill_id: hermes.navigator.v1
 name: Hermes Navigator
-version: "1.1.0"
+version: "1.2.0"
 description: "Multiverse context management — universe detection, focus, session continuity, and approval queue"
 issue: "jgwill/Miadi#265"
+related_issues:
+  - "jgwill/Miadi#250"
+  - "jgwill/Miadi#265"
 runtime: "hermes_navigator.cli"
 entry_point: "runtime/hermes-navigator"
 schema_version: "hermes.navigator.daemon.v1"
@@ -23,6 +26,7 @@ compatible_with:
 mode_gated:
   observer:
     - focus.report
+    - focus.desktop.report
     - context.get
     - session.create
     - session.resume
@@ -33,6 +37,7 @@ mode_gated:
     - propose.reject
   active_controller:
     - focus.activate
+    - focus.desktop.activate
     - propose.approve
 
 actions:
@@ -73,6 +78,54 @@ actions:
     errors:
       - universe_not_found
       - tmux_unavailable
+      - approval_denied
+      - mode_not_controller
+
+  focus.desktop.report:
+    description: "List desktop terminal windows for a named universe (Terminator/Konsole/etc.; observer mode)"
+    mode: observer
+    issue_refs:
+      - "jgwill/Miadi#250"
+      - "jgwill/Miadi#265"
+    input:
+      universe:
+        type: string
+        required: true
+        description: "Universe name or alias (e.g. 'miadi', 'aur')"
+    output:
+      windows:
+        type: array
+        items: WindowEvent
+      universe_id:
+        type: string
+    cli:
+      command: "hnavig focus <universe> --desktop"
+    errors:
+      - universe_not_found
+      - no_windows_detected
+
+  focus.desktop.activate:
+    description: "Raise a matching desktop terminal window for a universe (active controller only)"
+    mode: active_controller
+    issue_refs:
+      - "jgwill/Miadi#250"
+      - "jgwill/Miadi#265"
+    input:
+      universe:
+        type: string
+        required: true
+    output:
+      activated:
+        type: boolean
+      window_id:
+        type: string
+    cli:
+      command: "hnavig focus <universe> --desktop --activate"
+    approval_required: true
+    errors:
+      - universe_not_found
+      - no_windows_detected
+      - desktop_unavailable
       - approval_denied
       - mode_not_controller
 
@@ -263,3 +316,7 @@ error_codes:
     description: "No daemon socket found at the configured path"
   run_local_command_denied:
     description: "run_local_command action type is disabled by default safety policy"
+  no_windows_detected:
+    description: "No desktop windows matched the requested universe"
+  desktop_unavailable:
+    description: "Desktop activation support is unavailable or wmctrl could not raise the window"
