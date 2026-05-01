@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.local/schemas/a2a-envelope.v1.schema.json",
+  "title": "A2AEnvelopeV1",
+  "type": "object",
+  "required": ["schemaVersion", "id", "type", "from", "to", "traceId", "createdAt"],
+  "properties": {
+    "schemaVersion": { "const": "a2a-envelope.v1" },
+    "id": { "type": "string", "minLength": 1 },
+    "type": {
+      "enum": ["task_request", "task_result", "task_progress", "task_continuation", "session_inheritance", "session_inheritance_ack", "ack", "handoff_error", "capability_declaration", "greeting"]
+    },
+    "from": { "$ref": "#/$defs/endpoint" },
+    "to": { "$ref": "#/$defs/endpoint" },
+    "traceId": { "type": "string", "minLength": 1 },
+    "replyTo": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "expiresAt": { "type": "string", "format": "date-time" },
+    "idempotencyKey": { "type": "string" },
+    "requiresAck": { "type": "boolean" },
+    "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+    "payloadRef": { "$ref": "#/$defs/payloadRef" },
+    "delivery": { "$ref": "#/$defs/delivery" }
+  },
+  "oneOf": [
+    { "required": ["payload"] },
+    { "required": ["payloadRef"] }
+  ],
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "required": ["agentId"],
+      "properties": {
+        "agentId": { "type": "string", "minLength": 1 },
+        "sessionId": { "type": "string" },
+        "armyId": { "type": "string" },
+        "role": { "type": "string" },
+        "inbox": { "type": "string", "default": "default" }
+      },
+      "additionalProperties": false
+    },
+    "payloadRef": {
+      "type": "object",
+      "required": ["kind", "uri", "sha256", "sizeBytes"],
+      "properties": {
+        "kind": { "enum": ["file", "redis", "object-store", "qmd", "artifact"] },
+        "uri": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "minLength": 1 },
+        "contentType": { "type": "string" },
+        "sizeBytes": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "state": { "enum": ["queued", "claimed", "handled", "expired", "failed"] },
+        "attempt": { "type": "integer", "minimum": 0 },
+        "maxAttempts": { "type": "integer", "minimum": 1 },
+        "retryAfter": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
