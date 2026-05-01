@@ -31,6 +31,7 @@ from hermes_navigator.daemon import NavigatorDaemon, query_daemon
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
 from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.paths import get_config_dir
 from hermes_navigator.scene import SceneLauncher, SceneStore
 from hermes_navigator.session_store import SessionStore
 from hermes_navigator.universe_detector import UniverseDetector
@@ -80,9 +81,10 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
     detector = _get_detector(cfg)
 
     if not detector.universes:
+        config_root = get_config_dir()
         console.print(
             f"[yellow]No universes configured.[/yellow] "
-            f"Create [bold]~/.hermes/universes.yml[/bold] — "
+            f"Create [bold]{config_root / 'universes.yml'}[/bold] — "
             f"see [bold]runtime/hermes-navigator/examples/universes.yml[/bold]"
         )
         sys.exit(1)
@@ -779,5 +781,5 @@ def scene_list(ctx: click.Context, archived: bool, fmt: str) -> None:
     asyncio.run(_run())
 
 
-
+if __name__ == "__main__":
     main()

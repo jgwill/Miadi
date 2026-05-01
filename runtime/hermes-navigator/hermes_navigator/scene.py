@@ -29,8 +29,7 @@ from typing import AsyncGenerator
 import aiosqlite
 
 from hermes_navigator.models import Scene, SceneProfile, SceneWindow
-
-_DEFAULT_DB = Path.home() / ".hermes" / "scenes.db"
+from hermes_navigator.paths import get_config_dir
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS scenes (
@@ -83,7 +82,7 @@ class SceneStore:
     """
 
     def __init__(self, db_path: Path | None = None) -> None:
-        self._db_path = db_path or _DEFAULT_DB
+        self._db_path = db_path or (get_config_dir() / "scenes.db")
 
     @asynccontextmanager
     async def _db(self) -> AsyncGenerator[aiosqlite.Connection, None]:

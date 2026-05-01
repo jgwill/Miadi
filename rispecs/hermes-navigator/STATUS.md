@@ -22,6 +22,7 @@ universe detection substrate.
 - `SceneStore` — `hnavig scene activate/snapshot/resume/list` (SQLite backend)
 - `SceneLauncher` — opens terminals/editors/browsers for a scene (ACTIVE_CONTROLLER)
 - `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
+- isolated demo/state root via `HNAVIG_HOME` / `HERMES_HOME` for safe local try-runs
 - 98 tests pass (22 new: 14 scene, 8 desktop_observer)
 
 ---
@@ -130,6 +131,7 @@ Copilot session and should be treated as new context for the next one.
 ### Phase 1 — Minimum Useful Slice
 
 - [x] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
+- [x] isolated branch demo path exists via `examples/demo-miadi-workspace.sh`
 - [ ] `hnavig detect --cwd ~/src/Miadi` returns a universe match
 - [ ] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
 - [ ] `hnavig focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent

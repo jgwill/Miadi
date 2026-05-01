@@ -10,8 +10,9 @@ from pathlib import Path
 import yaml
 
 from hermes_navigator.models import NavigatorMode
+from hermes_navigator.paths import get_config_dir
 
-DEFAULT_CONFIG_DIR = Path.home() / ".hermes"
+DEFAULT_CONFIG_DIR = get_config_dir()
 
 
 @dataclass
@@ -21,25 +22,25 @@ class NavigatorConfig:
     mode: NavigatorMode = NavigatorMode.OBSERVER
     daemon_interval: float = 5.0
     session_db_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "sessions.db"
+        default_factory=lambda: get_config_dir() / "sessions.db"
     )
     scene_db_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "scenes.db"
+        default_factory=lambda: get_config_dir() / "scenes.db"
     )
     context_log_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "context" / "log.ndjson"
+        default_factory=lambda: get_config_dir() / "context" / "log.ndjson"
     )
     universes_config_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "universes.yml"
+        default_factory=lambda: get_config_dir() / "universes.yml"
     )
     pid_file_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "daemon.pid"
+        default_factory=lambda: get_config_dir() / "daemon.pid"
     )
     latest_snapshot_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "context" / "latest.json"
+        default_factory=lambda: get_config_dir() / "context" / "latest.json"
     )
     daemon_socket_path: Path = field(
-        default_factory=lambda: DEFAULT_CONFIG_DIR / "daemon.sock"
+        default_factory=lambda: get_config_dir() / "daemon.sock"
     )
     # Controller safety policy (07-mode-and-safety.spec.md)
     controller_ttl_minutes: int = 30          # 0 = no expiry
@@ -59,10 +60,10 @@ def _expand(value: str) -> Path:
 
 def load_config(config_dir: Path | None = None) -> NavigatorConfig:
     """
-    Load navigator config from ~/.hermes/config.yml.
+    Load navigator config from the navigator state directory.
     Falls back to defaults for any missing keys.
     """
-    base = config_dir or DEFAULT_CONFIG_DIR
+    base = config_dir or get_config_dir()
     config_file = base / "config.yml"
 
     cfg = NavigatorConfig()
@@ -101,8 +102,8 @@ def load_config(config_dir: Path | None = None) -> NavigatorConfig:
 
 
 def save_config(config: NavigatorConfig, config_dir: Path | None = None) -> None:
-    """Persist config to ~/.hermes/config.yml."""
-    base = config_dir or DEFAULT_CONFIG_DIR
+    """Persist config to the navigator state directory."""
+    base = config_dir or get_config_dir()
     base.mkdir(parents=True, exist_ok=True)
     config_file = base / "config.yml"
 

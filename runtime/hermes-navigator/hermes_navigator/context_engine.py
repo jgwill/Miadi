@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from hermes_navigator.models import ContextSnapshot, TerminalContext
+from hermes_navigator.paths import get_config_dir
 from hermes_navigator.universe_detector import UniverseDetector
 
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -103,7 +104,7 @@ class ContextEngine:
         store_path: Path | None = None,
     ) -> None:
         self._detector = detector
-        self._store_path = store_path or (Path.home() / ".hermes" / "context")
+        self._store_path = store_path or (get_config_dir() / "context")
         self._store_path.mkdir(parents=True, exist_ok=True)
         self._latest_snapshot: ContextSnapshot | None = None
 

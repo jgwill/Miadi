@@ -18,11 +18,16 @@ from unittest.mock import patch
 
 import pytest
 import yaml
+from click.testing import CliRunner
 
-from hermes_navigator.models import UniverseConfig, UniverseRelation
-from hermes_navigator.universe_detector import UniverseDetector
 from hermes_navigator.audit import AuditLogger
+from hermes_navigator.cli import main
+from hermes_navigator.context_engine import ContextEngine
+from hermes_navigator.models import UniverseConfig, UniverseRelation
+from hermes_navigator.paths import get_config_dir
+from hermes_navigator.scene import SceneStore
 from hermes_navigator.session_store import SessionStore
+from hermes_navigator.universe_detector import UniverseDetector
 
 
 # ---------------------------------------------------------------------------
@@ -121,6 +126,79 @@ def test_full_example_file_parses(tmp_path: Path) -> None:
     assert miadi is not None
     assert miadi.direction == "east"
     assert len(miadi.relations) >= 1
+
+
+def test_hnavig_home_overrides_default_config_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "navigator-home"
+    monkeypatch.setenv("HNAVIG_HOME", str(override))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    assert get_config_dir() == override.resolve()
+
+
+def test_hermes_home_used_when_hnavig_home_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "hermes-home"
+    monkeypatch.delenv("HNAVIG_HOME", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(override))
+    assert get_config_dir() == override.resolve()
+
+
+def test_default_stores_follow_hnavig_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "demo-home"
+    monkeypatch.setenv("HNAVIG_HOME", str(override))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+
+    session_store = SessionStore()
+    scene_store = SceneStore()
+    audit = AuditLogger()
+
+    universes = _write_universes(
+        tmp_path, {"universes": [{"name": "miadi", "roots": [str(tmp_path)]}]}
+    )
+    detector = UniverseDetector(universes)
+    engine = ContextEngine(detector)
+
+    assert session_store._db_path == override.resolve() / "sessions.db"
+    assert scene_store._db_path == override.resolve() / "scenes.db"
+    assert audit._audit_dir == override.resolve() / "audit"
+    assert engine._store_path == override.resolve() / "context"
+
+
+def test_cli_detect_uses_isolated_hnavig_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "demo-home"
+    monkeypatch.setenv("HNAVIG_HOME", str(override))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    override.mkdir(parents=True, exist_ok=True)
+
+    repo_root = tmp_path / "Miadi"
+    repo_root.mkdir()
+    _write_universes(
+        override,
+        {
+            "universes": [
+                {
+                    "name": "miadi",
+                    "roots": [str(repo_root)],
+                    "remotes": ["github.com/jgwill/Miadi"],
+                }
+            ]
+        },
+    )
+
+    runner = CliRunner()
+    result = runner.invoke(main, ["detect", "--cwd", str(repo_root), "--format", "json"])
+
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert payload["universe_id"] == "miadi"
+    assert payload["signal_type"] == "PATH_PREFIX"
 
 
 # ---------------------------------------------------------------------------
