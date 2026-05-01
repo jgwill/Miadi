@@ -38,9 +38,27 @@ echo
 echo "== detect =="
 python -m hermes_navigator.cli detect --cwd "$repo_root" --format json
 echo
-
+echo
 echo "== ecf observe =="
 python -m hermes_navigator.cli ecf observe --format json | python3 -c 'import json,sys; payload=json.load(sys.stdin); print(json.dumps({"window_count": len(payload), "sample": payload[:5]}, indent=2))'
+
+echo
+
+echo "== context snapshot =="
+python - <<'PY'
+from hermes_navigator.config import load_config
+from hermes_navigator.context_engine import ContextEngine
+from hermes_navigator.universe_detector import UniverseDetector
+
+cfg = load_config()
+engine = ContextEngine(
+    detector=UniverseDetector(cfg.universes_config_path),
+    store_path=cfg.context_log_path.parent,
+)
+snapshot = engine.take_snapshot()
+print(f"seeded snapshot {snapshot.snapshot_id} with {len(snapshot.terminals)} terminals")
+PY
+python -m hermes_navigator.cli context --format json
 
 echo
 
