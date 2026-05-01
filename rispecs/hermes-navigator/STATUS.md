@@ -132,12 +132,13 @@ Copilot session and should be treated as new context for the next one.
 
 - [x] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
 - [x] isolated branch demo path exists via `examples/demo-miadi-workspace.sh`
-- [ ] `hnavig detect --cwd ~/src/Miadi` returns a universe match
-- [ ] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
+- [x] `hnavig detect --cwd ~/src/Miadi` returns a universe match
+- [x] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
 - [ ] `hnavig focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
 - [x] `~/.hermes/universes.yml` is the single config source
 - [ ] `hnavig context` reads from `~/.hermes/context/latest.json`
 - [x] **`hnavig ecf observe` enumerates open windows (wmctrl + /proc fallback)**
+- [x] **`hnavig focus miadi --desktop` indexes existing Terminator/Konsole windows by universe**
 - [x] **`hnavig scene activate <path>` creates/updates a workspace scene**
 - [x] **`hnavig scene snapshot` freezes the current scene**
 - [x] **`hnavig scene resume <name>` restores a scene**
@@ -147,7 +148,7 @@ Copilot session and should be treated as new context for the next one.
 - [ ] Versioned daemon socket envelope implemented
 - [ ] Socket and `~/.hermes` data permissions checked
 - [x] Atomic `latest.json` write implemented and tested
-- [ ] Active-controller mode TTL/downgrade policy implemented
+- [x] Active-controller mode TTL/downgrade policy implemented
 - [x] `~/.hermes/audit/actions.ndjson` implemented
 - [ ] Unknown action types fail closed
 

@@ -38,8 +38,9 @@ import sys
 from pathlib import Path
 
 from hermes_navigator.audit import AuditLogger
-from hermes_navigator.config import NavigatorConfig, load_config
+from hermes_navigator.config import NavigatorConfig, load_config, save_config
 from hermes_navigator.context_engine import ContextEngine
+from hermes_navigator.models import NavigatorMode
 from hermes_navigator.universe_detector import UniverseDetector
 
 _CONTRACT_VERSION = "hermes.navigator.daemon.v1"
@@ -163,6 +164,25 @@ class NavigatorDaemon:
         except OSError:
             pass
 
+    def _apply_startup_mode_policy(self) -> None:
+        """
+        Daemon restarts default back to observer unless controller persistence
+        was explicitly requested.
+        """
+        if self._config.mode != NavigatorMode.ACTIVE_CONTROLLER:
+            return
+        if self._config.persist_controller_across_restart:
+            return
+
+        self._config.mode = NavigatorMode.OBSERVER
+        self._config.controller_enabled_at = ""
+        config_dir = self._config.pid_file_path.parent
+        save_config(self._config, config_dir=config_dir)
+        AuditLogger(audit_dir=config_dir / "audit").log_mode_disabled(
+            via="daemon",
+            reason="restart_policy",
+        )
+
     # ------------------------------------------------------------------
     # Socket server
     # ------------------------------------------------------------------
@@ -258,6 +278,7 @@ class NavigatorDaemon:
 
     async def run(self, interval: float = 5.0) -> None:
         """Start daemon: check single-instance, write PID, start socket server, run collection loop."""
+        self._apply_startup_mode_policy()
         self._check_single_instance()
         self._write_pid()
         self._audit.log_daemon_event("daemon.startup", pid=os.getpid())
@@ -331,4 +352,3 @@ async def query_daemon(request: dict, socket_path: Path) -> dict | None:
         return json.loads(raw.decode())
     except (OSError, asyncio.TimeoutError, json.JSONDecodeError):
         return None
-

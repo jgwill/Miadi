@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -22,8 +23,16 @@ from click.testing import CliRunner
 
 from hermes_navigator.audit import AuditLogger
 from hermes_navigator.cli import main
+from hermes_navigator.config import NavigatorConfig, load_config
 from hermes_navigator.context_engine import ContextEngine
-from hermes_navigator.models import UniverseConfig, UniverseRelation
+from hermes_navigator.daemon import NavigatorDaemon
+from hermes_navigator.models import (
+    FocusResult,
+    NavigatorMode,
+    TerminalContext,
+    UniverseConfig,
+    UniverseRelation,
+)
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.scene import SceneStore
 from hermes_navigator.session_store import SessionStore
@@ -199,6 +208,138 @@ def test_cli_detect_uses_isolated_hnavig_home(
     payload = json.loads(result.output)
     assert payload["universe_id"] == "miadi"
     assert payload["signal_type"] == "PATH_PREFIX"
+
+
+def test_load_config_downgrades_expired_controller_mode(tmp_path: Path) -> None:
+    enabled_at = datetime.now(timezone.utc) - timedelta(minutes=45)
+    config_file = tmp_path / "config.yml"
+    config_file.write_text(
+        yaml.safe_dump(
+            {
+                "mode": "controller",
+                "controller": {
+                    "ttl_minutes": 30,
+                    "enabled_at": enabled_at.isoformat(),
+                    "persist_across_restart": False,
+                },
+            }
+        )
+    )
+
+    cfg = load_config(tmp_path)
+
+    assert cfg.mode == NavigatorMode.OBSERVER
+    persisted = yaml.safe_load(config_file.read_text())
+    assert persisted["mode"] == "observer"
+    assert persisted["controller"]["enabled_at"] == ""
+
+    audit_log = tmp_path / "audit" / "actions.ndjson"
+    record = json.loads(audit_log.read_text().strip())
+    assert record["event"] == "mode.expired"
+
+
+def test_load_config_keeps_unexpired_controller_mode(tmp_path: Path) -> None:
+    enabled_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    (tmp_path / "config.yml").write_text(
+        yaml.safe_dump(
+            {
+                "mode": "controller",
+                "controller": {
+                    "ttl_minutes": 30,
+                    "enabled_at": enabled_at.isoformat(),
+                    "persist_across_restart": False,
+                },
+            }
+        )
+    )
+
+    cfg = load_config(tmp_path)
+
+    assert cfg.mode == NavigatorMode.ACTIVE_CONTROLLER
+    assert not (tmp_path / "audit" / "actions.ndjson").exists()
+
+
+def test_daemon_startup_downgrades_non_persistent_controller(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    cfg = NavigatorConfig(
+        mode=NavigatorMode.ACTIVE_CONTROLLER,
+        controller_enabled_at=datetime.now(timezone.utc).isoformat(),
+        persist_controller_across_restart=False,
+        pid_file_path=tmp_path / "daemon.pid",
+        daemon_socket_path=tmp_path / "daemon.sock",
+        context_log_path=tmp_path / "context" / "log.ndjson",
+        universes_config_path=tmp_path / "universes.yml",
+    )
+
+    daemon = NavigatorDaemon(cfg)
+    daemon._apply_startup_mode_policy()
+
+    assert cfg.mode == NavigatorMode.OBSERVER
+    persisted = yaml.safe_load((tmp_path / "config.yml").read_text())
+    assert persisted["mode"] == "observer"
+
+    audit_log = tmp_path / "audit" / "actions.ndjson"
+    record = json.loads(audit_log.read_text().strip())
+    assert record["event"] == "mode.disabled"
+    assert record["reason"] == "restart_policy"
+
+
+def test_cli_mode_controller_requires_interactive_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+
+    runner = CliRunner()
+    result = runner.invoke(main, ["mode", "controller"])
+
+    assert result.exit_code == 2
+    assert "Requires interactive approval" in result.output
+
+
+def test_cli_focus_controller_requires_interactive_approval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    (tmp_path / "config.yml").write_text(
+        yaml.safe_dump(
+            {
+                "mode": "controller",
+                "controller": {
+                    "ttl_minutes": 0,
+                    "enabled_at": datetime.now(timezone.utc).isoformat(),
+                    "persist_across_restart": True,
+                },
+            }
+        )
+    )
+
+    proposed = FocusResult(
+        universe="miadi",
+        terminals_found=[
+            TerminalContext(
+                pid=123,
+                cwd=str(tmp_path),
+                tmux_pane="%1",
+                universe_id="miadi",
+                universe_confidence=80,
+            )
+        ],
+        action_taken="proposed",
+        approval_required=True,
+        proposed_target_pane="%1",
+    )
+
+    runner = CliRunner()
+    with patch("hermes_navigator.cli.UniverseFocus.focus_universe", return_value=proposed):
+        result = runner.invoke(main, ["focus", "miadi"])
+
+    assert result.exit_code == 2
+    assert "Approval required" in result.output
 
 
 # ---------------------------------------------------------------------------

@@ -14,6 +14,8 @@ The observer is read-only and never modifies system state.
 from __future__ import annotations
 
 import os
+import re
+import socket
 import subprocess
 from pathlib import Path
 
@@ -22,7 +24,7 @@ from hermes_navigator.models import WindowEvent
 # Known terminal/editor app names (comm / executable basename)
 _TERMINAL_APPS = frozenset(
     ["konsole", "xterm", "xfce4-terminal", "gnome-terminal", "alacritty",
-     "kitty", "wezterm", "tilix", "bash", "zsh", "fish"]
+     "kitty", "wezterm", "tilix", "terminator", "bash", "zsh", "fish"]
 )
 _EDITOR_APPS = frozenset(
     ["code", "kate", "gedit", "vim", "nvim", "emacs", "nano",
@@ -70,6 +72,52 @@ def _find_git_root(cwd: str) -> str | None:
     for parent in [current, *current.parents]:
         if (parent / ".git").exists():
             return str(parent)
+    return None
+
+
+def _local_hostnames() -> set[str]:
+    names = {socket.gethostname(), socket.gethostname().split(".")[0]}
+    try:
+        names.add(os.uname().nodename)
+        names.add(os.uname().nodename.split(".")[0])
+    except OSError:
+        pass
+    return {name for name in names if name}
+
+
+_TERMINATOR_CWD_TITLE = re.compile(r"^[^@\s]+@(?P<host>[^:]+):\s+(?P<cwd>.+)$")
+
+
+def _cwd_from_terminal_title(title: str) -> str | None:
+    """
+    Extract a local cwd from terminal titles like ``mia@gaia: /src/Miadi``.
+
+    Terminator exposes one long-lived process PID for many windows, so
+    ``/proc/<pid>/cwd`` often points to the parent launch directory instead of
+    the active terminal directory. Its default title carries the useful cwd.
+    Remote SSH titles are ignored to avoid mapping remote paths onto local
+    directories by accident.
+    """
+    match = _TERMINATOR_CWD_TITLE.match(title.strip())
+    if not match:
+        return None
+
+    host = match.group("host").split(".")[0]
+    if host not in _local_hostnames():
+        return None
+
+    raw_cwd = match.group("cwd").strip()
+    if not raw_cwd.startswith(("/", "~")):
+        return None
+
+    expanded = Path(os.path.expanduser(raw_cwd))
+    if expanded.exists():
+        try:
+            return str(expanded.resolve())
+        except OSError:
+            return str(expanded)
+    if raw_cwd.startswith("/"):
+        return raw_cwd
     return None
 
 
@@ -136,14 +184,19 @@ class DesktopObserver:
             except (ValueError, IndexError):
                 continue
 
+            comm = (_proc_comm(pid) or title.split()[0]) if title else "unknown"
+            app_class = _classify_app(comm)
             cwd = _proc_cwd(pid)
-            comm = _proc_comm(pid) or title.split()[0] if title else "unknown"
+            if app_class == "terminal":
+                title_cwd = _cwd_from_terminal_title(title)
+                if title_cwd:
+                    cwd = title_cwd
             repo_root = _find_git_root(cwd) if cwd else None
 
             events.append(
                 WindowEvent(
                     window_id=win_id,
-                    app=_classify_app(comm),
+                    app=app_class,
                     title=title,
                     pid=pid,
                     cwd=cwd,

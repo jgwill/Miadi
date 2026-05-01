@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -58,6 +59,48 @@ def _expand(value: str) -> Path:
     return Path(os.path.expandvars(os.path.expanduser(value)))
 
 
+def _parse_controller_enabled_at(value: str) -> datetime | None:
+    """Parse a persisted controller enable timestamp as UTC."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _controller_ttl_expired(config: NavigatorConfig) -> bool:
+    """Return True when active-controller mode has exceeded its TTL."""
+    if config.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        return False
+    if config.controller_ttl_minutes <= 0:
+        return False
+
+    enabled_at = _parse_controller_enabled_at(config.controller_enabled_at)
+    if enabled_at is None:
+        return True
+
+    expires_at = enabled_at + timedelta(minutes=config.controller_ttl_minutes)
+    return datetime.now(timezone.utc) >= expires_at
+
+
+def _downgrade_expired_controller(config: NavigatorConfig, config_dir: Path) -> None:
+    """Persist observer mode when a loaded controller lease has expired."""
+    if not _controller_ttl_expired(config):
+        return
+
+    config.mode = NavigatorMode.OBSERVER
+    config.controller_enabled_at = ""
+    save_config(config, config_dir=config_dir)
+
+    from hermes_navigator.audit import AuditLogger
+
+    AuditLogger(audit_dir=config_dir / "audit").log_mode_expired()
+
+
 def load_config(config_dir: Path | None = None) -> NavigatorConfig:
     """
     Load navigator config from the navigator state directory.
@@ -97,6 +140,8 @@ def load_config(config_dir: Path | None = None) -> NavigatorConfig:
     cfg.telegram_token = str(telegram.get("token", ""))
     cfg.telegram_allowlist = [str(u) for u in telegram.get("allowlist", [])]
     cfg.telegram_remote_approval = bool(telegram.get("remote_approval", False))
+
+    _downgrade_expired_controller(cfg, base)
 
     return cfg
 
