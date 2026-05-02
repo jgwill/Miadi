@@ -2,8 +2,9 @@
 """
 Context Engine — R2 of Hermes Navigator.
 
-Always-on background collector. Phase 1: TerminalCollector (tmux panes).
-Phase 2: EditorCollector. BrowserCollector: deferred.
+Always-on background collector. Phase 1: TerminalCollector (tmux panes)
+plus read-only desktop window observation. Phase 2: EditorCollector.
+BrowserCollector: deferred.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from hermes_navigator.models import ContextSnapshot, TerminalContext
+from hermes_navigator.desktop_observer import DesktopObserver
+from hermes_navigator.models import ContextSnapshot, TerminalContext, WindowEvent
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.universe_detector import UniverseDetector
 
@@ -108,10 +110,29 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
         )
         for t in raw.get("terminals", [])
     ]
+    desktop_windows = [
+        WindowEvent(
+            timestamp=w.get("timestamp", ""),
+            window_id=w.get("window_id", ""),
+            app=w.get("app", ""),
+            title=w.get("title", ""),
+            pid=w.get("pid", 0),
+            cwd=w.get("cwd"),
+            repo_root=w.get("repo_root"),
+            universe_id=w.get("universe_id"),
+            universe_confidence=w.get("universe_confidence", 0),
+            activity_id=w.get("activity_id"),
+            desktop_id=w.get("desktop_id"),
+            focus_state=w.get("focus_state", "background"),
+            context_confidence=w.get("context_confidence", 0),
+        )
+        for w in raw.get("desktop_windows", [])
+    ]
     return ContextSnapshot(
         snapshot_id=raw.get("snapshot_id", ""),
         timestamp=raw.get("timestamp", ""),
         terminals=terminals,
+        desktop_windows=desktop_windows,
         universe_summary=raw.get("universe_summary", {}),
     )
 
@@ -120,7 +141,7 @@ class ContextEngine:
     """
     Collects and stores environment context snapshots.
 
-    Phase 1 scope: TerminalCollector (tmux pane polling) only.
+    Phase 1 scope: tmux pane polling plus DesktopObserver window snapshots.
     EditorCollector and BrowserCollector are Phase 2+.
     """
 
@@ -128,10 +149,12 @@ class ContextEngine:
         self,
         detector: UniverseDetector,
         store_path: Path | None = None,
+        desktop_observer: DesktopObserver | None = None,
     ) -> None:
         self._detector = detector
         self._store_path = store_path or (get_config_dir() / "context")
         self._store_path.mkdir(parents=True, exist_ok=True)
+        self._desktop_observer = desktop_observer or DesktopObserver()
         self._latest_snapshot: ContextSnapshot | None = None
 
     @property
@@ -220,17 +243,42 @@ class ContextEngine:
 
         return terminals
 
+    def collect_desktop_snapshot(self) -> list[WindowEvent]:
+        """Collect current desktop windows and attach universe matches."""
+        try:
+            windows = self._desktop_observer.enumerate_windows()
+        except (OSError, PermissionError):
+            return []
+
+        for window in windows:
+            path = window.repo_root or window.cwd
+            if not path:
+                continue
+            try:
+                match = self._detector.detect(cwd=path)
+            except (OSError, PermissionError):
+                continue
+            if match:
+                window.universe_id = match.universe_id
+                window.universe_confidence = match.confidence
+        return windows
+
     def take_snapshot(self) -> ContextSnapshot:
         """Full environment snapshot."""
         terminals = self.collect_terminal_snapshot()
+        desktop_windows = self.collect_desktop_snapshot()
 
         universe_summary: dict[str, int] = {}
         for t in terminals:
             key = t.universe_id or "unknown"
             universe_summary[key] = universe_summary.get(key, 0) + 1
+        for w in desktop_windows:
+            key = w.universe_id or "unknown"
+            universe_summary[key] = universe_summary.get(key, 0) + 1
 
         snapshot = ContextSnapshot(
             terminals=terminals,
+            desktop_windows=desktop_windows,
             universe_summary=universe_summary,
         )
         self._latest_snapshot = snapshot

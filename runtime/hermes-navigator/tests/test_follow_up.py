@@ -155,6 +155,24 @@ def test_hermes_home_used_when_hnavig_home_missing(
     assert get_config_dir() == override.resolve()
 
 
+def test_get_config_dir_falls_back_when_default_home_is_unusable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    blocked = home / ".hermes"
+    blocked.mkdir()
+    blocked.chmod(0)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("HNAVIG_HOME", raising=False)
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.delenv("XDG_STATE_HOME", raising=False)
+    try:
+        assert get_config_dir() == home / ".local" / "state" / "hermes-navigator"
+    finally:
+        blocked.chmod(0o700)
+
+
 def test_default_stores_follow_hnavig_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -176,6 +194,18 @@ def test_default_stores_follow_hnavig_home(
     assert scene_store._db_path == override.resolve() / "scenes.db"
     assert audit._audit_dir == override.resolve() / "audit"
     assert engine._store_path == override.resolve() / "context"
+
+
+def test_load_config_uses_defaults_when_state_dir_is_unreadable(tmp_path: Path) -> None:
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    blocked.chmod(0)
+    try:
+        cfg = load_config(blocked)
+    finally:
+        blocked.chmod(0o700)
+
+    assert cfg.mode == NavigatorMode.OBSERVER
 
 
 def test_cli_detect_uses_isolated_hnavig_home(

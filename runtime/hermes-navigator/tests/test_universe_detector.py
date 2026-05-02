@@ -186,3 +186,15 @@ def test_empty_config_file_loads(tmp_path: Path) -> None:
 def test_missing_config_file_loads(tmp_path: Path) -> None:
     det = UniverseDetector(tmp_path / "nonexistent.yml")
     assert det.universes == []
+
+
+def test_unreadable_config_path_loads_empty(tmp_path: Path) -> None:
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    blocked.chmod(0)
+    try:
+        det = UniverseDetector(blocked / "universes.yml")
+    finally:
+        blocked.chmod(0o700)
+
+    assert det.universes == []

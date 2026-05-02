@@ -68,10 +68,17 @@ def _proc_comm(pid: int) -> str:
 
 def _find_git_root(cwd: str) -> str | None:
     """Walk up from cwd looking for a .git directory."""
-    current = Path(cwd).resolve()
+    try:
+        current = Path(cwd).resolve()
+    except (OSError, PermissionError):
+        return None
+
     for parent in [current, *current.parents]:
-        if (parent / ".git").exists():
-            return str(parent)
+        try:
+            if (parent / ".git").exists():
+                return str(parent)
+        except (OSError, PermissionError):
+            continue
     return None
 
 
@@ -111,7 +118,12 @@ def _cwd_from_terminal_title(title: str) -> str | None:
         return None
 
     expanded = Path(os.path.expanduser(raw_cwd))
-    if expanded.exists():
+    try:
+        exists = expanded.exists()
+    except (OSError, PermissionError):
+        return None
+
+    if exists:
         try:
             return str(expanded.resolve())
         except OSError:

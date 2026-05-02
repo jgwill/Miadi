@@ -72,6 +72,8 @@ def test_desktop_focus_lists_windows_for_universe(tmp_path: Path) -> None:
     windows = focus.list_universe_windows("mia")
 
     assert [w.window_id for w in windows] == ["0x1"]
+    assert windows[0].universe_id == "miadi"
+    assert windows[0].universe_confidence == 70
 
 
 def test_desktop_focus_activate_uses_wmctrl() -> None:

@@ -49,12 +49,22 @@ class UniverseDetector:
 
     def load_universes(self) -> list[UniverseConfig]:
         """Load universe definitions from the YAML registry."""
-        if not self._config_path.exists():
+        try:
+            config_exists = self._config_path.exists()
+        except (OSError, PermissionError):
             self._universes = []
             return self._universes
 
-        with self._config_path.open() as fh:
-            raw = yaml.safe_load(fh) or {}
+        if not config_exists:
+            self._universes = []
+            return self._universes
+
+        try:
+            with self._config_path.open() as fh:
+                raw = yaml.safe_load(fh) or {}
+        except (OSError, PermissionError):
+            self._universes = []
+            return self._universes
 
         universes = []
         for entry in raw.get("universes", []):
@@ -194,13 +204,19 @@ class UniverseDetector:
         Detect universe from working directory path prefix.
         Uses longest-match winner if multiple universes share a prefix.
         """
-        cwd_path = Path(os.path.expanduser(cwd)).resolve()
+        try:
+            cwd_path = Path(os.path.expanduser(cwd)).resolve()
+        except (OSError, PermissionError):
+            return None
 
         best: tuple[UniverseMatch, int] | None = None  # (match, prefix_length)
 
         for u in self._universes:
             for root in u.roots:
-                expanded = Path(os.path.expanduser(root)).resolve()
+                try:
+                    expanded = Path(os.path.expanduser(root)).resolve()
+                except (OSError, PermissionError):
+                    continue
                 try:
                     cwd_path.relative_to(expanded)
                     prefix_len = len(str(expanded))
