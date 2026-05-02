@@ -97,6 +97,10 @@ export async function POST(request: NextRequest) {
     await redis.set(redisKey, JSON.stringify(storedPayload), { ex: pdeTTL })
     trace("pde.webhook.stored", { redisKey, ttl: pdeTTL })
 
+    // Add to timestamp index (critical for listPdeDecompositions to find webhook-created PDEs)
+    await redis.zadd("pde:index:timestamp", { score: Date.now(), member: decomposition.id })
+    trace("pde.webhook.indexed", { id: decomposition.id })
+
     // Push to PDE events queue
     await redis.lpush("pde:events:queue", redisKey)
     trace("pde.webhook.queued", { redisKey })
