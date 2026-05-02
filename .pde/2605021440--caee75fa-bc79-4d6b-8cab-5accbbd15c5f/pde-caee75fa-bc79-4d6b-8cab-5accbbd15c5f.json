@@ -1,0 +1,415 @@
+{
+  "id": "caee75fa-bc79-4d6b-8cab-5accbbd15c5f",
+  "timestamp": "2026-05-02T18:40:35.915Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Issue #285: _ Implement PDE Management Optimization (Phase 1-3)\n\n## Context\n\nMiaCO v0.8.8 now delivers the foundation contract: raw inquiry artifacts + hardened meta.json session lineage (jgwill/mia-code#45). This unblocks Miadi's optimal PDE management to ship in three phases without waiting for fanout or strand-split expansions.\n\n**Upstream Blocker**: jgwill/mia-code#45 (completed 2026-05-02)  \n**Related Specs**: \n- `/src/mia-code/.pde/2605010927--27c5fcb3-caf0-41d8-b760-964e4b86d9fd/miaco-miadi-manifest-lineage-contract.md`\n- `rispecs/pde-orchestration-ceremony.rispec.md`\n\n---\n\n## Desired Outcome\n\nMiadi reads and orchestrates any PDE tree launched by decomposition, validates session lineage continuity, harvests artifacts from MiaCO execution, composes ceremony perspectives (Engineer/Ceremony/Story views), and persists consumed-tree records to Redis. Milestone closure generates complete narrative artifact chain (mino gist + ceremony report). System is implementation-sufficient that future fanout/strand-split plug into same reader without refactor.\n\n---\n\n## Structural Tension\n\n**Current Reality**: \n- PDE artifacts scattered across \\`.pde/*\\` folders\n- No validation that session lineage persists across children\n- No automated tree-walking or artifact harvesting\n- Ceremony composition is manual\n- Redis schema for consumed trees undefined\n\n**Desired State**: \n- Tree-reader abstracts all PDE tree navigation\n- Session lineage validated at consumption time\n- Artifacts harvested automatically from all children\n- Ceremony perspectives composed via medicine-wheel integration\n- Consumed-tree records persisted with full lineage chain\n- Milestone closure triggers mino gist export\n\n**Natural Progression**: Schema definition → tree-reader abstraction → consume route orchestration.\n\n---\n\n## Action Steps\n\n### Phase 1: PDE Metadata Schema & Audit\n\n1. **Audit Current State** — Glob \\`.pde/*/meta.json\\`, analyze fields, document drift. Output: \\`docs/pde-current-state-audit.md\\`\n2. **Define Meta.json v2 Schema** — Zod schema with: \\`pde_id\\`, \\`session_id\\`, \\`root_pde_id\\`, \\`parent_pde_id\\`, \\`children[]\\`, \\`status\\`, \\`artifact_paths\\`. Enforce: session_id == root_session_id.\n3. **Backward Compatibility** — Migrate v1 PDEs to v2. Test with real PDEs from \\`.pde/2604291809--orchestration-prep/\\`.\n4. **Rispec Documentation** — \\`rispecs/pde/pde-meta-schema.rispec.md\\` with schema, types, examples, lineage invariant.\n5. **Land**: \\`types/pde.ts\\`, \\`lib/pde/audit-current-state.ts\\`, \\`lib/pde/migrate-schema.ts\\`, audit report, rispec\n\n---\n\n### Phase 2: PDE Tree-Reader Library\n\n1. **Build Core** — \\`lib/pde/tree-reader.ts\\`: \\`readTree(rootUuid)\\`, \\`validateSessionLineage(tree)\\`, \\`walkTree()\\`, \\`harvestArtifacts()\\`. Error handling: 404, 422, 400.\n2. **Tests & Fixtures** — Simple/nested trees, broken lineage, missing artifacts. Test against real PDEs.\n3. **Rispec Documentation** — \\`rispecs/pde/pde-tree-reader.rispec.md\\` with interface, usage, fanout compatibility.\n4. **Land**: \\`lib/pde/tree-reader.ts\\`, \\`tests/pde-tree-reader.test.ts\\`, rispec\n\n---\n\n### Phase 3: Consume Route & Ceremony Composition\n\n1. **Build Consume Route** — \\`app/api/pde/consume/route.ts\\` POST endpoint. Flow: validate tree → harvest artifacts → medicine-wheel compose → generate context JSON/MD → persist Redis → return perspectives.\n2. **Redis Schema** — \\`lib/pde/redis-schema.ts\\`: key \\`pde:consumed:<root_session_id>\\`, value with lineage, artifacts, perspectives, gist URL.\n3. **Medicine-Wheel Integration** — Use \\`medicine-wheel-narrative-engine\\` to compose Engineer/Ceremony/Story views.\n4. **Milestone Closure Hook** — Auto-trigger consume + mino gist export on milestone close.\n5. **Tests** — Simple/multi-child trees, errors, Redis, perspectives, milestone closure.\n6. **Rispec Documentation** — \\`rispecs/pde/pde-consume-route.rispec.md\\`.\n7. **Land**: endpoint, Redis schema, tests, rispec\n\n---\n\n## Acceptance Criteria\n\n✅ **Phase 1**: Schema defined, audit complete, migration tested, rispec written  \n✅ **Phase 2**: Tree-reader reads arbitrary trees, validates lineage, harvests a…(truncated)",
+  "result": {
+    "primary": {
+      "action": "implement",
+      "target": "PDE Management Optimization across three phased deliverables (schema, tree-reader, consume route)",
+      "urgency": "session",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "audit",
+        "target": "current .pde/*/meta.json state and field drift",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "define",
+        "target": "meta.json v2 schema with session lineage invariants",
+        "implicit": false,
+        "dependency": "audit current .pde/*/meta.json state",
+        "confidence": 0.9
+      },
+      {
+        "action": "migrate",
+        "target": "v1 PDE artifacts to v2 schema with backward compatibility",
+        "implicit": false,
+        "dependency": "define meta.json v2 schema",
+        "confidence": 0.85
+      },
+      {
+        "action": "build",
+        "target": "tree-reader library for PDE navigation and artifact harvesting",
+        "implicit": false,
+        "dependency": "migrate v1 PDEs to v2",
+        "confidence": 0.9
+      },
+      {
+        "action": "validate",
+        "target": "session lineage continuity across PDE tree",
+        "implicit": false,
+        "dependency": "build tree-reader library",
+        "confidence": 0.85
+      },
+      {
+        "action": "implement",
+        "target": "consume route with medicine-wheel ceremony composition",
+        "implicit": false,
+        "dependency": "validate session lineage continuity",
+        "confidence": 0.9
+      },
+      {
+        "action": "persist",
+        "target": "consumed-tree records to Redis with full lineage chain",
+        "implicit": false,
+        "dependency": "implement consume route",
+        "confidence": 0.85
+      },
+      {
+        "action": "integrate",
+        "target": "medicine-wheel-narrative-engine for perspective composition",
+        "implicit": true,
+        "dependency": "implement consume route",
+        "confidence": 0.8
+      },
+      {
+        "action": "test",
+        "target": "tree-reader against real PDEs and broken lineage scenarios",
+        "implicit": false,
+        "dependency": "build tree-reader library",
+        "confidence": 0.9
+      },
+      {
+        "action": "test",
+        "target": "consume route with multi-child trees and Redis persistence",
+        "implicit": false,
+        "dependency": "implement consume route",
+        "confidence": 0.85
+      },
+      {
+        "action": "document",
+        "target": "rispecs for schema, tree-reader, and consume route",
+        "implicit": false,
+        "dependency": "implement consume route",
+        "confidence": 0.9
+      },
+      {
+        "action": "hook",
+        "target": "milestone closure to auto-trigger consume + mino gist export",
+        "implicit": false,
+        "dependency": "persist consumed-tree records to Redis",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        ".pde/*/meta.json",
+        ".pde/2604291809--orchestration-prep/*",
+        "rispecs/pde-orchestration-ceremony.rispec.md",
+        "/src/mia-code/.pde/2605010927--27c5fcb3-caf0-41d8-b760-964e4b86d9fd/miaco-miadi-manifest-lineage-contract.md",
+        "types/pde.ts",
+        "lib/pde/*",
+        "app/api/pde/consume/route.ts",
+        "lib/redis-schema.ts",
+        "package.json"
+      ],
+      "tools_required": [
+        "Glob",
+        "Read",
+        "Write",
+        "Edit",
+        "Bash"
+      ],
+      "assumptions": [
+        "MiaCO v0.8.8 delivers raw inquiry artifacts + hardened meta.json session lineage",
+        "jgwill/mia-code#45 is completed and unblocks this work",
+        "medicine-wheel-narrative-engine package is available for integration",
+        "Redis is configured and accessible for consumed-tree persistence",
+        "Existing .pde/* folders contain v1 meta.json that can be migrated",
+        "Mino gist export mechanism already exists and can be triggered",
+        "Future fanout/strand-split will plug into same reader without refactor"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "docs/pde-current-state-audit.md",
+        "types/pde.ts",
+        "lib/pde/audit-current-state.ts",
+        "lib/pde/migrate-schema.ts",
+        "lib/pde/tree-reader.ts",
+        "lib/pde/redis-schema.ts",
+        "app/api/pde/consume/route.ts",
+        "tests/pde-tree-reader.test.ts",
+        "tests/pde-consume-route.test.ts",
+        "rispecs/pde/pde-meta-schema.rispec.md",
+        "rispecs/pde/pde-tree-reader.rispec.md",
+        "rispecs/pde/pde-consume-route.rispec.md"
+      ],
+      "updates": [
+        "lib/pde/*",
+        ".pde/*/meta.json",
+        "rispecs/README.md"
+      ],
+      "communications": [
+        "Phase completion status updates to milestone-6 thread",
+        "Rispec documentation for each phase",
+        "Test coverage report"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand meta.json v2 schema requirements and session lineage invariants",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Envision PDE tree navigation as ceremony-aware abstraction",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Clarify Engineer/Ceremony/Story perspective composition from harvested artifacts",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Understand fanout/strand-split compatibility requirements",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Audit all .pde/*/meta.json files for current field usage and drift",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Analyze MiaCO v0.8.8 contract and session lineage requirements",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Research medicine-wheel-narrative-engine API for perspective composition",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Investigate existing Redis schema patterns in Miadi",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Study pde-orchestration-ceremony.rispec.md for ceremony composition patterns",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate tree-reader against real PDEs from .pde/2604291809--orchestration-prep/",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Test session lineage validation with broken lineage scenarios",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Test consume route with simple and multi-child trees",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Validate Redis persistence and retrieval of consumed-tree records",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Test backward compatibility of v1 to v2 migration",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Validate milestone closure hook triggers mino gist export",
+          "confidence": 0.75,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Define Zod schema for meta.json v2 with all required fields",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Implement tree-reader core functions: readTree, validateSessionLineage, walkTree, harvestArtifacts",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Build consume route POST endpoint with full orchestration flow",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Implement Redis schema and persistence layer for consumed trees",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Integrate medicine-wheel-narrative-engine for ceremony composition",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Write rispecs for schema, tree-reader, and consume route",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Migrate existing v1 PDEs to v2 schema",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Implement milestone closure hook for auto-consume and gist export",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Audit current .pde/*/meta.json state and document field drift",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Define Zod schema for meta.json v2 with session lineage fields",
+        "direction": "north",
+        "dependency": "Audit current .pde/*/meta.json state",
+        "completed": false
+      },
+      {
+        "text": "Write rispec for meta.json v2 schema with lineage invariant",
+        "direction": "north",
+        "dependency": "Define Zod schema for meta.json v2",
+        "completed": false
+      },
+      {
+        "text": "Implement v1 to v2 migration utility",
+        "direction": "north",
+        "dependency": "Define Zod schema for meta.json v2",
+        "completed": false
+      },
+      {
+        "text": "Test migration against real PDEs from orchestration-prep",
+        "direction": "west",
+        "dependency": "Implement v1 to v2 migration utility",
+        "completed": false
+      },
+      {
+        "text": "Implement tree-reader core: readTree, validateSessionLineage, walkTree, harvestArtifacts",
+        "direction": "north",
+        "dependency": "Test migration against real PDEs",
+        "completed": false
+      },
+      {
+        "text": "Write tests for tree-reader with simple/nested trees and broken lineage",
+        "direction": "west",
+        "dependency": "Implement tree-reader core",
+        "completed": false
+      },
+      {
+        "text": "Write rispec for tree-reader with interface and fanout compatibility",
+        "direction": "north",
+        "dependency": "Implement tree-reader core",
+        "completed": false
+      },
+      {
+        "text": "Define Redis schema for consumed-tree records",
+        "direction": "north",
+        "dependency": "Write rispec for tree-reader",
+        "completed": false
+      },
+      {
+        "text": "Research medicine-wheel-narrative-engine API",
+        "direction": "south",
+        "dependency": "Define Redis schema",
+        "completed": false
+      },
+      {
+        "text": "Implement consume route POST endpoint with tree validation",
+        "direction": "north",
+        "dependency": "Research medicine-wheel-narrative-engine API",
+        "completed": false
+      },
+      {
+        "text": "Integrate medicine-wheel ceremony composition into consume route",
+        "direction": "north",
+        "dependency": "Implement consume route POST endpoint",
+        "completed": false
+      },
+      {
+        "text": "Implement Redis persistence layer for consumed trees",
+        "direction": "north",
+        "dependency": "Integrate medicine-wheel ceremony composition",
+        "completed": false
+      },
+      {
+        "text": "Write tests for consume route with multi-child trees and Redis",
+        "direction": "west",
+        "dependency": "Implement Redis persistence layer",
+        "completed": false
+      },
+      {
+        "text": "Write rispec for consume route with orchestration flow",
+        "direction": "north",
+        "dependency": "Write tests for consume route",
+        "completed": false
+      },
+      {
+        "text": "Implement milestone closure hook for auto-consume and mino gist export",
+        "direction": "north",
+        "dependency": "Write rispec for consume route",
+        "completed": false
+      },
+      {
+        "text": "Validate milestone closure hook triggers correctly",
+        "direction": "west",
+        "dependency": "Implement milestone closure hook",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "How to handle PDEs with missing or malformed meta.json during migration",
+        "suggestion": "Define error handling strategy: skip, fail, or create default meta.json?"
+      },
+      {
+        "text": "Whether tree-reader should cache results or always read fresh from disk",
+        "suggestion": "Clarify performance vs freshness trade-off for typical tree sizes"
+      },
+      {
+        "text": "Format and structure of ceremony perspectives returned by consume route",
+        "suggestion": "Specify JSON schema or markdown format for Engineer/Ceremony/Story views"
+      },
+      {
+        "text": "What constitutes 'milestone closure' trigger event",
+        "suggestion": "Define if this is GitHub webhook, manual API call, or status change"
+      },
+      {
+        "text": "How to handle consume route when mino gist export fails",
+        "suggestion": "Decide if consume should roll back Redis or continue with partial success"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605021440--caee75fa-bc79-4d6b-8cab-5accbbd15c5f",
+  "pde_dir": "/src/Miadi/.pde/2605021440--caee75fa-bc79-4d6b-8cab-5accbbd15c5f",
+  "parent_pde_id": "1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "child_kind": "issue"
+}
