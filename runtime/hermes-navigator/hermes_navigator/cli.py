@@ -16,8 +16,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -63,57 +61,6 @@ def main(ctx: click.Context) -> None:
     """hnavig — Hermes Navigator: multiverse context management."""
     ctx.ensure_object(dict)
     ctx.obj["config"] = load_config()
-
-
-# ---------------------------------------------------------------------------
-# doctor
-# ---------------------------------------------------------------------------
-
-
-@main.command()
-@click.option("--install", is_flag=True, default=False, help="Attempt to install missing dependencies.")
-@click.pass_context
-def doctor(ctx: click.Context, install: bool) -> None:
-    """Check for required system dependencies (R-ECF)."""
-    deps = {
-        "tmux": "Required for terminal focus and action execution (R4, R5).",
-        "wmctrl": "Highly recommended for window metadata in ECF (R-ECF).",
-        "xdotool": "Recommended for detecting focused windows (R-ECF).",
-    }
-
-    all_ok = True
-    table = Table(title="Hermes Navigator Doctor — System Dependencies")
-    table.add_column("Dependency", style="cyan")
-    table.add_column("Status")
-    table.add_column("Notes", style="dim")
-
-    for dep, note in deps.items():
-        found = shutil.which(dep) is not None
-        status = "[green]✓ Found[/green]" if found else "[red]✗ Missing[/red]"
-        if not found:
-            all_ok = False
-        table.add_row(dep, status, note)
-
-    console.print(table)
-
-    if not all_ok:
-        if install:
-            script_path = Path(__file__).parent.parent / "scripts" / "setup-system-deps.sh"
-            if script_path.exists():
-                console.print(f"[yellow]Running setup script:[/yellow] {script_path}")
-                os.chmod(script_path, 0o755)
-                try:
-                    subprocess.run([str(script_path)], check=True)
-                except subprocess.CalledProcessError:
-                    console.print("[red]Installation failed.[/red]")
-                    sys.exit(1)
-            else:
-                console.print(f"[red]Setup script not found at {script_path}[/red]")
-                sys.exit(1)
-        else:
-            console.print("[yellow]Tip:[/yellow] Run `hnavig doctor --install` to install missing dependencies.")
-    else:
-        console.print("[green]✓ All system dependencies are present.[/green]")
 
 
 # ---------------------------------------------------------------------------
@@ -856,9 +803,16 @@ def scene_snapshot(ctx: click.Context, name: str | None, scene_id: str | None,
     """Snapshot the current (or named) scene — freezes it for later resume."""
     cfg: NavigatorConfig = ctx.obj["config"]
     store = SceneStore(cfg.scene_db_path)
+    detector = _get_detector(cfg)
+    engine = _get_engine(cfg, detector)
 
     async def _run() -> None:
-        sc = await store.snapshot_scene(scene_id=scene_id, name=name)
+        snapshot = engine.take_snapshot()
+        sc = await store.snapshot_scene(
+            scene_id=scene_id,
+            name=name,
+            context_snapshot_id=snapshot.snapshot_id,
+        )
         if not sc:
             console.print("[yellow]No active scene found to snapshot.[/yellow]")
             return
@@ -872,6 +826,8 @@ def scene_snapshot(ctx: click.Context, name: str | None, scene_id: str | None,
             f"[dim]({sc.scene_id[:8]})[/dim]"
         )
         console.print(f"  Status: {sc.status}")
+        if sc.context_snapshot_id:
+            console.print(f"  Context: {sc.context_snapshot_id}")
 
     asyncio.run(_run())
 

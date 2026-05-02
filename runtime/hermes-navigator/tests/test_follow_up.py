@@ -342,6 +342,71 @@ def test_cli_focus_controller_requires_interactive_approval(
     assert "Approval required" in result.output
 
 
+def test_scene_snapshot_captures_context_snapshot_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "demo-home"
+    monkeypatch.setenv("HNAVIG_HOME", str(override))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    override.mkdir(parents=True, exist_ok=True)
+
+    repo_root = tmp_path / "mightyeagle"
+    repo_root.mkdir()
+    _write_universes(
+        override,
+        {
+            "universes": [
+                {
+                    "name": "miadi",
+                    "roots": [str(repo_root)],
+                    "remotes": ["github.com/jgwill/Miadi"],
+                }
+            ]
+        },
+    )
+    (override / "config.yml").write_text(
+        "\n".join(
+            [
+                "mode: observer",
+                f"universes_config: {override / 'universes.yml'}",
+                f"session_db: {override / 'sessions.db'}",
+                f"scene_db: {override / 'scenes.db'}",
+                f"context_log: {override / 'context' / 'log.ndjson'}",
+                "",
+            ]
+        )
+    )
+
+    runner = CliRunner()
+
+    activate = runner.invoke(
+        main,
+        [
+            "scene",
+            "activate",
+            str(repo_root),
+            "--issue",
+            "jgwill/Miadi#265",
+            "--format",
+            "json",
+        ],
+    )
+    assert activate.exit_code == 0
+
+    snap = runner.invoke(
+        main, ["scene", "snapshot", repo_root.name, "--format", "json"]
+    )
+    assert snap.exit_code == 0
+    snap_payload = json.loads(snap.output)
+    context_snapshot_id = snap_payload["context_snapshot_id"]
+    assert context_snapshot_id
+
+    latest = override / "context" / "latest.json"
+    assert latest.exists()
+    latest_payload = json.loads(latest.read_text())
+    assert latest_payload["snapshot_id"] == context_snapshot_id
+
+
 # ---------------------------------------------------------------------------
 # AuditLogger
 # ---------------------------------------------------------------------------
