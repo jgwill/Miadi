@@ -3,6 +3,10 @@
 
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 **ECF Issue:** [jgwill/Miadi#250](https://github.com/jgwill/Miadi/issues/250)
+**Service Issue:** [jgwill/Miadi#290](https://github.com/jgwill/Miadi/issues/290)
+**Overlay Issue:** [jgwill/Miadi#291](https://github.com/jgwill/Miadi/issues/291)
+**Mapping Issue:** [jgwill/Miadi#292](https://github.com/jgwill/Miadi/issues/292)
+**Polling Cost Issue:** [jgwill/Miadi#293](https://github.com/jgwill/Miadi/issues/293)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
 **Branch:** `copilot/develop-multiverse-context-management`
 **Last Updated:** 2026-05-02
@@ -24,7 +28,11 @@ universe detection substrate.
 - `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
 - isolated demo/state root via `HNAVIG_HOME` / `HERMES_HOME` for safe local try-runs
 - scene snapshots now capture a persisted `context_snapshot_id` so the demo proves scene↔context linkage
-- 120 tests pass, including the isolated scene-snapshot/context smoke path
+- context snapshots now persist `desktop_windows`, so daemon polling captures workstation window state
+- `hnavig service` writes and controls a user-level systemd service for the daemon
+- runtime state falls back to `~/.local/state/hermes-navigator` when `~/.hermes` is inaccessible
+- live Gaia service is installed with a 15-second interval; polling-cost follow-up is tracked in #293
+- 132 tests pass, including the isolated scene-snapshot/context smoke path, desktop-window context fusion, and user-service helpers
 
 ---
 
@@ -52,11 +60,11 @@ Copilot session and should be treated as new context for the next one.
 | Config | All | `hermes_navigator/config.py` | Implemented scaffold + scene_db_path |
 | Universe Detector | R1 | `hermes_navigator/universe_detector.py` | Implemented and tested |
 | Universe Focus | R4 | `hermes_navigator/focus.py` | Implemented and tested |
-| Context Engine | R2 | `hermes_navigator/context_engine.py` | Implemented scaffold with tests |
+| Context Engine | R2 | `hermes_navigator/context_engine.py` | Implemented tmux + desktop-window snapshots with tests |
 | Session Store | R7 | `hermes_navigator/session_store.py` | Implemented and tested |
 | Approval Queue | R5 | `hermes_navigator/approval_queue.py` | Implemented and tested |
 | Mode Gating | R3 | `config.py`, `cli.py`, `07-mode-and-safety.spec.md` | Implemented basic toggle; spec upgraded |
-| Daemon | R9 | `hermes_navigator/daemon.py`, `06-daemon-lifecycle.spec.md` | Implemented basic socket daemon; lifecycle spec added |
+| Daemon | R9 | `hermes_navigator/daemon.py`, `service.py`, `06-daemon-lifecycle.spec.md` | Implemented socket daemon + user-level service helper; lifecycle spec added |
 | **Desktop Observer** | **R-ECF** | **`hermes_navigator/desktop_observer.py`** | **Implemented (wmctrl + /proc fallback)** |
 | **Scene Store** | **R-ECF** | **`hermes_navigator/scene.py`** | **Implemented (activate/snapshot/resume)** |
 | **Scene Launcher** | **R-ECF** | **`hermes_navigator/scene.py`** | **Implemented (ACTIVE_CONTROLLER mode)** |
@@ -66,7 +74,7 @@ Copilot session and should be treated as new context for the next one.
 | Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/universes.yml` | Written; relation fields + isolated demo config now exercised |
-| Tests | — | `runtime/hermes-navigator/tests/` | **120 tests** covering ECF, follow-up hardening, isolated state roots, and the scene-snapshot/context demo path |
+| Tests | — | `runtime/hermes-navigator/tests/` | **132 tests** covering ECF, follow-up hardening, isolated state roots, scene-snapshot/context demo path, desktop-window context fusion, and user-service helpers |
 
 ---
 
@@ -148,6 +156,7 @@ Copilot session and should be treated as new context for the next one.
 
 - [ ] Versioned daemon socket envelope implemented
 - [ ] Socket and `~/.hermes` data permissions checked
+- [x] User-level daemon service install/start/stop/status command exists
 - [x] Atomic `latest.json` write implemented and tested
 - [x] Active-controller mode TTL/downgrade policy implemented
 - [x] `~/.hermes/audit/actions.ndjson` implemented
@@ -172,21 +181,27 @@ Copilot session and should be treated as new context for the next one.
 
 ## Recommendations For Next Copilot Session
 
-1. Implement the low-risk config/schema follow-up first: `direction` and
-   `relations` fields in `UniverseConfig`, example config, and parser tests.
-2. Add daemon lifecycle hardening: versioned request envelope, socket permission
+1. Validate and land the user-level daemon service path in #290: editable
+   install, `hnavig service install --now`, status, and context freshness.
+2. Build the first real desktop overlay in #291; the docs UI is a mock/prototype,
+   not the running interaction surface.
+3. Improve desktop-window universe identity in #292 so captured windows become
+   mapped windows across symlinks, alternate roots, and terminal-title paths.
+4. Reduce always-on polling cost in #293 before keeping the service at high
+   frequency on large workstations.
+5. Add daemon lifecycle hardening: versioned request envelope, socket permission
    checks, single-instance PID handling, and structured errors.
-3. Add audit logging for mode transitions and approval lifecycle events before
+6. Add audit logging for mode transitions and approval lifecycle events before
    expanding active-controller behavior.
-4. Align `03-session-store.spec.md` schema with the implemented partial unique
+7. Align `03-session-store.spec.md` schema with the implemented partial unique
    index and add a `session show`/rehydration detail path.
-5. Add skill manifest versioning semantics and parity tests for one non-Claude
+8. Add skill manifest versioning semantics and parity tests for one non-Claude
    Hermes-class caller path, even if the second caller is a fixture.
-6. Keep Telegram same-host and single-user for v1; do not add remote bridge
+9. Keep Telegram same-host and single-user for v1; do not add remote bridge
    networking in this PR.
-7. Do not broaden beyond tmux until the current tmux contract is measured and
+10. Do not broaden beyond tmux until the current tmux contract is measured and
    stable; WezTerm/tmuxp/Zellij are future substrate adapters, not v1 blockers.
-8. Address Perplexity's remaining original-spec findings now that the blockers
+11. Address Perplexity's remaining original-spec findings now that the blockers
    are named: context snapshot indexing/retention, timestamped channel events,
    enum/literal typing for status fields, `action_expired` surfaces, and prompt
    parsing noise guards.

@@ -92,18 +92,25 @@ class ContextSnapshot:
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
     terminals: list[TerminalContext] = field(default_factory=list)
+    desktop_windows: list["WindowEvent"] = field(default_factory=list)
     editor_buffers: list[str] = field(default_factory=list)  # Phase 2
     universe_summary: dict[str, int] = field(default_factory=dict)
 
     def for_universe(self, universe_id: str) -> "ContextSnapshot":
         """Return a copy filtered to a specific universe."""
         filtered = [t for t in self.terminals if t.universe_id == universe_id]
+        filtered_windows = [
+            w for w in self.desktop_windows if w.universe_id == universe_id
+        ]
         return ContextSnapshot(
             snapshot_id=self.snapshot_id,
             timestamp=self.timestamp,
             terminals=filtered,
+            desktop_windows=filtered_windows,
             editor_buffers=self.editor_buffers,
-            universe_summary={universe_id: len(filtered)},
+            universe_summary={
+                universe_id: len(filtered) + len(filtered_windows),
+            },
         )
 
     def to_dict(self) -> dict:
@@ -125,6 +132,7 @@ class ContextSnapshot:
                 }
                 for t in self.terminals
             ],
+            "desktop_windows": [w.to_dict() for w in self.desktop_windows],
             "editor_buffers": self.editor_buffers,
         }
 
@@ -196,6 +204,8 @@ class WindowEvent:
     pid: int = 0
     cwd: str | None = None
     repo_root: str | None = None
+    universe_id: str | None = None
+    universe_confidence: int = 0
     activity_id: str | None = None   # KDE Plasma activity UUID
     desktop_id: str | None = None    # virtual desktop index
     focus_state: str = "background"  # "focused" | "background" | "minimized"
@@ -210,6 +220,8 @@ class WindowEvent:
             "pid": self.pid,
             "cwd": self.cwd,
             "repo_root": self.repo_root,
+            "universe_id": self.universe_id,
+            "universe_confidence": self.universe_confidence,
             "activity_id": self.activity_id,
             "desktop_id": self.desktop_id,
             "focus_state": self.focus_state,

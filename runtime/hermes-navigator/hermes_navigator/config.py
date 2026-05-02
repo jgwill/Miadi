@@ -111,11 +111,19 @@ def load_config(config_dir: Path | None = None) -> NavigatorConfig:
 
     cfg = NavigatorConfig()
 
-    if not config_file.exists():
+    try:
+        config_exists = config_file.exists()
+    except (OSError, PermissionError):
         return cfg
 
-    with config_file.open() as fh:
-        raw = yaml.safe_load(fh) or {}
+    if not config_exists:
+        return cfg
+
+    try:
+        with config_file.open() as fh:
+            raw = yaml.safe_load(fh) or {}
+    except (OSError, PermissionError):
+        return cfg
 
     if "mode" in raw:
         cfg.mode = NavigatorMode(raw["mode"])

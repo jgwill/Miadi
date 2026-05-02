@@ -14,8 +14,16 @@ from hermes_navigator.context_engine import (
     _parse_since,
     _snapshot_before_cutoff,
 )
-from hermes_navigator.models import ContextSnapshot, TerminalContext
+from hermes_navigator.models import ContextSnapshot, TerminalContext, WindowEvent
 from hermes_navigator.universe_detector import UniverseDetector
+
+
+class StubDesktopObserver:
+    def __init__(self, windows: list[WindowEvent]) -> None:
+        self._windows = windows
+
+    def enumerate_windows(self) -> list[WindowEvent]:
+        return self._windows
 
 
 @pytest.fixture
@@ -103,6 +111,83 @@ def test_snapshot_to_dict_round_trip(engine: ContextEngine, tmp_path) -> None:
     assert raw["universe_summary"]["miadi"] == 1
     assert raw["terminals"][0]["tmux_pane"] == "%1"
     assert raw["terminals"][0]["universe_id"] == "miadi"
+
+
+def test_snapshot_persists_desktop_windows(tmp_path) -> None:
+    repo = tmp_path / "Miadi"
+    repo.mkdir()
+    (tmp_path / "universes.yml").write_text(
+        f"universes:\n  - name: miadi\n    roots:\n      - {repo}\n"
+    )
+    observer = StubDesktopObserver(
+        [
+            WindowEvent(
+                window_id="0x1",
+                app="terminal",
+                title="mia@gaia: Miadi",
+                pid=123,
+                cwd=str(repo),
+                repo_root=str(repo),
+                focus_state="focused",
+            )
+        ]
+    )
+    engine = ContextEngine(
+        detector=UniverseDetector(tmp_path / "universes.yml"),
+        store_path=tmp_path / "ctx",
+        desktop_observer=observer,
+    )
+
+    snap = engine.take_snapshot()
+
+    assert snap.desktop_windows[0].universe_id == "miadi"
+    assert snap.universe_summary["miadi"] == 1
+    latest = json.loads((tmp_path / "ctx" / "latest.json").read_text())
+    assert latest["desktop_windows"][0]["window_id"] == "0x1"
+    assert latest["desktop_windows"][0]["universe_id"] == "miadi"
+
+
+def test_get_context_universe_filters_desktop_windows(tmp_path) -> None:
+    miadi = tmp_path / "Miadi"
+    other = tmp_path / "Other"
+    miadi.mkdir()
+    other.mkdir()
+    (tmp_path / "universes.yml").write_text(
+        f"universes:\n  - name: miadi\n    roots:\n      - {miadi}\n"
+    )
+    observer = StubDesktopObserver(
+        [
+            WindowEvent(window_id="0x1", app="terminal", cwd=str(miadi)),
+            WindowEvent(window_id="0x2", app="terminal", cwd=str(other)),
+        ]
+    )
+    engine = ContextEngine(
+        detector=UniverseDetector(tmp_path / "universes.yml"),
+        store_path=tmp_path / "ctx",
+        desktop_observer=observer,
+    )
+
+    engine.take_snapshot()
+    snap = engine.get_context(universe_id="miadi")
+
+    assert [w.window_id for w in snap.desktop_windows] == ["0x1"]
+    assert snap.universe_summary == {"miadi": 1}
+
+
+def test_desktop_observation_permission_error_degrades_to_empty(tmp_path) -> None:
+    class FailingObserver:
+        def enumerate_windows(self) -> list[WindowEvent]:
+            raise PermissionError("blocked")
+
+    engine = ContextEngine(
+        detector=UniverseDetector(tmp_path / "universes.yml"),
+        store_path=tmp_path / "ctx",
+        desktop_observer=FailingObserver(),
+    )
+
+    snap = engine.take_snapshot()
+
+    assert snap.desktop_windows == []
 
 
 def test_log_ndjson_appended(engine: ContextEngine, tmp_path) -> None:

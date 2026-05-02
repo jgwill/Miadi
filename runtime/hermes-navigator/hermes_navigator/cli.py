@@ -34,6 +34,12 @@ from hermes_navigator.focus import UniverseFocus
 from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.scene import SceneLauncher, SceneStore
+from hermes_navigator.service import (
+    SERVICE_NAME,
+    systemctl_user,
+    user_service_path,
+    write_user_service,
+)
 from hermes_navigator.session_store import SessionStore
 from hermes_navigator.universe_detector import UniverseDetector
 
@@ -354,7 +360,7 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
     if fmt == "summary":
         console.print(f"[bold]Context Snapshot[/bold] — {snapshot.timestamp}")
         for u, count in snapshot.universe_summary.items():
-            console.print(f"  [cyan]{u}[/cyan]: {count} terminal(s)")
+            console.print(f"  [cyan]{u}[/cyan]: {count} observed item(s)")
         return
 
     # Table view
@@ -379,8 +385,27 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
         )
 
     console.print(table)
-    if not snapshot.terminals:
-        console.print("[dim]No terminal data. Run `hnavig daemon` to collect context.[/dim]")
+    if snapshot.desktop_windows:
+        window_table = Table(title="Desktop Windows")
+        window_table.add_column("Window", style="dim")
+        window_table.add_column("App")
+        window_table.add_column("Universe", style="bold cyan")
+        window_table.add_column("Focus")
+        window_table.add_column("CWD")
+        window_table.add_column("Title", style="dim")
+        for w in snapshot.desktop_windows:
+            window_table.add_row(
+                w.window_id,
+                w.app,
+                w.universe_id or "[dim]unknown[/dim]",
+                w.focus_state,
+                w.cwd or "",
+                w.title[:_MAX_COMMAND_DISPLAY_LENGTH],
+            )
+        console.print(window_table)
+
+    if not snapshot.terminals and not snapshot.desktop_windows:
+        console.print("[dim]No context data. Run `hnavig daemon` to collect context.[/dim]")
 
 
 # ---------------------------------------------------------------------------
@@ -643,6 +668,113 @@ def daemon(ctx: click.Context, interval: float) -> None:
 
     d = NavigatorDaemon(cfg)
     asyncio.run(d.run(interval=interval))
+
+
+# ---------------------------------------------------------------------------
+# service
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def service() -> None:
+    """Install and control the user-level Hermes Navigator daemon service."""
+
+
+def _print_service_result(result_stdout: str, result_stderr: str) -> None:
+    if result_stdout.strip():
+        click.echo(result_stdout.rstrip())
+    if result_stderr.strip():
+        click.echo(result_stderr.rstrip(), err=True)
+
+
+@service.command("install")
+@click.option("--interval", default=5.0, show_default=True,
+              help="Polling interval in seconds.")
+@click.option("--state-home", type=click.Path(path_type=Path), default=None,
+              help="Optional HNAVIG_HOME override for this service.")
+@click.option("--now", is_flag=True, default=False,
+              help="Enable and start the service immediately.")
+def service_install(interval: float, state_home: Path | None, now: bool) -> None:
+    """Write the systemd user service file."""
+    path = write_user_service(interval=interval, state_home=state_home)
+    console.print(f"[green]✓[/green] Wrote [cyan]{path}[/cyan]")
+
+    reload_result = systemctl_user("daemon-reload")
+    if not reload_result.ok:
+        console.print(
+            "[yellow]systemctl --user daemon-reload failed.[/yellow] "
+            "The service file was written, but systemd may not be available."
+        )
+        _print_service_result(reload_result.stdout, reload_result.stderr)
+        return
+
+    console.print("[green]✓[/green] Reloaded user systemd manager")
+    if not now:
+        console.print(f"[dim]Start with:[/dim] hnavig service start")
+        return
+
+    enable_result = systemctl_user("enable", "--now", SERVICE_NAME)
+    _print_service_result(enable_result.stdout, enable_result.stderr)
+    if not enable_result.ok:
+        raise click.ClickException("Failed to enable/start Hermes Navigator service.")
+    console.print(f"[green]✓[/green] Enabled and started [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("start")
+def service_start() -> None:
+    """Start the user-level daemon service."""
+    result = systemctl_user("start", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Failed to start Hermes Navigator service.")
+    console.print(f"[green]✓[/green] Started [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("stop")
+def service_stop() -> None:
+    """Stop the user-level daemon service."""
+    result = systemctl_user("stop", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Failed to stop Hermes Navigator service.")
+    console.print(f"[green]✓[/green] Stopped [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("restart")
+def service_restart() -> None:
+    """Restart the user-level daemon service."""
+    result = systemctl_user("restart", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Failed to restart Hermes Navigator service.")
+    console.print(f"[green]✓[/green] Restarted [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("status")
+def service_status() -> None:
+    """Show the user-level daemon service status."""
+    path = user_service_path()
+    console.print(f"[bold]Service file:[/bold] {path}")
+    result = systemctl_user("status", "--no-pager", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Hermes Navigator service is not active.")
+
+
+@service.command("uninstall")
+def service_uninstall() -> None:
+    """Disable and remove the user-level daemon service file."""
+    disable_result = systemctl_user("disable", "--now", SERVICE_NAME)
+    _print_service_result(disable_result.stdout, disable_result.stderr)
+    path = user_service_path()
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        raise click.ClickException(f"Failed to remove {path}: {exc}") from exc
+
+    reload_result = systemctl_user("daemon-reload")
+    _print_service_result(reload_result.stdout, reload_result.stderr)
+    console.print(f"[green]✓[/green] Removed [cyan]{path}[/cyan]")
 
 
 # ---------------------------------------------------------------------------

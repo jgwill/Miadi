@@ -42,6 +42,9 @@ hnavig context
 
 # Start background daemon
 hnavig daemon
+
+# Install/start as a user service
+hnavig service install --interval 15 --now
 ```
 
 ## Fast Demo Path For This Branch
@@ -214,6 +217,47 @@ hnavig scene activate /path/to/project --launch
 #   ~/.hermes/daemon.pid             (PID file)
 ```
 
+### User Service
+
+Hermes Navigator should run as a **user service**, not a root/system service.
+It observes your user terminals, desktop windows, tmux panes, and user-owned
+state. The service writes a systemd user unit at
+`~/.config/systemd/user/hermes-navigator.service`.
+
+```bash
+# Install and start immediately
+hnavig service install --interval 15 --now
+
+# If you want an explicit isolated runtime state:
+hnavig service install --interval 15 --state-home ~/.local/state/hermes-navigator --now
+
+# Control it later
+hnavig service status
+hnavig service restart
+hnavig service stop
+hnavig service uninstall
+```
+
+If `~/.hermes` exists but is not accessible to your current user, Navigator
+falls back to `~/.local/state/hermes-navigator`. If `systemctl --user` is
+unavailable, keep using `hnavig daemon` in a terminal or a local process manager
+until the desktop session imports user services.
+
+### Desktop App / Overlay
+
+There is not yet a real floating Hermes window. The current working surfaces
+are:
+
+- `hnavig context` — current daemon snapshot, including desktop windows
+- `hnavig focus <universe> --desktop` — matching terminal windows
+- `hnavig session ...` — named session continuity
+- `app/docs/miadi-agent/navigator` — an interactive docs/mock UI that shows the
+  intended overlay, approval queue, sessions, and Telegram continuity story
+
+The desktop overlay is specified in
+`rispecs/hermes-navigator/05-ui-surface.spec.md`, but implementation remains the
+next product step.
+
 ---
 
 ## Architecture Overview
@@ -230,7 +274,7 @@ universes.yml ──► UniverseDetector ──► ContextEngine ──► Daemo
 
 **Data flow (Phase 1):**
 1. `UniverseDetector` reads `universes.yml` and detects universe identity for tmux panes
-2. `ContextEngine` polls tmux every N seconds and builds `ContextSnapshot`
+2. `ContextEngine` polls tmux and desktop windows every N seconds and builds `ContextSnapshot`
 3. `Daemon` runs `ContextEngine.start_continuous()` and writes to `~/.hermes/`
 4. CLI commands query the daemon or directly invoke detection/focus
 

@@ -87,6 +87,22 @@ def test_find_git_root_at_root_itself(tmp_path) -> None:
     assert root == str(tmp_path)
 
 
+def test_find_git_root_skips_unreadable_ancestors(tmp_path) -> None:
+    class _PermissionPath(type(Path())):
+        def resolve(self):  # type: ignore[override]
+            return self
+
+        @property
+        def parents(self):  # type: ignore[override]
+            return (self / "parent",)
+
+        def exists(self, *args, **kwargs):  # type: ignore[override]
+            raise PermissionError("blocked")
+
+    with patch("hermes_navigator.desktop_observer.Path", _PermissionPath):
+        assert _find_git_root(str(tmp_path)) is None
+
+
 # ---------------------------------------------------------------------------
 # _cwd_from_terminal_title
 # ---------------------------------------------------------------------------
@@ -104,6 +120,21 @@ def test_cwd_from_terminator_title_ignores_remote_host(tmp_path) -> None:
     with patch("hermes_navigator.desktop_observer._local_hostnames",
                return_value={"gaia"}):
         cwd = _cwd_from_terminal_title(f"mia@eury: {tmp_path}")
+
+    assert cwd is None
+
+
+def test_cwd_from_terminator_title_ignores_unreadable_path(tmp_path) -> None:
+    class _PermissionPath(type(Path())):
+        def exists(self, *args, **kwargs):  # type: ignore[override]
+            raise PermissionError("blocked")
+
+    with (
+        patch("hermes_navigator.desktop_observer._local_hostnames",
+              return_value={"gaia"}),
+        patch("hermes_navigator.desktop_observer.Path", _PermissionPath),
+    ):
+        cwd = _cwd_from_terminal_title(f"mia@gaia: {tmp_path}")
 
     assert cwd is None
 

@@ -38,6 +38,8 @@ class DesktopFocus:
                 continue
             universe_match = self._detector.detect(cwd=path)
             if universe_match and universe_match.universe_id == canonical:
+                event.universe_id = universe_match.universe_id
+                event.universe_confidence = universe_match.confidence
                 matches.append(event)
 
         return sorted(
