@@ -1,15 +1,15 @@
 You are the main synthesis lane for a Miadi improvement review wave.
 
 First, read:
-- /a/src/Miadi-18/.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep/context-pack.md
-- /a/src/Miadi-18/.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep/session-notes.md
+- /src/Miadi/.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep/context-pack.md
+- /src/Miadi/.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep/session-notes.md
 
 Then immediately spawn these subordinate lanes with the task tool before doing any synthesis yourself:
 
 Lane A — Repo & PDE history (explore)
-- Read /a/src/Miadi-18/.pde/2604291809--e9a2db94-ca37-43d5-a52d-dc29d8db40c2
-- Read /a/src/Miadi-18/.pde/2604160616--534a894e-5ba5-4552-9c57-eb209f4d2120
-- Read /a/src/Miadi-18/CLAUDE.md, README.md, ROADMAP.md, and .github/copilot-instructions.md
+- Read /src/Miadi/.pde/2604291809--e9a2db94-ca37-43d5-a52d-dc29d8db40c2
+- Read /src/Miadi/.pde/2604160616--534a894e-5ba5-4552-9c57-eb209f4d2120
+- Read /src/Miadi/CLAUDE.md, README.md, ROADMAP.md, and .github/copilot-instructions.md
 - Produce a factual ledger: what shipped, what stalled, and where the current review tension sits
 
 Lane B — Orchestration kits & plugin surfaces (explore)
@@ -33,8 +33,25 @@ Lane C — Improvements & contradictions (explore)
 - Apply the adversarial review contract: originating prompt, provenance artifacts, implementation surfaces, nearby rispecs, and STCKin outcome statements
 - Flag outcome drift, contradictions, and unresolved ambiguities explicitly
 
+Lane D — PDE UI/API test coverage (explore)
+- Inspect /src/Miadi/app/pde and /src/Miadi/app/api/pde
+- Determine which UI flows, list/detail pages, validation paths, and API endpoints need browser or request coverage
+- Assume the dev server is already running at http://localhost:3335
+- Return a concrete test map: what to verify in the browser, what to verify via HTTP, and what should be asserted in each case
+
+Lane E — Playwright tooling fit (explore)
+- Read /workspace/repos/miadisabelle/mia-awesome-copilot/plugins/testing-automation/README.md
+- Read /workspace/repos/miadisabelle/mia-awesome-copilot/plugins/frontend-web-dev/README.md
+- Identify the exact commands and agents to use for browser validation:
+  - playwright-tester
+  - /testing-automation:playwright-explore-website
+  - /testing-automation:playwright-generate-test
+  - /frontend-web-dev:playwright-explore-website
+  - /frontend-web-dev:playwright-generate-test
+- Recommend where Playwright belongs in the wave sequence and which tests should be generated first
+
 Main-lane synthesis contract
-- Wait for all three lanes before synthesizing
+- Wait for all five lanes before synthesizing
 - Do not write a raw findings dump
 - Return exactly:
   1. Executive summary
@@ -44,5 +61,6 @@ Main-lane synthesis contract
   5. Suggested next actions with owning kit or skill named
 - Keep every claim grounded in an exact path, PDE entry, or lane output
 - Apply the doublecheck skill to your final output before returning it
+- Include PDE UI/API validation and Playwright coverage in the final recommendations
 
 Do not generalize. Do not smooth over ambiguity. If a finding cannot be tied to a path or PDE artifact, do not include it.

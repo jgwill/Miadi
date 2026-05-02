@@ -1,0 +1,1 @@
+_GEMINII_DEFAULT_MODEL_set  pro;geminiid "Deep-dive into @.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep/ and the related path, look each aspects and produce in less than 55 words something that will help me surface what would happen." /workspace/repos/miadisabelle/mia-awesome-copilot /workspace/repos/jgwill/miadi-orchestration-kit /etc/claude-code/ 

@@ -10,6 +10,8 @@ PRIOR_PDE_ROOT="$REPO_ROOT/.pde/2604160616--534a894e-5ba5-4552-9c57-eb209f4d2120
 ORCH_KIT_ROOT="/workspace/repos/jgwill/miadi-orchestration-kit"
 STCKIN_KIT="$ORCH_KIT_ROOT/copilot/stckin-orchestration-kit"
 ADVERSARIAL_KIT="$ORCH_KIT_ROOT/copilot/miadi-adversarial-review-kit"
+TESTING_AUTOMATION_KIT="/workspace/repos/miadisabelle/mia-awesome-copilot/plugins/testing-automation"
+FRONTEND_WEB_DEV_KIT="/workspace/repos/miadisabelle/mia-awesome-copilot/plugins/frontend-web-dev"
 AWESOME_COPILOT_ROOT="/workspace/repos/miadisabelle/mia-awesome-copilot"
 DOUBLECHECK_KIT="$AWESOME_COPILOT_ROOT/plugins/doublecheck"
 STARTER_PROMPT_FILE="$PREP_ROOT/starter-prompt.txt"
@@ -23,6 +25,8 @@ required_paths=(
   "$ORCH_KIT_ROOT"
   "$STCKIN_KIT"
   "$ADVERSARIAL_KIT"
+  "$TESTING_AUTOMATION_KIT"
+  "$FRONTEND_WEB_DEV_KIT"
   "$AWESOME_COPILOT_ROOT"
   "$DOUBLECHECK_KIT"
   "$STARTER_PROMPT_FILE"
@@ -37,6 +41,7 @@ done
 
 cat <<EOF
 Launching an interactive Copilot review session.
+Assume the Miadi dev server is already running at http://localhost:3335 for browser checks.
 
 Read first:
   - $PREP_ROOT/session-notes.md
@@ -58,16 +63,20 @@ Context roots already added:
 Plugin dirs loaded:
   - $ADVERSARIAL_KIT
   - $STCKIN_KIT
+  - $TESTING_AUTOMATION_KIT
+  - $FRONTEND_WEB_DEV_KIT
 
 Recommended companion docs:
   - $ORCH_KIT_ROOT/copilot/session-charter-template.md
   - $ORCH_KIT_ROOT/copilot/miadi-adversarial-review-kit/README.md
   - $ORCH_KIT_ROOT/copilot/stckin-orchestration-kit/README.md
+  - $AWESOME_COPILOT_ROOT/plugins/testing-automation/README.md
+  - $AWESOME_COPILOT_ROOT/plugins/frontend-web-dev/README.md
   - $AWESOME_COPILOT_ROOT/plugins/doublecheck/README.md
   - $STARTER_PROMPT_FILE
 
 Launch prompt:
-  See $STARTER_PROMPT_FILE
+  Loaded from $STARTER_PROMPT_FILE
 EOF
 
 exec copilot \
@@ -75,7 +84,10 @@ exec copilot \
   --reasoning-effort high \
   --plugin-dir "$ADVERSARIAL_KIT" \
   --plugin-dir "$STCKIN_KIT" \
+  --plugin-dir "$TESTING_AUTOMATION_KIT" \
+  --plugin-dir "$FRONTEND_WEB_DEV_KIT" \
   --plugin-dir "$DOUBLECHECK_KIT" \
+  -p "$(cat "$STARTER_PROMPT_FILE")" \
   --add-dir "$REPO_ROOT" \
   --add-dir "$PREP_ROOT" \
   --add-dir "$CURRENT_PDE_ROOT" \

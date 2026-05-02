@@ -40,10 +40,12 @@ Launch an interactive Copilot session with `gpt-5.4` to perform a deep review of
 
 Use `starter-prompt.txt` as the actual launch prompt. It explicitly names:
 
-- the three subordinate lanes,
+- the five subordinate lanes,
 - the kit/skill surfaces to use,
 - the expected synthesis shape,
 - the requirement to run doublecheck on the final answer.
+- the PDE UI/API validation lanes for `/app/pde` and `/app/api/pde`.
+- the browser-testing assumption that `http://localhost:3335` is already up.
 
 ## Notes for the operator
 
