@@ -31,10 +31,6 @@ cp examples/universes.yml ~/.hermes/universes.yml
 # Detect universe for current directory
 hnavig detect
 
-# Check and install system dependencies (tmux, wmctrl, xdotool)
-hnavig doctor
-hnavig doctor --install
-
 # Detect for a specific path
 hnavig detect --cwd ~/src/Miadi
 
@@ -62,7 +58,7 @@ pip install -e .
 What this does:
 - sets `HNAVIG_HOME` to an isolated temp directory
 - writes a one-universe config pointed at the repo you pass in
-- seeds a local `context/latest.json`, then runs `hnavig context --format json`
+- captures a persisted context snapshot when the demo scene is frozen
 - runs `detect`, `ecf observe`, `scene activate`, `scene list`, `scene snapshot`, and `scene resume`
 - leaves the generated SQLite/files behind so you can inspect them after the run
 
@@ -117,16 +113,6 @@ See `examples/config.yml` for full options.
 ---
 
 ## Commands
-
-### System Health
-
-```bash
-# Check system dependencies (tmux, wmctrl, xdotool)
-hnavig doctor
-
-# Install missing dependencies
-hnavig doctor --install
-```
 
 ### Detection
 
