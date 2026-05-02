@@ -58,6 +58,22 @@ The semantic variant outputs after rebuild are:
 
 Those searches now resolve to the new wiki pages instead of returning no results.
 
+## After wiki link correction
+
+The wiki was corrected again to use GitHub wiki internal links in the form:
+
+```markdown
+[[Page-Slug|Display Text]]
+```
+
+That replaced broken repository-style links such as `[A2A and IA2A Runtime Handoff](A2A-and-IA2A-Runtime-Handoff.md)`.
+
+After pushing wiki commit `99ce392` and rebuilding `wikis-md` on `mia@eury`, the baseline query still resolves to the intended Hermes Navigator orientation page:
+
+- `260502-after-wiki-link-fix-hermes-navigator-daemon-fused-workstation-state.query.md`
+
+`qmd get` also confirms the refreshed indexed pages contain corrected wiki links, for example `[[A2A-and-IA2A-Runtime-Handoff|A2A and IA2A Runtime Handoff]]`.
+
 ## Source material distilled
 
 - `/usr/local/src/mightyeagle/rispecs/hermes-navigator/deep-dive-review/`
