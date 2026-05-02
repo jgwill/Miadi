@@ -201,6 +201,96 @@ def test_cli_detect_uses_isolated_hnavig_home(
     assert payload["signal_type"] == "PATH_PREFIX"
 
 
+def test_isolated_demo_slice_runs_detect_context_and_scene_flow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "demo-home"
+    monkeypatch.setenv("HNAVIG_HOME", str(override))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    override.mkdir(parents=True, exist_ok=True)
+
+    repo_root = tmp_path / "mightyeagle"
+    repo_root.mkdir()
+    _write_universes(
+        override,
+        {
+            "universes": [
+                {
+                    "name": "miadi",
+                    "roots": [str(repo_root)],
+                    "remotes": ["github.com/jgwill/Miadi"],
+                }
+            ]
+        },
+    )
+    (override / "config.yml").write_text(
+        "\n".join(
+            [
+                "mode: observer",
+                f"universes_config: {override / 'universes.yml'}",
+                f"session_db: {override / 'sessions.db'}",
+                f"context_log: {override / 'context' / 'log.ndjson'}",
+                "",
+            ]
+        )
+    )
+
+    detector = UniverseDetector(override / "universes.yml")
+    engine = ContextEngine(detector=detector, store_path=override / "context")
+    snapshot = engine.take_snapshot()
+
+    runner = CliRunner()
+
+    detect = runner.invoke(
+        main, ["detect", "--cwd", str(repo_root), "--format", "json"]
+    )
+    assert detect.exit_code == 0
+    detect_payload = json.loads(detect.output)
+    assert detect_payload["universe_id"] == "miadi"
+
+    context = runner.invoke(main, ["context", "--format", "json"])
+    assert context.exit_code == 0
+    context_payload = json.loads(context.output)
+    assert context_payload["snapshot_id"] == snapshot.snapshot_id
+    assert (override / "context" / "latest.json").exists()
+
+    activate = runner.invoke(
+        main,
+        [
+            "scene",
+            "activate",
+            str(repo_root),
+            "--issue",
+            "jgwill/Miadi#265",
+            "--format",
+            "json",
+        ],
+    )
+    assert activate.exit_code == 0
+    activate_payload = json.loads(activate.output)
+    assert activate_payload["name"] == repo_root.name
+    assert activate_payload["status"] == "active"
+
+    listed = runner.invoke(main, ["scene", "list", "--format", "json"])
+    assert listed.exit_code == 0
+    listed_payload = json.loads(listed.output)
+    assert [scene["name"] for scene in listed_payload] == [repo_root.name]
+
+    snap = runner.invoke(
+        main, ["scene", "snapshot", repo_root.name, "--format", "json"]
+    )
+    assert snap.exit_code == 0
+    snap_payload = json.loads(snap.output)
+    assert snap_payload["status"] == "snapshot"
+
+    resumed = runner.invoke(
+        main, ["scene", "resume", repo_root.name, "--format", "json"]
+    )
+    assert resumed.exit_code == 0
+    resumed_payload = json.loads(resumed.output)
+    assert resumed_payload["status"] == "active"
+
+
 # ---------------------------------------------------------------------------
 # AuditLogger
 # ---------------------------------------------------------------------------

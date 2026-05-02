@@ -61,8 +61,21 @@ def test_find_git_root_in_repo(tmp_path) -> None:
 
 
 def test_find_git_root_no_repo(tmp_path) -> None:
-    """When there is no .git dir, returns None."""
-    root = _find_git_root(str(tmp_path))
+    """When there is no repo marker in the candidate chain we return None."""
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+
+    class _NoGitPath(type(Path())):
+        def resolve(self):  # type: ignore[override]
+            return self
+
+        @property
+        def parents(self):  # type: ignore[override]
+            return tuple()
+
+    fake = _NoGitPath(str(scratch))
+    with patch("hermes_navigator.desktop_observer.Path", _NoGitPath):
+        root = _find_git_root(str(fake))
     assert root is None
 
 

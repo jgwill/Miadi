@@ -23,7 +23,7 @@ universe detection substrate.
 - `SceneLauncher` — opens terminals/editors/browsers for a scene (ACTIVE_CONTROLLER)
 - `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
 - isolated demo/state root via `HNAVIG_HOME` / `HERMES_HOME` for safe local try-runs
-- 102 tests pass (follow-up coverage now includes isolated state-root, audit, and atomic snapshot write paths)
+- 105 tests pass (follow-up coverage now includes isolated state-root, audit, atomic snapshot write paths, and an isolated demo-slice smoke test)
 
 ---
 
@@ -65,7 +65,7 @@ Copilot session and should be treated as new context for the next one.
 | Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/universes.yml` | Written; relation fields + isolated demo config now exercised |
-| Tests | — | `runtime/hermes-navigator/tests/` | **102 tests** covering ECF, follow-up hardening, and isolated demo state roots |
+| Tests | — | `runtime/hermes-navigator/tests/` | **105 tests** covering ECF, follow-up hardening, isolated demo state roots, and the end-to-end branch demo slice |
 
 ---
 
@@ -132,6 +132,7 @@ Copilot session and should be treated as new context for the next one.
 
 - [x] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
 - [x] isolated branch demo path exists via `examples/demo-miadi-workspace.sh`
+- [x] isolated CLI demo slice is covered by an end-to-end smoke test (`detect` → `context` → `scene activate/list/snapshot/resume`)
 - [ ] `hnavig detect --cwd ~/src/Miadi` returns a universe match
 - [ ] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
 - [ ] `hnavig focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
