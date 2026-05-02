@@ -56,6 +56,9 @@ const BasePDESchema = z.object({
   session_id_source: z.enum(['engine', 'system']).optional(),
   created_at: z.string().datetime(),
   updated_at: z.string().datetime(),
+  // Note: pde_id is NOT stored in meta.json; it's derived from folder name
+  // Format: <timestamp>--<uuid> (e.g., "2605021440--caee75fa-bc79-...")
+  // This makes pde_id immutable and filesystem-coherent
 });
 
 // ============================================================================
@@ -67,10 +70,9 @@ export const RootPDESchema = BasePDESchema.extend({
     val => val === undefined,
     { message: 'Root PDE should not have parent_pde_id' }
   ),
-  parent_pde_dir: z.string().optional().refine(
-    val => val === undefined,
-    { message: 'Root PDE should not have parent_pde_dir' }
-  ),
+  // Note: parent_pde_dir removed. In nested structure, parent path is derivable from filesystem.
+  // Root PDEs are located at: .pde/<timestamp>--<uuid>/meta.json
+  // Child PDEs are located at: .pde/<root-timestamp>--<root-uuid>/<child-timestamp>--<child-uuid>/meta.json
   child_kind: z.enum(['issue', 'orchestration', 'milestone']).optional(),
   children: z.array(ChildEntrySchema).optional(),
   provenance: ProvenanceSchema,
@@ -85,7 +87,10 @@ export type RootPDE = z.infer<typeof RootPDESchema>;
 
 export const ChildPDESchema = BasePDESchema.extend({
   parent_pde_id: z.string().uuid('Invalid parent_pde_id'),
-  parent_pde_dir: z.string().optional(),
+  // Note: parent_pde_dir removed. In nested structure:
+  // - Child folder is nested directly under parent folder
+  // - Parent path is derivable from current path: path.parent()
+  // - Session ID must match parent's session_id (enforced at creation time by miaco)
   children: z.array(ChildEntrySchema).optional().refine(
     val => val === undefined || val.length === 0,
     { message: 'Child PDEs should not have children array' }
