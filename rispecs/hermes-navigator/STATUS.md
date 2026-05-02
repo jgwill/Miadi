@@ -24,7 +24,7 @@ universe detection substrate.
 - `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
 - isolated demo/state root via `HNAVIG_HOME` / `HERMES_HOME` for safe local try-runs
 - scene snapshots now capture a persisted `context_snapshot_id` so the demo proves scene↔context linkage
-- 103 tests pass, including the isolated scene-snapshot/context smoke path
+- 120 tests pass, including the isolated scene-snapshot/context smoke path
 
 ---
 
@@ -66,7 +66,7 @@ Copilot session and should be treated as new context for the next one.
 | Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/universes.yml` | Written; relation fields + isolated demo config now exercised |
-| Tests | — | `runtime/hermes-navigator/tests/` | **103 tests** covering ECF, follow-up hardening, isolated state roots, and the scene-snapshot/context demo path |
+| Tests | — | `runtime/hermes-navigator/tests/` | **120 tests** covering ECF, follow-up hardening, isolated state roots, and the scene-snapshot/context demo path |
 
 ---
 
