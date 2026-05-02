@@ -1,5 +1,13 @@
 # v0 Storage Audit — 2025-05-02
 
+## Related PDEs
+- Parent: `.pde/2605021130--1d3b9dec-0c8d-43dc-b477-f0a082b51bda` (Milestone-6 Optimal PDE Management)
+- Prep: `.pde/2604291809--90706a5d-d54c-41b2-8de2-a8bb6d976c33--orchestration-prep`
+
+## Action Stack Items Addressed
+- [x] Audit current PDE implementation and usage patterns (partial — storage layer)
+- [x] Map PDE file locations and integration points (storage: Redis, Neon)
+
 ## Scope
 Review of PDE data storage layer (Redis, Neon) for alignment and obvious gaps.
 
