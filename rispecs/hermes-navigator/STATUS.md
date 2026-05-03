@@ -7,6 +7,7 @@
 **Overlay Issue:** [jgwill/Miadi#291](https://github.com/jgwill/Miadi/issues/291)
 **Mapping Issue:** [jgwill/Miadi#292](https://github.com/jgwill/Miadi/issues/292)
 **Polling Cost Issue:** [jgwill/Miadi#293](https://github.com/jgwill/Miadi/issues/293)
+**Workspace Registry Issue:** [jgwill/Miadi#294](https://github.com/jgwill/Miadi/issues/294)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
 **Branch:** `copilot/develop-multiverse-context-management`
 **Last Updated:** 2026-05-02
@@ -44,6 +45,7 @@ universe detection substrate.
 | `.mia/multiverse-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md` | Research grounding for MCM, Hermes/OpenClaw, safety, relation graph |
 | `.mia/260429191911.claude-pr-267-review-01.txt` | Claude review identifying spec gaps |
 | `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md` | Imported survey on terminal/session/agent building blocks |
+| `.mia/miadi-265-270-conceptual-survey-of-potential-opensource-projects--260430.md` | Conceptual survey of tmux/Zellij/session-manager/product patterns for intent-driven workspace orchestration |
 | `.mia/2604291951--miadi-pr-267_rispecs_hermes-navigator_______Produc.perplexity.md` | Perplexity spec review against the original five Hermes Navigator specs |
 | `llms/llms-rise-framework.txt` | RISE language, structural tension, and creative advancement framing |
 
@@ -189,19 +191,21 @@ Copilot session and should be treated as new context for the next one.
    mapped windows across symlinks, alternate roots, and terminal-title paths.
 4. Reduce always-on polling cost in #293 before keeping the service at high
    frequency on large workstations.
-5. Add daemon lifecycle hardening: versioned request envelope, socket permission
+5. Add a declarative workspace registry/launcher path in #294 so Navigator can
+   launch or resume known project layouts, not only observe already-open windows.
+6. Add daemon lifecycle hardening: versioned request envelope, socket permission
    checks, single-instance PID handling, and structured errors.
-6. Add audit logging for mode transitions and approval lifecycle events before
+7. Add audit logging for mode transitions and approval lifecycle events before
    expanding active-controller behavior.
-7. Align `03-session-store.spec.md` schema with the implemented partial unique
+8. Align `03-session-store.spec.md` schema with the implemented partial unique
    index and add a `session show`/rehydration detail path.
-8. Add skill manifest versioning semantics and parity tests for one non-Claude
+9. Add skill manifest versioning semantics and parity tests for one non-Claude
    Hermes-class caller path, even if the second caller is a fixture.
-9. Keep Telegram same-host and single-user for v1; do not add remote bridge
+10. Keep Telegram same-host and single-user for v1; do not add remote bridge
    networking in this PR.
-10. Do not broaden beyond tmux until the current tmux contract is measured and
+11. Do not broaden beyond tmux until the current tmux contract is measured and
    stable; WezTerm/tmuxp/Zellij are future substrate adapters, not v1 blockers.
-11. Address Perplexity's remaining original-spec findings now that the blockers
+12. Address Perplexity's remaining original-spec findings now that the blockers
    are named: context snapshot indexing/retention, timestamped channel events,
    enum/literal typing for status fields, `action_expired` surfaces, and prompt
    parsing noise guards.
