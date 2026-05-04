@@ -31,3 +31,10 @@ drafts, and archaeological notes live here in `.mia/`.
 Each future content-edit step should be committed with `jgwill/Miadi#296` or a
 more specific linked issue reference so the evolution remains reconstructable
 from git history and issue comments.
+
+## Issue Comment Reliability
+
+When posting issue comments that contain backticks, code spans, shell snippets,
+or GitHub references, write the body to a temporary file and use `gh issue
+comment --body-file`. Inline `--body` strings can be corrupted by shell
+expansion, which weakens the archaeological trail.
