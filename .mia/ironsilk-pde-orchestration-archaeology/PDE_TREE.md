@@ -29,6 +29,12 @@ human consultation, graph traceability, and `miaco` workflow.
 | `05e4a2e0-f019-49fe-ac90-ec0e2d6717c4` | Post-commit evolution | ambiguity clarification, QMD re-query, issue comments, and commit archaeology workflow |
 | `135cea56-fdd7-44bf-aba2-10f80063a6bc` | `miaco` workflow | install evidence, parent preservation, child creation rules, and discarded-output study |
 
+## Follow-Ups
+
+| ID | Focus | Primary Target |
+|---|---|---|
+| `0bd5e2c2-e7ee-4d35-a29e-5b41f1f18da5` | QMD-informed context-layer evolution | refine the IronSilk PDE archaeology workflow and future `./AGENTS.md` mission contract using context-layer evidence |
+
 ## Observed Compression
 
 The parent engine preserved the primary request and most explicit workstreams,

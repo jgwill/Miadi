@@ -6,7 +6,7 @@
   "session_id": "019df369-9825-7d72-841d-031c8a8a9fdb",
   "session_id_source": "engine",
   "created_at": "2026-05-04T14:38:19.281Z",
-  "updated_at": "2026-05-04T14:45:46.726Z",
+  "updated_at": "2026-05-04T14:53:28.347Z",
   "children": [
     {
       "uuid": "68c873a1-b6fd-4708-84b4-0147281196f2",
@@ -67,6 +67,11 @@
       "uuid": "135cea56-fdd7-44bf-aba2-10f80063a6bc",
       "kind": "sub-task",
       "created_at": "2026-05-04T14:45:46.718Z"
+    },
+    {
+      "uuid": "0bd5e2c2-e7ee-4d35-a29e-5b41f1f18da5",
+      "kind": "follow-up",
+      "created_at": "2026-05-04T14:53:28.332Z"
     }
   ]
 }

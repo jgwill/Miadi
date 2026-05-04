@@ -13,6 +13,17 @@
 | `.mia` dossier issue | Same parent issue or separate reflective issue? | Relate it to the parent issue; create a separate issue only if the reflection becomes its own workstream. |
 | `miaco` bug | File now or fold into experiment notes? | File in `jgwill/mia-code` after capturing the reproduction and expected behavior. |
 
+## Clarification After QMD Pass
+
+| Area | Status | Clarification |
+|---|---|---|
+| PDE context artifacts | Partially resolved | Align IronSilk with the `mia-code` PDE Context Layer shape: raw provenance, synthesized wiki, typed state shard. |
+| Human consultation | Open | QMD did not find a specific `GUILLAUME.md` consultation contract; this must be drafted with consent/provenance rather than inferred. |
+| Persona platform layer | Open | QMD found adjacent context-layer/orchestration material, not a finished QMD persona layer. Treat this as proposal work. |
+| QMD rebuild policy | Open | No exact QMD rebuild/embedding policy found. Start with manual status fields and promote later if automation emerges. |
+| Hermes autonomy | Open | No exact Mia-workspace autonomous session spec found. Keep future language draft-only and relate it to `jgwill/Miadi#250` and `jgwill/Miadi#252`. |
+| `miaco` list crash | Resolved as external issue | Filed `jgwill/mia-code#50`; track remediation outside this IronSilk commit stream. |
+
 ## Evolution Rule
 
 Ambiguities should be resolved by:
@@ -22,4 +33,3 @@ Ambiguities should be resolved by:
 3. recording QMD evidence in `QMD_EVIDENCE.md`
 4. updating the relevant PDE child or follow-up note
 5. committing the change with the PDE issue reference
-

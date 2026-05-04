@@ -34,3 +34,29 @@ After the initial PDE issue and commit:
 - query `miaco`/PDE lineage before filing enhancements
 - save useful hits before evolving parent or child PDEs
 
+## Post-Initial-Commit Ambiguity Pass
+
+| Query | Result | Interpretation |
+|---|---|---|
+| `GUILLAUME.md guillaume-md human consultation layer persona collection consent provenance` | No exact result. | The human-consultation layer is not yet specified under those terms; keep it as a new proposal with explicit consent/provenance rules. |
+| `QMD persona collection Miadi platform layer human consultation` | Found orchestration-kit and CTXL-related artefacts, but no exact persona-layer spec. | Persona collections should be related to context-layer work rather than treated as already defined platform behavior. |
+| `LangGraph traceability QMD PDE lineage orchestration kit` | Found orchestration-kit wave material around affected systems, paths, and provenance/decision-memory artefacts. | Supports the idea that issue/path/system metadata belongs in the graph trace. |
+| `QMD rebuild embeddings qmd update collection commit traceability` | No exact result. | Embedding rebuild policy remains an open operational design; use a lightweight status ledger first. |
+| `human-in-the-loop Guillaume GUILLAUME` | Found broad Guillaume/Ava context, no exact consultation contract. | Do not infer consent semantics from broad narrative records; draft them directly. |
+| `provenance decision memory QMD RISE PDE` | Found `mia-code` PDE Context Layer and inquiry-routing specs. | Strong ancestor: use layered PDE artifacts rather than inventing a flat trace log. |
+| `miaco inquiry enrichment structural thinking handoff context layer` | Found `inquiry-routing.rispecs.md`, `pde-context-layer.spec.md`, and `pde-context-layer.kin.md`. | The future IronSilk workflow should align with the context-layer artifact contract. |
+| `Hermes runtime Mia workspace autonomous sessions miadi-agent` | Found orchestration-kit and deep-search resources, no exact Mia-workspace autonomy spec. | Keep Hermes autonomy as draft/future-facing until `jgwill/Miadi#250` and `jgwill/Miadi#252` have a concrete runtime contract. |
+
+## Local Source Confirmation
+
+The QMD hit `mia-code-rispecs-md/pde-context-layer-spec.md` maps locally to
+`/home/mia/workspace/repos/jgwill/mia-code/rispecs/pde-context-layer.spec.md`.
+That spec proposes three PDE-folder artifacts:
+
+- `pde-inquiry-enrichment.raw.md` for provenance
+- `pde-context-layer.md` for synthesized wiki orientation
+- `pde-context-state.json` for executable handoff
+
+It also names the enriched inquiry envelope fields that matter for IronSilk:
+`core_question`, `relational_context`, `accountability`,
+`ceremonial_intent`, `lens_markers`, and `routing_metadata`.

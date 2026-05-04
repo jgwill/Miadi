@@ -17,11 +17,11 @@ process evidence that a later pass can decompile the session into:
 ## Current Artifacts
 
 - Parent PDE: `.pde/2605041038--0f14dbde-7621-4dc5-92c1-e67a4ff428b3/`
-- Child PDE count: 12
+- Child PDE count: 12 plus 1 QMD-informed follow-up
 - Engine: `codex`
 - Tooling: `miaco decompose run --engine codex`
 - Parent issue: `jgwill/Miadi#296`
-- Experiment status: initial tree complete, issue/commit lineage pending
+- Experiment status: initial tree committed; QMD ambiguity pass in progress
 
 ## Working Rule
 
