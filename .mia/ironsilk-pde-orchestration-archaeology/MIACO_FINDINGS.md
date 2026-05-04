@@ -48,9 +48,12 @@ Recommended issue target:
 
 - `jgwill/mia-code`
 
+Filed issue:
+
+- `jgwill/mia-code#50`
+
 Suggested behavior:
 
 - tolerate malformed or legacy PDE entries
 - show a fallback ID when possible
 - warn and continue instead of aborting
-

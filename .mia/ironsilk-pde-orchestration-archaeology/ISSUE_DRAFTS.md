@@ -88,6 +88,7 @@ becomes a separate workstream from the parent PDE issue.
 ## `miaco` Bug Candidate
 
 Repository: `jgwill/mia-code`
+Created: `jgwill/mia-code#50`
 
 Title:
 
@@ -118,3 +119,4 @@ Reproduction context:
 - Environment: Node.js `v22.21.1`
 - Local `.pde/` contains a mix of folder-based records and older flat JSON/MD
   records.
+- Related lineage: `jgwill/Miadi#296`
