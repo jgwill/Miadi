@@ -1,0 +1,231 @@
+{
+  "id": "dd22c583-36cb-4ea6-88e4-0ba7c0cf0bcb",
+  "timestamp": "2026-05-04T14:45:19.894Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "Child PDE: Hermes-runtime and miadi-agent autonomy for Mia workspace. From parent input: maybe one day sessions like this happen within Mia's workspace after equipping her with the famous hermes-runtime discussed in miadi-agent, so it evolves autonomously and sessions do not need to be handled manually by Guillaume. Decompose the future runtime boundary, autonomy constraints, launch/orchestration contract, relationship to jgwill/Miadi#250 and jgwill/Miadi#252, and what should remain draft versus operational now.",
+  "result": {
+    "primary": {
+      "action": "define",
+      "target": "the future Hermes-runtime autonomy boundary and launch/orchestration contract for Mia workspace and `miadi-agent`",
+      "urgency": "persistent",
+      "confidence": 0.98
+    },
+    "secondary": [
+      {
+        "action": "define",
+        "target": "the runtime boundary between Hermes-runtime and `miadi-agent`",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.97
+      },
+      {
+        "action": "specify",
+        "target": "autonomy constraints for Mia workspace sessions",
+        "implicit": false,
+        "dependency": "runtime boundary defined",
+        "confidence": 0.95
+      },
+      {
+        "action": "draft",
+        "target": "the launch/orchestration contract for runtime startup, control, and session handoff",
+        "implicit": false,
+        "dependency": "autonomy constraints specified",
+        "confidence": 0.94
+      },
+      {
+        "action": "relate",
+        "target": "the design to `jgwill/Miadi#250` and `jgwill/Miadi#252`",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.96
+      },
+      {
+        "action": "decide",
+        "target": "what remains draft-only versus operational now",
+        "implicit": false,
+        "dependency": "launch/orchestration contract drafted",
+        "confidence": 0.99
+      },
+      {
+        "action": "envision",
+        "target": "sessions like this happening within Mia's workspace after Hermes-runtime is equipped",
+        "implicit": true,
+        "dependency": "runtime boundary drafted",
+        "confidence": 0.88
+      },
+      {
+        "action": "keep",
+        "target": "current sessions manual for Guillaume until autonomy is operational",
+        "implicit": true,
+        "dependency": "draft-versus-operational split defined",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "./AGENTS.md",
+        "/etc/claude-code/CLAUDE.md",
+        "rispecs/miadi-code/miadi-agent/SPEC.md",
+        "rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md"
+      ],
+      "tools_required": [
+        "gh",
+        "rg",
+        "sed",
+        "apply_patch",
+        "git"
+      ],
+      "assumptions": [
+        "Hermes-runtime is the intended autonomy substrate for `miadi-agent`.",
+        "Issues `#250` and `#252` are the canonical grounding points for this runtime boundary discussion.",
+        "Mia workspace is the candidate environment for future autonomous sessions.",
+        "Guillaume currently handles these sessions manually.",
+        "The design should stay draft/spec-level until a boundary is accepted.",
+        "The runtime/orchestration contract should be documented before implementation or rollout.",
+        "The first operational version may still be human-gated."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "hermes-runtime-boundary-spec.md",
+        "launch-orchestration-contract.md",
+        "draft-vs-operational-matrix.md"
+      ],
+      "updates": [],
+      "communications": [
+        "draft note referencing `#250` and `#252`",
+        "runtime boundary review note"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision sessions like this eventually running inside Mia workspace under Hermes-runtime",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Keep the present state manual until the boundary is specified",
+          "confidence": 0.91,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Inspect `#250`, `#252`, and the `miadi-agent` / Hermes runtime spec docs",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Map launch, orchestration, and autonomy constraints",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that the proposal stays draft-only and does not overclaim current autonomy",
+          "confidence": 0.99,
+          "implicit": false
+        },
+        {
+          "text": "Check that Guillaume remains the manual handler until rollout is approved",
+          "confidence": 0.93,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Draft the runtime boundary spec",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Draft the launch/orchestration contract",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Package the result as the draft-versus-operational matrix",
+          "confidence": 0.92,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Define the desired future autonomous state and boundary",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Inspect the grounding issues and runtime spec documents",
+        "direction": "south",
+        "dependency": "future state clarified",
+        "completed": false
+      },
+      {
+        "text": "Map runtime boundary, autonomy constraints, and orchestration requirements",
+        "direction": "south",
+        "dependency": "grounding inspected",
+        "completed": false
+      },
+      {
+        "text": "Validate draft-only versus operational split",
+        "direction": "west",
+        "dependency": "requirements mapped",
+        "completed": false
+      },
+      {
+        "text": "Draft the runtime boundary spec",
+        "direction": "north",
+        "dependency": "draft-only split validated",
+        "completed": false
+      },
+      {
+        "text": "Draft the launch/orchestration contract",
+        "direction": "north",
+        "dependency": "boundary spec drafted",
+        "completed": false
+      },
+      {
+        "text": "Package the relation note to `#250` and `#252`",
+        "direction": "north",
+        "dependency": "contract drafted",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "It is unclear whether Hermes-runtime is meant to be a launch wrapper, a scheduler, or the actual execution substrate.",
+        "suggestion": "State the exact runtime role before drafting implementation-facing language."
+      },
+      {
+        "text": "The boundary between 'draft' and 'operational' is not fully defined.",
+        "suggestion": "Specify which parts are conceptual only and which parts may be treated as active policy now."
+      },
+      {
+        "text": "It is unclear whether Mia workspace becomes the runtime itself or just the place where the runtime can host sessions.",
+        "suggestion": "Choose whether the workspace is the host, the target, or both."
+      },
+      {
+        "text": "The relationship to `#250` and `#252` may be traceable by references, issue links, or a new coordinating issue.",
+        "suggestion": "Pick a primary linkage mechanism and name the canonical issue if one is required."
+      },
+      {
+        "text": "The prompt does not define how much manual oversight Guillaume should retain during transition.",
+        "suggestion": "Set a human-gating rule for launch, rollback, and autonomy escalation."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605041045--dd22c583-36cb-4ea6-88e4-0ba7c0cf0bcb",
+  "pde_dir": "/usr/local/src/ironsilk/.pde/2605041038--0f14dbde-7621-4dc5-92c1-e67a4ff428b3/2605041045--dd22c583-36cb-4ea6-88e4-0ba7c0cf0bcb",
+  "parent_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "child_kind": "sub-task"
+}

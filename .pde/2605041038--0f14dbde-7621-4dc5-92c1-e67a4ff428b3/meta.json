@@ -1,0 +1,72 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "session_id": "019df369-9825-7d72-841d-031c8a8a9fdb",
+  "session_id_source": "engine",
+  "created_at": "2026-05-04T14:38:19.281Z",
+  "updated_at": "2026-05-04T14:45:46.726Z",
+  "children": [
+    {
+      "uuid": "68c873a1-b6fd-4708-84b4-0147281196f2",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:40:21.986Z"
+    },
+    {
+      "uuid": "bb2df6fc-cd83-467d-b7f0-e0f5946fd589",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:40:22.217Z"
+    },
+    {
+      "uuid": "e8ebf546-81aa-4c5a-a48d-7c26bd746cac",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:40:47.700Z"
+    },
+    {
+      "uuid": "668dc432-7a77-4e1f-b866-a70d02803ca2",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:41:39.816Z"
+    },
+    {
+      "uuid": "20b2cc2a-afe3-4c1b-86c8-72928a38cd0a",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:43:04.248Z"
+    },
+    {
+      "uuid": "d3347e26-4e5d-4e8b-9432-c281badb5f1a",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:43:04.262Z"
+    },
+    {
+      "uuid": "1d610e00-69c6-44f6-8b14-61a7a9298e20",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:43:14.736Z"
+    },
+    {
+      "uuid": "20043604-62f4-4a75-ae8c-26aa168ac85b",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:43:20.528Z"
+    },
+    {
+      "uuid": "97f724b1-a737-40b4-9119-ce6f1f928ba9",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:44:52.440Z"
+    },
+    {
+      "uuid": "05e4a2e0-f019-49fe-ac90-ec0e2d6717c4",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:45:05.213Z"
+    },
+    {
+      "uuid": "dd22c583-36cb-4ea6-88e4-0ba7c0cf0bcb",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:45:19.894Z"
+    },
+    {
+      "uuid": "135cea56-fdd7-44bf-aba2-10f80063a6bc",
+      "kind": "sub-task",
+      "created_at": "2026-05-04T14:45:46.718Z"
+    }
+  ]
+}
