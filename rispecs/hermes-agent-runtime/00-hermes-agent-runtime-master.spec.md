@@ -18,6 +18,8 @@ Miadi can invoke Hermes-agent capabilities through a stable runtime boundary at 
   - submodule for upstream dependency (`lib/coaia-narrative`)
   - local mirrors/adapters for runtime independence (`lib/coaia/`)
 - `./runtime/hermes-agent` is a natural place for the executable boundary because it keeps agent runtime concerns separate from app concerns.
+- A working VS Code extension fork already exists at `/workspace/repos/miadisabelle/hermes-vscode` and proves a real editor-side interaction surface for Hermes through `hermes acp` over stdio JSON-RPC.
+- That ACP surface already covers session creation, prompt submission, streamed updates, tool calls, and session reuse, which makes it a better first operator surface for Miadi-Agent than inventing a bespoke IDE protocol from scratch.
 - The open decision is not whether Hermes-agent exists in Miadi, but **what role it plays**:
   - pinned dependency
   - forked runtime
@@ -56,6 +58,19 @@ Miadi can invoke Hermes-agent capabilities through a stable runtime boundary at 
       config/
 ```
 
+### First operator surface
+
+Treat ACP as the first interactive boundary above the runtime:
+
+```text
+VS Code / editor surface
+  -> ACP client (`hermes acp`)
+  -> runtime/hermes-agent
+  -> Miadi adapter / orchestration layer
+```
+
+This keeps the runtime process authoritative for session continuity and tool execution while allowing Mighty Eagle and IronSilk to host a richer operator workspace without collapsing editor concerns into app routes.
+
 ### Decision direction
 
 **Start as a submodule or pinned upstream checkout.**
@@ -69,6 +84,7 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 - Runtime entrypoint(s)
 - Agent bootstrap/config loading
 - Miadi-specific adapter layer
+- ACP server compatibility and session lifecycle ownership
 - Environment contract and default values
 - Message/task translation between Miadi and Hermes-agent
 - Logging, tracing, and run artifacts
@@ -105,6 +121,12 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 **Natural Progression**: The runtime is treated as a replaceable artifact with a narrow contract.  
 **Resolution**: Miadi can later swap to a published package or container image without changing its orchestration shape.
 
+### 4. ACP-backed editor presence
+**Desired Outcome**: Miadi-Agent can be discussed, steered, and observed from an editor-native surface in Mighty Eagle and IronSilk.  
+**Current Reality**: `/workspace/repos/miadisabelle/hermes-vscode` already demonstrates that Hermes can serve an IDE sidebar by launching `hermes acp`.  
+**Natural Progression**: Miadi adopts ACP as the first operator-facing session protocol while keeping product-specific orchestration in the adapter layer.  
+**Resolution**: the editor surface becomes a thin client over the runtime rather than a second agent implementation.
+
 ---
 
 ## Initial Acceptance Criteria
@@ -112,6 +134,7 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 - `./runtime/hermes-agent` exists as the named runtime boundary.
 - The runtime can be pinned to a specific upstream commit or tag.
 - Miadi-specific glue is kept in a thin adapter layer.
+- The runtime can expose an ACP-compatible session surface for editor clients without moving orchestration logic into the editor.
 - Runtime changes do not require broad edits across the main app tree.
 - The boundary supports later extraction into a standalone repo or package if needed.
 
@@ -122,6 +145,7 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 - Is the runtime implemented in the same language stack as Miadi, or as a separate process boundary?
 - Do we want the submodule to point at upstream Hermes-agent or at a Miadi fork of it?
 - What is the minimal adapter API Miadi needs from the runtime?
+- Should Miadi standardize on ACP for IDE/editor interaction before designing any bespoke sidebar or dashboard session protocol?
 - Should launch artifacts live under `runtime/hermes-agent/output/` or a repo-wide runtime log location?
 
 ---
