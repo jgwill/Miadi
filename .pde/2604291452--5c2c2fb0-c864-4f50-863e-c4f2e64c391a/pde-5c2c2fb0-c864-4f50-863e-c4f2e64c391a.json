@@ -1,0 +1,264 @@
+{
+  "id": "5c2c2fb0-c864-4f50-863e-c4f2e64c391a",
+  "timestamp": "2026-04-29T18:52:42.872Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Issue #266: miaco: register pva as first-class engine with MIACO_PVA_* env vars\n\n## Context\n\n`miaco/src/engine.ts` defines `PdeEngine = \"gemini\" | \"claude\" | \"copilot\" | \"codex\"`. All engines are subprocess-based via `spawn`. `pva` (`@avadisabelle/ava-pi-coding-agent`) is the next engine to support but is entirely absent from the registry. Without it in `ENGINE_DEFINITIONS`, the `--help` env-var display and the pva passthrough adapter have nothing to bind to.\n\n## Desired State\n\n`pva` is a valid `PdeEngine` value. Running `miaco decompose run -p \"...\" --engine pva` works. The engine reads `MIACO_PVA_PROVIDER`, `MIACO_PVA_MODEL`, and `MIACO_PVA_THINKING` and passes them as `--provider`, `--model`, and `--thinking` to the `pva` subprocess. `MIACO_PROVIDER=pva` (already wired in `resolveEngine()`) selects it by default.\n\n## Action Steps\n\nIn `miaco/src/engine.ts`:\n\n1. Add `\"pva\"` to the `PdeEngine` union type.\n2. Add to `ENGINE_DEFINITIONS`:\n   ```ts\n   pva: {\n     binary: process.env.MIA_CODE_PVA_BIN || \"pva\",\n     defaultModel: process.env.MIACO_PVA_MODEL || \"gpt-5.4\",\n     supportsResume: false,\n     supportsSessionCapture: false,\n   }\n   ```\n3. Add `\"pva\"` branch to `normalizeEngine()`.\n4. Add `appendYoloFlag` branch for `pva` (no-op — pva has no equivalent flag).\n5. Add `buildArgs` branch for `pva`:\n   ```ts\n   if (engine === \"pva\") {\n     const thinking = process.env.MIACO_PVA_THINKING || \"high\";\n     const provider = process.env.MIACO_PVA_PROVIDER;\n     if (thinking) args.push(\"--thinking\", thinking);\n     if (provider) args.push(\"--provider\", provider);\n     if (activeModel) args.push(\"--model\", activeModel);\n     args.push(\"-p\", prompt);\n     return args;\n   }\n   ```\n6. Add `buildInteractiveResumeLaunch` branch for `pva` (identity — no resume support yet).\n\n## Structural Tension\n\n`engine.ts` has a clean registry pattern where each engine is self-contained. Adding `pva` without a `buildArgs` branch would let the code fall through silently to the copilot branch — wrong behavior with no error. The tension: the registry is open but `normalizeEngine` is a closed match — both must be updated atomically.\n\n## Related\n\n- jgwill/Miadi milestone 4 — parent scope (miaco `--help` + pva engine)\n- Issue 2 (to be threaded): `--help` env-var display using the registered `MIACO_PVA_*` vars\n- Implementation target: `jgwill/mia-code`, file `miaco/src/engine.ts`",
+  "result": {
+    "primary": {
+      "action": "register",
+      "target": "pva engine as first-class PdeEngine with MIACO_PVA_* env var support",
+      "urgency": "immediate",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "add",
+        "target": "pva to PdeEngine union type",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 1
+      },
+      {
+        "action": "define",
+        "target": "pva entry in ENGINE_DEFINITIONS with env-var defaults",
+        "implicit": false,
+        "dependency": "add pva to PdeEngine union",
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "pva branch in normalizeEngine()",
+        "implicit": false,
+        "dependency": "define pva in ENGINE_DEFINITIONS",
+        "confidence": 0.9
+      },
+      {
+        "action": "implement",
+        "target": "pva branch in appendYoloFlag (no-op)",
+        "implicit": false,
+        "dependency": "implement normalizeEngine branch",
+        "confidence": 0.9
+      },
+      {
+        "action": "implement",
+        "target": "pva buildArgs branch with MIACO_PVA_PROVIDER, MIACO_PVA_MODEL, MIACO_PVA_THINKING",
+        "implicit": false,
+        "dependency": "implement appendYoloFlag branch",
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "pva buildInteractiveResumeLaunch branch (identity — no resume)",
+        "implicit": false,
+        "dependency": "implement buildArgs branch",
+        "confidence": 0.85
+      },
+      {
+        "action": "validate",
+        "target": "miaco decompose run --engine pva works with env vars",
+        "implicit": true,
+        "dependency": "implement all pva branches",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/src/mia-code/miaco/src/engine.ts"
+      ],
+      "tools_required": [
+        "Read",
+        "Edit",
+        "Bash (for validation testing)"
+      ],
+      "assumptions": [
+        "pva binary is installed and accessible via MIA_CODE_PVA_BIN or PATH",
+        "MIACO_PROVIDER=pva is already wired in resolveEngine()",
+        "pva subprocess accepts --provider, --model, --thinking, -p flags",
+        "pva default model is gpt-5.4",
+        "pva does not support resume or session capture yet",
+        "engine.ts has a registry pattern with ENGINE_DEFINITIONS",
+        "normalizeEngine is a closed match requiring explicit branches",
+        "buildArgs falls through to copilot branch if pva branch is missing"
+      ]
+    },
+    "outputs": {
+      "artifacts": [],
+      "updates": [
+        "/src/mia-code/miaco/src/engine.ts"
+      ],
+      "communications": []
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "pva is a valid PdeEngine value with first-class support",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "miaco decompose run --engine pva works end-to-end",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "MIACO_PVA_* env vars control pva subprocess behavior",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read engine.ts to understand current PdeEngine registry pattern",
+          "confidence": 1,
+          "implicit": false
+        },
+        {
+          "text": "Identify all code locations requiring pva branches",
+          "confidence": 0.95,
+          "implicit": true
+        },
+        {
+          "text": "Verify pva CLI flags (--provider, --model, --thinking, -p)",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Test miaco decompose run --engine pva with env vars set",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Validate no silent fallthrough to copilot branch",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Confirm ENGINE_DEFINITIONS and normalizeEngine are atomically updated",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Add pva to PdeEngine union type",
+          "confidence": 1,
+          "implicit": false
+        },
+        {
+          "text": "Add pva to ENGINE_DEFINITIONS with env-var defaults",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Add pva branch to normalizeEngine()",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Add pva branch to appendYoloFlag (no-op)",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Add pva buildArgs branch with MIACO_PVA_* env var handling",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Add pva buildInteractiveResumeLaunch branch (identity)",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read /src/mia-code/miaco/src/engine.ts to map current structure",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Add pva to PdeEngine union type",
+        "direction": "north",
+        "dependency": "Read engine.ts",
+        "completed": false
+      },
+      {
+        "text": "Add pva entry to ENGINE_DEFINITIONS with MIA_CODE_PVA_BIN, MIACO_PVA_MODEL, supportsResume=false, supportsSessionCapture=false",
+        "direction": "north",
+        "dependency": "Add pva to PdeEngine union",
+        "completed": false
+      },
+      {
+        "text": "Add pva branch to normalizeEngine()",
+        "direction": "north",
+        "dependency": "Add pva to ENGINE_DEFINITIONS",
+        "completed": false
+      },
+      {
+        "text": "Add pva branch to appendYoloFlag (no-op implementation)",
+        "direction": "north",
+        "dependency": "Add pva to normalizeEngine",
+        "completed": false
+      },
+      {
+        "text": "Add pva buildArgs branch reading MIACO_PVA_PROVIDER, MIACO_PVA_MODEL, MIACO_PVA_THINKING and constructing subprocess args",
+        "direction": "north",
+        "dependency": "Add pva to appendYoloFlag",
+        "completed": false
+      },
+      {
+        "text": "Add pva buildInteractiveResumeLaunch branch (identity — no resume support)",
+        "direction": "north",
+        "dependency": "Add pva buildArgs branch",
+        "completed": false
+      },
+      {
+        "text": "Test miaco decompose run --engine pva with MIACO_PVA_* env vars",
+        "direction": "west",
+        "dependency": "Add pva buildInteractiveResumeLaunch branch",
+        "completed": false
+      },
+      {
+        "text": "Validate no fallthrough to copilot branch when pva is selected",
+        "direction": "west",
+        "dependency": "Test miaco with pva engine",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What are the exact CLI flags pva accepts?",
+        "suggestion": "Run pva --help or consult @avadisabelle/ava-pi-coding-agent docs to verify --provider, --model, --thinking, -p flags"
+      },
+      {
+        "text": "Is gpt-5.4 the correct default model for pva?",
+        "suggestion": "Verify pva's actual default model via docs or runtime test"
+      },
+      {
+        "text": "Does MIACO_PVA_PROVIDER have a default value or is it optional?",
+        "suggestion": "Clarify whether pva requires --provider or has a built-in default"
+      },
+      {
+        "text": "Should MIA_CODE_PVA_BIN have a fallback beyond pva?",
+        "suggestion": "Confirm whether pva is globally installed or requires explicit binary path"
+      },
+      {
+        "text": "What is the pva subprocess output format?",
+        "suggestion": "Verify pva output is compatible with miaco's prompt-response capture pattern"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604291452--5c2c2fb0-c864-4f50-863e-c4f2e64c391a",
+  "pde_dir": "/src/Miadi/.pde/2604291452--5c2c2fb0-c864-4f50-863e-c4f2e64c391a",
+  "parent_pde_id": "baae450c-74a9-49d5-8cf4-2070c657476f",
+  "child_kind": "issue"
+}

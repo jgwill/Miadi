@@ -30,9 +30,12 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | STC spec | `../stc/SPEC.md` | Structural tension and workspace-aware execution model |
 | Dashboard spec | `../dashboard/SPEC.md` | Human-facing operator experience reference |
 | Multiline input spec | `../multiline-input/SPEC.md` | Input ergonomics reference |
-| Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific use of Miadi A2A for delegation, subprocess, and continuation |
 | Miadi-Agent phase-1 contracts | `./contracts/README.md` | Launch, orchestration, responsibility, and ACP editor-session contract surface |
+| Phase 1 launch contract | `./contracts/01-launch-contract.spec.md` | Minimal runtime launch/result contract for `runtime/hermes-agent` |
+| Phase 1 orchestration contract | `./contracts/02-orchestration-contract.spec.md` | Provider-neutral orchestration surface above launch |
+| Phase 1 responsibility table | `./contracts/03-responsibility-table.spec.md` | Implementation-ready ownership split across Miadi, runtime, provider shim, and orchestration kit |
 | ACP session preset contract | `./contracts/04-acp-session-preset-contract.spec.md` | Miadi-owned workspace preset, anchors, metadata, and artifact routing above raw ACP |
+| Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific A2A interpretation; historical/reference until revalidated |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
 | GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |
 | GitHub issue #299 | `jgwill/Miadi#299` | Tracking anchor for the ACP-backed VS Code operator surface |
@@ -79,6 +82,17 @@ Miadi-Agent can run inside the Miadi service boundary and provide a durable agen
 - inspect and evolve the agent’s behavior
 - keep parity with Miadi-Code features
 - later move the runtime behind a clearer package/container boundary if needed
+
+---
+
+## Phase 1 Contract Surface
+
+Phase 1 should stabilize three concrete artifacts before broad runtime import or rename work begins:
+- `./contracts/01-launch-contract.spec.md` — launch/result contract for `runtime/hermes-agent`
+- `./contracts/02-orchestration-contract.spec.md` — provider-neutral orchestration envelope above launch
+- `./contracts/03-responsibility-table.spec.md` — ownership split across Miadi, runtime, provider shim, and orchestration kit
+
+These documents intentionally keep A2A in a reference position until a real runtime adapter proves the narrower launch/orchestration path from repo reality.
 
 ---
 

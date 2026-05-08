@@ -1,0 +1,42 @@
+Date: 2026-04-28
+Session title: codex-academic-questions-miadi-agent
+
+You are Codex in a scratch repo. Do not modify tracked files outside this workdir. You may create notes inside this workdir only.
+
+Mission:
+Research the academic, epistemic, human-interface, and ceremony-design questions implied by these live loci:
+- /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/SPEC.md
+- /usr/local/src/mightyeagle/.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md
+- /usr/local/src/mightyeagle/lib/coaia-narrative/llms/llms-rise-framework.txt
+- /workspace/repos/miadisabelle/workspace-openclaw/skills/deep-research/SKILL.md
+- /workspace/llms/docs/relational-science.md
+- /workspace/llms/docs/indigenous-research-paradigm.md
+- /workspace/llms/docs/medicine-wheel-research.md
+- /workspace/llms/docs/academic-positioning.md
+- /usr/local/src/mightyeagle/scripts/remote_qmd_query_eury.sh
+
+Context from Kherix↔MiaClaw remote session:
+- A remote PDE on gaia was read as a ceremony for turning long-form media/transcripts into platform work.
+- The strongest unresolved tension was placement: where transcript-driven inquiry belongs in the platform.
+- MiaClaw proposed a carry-forward pattern: preserve transcript, scaffold inquiry, draft issue, shape STC seed fields, and convert the first pass into a reusable template.
+- This is not just a content workflow; it may imply a human interface model for Miadi where conversation, transcript intake, inquiry scaffolding, and runtime evolution are linked.
+
+Use the RISE framework explicitly: Reverse-engineer -> Intent-extract -> Specify -> Export.
+Use /usr/local/src/mightyeagle/scripts/remote_qmd_query_eury.sh for at least 3 short broad-first queries, then narrower follow-ups if useful.
+
+Deliverables in this workdir:
+1. findings.md — structured report with sections:
+   - Core academic questions
+   - Indigenous / relational research implications
+   - Human-interface implications for Miadi platform
+   - Transcript/PDE/issue/STC ceremony implications
+   - Open contradictions or epistemic risks
+   - Candidate research or spec questions to raise next
+2. queries.md — exact QMD queries you used and what they surfaced
+3. summary.txt — 12-20 bullets, terse, high signal
+
+Quality bar:
+- Ground claims in the files you read and any QMD results you cite.
+- Prefer named questions over vague themes.
+- Separate what is already specified from what is only implied.
+- Do not write generic AI-agent research; keep it tied to miadi-agent, transcript inquiry ceremony, and runtime evolution.

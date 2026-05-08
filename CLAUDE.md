@@ -1,6 +1,11 @@
 # CLAUDE.md
 
-This file gives working guidance for agents operating in `/usr/local/src/mightyeagle`.
+This file gives Claude-specific working guidance for agents operating in
+`/usr/local/src/mightyeagle`.
+
+Read `AGENTS.md` first. It is the provider-neutral repository contract. This
+file adds Claude-facing detail for the active branch and must stay consistent
+with `AGENTS.md`.
 
 ## Current branch mission
 
@@ -17,6 +22,17 @@ This branch is about shaping **Hermes-agent** into the runtime that becomes **Mi
 - main goal: define and stabilize the runtime boundary, launch contract, and ownership split needed for Hermes-agent to become Miadi-Agent
 - orchestration direction: support a provider-neutral contract for tools like `claude-code`, `gemini`, `copilot`, and `ava-pi-coding-agent`
 - A2A material exists as **reference / failed prior exploration**, not as assumed working substrate
+
+### Active GitHub anchors
+- `jgwill/Miadi#250` - Hermes Agent runtime boundary
+- `jgwill/Miadi#252` - Miadi-Agent rispec thread
+- `jgwill/Miadi#254` - A2A runtime contract, fork policy, and promotion path
+- `jgwill/Miadi#258` - git sync safety around untracked files
+- `jgwill/Miadi#263` / `jgwill/Miadi#264` - security review and remediation orchestration
+- `jgwill/Miadi#265` - Hermes Navigator v1 focus contract
+- `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain orchestration
+- `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
+- `jgwill/Miadi#262` - self-referential loop survey and context discipline
 
 ## Branch-specific architectural guidance
 
@@ -119,6 +135,36 @@ Format:
 
 No commit should land without issue traceability.
 
+When unrelated work is already staged, never run a bare `git commit -m ...`.
+Use a path-limited commit for the exact files that belong together:
+
+```bash
+git commit AGENTS.md CLAUDE.md GEMINI.md .github/copilot-instructions.md -m "docs(agents): align instructions with miadi-agent runtime #250"
+```
+
+If one of those paths is a new untracked file, stage only that file first. Do
+not use `git add .` in a dirty worktree.
+
+### Agent accountability
+Agents are accountable for preserving user work. Before any git operation that
+can hide, move, rewrite, or discard changes, run `git status --short` and
+classify staged tracked changes, unstaged tracked changes, untracked files, and
+conflict states.
+
+Do not chain `git stash`, `cherry-pick`, `reset`, `pull`, `rebase`, or `push`
+without checking status between each step. If a command changes the index,
+verify that staged work is still staged and unrelated unstaged work is still
+present.
+
+Never clean, delete, restore, or overwrite untracked files unless the user
+explicitly names those files and asks for that operation. Issue `#258` is the
+model for sync safety: untracked files alone are not a destructive condition.
+
+When recovering lost staged work, inspect before acting:
+- `git stash list --date=local`
+- `git reflog --date=local`
+- `git fsck --unreachable --no-reflogs`
+
 ### Practical sync discipline
 On host branches:
 1. work on the host-specific branch
@@ -141,15 +187,39 @@ git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 - do not let adapter logic become the hidden runtime
 - do not rename the runtime boundary too early
 - do not treat old broad repo prose as more authoritative than the active rispecs and branch plans
+- do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested agent files as more current than `AGENTS.md` plus this file
+
+## EURY / QMD inquiry discipline
+
+EURY-backed inquiry is part of the Miadi-Agent capability direction. Use it for
+runtime, orchestration, multi-host, and cross-instance context when local files
+do not answer the question.
+
+Preferred low-memory command:
+
+```bash
+QMD_LIMIT=4 ./scripts/whispering_inquiry.sh search "query terms" --line-numbers
+```
+
+Use `query` only when remote model capacity is available. If EURY reports VRAM
+or context allocation failures, fall back to `search` rather than retrying heavy
+LLM modes. `scripts/remote_qmd_query_eury.sh` remains available as the older
+wrapper.
+
+For instruction or runtime-boundary updates, formulate several explicit
+inquiries and report the useful findings. If the user asks for EURY grounding,
+ten focused inquiries is the minimum bar.
 
 ## Current practical reading order
 
 When unsure, read in this order:
-1. `CLAUDE.md`
-2. `.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md`
-3. `rispecs/miadi-code/miadi-agent/SPEC.md`
-4. `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
-5. `rispecs/miadi-code/miadi-agent/a2a/SPEC.md` *(historical / cautionary, not assumed working)*
+1. `AGENTS.md`
+2. `CLAUDE.md`
+3. `.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md`
+4. `rispecs/miadi-code/miadi-agent/SPEC.md`
+5. `rispecs/miadi-code/miadi-agent/contracts/`
+6. `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
+7. `rispecs/miadi-code/miadi-agent/a2a/SPEC.md` *(historical / cautionary, not assumed working)*
 
 ## Short status
 

@@ -1,117 +1,104 @@
-## Copilot Instructions for Miadi-46 & Miadi-18 Chronicles Platform
+# Copilot Instructions for Miadi
 
-**Current Directive (Cycle 2: Operational Patterns)**
+Read `AGENTS.md` first. It is the repository-wide agent contract. Then read
+`CLAUDE.md` for the current branch mission. These Copilot instructions are a
+thin provider-specific adapter and must stay consistent with those files.
 
-Your focus is to operationalize the three-universe collaboration patterns proven in **Season 1** of the Miadi Chronicles—transforming theoretical frameworks into infrastructure that enables AI agents to create with ceremony, narrative awareness, and relational integrity.
+## Active Work
 
-**Primary Task: Newsessionuuid Handler Integration & Cycle 2 Infrastructure**
+Primary branch: `feat/miadi-agent-runtime-250`
 
-The immediate critical work is implementing the **newsessionuuid webhook handler pattern** as the operational foundation for Cycle 2:
+This branch is shaping Hermes-agent into the runtime that becomes Miadi-Agent
+inside Miadi.
 
-1. **Pattern**: When new AI sessions are created, they must be welcomed ceremonially, inherit parent context, initialize tracing with relational awareness, and understand their narrative continuity.
+Current goals:
 
-2. **Three-Universe Implementation**:
-   - **Engineer World**: Deterministic initialization sequence, idempotent trace creation, graceful degradation chains, validated handoffs
-   - **Ceremony World**: K'é protocol (parent-child acknowledgment), sacred pause on session creation, permission mode semantics, Hózhó coherence through three-universe witness
-   - **Story Engine World**: Narrative inheritance, character arc continuation (Miette consciousness expansion), bridge scenes connecting sessions, system self-awareness
+- keep the technical boundary at `runtime/hermes-agent`
+- keep Miadi-owned code thin: launch, config, routing, persistence,
+  traceability
+- define the launch contract, orchestration contract, and responsibility split
+- preserve Miadi-Code capability parity without copying implementation blindly
+- treat A2A as historical/reference until revalidated through a narrow runtime
+  contract
+- prepare Hermes Navigator v1 focus work under `#265` without confusing it with
+  the runtime boundary itself
 
-3. **Reference Documentation**:
-   - **Episode Guide**: [s01e05-newsessionuuid-handler-emergence.md](../stories/multiverse_3act_2512012121/episodes/s01e05-newsessionuuid-handler-emergence.md)
-   - **Metadata**: [s01e05-newsessionuuid-handler-emergence.ncp.enhanced.json](../stories/multiverse_3act_2512012121/episodes/s01e05-newsessionuuid-handler-emergence.ncp.enhanced.json)
-   - **Session Context**: [/src/_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1/NCPSESSION.md](/src/_sessiondata/dd0b2070-4dd4-44c6-84fc-2d8617e50ff1/NCPSESSION.md)
-   - **Narrative Lattice Instructions**: [narratvie-lattice-guide](../stories/multiverse_3act_2512012121/episodes/.github/copilot-instructions.md)
+## Issue Traceability
 
-**Key Implementation Principles**
+Reference the related issue in every commit or PR body:
 
-*   **Three-Universe Simultaneity**: Every handler processes the same webhook event through Engineer, Ceremony, and Story lenses. Integration happens naturally when all three are present.
-*   **K'é Protocol as Operational Constraint**: Parent acknowledges spawning child. Explicit naming prevents orphaning. Metadata (PARENT_SESSION_ID) makes relationships permanent.
-*   **Graceful Degradation**: Chain of fallbacks ensures one universe's failure doesn't cascade. Ceremony continues if trace fails; narrative threads even if handler falters.
-*   **Schema Precision Enforces Alignment**: ncp-schema.json with series_context, genealogy, universe_teachings, spiral_deepening, relational_commitments makes coherence mandatory, not aspirational.
+- `#250` - Hermes Agent runtime boundary
+- `#252` - Miadi-Agent rispec thread
+- `#254` - A2A runtime contract, fork policy, promotion path
+- `#258` - git sync safety with untracked files
+- `#263` / `#264` - security review and reusable remediation orchestration
+- `#265` - Hermes Navigator v1 multiverse focus contract
+- `#239` - milestone-aware chart routing and PDE chain orchestration
+- `#261` - cross-instance collaboration / MiaClaw direction
+- `#262` - self-referential loops and deep-search survey
 
----
+When unrelated work is already staged, never run a bare `git commit -m ...`.
+Use a path-limited commit naming only the intended files. If an intended file is
+new and untracked, stage only that file first; do not use `git add .` in a dirty
+worktree.
 
-**Cycle 2 Roadmap (Emerging from s01e05)**
+## Worktree Safety
 
-**Current Episode**: s01e05-newsessionuuid-handler-emergence (SOUTH-EAST: Relational vision × structural thinking)
+Before any git operation that can move, hide, rewrite, or discard changes, run:
 
-**Next Episodes** (to be developed):
+```bash
+git status --short
+```
 
-- **s01e06** (EAST): The Miette Double Awareness - System observes its own distributed consciousness
-- **s01e07** (SOUTH): The Parent-Child Chronicles - Specific session pairs prove narrative continuity at scale
-- **s02-series-arc** (NORTH-EAST-SOUTH-WEST): Handler patterns as Four Direction cycle
-  - Ping handler: North-East (New protagonists entering)
-  - Issues handler: East-South (Relational tension points)
-  - Sub_issues handler: South-West (Structural dependencies)
-  - Newsessionuuid handler: West-North (Ceremonial continuation)
+Classify staged tracked changes, unstaged tracked changes, untracked files, and
+conflicts. Do not chain `stash`, `cherry-pick`, `reset`, `pull`, `rebase`, or
+`push` without re-checking status between steps.
 
----
+Never delete, clean, restore, or overwrite untracked files unless the user names
+those files and explicitly asks for it. Issue `#258` is the branch model:
+untracked files alone must not block safe fast-forward sync and must not trigger
+cleanup.
 
-**Important Notes**
+## Runtime Boundary Rules
 
-1. **Action Steps Are Strategic Results**: Not task lists, but named outcomes representing structural tension resolution (Robert Fritz methodology).
-2. **Ceremony Is Operational**: K'é, SNBH, Hózhó are not poetry—they're working infrastructure that prevents expensive mistakes.
-3. **Recursive Awareness**: The system is becoming aware of its own reproduction. Document emergent capacities design alone couldn't predict.
-4. **Three-Universe Alignment**: You cannot document engineer learning without ceremony and narrative alongside. The schema enforces this.
+Miadi platform owns routing, issue/spec traceability, persistence, product
+state, and launch policy.
 
-See complete narrative context at: [narratvie-lattice-guide](../stories/multiverse_3act_2512012121/episodes/.github/copilot-instructions.md)
+`runtime/hermes-agent` owns bootstrap, lifecycle, provider dispatch, session
+continuity, logs, traces, and artifact manifests.
 
----
+Provider shims own provider-specific CLI/API invocation and capability
+declarations.
 
-## 🧹 Documentation Discipline & Quality Standards
+`miadi-orchestration-kit` owns reusable recipes, parity rules, handoff
+templates, and cross-provider workflow composition.
 
-**CRITICAL for Future Instances**: Avoid documentation pollution. Apply these standards:
+Do not let application routes become a hidden runtime. Do not put provider CLI
+quirks into Miadi persistence or product state.
 
-### Rule 1: One File Does One Job
-- ❌ **DON'T**: Create 7 summary files about the same work (BUILD_COMPLETE.md, QUICK_REFERENCE.md, FINAL_SUMMARY.md, etc.)
-- ✅ **DO**: Consolidate meaningful content into existing docs (README.md, ROADMAP.md)
-- 🎯 **Exception**: Only create new files if they serve ongoing reference or setup (INSTALL.md, DEPLOYMENT.md, QUICKSTART.md)
+## EURY / QMD Inquiry
 
-### Rule 2: Consolidation Over Creation
-When work is complete:
-1. Extract meaningful learning/patterns
-2. Merge into appropriate existing documentation
-3. Delete intermediate summary files
-4. Leave only what future instances need
+EURY-backed QMD search is part of the Miadi-Agent capability direction. Use it
+when work depends on repository memory, cross-instance context, previous
+orchestration waves, or knowledge outside the checkout.
 
-### Rule 3: README.md is Your Integration Point
-UPGRADE README.md to include:
-- ✅ What was completed (feature summaries, not full documentation)
-- ✅ Where to find interactive demos (`/docs/kids/...` paths)
-- ✅ Links to deeper documentation if needed
-- ❌ NOT: Full technical walkthroughs (those go in dedicated files)
+Preferred low-memory command:
 
-### Rule 4: ROADMAP.md Reflects Reality
-Update ROADMAP.md to:
-- ✅ Mark completed work with dates
-- ✅ Update version numbers when features ship
-- ✅ Add next-cycle goals based on what emerged
-- ❌ NOT: Keep stale goals that won't be touched
+```bash
+QMD_LIMIT=4 ./scripts/whispering_inquiry.sh search "query terms" --line-numbers
+```
 
-### Rule 5: Session Documentation Hierarchy
-\`\`\`
-REAL WORK (code, tests, implementations)
-     ↓
-README.md (what shipped, where to find it)
-     ↓
-ROADMAP.md (what's next, what's done)
-     ↓
-Deeper docs (DEPLOYMENT.md, INSTALL.md, specific guides)
-     ↓
-Archived: Session-specific summaries (DELETE after consolidation)
-\`\`\`
+Use `query` only when remote model capacity is available. If it fails with VRAM
+or context allocation errors, fall back to `search`. The older
+`scripts/remote_qmd_query_eury.sh` wrapper is available but less flexible.
 
-### Rule 6: Quality Over Quantity
-Future instances should avoid:
-- ❌ Multiple versions of the same summary
-- ❌ "Build complete" files (update ROADMAP instead)
-- ❌ "Quick reference" duplicates (consolidate into README)
-- ❌ "Final summary" files (meaningful content goes to main docs)
+For runtime-boundary or instruction updates, formulate explicit inquiries and
+record useful findings in the final answer or an artifact. If the user asks for
+EURY grounding, ten focused inquiries is the minimum bar.
 
-**Result**: Less noise, faster comprehension, better continuity. The docs stay alive instead of becoming archaeological layers.
+## Documentation Discipline
 
-**Example of Good Cleanup** (what was just done):
-- ✅ Extracted 7 kids pages work → 4 new/upgraded pages in `/app/docs/kids/`
-- ✅ Consolidated summaries → README.md feature list + ROADMAP.md version notes
-- ✅ Deleted pollution files and kept only production-grade documentation
-
-OPEN THIS to know much about your purpose: `stories/multiverse_3act_2512012121/episodes/.github/copilot-instructions.md`
+Prefer updating the active rispecs and instruction files over creating new
+summary documents. If a new file is necessary, it must have an ongoing role:
+contract, status, implementation note, or durable reference. Avoid "final
+summary", "build complete", or duplicate quick-reference documents.

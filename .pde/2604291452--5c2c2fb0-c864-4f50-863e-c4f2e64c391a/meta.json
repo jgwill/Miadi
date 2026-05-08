@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "root_pde_id": "baae450c-74a9-49d5-8cf4-2070c657476f",
+  "parent_pde_id": "baae450c-74a9-49d5-8cf4-2070c657476f",
+  "parent_pde_dir": "/src/Miadi/.pde/2604281137--baae450c-74a9-49d5-8cf4-2070c657476f",
+  "child_kind": "issue",
+  "provenance": {
+    "repository": "jgwill/Miadi",
+    "milestoneNumber": 4,
+    "issueNumber": 266,
+    "issueUrl": "https://github.com/jgwill/Miadi/issues/266",
+    "milestoneTitle": "Ceremory mia-code/miaco/.pde/2604281128--a80ddbc2-bbe9-4345-983b-ea62728ad1af",
+    "parentPdeId": "baae450c-74a9-49d5-8cf4-2070c657476f",
+    "childPdeId": "milestone-child-jgwill-Miadi-4-issue-266"
+  },
+  "engine": "claude",
+  "model": "sonnet",
+  "session_id": "9bb1c695-ed29-41d1-bc5f-bf0c89647748",
+  "session_id_source": "engine",
+  "created_at": "2026-04-29T18:52:42.874Z",
+  "updated_at": "2026-04-29T18:52:42.881Z"
+}
