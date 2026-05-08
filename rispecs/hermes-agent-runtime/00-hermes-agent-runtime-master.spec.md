@@ -122,9 +122,9 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 **Resolution**: Miadi can later swap to a published package or container image without changing its orchestration shape.
 
 ### 4. ACP-backed editor presence
-**Desired Outcome**: Miadi-Agent can be discussed, steered, and observed from an editor-native surface in Mighty Eagle and IronSilk.  
-**Current Reality**: `/workspace/repos/miadisabelle/hermes-vscode` already demonstrates that Hermes can serve an IDE sidebar by launching `hermes acp`.  
-**Natural Progression**: Miadi adopts ACP as the first operator-facing session protocol while keeping product-specific orchestration in the adapter layer.  
+**Desired Outcome**: Miadi-Agent can be discussed, steered, and observed from an editor-native surface in Mighty Eagle and IronSilk.
+**Current Reality**: `/workspace/repos/miadisabelle/hermes-vscode` already demonstrates that Hermes can serve an IDE sidebar by launching `hermes acp`.
+**Natural Progression**: Miadi adopts ACP as the first operator-facing session protocol while keeping product-specific orchestration in the adapter layer.
 **Resolution**: the editor surface becomes a thin client over the runtime rather than a second agent implementation.
 
 ---

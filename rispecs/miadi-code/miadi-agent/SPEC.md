@@ -193,9 +193,9 @@ The implementation-facing contract for this layer is `./contracts/04-acp-session
 **Resolution**: the service can evolve without freezing the runtime forever.
 
 ### 4. Editor-native discussion in Mighty Eagle and IronSilk
-**Desired Outcome**: the operator can open the active code/runtime workspace and talk to Miadi-Agent there.  
-**Current Reality**: the Hermes VS Code fork already proves an ACP-backed sidebar surface.  
-**Natural Progression**: Miadi reuses that ACP pattern and adds Miadi-specific workspace context, launch presets, and artifact routing.  
+**Desired Outcome**: the operator can open the active code/runtime workspace and talk to Miadi-Agent there.
+**Current Reality**: the Hermes VS Code fork already proves an ACP-backed sidebar surface.
+**Natural Progression**: Miadi reuses that ACP pattern and adds Miadi-specific workspace context, launch presets, and artifact routing.
 **Resolution**: the extension becomes part of the Miadi-Agent setup rather than an unrelated convenience tool.
 
 ---
