@@ -43,7 +43,7 @@
 
 ## Original Prompt
 
-> Issue #285: _ Implement PDE Management Optimization (Phase 1-3)
+> Issue jgwill/Miadi#285: Implement PDE Management Optimization (Phase 1-3)
 > 
 > ## Context
 > 
@@ -229,15 +229,33 @@
 - [ ] Implement milestone closure hook for auto-consume and mino gist export (depends on: Write rispec for consume route)
 - [ ] Validate milestone closure hook triggers correctly (depends on: Implement milestone closure hook)
 
-## Ambiguity Flags
+## Ambiguity Flags — Resolved
 
-- **"How to handle PDEs with missing or malformed meta.json during migration"**
-  - Suggestion: Define error handling strategy: skip, fail, or create default meta.json?
-- **"Whether tree-reader should cache results or always read fresh from disk"**
-  - Suggestion: Clarify performance vs freshness trade-off for typical tree sizes
-- **"Format and structure of ceremony perspectives returned by consume route"**
-  - Suggestion: Specify JSON schema or markdown format for Engineer/Ceremony/Story views
-- **"What constitutes 'milestone closure' trigger event"**
-  - Suggestion: Define if this is GitHub webhook, manual API call, or status change
-- **"How to handle consume route when mino gist export fails"**
-  - Suggestion: Decide if consume should roll back Redis or continue with partial success
+- **Missing/Malformed meta.json During Migration**
+  - ✅ **Decision**: Fail loudly with detailed error log. Skip only if explicitly flagged. Never silently create defaults.
+  - **Why**: Session lineage validation requires complete lineage chains. Partial migrations corrupt provenance.
+
+- **Tree-Reader Caching**
+  - ✅ **Decision**: Always read fresh from disk. No caching.
+  - **Why**: PDE tree state changes during execution (status updates, artifact completion). Cache staleness = validation errors. Freshness > performance for this domain.
+
+- **Ceremony Perspectives Format**
+  - ✅ **Decision**: Return as JSON object with three markdown fields:
+    ```json
+    {
+      "perspectives": {
+        "engineer": "## Engineer View\n...",
+        "ceremony": "## Ceremony View\n...",
+        "story": "## Story View\n..."
+      }
+    }
+    ```
+  - Each view is medicine-wheel-composed markdown. Consume route returns as JSON; caller renders/exports as needed.
+
+- **Milestone Closure Trigger**
+  - ✅ **Decision**: GitHub webhook on `issues` event with action `closed`. Filter by milestone == target milestone.
+  - **Why**: No manual trigger needed; ceremony closure is automatic. Webhook is standard GitHub integration.
+
+- **Mino Gist Export Failure Handling**
+  - ✅ **Decision**: Consume succeeds (Redis persisted), gist export failure is logged but non-blocking. Return `minoGistUrl: null` if export fails.
+  - **Why**: Consumed-tree record is valuable independently. Gist export is best-effort enhancement, not prerequisite. User can retry export manually via separate endpoint if needed.
