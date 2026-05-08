@@ -354,36 +354,65 @@ export async function readTreeLegacy(
 
 /**
  * Read tree from path, with automatic fallback to legacy structure
+ *
+ * Resolves baseDir against process.cwd() so it works from Next.js API
+ * route context where the relative '.pde' path would otherwise miss.
  */
 export async function readTreeAuto(folderPathOrUuid: string, baseDir: string = '.pde'): Promise<PDETreeNode> {
-  // Determine if input is a path or UUID
-  const isPath = folderPathOrUuid.startsWith('/') || folderPathOrUuid.includes('.');
-  const searchPath = isPath ? folderPathOrUuid : path.join(baseDir, `*${folderPathOrUuid}*`);
+  const isPath = folderPathOrUuid.startsWith('/') || folderPathOrUuid.includes('.pde');
+  const absBase = path.isAbsolute(baseDir) ? baseDir : path.resolve(process.cwd(), baseDir);
 
-  try {
-    // Try nested structure first
-    if (isPath) {
-      return await readTree(searchPath);
-    } else {
-      // UUID provided; try glob to find matching folder
-      const { glob } = await import('glob');
-      const matches = await glob(searchPath);
-      if (matches.length > 0) {
-        return await readTree(matches[0]);
-      }
+  // Path-form input: read directly
+  if (isPath) {
+    const absPath = path.isAbsolute(folderPathOrUuid)
+      ? folderPathOrUuid
+      : path.resolve(process.cwd(), folderPathOrUuid);
+    try {
+      return await readTree(absPath);
+    } catch {
+      // fall through to UUID-extraction fallback
     }
-  } catch (e) {
-    // Fall through to legacy attempt
   }
 
-  // Fallback to legacy flat structure
-  const uuid = isPath ? path.basename(folderPathOrUuid).split('--')[1] : folderPathOrUuid;
-  const legacyResult = await readTreeLegacy(uuid, baseDir);
-  if (legacyResult) {
-    return legacyResult;
+  // UUID-form input: scan absBase recursively for a folder whose name contains the UUID
+  const targetUuid = isPath
+    ? path.basename(folderPathOrUuid).split('--').slice(1).join('--') || folderPathOrUuid
+    : folderPathOrUuid;
+
+  const matchingFolder = await findFolderByUuid(absBase, targetUuid);
+  if (matchingFolder) {
+    try {
+      return await readTree(matchingFolder);
+    } catch {
+      // fall through to legacy
+    }
   }
+
+  // Legacy flat-structure fallback
+  const legacyResult = await readTreeLegacy(targetUuid, absBase);
+  if (legacyResult) return legacyResult;
 
   throw new Error(`Could not read PDE tree: ${folderPathOrUuid}`);
+}
+
+/**
+ * Recursively search baseDir for a folder whose name contains the given UUID
+ * substring. Returns the first match.
+ */
+async function findFolderByUuid(baseDir: string, uuid: string): Promise<string | null> {
+  if (!fs.existsSync(baseDir)) return null;
+  const entries = await fs.promises.readdir(baseDir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name.includes(uuid)) {
+      return path.join(baseDir, entry.name);
+    }
+    // Recurse one level deeper for nested children
+    const nested = path.join(baseDir, entry.name);
+    const sub = await findFolderByUuid(nested, uuid);
+    if (sub) return sub;
+  }
+  return null;
 }
 
 export default {
