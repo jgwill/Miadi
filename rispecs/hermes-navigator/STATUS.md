@@ -47,9 +47,10 @@ universe detection substrate.
 | `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md` | Imported survey on terminal/session/agent building blocks |
 | `.mia/miadi-265-270-conceptual-survey-of-potential-opensource-projects--260430.md` | Conceptual survey of tmux/Zellij/session-manager/product patterns for intent-driven workspace orchestration |
 | `.mia/2604291951--miadi-pr-267_rispecs_hermes-navigator_______Produc.perplexity.md` | Perplexity spec review against the original five Hermes Navigator specs |
+| `.mia/deep-search--HCI--proactive-workspace--context-aware-environment-orchestration--2604290849--a3113fdd.perplexity--d2b42ce7-13e4-4ca7-891f-06ab092a944c.Product-Platform-Whatitgivesyou-Price.csv` | Product/platform comparison naming WezTerm + custom Lua as a free/OSS programmable workspace substrate candidate |
 | `llms/llms-rise-framework.txt` | RISE language, structural tension, and creative advancement framing |
 
-The last three `.mia/` documents were added to PR #267 after the previous
+The last four `.mia/` documents were added to PR #267 after the previous
 Copilot session and should be treated as new context for the next one.
 
 ---
@@ -204,7 +205,9 @@ Copilot session and should be treated as new context for the next one.
 10. Keep Telegram same-host and single-user for v1; do not add remote bridge
    networking in this PR.
 11. Do not broaden beyond tmux until the current tmux contract is measured and
-   stable; WezTerm/tmuxp/Zellij are future substrate adapters, not v1 blockers.
+   stable. Treat WezTerm + custom Lua as a concrete `jgwill/Miadi#294` adapter
+   candidate for programmable workspace restore, while tmuxp/Zellij remain
+   adjacent future substrate adapters.
 12. Address Perplexity's remaining original-spec findings now that the blockers
    are named: context snapshot indexing/retention, timestamped channel events,
    enum/literal typing for status fields, `action_expired` surfaces, and prompt
