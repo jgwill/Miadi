@@ -1,0 +1,511 @@
+{
+  "id": "57479e30-544f-4be9-a2ef-9ddc4dd51ad3",
+  "timestamp": "2026-05-09T13:17:16.479Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Prompt: GitHub Projects as Structural Runtime Memory for Miadi / COAIA / OpenClaw\n\nWe are working from /usr/local/src/mightyeagle-project-governance, a git worktree branched from /usr/local/src/mightyeagle current branch feat/miadi-agent-runtime-250-gaia at commit 3200fd8.\n\nDesired outcome:\nCreate a grounded conceptual proposal, and where safe spec-only rispec upgrades, for the next stage where GitHub Projects become a cross-repository structural-tension coordination surface for Miadi-Agent / OpenClaw / Hermes / COAIA.\n\nCore question:\n\"What are GitHub Projects for us?\"\n\nUse this conceptual vocabulary as source material, not as final answer:\n- Repository = where implementation physically occurs.\n- Issue = atomic creative/execution tension.\n- Project = perspective / orchestration lens.\n- Custom fields = structured runtime memory / runtime state projections.\n- Relations = structural dynamics between tensions.\n- GitHub Projects are not just kanban boards; they become structural-tension coordination surfaces, cross-repository runtime memory, telescoping navigation layers, multi-perspective evaluation spaces, and runtime-neutral orchestration surfaces.\n\nPrimary source artifacts to study:\n1. /usr/local/src/output/260509085755.txt\n   - Captured from the Echolune ChatGPT thread: https://chatgpt.com/g/g-67ddd19aec688191ad608e43d4be6936-echolune/c/69ff1eeb-b7a0-83ea-aa69-1ceb200a94cb\n   - Treat it as a conceptual source ledger input, not authoritative final architecture.\n2. /workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/\n   - Especially README.md, launch-manifest.md, model-routing-matrix.md, plugin-gap-contracts.md, delegation-status.md, source-ledger-template.md, codex-delegation-readiness-review-2026-05-08/*, and results/deep-research-report* if relevant.\n3. /usr/local/src/__tmp_repos_for_project-worker-and-more-for-miadi.txt\n   - Shows candidate repositories: miadisabelle/hermes-project-worker, miadisabelle/Sha8al-Command-Center, miadisabelle/big-project-orchestrator.\n   - Study their local paths if present under /workspace/repos/miadisabelle/ and reason about their possible implications.\n4. /src/coaia-narrative/rispecs/\n   - Especially structural_tension_chart_creation.spec.md, telescoping_hierarchical_advancement.spec.md, relation-to-mcp-structural-thinking.kin.md, schema-evolution-and-ecosystem-metadata.spec.md, mmot_evaluation_loop.spec.md, and /src/coaia-narrative/rispecs/coaia-github/README.md.\n5. /src/coaia-agent/rispecs/\n   - Especially visualizer-planning-narrative-flow.spec.md, pde-stc-session-lifecycle.spec.md, coaia-package-consumption.spec.md, medicine-wheel-governance.spec.md, prompt-skill-runtime.spec.md, relation-to-mcp-structural-thinking.kin.md.\n6. /src/coaia-visualizer/rispecs/ if present.\n7. /workspace/repos/jgwill/llms-txt/llms-rise-framework.txt\n   - RISE = Reverse-engineer -> Intent-extract -> Specify -> Export.\n   - Use creative orientation: desired outcomes/current reality/structural tension/natural progression.\n8. /workspace/repos/jgwill/llms-txt/llms-kinship-hub-system.md\n   - Use kinship hub principles when defining repository boundaries, responsibilities, and relations.\n9. GitHub issue jgwill/coaia-agent#18:\n   - Title: [Feature]: coaia-narrative and coaia-visualizer container #15 integration\n   - URL: https://github.com/jgwill/coaia-agent/issues/18\n   - Body summary: coaia-agent runtime needs coaia-narrative and coaia-visualizer installed; expose visualizer ports 4421:4321 and 4422:4422; launch coaia-visualizer with -p 4422 -M <memory jsonl>; alternative env COAIAN_MF, COAIAV_PORT, COAIAV_AUDIO_DIR; possibly start visualizer automatically for desired outcome of coaia-agent as a service.\n\nImportant architectural stance:\n- The miadi-agent runtime implied by this study can be composed of OpenClaw, not only hermes-agent.\n- coaia-agent may become the first concrete runtime we need for the structural tension chart, because coaia-narrative/rispecs already propose GitHub project custom fields and visualization support.\n- Work should prepare the system to implement soon, but this pass is allowed to remain conceptual/spec-only.\n- Favor repo-grounded recommendations over broad conceptual fluff.\n\nPhase 1 task:\nStudy the sources and produce a concise but high-quality proposal answering:\n- What GitHub Projects are for this ecosystem.\n- What custom fields should represent as structured runtime memory.\n- How repository / issue / project / field / relation map to STC, PDE, RISE, MMOT, OpenClaw, Hermes, Miadi-Agent, coaia-agent, coaia-narrative, and coaia-visualizer.\n- Which of hermes-project-worker, Sha8al-Command-Center, and big-project-orchestrator matter, and how they might divide responsibilities.\n- What should be implemented first versus deferred.\n\nPhase 2 task:\nPut attention on jgwill/coaia-agent#18 and derive the visual layer proposal:\n- What /src/coaia-visualizer/rispecs/ needs so GitHub Project custom fields and STC runtime memory can be rendered visually.\n- How coaia-agent should launch or connect to coaia-narrative and coaia-visualizer without making the runtime boundary muddy.\n- What ports, env vars, memory paths, and artifact conventions should be specified.\n- How the visualizer should represent project lenses, issue nodes, custom fields, relations, and STC/narrative progression.\n\nAllowed write scope:\n- Preferred: create or update spec/proposal markdown files only.\n- In the mightyeagle worktree: write under rispecs/miadi-code/miadi-agent/ or a clearly named orchestration/proposals path if that is the existing convention.\n- In /src/coaia-agent/rispecs, /src/coaia-narrative/rispecs/coaia-github, and /src/coaia-visualizer/rispecs: only edit or add rispec/proposal markdown files if the need is clear and you can keep it spec-only.\n- Do not implement runtime code in this pass.\n- Do not commit or push. Leave changes unstaged.\n\nRequired output artifacts:\n1. A source-ledger section listing the files read and how each influenced the proposal.\n2. A recommended first implementation slice with 3-7 concrete steps.\n3. A field model table for GitHub Projects as structured runtime memory.\n4. A boundary table showing which repo owns which responsibility.\n5. A visualizer proposal tied directly to jgwill/coaia-agent#18.\n6. A short \"chronicle seed\" paragraph suitable for a future miadi-chronicle once the orchestration stabilizes.\n\nQuality constraints:\n- Use exact RISE terms from llms-rise-framework: Reverse-engineer, Intent-extract, Specify, Export.\n- Say \"Current Reality\" and \"Desired Outcome\"; do not invent synonyms like \"Current Structural Reality\".\n- Use \"tension\" not \"gap\".\n- Prefer full repo references like jgwill/coaia-agent#18.\n- Preserve uncertainty explicitly; do not invent relations that the source files do not support.\n- Keep implementation recommendations small enough to become issues/PDEs soon.\n",
+  "result": {
+    "primary": {
+      "action": "produce",
+      "target": "grounded conceptual proposal for GitHub Projects as cross-repository structural-tension coordination surface for Miadi-Agent / OpenClaw / Hermes / COAIA, with spec-only rispec upgrades where safe",
+      "urgency": "session",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "study",
+        "target": "/usr/local/src/output/260509085755.txt (Echolune ChatGPT thread capture) as conceptual source ledger input",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "study",
+        "target": "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/ artifacts (README, launch-manifest, model-routing-matrix, plugin-gap-contracts, delegation-status, source-ledger-template, codex-delegation-readiness-review-2026-05-08, deep-research-report)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "study",
+        "target": "/usr/local/src/__tmp_repos_for_project-worker-and-more-for-miadi.txt and local paths for miadisabelle/hermes-project-worker, Sha8al-Command-Center, big-project-orchestrator",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.92
+      },
+      {
+        "action": "study",
+        "target": "/src/coaia-narrative/rispecs/ (structural_tension_chart_creation, telescoping_hierarchical_advancement, relation-to-mcp-structural-thinking.kin, schema-evolution-and-ecosystem-metadata, mmot_evaluation_loop, coaia-github/README)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "study",
+        "target": "/src/coaia-agent/rispecs/ (visualizer-planning-narrative-flow, pde-stc-session-lifecycle, coaia-package-consumption, medicine-wheel-governance, prompt-skill-runtime, relation-to-mcp-structural-thinking.kin)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "study",
+        "target": "/src/coaia-visualizer/rispecs/ if present",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "apply",
+        "target": "RISE framework (Reverse-engineer, Intent-extract, Specify, Export) from llms-rise-framework.txt with creative orientation (Current Reality / Desired Outcome / structural tension / natural progression)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "apply",
+        "target": "kinship hub principles from llms-kinship-hub-system.md to define repository boundaries, responsibilities, and relations",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "ground",
+        "target": "proposal in jgwill/coaia-agent#18 (visualizer integration, ports 4421:4321 and 4422:4422, COAIAN_MF, COAIAV_PORT, COAIAV_AUDIO_DIR)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "answer",
+        "target": "Phase 1: what GitHub Projects are for this ecosystem; what custom fields represent as structured runtime memory; mapping of repo/issue/project/field/relation to STC, PDE, RISE, MMOT, OpenClaw, Hermes, Miadi-Agent, coaia-agent, coaia-narrative, coaia-visualizer; which of hermes-project-worker, Sha8al-Command-Center, big-project-orchestrator matter and responsibility split; what to implement first vs defer",
+        "implicit": false,
+        "dependency": "study tasks",
+        "confidence": 0.95
+      },
+      {
+        "action": "derive",
+        "target": "Phase 2: visualizer layer proposal for jgwill/coaia-agent#18 — coaia-visualizer rispec needs, launch/connection model for coaia-agent to coaia-narrative and coaia-visualizer, ports/env/memory/artifact conventions, visual representation of project lenses/issue nodes/custom fields/relations/STC narrative progression",
+        "implicit": false,
+        "dependency": "Phase 1 answer",
+        "confidence": 0.95
+      },
+      {
+        "action": "produce",
+        "target": "source-ledger section listing files read and influence on proposal",
+        "implicit": false,
+        "dependency": "study tasks",
+        "confidence": 0.95
+      },
+      {
+        "action": "produce",
+        "target": "recommended first implementation slice with 3-7 concrete steps",
+        "implicit": false,
+        "dependency": "Phase 1 answer",
+        "confidence": 0.95
+      },
+      {
+        "action": "produce",
+        "target": "field model table for GitHub Projects as structured runtime memory",
+        "implicit": false,
+        "dependency": "Phase 1 answer",
+        "confidence": 0.95
+      },
+      {
+        "action": "produce",
+        "target": "boundary table showing which repo owns which responsibility",
+        "implicit": false,
+        "dependency": "Phase 1 answer",
+        "confidence": 0.95
+      },
+      {
+        "action": "produce",
+        "target": "visualizer proposal tied directly to jgwill/coaia-agent#18",
+        "implicit": false,
+        "dependency": "Phase 2 derivation",
+        "confidence": 0.95
+      },
+      {
+        "action": "produce",
+        "target": "chronicle seed paragraph for a future miadi-chronicle once orchestration stabilizes",
+        "implicit": false,
+        "dependency": "Phase 1 + Phase 2",
+        "confidence": 0.9
+      },
+      {
+        "action": "write",
+        "target": "spec/proposal markdown only under rispecs/miadi-code/miadi-agent/ or existing orchestration/proposals path in mightyeagle worktree; optionally add/edit rispecs in /src/coaia-agent/rispecs, /src/coaia-narrative/rispecs/coaia-github, /src/coaia-visualizer/rispecs only if clearly needed and spec-only",
+        "implicit": false,
+        "dependency": "Phase 1 + Phase 2",
+        "confidence": 0.9
+      },
+      {
+        "action": "preserve",
+        "target": "uncertainty explicitly; do not invent relations source files do not support; use 'tension' not 'gap'; use exact RISE terms; use 'Current Reality' and 'Desired Outcome'; full repo refs like jgwill/coaia-agent#18",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.97
+      },
+      {
+        "action": "avoid",
+        "target": "implementing runtime code, committing, or pushing in this pass; leave changes unstaged",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.97
+      },
+      {
+        "action": "treat",
+        "target": "A2A material as exploratory history per branch CLAUDE.md, not assumed working substrate",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "verify",
+        "target": "presence of candidate repo paths under /workspace/repos/miadisabelle/ before reasoning about implications",
+        "implicit": true,
+        "dependency": "study tasks",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/usr/local/src/output/260509085755.txt",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/README.md",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/launch-manifest.md",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/model-routing-matrix.md",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/plugin-gap-contracts.md",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/delegation-status.md",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/source-ledger-template.md",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/codex-delegation-readiness-review-2026-05-08/",
+        "/workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/results/",
+        "/usr/local/src/__tmp_repos_for_project-worker-and-more-for-miadi.txt",
+        "/workspace/repos/miadisabelle/hermes-project-worker",
+        "/workspace/repos/miadisabelle/Sha8al-Command-Center",
+        "/workspace/repos/miadisabelle/big-project-orchestrator",
+        "/src/coaia-narrative/rispecs/structural_tension_chart_creation.spec.md",
+        "/src/coaia-narrative/rispecs/telescoping_hierarchical_advancement.spec.md",
+        "/src/coaia-narrative/rispecs/relation-to-mcp-structural-thinking.kin.md",
+        "/src/coaia-narrative/rispecs/schema-evolution-and-ecosystem-metadata.spec.md",
+        "/src/coaia-narrative/rispecs/mmot_evaluation_loop.spec.md",
+        "/src/coaia-narrative/rispecs/coaia-github/README.md",
+        "/src/coaia-agent/rispecs/visualizer-planning-narrative-flow.spec.md",
+        "/src/coaia-agent/rispecs/pde-stc-session-lifecycle.spec.md",
+        "/src/coaia-agent/rispecs/coaia-package-consumption.spec.md",
+        "/src/coaia-agent/rispecs/medicine-wheel-governance.spec.md",
+        "/src/coaia-agent/rispecs/prompt-skill-runtime.spec.md",
+        "/src/coaia-agent/rispecs/relation-to-mcp-structural-thinking.kin.md",
+        "/src/coaia-visualizer/rispecs/",
+        "/workspace/repos/jgwill/llms-txt/llms-rise-framework.txt",
+        "/workspace/repos/jgwill/llms-txt/llms-kinship-hub-system.md",
+        "rispecs/miadi-code/miadi-agent/",
+        "rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md",
+        ".hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "tools_required": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Write",
+        "Edit",
+        "Bash"
+      ],
+      "assumptions": [
+        "Working from /usr/local/src/mightyeagle-project-governance worktree branched from /usr/local/src/mightyeagle current branch feat/miadi-agent-runtime-250-gaia at commit 3200fd8",
+        "miadi-agent runtime can be composed of OpenClaw, not only hermes-agent",
+        "coaia-agent may become the first concrete runtime needed for STC because coaia-narrative/rispecs already propose GitHub project custom fields and visualization support",
+        "This pass is allowed to remain conceptual/spec-only",
+        "Echolune capture is conceptual source input, not authoritative architecture",
+        "/src/coaia-visualizer/rispecs/ may or may not be present",
+        "Prior A2A work is exploratory history, not production substrate",
+        "GitHub Projects are not just kanban boards but structural-tension coordination surfaces, cross-repo runtime memory, telescoping navigation, multi-perspective evaluation spaces, runtime-neutral orchestration surfaces",
+        "Repository = where implementation physically occurs; Issue = atomic creative/execution tension; Project = perspective/orchestration lens; Custom fields = structured runtime memory; Relations = structural dynamics between tensions"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Proposal markdown under rispecs/miadi-code/miadi-agent/ or orchestration/proposals path containing: source-ledger, Phase 1 answer, Phase 2 visualizer proposal, field model table, boundary table, first implementation slice (3-7 steps), chronicle seed paragraph"
+      ],
+      "updates": [
+        "Optional spec-only edits/additions in /src/coaia-agent/rispecs/",
+        "Optional spec-only edits/additions in /src/coaia-narrative/rispecs/coaia-github/",
+        "Optional spec-only edits/additions in /src/coaia-visualizer/rispecs/"
+      ],
+      "communications": []
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Frame Desired Outcome: GitHub Projects as structural-tension coordination surface, cross-repo runtime memory, telescoping navigation, multi-perspective lens, runtime-neutral orchestration surface across Miadi-Agent / OpenClaw / Hermes / COAIA",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Answer the core question 'What are GitHub Projects for us?' grounded in repo-specific reality",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Use creative orientation: Current Reality, Desired Outcome, structural tension, natural progression — no 'gap' language",
+          "confidence": 0.97,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Reverse-engineer Echolune capture (260509085755.txt) for source vocabulary and conceptual scaffolding",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Reverse-engineer openclaw-model-routing study-notes for OpenClaw composability inputs",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Reverse-engineer coaia-narrative rispecs (STC creation, telescoping, MMOT loop, schema evolution, coaia-github)",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Reverse-engineer coaia-agent rispecs (visualizer-planning-narrative-flow, pde-stc-session-lifecycle, medicine-wheel-governance, prompt-skill-runtime)",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Investigate hermes-project-worker, Sha8al-Command-Center, big-project-orchestrator local paths and reason about responsibility division",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Intent-extract from jgwill/coaia-agent#18 the launch/visualizer integration requirements",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Apply kinship hub principles to define repo boundaries and relations",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that proposed relations are supported by source files; preserve uncertainty rather than inventing",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Validate vocabulary discipline: exact RISE terms, 'tension' not 'gap', 'Current Reality' / 'Desired Outcome', full repo refs like jgwill/coaia-agent#18",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Validate scope: spec-only writes, no runtime code, no commit, no push, leave changes unstaged",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Verify candidate repo paths exist under /workspace/repos/miadisabelle/ before claiming implications",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Validate that recommendations are small enough to become near-term issues / PDEs",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Specify and Export: write proposal markdown with source-ledger, Phase 1 answer, Phase 2 visualizer proposal, field model table, boundary table, first implementation slice (3-7 steps), chronicle seed",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Map repo / issue / project / field / relation to STC, PDE, RISE, MMOT, OpenClaw, Hermes, Miadi-Agent, coaia-agent, coaia-narrative, coaia-visualizer",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Specify visualizer rispec needs: project lenses, issue nodes, custom fields, relations, STC narrative progression rendering",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Specify launch/connection model for coaia-agent ↔ coaia-narrative ↔ coaia-visualizer with ports 4421:4321, 4422:4422, env COAIAN_MF / COAIAV_PORT / COAIAV_AUDIO_DIR, memory paths, artifact conventions",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Recommend what to implement first vs defer",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Leave all changes unstaged; do not commit or push",
+          "confidence": 0.97,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read AGENTS.md, CLAUDE.md, branch plans, and rispecs/miadi-code/miadi-agent/ to anchor in current branch reality",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read /workspace/repos/jgwill/llms-txt/llms-rise-framework.txt and llms-kinship-hub-system.md for methodology vocabulary",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read Echolune capture /usr/local/src/output/260509085755.txt as conceptual ledger input",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read openclaw-model-routing study-notes set under /workspace/repos/miadisabelle/workspace-openclaw/study-notes/openclaw-model-routing-85Q9htV2CBE/",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read /usr/local/src/__tmp_repos_for_project-worker-and-more-for-miadi.txt and verify presence of hermes-project-worker, Sha8al-Command-Center, big-project-orchestrator under /workspace/repos/miadisabelle/",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read coaia-narrative rispecs (STC, telescoping, MMOT, schema evolution, coaia-github)",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read coaia-agent rispecs (visualizer-planning-narrative-flow, pde-stc-session-lifecycle, medicine-wheel-governance, prompt-skill-runtime, coaia-package-consumption, kin)",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Probe /src/coaia-visualizer/rispecs/ for existing material",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Intent-extract from jgwill/coaia-agent#18 (ports, env vars, launch model, desired outcome of coaia-agent as a service)",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Frame Current Reality and Desired Outcome for GitHub Projects role across Miadi-Agent / OpenClaw / Hermes / COAIA",
+        "direction": "east",
+        "dependency": "study tasks",
+        "completed": false
+      },
+      {
+        "text": "Validate vocabulary and scope (RISE exact terms, tension not gap, spec-only, no commit/push)",
+        "direction": "west",
+        "dependency": "framing",
+        "completed": false
+      },
+      {
+        "text": "Specify field model table for GitHub Projects as structured runtime memory",
+        "direction": "north",
+        "dependency": "framing",
+        "completed": false
+      },
+      {
+        "text": "Specify boundary table mapping repo ownership across hermes-project-worker, Sha8al-Command-Center, big-project-orchestrator, coaia-agent, coaia-narrative, coaia-visualizer, miadi-agent, OpenClaw, Hermes",
+        "direction": "north",
+        "dependency": "study of candidate repos",
+        "completed": false
+      },
+      {
+        "text": "Specify Phase 1 mappings of repo/issue/project/field/relation to STC, PDE, RISE, MMOT, OpenClaw, Hermes, Miadi-Agent, coaia-*",
+        "direction": "north",
+        "dependency": "framing",
+        "completed": false
+      },
+      {
+        "text": "Specify Phase 2 visualizer proposal anchored to jgwill/coaia-agent#18 (rispec needs, launch/connection model, ports/env/memory/artifact conventions, visual representation)",
+        "direction": "north",
+        "dependency": "Phase 1 specification",
+        "completed": false
+      },
+      {
+        "text": "Define first implementation slice with 3-7 concrete steps and a defer list",
+        "direction": "north",
+        "dependency": "Phase 1 + Phase 2 specification",
+        "completed": false
+      },
+      {
+        "text": "Compose source-ledger section noting each file read and how it influenced the proposal",
+        "direction": "north",
+        "dependency": "study tasks",
+        "completed": false
+      },
+      {
+        "text": "Compose chronicle seed paragraph for future miadi-chronicle",
+        "direction": "north",
+        "dependency": "Phase 1 + Phase 2 specification",
+        "completed": false
+      },
+      {
+        "text": "Export: write proposal markdown under rispecs/miadi-code/miadi-agent/ or existing orchestration/proposals path; optionally add spec-only updates under /src/coaia-agent/rispecs/, /src/coaia-narrative/rispecs/coaia-github/, /src/coaia-visualizer/rispecs/ if clearly justified",
+        "direction": "north",
+        "dependency": "all specifications composed",
+        "completed": false
+      },
+      {
+        "text": "Final review: confirm no runtime code added, no commit, no push, changes unstaged, uncertainty preserved",
+        "direction": "west",
+        "dependency": "Export",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "Exact target path in mightyeagle worktree: 'rispecs/miadi-code/miadi-agent/' OR 'a clearly named orchestration/proposals path if that is the existing convention'",
+        "suggestion": "Inspect rispecs/miadi-code/miadi-agent/ and any existing orchestration/proposals directories; choose the path that matches existing convention, otherwise default to rispecs/miadi-code/miadi-agent/orchestration-proposals/ with a dated filename"
+      },
+      {
+        "text": "Presence of /src/coaia-visualizer/rispecs/ ('if present')",
+        "suggestion": "Probe with ls/Glob first; if absent, do not fabricate edits there — instead note the absence in the source-ledger and propose creation as a deferred step"
+      },
+      {
+        "text": "Whether candidate repos hermes-project-worker, Sha8al-Command-Center, big-project-orchestrator are checked out locally",
+        "suggestion": "Glob /workspace/repos/miadisabelle/ for these names; if absent, reason from the __tmp manifest only and flag uncertainty in the boundary table"
+      },
+      {
+        "text": "'Where safe spec-only rispec upgrades' — what counts as safe",
+        "suggestion": "Treat 'safe' as: clear additive proposal (no removal of existing decisions), no runtime code, fits existing rispec section conventions, references source artifacts; if any criterion is unclear, leave the upgrade out of scope and note it as deferred"
+      },
+      {
+        "text": "Relation between miadi-agent runtime composed of OpenClaw vs hermes-agent — current branch CLAUDE.md keeps boundary at runtime/hermes-agent",
+        "suggestion": "Frame OpenClaw composition as a directional proposal layered on top of the existing hermes-agent runtime boundary, not as a rename or replacement; preserve uncertainty"
+      },
+      {
+        "text": "'possibly start visualizer automatically' from issue #18",
+        "suggestion": "Specify both modes (manual launch and auto-start) in the visualizer proposal and recommend which becomes the default after first implementation slice"
+      },
+      {
+        "text": "Echolune capture treated as conceptual input — risk of importing unverified relations",
+        "suggestion": "In the source-ledger, mark Echolune-derived claims explicitly and avoid promoting them into the field model or boundary table without corroborating rispec evidence"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605090917--57479e30-544f-4be9-a2ef-9ddc4dd51ad3",
+  "pde_dir": "/usr/local/src/mightyeagle-project-governance/.pde/2605090917--57479e30-544f-4be9-a2ef-9ddc4dd51ad3"
+}
