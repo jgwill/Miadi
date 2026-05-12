@@ -1,0 +1,41 @@
+Date: 2026-04-28
+Session title: codex-session-layer-miaclaw
+
+You are Codex in a scratch repo. Do not modify tracked files outside this workdir. You may create notes inside this workdir only.
+
+Mission:
+Study the emerging sessioned conversation layer between Kherix on as and MiaClaw on gaia, then infer what this means for Miadi runtime design.
+
+Grounding:
+- The local adapter is /home/mia/.hermes/pto/gaia-endpoint-pebble/gaia-endpoint.mjs
+- The current proven pattern uses explicit --session keys and optional --channel headers.
+- A live session key used successfully: kherix-gaia-pde-2604271319
+- Limitation observed: sessions_history visibility was restricted, so continuity is possible but retrieval ergonomics are weak.
+- The remote collaborator produced a carry-forward-pack.md artifact from a remote PDE after multiple threaded prompts.
+
+Read these loci first:
+- /home/mia/.hermes/skills/openclaw-imports/miaclaw-gaia-endpoint/SKILL.md
+- /usr/local/src/mightyeagle/CLAUDE.md
+- /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/SPEC.md
+- /usr/local/src/mightyeagle/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md
+- /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/a2a/SPEC.md
+- /usr/local/src/mightyeagle/.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md
+- /workspace/llms/docs/rise-framework.md
+
+Use RISE explicitly.
+You may inspect the adapter CLI help if useful.
+
+Deliverables:
+1. session-layer.md — with sections:
+   - What is already working in the Kherix↔MiaClaw lane
+   - What is missing for durable multi-message collaboration
+   - Proposed session/artifact contract fields
+   - How this could map into miadi-agent runtime or orchestration-kit responsibilities
+   - Smallest next implementation moves
+2. protocol-sketch.md — a concrete protocol sketch for session key, channel, artifact references, handoff summaries, and retrieval
+3. summary.txt — terse bullets
+
+Quality bar:
+- Be concrete about headers, fields, lifecycle states, and artifact names.
+- Separate adapter concerns from runtime concerns.
+- Tie proposals back to the active branch mission around miadi-agent runtime.

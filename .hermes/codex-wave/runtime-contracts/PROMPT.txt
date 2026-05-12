@@ -1,0 +1,44 @@
+Date: 2026-04-28
+Session title: codex-runtime-contracts-miadi-agent
+
+You are Codex in a scratch repo. Do not modify tracked files outside this workdir. You may create notes inside this workdir only.
+
+Mission:
+Map the concrete spec and runtime consequences for turning Hermes-agent into miadi-agent, with focus on orchestration contracts, provider parity, session continuity, and how transcript-driven inquiry artifacts may shape the runtime surface.
+
+Primary loci:
+- /usr/local/src/mightyeagle/CLAUDE.md
+- /usr/local/src/mightyeagle/.hermes/plans/2026-04-25_141822-miadi-runtime-fork-session-brief-updated.md
+- /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/SPEC.md
+- /usr/local/src/mightyeagle/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md
+- /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/a2a/SPEC.md
+- /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/STATUS.md
+- /usr/local/src/mightyeagle/rispecs/skills/rise-pde-session-multi-agents/SKILL.md
+- /workspace/llms/docs/rise-framework.md
+- /usr/local/src/mightyeagle/scripts/remote_qmd_query_eury.sh
+
+Issue anchor:
+- jgwill/Miadi#250 is the main tracking issue named in local specs and branch mission.
+
+Context from Kherix↔MiaClaw remote session:
+- MiaClaw identified a transcript-inquiry intake pattern that may become a reusable carry-forward pack.
+- Kherix is improving the sessioned conversation layer with MiaClaw, so durable session context and artifact handoff are now live architectural concerns.
+- One possible implication: miadi-agent may need a first-class way to preserve transcript/source artifact, inquiry scaffold, issue draft, STC seed fields, and parent-context decision as artifacts of a single session.
+
+Use RISE explicitly. Use the remote_qmd_query_eury.sh helper for at least 3 queries relevant to orchestration, runtime boundary, or research ceremony.
+
+Deliverables in this workdir:
+1. runtime-map.md — sections:
+   - Current runtime boundary and ownership split
+   - Gaps between current specs and implied transcript-inquiry workflow
+   - Minimal contract additions or clarifications
+   - Session continuity / artifact layout implications
+   - Provider-neutral orchestration implications
+   - Risks, rename triggers, and phase ordering
+2. contract-deltas.md — bullet list of concrete spec deltas or issue comments worth drafting for #250
+3. summary.txt — terse executive bullets
+
+Quality bar:
+- Stay close to the repo's active rispecs and plans.
+- Distinguish current stated decisions from new proposed deltas.
+- Prefer specific contract fields, directories, lifecycle states, and artifacts over broad advice.

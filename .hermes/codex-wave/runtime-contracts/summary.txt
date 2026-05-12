@@ -1,0 +1,7 @@
+- Current stated direction is coherent: miadi-agent is the product identity, runtime/hermes-agent remains the technical boundary, and Miadi owns a thin adapter plus persistence/routing/traceability.
+- The missing runtime consequence is a durable session artifact pack, not just "artifact/log locations".
+- Transcript-inquiry intake should become a first-class contract test: transcript/source -> inquiry scaffold -> issue draft -> STC seed -> runtime handoff -> continuation.
+- Minimal new contracts: RuntimeLaunchRequest, RuntimeLaunchResult, SessionArtifactManifest, extended session_inheritance, provider capability matrix.
+- Canonical artifact root should align with existing Miadi-Code session paths: .miadi/sessions/<session_id>/, with runtime output referenced or synced from there.
+- Provider parity should be capability-negotiated; Miadi session_id is mandatory, provider_session_id is adapter-specific.
+- Do not rename runtime/hermes-agent yet. Rename only after schemas, artifact layout, A2A inheritance, real adapter validation, and fork policy are stable.

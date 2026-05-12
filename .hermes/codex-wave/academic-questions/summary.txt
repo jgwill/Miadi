@@ -1,0 +1,18 @@
+- Miadi-Agent is already specified as a living conversational runtime, not a copied agent folder.
+- The unresolved placement issue is real: transcript inquiry cuts across conversation, PDE, STC, issue authoring, and runtime continuity.
+- RISE points to a ceremony pattern: receive raw material, extract intent, specify placement, export artifacts.
+- Transcript should be treated as relational source material before it becomes task input.
+- QMD surfaced a direct ceremony pipeline: raw experience -> transcription -> PDE -> review -> placement -> execution -> return.
+- Transcription should preserve faithful representation before interpretation or summarization.
+- PDE is the right first scaffold for transcript inquiry because it preserves explicit and implicit intents.
+- Human annotation is not a comment feature; it is a first-class epistemic correction loop.
+- STC seeds from transcripts need current reality, desired outcome, ambiguity, evidence, relation, and action fields.
+- GitHub issues are already an STC surface through `stcgoal`, `stcissue`, `stcmastery`, and related bot routing.
+- Issue drafting must be gated so reflections are not prematurely collapsed into tasks.
+- Relational Science makes accountability, consent, provenance, and return part of the technical contract.
+- Medicine Wheel material implies a two-eyed validation model: engineering status plus relational/Wilson/OCAP-style checks.
+- Runtime provider parity must include artifact and ceremony fidelity, not just task success/failure.
+- The transcript/artifact contract should outlive the replaceable Hermes runtime boundary.
+- The Miadi UI should expose transcript, inquiry scaffold, annotation, ceremony state, and action preview as separate lanes.
+- QMD should be memory with governance, not an extraction archive.
+- Next spec to write: Transcript Inquiry Ceremony / Conversation-to-STC Pipeline for miadi-agent.

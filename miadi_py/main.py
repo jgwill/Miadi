@@ -41,7 +41,7 @@ from .routes import stc_workspaces, stc_charts, stc_mentions, stc_stats
 from .routes import narrative_bridge, narrative_bridge_beats, narrative_bridge_create_beat
 
 # Import Chatbot and A2A routes (Jan 2026 parity)
-from .routes import chatbot, a2a_test
+from .routes import chatbot, a2a_test, ia2a
 
 app = FastAPI(
     title="Narrative Group Database API - Python Implementation",
@@ -132,6 +132,7 @@ app.include_router(narrative_bridge_create_beat.router, prefix="/api/narrative-b
 # Chatbot and A2A routes (Jan 2026 parity)
 app.include_router(chatbot.router, prefix="/api/chatbot", tags=["Chatbot"])
 app.include_router(a2a_test.router, prefix="/api/a2a-test", tags=["A2A Testing"])
+app.include_router(ia2a.router, prefix="/api/ia2a", tags=["IA2A"])
 
 @app.get("/", tags=["System"])
 async def root():

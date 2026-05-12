@@ -1,0 +1,31 @@
+RISE read:
+- Reverse-engineer: Gaia adapter is a thin transport shim with /v1/responses, /tools/invoke, x-openclaw-session-key, and x-openclaw-message-channel.
+- Intent-extract: the real goal is durable remote collaboration, not just remote prompting.
+- Specify: add session manifests, transcript logs, artifact indexes, handoff summaries, retrieval states, and normalized lifecycle states.
+- Export: implement the smallest runtime-side wrapper before expanding adapters.
+
+Working now:
+- Explicit --session keys preserve continuity.
+- Optional --channel can separate brief/work/artifact/handoff/retrieval lanes.
+- kherix-gaia-pde-2604271319 proved the lane.
+- MiaClaw produced carry-forward-pack.md after threaded remote PDE prompts.
+
+Missing:
+- Durable session registry.
+- Local transcript and retrieval log.
+- Artifact refs with producer, remote path, cache state, digest, and retrieval status.
+- Handoff summary requirement.
+- Fallback when sessions_history is forbidden.
+
+Runtime implication:
+- Adapter stays thin.
+- runtime/hermes-agent owns continuity, artifacts, lifecycle, provider dispatch, logs, and result envelopes.
+- Miadi owns launch policy, routing, persistence, A2A, and issue/spec traceability.
+- miadi-orchestration-kit owns provider recipes, channel conventions, and parity checks.
+
+Smallest moves:
+- Define session-manifest.json, transcript.ndjson, artifacts/index.json, handoff-summary.md, final-result.json.
+- Standardize session keys as <coordinator>-<remote-host>-<purpose>-<YYMMDDHHmm>.
+- Standardize channels: brief, work, artifact, handoff, retrieval, review, control.
+- Require carry-forward-pack.md for PDE handoffs.
+- On history forbidden, ask the live session to quote or rewrite the artifact and cache that quote.
