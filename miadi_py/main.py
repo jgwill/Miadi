@@ -39,6 +39,7 @@ from .routes import stc_workspaces, stc_charts, stc_mentions, stc_stats
 
 # Import Narrative Bridge routes (Jan 2026 parity)
 from .routes import narrative_bridge, narrative_bridge_beats, narrative_bridge_create_beat
+from .routes import narrative_bridge_clustering
 
 # Import Chatbot and A2A routes (Jan 2026 parity)
 from .routes import chatbot, a2a_test, ia2a
@@ -128,6 +129,7 @@ app.include_router(stc_stats.router, prefix="/api/stc/stats", tags=["STC"])
 app.include_router(narrative_bridge.router, prefix="/api/narrative-bridge", tags=["Narrative Bridge"])
 app.include_router(narrative_bridge_beats.router, prefix="/api/narrative-bridge/beats", tags=["Narrative Bridge"])
 app.include_router(narrative_bridge_create_beat.router, prefix="/api/narrative-bridge/create-beat", tags=["Narrative Bridge"])
+app.include_router(narrative_bridge_clustering.router, prefix="/api/narrative-bridge/clustering", tags=["Narrative Bridge"])
 
 # Chatbot and A2A routes (Jan 2026 parity)
 app.include_router(chatbot.router, prefix="/api/chatbot", tags=["Chatbot"])
@@ -165,6 +167,7 @@ async def root():
             "stc_mentions": True,
             "narrative_bridge": True,
             "narrative_beats": True,
+            "narrative_clustering_simulation": True,
             "chatbot": True,
             "a2a_test": True
         }
