@@ -15,11 +15,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 REVIEW_THRESHOLD = 0.60
 BUCKET_ID_VERSION = "v1"
+# Confidence scoring defaults for simulation mode:
+# confidence = metadata*METADATA_WEIGHT + rule*RULE_WEIGHT + semantic*SEMANTIC_WEIGHT
 METADATA_COMPLETE_SCORE = 1.0
 METADATA_INCOMPLETE_SCORE = 0.5
 METADATA_WEIGHT = 0.45
 RULE_WEIGHT = 0.35
 SEMANTIC_WEIGHT = 0.20
+# Bucket persistence TTL (7 days) for replay/simulation traces.
 BUCKET_TTL_SECONDS = 7 * 24 * 60 * 60
 
 
@@ -236,6 +239,11 @@ def _semantic_signal_score(text: str, use_gpu: bool, device: str) -> float:
     """
     Lightweight semantic proxy score for simulation.
 
+    Args:
+        text: Source text used for lightweight signal extraction.
+        use_gpu: Whether GPU simulation path is requested.
+        device: Torch device identifier (`cpu`, `cuda`, or `mps`).
+
     Returns:
         float: Semantic alignment score in the [0.0, 1.0] range.
 
@@ -288,6 +296,12 @@ def normalize_event(
     archive_path: Optional[str] = None,
     source: str = "github_webhook",
 ) -> Dict[str, Any]:
+    """
+    Normalize a webhook-style event into the narrative contract event shape.
+
+    Supports direct webhook payloads and wrapped sample payloads where the
+    event body is stored under `value.payload`.
+    """
     payload = _extract_payload(event)
     source_type = _detect_source_type(payload, fallback=_safe_str(event.get("type"), "unknown"))
     source_action = _detect_source_action(payload)
@@ -361,6 +375,12 @@ def build_bucket(
     preferred_device: Optional[str] = None,
     window_hours: int = 24,
 ) -> Dict[str, Any]:
+    """
+    Build a deterministic-first narrative bucket from a normalized event.
+
+    Returns a bucket record containing confidence, review state, routing hints,
+    traceability fields, and GPU runtime metadata used during simulation.
+    """
     repo_full_name = normalized_event.get("repository", {}).get("full_name", "unknown/unknown")
     event_family = normalized_event.get("deterministic_keys", {}).get("event_family", "unknown")
     issue_refs = normalized_event.get("deterministic_keys", {}).get("issue_refs", [])

@@ -27,6 +27,7 @@ from miadi_py.narrative_clustering import build_bucket, detect_gpu_capabilities,
 
 
 def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str, Any]]]:
+    """Load sample files and return `(filename, event_dict)` tuples."""
     files = sorted(glob.glob(sample_glob))
     if limit > 0:
         files = files[:limit]
@@ -85,7 +86,12 @@ def main() -> None:
     parser.add_argument("--sample-glob", default="samples/issues/*.json", help="Glob for sample event files.")
     parser.add_argument("--limit", type=int, default=5, help="Max number of samples to replay.")
     parser.add_argument("--use-gpu", action="store_true", help="Request GPU semantic simulation path.")
-    parser.add_argument("--preferred-device", choices=["cpu", "cuda", "mps"], default=None)
+    parser.add_argument(
+        "--preferred-device",
+        choices=["cpu", "cuda", "mps"],
+        default=None,
+        help="Preferred simulation device: cpu (always available), cuda (NVIDIA), mps (Apple Metal).",
+    )
     parser.add_argument("--endpoint", default="", help="Optional API endpoint for remote simulation.")
     parser.add_argument("--token", default=os.getenv("ITERAX_TOKEN_WRITER", ""), help="Bearer token for endpoint mode.")
     parser.add_argument("--output", default="", help="Optional output JSON file path.")

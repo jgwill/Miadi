@@ -25,7 +25,7 @@ class ClusteringSimulationRequest(BaseModel):
     use_gpu: bool = False
     preferred_device: Optional[str] = None
     persist: bool = False
-    window_hours: int = Field(default=24, ge=1, le=24)
+    window_hours: int = Field(default=24, ge=1, le=24, description="Deterministic bucket window size in hours (capped at 24 for day-bound routing).")
     archive_path_hint: Optional[str] = None
 
 
@@ -50,6 +50,8 @@ async def simulate_clustering(request: Request, body: ClusteringSimulationReques
     """
     Simulates normalized-event -> narrative bucket generation for webhook-style events.
     Optionally persists generated buckets to Redis under ncp:* keys.
+    Authentication: read token is enough for simulation-only mode; writer token is
+    required when `persist=true` because Redis keys are written.
     """
     # Persisting simulated buckets writes to Redis keys, so writer token is required only in that mode.
     validate_token(request, require_writer=body.persist)
