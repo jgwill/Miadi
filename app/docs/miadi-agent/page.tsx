@@ -1,9 +1,65 @@
 import Link from "next/link"
+import { MermaidRenderer } from "@/components/mermaid-renderer"
 
 export const metadata = {
   title: "Miadi-Agent — Docs",
   description: "Agentic runtime for the Miadi service boundary",
 }
+
+const DIAGRAM_SYSTEM_LANDSCAPE = `
+flowchart TD
+  User(["User · human-in-the-loop"])
+  subgraph Surfaces["Access surfaces"]
+    direction LR
+    Term["Standard terminal<br/>(local CLI)"]
+    Nav["Hermes Navigator<br/>(multiverse UI)"]
+    TG["Telegram bot<br/>(mobile / remote)"]
+  end
+  Agent{{"Miadi-Agent<br/>orchestrator · session handles"}}
+  subgraph Universes["Universes (project domains)"]
+    direction LR
+    Repos[("GitHub repos")]
+    Issues[("Issues · project boards")]
+    Envs[("Runtimes · local · remote")]
+  end
+  User --> Term
+  User --> Nav
+  User --> TG
+  Term --> Agent
+  Nav --> Agent
+  TG --> Agent
+  Agent ==> Repos
+  Agent ==> Issues
+  Agent ==> Envs
+  linkStyle 6 stroke:#d4a843,stroke-width:3px
+  linkStyle 7 stroke:#d4a843,stroke-width:3px
+  linkStyle 8 stroke:#d4a843,stroke-width:3px
+  classDef surface fill:#fef9e8,stroke:#d4a843,color:#1c1c1c
+  classDef domain fill:#eef4fa,stroke:#5a9ec6,color:#1c1c1c
+  class Term,Nav,TG surface
+  class Repos,Issues,Envs domain
+`
+
+const DIAGRAM_RESPONSIBILITY_FLOW =`
+flowchart LR
+  Platform["Miadi platform<br/>(routes · persistence · issue trace)"]
+  Runtime["runtime/hermes-agent<br/>(bootstrap · lifecycle · pty · logs)"]
+  Kit["miadi-orchestration-kit<br/>(recipes · parity rules)"]
+  Provider["provider shim<br/>(claude-code · gemini · copilot)"]
+  Platform -- "task envelope (A2A)" --> Runtime
+  Kit -- "recipe selection" --> Platform
+  Runtime -- "dispatch" --> Provider
+  Provider -- "result + continuity payload" --> Runtime
+  Runtime -- "trace · status" --> Platform
+  classDef yellow fill:#2a2a2a,stroke:#FFD700,color:#f9f9f9
+  classDef red fill:#2a2a2a,stroke:#DC143C,color:#f9f9f9
+  classDef gray fill:#2a2a2a,stroke:#E8E8E8,color:#f9f9f9
+  classDef shim fill:#2a2a2a,stroke:#5a9ec6,color:#f9f9f9
+  class Platform yellow
+  class Runtime red
+  class Kit gray
+  class Provider shim
+`
 
 const STATUS_ITEMS = [
   { label: "Purpose", value: "Agentic runtime for the Miadi service boundary" },
@@ -96,7 +152,7 @@ export default function MiadiAgentDocsPage() {
         </div>
 
         {/* Status pills */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "20px 0 40px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "20px 0 32px" }}>
           {STATUS_ITEMS.map(s => (
             <span key={s.label} style={{
               fontFamily: "monospace", fontSize: 11, padding: "4px 10px",
@@ -108,6 +164,23 @@ export default function MiadiAgentDocsPage() {
           ))}
         </div>
 
+        {/* System landscape — "you are here" */}
+        <Section eyebrow="System landscape · you are here" title="User · Surfaces · Agent · Universes">
+          <p style={{ fontSize: 14, lineHeight: 1.6, color: "#d8d8d8", maxWidth: 720, margin: "0 0 14px" }}>
+            One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
+            The agent holds <em style={{ color: "#f9f9f9" }}>session handles</em> — the gold-weighted threads — and
+            routes them into the universes (project domains: repositories, issues, and runtimes).
+            The agent is the bridge, not the destination.
+          </p>
+          <div style={{ background: "#fff", border: "1px solid #404040", borderRadius: 10, padding: 14 }}>
+            <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} />
+          </div>
+          <p style={{ fontSize: 12, color: "#707070", margin: "10px 0 0", maxWidth: 720, fontStyle: "italic" }}>
+            One session can target multiple universes over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
+            Universe = project domain (see the glossary on the Navigator page).
+          </p>
+        </Section>
+
         {/* Intent */}
         <Section eyebrow="Core creative intent" title="A stable runtime layer">
           <p style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, margin: 0 }}>
@@ -115,6 +188,14 @@ export default function MiadiAgentDocsPage() {
             <strong>stable runtime layer</strong> that can converse with the user inside the Miadi
             space, execute delegated work reliably, preserve continuity across sessions, and remain
             replaceable as a forked runtime boundary — without becoming tangled in app code.
+          </p>
+          <p style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, margin: "12px 0 0" }}>
+            A working session has a <em>name</em>, not a location. Once named, you{" "}
+            <code style={codeStyle}>attach</code> it from any terminal, any device — the desktop pane,
+            a fresh window, the phone — and every attached client sees the same live byte stream as
+            it happens. The original shell may be running in window 47 of 120; you never have to find
+            it. Long-running agents (claude-code, gemini, copilot) live inside named sessions and
+            survive detach without losing state.
           </p>
           <p style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, margin: "12px 0 0" }}>
             The runtime lives under <code style={codeStyle}>runtime/hermes-agent</code>. The product
@@ -143,6 +224,16 @@ export default function MiadiAgentDocsPage() {
               </div>
             ))}
           </div>
+
+          <div style={{ marginTop: 18, fontFamily: "monospace", fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#959595" }}>What flows between them</div>
+          <div style={{ marginTop: 6, background: "#fff", border: "1px solid #404040", borderRadius: 10, padding: 12 }}>
+            <MermaidRenderer chart={DIAGRAM_RESPONSIBILITY_FLOW} />
+          </div>
+          <p style={{ fontSize: 13, color: "#959595", margin: "10px 0 0", maxWidth: 720 }}>
+            The platform speaks A2A envelopes; the runtime executes them and emits trace + continuity payloads;
+            the orchestration-kit chooses recipes the platform applies. The provider shim is the runtime&apos;s
+            boundary with claude-code, gemini, and copilot.
+          </p>
         </Section>
 
         {/* Phase 1 contracts */}
@@ -168,22 +259,114 @@ export default function MiadiAgentDocsPage() {
               </div>
             ))}
           </div>
+
+          <div style={{ marginTop: 22, fontFamily: "monospace", fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#959595" }}>What the contract data actually looks like</div>
+          <p style={{ fontSize: 13, color: "#959595", margin: "6px 0 10px", maxWidth: 720 }}>
+            Two excerpts from the canonical JSON schemas in{" "}
+            <code style={codeStyle}>rispecs/hermes-navigator/deep-dive-review/schemas/</code>.
+            These are the shapes the runtime accepts and emits — not illustrations.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d4a843", marginBottom: 6 }}>a2a-task-request.v1</div>
+              <pre style={{
+                fontFamily: "monospace", fontSize: 11, lineHeight: 1.5,
+                background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
+                padding: "12px 14px", color: "#d8d8d8", overflowX: "auto", margin: 0,
+              }}>{`{
+  "schemaVersion": "a2a-task-request.v1",
+  "taskId": "task-2026-05-12-08c4",
+  "intent": "string",
+  "instructions": "string",
+  "universeId": "miadi",
+  "continuity": { /* SessionContinuity */ },
+  "constraints": {
+    "allowedActions": [
+      "read_files","write_files","run_commands",
+      "spawn_subagents","send_terminal_input",
+      "focus_universe","use_mcp_tools"
+    ],
+    "requiresApprovalFor": [
+      "write_files","run_commands","spawn_terminal"
+    ],
+    "timeBudgetSeconds": 600,
+    "maxOutputBytes": 1048576
+  },
+  "expectedResult": {
+    "kind": "analysis|patch|artifact|continuation|status",
+    "acceptanceCriteria": [ ... ]
+  }
+}`}</pre>
+            </div>
+            <div>
+              <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d4a843", marginBottom: 6 }}>session-continuity-payload.v1</div>
+              <pre style={{
+                fontFamily: "monospace", fontSize: 11, lineHeight: 1.5,
+                background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
+                padding: "12px 14px", color: "#d8d8d8", overflowX: "auto", margin: 0,
+              }}>{`{
+  "schemaVersion": "session-continuity-payload.v1",
+  "parentSessionId": "string",
+  "childSessionId": "string",
+  "traceId": "string",
+  "activeUniverseId": "miadi",
+  "conversationSummary": "string",
+  "openWork": [{
+    "id": "w-1",
+    "description": "string",
+    "status": "pending|in_progress|blocked|needs_human|done",
+    "universeId": "miadi"
+  }],
+  "rispecRefs": [
+    "rispecs/hermes-navigator/00-...spec.md"
+  ],
+  "approvalState": {
+    "mode": "observer|active-controller",
+    "pendingProposalIds": [ "prop-..." ]
+  }
+}`}</pre>
+            </div>
+          </div>
         </Section>
 
         {/* Tensions */}
-        <Section eyebrow="Structural tension" title="What this is navigating">
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <Section eyebrow="Structural tension" title="Current reality → Desired outcome">
+          <p style={{ fontSize: 14, lineHeight: 1.6, color: "#959595", margin: "0 0 14px", maxWidth: 720 }}>
+            Each row holds two truths at once. The tension between them is what advances the work — not a gap to close.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {[
-              ["Capability parity vs. implementation freedom", "Must match Miadi-Code behaviors — but not share its internals."],
-              ["Service boundary vs. codebase entanglement", "Lives inside the Miadi ecosystem, but upgrades and replacement must stay possible."],
-              ["Forked runtime vs. long-term maintenance", "The fork is a starting point, not an unbounded rewrite."],
-              ["Single provider vs. multi-provider parity", "Orchestration must work across claude-code, gemini, copilot, ava-pi-coding-agent."],
-            ].map(([t, d]) => (
-              <div key={t} style={{
-                background: "#242424", border: "1px solid #404040", borderRadius: 8, padding: "10px 14px",
+              {
+                cr: "Miadi-Code has tested behaviors users rely on.",
+                doutcome: "Miadi-Agent matches those behaviors with its own internals — never importing Miadi-Code code.",
+              },
+              {
+                cr: "The runtime lives inside the Miadi ecosystem, surrounded by app routes and product code.",
+                doutcome: "A clean boundary at runtime/hermes-agent that can be upgraded or replaced without touching app code.",
+              },
+              {
+                cr: "A fork was the only way to start without dragging upstream app concerns along.",
+                doutcome: "Divergence stays small enough that extraction to a standalone package remains an option.",
+              },
+              {
+                cr: "claude-code is the provider in use today.",
+                doutcome: "The same orchestration shape works for gemini, copilot, ava-pi — provider differences live in shims.",
+              },
+            ].map((t, i) => (
+              <div key={i} style={{
+                background: "#242424", border: "1px solid #404040", borderRadius: 8,
+                padding: "12px 14px",
+                display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 14, alignItems: "center",
               }}>
-                <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 2 }}>{t}</div>
-                <div style={{ fontSize: 13, color: "#959595" }}>{d}</div>
+                <div>
+                  <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#959595", marginBottom: 3 }}>Current reality</div>
+                  <div style={{ fontSize: 13, color: "#d8d8d8", lineHeight: 1.5 }}>{t.cr}</div>
+                </div>
+                <span style={{ fontFamily: "monospace", fontSize: 18, color: "#d4a843", lineHeight: 1 }}>→</span>
+                <div>
+                  <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#d4a843", marginBottom: 3 }}>Desired outcome</div>
+                  <div style={{ fontSize: 13, color: "#f9f9f9", lineHeight: 1.5 }}>{t.doutcome}</div>
+                </div>
               </div>
             ))}
           </div>

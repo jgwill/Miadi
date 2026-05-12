@@ -7,6 +7,78 @@ import { HnavigWidget, FauxTerminal, DesktopStage } from './_widget'
 import { SessionsPanel, ApprovalQueue, TelegramFlow } from './_sessions'
 import { ReflectionsView } from './_reflections'
 import { UNIVERSES, type Session } from './_data'
+import { MermaidRenderer } from '@/components/mermaid-renderer'
+
+const inlineCode: React.CSSProperties = {
+  fontFamily: "monospace", fontSize: 13,
+  background: "#373737", padding: "1px 6px", borderRadius: 4,
+}
+
+// ── Diagrams (mermaid) ───────────────────────────────────────────────────
+
+const DIAGRAM_NAVIGATOR_SPATIAL =`
+flowchart LR
+  subgraph Desktop["Workstation desktop"]
+    W["Discreet widget<br/>~168x28 px"]
+    M["Multiverse view<br/>(expanded)"]
+    T1["Terminal panes<br/>~120 tmux panes"]
+  end
+  Phone["Phone /<br/>Telegram bot"]
+  W -. "hover · peek" .-> M
+  W -- "click · pin" --> M
+  M -- "drill into universe" --> T1
+  W -- "named-session pulse" --> T1
+  Phone == "/attach name · signed URL" ==> T1
+  classDef rest fill:#242424,stroke:#404040,color:#f9f9f9
+  classDef accent fill:#2a2a2a,stroke:#d4a843,color:#f9f9f9
+  class W,M,T1 rest
+  class Phone accent
+`
+
+const DIAGRAM_SESSION_HANDLE = `
+sequenceDiagram
+  autonumber
+  participant L as Laptop pane
+  participant H as Hermes daemon<br/>(~/.hermes/hermes.sock)
+  participant S as Named session<br/>"miadi-spec-sprint"
+  participant P as Phone (Telegram + ttyd)
+  L->>H: new -s miadi-spec-sprint
+  H->>S: spawn tmux session + claude-code
+  L->>H: attach miadi-spec-sprint
+  H-->>L: live byte stream
+  Note over L,S: laptop closes — session keeps running
+  P->>H: /attach miadi-spec-sprint
+  H-->>P: signed URL (HMAC, ro|rw, ttl)
+  P->>H: ttyd over signed URL
+  H-->>P: same live byte stream
+  Note over L,P: keystroke on phone — desktop reattach sees same char
+  L->>H: attach miadi-spec-sprint
+  H-->>L: joins mid-stream (no replay needed)
+`
+
+const DIAGRAM_TELEGRAM_HANDSHAKE = `
+sequenceDiagram
+  autonumber
+  participant U as User (phone)
+  participant TG as Telegram bot<br/>@hermes_nav_bot
+  participant D as Hermes daemon
+  participant DB as ~/.hermes/sessions.db
+  participant TY as ttyd auth proxy
+  participant TM as tmux session
+  U->>TG: /attach miadi-spec-sprint
+  TG->>D: resolve name + check ACL
+  D->>DB: lookup session row
+  DB-->>D: tmux_target + scope policy
+  D->>TG: signed URL {name,expiry,scope=rw}
+  TG-->>U: tap to open
+  U->>TY: WebSocket + signed URL
+  TY->>TY: verify HMAC + expiry
+  TY->>TM: attach -t miadi-spec-sprint
+  TM-->>TY: live byte stream
+  TY-->>U: pty over WebSocket
+  Note over U,TM: same byte stream the desktop pane sees
+`
+
 
 const NAV = [
   { id: "overview",   num: "00", label: "Overview",             section: "Concept" },
@@ -149,6 +221,19 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
         <p style={{ margin: 0 }}>The discreet widget is the resting state — 95% of the time, a small badge. The expanded view is for when you ask.</p>
       </div>
 
+      <Eyebrow text="How the three surfaces sit together" />
+      <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>Spatial wireframe</h2>
+      <DemoBox label="surfaces · widget · multiverse · panes" flush>
+        <div style={{ padding: 16, background: "#fff" }}>
+          <MermaidRenderer chart={DIAGRAM_NAVIGATOR_SPATIAL} />
+        </div>
+      </DemoBox>
+      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 24px", maxWidth: 720 }}>
+        The widget is always present. Peek expands inline; pin opens the multiverse view. Selecting a quadrant drills
+        into its panes. The phone is a peer attach point, not a separate channel — it reaches the same tmux sessions
+        the desktop touches.
+      </p>
+
       <Eyebrow text="The four directions of the navigator" />
       <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>One wheel, four universes</h2>
       <DemoBox label="overview · click a quadrant">
@@ -161,6 +246,14 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
         Each quadrant is a development universe. The west quadrant (Epangishmok) is the unborn fourth — drawn dashed.
         Selecting it reveals the inheritance edges from the three active universes.
       </p>
+      <div style={{ background: "#242424", border: "1px solid #404040", borderLeft: "3px solid #d4a843", borderRadius: 6, padding: "10px 14px", margin: "0 0 24px", maxWidth: 720, fontSize: 13, lineHeight: 1.6, color: "#d8d8d8" }}>
+        <strong style={{ color: "#d4a843", fontFamily: "monospace", fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase" }}>Glossary</strong>{" "}
+        <span style={{ color: "#959595" }}>·</span>{" "}
+        A <em style={{ color: "#f9f9f9" }}>universe</em> is a development domain that groups related repositories, issues,
+        and ceremonial roles. The word is deliberate — Hermes Navigator treats each one as a world with its own grammar,
+        not just a folder. Developers used to "project domain" will recognize the same shape; the ceremonial naming
+        keeps the orientation visible.
+      </div>
 
       <Eyebrow text="What you build with it" />
       <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>The four scenarios</h2>
@@ -175,6 +268,18 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
             <strong>{title}</strong> {body}
           </p>
         ))}
+      </div>
+
+      <div style={{ marginTop: 28, padding: "18px 22px", background: "#242424", border: "1px solid #404040", borderLeft: "3px solid #5a9ec6", borderRadius: 8, maxWidth: 720 }}>
+        <div style={{ fontFamily: "monospace", fontSize: 11, color: "#5a9ec6", letterSpacing: ".1em", textTransform: "uppercase", marginBottom: 6 }}>Step-by-step · walking with continuity</div>
+        <ol style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#d8d8d8" }}>
+          <li><strong>14:25 · desk.</strong> Type <code style={inlineCode}>hermes new -s miadi-spec-sprint</code> in the active pane. The widget pulses; the session is named.</li>
+          <li><strong>14:27 · desk.</strong> Start claude-code inside the session. It runs as the foreground process; the pty <em>is</em> the session.</li>
+          <li><strong>14:30 · phone, leaving.</strong> Open the Telegram bot. Send <code style={inlineCode}>/attach miadi-spec-sprint</code>. The bot replies with a tap-to-open URL — HMAC-signed, expires in 10 minutes, scope <code style={inlineCode}>rw</code>.</li>
+          <li><strong>14:31 · phone, in the elevator.</strong> Tap the URL. ttyd opens; the byte stream the claude-code agent is emitting fills the screen. Same characters the desk pane would see if anyone were watching it.</li>
+          <li><strong>14:45 · phone.</strong> Type a follow-up instruction. The agent reads it as input on its pty — there is no second agent. Continue thinking in the car.</li>
+          <li><strong>16:02 · desk, returning.</strong> Widget shows the session is active, 1 pending approval. Click pin → multiverse → the same pane. <code style={inlineCode}>hermes attach miadi-spec-sprint</code> joins mid-stream. No replay.</li>
+        </ol>
       </div>
     </>
   )
@@ -286,14 +391,42 @@ function SessionsSection({ onResume }: { onResume: (s: Session) => void }) {
   return (
     <>
       <Crumb path="surfaces / named sessions" />
-      <Eyebrow text="R7 · cross-channel continuity" />
+      <Eyebrow text="R7 · named handles, location-agnostic attach" />
       <H1>Named sessions</H1>
       <Lede>
-        The session is the unit of <em style={{ color: "#f9f9f9" }}>persistent intent</em>. Once named, it can be picked up from any channel — desktop overlay, Telegram, anywhere Hermes lives. Same <code style={{ fontFamily: "monospace", fontSize: 14, background: "#373737", padding: "1px 6px", borderRadius: 4 }}>session_id</code>. Same continuation payload.
+        A session is a <em style={{ color: "#f9f9f9" }}>name</em>, not a location.{" "}
+        <code style={{ fontFamily: "monospace", fontSize: 14, background: "#373737", padding: "1px 6px", borderRadius: 4 }}>new&nbsp;-s&nbsp;name</code>{" "}
+        creates it once.{" "}
+        <code style={{ fontFamily: "monospace", fontSize: 14, background: "#373737", padding: "1px 6px", borderRadius: 4 }}>attach&nbsp;name</code>{" "}
+        reaches it from any terminal, any device — the original shell may be buried in window 47 of 120 and you never have to find it.
+        Multiple clients can attach the same session simultaneously and see the same live byte stream: type a character on the phone,
+        the desktop terminal shows it in the same instant. Long-running agents (claude-code, gemini) live inside the session and survive every detach.
       </Lede>
-      <DemoBox label="sessions · sqlite at ~/.hermes/sessions.db" flush>
+      <pre style={{
+        fontFamily: "monospace", fontSize: 12.5, lineHeight: 1.65,
+        background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
+        padding: "14px 18px", color: "#d8d8d8", overflowX: "auto", margin: "0 0 20px",
+      }}>
+        <span style={{ color: "#707070" }}># two verbs, that's the whole vocabulary</span>{"\n"}
+        $ hermes <span style={{ color: "#d4a843" }}>new -s</span> miadi-spec-sprint   <span style={{ color: "#707070" }}>← create + claim a name</span>{"\n"}
+        $ hermes <span style={{ color: "#d4a843" }}>attach</span> miadi-spec-sprint   <span style={{ color: "#707070" }}>← reach it from anywhere</span>{"\n"}
+        $ hermes attach miadi-spec-sprint <span style={{ color: "#5a9ec6" }}>--ro</span>   <span style={{ color: "#707070" }}>← read-only mirror (hand to phone)</span>
+      </pre>
+      <DemoBox label="sessions · sqlite at ~/.hermes/sessions.db · tmux server at ~/.hermes/hermes.sock" flush>
         <SessionsPanel onResume={onResume} />
       </DemoBox>
+
+      <Eyebrow text="Session as a handle · sequence" />
+      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "20px 0 12px" }}>Detach on laptop → reattach on phone → desk rejoins</h2>
+      <DemoBox label="byte stream survives every client" flush>
+        <div style={{ padding: 16, background: "#fff" }}>
+          <MermaidRenderer chart={DIAGRAM_SESSION_HANDLE} />
+        </div>
+      </DemoBox>
+      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 0", maxWidth: 720 }}>
+        The session is the pty. Clients are how you visit it. claude-code lives <em>inside</em> the session, so
+        detach/reattach loses nothing — there is no second agent to reconcile.
+      </p>
     </>
   )
 }
@@ -313,6 +446,32 @@ function ApprovalSection() {
       <DemoBox label="queue · expires after 10 min" flush>
         <ApprovalQueue />
       </DemoBox>
+
+      <Eyebrow text="Proposal shape · audit at a glance" />
+      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "20px 0 12px" }}>Reason → action → risk</h2>
+      <p style={{ fontSize: 14, lineHeight: 1.6, color: "#d8d8d8", maxWidth: 720, margin: "0 0 12px" }}>
+        Every proposal follows one schema. The plain-language card you see in the queue is rendered from the
+        same JSON the runtime emits — defined by{" "}
+        <code style={inlineCode}>rispecs/hermes-navigator/deep-dive-review/schemas/approval-proposal.v1.schema.json</code>.
+      </p>
+      <pre style={{
+        fontFamily: "monospace", fontSize: 12, lineHeight: 1.55,
+        background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
+        padding: "14px 18px", color: "#d8d8d8", overflowX: "auto", maxWidth: 720, margin: 0,
+      }}>{`{
+  "schemaVersion": "approval-proposal.v1",
+  "proposalId": "prop-2026-05-12-014",
+  "modeRequired": "active-controller",
+  "actionType": "send_terminal_input",       // ← what
+  "universeId": "miadi",
+  "targetTerminalIds": ["pane-47", "pane-48"],
+  "commandPreview": "kubectl delete pod test-...",
+  "rationale": "test pods orphaned for >24h", // ← why (plain language)
+  "riskClass": "medium",                      // ← how bad if wrong
+  "editableFields": ["targetTerminalIds"],
+  "expiresAt": "2026-05-12T18:25:00Z",
+  "status": "pending"
+}`}</pre>
     </>
   )
 }
@@ -323,15 +482,29 @@ function TelegramSection() {
   return (
     <>
       <Crumb path="surfaces / telegram continuity" />
-      <Eyebrow text="R6 + R7 · walk-away → walk-home" />
+      <Eyebrow text="R6 + R7 · the phone is another attach point" />
       <H1>Telegram continuity</H1>
       <Lede>
-        Not a separate product — the <em style={{ color: "#f9f9f9" }}>same session store</em> reached through a different channel.
-        Name a session at the desk, continue on the phone, return home to a desktop already prepared.
+        Not a separate product — the <em style={{ color: "#f9f9f9" }}>same named session</em> reached through a different channel.
+        Telegram is the control surface (issue commands, receive a one-time signed attach URL); the actual pty rides ttyd over the
+        signed link, so the phone screen and the desktop pane show the same characters in the same instant. Walk away on the phone,
+        walk home to the desk — same session, never re-established, never re-loaded.
       </Lede>
       <DemoBox label="phone · @hermes_nav_bot · session miadi-spec-sprint" flush>
         <TelegramFlow />
       </DemoBox>
+
+      <Eyebrow text="Handshake · what happens under the URL" />
+      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "20px 0 12px" }}>Telegram → signed URL → ttyd → tmux</h2>
+      <DemoBox label="phone never speaks tmux directly · proxy verifies HMAC" flush>
+        <div style={{ padding: 16, background: "#fff" }}>
+          <MermaidRenderer chart={DIAGRAM_TELEGRAM_HANDSHAKE} />
+        </div>
+      </DemoBox>
+      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 0", maxWidth: 720 }}>
+        Telegram is the <em>control channel</em>. The pty rides ttyd over a short-lived signed link.
+        The tmux socket stays Unix-permission-locked to the workstation user; nothing reaches it without the proxy.
+      </p>
     </>
   )
 }

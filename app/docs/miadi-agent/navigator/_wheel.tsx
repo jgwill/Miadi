@@ -165,6 +165,43 @@ export function UniversePanel({ universeId }: { universeId: string }) {
         <span style={{ color: "#959595", marginRight: 8 }}>last activity</span>{u.lastActivity}
       </div>
 
+      {u.repos && u.repos.length > 0 && (
+        <>
+          <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#959595", margin: "16px 0 6px" }}>repositories</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {u.repos.map(r => (
+              <span key={r} style={{
+                fontFamily: "monospace", fontSize: 11, padding: "3px 8px",
+                borderRadius: 4, border: "1px solid #404040", color: "#d8d8d8",
+                background: "#2a2a2a",
+              }}>{r}</span>
+            ))}
+          </div>
+        </>
+      )}
+
+      {u.dependsOn && u.dependsOn.length > 0 && (
+        <>
+          <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#959595", margin: "14px 0 6px" }}>depends_on</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {u.dependsOn.map(id => {
+              const p = UNIVERSES.find(x => x.id === id)
+              if (!p) return null
+              return (
+                <span key={id} style={{
+                  display: "inline-flex", alignItems: "center", gap: 6,
+                  fontFamily: "monospace", fontSize: 11, padding: "3px 9px",
+                  borderRadius: 999, border: `1px solid ${p.color}80`, color: p.color,
+                }}>
+                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: p.color }} />
+                  {id}
+                </span>
+              )
+            })}
+          </div>
+        </>
+      )}
+
       {myTerms.length > 0 && (
         <>
           <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#959595", margin: "22px 0 10px" }}>terminals · grouped by tmux session</div>
