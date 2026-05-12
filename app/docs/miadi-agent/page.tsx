@@ -116,6 +116,7 @@ const OWNERSHIP = [
 
 const NAV_ITEMS = [
   { href: "/docs/miadi-agent/navigator", label: "Hermes Navigator", badge: "UI", desc: "Multiverse context surface — 8-section interactive docs" },
+  { href: "/docs/miadi-agent/terminal-ios", label: "Terminal iOS Compatibility", badge: "Mobile", desc: "xterm.js iOS fixes — keyboard, viewport, paste, renderer fallback" },
 ]
 
 const TENSIONS = [
