@@ -4,3 +4,6 @@
 [submodule "lib/coaia-narrative"]
 	path = lib/coaia-narrative
 	url = git@github.com:avadisabelle/coaia-narrative.git
+[submodule "lib/ncp"]
+	path = lib/ncp
+	url = git@github.com:avadisabelle/holisticagnostic-narrative-context-protocol.git
