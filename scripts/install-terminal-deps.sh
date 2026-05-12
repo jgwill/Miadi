@@ -97,13 +97,13 @@ case $OS in
         ;;
 esac
 
-# Install node-pty and ws
+# Install project dependencies
 echo ""
 echo "Installing Node.js dependencies..."
 
 # Check if we're in a project with package.json
 if [ -f "package.json" ]; then
-    echo "Installing to project..."
+    echo "Installing project dependencies from package.json..."
     
     # Detect package manager
     if [ -f "pnpm-lock.yaml" ]; then
@@ -120,22 +120,59 @@ if [ -f "package.json" ]; then
     
     case $PM in
         pnpm)
-            pnpm add node-pty ws
+            pnpm install
             ;;
         yarn)
-            yarn add node-pty ws
+            yarn install
             ;;
         bun)
-            bun add node-pty ws
+            bun install
             ;;
         *)
-            npm install node-pty ws
+            npm install
             ;;
     esac
 else
-    echo "Installing globally..."
-    npm install -g node-pty ws
+    echo "ERROR: package.json not found. Run this script from the Miadi repo root."
+    exit 1
 fi
+
+echo ""
+echo "Verifying terminal dependencies..."
+node - <<'NODE'
+const required = [
+  '@xterm/xterm',
+  '@xterm/addon-fit',
+  '@xterm/addon-web-links',
+  'node-pty',
+  'ws',
+]
+
+for (const name of required) {
+  require.resolve(name)
+  console.log(`  ${name}: OK`)
+}
+
+const pty = require('node-pty')
+const proc = pty.spawn(process.env.SHELL || '/bin/bash', ['-lc', 'printf pty-ok'], {
+  cols: 80,
+  rows: 24,
+  cwd: process.cwd(),
+  env: process.env,
+})
+
+let output = ''
+proc.onData((data) => {
+  output += data
+})
+proc.onExit(({ exitCode }) => {
+  if (exitCode !== 0 || !output.includes('pty-ok')) {
+    console.error('  node-pty smoke test: FAILED')
+    process.exit(exitCode || 1)
+  }
+  console.log('  node-pty smoke test: OK')
+})
+NODE
 
 echo ""
 echo "=========================================="
@@ -143,12 +180,14 @@ echo "Installation complete!"
 echo "=========================================="
 echo ""
 echo "To start the terminal server:"
-echo "  node scripts/terminal-server.js"
+echo "  pnpm terminal:server"
 echo ""
-echo "Default port: 3001"
+echo "Default bind: 127.0.0.1:3001"
 echo "Custom port:  node scripts/terminal-server.js 8080"
+echo "LAN/mobile demo: pnpm terminal:server:lan"
 echo ""
 echo "Connect from the app at:"
 echo "  /docs/miadi-agent/terminal-ios/demo"
 echo ""
-echo "Set WebSocket URL to: ws://YOUR_HOST:3001"
+echo "Set WebSocket URL to: ws://127.0.0.1:3001"
+echo "For LAN/mobile mode, use: ws://YOUR_HOST:3001"

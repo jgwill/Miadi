@@ -12,13 +12,15 @@
  * 
  * Usage:
  *   node scripts/terminal-server.js [port]
- *   # Default port: 3001
+ *   # Default: 127.0.0.1:3001
+ *   # LAN demo: TERMINAL_HOST=0.0.0.0 node scripts/terminal-server.js
  * 
  * Connect from client:
  *   websocketUrl="ws://localhost:3001"
  */
 
-const PORT = parseInt(process.argv[2] || '3001', 10)
+const PORT = parseInt(process.argv[2] || process.env.TERMINAL_PORT || '3001', 10)
+const HOST = process.env.TERMINAL_HOST || '127.0.0.1'
 
 let pty, WebSocket
 
@@ -43,9 +45,12 @@ try {
   process.exit(1)
 }
 
-const wss = new WebSocket.Server({ port: PORT })
+const wss = new WebSocket.Server({ host: HOST, port: PORT })
 
-console.log(`[Terminal Server] Listening on ws://localhost:${PORT}`)
+console.log(`[Terminal Server] Listening on ws://${HOST}:${PORT}`)
+if (HOST === '0.0.0.0' || HOST === '::') {
+  console.log('[Terminal Server] LAN mode exposes a shell to reachable clients. Use only on trusted networks.')
+}
 console.log(`[Terminal Server] Press Ctrl+C to stop`)
 
 wss.on('connection', (ws) => {
@@ -118,7 +123,7 @@ wss.on('connection', (ws) => {
 
 wss.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`ERROR: Port ${PORT} is already in use.`)
+    console.error(`ERROR: ${HOST}:${PORT} is already in use.`)
     console.error(`Try: node scripts/terminal-server.js ${PORT + 1}`)
   } else {
     console.error('Server error:', err.message)

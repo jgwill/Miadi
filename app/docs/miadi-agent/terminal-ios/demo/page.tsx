@@ -233,19 +233,19 @@ export default function TerminalDemoPage() {
           <div className="space-y-2">
             <div className="p-2 bg-neutral-900 rounded font-mono text-xs overflow-x-auto">
               <div className="text-neutral-500"># Install dependencies</div>
-              <div className="text-green-400">bash scripts/install-terminal-deps.sh</div>
+              <div className="text-green-400">pnpm terminal:deps</div>
             </div>
             <div className="p-2 bg-neutral-900 rounded font-mono text-xs overflow-x-auto">
-              <div className="text-neutral-500"># Start the server</div>
-              <div className="text-green-400">node scripts/terminal-server.js</div>
+              <div className="text-neutral-500"># Start locally, or use terminal:server:lan for phone testing</div>
+              <div className="text-green-400">pnpm terminal:server</div>
             </div>
             <div className="p-2 bg-neutral-900 rounded font-mono text-xs overflow-x-auto">
               <div className="text-neutral-500"># Then connect with URL:</div>
-              <div className="text-cyan-400">ws://YOUR_IP:3001</div>
+              <div className="text-cyan-400">ws://127.0.0.1:3001</div>
             </div>
           </div>
           <p className="mt-3 text-xs text-neutral-500">
-            Replace YOUR_IP with your machine&apos;s local IP address (e.g., 192.168.1.x) if testing from a mobile device.
+            For mobile device testing, run LAN mode and replace 127.0.0.1 with your machine&apos;s local IP address.
           </p>
         </section>
 

@@ -20,6 +20,9 @@
     "test:api": "node tests/api-parity.test.js",
     "test:e2e": "node tests/e2e.test.js",
     "test:quick": "node tests/quick-parity.test.js",
+    "terminal:deps": "bash scripts/install-terminal-deps.sh",
+    "terminal:server": "node scripts/terminal-server.js",
+    "terminal:server:lan": "TERMINAL_HOST=0.0.0.0 node scripts/terminal-server.js",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
