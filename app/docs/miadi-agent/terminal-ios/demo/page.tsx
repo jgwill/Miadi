@@ -201,7 +201,7 @@ export default function TerminalDemoPage() {
               type="text"
               value={wsUrl}
               onChange={(e) => setWsUrl(e.target.value)}
-              placeholder="ws://localhost:3001/terminal"
+              placeholder="ws://localhost:3001"
               className="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-green-500/50"
             />
             <button
@@ -220,7 +220,32 @@ export default function TerminalDemoPage() {
             </button>
           </div>
           <p className="mt-2 text-xs text-neutral-500">
-            Enter a WebSocket URL to connect to a real PTY server (e.g., node-pty with tmux).
+            Enter a WebSocket URL to connect to a real PTY server.
+          </p>
+        </section>
+
+        {/* Server setup instructions */}
+        <section className="mt-6 p-4 bg-amber-950/30 rounded-lg border border-amber-900/50">
+          <h2 className="text-sm font-medium text-amber-300 mb-3">Local PTY Server Setup</h2>
+          <p className="text-xs text-neutral-400 mb-3">
+            To connect to a real shell, run the terminal server on your local machine:
+          </p>
+          <div className="space-y-2">
+            <div className="p-2 bg-neutral-900 rounded font-mono text-xs overflow-x-auto">
+              <div className="text-neutral-500"># Install dependencies</div>
+              <div className="text-green-400">bash scripts/install-terminal-deps.sh</div>
+            </div>
+            <div className="p-2 bg-neutral-900 rounded font-mono text-xs overflow-x-auto">
+              <div className="text-neutral-500"># Start the server</div>
+              <div className="text-green-400">node scripts/terminal-server.js</div>
+            </div>
+            <div className="p-2 bg-neutral-900 rounded font-mono text-xs overflow-x-auto">
+              <div className="text-neutral-500"># Then connect with URL:</div>
+              <div className="text-cyan-400">ws://YOUR_IP:3001</div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-neutral-500">
+            Replace YOUR_IP with your machine&apos;s local IP address (e.g., 192.168.1.x) if testing from a mobile device.
           </p>
         </section>
 

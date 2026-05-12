@@ -111,6 +111,7 @@
     "mia-co": "^0.9.0",
     "next": "^16.0.7",
     "next-themes": "latest",
+    "node-pty": "^1.1.0",
     "os": "latest",
     "path": "latest",
     "react": "^19",
@@ -128,6 +129,7 @@
     "tailwindcss-animate": "^1.0.7",
     "uuid": "latest",
     "vaul": "latest",
+    "ws": "^8.20.1",
     "zod": "latest"
   },
   "devDependencies": {

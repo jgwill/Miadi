@@ -16,7 +16,7 @@ importers:
         version: 0.69.0(zod@4.3.6)
       '@avadisabelle/ava-pi-coding-agent':
         specifier: ^0.65.2
-        version: 0.65.2(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+        version: 0.65.2(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
       '@cfworker/json-schema':
         specifier: latest
         version: 4.1.1
@@ -265,13 +265,16 @@ importers:
         version: 11.14.0
       mia-co:
         specifier: ^0.9.0
-        version: 0.9.0(@cfworker/json-schema@4.1.1)(ws@8.20.0)
+        version: 0.9.0(@cfworker/json-schema@4.1.1)(ws@8.20.1)
       next:
         specifier: ^16.0.7
         version: 16.1.6(@babel/core@7.29.0)(@playwright/test@1.58.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       next-themes:
         specifier: latest
         version: 0.4.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      node-pty:
+        specifier: ^1.1.0
+        version: 1.1.0
       os: {specifier: latest, version: 0.1.2}
       path:
         specifier: latest
@@ -321,6 +324,9 @@ importers:
       vaul:
         specifier: latest
         version: 1.1.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      ws:
+        specifier: ^8.20.1
+        version: 8.20.1
       zod:
         specifier: latest
         version: 4.3.6
@@ -5765,6 +5771,9 @@ packages:
   node-abort-controller@3.1.1:
     resolution: {integrity: sha512-AGK2yQKIjRuqnc6VkX2Xj5d+QW8xZ87pa1UK6yA6ouUyuxfHuMP6umE5QK7UmTeOAymo+Zx1Fxiuw9rVx8taHQ==}
 
+  node-addon-api@7.1.1:
+    resolution: {integrity: sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==}
+
   node-addon-api@8.6.0:
     resolution: {integrity: sha512-gBVjCaqDlRUk0EwoPNKzIr9KkS9041G/q31IBShPs1Xz6UTA+EXdZADbzqAJQrpDRq71CIMnOP5VMut3SL0z5Q==}
     engines: {node: ^18 || ^20 || >= 21}
@@ -5797,6 +5806,9 @@ packages:
 
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
+
+  node-pty@1.1.0:
+    resolution: {integrity: sha512-20JqtutY6JPXTUnL0ij1uad7Qe1baT46lyolh2sSENDd4sTzKZ4nmAFkeAARDKwmlLjPx6XKRlwRUxwjOy+lUg==}
 
   node-releases@2.0.36:
     resolution: {integrity: sha512-TdC8FSgHz8Mwtw9g5L4gR/Sh9XhSP/0DEkQxfEFXOpiul5IiHgHan2VhYYb6agDSfp4KuvltmGApc8HMgUrIkA==}
@@ -7246,8 +7258,8 @@ packages:
     resolution: {integrity: sha512-7KxauUdBmSdWnmpaGFg+ppNjKF8uNLry8LyzjauQDOVONfFLNKrKvQOxZ/VuTIcS/gge/YNahf5RIIQWTSarlg==}
     engines: {node: ^12.13.0 || ^14.15.0 || >=16.0.0}
 
-  ws@8.20.0:
-    resolution: {integrity: sha512-sAt8BhgNbzCtgGbt2OxmpuryO63ZoDk/sqaB/znQm94T4fCEsy/yV+7CdC1kJhOU9lboAEU7R3kquuycDoibVA==}
+  ws@8.20.1:
+    resolution: {integrity: sha512-It4dO0K5v//JtTXuPkfEOaI3uUN87iYPnqo/ZzqCoG3g8uhA66QUMs/SrM0YK7/NAu+r4LMh/9dq2A7k+rHs+w==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -7378,9 +7390,9 @@ snapshots:
     optionalDependencies:
       zod: 4.3.6
 
-  '@avadisabelle/ava-pi-agent-core@0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-pi-agent-core@0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
-      '@avadisabelle/ava-pi-ai': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-pi-ai': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - aws-crt
@@ -7391,9 +7403,9 @@ snapshots:
       - zod
     optional: true
 
-  '@avadisabelle/ava-pi-agent-core@0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-pi-agent-core@0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
-      '@avadisabelle/ava-pi-ai': 0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-pi-ai': 0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - aws-crt
@@ -7403,7 +7415,7 @@ snapshots:
       - ws
       - zod
 
-  '@avadisabelle/ava-pi-ai@0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-pi-ai@0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
       '@anthropic-ai/sdk': 0.73.0(zod@4.3.6)
       '@aws-sdk/client-bedrock-runtime': 3.1039.0
@@ -7413,7 +7425,7 @@ snapshots:
       ajv: 8.18.0
       ajv-formats: 3.0.1(ajv@8.18.0)
       chalk: 5.6.2
-      openai: 6.26.0(ws@8.20.0)(zod@4.3.6)
+      openai: 6.26.0(ws@8.20.1)(zod@4.3.6)
       partial-json: 0.1.7
       proxy-agent: 6.5.0
       undici: 7.25.0
@@ -7428,7 +7440,7 @@ snapshots:
       - zod
     optional: true
 
-  '@avadisabelle/ava-pi-ai@0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-pi-ai@0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
       '@anthropic-ai/sdk': 0.90.0(zod@4.3.6)
       '@aws-sdk/client-bedrock-runtime': 3.1039.0
@@ -7438,7 +7450,7 @@ snapshots:
       ajv: 8.18.0
       ajv-formats: 3.0.1(ajv@8.18.0)
       chalk: 5.6.2
-      openai: 6.26.0(ws@8.20.0)(zod@4.3.6)
+      openai: 6.26.0(ws@8.20.1)(zod@4.3.6)
       partial-json: 0.1.7
       proxy-agent: 6.5.0
       undici: 7.25.0
@@ -7452,10 +7464,10 @@ snapshots:
       - ws
       - zod
 
-  '@avadisabelle/ava-pi-coding-agent@0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-pi-coding-agent@0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
-      '@avadisabelle/ava-pi-agent-core': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
-      '@avadisabelle/ava-pi-ai': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-pi-agent-core': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
+      '@avadisabelle/ava-pi-ai': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
       '@avadisabelle/ava-pi-tui': 0.64.9
       '@mariozechner/jiti': 2.6.5
       '@silvia-odwyer/photon-node': 0.3.4
@@ -7474,7 +7486,7 @@ snapshots:
       undici: 7.25.0
       yaml: 2.8.3
     optionalDependencies:
-      '@avadisabelle/ava-widgets': 0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-widgets': 0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
       '@mariozechner/clipboard': 0.3.5
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -7488,10 +7500,10 @@ snapshots:
       - zod
     optional: true
 
-  '@avadisabelle/ava-pi-coding-agent@0.65.2(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-pi-coding-agent@0.65.2(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
-      '@avadisabelle/ava-pi-agent-core': 0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
-      '@avadisabelle/ava-pi-ai': 0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-pi-agent-core': 0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
+      '@avadisabelle/ava-pi-ai': 0.65.2(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
       '@avadisabelle/ava-pi-tui': 0.65.2
       '@mariozechner/jiti': 2.6.5
       '@silvia-odwyer/photon-node': 0.3.4
@@ -7512,7 +7524,7 @@ snapshots:
       uuid: 11.1.0
       yaml: 2.8.3
     optionalDependencies:
-      '@avadisabelle/ava-widgets': 0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-widgets': 0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
       '@mariozechner/clipboard': 0.3.5
     transitivePeerDependencies:
       - '@cfworker/json-schema'
@@ -7546,12 +7558,12 @@ snapshots:
     optionalDependencies:
       koffi: 2.16.1
 
-  '@avadisabelle/ava-widgets@0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)':
+  '@avadisabelle/ava-widgets@0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)':
     dependencies:
-      '@avadisabelle/ava-pi-ai': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
-      '@avadisabelle/ava-pi-coding-agent': 0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.0)(zod@4.3.6)
+      '@avadisabelle/ava-pi-ai': 0.64.9(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
+      '@avadisabelle/ava-pi-coding-agent': 0.64.9(@cfworker/json-schema@4.1.1)(@modelcontextprotocol/sdk@1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6))(ws@8.20.1)(zod@4.3.6)
       '@avadisabelle/ava-pi-tui': 0.64.9
-      mia-co: 0.7.5(@cfworker/json-schema@4.1.1)(ws@8.20.0)
+      mia-co: 0.7.5(@cfworker/json-schema@4.1.1)(ws@8.20.1)
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - '@modelcontextprotocol/sdk'
@@ -8991,7 +9003,7 @@ snapshots:
       google-auth-library: 10.6.2
       p-retry: 4.6.2
       protobufjs: 7.5.6
-      ws: 8.20.0
+      ws: 8.20.1
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.27.1(@cfworker/json-schema@4.1.1)(zod@4.3.6)
     transitivePeerDependencies:
@@ -9488,7 +9500,7 @@ snapshots:
 
   '@mistralai/mistralai@1.14.1':
     dependencies:
-      ws: 8.20.0
+      ws: 8.20.1
       zod: 4.4.1
       zod-to-json-schema: 3.25.1(zod@4.4.1)
     transitivePeerDependencies:
@@ -9498,7 +9510,7 @@ snapshots:
 
   '@mistralai/mistralai@2.2.1':
     dependencies:
-      ws: 8.20.0
+      ws: 8.20.1
       zod: 4.4.1
       zod-to-json-schema: 3.25.1(zod@4.4.1)
     transitivePeerDependencies:
@@ -11974,7 +11986,7 @@ snapshots:
       '@modelcontextprotocol/sdk': 1.0.1
       minimist: 1.2.8
 
-  coaiajs@0.1.0(@cfworker/json-schema@4.1.1)(ws@8.20.0):
+  coaiajs@0.1.0(@cfworker/json-schema@4.1.1)(ws@8.20.1):
     dependencies:
       '@aws-sdk/client-polly': 3.1032.0
       '@modelcontextprotocol/sdk': 1.27.1(@cfworker/json-schema@4.1.1)(zod@3.25.76)
@@ -11986,7 +11998,7 @@ snapshots:
       js-yaml: 4.1.1
       langfuse: 3.38.6
       minimist: 1.2.8
-      openai: 4.104.0(ws@8.20.0)(zod@3.25.76)
+      openai: 4.104.0(ws@8.20.1)(zod@3.25.76)
       uuid: 11.1.0
       zod: 3.25.76
     transitivePeerDependencies:
@@ -14122,10 +14134,10 @@ snapshots:
 
   methods@1.1.2: {}
 
-  mia-co@0.7.5(@cfworker/json-schema@4.1.1)(ws@8.20.0):
+  mia-co@0.7.5(@cfworker/json-schema@4.1.1)(ws@8.20.1):
     dependencies:
       chalk: 5.6.2
-      coaiajs: 0.1.0(@cfworker/json-schema@4.1.1)(ws@8.20.0)
+      coaiajs: 0.1.0(@cfworker/json-schema@4.1.1)(ws@8.20.1)
       commander: 12.1.0
       enquirer: 2.4.1
       ora: 8.2.0
@@ -14137,10 +14149,10 @@ snapshots:
       - ws
     optional: true
 
-  mia-co@0.9.0(@cfworker/json-schema@4.1.1)(ws@8.20.0):
+  mia-co@0.9.0(@cfworker/json-schema@4.1.1)(ws@8.20.1):
     dependencies:
       chalk: 5.6.2
-      coaiajs: 0.1.0(@cfworker/json-schema@4.1.1)(ws@8.20.0)
+      coaiajs: 0.1.0(@cfworker/json-schema@4.1.1)(ws@8.20.1)
       commander: 12.1.0
       enquirer: 2.4.1
       ora: 8.2.0
@@ -14466,6 +14478,8 @@ snapshots:
 
   node-abort-controller@3.1.1: {}
 
+  node-addon-api@7.1.1: {}
+
   node-addon-api@8.6.0:
     optional: true
 
@@ -14490,6 +14504,10 @@ snapshots:
     optional: true
 
   node-int64@0.4.0: {}
+
+  node-pty@1.1.0:
+    dependencies:
+      node-addon-api: 7.1.1
 
   node-releases@2.0.36: {}
 
@@ -14531,7 +14549,7 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@4.104.0(ws@8.20.0)(zod@3.25.76):
+  openai@4.104.0(ws@8.20.1)(zod@3.25.76):
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.13
@@ -14541,14 +14559,14 @@ snapshots:
       formdata-node: 4.4.1
       node-fetch: 2.7.0
     optionalDependencies:
-      ws: 8.20.0
+      ws: 8.20.1
       zod: 3.25.76
     transitivePeerDependencies:
       - encoding
 
-  openai@6.26.0(ws@8.20.0)(zod@4.3.6):
+  openai@6.26.0(ws@8.20.1)(zod@4.3.6):
     optionalDependencies:
-      ws: 8.20.0
+      ws: 8.20.1
       zod: 4.3.6
 
   openapi-path-templating@2.2.1:
@@ -16077,7 +16095,7 @@ snapshots:
       imurmurhash: 0.1.4
       signal-exit: 3.0.7
 
-  ws@8.20.0: {}
+  ws@8.20.1: {}
 
   xdg-default-browser@2.1.0:
     dependencies:
