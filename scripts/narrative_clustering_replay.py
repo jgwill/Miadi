@@ -32,8 +32,11 @@ def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str
         files = files[:limit]
     events: List[Tuple[str, Dict[str, Any]]] = []
     for filename in files:
-        with open(filename, "r", encoding="utf-8") as file:
-            events.append((filename, json.load(file)))
+        try:
+            with open(filename, "r", encoding="utf-8") as file:
+                events.append((filename, json.load(file)))
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"Invalid JSON in sample file '{filename}': {error}") from error
     return events
 
 

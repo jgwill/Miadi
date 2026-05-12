@@ -31,6 +31,8 @@ def _iso_window_start(hour_window: int = 24) -> str:
     now = datetime.now(timezone.utc)
     if hour_window <= 0:
         hour_window = 24
+    if hour_window > 24:
+        hour_window = 24
     window_hour = (now.hour // hour_window) * hour_window
     if window_hour >= 24:
         window_hour = 0
@@ -260,11 +262,25 @@ def _semantic_signal_score(text: str, use_gpu: bool, device: str) -> float:
     try:
         import torch  # type: ignore
 
-        vector = torch.tensor([float(hits), float(len(normalized) % 100), 1.0], device=device)
+        token_count = max(1, len(normalized.split()))
+        alpha_chars = sum(1 for ch in normalized if ch.isalpha())
+        alpha_ratio = alpha_chars / max(1, len(normalized))
+        vector = torch.tensor(
+            [float(hits), float(min(token_count, 50) / 10.0), float(alpha_ratio * 10.0)],
+            device=device,
+        )
         score = torch.sigmoid(vector.mean() / 10.0).item()
         return max(baseline, min(1.0, float(score)))
     except Exception:
         return baseline
+
+
+def _extract_html_url(payload: Dict[str, Any], subject_kind: str) -> str:
+    if subject_kind == "issue" and isinstance(payload.get("issue"), dict):
+        return _safe_str(payload["issue"].get("html_url"), "")
+    if subject_kind == "pull_request" and isinstance(payload.get("pull_request"), dict):
+        return _safe_str(payload["pull_request"].get("html_url"), "")
+    return _safe_str(payload.get("compare"), "")
 
 
 def normalize_event(
@@ -286,6 +302,7 @@ def normalize_event(
         or f"{source}:{source_type}:{int(datetime.now(timezone.utc).timestamp())}",
     )
 
+    subject_kind = _safe_str(subject.get("kind"), "event")
     normalized_event = {
         "event_id": event_id,
         "source": source,
@@ -297,16 +314,7 @@ def normalize_event(
         "actor": actor,
         "subject": subject,
         "links": {
-            "html_url": _safe_str(
-                subject.get("kind") == "issue"
-                and isinstance(payload.get("issue"), dict)
-                and payload["issue"].get("html_url")
-                or subject.get("kind") == "pull_request"
-                and isinstance(payload.get("pull_request"), dict)
-                and payload["pull_request"].get("html_url")
-                or payload.get("compare")
-                or ""
-            )
+            "html_url": _extract_html_url(payload, subject_kind)
         },
         "raw_payload_ref": {
             "resolver": "event_id",
