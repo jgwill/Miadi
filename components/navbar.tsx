@@ -261,6 +261,7 @@ export default function Navbar({ forgeState }: NavbarProps) {
                   onChange={(e) => setClusterTerm(e.target.value)}
                   onKeyDown={handleClusterTermDown}
                   maxLength={250}
+                  suppressHydrationWarning
                 />
                 <button
                   onClick={navigateToCluster}
@@ -282,6 +283,7 @@ export default function Navbar({ forgeState }: NavbarProps) {
                   onChange={(e) => setRedstoneKey(e.target.value)}
                   onKeyDown={handleRedstoneKeyDown}
                   maxLength={250}
+                  suppressHydrationWarning
                 />
                 <button
                   onClick={handleRedstonePaste}
@@ -303,6 +305,7 @@ export default function Navbar({ forgeState }: NavbarProps) {
                   onChange={(e) => setLatticeKey(e.target.value)}
                   onKeyDown={handleLatticeKeyDown}
                   maxLength={250}
+                  suppressHydrationWarning
                 />
                 <button
                   onClick={handleLatticePaste}
