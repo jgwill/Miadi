@@ -13,5 +13,12 @@
   "session_id": "b14bb7b9-2f69-4312-89f6-db8025f8bf36",
   "session_id_source": "engine",
   "created_at": "2026-04-23T09:24:01.936Z",
-  "updated_at": "2026-04-23T09:24:01.945Z"
+  "updated_at": "2026-04-23T14:51:57.365Z",
+  "children": [
+    {
+      "uuid": "a6ed144c-0545-443b-a8de-9c35a522f5d4",
+      "kind": "issue",
+      "created_at": "2026-04-23T14:51:57.363Z"
+    }
+  ]
 }

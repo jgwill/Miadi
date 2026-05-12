@@ -1,0 +1,26 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "parent_pde_id": "1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "parent_pde_dir": "/src/Miadi/.pde/2605021130--1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "child_kind": "issue",
+  "provenance": {
+    "repository": "jgwill/Miadi",
+    "milestoneNumber": 6,
+    "issueNumber": 285,
+    "issueUrl": "https://github.com/jgwill/Miadi/issues/285",
+    "milestoneTitle": "Optimal Prompt-Decomposition-Engine Management inside Miadi",
+    "parentPdeId": "1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+    "childPdeId": "milestone-child-jgwill-Miadi-6-issue-285"
+  },
+  "engine": "claude",
+  "model": "sonnet",
+  "add_dirs": [
+    "/workspace/wikis/Miadi",
+    "/src/mia-code/miaco"
+  ],
+  "session_id": "c42f6a3b-eb9d-4cad-8519-7d39eaf60a25",
+  "session_id_source": "engine",
+  "created_at": "2026-05-02T18:40:35.919Z",
+  "updated_at": "2026-05-02T18:40:35.931Z"
+}

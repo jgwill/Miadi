@@ -13,12 +13,17 @@
   "session_id": "62d620e6-a4f3-4ab3-bedf-0f54e880240a",
   "session_id_source": "engine",
   "created_at": "2026-04-29T18:05:59.552Z",
-  "updated_at": "2026-04-29T18:17:52.736Z",
+  "updated_at": "2026-04-30T21:47:01.474Z",
   "children": [
     {
       "uuid": "d9bd4072-b512-4989-8c05-267572d2d69e",
       "kind": "issue",
       "created_at": "2026-04-29T18:17:52.731Z"
+    },
+    {
+      "uuid": "332f08cf-ce97-4a41-a060-001a9338cf4b",
+      "kind": "issue",
+      "created_at": "2026-04-30T21:47:01.469Z"
     }
   ]
 }

@@ -1,0 +1,282 @@
+{
+  "id": "5efa8dce-f69f-4ba9-b894-c6f03c23bc6f",
+  "timestamp": "2026-05-08T19:54:32.195Z",
+  "engine": "codex",
+  "model": "gpt-5.5",
+  "prompt": "<README># Integrating Mino-Bimaadizi-Daa\n\nProposal space for understanding where Mino-Bimaadizi-Daa belongs in the Miadi layer map.\n\nCurrent recommendation:\n\n- primary layer: `Runtime/Memory`;\n- secondary relations: `Runtime`, `Runtime/Agent`, `PDE/Orchestration`, `Data/Persistence`;\n- engine relation: input/evidence only, not execution ownership.\n\nRead first:\n\n- `00-runtime-memory-integration-proposal.rispec.md`\n\nThis folder is intentionally proposal-only. It is not a promoted implementation contract.</README><SPEC># Mino-Bimaadizi-Daa Integration With Miadi\n\n**Document ID**: integrating-mino-bimaadizi-daa-runtime-memory-proposal-v0.1\n**Status**: Proposal / orientation sketch\n**Date**: 2026-05-08\n**Scope**: Miadi layer placement and future integration path for `jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201`\n**Tracking Issue**: https://github.com/jgwill/Miadi/issues/302\n\nThis is not a promoted implementation specification. It is a relational RISPEC meant to help future agents decide where Mino belongs in Miadi before they write runtime code.\n\n## Core Creative Intent\n\nMino-Bimaadizi-Daa gives Miadi a way to turn raw session exports, Gist URLs, and generated perspectives into durable, queryable memory. Its strongest Miadi role is not to be the agent engine itself. Its role is to preserve what happened, generate perspectives about why it mattered, and make that memory available to future runtime decisions.\n\n## Probable Layer Placement\n\n| Miadi Layer | Fit | Reason |\n|---|---|---|\n| `Runtime/Memory` | Primary | Mino transforms session artifacts into durable session memory, perspectives, relations, metadata, and retrieval surfaces. |\n| `Runtime` | Secondary | Miadi-Agent can call Mino during session close, handoff, or resume to preserve and retrieve continuity. |\n| `PDE/Orchestration` | Secondary | Existing `pde/consume` already treats `mino_gist_url` as a non-blocking export of consumed PDE trees. |\n| `Runtime/Agent` | Adjacent | Agents use Mino outputs as context, but Mino should not own delegation, execution, or tool routing. |\n| `Engine` | Input, not owner | Mino perspectives can inform engine decisions, but the engine should remain responsible for planning/execution behavior. |\n| `Data/Persistence` | Supporting | The Gist archive, metadata, relations, and local `.mino/sessions` registry are persistence concerns behind the memory role. |\n\n## Current Reality\n\n- Mino already has RISPECS for Gist import, session export, perspective generation, metadata, Gist relations, COAIA/STC links, and `MINO.md` queue processing.\n- Miadi already has a `pde/consume` RISPEC that returns three perspectives and optionally exports a Mino Gist URL without blocking the PDE consume result.\n- Miadi already has a `miadi-code/miadi-agent` runtime sketch that wants durable session continuity inside a stable runtime boundary.\n- `/usr/local/src/mightyeagle/MINO.md` contains processed Gist examples with Mino IDs and generated perspectives tied to A2A and PDE webhook work.\n- The Mighty Eagle and IronSilk runtime branches are moving toward a Hermes/Navigator-style context layer, session store, and operator runtime.\n- Manual `MINO.md` processing is recognized as useful but not scalable.\n\n## Desired Outcome\n\nMiadi can treat Mino as the session-memory/perspective service for runtime continuity:\n\n- session exports become registered memory records;\n- generated perspectives become searchable context for future sessions;\n- relations between sessions, PDE trees, STCs, issues, repos, and branches become explicit;\n- Miadi-Agent can ask \"what happened before in this thread?\" and receive structured Mino context;\n- Mino remains a bounded memory service rather than becoming the runtime engine.\n\n## Proposed Boundary\n\n```text\nMiadi-Agent / Runtime Hermes Boundary\n  -> session starts, resumes, delegates, and closes\n  -> emits session artifact, PDE tree, Gist URL, STC chart reference, issue reference\n\nMino-Bimaadizi-Daa Runtime/Memory Boundary\n  -> imports or creates session Gist\n  -> generates Mia/Miette/Tushell/Council perspectives\n  -> records metadata and typed relations\n  -> exposes retrieval for future runtime context injection\n\nMiadi Engine / Orchestration\n  -> consumes Mino memory as evidence\n  -> decides next action through PDE/STC/A2A/runtime contracts\n```\n\n## Relationship To Existing Specs\n\n| Existing Spec | Relationship |\n|---|---|\n| `/src/Miadi/rispecs/pde/pde-consume-route.rispec.md` | Mino export is already modeled as non-blocking `mino_gist_url`; this proposal expands that into memory retrieval and relation capture. |\n| `/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md` | Miadi-Agent needs continuity; Mino can supply session-memory context without owning the runtime. |\n| `/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md` | A2A can hand off session lineage; Mino can preserve and later retrieve lineage evidence. |\n| `/src/Miadi/rispecs/Memory_Spiral_Architecture.spec.md` | Mino records are a candidate external memory source to index into spiral memory keys. |\n| `/src/Miadi/rispecs/github-hooks/MIGRATION.md` | North/Wisdom Keeper gaps align with Mino perspective generation after session or milestone closure. |\n| `rispecs/mino-md-processing-queue.rispec.md` in Mino | Existing queue convention can become an intake adapter for Miadi-side session artifacts. |\n| `rispecs/gist-relations.rispec.md` in Mino | Typed session relations give Miadi a navigable memory graph. |\n| `rispecs/coaia-integration.rispec.md` in Mino | STC/chart/action metadata can connect sessions to creative-structure advancement. |\n\n## Runtime Touchpoints To Explore\n\n### 1. Session Close Memory Harvest\n\nWhen a Miadi-Agent or Hermes session closes, the runtime may emit:\n\n- session ID;\n- repo/workspace path;\n- issue/PR references;\n- PDE tree root;\n- STC chart/action references;\n- exported markdown or Gist URL;\n- operator notes.\n\nMino imports the artifact, generates perspectives, records metadata, and returns a `mino_id`.\n\n### 2. Session Resume Context Injection\n\nWhen a new session starts with an issue, repo, PDE root, STC chart, or previous Gist relation, Miadi-Agent may ask Mino for:\n\n- linked prior sessions;\n- generated perspectives;\n- last unresolved tensions;\n- related STC/chart actions;\n- prior working directories and runtime hints.\n\nThe runtime uses that as context, not as command authority.\n\n### 3. PDE Consume Export\n\nThe existing `pde/consume` `mino_gist_url` path can grow into:\n\n- export consumed PDE tree to Mino;\n- attach three perspectives from the consume route;\n- relate the Mino record to root PDE ID and session ID;\n- optionally link to GitHub issue/milestone closure.\n\n### 4. `MINO.md` Queue Intake\n\nThe existing manual queue pattern can become a transitional adapter:\n\n- agent reads pending `MINO.md` entries;\n- creates/imports Mino record;\n- generates perspectives;\n- writes processed state with `mino_id`;\n- posts relation metadata back to Miadi memory.\n\n## Self-Learning Interpretation\n\nMino can support Miadi self-learning by converting session traces into reusable memory objects:\n\n1. **Episodic memory**: what happened in a specific session.\n2. **Semantic memory**: generated perspectives and summaries that explain meaning.\n3. **Entity/relation memory**: typed links among sessions, issues, STCs, PDE trees, repos, and branches.\n4. **Procedural memory**: repeated patterns found across sessions, such as successful handoff or closure protocols.\n5. **Review memory**: unresolved tensions and wisdom-keeper observations from North-facing closure.\n\nThis should remain evidence for future agents. It should not automatically rewrite runtime behavior without a separate governance step.\n\n## Initial Acceptance Criteria For A Future Implementation Spec\n\n- Mino has a documented API or MCP surface for creating/importing session records and retrieving related memory.\n- Miadi-Agent can call Mino during session close without making closure fail if Mino is unavailable.\n- Miadi-Agent can request Mino context during session start/resume by issue, repo, session ID, PDE root, STC chart, or Gist relation.\n- Mino records can link to Miadi layer metadata without hard-coding Miadi internals into the Mino app.\n- The integration preserves a clear boundary: runtime executes, Mino remembers, engine decides.\n\n## Open Questions\n\n- Should Mino memory be indexed directly into QMD, Miadi Redis spiral memory, or both?\n- Should Mino be a service called by Miadi-Agent, an MCP server, or a thin local CLI invoked by hooks?\n- Which identity should own Gist publication for Miadi runtime artifacts?\n- Should `MINO.md` remain a human-editable queue, or become only a compatibility layer after runtime hooks exist?\n- What is the minimum metadata contract shared across Mino, PDE, STC, A2A, and Hermes Navigator?\n\n## Recommendation\n\nPlace Mino in Miadi as a proposed `Runtime/Memory` capability with explicit relations to `Runtime`, `Runtime/Agent`, `PDE/Orchestration`, and `Data/Persistence`. Keep the `Engine` relationship read-only at first: Mino supplies memory and perspectives; Miadi's runtime/engine layer decides what to do next.</SPEC>\n\nThese above XML tag comes from ./rispecs/integrating--mino-bimaadizi-daa/ which we will relate to jgwill/Miadi#302 issue and jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201#33 when we are done Planning and transforming the Intent into actions",
+  "result": {
+    "primary": {
+      "action": "plan",
+      "target": "Mino-Bimaadizi-Daa integration into Miadi as a Runtime/Memory capability and transform the proposal intent into actionable work",
+      "urgency": "session",
+      "confidence": 0.94
+    },
+    "secondary": [
+      {
+        "action": "review",
+        "target": "./rispecs/integrating--mino-bimaadizi-daa/00-runtime-memory-integration-proposal.rispec.md and related README context",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.96
+      },
+      {
+        "action": "relate",
+        "target": "integration proposal work to jgwill/Miadi#302",
+        "implicit": false,
+        "dependency": "review integration proposal context",
+        "confidence": 0.9
+      },
+      {
+        "action": "relate",
+        "target": "integration proposal work to jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201#33",
+        "implicit": false,
+        "dependency": "review integration proposal context",
+        "confidence": 0.9
+      },
+      {
+        "action": "preserve",
+        "target": "proposal-only status and avoid treating the document as a promoted implementation contract",
+        "implicit": false,
+        "dependency": "review integration proposal context",
+        "confidence": 0.95
+      },
+      {
+        "action": "map",
+        "target": "Miadi layer placement for Mino-Bimaadizi-Daa",
+        "implicit": false,
+        "dependency": "review integration proposal context",
+        "confidence": 0.93
+      },
+      {
+        "action": "define",
+        "target": "runtime boundary between Miadi-Agent, Mino Runtime/Memory, and Miadi Engine/Orchestration",
+        "implicit": false,
+        "dependency": "map Miadi layer placement",
+        "confidence": 0.9
+      },
+      {
+        "action": "identify",
+        "target": "future implementation actions for session close harvest, session resume context injection, PDE consume export, and MINO.md queue intake",
+        "implicit": false,
+        "dependency": "define runtime boundary",
+        "confidence": 0.92
+      },
+      {
+        "action": "derive",
+        "target": "acceptance criteria and unresolved open questions for a future implementation spec",
+        "implicit": false,
+        "dependency": "identify runtime touchpoints",
+        "confidence": 0.89
+      },
+      {
+        "action": "consider",
+        "target": "Mino API, MCP server, local CLI, or hook-based integration surface",
+        "implicit": true,
+        "dependency": "derive acceptance criteria and unresolved open questions",
+        "confidence": 0.78
+      },
+      {
+        "action": "consider",
+        "target": "whether Mino memory should index into QMD, Miadi Redis spiral memory, or both",
+        "implicit": true,
+        "dependency": "derive acceptance criteria and unresolved open questions",
+        "confidence": 0.76
+      },
+      {
+        "action": "create",
+        "target": "an ordered action plan suitable for follow-up implementation or issue comments",
+        "implicit": true,
+        "dependency": "derive acceptance criteria and unresolved open questions",
+        "confidence": 0.86
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "./rispecs/integrating--mino-bimaadizi-daa/README.md",
+        "./rispecs/integrating--mino-bimaadizi-daa/00-runtime-memory-integration-proposal.rispec.md",
+        "/src/Miadi/rispecs/pde/pde-consume-route.rispec.md",
+        "/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md",
+        "/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md",
+        "/src/Miadi/rispecs/Memory_Spiral_Architecture.spec.md",
+        "/src/Miadi/rispecs/github-hooks/MIGRATION.md",
+        "rispecs/mino-md-processing-queue.rispec.md",
+        "rispecs/gist-relations.rispec.md",
+        "rispecs/coaia-integration.rispec.md",
+        "/usr/local/src/mightyeagle/MINO.md"
+      ],
+      "tools_required": [
+        "filesystem_read",
+        "GitHub issue access",
+        "PDE decomposition",
+        "QMD optional search",
+        "planning"
+      ],
+      "assumptions": [
+        "The XML-tagged README and SPEC content comes from ./rispecs/integrating--mino-bimaadizi-daa/.",
+        "jgwill/Miadi#302 is the intended Miadi tracking issue.",
+        "jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201#33 is the intended Mino tracking issue.",
+        "Mino-Bimaadizi-Daa should be treated as Runtime/Memory first, not as engine or execution owner.",
+        "The current document is proposal-only and not yet an implementation contract.",
+        "Planning should complete before issue relationship or execution work is finalized.",
+        "Miadi-Agent needs durable session continuity inside a stable runtime boundary.",
+        "Manual MINO.md processing is useful but not scalable."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "action plan for Mino-Bimaadizi-Daa integration",
+        "future implementation spec outline or task breakdown"
+      ],
+      "updates": [
+        "./rispecs/integrating--mino-bimaadizi-daa/00-runtime-memory-integration-proposal.rispec.md if planning changes are needed",
+        "related issue comments or references for jgwill/Miadi#302 and Mino issue #33"
+      ],
+      "communications": [
+        "GitHub issue update for jgwill/Miadi#302",
+        "GitHub issue update for jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201#33"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Clarify the desired role of Mino-Bimaadizi-Daa inside Miadi as a Runtime/Memory capability rather than an engine owner.",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Understand the integration goal: transform the proposal intent into concrete actions and relate it to the two tracking issues.",
+          "confidence": 0.94,
+          "implicit": false
+        },
+        {
+          "text": "Keep the proposal positioned as an orientation sketch until a future implementation specification is promoted.",
+          "confidence": 0.92,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Analyze related Miadi and Mino RISPECs to understand existing contracts, boundaries, and touchpoints.",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Investigate open questions around QMD, Redis spiral memory, MCP/API/CLI surfaces, Gist ownership, MINO.md compatibility, and shared metadata contracts.",
+          "confidence": 0.87,
+          "implicit": false
+        },
+        {
+          "text": "Compare current reality against desired runtime continuity outcomes.",
+          "confidence": 0.89,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that the proposed boundary remains clear: runtime executes, Mino remembers, engine decides.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Review acceptance criteria for non-blocking session close, context retrieval, relation metadata, and Miadi layer decoupling.",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Ensure issue links and future work items accurately reflect the proposal without over-promoting it into implementation status.",
+          "confidence": 0.88,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Produce an ordered action stack for turning the Mino integration proposal into follow-up planning and implementation work.",
+          "confidence": 0.93,
+          "implicit": false
+        },
+        {
+          "text": "Prepare issue relationship updates for jgwill/Miadi#302 and the Mino repository issue #33 after planning is complete.",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Define the next implementation-spec candidates for session close harvest, resume context injection, PDE consume export, and MINO.md queue intake.",
+          "confidence": 0.91,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read the README and runtime-memory integration proposal in ./rispecs/integrating--mino-bimaadizi-daa/.",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Confirm the proposal's primary placement as Runtime/Memory and secondary relations to Runtime, Runtime/Agent, PDE/Orchestration, and Data/Persistence.",
+        "direction": "south",
+        "dependency": "Read the README and runtime-memory integration proposal in ./rispecs/integrating--mino-bimaadizi-daa/.",
+        "completed": false
+      },
+      {
+        "text": "Review referenced Miadi and Mino RISPECs for existing boundaries, APIs, relation models, and queue conventions.",
+        "direction": "south",
+        "dependency": "Confirm the proposal's primary placement as Runtime/Memory and secondary relations to Runtime, Runtime/Agent, PDE/Orchestration, and Data/Persistence.",
+        "completed": false
+      },
+      {
+        "text": "Extract actionable runtime touchpoints: session close harvest, session resume context injection, PDE consume export, and MINO.md queue intake.",
+        "direction": "north",
+        "dependency": "Review referenced Miadi and Mino RISPECs for existing boundaries, APIs, relation models, and queue conventions.",
+        "completed": false
+      },
+      {
+        "text": "Convert acceptance criteria and open questions into a sequenced future implementation planning list.",
+        "direction": "north",
+        "dependency": "Extract actionable runtime touchpoints: session close harvest, session resume context injection, PDE consume export, and MINO.md queue intake.",
+        "completed": false
+      },
+      {
+        "text": "Validate that planned actions preserve Mino as memory evidence and do not assign it execution ownership.",
+        "direction": "west",
+        "dependency": "Convert acceptance criteria and open questions into a sequenced future implementation planning list.",
+        "completed": false
+      },
+      {
+        "text": "Relate the final planning output to jgwill/Miadi#302 and the Mino repository issue #33.",
+        "direction": "north",
+        "dependency": "Validate that planned actions preserve Mino as memory evidence and do not assign it execution ownership.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The phrase \"when we are done Planning and transforming the Intent into actions\" does not specify whether issue updates should be created now or only after a separate planning artifact is approved.",
+        "suggestion": "Clarify whether the desired output is only an action plan, or also GitHub issue comments/updates in this session."
+      },
+      {
+        "text": "The exact contents and status of jgwill/Miadi#302 and the Mino issue #33 are not provided beyond their identifiers.",
+        "suggestion": "Inspect both issues before writing relationship updates or assuming their current scope."
+      },
+      {
+        "text": "The integration surface is unresolved: service, MCP server, local CLI, or hooks.",
+        "suggestion": "Create a decision record comparing the integration surfaces against non-blocking runtime needs."
+      },
+      {
+        "text": "The memory indexing target is unresolved: QMD, Redis spiral memory, or both.",
+        "suggestion": "Define retrieval requirements first, then choose indexing targets based on query patterns and operational ownership."
+      },
+      {
+        "text": "The minimum shared metadata contract across Mino, PDE, STC, A2A, and Hermes Navigator is not specified.",
+        "suggestion": "Draft a minimal schema with identifiers, relation types, source references, timestamps, and runtime context fields."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605081554--5efa8dce-f69f-4ba9-b894-c6f03c23bc6f",
+  "pde_dir": "/a/src/Miadi-18/.pde/2605081554--5efa8dce-f69f-4ba9-b894-c6f03c23bc6f"
+}

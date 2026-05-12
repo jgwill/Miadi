@@ -72,6 +72,8 @@ This document provides a comprehensive overview of the Miadi-18 project, its arc
 ## 🌟 Project Overview
 
 Miadi-18 (formerly EdgeHub) is a powerful narrative computing hub for distributed systems, designed to manage narrative-driven data structures and workflows. It offers a robust set of APIs and interfaces for various data types, including memory keys, redstones, and lattices, alongside advanced features like workflow management, agent communication, and narrative performance.
+THE REPO IS 'jgwill/Miadi' not 'jgwill/Miadi-18'
+
 
 ### ✨ Key Features
 

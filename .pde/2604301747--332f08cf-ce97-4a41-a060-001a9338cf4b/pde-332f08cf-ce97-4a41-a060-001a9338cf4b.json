@@ -1,0 +1,442 @@
+{
+  "id": "332f08cf-ce97-4a41-a060-001a9338cf4b",
+  "timestamp": "2026-04-30T21:47:01.469Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Issue #275: feat(ecf): implement Environment Context Fabric prototype — scene management + desktop observation\n\nPR #274 defined the ECF architecture (observation → context graph → orchestration → actuation planes) but left implementation to a follow-up. This PR delivers the working prototype on top of Hermes Navigator v1.\n\n## New modules\n\n**`hermes_navigator/desktop_observer.py`** — observation plane\n- `DesktopObserver.enumerate_windows()`: wmctrl (`-l -G -p`) primary path, `/proc` fallback when no window manager available\n- Auto-classifies PIDs as `terminal | editor | browser | other` by comm name\n- Detects `repo_root` (nearest `.git` ancestor), focused window via `xdotool`\n- `WindowEvent` schema matches ECF spec: `window_id`, `app`, `cwd`, `repo_root`, `focus_state`, `context_confidence`\n\n**`hermes_navigator/scene.py`** — actuation plane\n- `SceneStore`: async SQLite (`~/.hermes/scenes.db`, same aiosqlite pattern as `SessionStore`) implementing the three scene contracts:\n  - `scene.activate(project_path, profile, name, issue_ref)` — create or upsert active scene\n  - `scene.snapshot(scene_id|name)` — freeze to snapshot status\n  - `scene.resume(name)` — restore to active\n- `SceneLauncher`: opens terminals/editors/browsers in ACTIVE_CONTROLLER mode; URL scheme validated before `xdg-open`, path existence validated before editor launch, terminal uses `cwd=` parameter (no shell string construction)\n- Default window sets per profile: `coding`/`review`/`incident` → terminal + editor; `research` → terminal + browser\n\n## Model additions (`models.py`)\n`WindowEvent`, `SceneProfile` enum, `SceneWindow`, `Scene` with full `to_dict()` for JSON output.\n\n## CLI additions (`cli.py`)\n\n```bash\nhnavig ecf observe [--stream] [--format json|table]\nhnavig scene activate <path> [--profile coding|review|incident|research] [--name] [--issue] [--launch]\nhnavig scene snapshot [name] [--scene-id]\nhnavig scene resume <name> [--launch]\nhnavig scene list [--archived]\n```\n\n`--launch` gates on `ACTIVE_CONTROLLER` mode; observer mode prints the proposed layout without acting.\n\n## Config\n`NavigatorConfig` gains `scene_db_path` (default `~/.hermes/scenes.db`).\n\n## Spec\n`rispecs/hermes-navigator/11-ecf-prototype.spec.md` — authoritative ECF plane/contract/gap reference. `STATUS.md` updated with Phase 1 ECF checkboxes.\n\n98 tests pass (22 new: 14 scene store, 8 desktop observer).",
+  "result": {
+    "primary": {
+      "action": "implement",
+      "target": "Environment Context Fabric (ECF) prototype with scene management and desktop observation",
+      "urgency": "immediate",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "create",
+        "target": "hermes_navigator/desktop_observer.py observation plane module",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "DesktopObserver.enumerate_windows() with wmctrl and /proc fallback",
+        "implicit": false,
+        "dependency": "create hermes_navigator/desktop_observer.py observation plane module",
+        "confidence": 0.9
+      },
+      {
+        "action": "classify",
+        "target": "PIDs as terminal/editor/browser/other by comm name",
+        "implicit": false,
+        "dependency": "implement DesktopObserver.enumerate_windows() with wmctrl and /proc fallback",
+        "confidence": 0.9
+      },
+      {
+        "action": "detect",
+        "target": "repo_root via nearest .git ancestor and focused window via xdotool",
+        "implicit": false,
+        "dependency": "classify PIDs as terminal/editor/browser/other by comm name",
+        "confidence": 0.9
+      },
+      {
+        "action": "create",
+        "target": "hermes_navigator/scene.py actuation plane module",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "SceneStore async SQLite backend with scene contracts",
+        "implicit": false,
+        "dependency": "create hermes_navigator/scene.py actuation plane module",
+        "confidence": 0.9
+      },
+      {
+        "action": "implement",
+        "target": "SceneLauncher with ACTIVE_CONTROLLER mode gating and safety validation",
+        "implicit": false,
+        "dependency": "implement SceneStore async SQLite backend with scene contracts",
+        "confidence": 0.9
+      },
+      {
+        "action": "define",
+        "target": "default window sets per profile (coding/review/incident/research)",
+        "implicit": false,
+        "dependency": "implement SceneLauncher with ACTIVE_CONTROLLER mode gating and safety validation",
+        "confidence": 0.85
+      },
+      {
+        "action": "add",
+        "target": "WindowEvent, SceneProfile, SceneWindow, Scene models to models.py",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "extend",
+        "target": "CLI with ecf observe and scene activate/snapshot/resume/list commands",
+        "implicit": false,
+        "dependency": "add WindowEvent, SceneProfile, SceneWindow, Scene models to models.py",
+        "confidence": 0.9
+      },
+      {
+        "action": "update",
+        "target": "NavigatorConfig with scene_db_path configuration",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "create",
+        "target": "rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "update",
+        "target": "STATUS.md with Phase 1 ECF checkboxes",
+        "implicit": false,
+        "dependency": "create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "confidence": 0.85
+      },
+      {
+        "action": "write",
+        "target": "22 new tests (14 scene store, 8 desktop observer)",
+        "implicit": false,
+        "dependency": "implement SceneStore async SQLite backend with scene contracts",
+        "confidence": 0.9
+      },
+      {
+        "action": "validate",
+        "target": "URL schemes before xdg-open and path existence before editor launch",
+        "implicit": true,
+        "dependency": "implement SceneLauncher with ACTIVE_CONTROLLER mode gating and safety validation",
+        "confidence": 0.85
+      },
+      {
+        "action": "ensure",
+        "target": "no shell string construction in terminal launch (cwd= parameter only)",
+        "implicit": true,
+        "dependency": "implement SceneLauncher with ACTIVE_CONTROLLER mode gating and safety validation",
+        "confidence": 0.85
+      },
+      {
+        "action": "align",
+        "target": "implementation with PR #274 ECF architecture definition",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "hermes_navigator/__init__.py",
+        "hermes_navigator/models.py",
+        "hermes_navigator/cli.py",
+        "hermes_navigator/config.py",
+        "hermes_navigator/session_store.py",
+        "rispecs/hermes-navigator/STATUS.md",
+        "tests/test_desktop_observer.py",
+        "tests/test_scene.py"
+      ],
+      "tools_required": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Glob"
+      ],
+      "assumptions": [
+        "PR #274 already defined ECF architecture (observation → context graph → orchestration → actuation planes)",
+        "Hermes Navigator v1 foundation exists and is functional",
+        "SessionStore already uses aiosqlite pattern that can be mirrored for SceneStore",
+        "wmctrl and xdotool are available on target Linux systems",
+        "/proc filesystem fallback is acceptable when no window manager detected",
+        "SQLite database at ~/.hermes/scenes.db is appropriate storage location",
+        "ACTIVE_CONTROLLER mode exists as a configuration flag",
+        "98 total tests with 22 new tests means 76 existing tests must continue passing",
+        "Four profiles (coding/review/incident/research) cover primary workflow scenarios"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "hermes_navigator/desktop_observer.py",
+        "hermes_navigator/scene.py",
+        "rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "tests/test_desktop_observer.py",
+        "tests/test_scene.py"
+      ],
+      "updates": [
+        "hermes_navigator/models.py",
+        "hermes_navigator/cli.py",
+        "hermes_navigator/config.py",
+        "rispecs/hermes-navigator/STATUS.md"
+      ],
+      "communications": [
+        "PR #275 with full implementation details and test coverage"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision ECF prototype as observation → scene management → actuation pipeline",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Clarify ACTIVE_CONTROLLER mode vs observer mode distinction",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Define scene lifecycle contracts (activate/snapshot/resume)",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Research wmctrl and xdotool Linux window management capabilities",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Study SessionStore aiosqlite pattern for SceneStore mirroring",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Investigate /proc filesystem structure for PID classification",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Analyze PR #274 ECF architecture definition",
+          "confidence": 0.9,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate URL schemes before xdg-open execution",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Verify path existence before editor launch",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Test wmctrl fallback to /proc when no window manager",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Ensure 98 total tests pass (76 existing + 22 new)",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Review ACTIVE_CONTROLLER gating prevents unintended window launches",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Implement hermes_navigator/desktop_observer.py",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Implement hermes_navigator/scene.py with SceneStore and SceneLauncher",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Add WindowEvent, SceneProfile, SceneWindow, Scene models",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Extend CLI with ecf observe and scene commands",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Write 22 new tests covering scene store and desktop observer",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read PR #274 ECF architecture definition to understand planes and contracts",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Study SessionStore aiosqlite pattern for mirroring in SceneStore",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Research wmctrl, xdotool, and /proc filesystem capabilities",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Add WindowEvent, SceneProfile, SceneWindow, Scene models to models.py",
+        "direction": "north",
+        "dependency": "Study SessionStore aiosqlite pattern for mirroring in SceneStore",
+        "completed": false
+      },
+      {
+        "text": "Create hermes_navigator/desktop_observer.py with DesktopObserver class",
+        "direction": "north",
+        "dependency": "Add WindowEvent, SceneProfile, SceneWindow, Scene models to models.py",
+        "completed": false
+      },
+      {
+        "text": "Implement DesktopObserver.enumerate_windows() with wmctrl and /proc fallback",
+        "direction": "north",
+        "dependency": "Create hermes_navigator/desktop_observer.py with DesktopObserver class",
+        "completed": false
+      },
+      {
+        "text": "Implement PID classification as terminal/editor/browser/other",
+        "direction": "north",
+        "dependency": "Implement DesktopObserver.enumerate_windows() with wmctrl and /proc fallback",
+        "completed": false
+      },
+      {
+        "text": "Implement repo_root detection via .git ancestor and focused window via xdotool",
+        "direction": "north",
+        "dependency": "Implement PID classification as terminal/editor/browser/other",
+        "completed": false
+      },
+      {
+        "text": "Create hermes_navigator/scene.py with SceneStore class",
+        "direction": "north",
+        "dependency": "Add WindowEvent, SceneProfile, SceneWindow, Scene models to models.py",
+        "completed": false
+      },
+      {
+        "text": "Implement SceneStore async SQLite backend with activate/snapshot/resume",
+        "direction": "north",
+        "dependency": "Create hermes_navigator/scene.py with SceneStore class",
+        "completed": false
+      },
+      {
+        "text": "Implement SceneLauncher with ACTIVE_CONTROLLER mode gating",
+        "direction": "north",
+        "dependency": "Implement SceneStore async SQLite backend with activate/snapshot/resume",
+        "completed": false
+      },
+      {
+        "text": "Add URL validation before xdg-open and path validation before editor launch",
+        "direction": "north",
+        "dependency": "Implement SceneLauncher with ACTIVE_CONTROLLER mode gating",
+        "completed": false
+      },
+      {
+        "text": "Define default window sets for coding/review/incident/research profiles",
+        "direction": "north",
+        "dependency": "Implement SceneLauncher with ACTIVE_CONTROLLER mode gating",
+        "completed": false
+      },
+      {
+        "text": "Update NavigatorConfig with scene_db_path configuration",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Extend CLI with ecf observe command and output formatting",
+        "direction": "north",
+        "dependency": "Implement repo_root detection via .git ancestor and focused window via xdotool",
+        "completed": false
+      },
+      {
+        "text": "Extend CLI with scene activate/snapshot/resume/list commands",
+        "direction": "north",
+        "dependency": "Define default window sets for coding/review/incident/research profiles",
+        "completed": false
+      },
+      {
+        "text": "Write 8 desktop observer tests covering wmctrl, /proc fallback, classification",
+        "direction": "north",
+        "dependency": "Implement repo_root detection via .git ancestor and focused window via xdotool",
+        "completed": false
+      },
+      {
+        "text": "Write 14 scene store tests covering activate/snapshot/resume contracts",
+        "direction": "north",
+        "dependency": "Define default window sets for coding/review/incident/research profiles",
+        "completed": false
+      },
+      {
+        "text": "Validate 98 total tests pass (76 existing + 22 new)",
+        "direction": "west",
+        "dependency": "Write 14 scene store tests covering activate/snapshot/resume contracts",
+        "completed": false
+      },
+      {
+        "text": "Create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Update rispecs/hermes-navigator/STATUS.md with Phase 1 ECF checkboxes",
+        "direction": "north",
+        "dependency": "Create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What comm names classify as terminal/editor/browser",
+        "suggestion": "Define explicit PID comm name patterns: bash|zsh|fish → terminal, code|vim|emacs → editor, firefox|chrome|chromium → browser"
+      },
+      {
+        "text": "What ACTIVE_CONTROLLER mode means and how it's configured",
+        "suggestion": "Clarify if ACTIVE_CONTROLLER is environment variable, config flag, or CLI option, and what observer mode outputs"
+      },
+      {
+        "text": "What happens when multiple windows match a scene profile",
+        "suggestion": "Define selection heuristics: most recent, focused, or prompt user"
+      },
+      {
+        "text": "How scene.resume() handles windows that no longer exist",
+        "suggestion": "Specify fallback behavior: relaunch, skip, or error"
+      },
+      {
+        "text": "What context_confidence in WindowEvent schema represents",
+        "suggestion": "Define confidence calculation: based on repo_root match, recency, or heuristic scoring"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604301747--332f08cf-ce97-4a41-a060-001a9338cf4b",
+  "pde_dir": "/src/Miadi/.pde/2604301747--332f08cf-ce97-4a41-a060-001a9338cf4b",
+  "parent_pde_id": "c8768ccc-78e0-4b05-97e2-565215da610a",
+  "child_kind": "issue"
+}
