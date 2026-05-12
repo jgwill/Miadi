@@ -15,7 +15,8 @@ import {
   AlertTriangle,
   Zap,
   Server,
-  ChevronDown
+  ChevronDown,
+  Play
 } from "lucide-react"
 
 // Code block component with copy functionality
@@ -135,6 +136,14 @@ export default function TerminalIOSPage() {
             <Terminal className="h-4 w-4 text-green-600" />
           </div>
         </div>
+        {/* Demo link bar */}
+        <Link 
+          href="/docs/miadi-agent/terminal-ios/demo"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 transition-colors"
+        >
+          <Play className="h-4 w-4 text-white" />
+          <span className="text-sm font-medium text-white">Try Interactive Demo</span>
+        </Link>
       </header>
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-4">
@@ -171,6 +180,22 @@ export default function TerminalIOSPage() {
             />
           </div>
         </div>
+
+        {/* Interactive Demo CTA */}
+        <Link 
+          href="/docs/miadi-agent/terminal-ios/demo"
+          className="block p-4 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 transition-all active:scale-[0.98] shadow-lg"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-white mb-1">Try it on your iPhone</h3>
+              <p className="text-sm text-green-100">Interactive terminal demo with all iOS fixes applied</p>
+            </div>
+            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+              <Play className="h-6 w-6 text-white" />
+            </div>
+          </div>
+        </Link>
 
         {/* Required Stack */}
         <Section id="stack" title="Required Stack" icon={Server} defaultOpen={true}>
