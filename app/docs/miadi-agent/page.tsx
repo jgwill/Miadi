@@ -93,19 +93,22 @@ const CONTRACTS = [
 const OWNERSHIP = [
   {
     owner: "Miadi platform",
-    color: "border-t-amber-400",
+    color: "border-amber-400",
+    bgColor: "bg-amber-400/10",
     textColor: "text-amber-400",
     items: ["orchestration entrypoints", "routing & service integration", "issue/spec traceability", "persistence & product concerns"],
   },
   {
     owner: "runtime/hermes-agent",
-    color: "border-t-red-500",
+    color: "border-red-500",
+    bgColor: "bg-red-500/10",
     textColor: "text-red-500",
     items: ["agent bootstrap", "task execution lifecycle", "session continuity", "provider dispatch shim", "logs & trace emission"],
   },
   {
     owner: "miadi-orchestration-kit",
-    color: "border-t-neutral-300",
+    color: "border-neutral-400",
+    bgColor: "bg-neutral-400/10",
     textColor: "text-neutral-300",
     items: ["reusable orchestration recipes/plugins", "cross-provider workflow composition", "parity rules for coding agents", "contribution & maintenance flows"],
   },
@@ -185,71 +188,101 @@ const SESSION_CONTINUITY_SCHEMA = `{
 
 export default function MiadiAgentDocsPage() {
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-50 font-sans">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <main className="min-h-screen bg-neutral-950 text-neutral-100">
+      {/* Sticky mobile header */}
+      <div className="sticky top-0 z-50 bg-neutral-950/95 backdrop-blur-sm border-b border-neutral-800 md:hidden">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <Link href="/docs" className="text-neutral-400 hover:text-neutral-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </Link>
+          <span className="font-mono text-sm font-semibold">Miadi-Agent</span>
+          <div className="w-5" />
+        </div>
+      </div>
 
-        {/* Breadcrumb */}
-        <nav className="font-mono text-xs text-neutral-500 mb-3">
+      <div className="max-w-4xl mx-auto px-4 py-6 md:px-6 md:py-12 lg:px-8">
+
+        {/* Breadcrumb - hidden on mobile (sticky header replaces it) */}
+        <nav className="hidden md:block font-mono text-xs text-neutral-500 mb-4">
           <Link href="/docs" className="hover:text-neutral-300 transition-colors">docs</Link>
-          <span className="mx-1.5">/</span>
+          <span className="mx-2">/</span>
           <span className="text-neutral-200">miadi-agent</span>
         </nav>
 
         {/* Hero */}
-        <header className="flex flex-col sm:flex-row sm:items-start gap-4 mb-6">
-          <div
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex-shrink-0"
-            style={{
-              background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)",
-            }}
-            aria-hidden="true"
-          />
-          <div className="flex-1 min-w-0">
-            <h1 className="font-mono text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
-              Miadi-Agent
-            </h1>
-            <p className="text-sm sm:text-base text-neutral-400 mt-2 leading-relaxed">
-              The agentic runtime that lets Miadi operate as a living, conversational service.{" "}
-              <em className="text-neutral-200">Hermes-Agent</em> is the technical runtime boundary;{" "}
-              <em className="text-neutral-200">Miadi-Agent</em> is the product identity it is becoming.
-            </p>
+        <header className="mb-8">
+          <div className="flex items-start gap-4 mb-4">
+            <div
+              className="w-14 h-14 md:w-16 md:h-16 rounded-full flex-shrink-0 shadow-lg shadow-amber-500/20"
+              style={{
+                background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)",
+              }}
+              aria-hidden="true"
+            />
+            <div className="flex-1 min-w-0 pt-1">
+              <h1 className="font-mono text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-balance">
+                Miadi-Agent
+              </h1>
+            </div>
           </div>
+          <p className="text-base md:text-lg text-neutral-400 leading-relaxed">
+            The agentic runtime that lets Miadi operate as a living, conversational service.{" "}
+            <em className="text-neutral-200">Hermes-Agent</em> is the technical runtime boundary;{" "}
+            <em className="text-neutral-200">Miadi-Agent</em> is the product identity it is becoming.
+          </p>
         </header>
 
-        {/* Status pills */}
-        <div className="flex flex-wrap gap-2 mb-8">
+        {/* Status pills - vertical list on mobile, wrap on larger */}
+        <div className="mb-10 space-y-2 md:space-y-0 md:flex md:flex-wrap md:gap-2">
           {STATUS_ITEMS.map(s => (
-            <span 
+            <div 
               key={s.label} 
-              className="inline-flex items-center gap-1.5 font-mono text-[10px] sm:text-xs px-2.5 py-1.5 border border-neutral-700 rounded-full text-neutral-400"
+              className="flex items-start md:items-center gap-2 py-2 px-3 bg-neutral-900 border border-neutral-800 rounded-lg md:rounded-full md:py-1.5"
             >
-              <strong className="text-neutral-200">{s.label}</strong>
-              <span className="hidden xs:inline">{s.value}</span>
-              <span className="xs:hidden">{s.value.length > 20 ? s.value.slice(0, 20) + '…' : s.value}</span>
-            </span>
+              <span className="font-mono text-xs font-semibold text-amber-400 shrink-0">{s.label}</span>
+              <span className="text-sm md:text-xs text-neutral-400">{s.value}</span>
+            </div>
           ))}
         </div>
 
+        {/* Quick nav for mobile */}
+        <div className="mb-10 md:hidden">
+          <div className="font-mono text-xs uppercase tracking-wider text-neutral-500 mb-3">Jump to</div>
+          <div className="flex flex-wrap gap-2">
+            {["System landscape", "Core intent", "Ownership", "Contracts", "Tensions", "Navigator"].map(label => (
+              <a 
+                key={label}
+                href={`#${label.toLowerCase().replace(/\s/g, '-')}`}
+                className="px-3 py-2 text-sm bg-neutral-900 border border-neutral-700 rounded-lg text-neutral-300 active:bg-neutral-800 transition-colors"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        </div>
+
         {/* System landscape */}
-        <Section eyebrow="System landscape · you are here" title="User · Surfaces · Agent · Universes">
-          <p className="text-sm sm:text-base text-neutral-300 leading-relaxed mb-4">
+        <Section id="system-landscape" eyebrow="System landscape" title="User · Surfaces · Agent · Universes">
+          <p className="text-base text-neutral-300 leading-relaxed mb-5">
             One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
             The agent holds <em className="text-neutral-100">session handles</em> — the gold-weighted threads — and
             routes them into the universes (project domains: repositories, issues, and runtimes).
             The agent is the bridge, not the destination.
           </p>
-          <div className="bg-white border border-neutral-700 rounded-xl p-2 sm:p-4 overflow-x-auto">
+          <DiagramCard>
             <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} />
-          </div>
-          <p className="text-xs sm:text-sm text-neutral-500 mt-3 italic leading-relaxed">
+          </DiagramCard>
+          <p className="text-sm text-neutral-500 mt-4 leading-relaxed">
             One session can target multiple universes over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
             Universe = project domain (see the glossary on the Navigator page).
           </p>
         </Section>
 
         {/* Intent */}
-        <Section eyebrow="Core creative intent" title="A stable runtime layer">
-          <div className="space-y-4 text-sm sm:text-base text-neutral-300 leading-relaxed">
+        <Section id="core-intent" eyebrow="Core creative intent" title="A stable runtime layer">
+          <div className="space-y-5 text-base text-neutral-300 leading-relaxed">
             <p>
               Miadi-Agent is not a duplicate of an old agent folder. It is a{" "}
               <strong className="text-neutral-100">stable runtime layer</strong> that can converse with the user inside the Miadi
@@ -258,35 +291,35 @@ export default function MiadiAgentDocsPage() {
             </p>
             <p>
               A working session has a <em>name</em>, not a location. Once named, you{" "}
-              <code className="px-1.5 py-0.5 bg-neutral-800 rounded text-xs sm:text-sm font-mono">attach</code> it from any terminal, any device — the desktop pane,
+              <Code>attach</Code> it from any terminal, any device — the desktop pane,
               a fresh window, the phone — and every attached client sees the same live byte stream as
               it happens. The original shell may be running in window 47 of 120; you never have to find
               it. Long-running agents (claude-code, gemini, copilot) live inside named sessions and
               survive detach without losing state.
             </p>
             <p>
-              The runtime lives under <code className="px-1.5 py-0.5 bg-neutral-800 rounded text-xs sm:text-sm font-mono">runtime/hermes-agent</code>. The product
-              and spec name is <code className="px-1.5 py-0.5 bg-neutral-800 rounded text-xs sm:text-sm font-mono">miadi-agent</code>. The rename happens when the
+              The runtime lives under <Code>runtime/hermes-agent</Code>. The product
+              and spec name is <Code>miadi-agent</Code>. The rename happens when the
               launch contract and fork policy are stable — not before.
             </p>
           </div>
         </Section>
 
         {/* Ownership split */}
-        <Section eyebrow="Responsibility split" title="Who owns what">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <Section id="ownership" eyebrow="Responsibility split" title="Who owns what">
+          <div className="space-y-4">
             {OWNERSHIP.map(o => (
               <div 
                 key={o.owner} 
-                className={`bg-neutral-900 border border-neutral-700 border-t-[3px] ${o.color} rounded-xl p-4`}
+                className={`${o.bgColor} border-l-4 ${o.color} rounded-lg p-4 md:p-5`}
               >
-                <div className={`font-mono text-xs sm:text-sm font-bold ${o.textColor} mb-3`}>
+                <div className={`font-mono text-sm font-bold ${o.textColor} mb-3`}>
                   {o.owner}
                 </div>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {o.items.map(item => (
-                    <li key={item} className="text-xs sm:text-sm text-neutral-300 leading-relaxed flex items-start gap-2">
-                      <span className="text-neutral-500 mt-1.5">•</span>
+                    <li key={item} className="text-sm text-neutral-300 leading-relaxed flex items-start gap-3">
+                      <span className="text-neutral-500 mt-0.5">•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -295,13 +328,13 @@ export default function MiadiAgentDocsPage() {
             ))}
           </div>
 
-          <div className="mt-6 font-mono text-[10px] sm:text-xs tracking-widest uppercase text-neutral-500">
+          <div className="mt-8 font-mono text-xs tracking-widest uppercase text-neutral-500">
             What flows between them
           </div>
-          <div className="mt-2 bg-white border border-neutral-700 rounded-xl p-2 sm:p-4 overflow-x-auto">
+          <DiagramCard className="mt-3">
             <MermaidRenderer chart={DIAGRAM_RESPONSIBILITY_FLOW} />
-          </div>
-          <p className="text-xs sm:text-sm text-neutral-500 mt-3 leading-relaxed">
+          </DiagramCard>
+          <p className="text-sm text-neutral-500 mt-4 leading-relaxed">
             The platform speaks A2A envelopes; the runtime executes them and emits trace + continuity payloads;
             the orchestration-kit chooses recipes the platform applies. The provider shim is the runtime&apos;s
             boundary with claude-code, gemini, and copilot.
@@ -309,21 +342,21 @@ export default function MiadiAgentDocsPage() {
         </Section>
 
         {/* Phase 1 contracts */}
-        <Section eyebrow="Phase 1 · in progress" title="Contract surface">
+        <Section id="contracts" eyebrow="Phase 1 · in progress" title="Contract surface">
           <div className="space-y-3">
             {CONTRACTS.map(c => (
               <div 
                 key={c.id} 
-                className="bg-neutral-900 border border-neutral-700 border-l-[3px] border-l-amber-600 rounded-lg p-4"
+                className="bg-neutral-900/50 border-l-4 border-amber-500 rounded-lg p-4"
               >
                 <div className="flex items-start gap-3">
-                  <span className="font-mono text-sm text-amber-500 font-bold shrink-0 pt-0.5">
+                  <span className="font-mono text-base text-amber-400 font-bold shrink-0">
                     {c.id}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm sm:text-base mb-1">{c.title}</div>
-                    <div className="text-xs sm:text-sm text-neutral-400 leading-relaxed">{c.desc}</div>
-                    <div className="font-mono text-[10px] sm:text-xs text-neutral-600 mt-2 truncate">
+                    <div className="font-semibold text-base mb-1">{c.title}</div>
+                    <div className="text-sm text-neutral-400 leading-relaxed">{c.desc}</div>
+                    <div className="font-mono text-xs text-neutral-600 mt-3 break-all">
                       rispecs/miadi-code/miadi-agent/{c.file}
                     </div>
                   </div>
@@ -332,94 +365,77 @@ export default function MiadiAgentDocsPage() {
             ))}
           </div>
 
-          <div className="mt-6 font-mono text-[10px] sm:text-xs tracking-widest uppercase text-neutral-500">
-            What the contract data actually looks like
+          <div className="mt-8 font-mono text-xs tracking-widest uppercase text-neutral-500">
+            What the contract data looks like
           </div>
-          <p className="text-xs sm:text-sm text-neutral-500 mt-2 mb-4 leading-relaxed">
+          <p className="text-sm text-neutral-500 mt-2 mb-5 leading-relaxed">
             Two excerpts from the canonical JSON schemas in{" "}
-            <code className="px-1 py-0.5 bg-neutral-800 rounded text-[10px] sm:text-xs font-mono">rispecs/hermes-navigator/deep-dive-review/schemas/</code>.
-            These are the shapes the runtime accepts and emits — not illustrations.
+            <Code size="sm">rispecs/hermes-navigator/deep-dive-review/schemas/</Code>.
+            These are the shapes the runtime accepts and emits.
           </p>
           
-          {/* Schema cards - stack on mobile, side by side on desktop */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Schema cards - always stack on mobile */}
+          <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
             <SchemaBlock title="a2a-task-request.v1" schema={TASK_REQUEST_SCHEMA} />
             <SchemaBlock title="session-continuity-payload.v1" schema={SESSION_CONTINUITY_SCHEMA} />
           </div>
         </Section>
 
         {/* Tensions */}
-        <Section eyebrow="Structural tension" title="Current reality → Desired outcome">
-          <p className="text-xs sm:text-sm text-neutral-500 mb-4 leading-relaxed">
+        <Section id="tensions" eyebrow="Structural tension" title="Current reality → Desired outcome">
+          <p className="text-sm text-neutral-500 mb-5 leading-relaxed">
             Each row holds two truths at once. The tension between them is what advances the work — not a gap to close.
           </p>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {TENSIONS.map((t, i) => (
               <div 
                 key={i} 
-                className="bg-neutral-900 border border-neutral-700 rounded-lg p-4"
+                className="bg-neutral-900/50 rounded-xl overflow-hidden"
               >
-                {/* Mobile: stacked layout */}
-                <div className="flex flex-col gap-3 sm:hidden">
-                  <div>
-                    <div className="font-mono text-[10px] tracking-widest uppercase text-neutral-500 mb-1">
-                      Current reality
-                    </div>
-                    <div className="text-sm text-neutral-300 leading-relaxed">{t.cr}</div>
+                {/* Current reality */}
+                <div className="p-4 border-b border-neutral-800">
+                  <div className="font-mono text-[10px] tracking-widest uppercase text-neutral-500 mb-2">
+                    Current reality
                   </div>
-                  <div className="flex items-center gap-2 text-amber-500">
-                    <div className="flex-1 border-t border-dashed border-amber-500/40" />
-                    <span className="font-mono text-lg">↓</span>
-                    <div className="flex-1 border-t border-dashed border-amber-500/40" />
-                  </div>
-                  <div>
-                    <div className="font-mono text-[10px] tracking-widest uppercase text-amber-500 mb-1">
-                      Desired outcome
-                    </div>
-                    <div className="text-sm text-neutral-100 leading-relaxed">{t.doutcome}</div>
-                  </div>
+                  <div className="text-sm text-neutral-300 leading-relaxed">{t.cr}</div>
                 </div>
                 
-                {/* Desktop: side by side */}
-                <div className="hidden sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:items-center">
-                  <div>
-                    <div className="font-mono text-[10px] tracking-widest uppercase text-neutral-500 mb-1">
-                      Current reality
-                    </div>
-                    <div className="text-sm text-neutral-300 leading-relaxed">{t.cr}</div>
+                {/* Arrow divider */}
+                <div className="flex items-center justify-center py-2 bg-amber-500/10">
+                  <span className="font-mono text-amber-400 text-lg">↓</span>
+                </div>
+                
+                {/* Desired outcome */}
+                <div className="p-4 bg-amber-500/5">
+                  <div className="font-mono text-[10px] tracking-widest uppercase text-amber-400 mb-2">
+                    Desired outcome
                   </div>
-                  <span className="font-mono text-xl text-amber-500">→</span>
-                  <div>
-                    <div className="font-mono text-[10px] tracking-widest uppercase text-amber-500 mb-1">
-                      Desired outcome
-                    </div>
-                    <div className="text-sm text-neutral-100 leading-relaxed">{t.doutcome}</div>
-                  </div>
+                  <div className="text-sm text-neutral-100 leading-relaxed">{t.doutcome}</div>
                 </div>
               </div>
             ))}
           </div>
         </Section>
 
-        {/* In this section (navigator link) */}
-        <Section eyebrow="In this section" title="Docs & surfaces">
+        {/* Navigator link */}
+        <Section id="navigator" eyebrow="In this section" title="Docs & surfaces">
           <div className="space-y-3">
             {NAV_ITEMS.map(n => (
               <Link key={n.href} href={n.href} className="block group">
-                <div className="bg-neutral-900 border border-neutral-700 hover:border-neutral-500 rounded-xl p-4 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-[10px] px-2 py-1 border border-amber-600 rounded-full text-amber-500 shrink-0">
+                <div className="bg-neutral-900 border border-neutral-700 hover:border-amber-500/50 rounded-xl p-5 transition-all active:scale-[0.98]">
+                  <div className="flex items-center gap-4">
+                    <span className="font-mono text-xs px-2.5 py-1 border border-amber-500 rounded-full text-amber-400 shrink-0">
                       {n.badge}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm sm:text-base group-hover:text-amber-400 transition-colors">
+                      <div className="font-semibold text-base group-hover:text-amber-400 transition-colors">
                         {n.label}
                       </div>
-                      <div className="text-xs sm:text-sm text-neutral-500 mt-0.5 leading-relaxed">
+                      <div className="text-sm text-neutral-500 mt-1 leading-relaxed">
                         {n.desc}
                       </div>
                     </div>
-                    <span className="text-neutral-600 group-hover:text-neutral-400 transition-colors text-lg">
+                    <span className="text-neutral-500 group-hover:text-amber-400 transition-colors text-xl">
                       →
                     </span>
                   </div>
@@ -429,18 +445,19 @@ export default function MiadiAgentDocsPage() {
           </div>
         </Section>
 
-        {/* Footer issues */}
+        {/* Footer */}
         <footer className="mt-12 pt-6 border-t border-neutral-800">
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-mono text-neutral-600">
+          <div className="font-mono text-xs text-neutral-600 mb-3">Related issues</div>
+          <div className="space-y-2 md:space-y-0 md:flex md:flex-wrap md:gap-x-4 md:gap-y-2">
             {[
               ["jgwill/Miadi#250", "Hermes Agent runtime boundary"],
               ["jgwill/Miadi#265", "Hermes Navigator v1 focus contract"],
               ["jgwill/Miadi#270", "Navigator docs UI"],
             ].map(([ref, label]) => (
-              <span key={ref} className="whitespace-nowrap">
-                <strong className="text-neutral-500">{ref}</strong>
-                <span className="hidden sm:inline"> — {label}</span>
-              </span>
+              <div key={ref} className="text-sm md:text-xs font-mono">
+                <span className="text-neutral-400">{ref}</span>
+                <span className="text-neutral-600 ml-2">— {label}</span>
+              </div>
             ))}
           </div>
         </footer>
@@ -450,13 +467,13 @@ export default function MiadiAgentDocsPage() {
   )
 }
 
-function Section({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
+function Section({ id, eyebrow, title, children }: { id?: string; eyebrow: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-10 sm:mb-12">
-      <div className="font-mono text-[10px] sm:text-xs tracking-widest uppercase text-amber-500 mb-1">
+    <section id={id} className="mb-12 scroll-mt-16">
+      <div className="font-mono text-xs tracking-widest uppercase text-amber-500 mb-2">
         {eyebrow}
       </div>
-      <h2 className="font-mono text-lg sm:text-xl lg:text-2xl font-bold mb-4">
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-5 text-balance">
         {title}
       </h2>
       {children}
@@ -464,13 +481,38 @@ function Section({ eyebrow, title, children }: { eyebrow: string; title: string;
   )
 }
 
+function DiagramCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`bg-white rounded-xl overflow-hidden ${className}`}>
+      <div className="overflow-x-auto p-3 md:p-4">
+        <div className="min-w-[320px]">
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SchemaBlock({ title, schema }: { title: string; schema: string }) {
   return (
-    <div>
-      <div className="font-mono text-xs text-amber-500 mb-2">{title}</div>
-      <pre className="font-mono text-[10px] sm:text-xs leading-relaxed bg-neutral-950 border border-neutral-700 rounded-lg p-3 sm:p-4 text-neutral-300 overflow-x-auto">
-        {schema}
-      </pre>
+    <div className="bg-neutral-900 rounded-xl overflow-hidden">
+      <div className="px-4 py-2 bg-neutral-800/50 border-b border-neutral-700">
+        <span className="font-mono text-xs text-amber-400">{title}</span>
+      </div>
+      <div className="overflow-x-auto">
+        <pre className="font-mono text-xs leading-relaxed p-4 text-neutral-300 whitespace-pre">
+          {schema}
+        </pre>
+      </div>
     </div>
+  )
+}
+
+function Code({ children, size = "base" }: { children: React.ReactNode; size?: "sm" | "base" }) {
+  const sizeClasses = size === "sm" ? "text-xs px-1.5 py-0.5" : "text-sm px-2 py-1"
+  return (
+    <code className={`${sizeClasses} bg-neutral-800 rounded font-mono text-amber-300`}>
+      {children}
+    </code>
   )
 }
