@@ -51,6 +51,7 @@ async def simulate_clustering(request: Request, body: ClusteringSimulationReques
     Simulates normalized-event -> narrative bucket generation for webhook-style events.
     Optionally persists generated buckets to Redis under ncp:* keys.
     """
+    # Persisting simulated buckets writes to Redis keys, so writer token is required only in that mode.
     validate_token(request, require_writer=body.persist)
 
     if not body.events:

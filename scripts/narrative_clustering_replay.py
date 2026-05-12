@@ -26,7 +26,7 @@ if str(REPO_ROOT) not in sys.path:
 from miadi_py.narrative_clustering import build_bucket, detect_gpu_capabilities, normalize_event
 
 
-def load_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str, Any]]]:
+def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str, Any]]]:
     files = sorted(glob.glob(sample_glob))
     if limit > 0:
         files = files[:limit]
@@ -88,7 +88,7 @@ def main() -> None:
     parser.add_argument("--output", default="", help="Optional output JSON file path.")
     args = parser.parse_args()
 
-    events = load_events(args.sample_glob, args.limit)
+    events = load_sample_events(args.sample_glob, args.limit)
     if not events:
         raise SystemExit(f"No events found for glob: {args.sample_glob}")
 

@@ -15,6 +15,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 REVIEW_THRESHOLD = 0.60
 BUCKET_ID_VERSION = "v1"
+METADATA_COMPLETE_SCORE = 1.0
+METADATA_INCOMPLETE_SCORE = 0.5
+METADATA_WEIGHT = 0.45
+RULE_WEIGHT = 0.35
+SEMANTIC_WEIGHT = 0.20
+BUCKET_TTL_SECONDS = 7 * 24 * 60 * 60
 
 
 def _utc_now_iso() -> str:
@@ -227,7 +233,13 @@ def detect_gpu_capabilities(preferred_device: Optional[str] = None) -> Dict[str,
 def _semantic_signal_score(text: str, use_gpu: bool, device: str) -> float:
     """
     Lightweight semantic proxy score for simulation.
-    If torch is available, run a tiny tensor op on selected device.
+
+    Returns:
+        float: Semantic alignment score in the [0.0, 1.0] range.
+
+    Notes:
+        GPU tensor operations here are simulation-oriented runtime checks and
+        not a production semantic embedding model.
     """
     normalized = (text or "").lower()
     keywords = [
@@ -363,10 +375,16 @@ def build_bucket(
         device=gpu.get("selected_device", "cpu"),
     )
 
-    metadata_completeness = 1.0 if normalized_event.get("event_id") and repo_full_name != "unknown/unknown" else 0.5
+    metadata_completeness = (
+        METADATA_COMPLETE_SCORE
+        if normalized_event.get("event_id") and repo_full_name != "unknown/unknown"
+        else METADATA_INCOMPLETE_SCORE
+    )
     rule_match_strength = 0.9 if issue_refs or milestone_refs else 0.6
     confidence = round(
-        (metadata_completeness * 0.45) + (rule_match_strength * 0.35) + (semantic_alignment * 0.20),
+        (metadata_completeness * METADATA_WEIGHT)
+        + (rule_match_strength * RULE_WEIGHT)
+        + (semantic_alignment * SEMANTIC_WEIGHT),
         4,
     )
     noise_score = round(max(0.0, min(1.0, 1.0 - confidence)), 4)
@@ -466,7 +484,7 @@ async def persist_bucket_records(redis_client: Any, bucket: Dict[str, Any]) -> D
     if bucket.get("review_authority", {}).get("review_state") == "review_needed":
         await redis_client.lpush("ncp:bucket:review:queue", bucket_id)
 
-    await redis_client.expire(bucket_key, 604800)
+    await redis_client.expire(bucket_key, BUCKET_TTL_SECONDS)
     return {
         "bucket_key": bucket_key,
         "review_queued": bucket.get("review_authority", {}).get("review_state") == "review_needed",
