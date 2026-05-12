@@ -272,7 +272,7 @@ export default function MiadiAgentDocsPage() {
             The agent is the bridge, not the destination.
           </p>
           <DiagramCard>
-            <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} />
+            <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} title="System Landscape" />
           </DiagramCard>
           <p className="text-sm text-neutral-500 mt-4 leading-relaxed">
             One session can target multiple universes over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
@@ -332,7 +332,7 @@ export default function MiadiAgentDocsPage() {
             What flows between them
           </div>
           <DiagramCard className="mt-3">
-            <MermaidRenderer chart={DIAGRAM_RESPONSIBILITY_FLOW} />
+            <MermaidRenderer chart={DIAGRAM_RESPONSIBILITY_FLOW} title="Responsibility Flow" />
           </DiagramCard>
           <p className="text-sm text-neutral-500 mt-4 leading-relaxed">
             The platform speaks A2A envelopes; the runtime executes them and emits trace + continuity payloads;

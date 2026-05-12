@@ -9,11 +9,6 @@ import { ReflectionsView } from './_reflections'
 import { UNIVERSES, type Session } from './_data'
 import { MermaidRenderer } from '@/components/mermaid-renderer'
 
-const inlineCode: React.CSSProperties = {
-  fontFamily: "monospace", fontSize: 13,
-  background: "#373737", padding: "1px 6px", borderRadius: 4,
-}
-
 // ── Diagrams (mermaid) ───────────────────────────────────────────────────
 
 const DIAGRAM_NAVIGATOR_SPATIAL =`
@@ -97,6 +92,7 @@ export default function NavigatorPage() {
   const [section, setSection] = useState<SectionId>("overview")
   const [selectedU, setSelectedU] = useState("miadi")
   const [peeking, setPeeking] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   const onResume = (_s: Session) => setSection("telegram")
 
@@ -105,90 +101,171 @@ export default function NavigatorPage() {
     return acc
   }, {})
 
-  return (
-    <div style={{
-      display: "grid", gridTemplateColumns: "260px 1fr",
-      minHeight: "100vh", background: "oklch(0.145 0 0)",
-      color: "oklch(0.985 0 0)", fontFamily: "'Nunito', system-ui, sans-serif",
-    }}>
-      {/* Sidebar */}
-      <aside style={{
-        borderRight: "1px solid #404040", padding: "24px 18px",
-        position: "sticky", top: 0, height: "100vh", overflowY: "auto",
-        background: "oklch(0.145 0 0)",
-      }}>
-        <div style={{ paddingBottom: 16, borderBottom: "1px solid #404040", marginBottom: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "monospace", fontSize: 16, letterSpacing: ".04em", marginBottom: 4 }}>
-            <span style={{ width: 14, height: 14, borderRadius: "50%", background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)", flexShrink: 0 }} />
-            Hermes Navigator
-          </div>
-          <div style={{ fontFamily: "monospace", fontSize: 11, color: "#959595" }}>/docs/miadi-agent/navigator</div>
-        </div>
+  const currentNav = NAV.find(n => n.id === section)
 
-        {Object.entries(grouped).map(([sect, items]) => (
-          <div key={sect}>
-            <div style={{ fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#959595", margin: "16px 0 6px" }}>{sect}</div>
-            {items.map(n => (
-              <button key={n.id}
-                onClick={() => setSection(n.id)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 10,
-                  padding: "7px 10px", margin: "0 -10px", borderRadius: 6,
-                  color: section === n.id ? "#d4a843" : "#f9f9f9",
-                  background: section === n.id ? "rgba(212,168,67,0.1)" : "none",
-                  border: "none", cursor: "pointer", fontSize: 14,
-                  textAlign: "left", width: "calc(100% + 20px)", fontFamily: "inherit",
-                }}
-              >
-                <span style={{ fontFamily: "monospace", fontSize: 11, color: section === n.id ? "#d4a843" : "#959595", width: 18 }}>{n.num}</span>
-                <span>{n.label}</span>
-              </button>
+  return (
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 font-sans">
+      {/* Mobile header */}
+      <header className="lg:hidden sticky top-0 z-50 bg-neutral-950/95 backdrop-blur-sm border-b border-neutral-800">
+        <div className="flex items-center justify-between px-4 py-3">
+          <Link href="/docs/miadi-agent" className="text-neutral-400 hover:text-neutral-200 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </Link>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)" }} />
+            <span className="font-mono text-sm font-semibold">Navigator</span>
+          </div>
+          <button 
+            onClick={() => setMobileNavOpen(!mobileNavOpen)}
+            className="p-1 text-neutral-400 hover:text-neutral-200 transition-colors"
+            aria-label="Toggle navigation"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              {mobileNavOpen ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              )}
+            </svg>
+          </button>
+        </div>
+        
+        {/* Mobile section indicator */}
+        <div className="px-4 pb-3 flex items-center gap-2">
+          <span className="font-mono text-xs text-neutral-500">{currentNav?.num}</span>
+          <span className="text-sm text-amber-400">{currentNav?.label}</span>
+        </div>
+        
+        {/* Mobile nav dropdown */}
+        {mobileNavOpen && (
+          <div className="absolute top-full left-0 right-0 bg-neutral-900 border-b border-neutral-800 max-h-[60vh] overflow-y-auto">
+            {Object.entries(grouped).map(([sect, items]) => (
+              <div key={sect} className="border-b border-neutral-800 last:border-0">
+                <div className="px-4 py-2 text-[10px] font-mono tracking-widest uppercase text-neutral-500 bg-neutral-900/50">
+                  {sect}
+                </div>
+                {items.map(n => (
+                  <button
+                    key={n.id}
+                    onClick={() => { setSection(n.id); setMobileNavOpen(false) }}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                      section === n.id 
+                        ? "bg-amber-500/10 text-amber-400" 
+                        : "text-neutral-200 active:bg-neutral-800"
+                    }`}
+                  >
+                    <span className={`font-mono text-xs w-5 ${section === n.id ? "text-amber-400" : "text-neutral-500"}`}>
+                      {n.num}
+                    </span>
+                    <span className="text-sm">{n.label}</span>
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
-        ))}
+        )}
+      </header>
 
-        <div style={{ marginTop: 24, paddingTop: 16, borderTop: "1px solid #404040" }}>
-          <Link href="/docs/miadi-agent" style={{ fontFamily: "monospace", fontSize: 11, color: "#555", textDecoration: "none" }}>← miadi-agent</Link>
-        </div>
-      </aside>
+      <div className="lg:grid lg:grid-cols-[260px_1fr]">
+        {/* Desktop sidebar */}
+        <aside className="hidden lg:block border-r border-neutral-800 sticky top-0 h-screen overflow-y-auto bg-neutral-950 p-6">
+          <div className="pb-4 border-b border-neutral-800 mb-4">
+            <div className="flex items-center gap-2 font-mono text-base tracking-wide mb-1">
+              <span className="w-3.5 h-3.5 rounded-full flex-shrink-0" style={{ background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)" }} />
+              Hermes Navigator
+            </div>
+            <div className="font-mono text-[11px] text-neutral-500">/docs/miadi-agent/navigator</div>
+          </div>
 
-      {/* Main */}
-      <main style={{ padding: "48px 56px", maxWidth: 1100 }}>
-        {section === "overview"   && <OverviewSection selectedU={selectedU} setSelectedU={setSelectedU} />}
-        {section === "discreet"   && <DiscreetSection selectedU={selectedU} peeking={peeking} setPeeking={setPeeking} />}
-        {section === "multiverse" && <MultiverseSection selectedU={selectedU} setSelectedU={setSelectedU} />}
-        {section === "sessions"   && <SessionsSection onResume={onResume} />}
-        {section === "approval"   && <ApprovalSection />}
-        {section === "telegram"   && <TelegramSection />}
-        {section === "swarm"      && <SwarmSection />}
-        {section === "reflect"    && <ReflectSection />}
-      </main>
+          {Object.entries(grouped).map(([sect, items]) => (
+            <div key={sect}>
+              <div className="text-[10px] font-mono tracking-widest uppercase text-neutral-500 mt-4 mb-1.5">{sect}</div>
+              {items.map(n => (
+                <button
+                  key={n.id}
+                  onClick={() => setSection(n.id)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 -mx-2.5 rounded-md text-left text-sm transition-colors ${
+                    section === n.id 
+                      ? "bg-amber-500/10 text-amber-400" 
+                      : "text-neutral-100 hover:bg-neutral-800/50"
+                  }`}
+                >
+                  <span className={`font-mono text-[11px] w-4 ${section === n.id ? "text-amber-400" : "text-neutral-500"}`}>
+                    {n.num}
+                  </span>
+                  <span>{n.label}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+
+          <div className="mt-6 pt-4 border-t border-neutral-800">
+            <Link href="/docs/miadi-agent" className="font-mono text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors">
+              ← miadi-agent
+            </Link>
+          </div>
+        </aside>
+
+        {/* Main content */}
+        <main className="px-4 py-6 md:px-8 md:py-10 lg:px-14 lg:py-12 max-w-4xl">
+          {section === "overview"   && <OverviewSection selectedU={selectedU} setSelectedU={setSelectedU} />}
+          {section === "discreet"   && <DiscreetSection selectedU={selectedU} peeking={peeking} setPeeking={setPeeking} />}
+          {section === "multiverse" && <MultiverseSection selectedU={selectedU} setSelectedU={setSelectedU} />}
+          {section === "sessions"   && <SessionsSection onResume={onResume} />}
+          {section === "approval"   && <ApprovalSection />}
+          {section === "telegram"   && <TelegramSection />}
+          {section === "swarm"      && <SwarmSection />}
+          {section === "reflect"    && <ReflectSection />}
+        </main>
+      </div>
     </div>
   )
 }
 
-// ── Section shells ────────────────────────────────────────────────────────
+// ── Shared Components ─────────────────────────────────────────────────────
 
 function Crumb({ path }: { path: string }) {
-  return <div style={{ fontFamily: "monospace", fontSize: 12, color: "#959595", marginBottom: 12 }}>{path}</div>
+  return <div className="hidden md:block font-mono text-xs text-neutral-500 mb-3">{path}</div>
 }
+
 function Eyebrow({ text }: { text: string }) {
-  return <div style={{ fontFamily: "monospace", fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: "#d4a843", marginBottom: 4 }}>{text}</div>
+  return <div className="font-mono text-[11px] tracking-widest uppercase text-amber-400 mb-1">{text}</div>
 }
+
 function H1({ children }: { children: React.ReactNode }) {
-  return <h1 style={{ fontFamily: "monospace", fontSize: 36, lineHeight: 1.1, margin: "0 0 8px", letterSpacing: ".01em" }}>{children}</h1>
+  return <h1 className="font-mono text-2xl md:text-3xl lg:text-4xl font-bold leading-tight mb-2 text-balance">{children}</h1>
 }
+
 function Lede({ children }: { children: React.ReactNode }) {
-  return <p style={{ fontSize: 17, lineHeight: 1.6, color: "#959595", maxWidth: 720, margin: "0 0 28px" }}>{children}</p>
+  return <p className="text-base md:text-lg text-neutral-400 leading-relaxed max-w-3xl mb-7">{children}</p>
 }
+
 function DemoBox({ label, children, flush }: { label: string; children: React.ReactNode; flush?: boolean }) {
   return (
-    <div style={{ margin: "24px 0", border: "1px solid #404040", borderRadius: 12, background: "#242424", overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderBottom: "1px solid #404040", background: "#2a2a2a", fontFamily: "monospace", fontSize: 11, color: "#959595" }}>
-        <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843", animation: "pulse 2.5s ease-in-out infinite" }} />
-        <span style={{ letterSpacing: ".12em", textTransform: "uppercase" }}>{label}</span>
+    <div className="my-6 border border-neutral-800 rounded-xl bg-neutral-900 overflow-hidden">
+      <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-neutral-800 bg-neutral-900/50">
+        <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+        <span className="font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500 truncate">{label}</span>
       </div>
-      <div style={{ padding: flush ? 0 : 28 }}>{children}</div>
+      <div className={flush ? "" : "p-4 md:p-6"}>{children}</div>
+    </div>
+  )
+}
+
+function InlineCode({ children }: { children: React.ReactNode }) {
+  return <code className="font-mono text-[13px] bg-neutral-800 px-1.5 py-0.5 rounded">{children}</code>
+}
+
+function DiagramWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-lg overflow-hidden">
+      <div className="overflow-x-auto p-3 md:p-4">
+        <div className="min-w-[320px]">
+          {children}
+        </div>
+      </div>
     </div>
   )
 }
@@ -202,83 +279,84 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
       <H1>Hermes Navigator</H1>
       <Lede>
         A multiverse context layer for terminal-heavy development. Three active universes,
-        ~120 terminals, and a fourth universe still <em style={{ color: "#f9f9f9" }}>unborn</em> — designed to learn from
+        ~120 terminals, and a fourth universe still <em className="text-neutral-100">unborn</em> — designed to learn from
         the three. Transforms an environment where intelligence is buried into one where context surfaces instantly.
       </Lede>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "0 0 36px" }}>
+      <div className="flex flex-wrap gap-2 mb-8">
         {[["Issue","jgwill/Miadi#265"],["Phase","1 · R1+R4"],["Mode","observer (default)"],["Daemon","hnavig"]].map(([k,v]) => (
-          <span key={k} style={{ fontFamily: "monospace", fontSize: 11, padding: "4px 10px", border: "1px solid #404040", borderRadius: 999, color: "#959595" }}>
-            <strong style={{ color: "#f9f9f9", marginRight: 4 }}>{k}</strong>{v}
+          <span key={k} className="font-mono text-[11px] px-2.5 py-1 border border-neutral-700 rounded-full text-neutral-400">
+            <strong className="text-neutral-200 mr-1">{k}</strong>{v}
           </span>
         ))}
       </div>
 
       <Eyebrow text="Creative intent" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>"Research is Ceremony"</h2>
-      <div style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, marginBottom: 36 }}>
-        <p style={{ margin: "0 0 12px" }}>The system exists not to <em>fix fragmentation</em>, but to <em>create cohesion</em>: every terminal, editor buffer, and session becomes a knowable node in a visible landscape.</p>
-        <p style={{ margin: 0 }}>The discreet widget is the resting state — 95% of the time, a small badge. The expanded view is for when you ask.</p>
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">&quot;Research is Ceremony&quot;</h2>
+      <div className="text-base text-neutral-300 leading-relaxed max-w-3xl mb-8 space-y-3">
+        <p>The system exists not to <em>fix fragmentation</em>, but to <em>create cohesion</em>: every terminal, editor buffer, and session becomes a knowable node in a visible landscape.</p>
+        <p>The discreet widget is the resting state — 95% of the time, a small badge. The expanded view is for when you ask.</p>
       </div>
 
       <Eyebrow text="How the three surfaces sit together" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>Spatial wireframe</h2>
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">Spatial wireframe</h2>
       <DemoBox label="surfaces · widget · multiverse · panes" flush>
-        <div style={{ padding: 16, background: "#fff" }}>
-          <MermaidRenderer chart={DIAGRAM_NAVIGATOR_SPATIAL} />
-        </div>
+        <DiagramWrapper>
+          <MermaidRenderer chart={DIAGRAM_NAVIGATOR_SPATIAL} title="Navigator Spatial Layout" />
+        </DiagramWrapper>
       </DemoBox>
-      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 24px", maxWidth: 720 }}>
+      <p className="text-sm text-neutral-500 mb-6 max-w-3xl leading-relaxed">
         The widget is always present. Peek expands inline; pin opens the multiverse view. Selecting a quadrant drills
         into its panes. The phone is a peer attach point, not a separate channel — it reaches the same tmux sessions
         the desktop touches.
       </p>
 
       <Eyebrow text="The four directions of the navigator" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>One wheel, four universes</h2>
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">One wheel, four universes</h2>
       <DemoBox label="overview · click a quadrant">
         <MultiverseWheel selected={selectedU} onSelect={setSelectedU} />
-        <div style={{ textAlign: "center", marginTop: 12, fontFamily: "monospace", fontSize: 12, color: "#959595" }}>
+        <div className="text-center mt-3 font-mono text-xs text-neutral-500">
           selected: <span style={{ color: UNIVERSES.find(u => u.id === selectedU)?.color }}>{selectedU}</span>
         </div>
       </DemoBox>
-      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 24px", maxWidth: 720 }}>
+      <p className="text-sm text-neutral-500 mb-6 max-w-3xl leading-relaxed">
         Each quadrant is a development universe. The west quadrant (Epangishmok) is the unborn fourth — drawn dashed.
         Selecting it reveals the inheritance edges from the three active universes.
       </p>
-      <div style={{ background: "#242424", border: "1px solid #404040", borderLeft: "3px solid #d4a843", borderRadius: 6, padding: "10px 14px", margin: "0 0 24px", maxWidth: 720, fontSize: 13, lineHeight: 1.6, color: "#d8d8d8" }}>
-        <strong style={{ color: "#d4a843", fontFamily: "monospace", fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase" }}>Glossary</strong>{" "}
-        <span style={{ color: "#959595" }}>·</span>{" "}
-        A <em style={{ color: "#f9f9f9" }}>universe</em> is a development domain that groups related repositories, issues,
-        and ceremonial roles. The word is deliberate — Hermes Navigator treats each one as a world with its own grammar,
-        not just a folder. Developers used to "project domain" will recognize the same shape; the ceremonial naming
-        keeps the orientation visible.
+      
+      <div className="bg-neutral-900 border border-neutral-800 border-l-4 border-l-amber-400 rounded-lg p-4 max-w-3xl mb-6">
+        <div className="font-mono text-[10px] tracking-widest uppercase text-amber-400 mb-2">Glossary</div>
+        <p className="text-sm text-neutral-300 leading-relaxed">
+          A <em className="text-neutral-100">universe</em> is a development domain that groups related repositories, issues,
+          and ceremonial roles. The word is deliberate — Hermes Navigator treats each one as a world with its own grammar,
+          not just a folder.
+        </p>
       </div>
 
       <Eyebrow text="What you build with it" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 24, margin: "0 0 12px" }}>The four scenarios</h2>
-      <div style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720 }}>
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">The four scenarios</h2>
+      <div className="text-base text-neutral-300 leading-relaxed max-w-3xl space-y-3">
         {[
           ["Morning orientation.", "Sit at the desk, glance at the widget. 14 Miadi terminals, last cwd ~/src/Miadi/rispecs/, 14 hours since last touch. No reconstruction."],
           ["Walking with continuity.", "Name a session. Walk away. Continue on Telegram. Return home to a desktop already prepared."],
           ["Safe active control.", '"Close all Aureon test terminals." Three proposals appear in the queue. Approve in one keystroke. Never drop into a script.'],
           ["Adopting the unborn.", "When the fourth universe is named, its first context is composed from the patterns it descends from."],
         ].map(([title, body]) => (
-          <p key={title} style={{ margin: "0 0 12px" }}>
-            <strong>{title}</strong> {body}
+          <p key={title}>
+            <strong className="text-neutral-100">{title}</strong> {body}
           </p>
         ))}
       </div>
 
-      <div style={{ marginTop: 28, padding: "18px 22px", background: "#242424", border: "1px solid #404040", borderLeft: "3px solid #5a9ec6", borderRadius: 8, maxWidth: 720 }}>
-        <div style={{ fontFamily: "monospace", fontSize: 11, color: "#5a9ec6", letterSpacing: ".1em", textTransform: "uppercase", marginBottom: 6 }}>Step-by-step · walking with continuity</div>
-        <ol style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: "#d8d8d8" }}>
-          <li><strong>14:25 · desk.</strong> Type <code style={inlineCode}>hermes new -s miadi-spec-sprint</code> in the active pane. The widget pulses; the session is named.</li>
+      <div className="mt-7 p-4 md:p-5 bg-neutral-900 border border-neutral-800 border-l-4 border-l-sky-500 rounded-lg max-w-3xl">
+        <div className="font-mono text-[10px] tracking-widest uppercase text-sky-400 mb-2">Step-by-step · walking with continuity</div>
+        <ol className="space-y-2 text-sm text-neutral-300 leading-relaxed list-decimal list-inside">
+          <li><strong>14:25 · desk.</strong> Type <InlineCode>hermes new -s miadi-spec-sprint</InlineCode> in the active pane. The widget pulses; the session is named.</li>
           <li><strong>14:27 · desk.</strong> Start claude-code inside the session. It runs as the foreground process; the pty <em>is</em> the session.</li>
-          <li><strong>14:30 · phone, leaving.</strong> Open the Telegram bot. Send <code style={inlineCode}>/attach miadi-spec-sprint</code>. The bot replies with a tap-to-open URL — HMAC-signed, expires in 10 minutes, scope <code style={inlineCode}>rw</code>.</li>
-          <li><strong>14:31 · phone, in the elevator.</strong> Tap the URL. ttyd opens; the byte stream the claude-code agent is emitting fills the screen. Same characters the desk pane would see if anyone were watching it.</li>
+          <li><strong>14:30 · phone, leaving.</strong> Open the Telegram bot. Send <InlineCode>/attach miadi-spec-sprint</InlineCode>. The bot replies with a tap-to-open URL — HMAC-signed, expires in 10 minutes, scope <InlineCode>rw</InlineCode>.</li>
+          <li><strong>14:31 · phone, in the elevator.</strong> Tap the URL. ttyd opens; the byte stream the claude-code agent is emitting fills the screen.</li>
           <li><strong>14:45 · phone.</strong> Type a follow-up instruction. The agent reads it as input on its pty — there is no second agent. Continue thinking in the car.</li>
-          <li><strong>16:02 · desk, returning.</strong> Widget shows the session is active, 1 pending approval. Click pin → multiverse → the same pane. <code style={inlineCode}>hermes attach miadi-spec-sprint</code> joins mid-stream. No replay.</li>
+          <li><strong>16:02 · desk, returning.</strong> Widget shows the session is active, 1 pending approval. Click pin → multiverse → the same pane. <InlineCode>hermes attach miadi-spec-sprint</InlineCode> joins mid-stream. No replay.</li>
         </ol>
       </div>
     </>
@@ -323,21 +401,17 @@ function DiscreetSection({ selectedU, peeking, setPeeking }: { selectedU: string
           ]} />
         </DesktopStage>
       </DemoBox>
-      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 24px", maxWidth: 720 }}>
+      <p className="text-sm text-neutral-500 mb-6 max-w-3xl leading-relaxed">
         Hover the widget at the bottom-right of the desktop to peek. The peek shows terminal count, last cwd, the active named session, and any pending approvals.
       </p>
 
       <Eyebrow text="The contract" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "0 0 12px" }}>What it always tells you</h2>
-      <pre style={{
-        fontFamily: "monospace", fontSize: 12.5, lineHeight: 1.65,
-        background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
-        padding: "14px 18px", color: "#d8d8d8", overflowX: "auto",
-      }}>
-        <span style={{ color: "#707070" }}># the resting state, never bigger than this</span>{"\n"}
-        [<span style={{ color: "#5a9ec6" }}>●</span> <span style={{ color: "#d4a843" }}>miadi</span> · <span style={{ color: "#4a9e5c" }}>14</span>]   <span style={{ color: "#707070" }}>← universe · terminal count</span>{"\n"}
-        [<span style={{ color: "#5a9ec6" }}>●</span> <span style={{ color: "#d4a843" }}>miadi</span> · <span style={{ color: "#4a9e5c" }}>14</span> <span style={{ color: "#d4a843" }}>⚡2</span>]   <span style={{ color: "#707070" }}>← + pending approvals (pulses)</span>{"\n"}
-        [<span style={{ color: "#404040" }}>○</span> <span style={{ color: "#707070" }}>unknown</span>]   <span style={{ color: "#707070" }}>← below confidence threshold</span>
+      <h2 className="font-mono text-lg md:text-xl font-bold mb-3">What it always tells you</h2>
+      <pre className="font-mono text-xs md:text-[13px] leading-relaxed bg-neutral-950 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-neutral-300">
+        <span className="text-neutral-600"># the resting state, never bigger than this</span>{"\n"}
+        [<span className="text-sky-400">●</span> <span className="text-amber-400">miadi</span> · <span className="text-green-400">14</span>]   <span className="text-neutral-600">← universe · terminal count</span>{"\n"}
+        [<span className="text-sky-400">●</span> <span className="text-amber-400">miadi</span> · <span className="text-green-400">14</span> <span className="text-amber-400">⚡2</span>]   <span className="text-neutral-600">← + pending approvals (pulses)</span>{"\n"}
+        [<span className="text-neutral-600">○</span> <span className="text-neutral-500">unknown</span>]   <span className="text-neutral-600">← below confidence threshold</span>
       </pre>
     </>
   )
@@ -353,32 +427,38 @@ function MultiverseSection({ selectedU, setSelectedU }: { selectedU: string; set
       <H1>The multiverse view</H1>
       <Lede>
         Medicine Wheel as overview, cards as detail. Click a quadrant to drill in.
-        The west quadrant — Epangishmok — is the <em style={{ color: "#f9f9f9" }}>unborn</em> fourth universe; its inheritance lines appear when selected.
+        The west quadrant — Epangishmok — is the <em className="text-neutral-100">unborn</em> fourth universe; its inheritance lines appear when selected.
       </Lede>
       <DemoBox label="multiverse · overview + drill-down" flush>
-        <div style={{ display: "grid", gridTemplateColumns: "440px 1fr", gap: 24, alignItems: "start", padding: 24 }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-            <MultiverseWheel selected={selectedU} onSelect={setSelectedU} />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: "100%" }}>
-              {UNIVERSES.map(u => (
-                <button key={u.id}
-                  onClick={() => setSelectedU(u.id)}
-                  style={{
-                    padding: "10px 12px", borderRadius: 8, cursor: "pointer",
-                    background: selectedU === u.id ? "rgba(255,255,255,0.04)" : "#242424",
-                    border: `1px ${u.unborn ? "dashed" : "solid"} ${selectedU === u.id ? u.color : "#404040"}`,
-                    borderTop: `3px ${u.unborn ? "dashed" : "solid"} ${u.color}`,
-                    textAlign: "left", fontFamily: "inherit", color: "#f9f9f9",
-                    opacity: u.unborn ? 0.65 : 1,
-                  }}
-                >
-                  <div style={{ fontWeight: 700, fontSize: 13, color: u.color }}>{u.id}</div>
-                  <div style={{ fontSize: 11, color: "#959595", marginTop: 2 }}>{u.role}</div>
-                </button>
-              ))}
+        <div className="p-4 md:p-6">
+          {/* Stack on mobile, side-by-side on larger screens */}
+          <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+            <div className="flex flex-col items-center gap-4 lg:w-[400px] flex-shrink-0">
+              <MultiverseWheel selected={selectedU} onSelect={setSelectedU} />
+              <div className="grid grid-cols-2 gap-2 w-full max-w-sm">
+                {UNIVERSES.map(u => (
+                  <button key={u.id}
+                    onClick={() => setSelectedU(u.id)}
+                    className={`p-2.5 md:p-3 rounded-lg text-left transition-colors ${
+                      selectedU === u.id ? "bg-white/5" : "bg-neutral-900"
+                    } ${u.unborn ? "opacity-65" : ""}`}
+                    style={{
+                      border: `1px ${u.unborn ? "dashed" : "solid"} ${selectedU === u.id ? u.color : "#404040"}`,
+                      borderTopWidth: 3,
+                      borderTopColor: u.color,
+                      borderTopStyle: u.unborn ? "dashed" : "solid",
+                    }}
+                  >
+                    <div className="font-bold text-xs md:text-sm" style={{ color: u.color }}>{u.id}</div>
+                    <div className="text-[10px] md:text-[11px] text-neutral-500 mt-0.5">{u.role}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <UniversePanel universeId={selectedU} />
             </div>
           </div>
-          <UniversePanel universeId={selectedU} />
         </div>
       </DemoBox>
     </>
@@ -394,36 +474,31 @@ function SessionsSection({ onResume }: { onResume: (s: Session) => void }) {
       <Eyebrow text="R7 · named handles, location-agnostic attach" />
       <H1>Named sessions</H1>
       <Lede>
-        A session is a <em style={{ color: "#f9f9f9" }}>name</em>, not a location.{" "}
-        <code style={{ fontFamily: "monospace", fontSize: 14, background: "#373737", padding: "1px 6px", borderRadius: 4 }}>new&nbsp;-s&nbsp;name</code>{" "}
+        A session is a <em className="text-neutral-100">name</em>, not a location.{" "}
+        <InlineCode>new&nbsp;-s&nbsp;name</InlineCode>{" "}
         creates it once.{" "}
-        <code style={{ fontFamily: "monospace", fontSize: 14, background: "#373737", padding: "1px 6px", borderRadius: 4 }}>attach&nbsp;name</code>{" "}
+        <InlineCode>attach&nbsp;name</InlineCode>{" "}
         reaches it from any terminal, any device — the original shell may be buried in window 47 of 120 and you never have to find it.
-        Multiple clients can attach the same session simultaneously and see the same live byte stream: type a character on the phone,
-        the desktop terminal shows it in the same instant. Long-running agents (claude-code, gemini) live inside the session and survive every detach.
+        Multiple clients can attach the same session simultaneously and see the same live byte stream.
       </Lede>
-      <pre style={{
-        fontFamily: "monospace", fontSize: 12.5, lineHeight: 1.65,
-        background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
-        padding: "14px 18px", color: "#d8d8d8", overflowX: "auto", margin: "0 0 20px",
-      }}>
-        <span style={{ color: "#707070" }}># two verbs, that's the whole vocabulary</span>{"\n"}
-        $ hermes <span style={{ color: "#d4a843" }}>new -s</span> miadi-spec-sprint   <span style={{ color: "#707070" }}>← create + claim a name</span>{"\n"}
-        $ hermes <span style={{ color: "#d4a843" }}>attach</span> miadi-spec-sprint   <span style={{ color: "#707070" }}>← reach it from anywhere</span>{"\n"}
-        $ hermes attach miadi-spec-sprint <span style={{ color: "#5a9ec6" }}>--ro</span>   <span style={{ color: "#707070" }}>← read-only mirror (hand to phone)</span>
+      <pre className="font-mono text-xs md:text-[13px] leading-relaxed bg-neutral-950 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-neutral-300 mb-5">
+        <span className="text-neutral-600"># two verbs, that&apos;s the whole vocabulary</span>{"\n"}
+        $ hermes <span className="text-amber-400">new -s</span> miadi-spec-sprint   <span className="text-neutral-600">← create + claim a name</span>{"\n"}
+        $ hermes <span className="text-amber-400">attach</span> miadi-spec-sprint   <span className="text-neutral-600">← reach it from anywhere</span>{"\n"}
+        $ hermes attach miadi-spec-sprint <span className="text-sky-400">--ro</span>   <span className="text-neutral-600">← read-only mirror (hand to phone)</span>
       </pre>
       <DemoBox label="sessions · sqlite at ~/.hermes/sessions.db · tmux server at ~/.hermes/hermes.sock" flush>
         <SessionsPanel onResume={onResume} />
       </DemoBox>
 
       <Eyebrow text="Session as a handle · sequence" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "20px 0 12px" }}>Detach on laptop → reattach on phone → desk rejoins</h2>
+      <h2 className="font-mono text-lg md:text-xl font-bold my-4">Detach on laptop → reattach on phone → desk rejoins</h2>
       <DemoBox label="byte stream survives every client" flush>
-        <div style={{ padding: 16, background: "#fff" }}>
-          <MermaidRenderer chart={DIAGRAM_SESSION_HANDLE} />
-        </div>
+        <DiagramWrapper>
+          <MermaidRenderer chart={DIAGRAM_SESSION_HANDLE} title="Session Handle Flow" />
+        </DiagramWrapper>
       </DemoBox>
-      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 0", maxWidth: 720 }}>
+      <p className="text-sm text-neutral-500 max-w-3xl leading-relaxed">
         The session is the pty. Clients are how you visit it. claude-code lives <em>inside</em> the session, so
         detach/reattach loses nothing — there is no second agent to reconcile.
       </p>
@@ -448,17 +523,12 @@ function ApprovalSection() {
       </DemoBox>
 
       <Eyebrow text="Proposal shape · audit at a glance" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "20px 0 12px" }}>Reason → action → risk</h2>
-      <p style={{ fontSize: 14, lineHeight: 1.6, color: "#d8d8d8", maxWidth: 720, margin: "0 0 12px" }}>
+      <h2 className="font-mono text-lg md:text-xl font-bold my-4">Reason → action → risk</h2>
+      <p className="text-sm text-neutral-400 leading-relaxed max-w-3xl mb-4">
         Every proposal follows one schema. The plain-language card you see in the queue is rendered from the
-        same JSON the runtime emits — defined by{" "}
-        <code style={inlineCode}>rispecs/hermes-navigator/deep-dive-review/schemas/approval-proposal.v1.schema.json</code>.
+        same JSON the runtime emits.
       </p>
-      <pre style={{
-        fontFamily: "monospace", fontSize: 12, lineHeight: 1.55,
-        background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
-        padding: "14px 18px", color: "#d8d8d8", overflowX: "auto", maxWidth: 720, margin: 0,
-      }}>{`{
+      <pre className="font-mono text-xs md:text-[12px] leading-relaxed bg-neutral-950 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-neutral-300 max-w-3xl">{`{
   "schemaVersion": "approval-proposal.v1",
   "proposalId": "prop-2026-05-12-014",
   "modeRequired": "active-controller",
@@ -485,23 +555,22 @@ function TelegramSection() {
       <Eyebrow text="R6 + R7 · the phone is another attach point" />
       <H1>Telegram continuity</H1>
       <Lede>
-        Not a separate product — the <em style={{ color: "#f9f9f9" }}>same named session</em> reached through a different channel.
+        Not a separate product — the <em className="text-neutral-100">same named session</em> reached through a different channel.
         Telegram is the control surface (issue commands, receive a one-time signed attach URL); the actual pty rides ttyd over the
-        signed link, so the phone screen and the desktop pane show the same characters in the same instant. Walk away on the phone,
-        walk home to the desk — same session, never re-established, never re-loaded.
+        signed link, so the phone screen and the desktop pane show the same characters in the same instant.
       </Lede>
       <DemoBox label="phone · @hermes_nav_bot · session miadi-spec-sprint" flush>
         <TelegramFlow />
       </DemoBox>
 
       <Eyebrow text="Handshake · what happens under the URL" />
-      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "20px 0 12px" }}>Telegram → signed URL → ttyd → tmux</h2>
+      <h2 className="font-mono text-lg md:text-xl font-bold my-4">Telegram → signed URL → ttyd → tmux</h2>
       <DemoBox label="phone never speaks tmux directly · proxy verifies HMAC" flush>
-        <div style={{ padding: 16, background: "#fff" }}>
-          <MermaidRenderer chart={DIAGRAM_TELEGRAM_HANDSHAKE} />
-        </div>
+        <DiagramWrapper>
+          <MermaidRenderer chart={DIAGRAM_TELEGRAM_HANDSHAKE} title="Telegram Handshake" />
+        </DiagramWrapper>
       </DemoBox>
-      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 0", maxWidth: 720 }}>
+      <p className="text-sm text-neutral-500 max-w-3xl leading-relaxed">
         Telegram is the <em>control channel</em>. The pty rides ttyd over a short-lived signed link.
         The tmux socket stays Unix-permission-locked to the workstation user; nothing reaches it without the proxy.
       </p>
@@ -524,8 +593,8 @@ function SwarmSection() {
       <DemoBox label="swarm · 35 panes rendered · scales to ~120">
         <TerminalSwarm />
       </DemoBox>
-      <p style={{ fontSize: 13, color: "#959595", margin: "-8px 0 24px", maxWidth: 720 }}>
-        The real environment carries ~120 panes. The density doesn't change — the layout is built to scale by row.
+      <p className="text-sm text-neutral-500 max-w-3xl leading-relaxed">
+        The real environment carries ~120 panes. The density doesn&apos;t change — the layout is built to scale by row.
       </p>
     </>
   )
