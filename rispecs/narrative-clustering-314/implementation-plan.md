@@ -13,20 +13,23 @@ Traceability: jgwill/Miadi#314
 
 Every Python narrative-route recommendation below explicitly declares one parity decision:
 - **Python first -> reverse parity required in TypeScript**
+- **TypeScript first -> reverse parity required in Python**
 - **Shared contract first**
 - **Python parity only (intentional TS retirement)**
 
 ## 1) Immediate docs/spec changes (do now)
 
 1. Complete issue workpack docs (this pass):
-   - `/home/runner/work/Miadi/Miadi/rispecs/narrative-clustering-314/inventory.md`
-   - `/home/runner/work/Miadi/Miadi/rispecs/narrative-clustering-314/triage-model.md`
-   - `/home/runner/work/Miadi/Miadi/rispecs/narrative-clustering-314/ncp-decolonized-upgrade.md`
-   - `/home/runner/work/Miadi/Miadi/rispecs/narrative-clustering-314/implementation-plan.md`
-   - `/home/runner/work/Miadi/Miadi/rispecs/narrative-clustering-314/followup-report.md`
-2. Add/refresh docs for clustering contract references:
-   - `/home/runner/work/Miadi/Miadi/app/docs/narrative-beats.md` (bucket linkage section)
-   - `/home/runner/work/Miadi/Miadi/app/docs/NARRATIVE_INTELLIGENCE.md` (normalized event + review states)
+   - `rispecs/narrative-clustering-314/inventory.md`
+   - `rispecs/narrative-clustering-314/triage-model.md`
+   - `rispecs/narrative-clustering-314/ncp-decolonized-upgrade.md`
+    - `rispecs/narrative-clustering-314/implementation-plan.md`
+    - `rispecs/narrative-clustering-314/followup-report.md`
+2. Define shared contract artifact in-repo:
+   - `rispecs/narrative-clustering-314/contracts/narrative-bucket.contract.schema.json` (canonical JSON Schema for normalized event + bucket objects)
+3. Keep app docs updates in the next wave (not part of this repair-only pass):
+   - `app/docs/narrative-beats.md`
+   - `app/docs/NARRATIVE_INTELLIGENCE.md`
 
 Risk: low (docs-only).
 
@@ -37,14 +40,15 @@ Risk: low (docs-only).
 **Goal:** stop schema drift between TS and Python narrative surfaces.
 
 Files:
-- `/home/runner/work/Miadi/Miadi/mcp_server/src/types.ts`
-- `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/analyze/route.ts`
-- `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/create-beat/route.ts`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_create_beat.py`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_beats.py`
+- `mcp_server/src/types.ts`
+- `app/api/narrative-bridge/analyze/route.ts`
+- `app/api/narrative-bridge/create-beat/route.ts`
+- `miadi_py/routes/narrative_bridge_create_beat.py`
+- `miadi_py/routes/narrative_bridge_beats.py`
 
 Action:
-- Introduce shared normalized event + bucket interfaces (local contract file or generated schema artifact).
+- Use `rispecs/narrative-clustering-314/contracts/narrative-bucket.contract.schema.json` as canonical contract.
+- Generate/maintain TS and Python types from that schema as implementation artifacts.
 - Add `bucket_id`/`bucket_refs` compatibility fields on beat metadata.
 
 Parity decision:
@@ -54,16 +58,17 @@ Parity decision:
 
 Files:
 - TS first:
-  - `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/analyze/route.ts`
-  - `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/create-beat/route.ts`
-  - `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/beats/route.ts`
+  - `app/api/narrative-bridge/analyze/route.ts`
+  - `app/api/narrative-bridge/create-beat/route.ts`
+  - `app/api/narrative-bridge/beats/route.ts`
 - then parity:
-  - `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_create_beat.py`
-  - `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_beats.py`
+  - `miadi_py/routes/narrative_bridge_create_beat.py`
+  - `miadi_py/routes/narrative_bridge_beats.py`
 
 Action:
 - Persist `ncp:bucket:*` and review queue keys.
 - Keep existing beat keys unchanged.
+- Namespace decision for this phase is **fixed** to `ncp:*` (not provisional in this doc set).
 
 Parity decision:
 - **TypeScript first, then Python parity required**.
@@ -71,12 +76,12 @@ Parity decision:
 ### 2.3 Route-level review state support
 
 Files:
-- `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/beats/route.ts`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_beats.py`
-- `/home/runner/work/Miadi/Miadi/mcp_server/src/tools/narrative-bridge-tools.ts`
+- `app/api/narrative-bridge/beats/route.ts`
+- `miadi_py/routes/narrative_bridge_beats.py`
+- `mcp_server/src/tools/narrative-bridge-tools.ts`
 
 Action:
-- Support filtering by `review_state` (`raw|suggested|review-needed|accepted|superseded|archived`).
+- Support filtering by `review_state` (`raw|suggested|review_needed|accepted|superseded|archived`).
 
 Parity decision:
 - **TypeScript first, then Python parity required**.
@@ -84,10 +89,10 @@ Parity decision:
 ### 2.4 GitHub narrative integration alignment
 
 Files:
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/github_narrative_integration.py`
+- `miadi_py/routes/github_narrative_integration.py`
 - TypeScript equivalent candidate(s) for parity:
-  - `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/analyze/route.ts`
-  - `/home/runner/work/Miadi/Miadi/app/api/narrative-performance/route.ts`
+  - `app/api/narrative-bridge/analyze/route.ts`
+  - `app/api/narrative-performance/route.ts`
 
 Action:
 - Align template-generated narrative summaries with normalized bucket schema references.
@@ -98,12 +103,12 @@ Parity decision:
 ### 2.5 Narrative performance key consistency
 
 Files:
-- `/home/runner/work/Miadi/Miadi/app/api/narrative-performance/route.ts`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance.py`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_initialize.py`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_transition.py`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_settings.py`
-- `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_status.py`
+- `app/api/narrative-performance/route.ts`
+- `miadi_py/routes/narrative_performance.py`
+- `miadi_py/routes/narrative_performance_initialize.py`
+- `miadi_py/routes/narrative_performance_transition.py`
+- `miadi_py/routes/narrative_performance_settings.py`
+- `miadi_py/routes/narrative_performance_status.py`
 
 Action:
 - Resolve key-prefix mismatch (`performance:<id>` vs `performance:session:<id>`) to prevent split session continuity.
@@ -130,8 +135,8 @@ Parity decision:
 ## 4) Later ML/embedding experiments (after deterministic rollout)
 
 1. Use existing cross-attention surfaces as optional enrichment, not primary triage:
-   - `/home/runner/work/Miadi/Miadi/app/api/narrative-bridge/cross-attention/route.ts`
-   - `/home/runner/work/Miadi/Miadi/lib/cross-attention-memory.ts`
+   - `app/api/narrative-bridge/cross-attention/route.ts`
+   - `lib/cross-attention-memory.ts`
 2. Add semantic cluster suggestions only after deterministic buckets are stable.
 3. Maintain human/agent review gates for low-confidence or sensitive narratives.
 
@@ -142,15 +147,15 @@ Parity decision:
 
 | Python route | Recommendation | Parity decision |
 |---|---|---|
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge.py` | Keep endpoint contract in sync with TS root route metadata | Python first -> reverse parity required in TS (or shared contract extraction) |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_create_beat.py` | Add bucket references + review state support | Shared contract first |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_bridge_beats.py` | Add filter/query support for review state + bucket links | TypeScript first, then Python parity required |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/github_narrative_integration.py` | Align template outputs to normalized bucket/event shape | Python first -> reverse parity required in TS |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance.py` | Normalize session key strategy and carry bucket/beat refs | Shared contract first |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_initialize.py` | Keep as Python auxiliary unless TS adds equivalent init route | Python parity only unless TS surface is introduced |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_transition.py` | Keep as Python auxiliary unless TS adds equivalent transition route | Python parity only unless TS surface is introduced |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_settings.py` | Keep as Python auxiliary unless TS adds equivalent settings route | Python parity only unless TS surface is introduced |
-| `/home/runner/work/Miadi/Miadi/miadi_py/routes/narrative_performance_status.py` | Keep as Python auxiliary unless TS adds equivalent status route | Python parity only unless TS surface is introduced |
+| `miadi_py/routes/narrative_bridge.py` | Keep endpoint contract in sync with TS root route metadata | Python first -> reverse parity required in TS (or shared contract extraction) |
+| `miadi_py/routes/narrative_bridge_create_beat.py` | Add bucket references + review state support | Shared contract first |
+| `miadi_py/routes/narrative_bridge_beats.py` | Add filter/query support for review state + bucket links | TypeScript first, then Python parity required |
+| `miadi_py/routes/github_narrative_integration.py` | Align template outputs to normalized bucket/event shape | Python first -> reverse parity required in TS |
+| `miadi_py/routes/narrative_performance.py` | Normalize session key strategy and carry bucket/beat refs | Shared contract first |
+| `miadi_py/routes/narrative_performance_initialize.py` | Keep as Python auxiliary unless TS adds equivalent init route | Python parity only unless TS surface is introduced |
+| `miadi_py/routes/narrative_performance_transition.py` | Keep as Python auxiliary unless TS adds equivalent transition route | Python parity only unless TS surface is introduced |
+| `miadi_py/routes/narrative_performance_settings.py` | Keep as Python auxiliary unless TS adds equivalent settings route | Python parity only unless TS surface is introduced |
+| `miadi_py/routes/narrative_performance_status.py` | Keep as Python auxiliary unless TS adds equivalent status route | Python parity only unless TS surface is introduced |
 
 ## Verification path
 
