@@ -1,0 +1,15 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "57479e30-544f-4be9-a2ef-9ddc4dd51ad3",
+  "engine": "claude",
+  "model": "opus",
+  "add_dirs": [
+    "/src",
+    "/usr/local/src",
+    "/workspace"
+  ],
+  "session_id": "718d4c1d-1576-4f61-85a0-95659db70ca0",
+  "session_id_source": "engine",
+  "created_at": "2026-05-09T13:17:16.483Z",
+  "updated_at": "2026-05-09T13:17:16.492Z"
+}
