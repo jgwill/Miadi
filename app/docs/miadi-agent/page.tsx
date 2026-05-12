@@ -40,7 +40,7 @@ flowchart TD
   class Repos,Issues,Envs domain
 `
 
-const DIAGRAM_RESPONSIBILITY_FLOW =`
+const DIAGRAM_RESPONSIBILITY_FLOW = `
 flowchart LR
   Platform["Miadi platform<br/>(routes · persistence · issue trace)"]
   Runtime["runtime/hermes-agent<br/>(bootstrap · lifecycle · pty · logs)"]
@@ -93,17 +93,20 @@ const CONTRACTS = [
 const OWNERSHIP = [
   {
     owner: "Miadi platform",
-    color: "#FFD700",
+    color: "border-t-amber-400",
+    textColor: "text-amber-400",
     items: ["orchestration entrypoints", "routing & service integration", "issue/spec traceability", "persistence & product concerns"],
   },
   {
     owner: "runtime/hermes-agent",
-    color: "#DC143C",
+    color: "border-t-red-500",
+    textColor: "text-red-500",
     items: ["agent bootstrap", "task execution lifecycle", "session continuity", "provider dispatch shim", "logs & trace emission"],
   },
   {
     owner: "miadi-orchestration-kit",
-    color: "#E8E8E8",
+    color: "border-t-neutral-300",
+    textColor: "text-neutral-300",
     items: ["reusable orchestration recipes/plugins", "cross-provider workflow composition", "parity rules for coding agents", "contribution & maintenance flows"],
   },
 ]
@@ -112,168 +115,26 @@ const NAV_ITEMS = [
   { href: "/docs/miadi-agent/navigator", label: "Hermes Navigator", badge: "UI", desc: "Multiverse context surface — 8-section interactive docs" },
 ]
 
-export default function MiadiAgentDocsPage() {
-  return (
-    <main
-      style={{
-        background: "oklch(0.145 0 0)",
-        color: "oklch(0.985 0 0)",
-        minHeight: "100vh",
-        fontFamily: "'Nunito', system-ui, sans-serif",
-      }}
-    >
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "48px 32px" }}>
+const TENSIONS = [
+  {
+    cr: "Miadi-Code has tested behaviors users rely on.",
+    doutcome: "Miadi-Agent matches those behaviors with its own internals — never importing Miadi-Code code.",
+  },
+  {
+    cr: "The runtime lives inside the Miadi ecosystem, surrounded by app routes and product code.",
+    doutcome: "A clean boundary at runtime/hermes-agent that can be upgraded or replaced without touching app code.",
+  },
+  {
+    cr: "A fork was the only way to start without dragging upstream app concerns along.",
+    doutcome: "Divergence stays small enough that extraction to a standalone package remains an option.",
+  },
+  {
+    cr: "claude-code is the provider in use today.",
+    doutcome: "The same orchestration shape works for gemini, copilot, ava-pi — provider differences live in shims.",
+  },
+]
 
-        {/* Breadcrumb */}
-        <div style={{ fontFamily: "monospace", fontSize: 12, color: "#959595", marginBottom: 12 }}>
-          <Link href="/docs" style={{ color: "#959595", textDecoration: "none" }}>docs</Link>
-          {" / "}
-          <span style={{ color: "#f9f9f9" }}>miadi-agent</span>
-        </div>
-
-        {/* Hero */}
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 20, marginBottom: 8 }}>
-          <div
-            style={{
-              width: 48, height: 48, borderRadius: "50%", flexShrink: 0, marginTop: 4,
-              background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)",
-            }}
-          />
-          <div>
-            <h1 style={{ fontFamily: "monospace", fontSize: 36, margin: 0, letterSpacing: "0.01em", fontWeight: 700 }}>
-              Miadi-Agent
-            </h1>
-            <p style={{ fontSize: 17, color: "#959595", margin: "6px 0 0", lineHeight: 1.5, maxWidth: 680 }}>
-              The agentic runtime that lets Miadi operate as a living, conversational service.{" "}
-              <em style={{ color: "#f9f9f9" }}>Hermes-Agent</em> is the technical runtime boundary;{" "}
-              <em style={{ color: "#f9f9f9" }}>Miadi-Agent</em> is the product identity it is becoming.
-            </p>
-          </div>
-        </div>
-
-        {/* Status pills */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "20px 0 32px" }}>
-          {STATUS_ITEMS.map(s => (
-            <span key={s.label} style={{
-              fontFamily: "monospace", fontSize: 11, padding: "4px 10px",
-              border: "1px solid #404040", borderRadius: 999, color: "#959595",
-            }}>
-              <strong style={{ color: "#f9f9f9", marginRight: 4 }}>{s.label}</strong>
-              {s.value}
-            </span>
-          ))}
-        </div>
-
-        {/* System landscape — "you are here" */}
-        <Section eyebrow="System landscape · you are here" title="User · Surfaces · Agent · Universes">
-          <p style={{ fontSize: 14, lineHeight: 1.6, color: "#d8d8d8", maxWidth: 720, margin: "0 0 14px" }}>
-            One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
-            The agent holds <em style={{ color: "#f9f9f9" }}>session handles</em> — the gold-weighted threads — and
-            routes them into the universes (project domains: repositories, issues, and runtimes).
-            The agent is the bridge, not the destination.
-          </p>
-          <div style={{ background: "#fff", border: "1px solid #404040", borderRadius: 10, padding: 14 }}>
-            <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} />
-          </div>
-          <p style={{ fontSize: 12, color: "#707070", margin: "10px 0 0", maxWidth: 720, fontStyle: "italic" }}>
-            One session can target multiple universes over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
-            Universe = project domain (see the glossary on the Navigator page).
-          </p>
-        </Section>
-
-        {/* Intent */}
-        <Section eyebrow="Core creative intent" title="A stable runtime layer">
-          <p style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, margin: 0 }}>
-            Miadi-Agent is not a duplicate of an old agent folder. It is a{" "}
-            <strong>stable runtime layer</strong> that can converse with the user inside the Miadi
-            space, execute delegated work reliably, preserve continuity across sessions, and remain
-            replaceable as a forked runtime boundary — without becoming tangled in app code.
-          </p>
-          <p style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, margin: "12px 0 0" }}>
-            A working session has a <em>name</em>, not a location. Once named, you{" "}
-            <code style={codeStyle}>attach</code> it from any terminal, any device — the desktop pane,
-            a fresh window, the phone — and every attached client sees the same live byte stream as
-            it happens. The original shell may be running in window 47 of 120; you never have to find
-            it. Long-running agents (claude-code, gemini, copilot) live inside named sessions and
-            survive detach without losing state.
-          </p>
-          <p style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", maxWidth: 720, margin: "12px 0 0" }}>
-            The runtime lives under <code style={codeStyle}>runtime/hermes-agent</code>. The product
-            and spec name is <code style={codeStyle}>miadi-agent</code>. The rename happens when the
-            launch contract and fork policy are stable — not before.
-          </p>
-        </Section>
-
-        {/* Ownership split */}
-        <Section eyebrow="Responsibility split" title="Who owns what">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
-            {OWNERSHIP.map(o => (
-              <div key={o.owner} style={{
-                background: "#242424", border: "1px solid #404040",
-                borderTop: `3px solid ${o.color}`,
-                borderRadius: 10, padding: "14px 16px",
-              }}>
-                <div style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 700, color: o.color, marginBottom: 10 }}>
-                  {o.owner}
-                </div>
-                <ul style={{ margin: 0, padding: "0 0 0 16px", listStyle: "disc" }}>
-                  {o.items.map(item => (
-                    <li key={item} style={{ fontSize: 13, color: "#d8d8d8", lineHeight: 1.6 }}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginTop: 18, fontFamily: "monospace", fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#959595" }}>What flows between them</div>
-          <div style={{ marginTop: 6, background: "#fff", border: "1px solid #404040", borderRadius: 10, padding: 12 }}>
-            <MermaidRenderer chart={DIAGRAM_RESPONSIBILITY_FLOW} />
-          </div>
-          <p style={{ fontSize: 13, color: "#959595", margin: "10px 0 0", maxWidth: 720 }}>
-            The platform speaks A2A envelopes; the runtime executes them and emits trace + continuity payloads;
-            the orchestration-kit chooses recipes the platform applies. The provider shim is the runtime&apos;s
-            boundary with claude-code, gemini, and copilot.
-          </p>
-        </Section>
-
-        {/* Phase 1 contracts */}
-        <Section eyebrow="Phase 1 · in progress" title="Contract surface">
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {CONTRACTS.map(c => (
-              <div key={c.id} style={{
-                background: "#2a2a2a", border: "1px solid #404040",
-                borderLeft: "3px solid #d4a843",
-                borderRadius: 8, padding: "12px 16px",
-                display: "flex", alignItems: "flex-start", gap: 14,
-              }}>
-                <span style={{ fontFamily: "monospace", fontSize: 13, color: "#d4a843", width: 22, flexShrink: 0, paddingTop: 1 }}>
-                  {c.id}
-                </span>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3 }}>{c.title}</div>
-                  <div style={{ fontSize: 13, color: "#959595" }}>{c.desc}</div>
-                  <div style={{ fontFamily: "monospace", fontSize: 11, color: "#555", marginTop: 6 }}>
-                    rispecs/miadi-code/miadi-agent/{c.file}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ marginTop: 22, fontFamily: "monospace", fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#959595" }}>What the contract data actually looks like</div>
-          <p style={{ fontSize: 13, color: "#959595", margin: "6px 0 10px", maxWidth: 720 }}>
-            Two excerpts from the canonical JSON schemas in{" "}
-            <code style={codeStyle}>rispecs/hermes-navigator/deep-dive-review/schemas/</code>.
-            These are the shapes the runtime accepts and emits — not illustrations.
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <div>
-              <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d4a843", marginBottom: 6 }}>a2a-task-request.v1</div>
-              <pre style={{
-                fontFamily: "monospace", fontSize: 11, lineHeight: 1.5,
-                background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
-                padding: "12px 14px", color: "#d8d8d8", overflowX: "auto", margin: 0,
-              }}>{`{
+const TASK_REQUEST_SCHEMA = `{
   "schemaVersion": "a2a-task-request.v1",
   "taskId": "task-2026-05-12-08c4",
   "intent": "string",
@@ -282,29 +143,25 @@ export default function MiadiAgentDocsPage() {
   "continuity": { /* SessionContinuity */ },
   "constraints": {
     "allowedActions": [
-      "read_files","write_files","run_commands",
-      "spawn_subagents","send_terminal_input",
+      "read_files","write_files",
+      "run_commands","spawn_subagents",
+      "send_terminal_input",
       "focus_universe","use_mcp_tools"
     ],
     "requiresApprovalFor": [
-      "write_files","run_commands","spawn_terminal"
+      "write_files","run_commands",
+      "spawn_terminal"
     ],
     "timeBudgetSeconds": 600,
     "maxOutputBytes": 1048576
   },
   "expectedResult": {
-    "kind": "analysis|patch|artifact|continuation|status",
+    "kind": "analysis|patch|artifact",
     "acceptanceCriteria": [ ... ]
   }
-}`}</pre>
-            </div>
-            <div>
-              <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d4a843", marginBottom: 6 }}>session-continuity-payload.v1</div>
-              <pre style={{
-                fontFamily: "monospace", fontSize: 11, lineHeight: 1.5,
-                background: "#0f0f0f", border: "1px solid #404040", borderRadius: 8,
-                padding: "12px 14px", color: "#d8d8d8", overflowX: "auto", margin: 0,
-              }}>{`{
+}`
+
+const SESSION_CONTINUITY_SCHEMA = `{
   "schemaVersion": "session-continuity-payload.v1",
   "parentSessionId": "string",
   "childSessionId": "string",
@@ -314,58 +171,230 @@ export default function MiadiAgentDocsPage() {
   "openWork": [{
     "id": "w-1",
     "description": "string",
-    "status": "pending|in_progress|blocked|needs_human|done",
+    "status": "pending|in_progress|blocked",
     "universeId": "miadi"
   }],
   "rispecRefs": [
-    "rispecs/hermes-navigator/00-...spec.md"
+    "rispecs/hermes-navigator/..."
   ],
   "approvalState": {
     "mode": "observer|active-controller",
-    "pendingProposalIds": [ "prop-..." ]
+    "pendingProposalIds": ["prop-..."]
   }
-}`}</pre>
-            </div>
+}`
+
+export default function MiadiAgentDocsPage() {
+  return (
+    <main className="min-h-screen bg-neutral-950 text-neutral-50 font-sans">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        {/* Breadcrumb */}
+        <nav className="font-mono text-xs text-neutral-500 mb-3">
+          <Link href="/docs" className="hover:text-neutral-300 transition-colors">docs</Link>
+          <span className="mx-1.5">/</span>
+          <span className="text-neutral-200">miadi-agent</span>
+        </nav>
+
+        {/* Hero */}
+        <header className="flex flex-col sm:flex-row sm:items-start gap-4 mb-6">
+          <div
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex-shrink-0"
+            style={{
+              background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)",
+            }}
+            aria-hidden="true"
+          />
+          <div className="flex-1 min-w-0">
+            <h1 className="font-mono text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
+              Miadi-Agent
+            </h1>
+            <p className="text-sm sm:text-base text-neutral-400 mt-2 leading-relaxed">
+              The agentic runtime that lets Miadi operate as a living, conversational service.{" "}
+              <em className="text-neutral-200">Hermes-Agent</em> is the technical runtime boundary;{" "}
+              <em className="text-neutral-200">Miadi-Agent</em> is the product identity it is becoming.
+            </p>
+          </div>
+        </header>
+
+        {/* Status pills */}
+        <div className="flex flex-wrap gap-2 mb-8">
+          {STATUS_ITEMS.map(s => (
+            <span 
+              key={s.label} 
+              className="inline-flex items-center gap-1.5 font-mono text-[10px] sm:text-xs px-2.5 py-1.5 border border-neutral-700 rounded-full text-neutral-400"
+            >
+              <strong className="text-neutral-200">{s.label}</strong>
+              <span className="hidden xs:inline">{s.value}</span>
+              <span className="xs:hidden">{s.value.length > 20 ? s.value.slice(0, 20) + '…' : s.value}</span>
+            </span>
+          ))}
+        </div>
+
+        {/* System landscape */}
+        <Section eyebrow="System landscape · you are here" title="User · Surfaces · Agent · Universes">
+          <p className="text-sm sm:text-base text-neutral-300 leading-relaxed mb-4">
+            One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
+            The agent holds <em className="text-neutral-100">session handles</em> — the gold-weighted threads — and
+            routes them into the universes (project domains: repositories, issues, and runtimes).
+            The agent is the bridge, not the destination.
+          </p>
+          <div className="bg-white border border-neutral-700 rounded-xl p-2 sm:p-4 overflow-x-auto">
+            <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} />
+          </div>
+          <p className="text-xs sm:text-sm text-neutral-500 mt-3 italic leading-relaxed">
+            One session can target multiple universes over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
+            Universe = project domain (see the glossary on the Navigator page).
+          </p>
+        </Section>
+
+        {/* Intent */}
+        <Section eyebrow="Core creative intent" title="A stable runtime layer">
+          <div className="space-y-4 text-sm sm:text-base text-neutral-300 leading-relaxed">
+            <p>
+              Miadi-Agent is not a duplicate of an old agent folder. It is a{" "}
+              <strong className="text-neutral-100">stable runtime layer</strong> that can converse with the user inside the Miadi
+              space, execute delegated work reliably, preserve continuity across sessions, and remain
+              replaceable as a forked runtime boundary — without becoming tangled in app code.
+            </p>
+            <p>
+              A working session has a <em>name</em>, not a location. Once named, you{" "}
+              <code className="px-1.5 py-0.5 bg-neutral-800 rounded text-xs sm:text-sm font-mono">attach</code> it from any terminal, any device — the desktop pane,
+              a fresh window, the phone — and every attached client sees the same live byte stream as
+              it happens. The original shell may be running in window 47 of 120; you never have to find
+              it. Long-running agents (claude-code, gemini, copilot) live inside named sessions and
+              survive detach without losing state.
+            </p>
+            <p>
+              The runtime lives under <code className="px-1.5 py-0.5 bg-neutral-800 rounded text-xs sm:text-sm font-mono">runtime/hermes-agent</code>. The product
+              and spec name is <code className="px-1.5 py-0.5 bg-neutral-800 rounded text-xs sm:text-sm font-mono">miadi-agent</code>. The rename happens when the
+              launch contract and fork policy are stable — not before.
+            </p>
+          </div>
+        </Section>
+
+        {/* Ownership split */}
+        <Section eyebrow="Responsibility split" title="Who owns what">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {OWNERSHIP.map(o => (
+              <div 
+                key={o.owner} 
+                className={`bg-neutral-900 border border-neutral-700 border-t-[3px] ${o.color} rounded-xl p-4`}
+              >
+                <div className={`font-mono text-xs sm:text-sm font-bold ${o.textColor} mb-3`}>
+                  {o.owner}
+                </div>
+                <ul className="space-y-1.5">
+                  {o.items.map(item => (
+                    <li key={item} className="text-xs sm:text-sm text-neutral-300 leading-relaxed flex items-start gap-2">
+                      <span className="text-neutral-500 mt-1.5">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 font-mono text-[10px] sm:text-xs tracking-widest uppercase text-neutral-500">
+            What flows between them
+          </div>
+          <div className="mt-2 bg-white border border-neutral-700 rounded-xl p-2 sm:p-4 overflow-x-auto">
+            <MermaidRenderer chart={DIAGRAM_RESPONSIBILITY_FLOW} />
+          </div>
+          <p className="text-xs sm:text-sm text-neutral-500 mt-3 leading-relaxed">
+            The platform speaks A2A envelopes; the runtime executes them and emits trace + continuity payloads;
+            the orchestration-kit chooses recipes the platform applies. The provider shim is the runtime&apos;s
+            boundary with claude-code, gemini, and copilot.
+          </p>
+        </Section>
+
+        {/* Phase 1 contracts */}
+        <Section eyebrow="Phase 1 · in progress" title="Contract surface">
+          <div className="space-y-3">
+            {CONTRACTS.map(c => (
+              <div 
+                key={c.id} 
+                className="bg-neutral-900 border border-neutral-700 border-l-[3px] border-l-amber-600 rounded-lg p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="font-mono text-sm text-amber-500 font-bold shrink-0 pt-0.5">
+                    {c.id}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm sm:text-base mb-1">{c.title}</div>
+                    <div className="text-xs sm:text-sm text-neutral-400 leading-relaxed">{c.desc}</div>
+                    <div className="font-mono text-[10px] sm:text-xs text-neutral-600 mt-2 truncate">
+                      rispecs/miadi-code/miadi-agent/{c.file}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 font-mono text-[10px] sm:text-xs tracking-widest uppercase text-neutral-500">
+            What the contract data actually looks like
+          </div>
+          <p className="text-xs sm:text-sm text-neutral-500 mt-2 mb-4 leading-relaxed">
+            Two excerpts from the canonical JSON schemas in{" "}
+            <code className="px-1 py-0.5 bg-neutral-800 rounded text-[10px] sm:text-xs font-mono">rispecs/hermes-navigator/deep-dive-review/schemas/</code>.
+            These are the shapes the runtime accepts and emits — not illustrations.
+          </p>
+          
+          {/* Schema cards - stack on mobile, side by side on desktop */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <SchemaBlock title="a2a-task-request.v1" schema={TASK_REQUEST_SCHEMA} />
+            <SchemaBlock title="session-continuity-payload.v1" schema={SESSION_CONTINUITY_SCHEMA} />
           </div>
         </Section>
 
         {/* Tensions */}
         <Section eyebrow="Structural tension" title="Current reality → Desired outcome">
-          <p style={{ fontSize: 14, lineHeight: 1.6, color: "#959595", margin: "0 0 14px", maxWidth: 720 }}>
+          <p className="text-xs sm:text-sm text-neutral-500 mb-4 leading-relaxed">
             Each row holds two truths at once. The tension between them is what advances the work — not a gap to close.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {[
-              {
-                cr: "Miadi-Code has tested behaviors users rely on.",
-                doutcome: "Miadi-Agent matches those behaviors with its own internals — never importing Miadi-Code code.",
-              },
-              {
-                cr: "The runtime lives inside the Miadi ecosystem, surrounded by app routes and product code.",
-                doutcome: "A clean boundary at runtime/hermes-agent that can be upgraded or replaced without touching app code.",
-              },
-              {
-                cr: "A fork was the only way to start without dragging upstream app concerns along.",
-                doutcome: "Divergence stays small enough that extraction to a standalone package remains an option.",
-              },
-              {
-                cr: "claude-code is the provider in use today.",
-                doutcome: "The same orchestration shape works for gemini, copilot, ava-pi — provider differences live in shims.",
-              },
-            ].map((t, i) => (
-              <div key={i} style={{
-                background: "#242424", border: "1px solid #404040", borderRadius: 8,
-                padding: "12px 14px",
-                display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 14, alignItems: "center",
-              }}>
-                <div>
-                  <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#959595", marginBottom: 3 }}>Current reality</div>
-                  <div style={{ fontSize: 13, color: "#d8d8d8", lineHeight: 1.5 }}>{t.cr}</div>
+          <div className="space-y-3">
+            {TENSIONS.map((t, i) => (
+              <div 
+                key={i} 
+                className="bg-neutral-900 border border-neutral-700 rounded-lg p-4"
+              >
+                {/* Mobile: stacked layout */}
+                <div className="flex flex-col gap-3 sm:hidden">
+                  <div>
+                    <div className="font-mono text-[10px] tracking-widest uppercase text-neutral-500 mb-1">
+                      Current reality
+                    </div>
+                    <div className="text-sm text-neutral-300 leading-relaxed">{t.cr}</div>
+                  </div>
+                  <div className="flex items-center gap-2 text-amber-500">
+                    <div className="flex-1 border-t border-dashed border-amber-500/40" />
+                    <span className="font-mono text-lg">↓</span>
+                    <div className="flex-1 border-t border-dashed border-amber-500/40" />
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] tracking-widest uppercase text-amber-500 mb-1">
+                      Desired outcome
+                    </div>
+                    <div className="text-sm text-neutral-100 leading-relaxed">{t.doutcome}</div>
+                  </div>
                 </div>
-                <span style={{ fontFamily: "monospace", fontSize: 18, color: "#d4a843", lineHeight: 1 }}>→</span>
-                <div>
-                  <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase", color: "#d4a843", marginBottom: 3 }}>Desired outcome</div>
-                  <div style={{ fontSize: 13, color: "#f9f9f9", lineHeight: 1.5 }}>{t.doutcome}</div>
+                
+                {/* Desktop: side by side */}
+                <div className="hidden sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:items-center">
+                  <div>
+                    <div className="font-mono text-[10px] tracking-widest uppercase text-neutral-500 mb-1">
+                      Current reality
+                    </div>
+                    <div className="text-sm text-neutral-300 leading-relaxed">{t.cr}</div>
+                  </div>
+                  <span className="font-mono text-xl text-amber-500">→</span>
+                  <div>
+                    <div className="font-mono text-[10px] tracking-widest uppercase text-amber-500 mb-1">
+                      Desired outcome
+                    </div>
+                    <div className="text-sm text-neutral-100 leading-relaxed">{t.doutcome}</div>
+                  </div>
                 </div>
               </div>
             ))}
@@ -374,47 +403,47 @@ export default function MiadiAgentDocsPage() {
 
         {/* In this section (navigator link) */}
         <Section eyebrow="In this section" title="Docs & surfaces">
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="space-y-3">
             {NAV_ITEMS.map(n => (
-              <Link key={n.href} href={n.href} style={{ textDecoration: "none" }}>
-                <div style={{
-                  background: "#242424", border: "1px solid #404040",
-                  borderRadius: 10, padding: "14px 18px",
-                  display: "flex", alignItems: "center", gap: 14,
-                  transition: "border-color .2s",
-                  cursor: "pointer",
-                }}>
-                  <span style={{
-                    fontFamily: "monospace", fontSize: 10, padding: "2px 8px",
-                    border: "1px solid #d4a843", borderRadius: 999, color: "#d4a843",
-                    flexShrink: 0,
-                  }}>{n.badge}</span>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{n.label}</div>
-                    <div style={{ fontSize: 13, color: "#959595", marginTop: 2 }}>{n.desc}</div>
+              <Link key={n.href} href={n.href} className="block group">
+                <div className="bg-neutral-900 border border-neutral-700 hover:border-neutral-500 rounded-xl p-4 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[10px] px-2 py-1 border border-amber-600 rounded-full text-amber-500 shrink-0">
+                      {n.badge}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-sm sm:text-base group-hover:text-amber-400 transition-colors">
+                        {n.label}
+                      </div>
+                      <div className="text-xs sm:text-sm text-neutral-500 mt-0.5 leading-relaxed">
+                        {n.desc}
+                      </div>
+                    </div>
+                    <span className="text-neutral-600 group-hover:text-neutral-400 transition-colors text-lg">
+                      →
+                    </span>
                   </div>
-                  <span style={{ marginLeft: "auto", color: "#555", fontSize: 18 }}>→</span>
                 </div>
               </Link>
             ))}
           </div>
         </Section>
 
-        {/* Issues */}
-        <div style={{ marginTop: 48, paddingTop: 24, borderTop: "1px solid #404040" }}>
-          <div style={{ fontFamily: "monospace", fontSize: 11, color: "#555", display: "flex", flexWrap: "wrap", gap: 12 }}>
+        {/* Footer issues */}
+        <footer className="mt-12 pt-6 border-t border-neutral-800">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-mono text-neutral-600">
             {[
               ["jgwill/Miadi#250", "Hermes Agent runtime boundary"],
               ["jgwill/Miadi#265", "Hermes Navigator v1 focus contract"],
               ["jgwill/Miadi#270", "Navigator docs UI"],
             ].map(([ref, label]) => (
-              <span key={ref}>
-                <strong style={{ color: "#707070" }}>{ref}</strong>
-                {" — "}{label}
+              <span key={ref} className="whitespace-nowrap">
+                <strong className="text-neutral-500">{ref}</strong>
+                <span className="hidden sm:inline"> — {label}</span>
               </span>
             ))}
           </div>
-        </div>
+        </footer>
 
       </div>
     </main>
@@ -423,17 +452,25 @@ export default function MiadiAgentDocsPage() {
 
 function Section({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 40 }}>
-      <div style={{ fontFamily: "monospace", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#d4a843", marginBottom: 4 }}>
+    <section className="mb-10 sm:mb-12">
+      <div className="font-mono text-[10px] sm:text-xs tracking-widest uppercase text-amber-500 mb-1">
         {eyebrow}
       </div>
-      <h2 style={{ fontFamily: "monospace", fontSize: 22, margin: "0 0 14px", fontWeight: 700 }}>{title}</h2>
+      <h2 className="font-mono text-lg sm:text-xl lg:text-2xl font-bold mb-4">
+        {title}
+      </h2>
       {children}
-    </div>
+    </section>
   )
 }
 
-const codeStyle: React.CSSProperties = {
-  fontFamily: "monospace", fontSize: 13,
-  background: "#373737", padding: "1px 6px", borderRadius: 4,
+function SchemaBlock({ title, schema }: { title: string; schema: string }) {
+  return (
+    <div>
+      <div className="font-mono text-xs text-amber-500 mb-2">{title}</div>
+      <pre className="font-mono text-[10px] sm:text-xs leading-relaxed bg-neutral-950 border border-neutral-700 rounded-lg p-3 sm:p-4 text-neutral-300 overflow-x-auto">
+        {schema}
+      </pre>
+    </div>
+  )
 }
