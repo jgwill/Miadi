@@ -1,0 +1,195 @@
+# Spec Review — Hermes Navigator (PR #267)
+
+**Reviewer:** Claude (collaborator on the original spec conversation)
+**Date:** 2026-04-29
+**Files reviewed:** `00-hermes-navigator-master`, `01-universe-detection`, `02-context-engine`, `03-session-store`, `04-skill-contract`, `STATUS.md`
+**Source:** `jgwill/Miadi#267` (issue ref in specs is `#265` — see Finding #1)
+
+---
+
+## TL;DR
+
+The specs are **structurally competent and internally coherent** — RISE applied consistently, phases sequenced sensibly, interfaces typed cleanly, decisions logged. As a Phase 1 implementation contract, R1 and R4 are nearly buildable from these documents alone.
+
+But this batch has **drifted from the original intent in three substantive ways** that should be addressed before merge: the fork-base decision was silently elided, R6 (desktop overlay) was absorbed into "Telegram, later," and the relational/learning dimension between universes — the actual creative motivation — has disappeared. There are also several missing specs (R3 mode, daemon lifecycle, telegram bridge, threat model) that the master spec assumes exist.
+
+Recommendation: **merge Phase 1 implementation work, but do not merge these specs as v1.0** until the gaps below are reconciled. They're at v0.9.
+
+---
+
+## Critical Findings
+
+### 1. The fork-base question was silently dropped
+
+In our original conversation, the #1 open question was: **fork OpenClaw or Hermes-agent as the substrate?** The decision was significant because it determines runtime, skill format, telemetry, and IPC patterns.
+
+In `STATUS.md`, the Q1–Q7 decision log has been **renumbered with different questions**. The new Q1 is "Single binary or daemon+CLI?" The original Q1 (fork base) does not appear anywhere in the spec batch. The implementation in `runtime/hermes-navigator/` is a greenfield Python package — neither a fork nor an extension.
+
+This is a scope change, not a clarification. The skill_contract spec still talks about being "called by any Hermes-class agent" but there is no Hermes runtime referenced concretely. The spec is positioning Navigator as a tool that *speaks the Hermes skill protocol* rather than as a Hermes fork — but that protocol itself is asserted, not specified.
+
+**Recommendation:** Add an ADR (or amend the master spec) explaining the pivot from "fork OpenClaw/Hermes" to "greenfield package implementing skill manifest contract." Either:
+- (a) document the runtime that consumes `navigator.skill.yml` (path, version, integration test), or
+- (b) acknowledge that the skill manifest is currently aspirational and v1 ships as a standalone CLI/daemon.
+
+Right now the spec equivocates between (a) and (b) and reads as both.
+
+### 2. R6 (desktop overlay) is missing, not deferred
+
+Original R6 had two surfaces: **desktop** (overlay/app, hotkey, ~40×15 px) and **walking** (Telegram). These are different problems with different constraints.
+
+Current specs collapse R6 into "Telegram in Phase 3" and `STATUS.md` notes:
+> *Desktop overlay UI (R6) — not specified in detail yet; Telegram is Phase 3 substitute.*
+
+Telegram is not a substitute for a hotkey-activated desktop overlay. The desktop case is the **at-keyboard primary interface** — it's how you'd actually use this most of the time. Treating it as a Phase 3 nice-to-have inverts the priority.
+
+**Recommendation:** Split R6 into R6a (desktop) and R6b (Telegram). Write a short `05-desktop-interface.spec.md` even if it just commits to a thin client over the daemon socket and defers visual design. The spec is missing, not the implementation; that's cheap to fix now.
+
+### 3. The "universes learning from each other" intent is gone
+
+Original creative intent (transcribed verbatim from our conversation):
+> *"both universe... they can evolve from from each other... right now when I open to work on a fourth universe that should learn from every of them."*
+
+The current specs treat universes as **independent silos with detection and focus**. There is no relational graph, no parity surface, no mechanism by which universe-4 surfaces patterns from universes 1–3. Q7 in our original open questions (queryable relation graph vs emergent property) is not addressed anywhere.
+
+This is the **actual creative motivation** for the system. Without it, Hermes Navigator is "tmux-aware focus + named sessions" — useful, but not what the project was about.
+
+**Recommendation:** Add explicit scope text. Either:
+- (a) commit to a relational layer in a future phase (R9 or v2) and name it, or
+- (b) acknowledge the omission and explain why parity work is out of scope for the navigator.
+
+Silently dropping it makes the spec harder to evaluate against intent.
+
+### 4. NCP 9.1 relationship is unaddressed
+
+Original Q6 asked how this relates to Narrative Context Protocol 9.1 — is Hermes Navigator a concrete realization of NCP, a sibling system that consumes NCP context, or unrelated?
+
+The master spec lists "Related Specs" but does not include NCP. Given that NCP is positioned as a "Narrative Operating System" in the existing framework stack, this absence is conspicuous. If Navigator is implementing OS-like context primitives, it should declare its position relative to NCP.
+
+**Recommendation:** Add one paragraph to the master spec under "Related Specs" or in a new "Framework Position" section.
+
+### 5. Mode (R3) lacks its own spec
+
+R3 (dual observer/active-controller mode) is a cross-cutting concern with safety implications. It's referenced in `STATUS.md` Q4, in `04-skill-contract` mode-gating tables, in `01-universe-detection` threshold policy, and implicitly in `02-context-engine`. But there is no spec that owns it.
+
+The safety story — *"ACTIVE_CONTROLLER mode must be explicitly enabled. It does not activate automatically, even if a skill call requests it"* — is a single sentence in the skill contract spec. For a mode that authorizes arbitrary command execution, this deserves more.
+
+**Recommendation:** Write `05-mode-and-safety.spec.md` (or fold into the daemon spec when written). Cover: state machine, transitions, persistence, audit trail, what counts as "active enabling," recovery from compromised state.
+
+### 6. No threat model for active-controller mode
+
+Related to #5 but distinct. Active-controller mode means the daemon executes arbitrary shell commands on approval. The specs treat approval as the entire trust boundary. Open questions:
+
+- Is the approval UI on the same machine as the daemon? Can a local non-William process spoof approvals?
+- Telegram bot tokens are mentioned but never specified — where stored, what scopes, what happens on token compromise?
+- A malicious skill calling `propose.send` with `rm -rf $HOME` is gated only by William reading the description in approval. What if descriptions are misleading?
+- Can rejected actions be replayed? Resubmitted under different descriptions?
+
+**Recommendation:** Add a threat model section to the master spec or write `06-threat-model.spec.md`. Even a one-page version is better than zero.
+
+### 7. Daemon lifecycle is unspecified
+
+The daemon is referenced everywhere (it owns context polling, session store, approval queue, socket API, Telegram bridge). It has zero spec. Open:
+
+- Process supervisor (systemd user unit, launchd, manual)?
+- Socket location, permissions, protocol (JSON-RPC, plain JSON, gRPC)?
+- Crash recovery — does the context log survive? Is in-flight approval state durable?
+- How does the CLI discover a running daemon vs autostart one?
+- Logging destination, rotation, log level control?
+
+**Recommendation:** `05-daemon-lifecycle.spec.md`. Should land before or with Phase 2.
+
+### 8. Telegram bridge has one sentence of spec
+
+`03-session-store.spec.md` says:
+> *"the daemon exposes the session API over its Unix socket, and a Telegram bridge process queries it."*
+
+That's the entire Telegram architecture. Phase 3 deliverable. Open:
+
+- Bot framework (python-telegram-bot, aiogram)?
+- Single-user or multi-user model? (Sounds single-user, but worth declaring.)
+- Command surface beyond `/resume <name>` — how do you propose actions from Telegram? Approve them? List sessions?
+- Network model — does the bridge run on the dev machine, or somewhere reachable from outside? If the latter, how does the bridge reach the daemon socket?
+- Auth: how does the bot know William's Telegram ID? Is there a pairing flow?
+
+**Recommendation:** `06-telegram-bridge.spec.md`, written before Phase 3 implementation begins.
+
+---
+
+## Significant Findings (Per-Spec)
+
+### `00-master.spec.md`
+
+- **Architecture diagram is good** but shows `Desktop Overlay` and `Telegram Channel` as siblings — that visual commitment contradicts `STATUS.md` saying overlay isn't specified. Fix the diagram or fix the spec. They disagree.
+- The Structural Tension table is the strongest section — directly maps Fritz framework to system requirements. Keep this pattern.
+- "Codebase-agnostic" claim at the end is overstated. The spec assumes tmux, Python, SQLite, YAML config — that's a codebase posture, not codebase-agnostic. Reword to "implementation-agnostic *given these substrate choices*."
+
+### `01-universe-detection.spec.md`
+
+- **Confidence priority chain is well-designed.** This is the strongest single piece of design in the batch.
+- **`/proc/<pid>/environ` is Linux-only**; macOS path via `lsof` is mentioned but actually requires elevated privileges or the same-user constraint that proc has. Confirm the platform this is targeting and either restrict scope or document the macOS approach concretely.
+- **Scrollback prompt detection** ("`$`, `❯`, `%`, `#` prompt prefixes") will fail on starship/p10k/oh-my-zsh themes that produce multi-line prompts or use unicode glyphs. This affects R2 not R1, but flagging here since R1 dictates the heuristic. Consider: shell-history files (zsh `HISTFILE`, bash `HISTFILE`) as a more reliable command source.
+- **Cache TTL of 30s with cwd-change invalidation**: detecting cwd-change requires polling cwd, which is most of the cost anyway. The cache may be saving very little. Measure or justify.
+- The ambiguity-resolution rule (longest prefix wins, GIT_REMOTE breaks ties) is good but should be tested explicitly — easy to write a regression test, easy to forget.
+
+### `02-context-engine.spec.md`
+
+- **tmux-only assumption is implicit.** Make it explicit. State: "v1 supports tmux only. Bare terminal windows, iTerm tabs, kitty windows, etc. are out of scope and will return no `TerminalContext` objects." This protects you when someone reports a bug from outside tmux.
+- **NDJSON log + `latest.json` double-write every 5 seconds** = ~17,000 writes/day. Discuss: batching, async write coalescing, or accept the cost. SSDs handle it; mention it anyway.
+- **No checksum/integrity check on log.ndjson.** Truncated writes from crash will produce parse errors on the next read. Either use atomic write-and-rename for `latest.json` (probably already implied) and append-with-fsync for NDJSON, or accept lossy reads and document it.
+- `ContextDelta` is defined but I don't see who consumes it. If nothing consumes it in v1, drop it from the spec — adds maintenance surface for no benefit.
+
+### `03-session-store.spec.md`
+
+- **Cross-channel identity via shared SQLite file** assumes the Telegram bridge runs on the same host as the daemon. If walking-William is using Telegram from his phone, the bridge is still on his desktop — fine. But the spec should say so explicitly: "Telegram bridge co-locates with daemon. Remote-host bridge is out of scope for v1."
+- The `continuation` payload field is described as "compatible with `01-launch-contract.spec.md`" but that file is not in this PR. The dependency is real; the verification path isn't. Either include the launch-contract reference inline or pin a version/hash.
+- **No session deletion**, only archival. Fine, but say so. Also: `name TEXT NOT NULL UNIQUE` will block reuse of an archived name. Is that intentional? If William wants to start a fresh `aureon-refactor-2025` session next month after archiving the first one, does it work?
+- **"Session archaeology" scenario is good UX framing** but no `hnavig session show <name>` API is defined to support it.
+
+### `04-skill-contract.spec.md`
+
+- **Mode gating table is clean.** The three-state action lifecycle (PENDING → APPROVED → EXECUTED, with REJECTED and FAILED branches) is well-typed.
+- **`approval_required: true` on `focus.activate`** but `propose.send` does *not* require approval — it just *creates* a pending action. That's correct, but the spec should explicitly state that proposals are free; only execution is gated. Right now you can read it both ways.
+- **Skill versioning has no semantics.** `skill_id: hermes.navigator.v1` and `version: "1.0.0"` — what's the deprecation/migration story for v2? If a v2 changes `focus.activate` input shape, do callers detect that? Add a `compatible_with` field or a brief versioning policy.
+- **The cross-provider parity claim** ("the same manifest is loaded by a Gemini-based Hermes agent") is asserted with no test path. If this is a goal, name a test scenario. If it's aspirational, say so.
+- **Action expiration of 10 minutes** has no audit trail. The Scenario C language ("logged with his rejection reason for agent learning") is not backed by any spec'd field on `ProposedAction`. Add `rejection_reason` (already present, good) and an explicit append-only audit log path: `~/.hermes/audit/actions.ndjson`.
+
+### `STATUS.md`
+
+- **Decision log Q1–Q7 has been renumbered from the original spec without acknowledging the change.** Original Q1 was fork-base; new Q1 is daemon-or-binary. Either preserve the original numbering with a "superseded by" note, or include a "questions deferred" section that lists the originals not addressed (fork base, NCP relation, universe relational graph).
+- **Phase 1 exit criterion #3** is too lenient: "prints terminal list (or 'no tmux' graceful message)" — the "or" makes both pass. Split into two test cases with separate environments.
+- **No test/eval section anywhere.** What does Phase 1 success look like as a regression test? You have a Developmental Editor skill that emphasizes structural rigor — apply that lens here. The phases pass criteria but there's no ongoing verification posture.
+
+---
+
+## Recommendations (Prioritized)
+
+| # | Action | Priority | Effort | Blocks |
+|---|--------|----------|--------|--------|
+| 1 | ADR on fork-base pivot (greenfield vs OpenClaw/Hermes fork) | **P0** | S | spec coherence |
+| 2 | Split R6 into R6a-desktop / R6b-telegram; write 05-desktop-interface | **P0** | S | Phase 2 scope |
+| 3 | Address universe relational graph (commit or scope-out) | **P0** | S | creative intent |
+| 4 | Add NCP 9.1 framework-position paragraph to master | **P1** | XS | framework coherence |
+| 5 | Write 05-mode-and-safety.spec.md (or fold into daemon spec) | **P1** | M | safe controller mode |
+| 6 | Write 06-threat-model.spec.md | **P1** | M | merge readiness |
+| 7 | Write 05-daemon-lifecycle.spec.md | **P1** | M | Phase 2 implementation |
+| 8 | Write 06-telegram-bridge.spec.md before Phase 3 starts | **P2** | M | Phase 3 |
+| 9 | Add platform statement (tmux-only, Linux/macOS path) | **P2** | XS | bug triage |
+| 10 | Add audit trail spec for ProposedAction lifecycle | **P2** | S | observability |
+| 11 | Define skill manifest versioning semantics | **P2** | S | future migration |
+| 12 | Tighten Phase 1 exit criteria (split "or" conditions) | **P3** | XS | release confidence |
+| 13 | Test/eval plan section in master or separate spec | **P3** | M | regression posture |
+| 14 | Reconcile architecture diagram with R6 deferral status | **P3** | XS | spec consistency |
+
+---
+
+## Notes on Process
+
+The specs read as if **a competent agent expanded our original spec into RISE-formatted detail without re-engaging the open questions**. The form is correct; the *deliberation* on the unanswered parts didn't happen. This is the kind of failure mode that's easy to ship past — everything looks decided because every section is filled in.
+
+A useful rule for the next pass: **every "Decided" entry in the decision log should map to a question that was actually asked.** Right now, decisions appear that nobody asked, and questions that were asked have no decisions.
+
+The implementation scaffolding in `STATUS.md` (all components ✅ scaffolded) is moving faster than the spec deliberation. That's not necessarily wrong — Phase 1 is a small enough slice that scaffolding is cheap — but it's worth being honest that the spec gaps above are real architectural choices that haven't been made yet, not detail-filling that can happen after merge.
+
+---
+
+*Review prepared in continuity with the original Hermes Navigator design conversation. Available to re-engage on any specific finding.*

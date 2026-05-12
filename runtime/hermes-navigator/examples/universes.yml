@@ -1,0 +1,76 @@
+# Hermes Navigator — Universe Registry
+# Ref: jgwill/Miadi#265
+# Place this file at: ~/.hermes/universes.yml
+#
+# Universe detection signal priority (highest confidence wins):
+#   1. HERMES_UNIVERSE env var  (confidence: 100)
+#   2. tmux_pattern match       (confidence:  90)
+#   3. git remote URL match     (confidence:  80)
+#   4. path roots prefix match  (confidence:  70)
+#   5. process heuristic        (confidence:  50, planned)
+#
+# Relational graph fields (optional, R10 — schema-compatible v1):
+#   direction: Medicine Wheel direction (east/west/north/south)
+#   relations:
+#     - type: learns_from | teaches | inherits_from | mirrors | diverges_from | synchronizes_with
+#       target: <universe name>
+#       rationale: <optional human-readable context>
+
+universes:
+  - name: miadi
+    aliases: [main, mia]
+    roots:
+      - ~/src/Miadi
+      - ~/work/Miadi
+      - ~/runner/work/Miadi/Miadi
+    remotes:
+      - "github.com/jgwill/Miadi"
+    env_var: "MIADI_UNIVERSE"
+    tmux_pattern: "miadi-*"
+    direction: east
+    relations:
+      - type: synchronizes_with
+        target: aureon
+        rationale: "Runtime contract parity"
+      - type: teaches
+        target: fourth-universe
+        rationale: "Spec-first runtime boundary lessons"
+
+  - name: aureon
+    aliases: [aur]
+    roots:
+      - ~/src/aureon
+      - ~/work/aureon
+    remotes:
+      - "github.com/jgwill/aureon"
+    tmux_pattern: "aureon-*"
+    direction: west
+    relations:
+      - type: synchronizes_with
+        target: miadi
+        rationale: "Runtime contract parity"
+
+  - name: medicine-wheel
+    aliases: [mw, wheel]
+    roots:
+      - ~/src/medicine-wheel
+      - ~/work/medicine-wheel
+    remotes:
+      - "github.com/jgwill/medicine-wheel"
+    tmux_pattern: "wheel-*"
+    direction: north
+
+  - name: fourth-universe
+    roots:
+      - ~/src/fourth
+    direction: south
+    relations:
+      - type: learns_from
+        target: miadi
+        rationale: "Runtime and spec-first boundary lessons"
+      - type: learns_from
+        target: aureon
+        rationale: "Cross-universe parity patterns"
+      - type: learns_from
+        target: medicine-wheel
+        rationale: "Indigenous ontology and ceremony protocol"

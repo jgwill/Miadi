@@ -1,0 +1,228 @@
+{
+  "id": "135cea56-fdd7-44bf-aba2-10f80063a6bc",
+  "timestamp": "2026-05-04T14:45:46.718Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "Child PDE: miaco skill install and PDE operating workflow. From parent input: run 'miaco skill --help', install the skill, run a parent decomposition with engine codex, then create a child PDE for each aspect and present the PDE tree. Decompose tool installation evidence, parent prompt preservation, child creation rules, what was discarded by the engine, and how future sessions should repeat the pattern.",
+  "result": {
+    "primary": {
+      "action": "design",
+      "target": "the `miaco` skill install and PDE operating workflow",
+      "urgency": "persistent",
+      "confidence": 0.98
+    },
+    "secondary": [
+      {
+        "action": "inspect",
+        "target": "`miaco skill --help` and the skill installation path",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.97
+      },
+      {
+        "action": "preserve",
+        "target": "the parent prompt and Codex parent decomposition context",
+        "implicit": false,
+        "dependency": "install path inspected",
+        "confidence": 0.96
+      },
+      {
+        "action": "create",
+        "target": "a child PDE for each aspect and present the PDE tree",
+        "implicit": false,
+        "dependency": "parent context preserved",
+        "confidence": 0.98
+      },
+      {
+        "action": "record",
+        "target": "what the engine discarded so later study can reconstruct the workflow",
+        "implicit": false,
+        "dependency": "Codex parent decomposition completed",
+        "confidence": 0.94
+      },
+      {
+        "action": "standardize",
+        "target": "the pattern for future sessions to repeat",
+        "implicit": false,
+        "dependency": "workflow artifacts drafted",
+        "confidence": 0.95
+      },
+      {
+        "action": "separate",
+        "target": "installation evidence from reusable workflow rules",
+        "implicit": true,
+        "dependency": "workflow rules defined",
+        "confidence": 0.83
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/usr/local/src/ironsilk/.agents/skills/miaco/SKILL.md",
+        "/usr/local/src/ironsilk/AGENTS.md"
+      ],
+      "tools_required": [
+        "miaco skill --help",
+        "codex",
+        "git",
+        "apply_patch",
+        "rg",
+        "sed"
+      ],
+      "assumptions": [
+        "The `miaco` skill is installable in this environment.",
+        "Codex parent decomposition is the intended engine for the parent step.",
+        "Child PDEs should preserve lineage to the parent prompt.",
+        "Discarded engine output is useful as provenance.",
+        "Future sessions should follow the same pattern.",
+        "The workflow belongs in repo guidance, not only in transient chat."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "miaco-pde-workflow.md",
+        "pde-tree-template.md",
+        "discard-log-template.md"
+      ],
+      "updates": [
+        "./AGENTS.md"
+      ],
+      "communications": [
+        "PDE tree presentation"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Define a repeatable install→decompose→tree cycle",
+          "confidence": 0.98,
+          "implicit": false
+        },
+        {
+          "text": "Keep the workflow reusable across sessions",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Inspect the miaco help output and installation evidence",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Inspect the parent prompt preservation requirements for Codex",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Map what the engine discards and why it matters",
+          "confidence": 0.92,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate child creation rules and lineage preservation",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Check that the workflow can be repeated in later sessions",
+          "confidence": 0.94,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Document the workflow in a playbook",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Document the PDE tree template",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Document the discarded-output log",
+          "confidence": 0.93,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Clarify the desired repeatable workflow",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Inspect `miaco skill --help` and the install path",
+        "direction": "south",
+        "dependency": "workflow clarified",
+        "completed": false
+      },
+      {
+        "text": "Preserve the parent prompt and decomposition context for Codex",
+        "direction": "south",
+        "dependency": "install path inspected",
+        "completed": false
+      },
+      {
+        "text": "Validate child creation rules and discarded-output capture",
+        "direction": "west",
+        "dependency": "parent context preserved",
+        "completed": false
+      },
+      {
+        "text": "Draft the workflow playbook and templates",
+        "direction": "north",
+        "dependency": "validation complete",
+        "completed": false
+      },
+      {
+        "text": "Update `./AGENTS.md` with the repeat pattern",
+        "direction": "north",
+        "dependency": "workflow drafted",
+        "completed": false
+      },
+      {
+        "text": "Present the PDE tree template for reuse",
+        "direction": "north",
+        "dependency": "workflow documented",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "It is unclear whether the skill should be installed immediately or documented first.",
+        "suggestion": "Specify whether the install step is expected to run now or remain as a recorded instruction."
+      },
+      {
+        "text": "The storage location for discarded engine output is not defined.",
+        "suggestion": "Choose a canonical log file or section for discarded content and provenance notes."
+      },
+      {
+        "text": "It is unclear whether the PDE tree should be created before or after the installation step.",
+        "suggestion": "State the exact order if the tree must depend on the install or on the parent decomposition first."
+      },
+      {
+        "text": "The phrase 'future sessions should repeat the pattern' does not define whether repetition means the same template, the same commands, or the same issue/commit structure.",
+        "suggestion": "Clarify which parts are mandatory and which are only guidance."
+      },
+      {
+        "text": "It is unclear whether the workflow should live only in `./AGENTS.md` or also in a separate playbook.",
+        "suggestion": "Decide if the workflow is repository guidance, a standalone document, or both."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605041045--135cea56-fdd7-44bf-aba2-10f80063a6bc",
+  "pde_dir": "/usr/local/src/ironsilk/.pde/2605041038--0f14dbde-7621-4dc5-92c1-e67a4ff428b3/2605041045--135cea56-fdd7-44bf-aba2-10f80063a6bc",
+  "parent_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "child_kind": "sub-task"
+}

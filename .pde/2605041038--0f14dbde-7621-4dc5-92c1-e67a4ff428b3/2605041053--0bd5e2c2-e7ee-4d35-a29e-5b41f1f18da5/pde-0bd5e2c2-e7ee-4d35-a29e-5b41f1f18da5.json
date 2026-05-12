@@ -1,0 +1,258 @@
+{
+  "id": "0bd5e2c2-e7ee-4d35-a29e-5b41f1f18da5",
+  "timestamp": "2026-05-04T14:53:28.332Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "Follow-up PDE: QMD-informed evolution after initial IronSilk PDE commit. Evidence from the post-commit QMD pass found the mia-code PDE Context Layer specification: every PDE folder should move toward layered artifacts, including raw provenance transcript, synthesized wiki orientation, and typed state shard. Decompose how this should refine the IronSilk PDE archaeology workflow, the LangGraph-style traceability child, the ambiguity/QMD evidence child, and the future AGENTS.md mission contract without implementing final features yet. Related issues: jgwill/Miadi#296, jgwill/mia-code#50, jgwill/Miadi#250, jgwill/Miadi#252.",
+  "result": {
+    "primary": {
+      "action": "refine",
+      "target": "the IronSilk PDE archaeology workflow and future `./AGENTS.md` mission contract using QMD-informed context-layer evidence",
+      "urgency": "session",
+      "confidence": 0.97
+    },
+    "secondary": [
+      {
+        "action": "differentiate",
+        "target": "which parts of the parent intent this follow-up advances versus which parts it diverges from through cross-repo influence",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.96
+      },
+      {
+        "action": "ingest",
+        "target": "the mia-code PDE Context Layer specification and its layered-artifact model",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "update",
+        "target": "the LangGraph-style traceability child so it records raw provenance transcript, synthesized wiki orientation, and typed state shard",
+        "implicit": false,
+        "dependency": "layered-artifact model understood",
+        "confidence": 0.94
+      },
+      {
+        "action": "update",
+        "target": "the ambiguity/QMD evidence child so evidence is separated from synthesis and tied back to the QMD pass",
+        "implicit": false,
+        "dependency": "layered-artifact model understood",
+        "confidence": 0.93
+      },
+      {
+        "action": "shape",
+        "target": "the future `./AGENTS.md` mission contract to mention layered artifacts, provenance, and draft-only refinement rules",
+        "implicit": false,
+        "dependency": "advance-vs-diverge boundary established",
+        "confidence": 0.92
+      },
+      {
+        "action": "relate",
+        "target": "this follow-up to `jgwill/Miadi#296`, `jgwill/mia-code#50`, `jgwill/Miadi#250`, and `jgwill/Miadi#252`",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.91
+      },
+      {
+        "action": "preserve",
+        "target": "draft-only posture and avoid implementing final features yet",
+        "implicit": true,
+        "dependency": "refinement scope established",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "./AGENTS.md",
+        "/etc/claude-code/CLAUDE.md",
+        "rispecs/miadi-code/miadi-agent/SPEC.md",
+        "rispecs/miadi-code/miadi-agent/STATUS.md",
+        "rispecs/miadi-code/miadi-agent/contracts/"
+      ],
+      "tools_required": [
+        "./scripts/whispering_inquiry.sh",
+        "gh",
+        "git",
+        "rg",
+        "sed",
+        "apply_patch"
+      ],
+      "assumptions": [
+        "The mia-code PDE Context Layer specification exists and is a valid source of evidence.",
+        "Its layered-artifact model is intended to influence IronSilk's archaeology workflow.",
+        "The layered artifacts are raw provenance transcript, synthesized wiki orientation, and typed state shard.",
+        "Issue `jgwill/Miadi#296` is the current follow-up anchor for this refinement.",
+        "The traceability and ambiguity/QMD evidence children already exist or are intended to exist.",
+        "The `./AGENTS.md` contract should be refined now but not finalized into implementation details.",
+        "This follow-up is related to the parent mission but not identical to it."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "pde-archaeology-refinement.md",
+        "layered-artifact-model-note.md",
+        "cross-repo-provenance-map.md"
+      ],
+      "updates": [
+        "post-commit-workflow.md",
+        "traceability-graph-spec.md",
+        "ambiguity-register.md",
+        "qmd-evidence-register.md",
+        "./AGENTS.md"
+      ],
+      "communications": [
+        "issue note linking `jgwill/Miadi#296` with `jgwill/mia-code#50`, `jgwill/Miadi#250`, and `jgwill/Miadi#252`"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Separate parent-derived IronSilk mission work from the cross-repo mia-code context-layer influence",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Treat layered artifacts as an evolution of the archaeology workflow rather than a final feature set",
+          "confidence": 0.91,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Inspect the QMD evidence from the mia-code PDE Context Layer specification",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Map raw provenance transcript, synthesized wiki orientation, and typed state shard to the existing PDE children",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Check the related issue trail in `#296`, `#50`, `#250`, and `#252`",
+          "confidence": 0.92,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Verify the refinement stays draft-only and does not introduce final feature commitments",
+          "confidence": 0.98,
+          "implicit": false
+        },
+        {
+          "text": "Check that the traceability and evidence children remain reconstructable from the new layered model",
+          "confidence": 0.94,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Draft the archaeology workflow refinement",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Amend the traceability child with layered-artifact slots",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Amend the ambiguity/QMD evidence child with evidence-register structure",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Draft the future `./AGENTS.md` contract delta",
+          "confidence": 0.93,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Differentiate what this follow-up advances versus what it imports from mia-code context-layer work",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Inspect the mia-code PDE Context Layer specification and related issue trail",
+        "direction": "south",
+        "dependency": "scope differentiated",
+        "completed": false
+      },
+      {
+        "text": "Map the layered-artifact model onto the existing archaeology, traceability, and evidence children",
+        "direction": "south",
+        "dependency": "evidence inspected",
+        "completed": false
+      },
+      {
+        "text": "Validate the draft-only boundary and confirm no final features are being committed",
+        "direction": "west",
+        "dependency": "model mapping complete",
+        "completed": false
+      },
+      {
+        "text": "Draft the refined archaeology workflow",
+        "direction": "north",
+        "dependency": "validation complete",
+        "completed": false
+      },
+      {
+        "text": "Update the traceability child to carry raw provenance, wiki orientation, and typed state shard",
+        "direction": "north",
+        "dependency": "workflow draft complete",
+        "completed": false
+      },
+      {
+        "text": "Update the ambiguity/QMD evidence child to preserve evidence separately from synthesis",
+        "direction": "north",
+        "dependency": "workflow draft complete",
+        "completed": false
+      },
+      {
+        "text": "Draft the `./AGENTS.md` mission contract delta for layered artifacts and provenance",
+        "direction": "north",
+        "dependency": "child refinements complete",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "It is unclear whether the layered-artifact model should become a new storage standard or only a documentation pattern.",
+        "suggestion": "Specify whether the artifact layers are file types, sections within docs, or only conceptual buckets."
+      },
+      {
+        "text": "The prompt does not say how much of the mia-code context-layer spec should be imported versus merely referenced.",
+        "suggestion": "Decide whether the mia-code material is authoritative, advisory, or only inspirational."
+      },
+      {
+        "text": "The boundary between the parent IronSilk mission and this cross-repo follow-up is not fully explicit.",
+        "suggestion": "State whether the follow-up is a direct extension of the parent or a related but separate line of work."
+      },
+      {
+        "text": "The exact role of issue `jgwill/Miadi#296` is unclear.",
+        "suggestion": "Confirm whether `#296` is the canonical follow-up issue, a note thread, or just one evidence point."
+      },
+      {
+        "text": "It is unclear whether the future `./AGENTS.md` changes should be written now as a delta or only as guidance for later editing.",
+        "suggestion": "Choose between a draft contract delta and a later implementation plan."
+      },
+      {
+        "text": "The prompt does not define how the raw provenance transcript, synthesized wiki orientation, and typed state shard should be linked to the archaeology workflow.",
+        "suggestion": "Clarify whether they are sequential layers, parallel artifacts, or separate trace branches."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605041053--0bd5e2c2-e7ee-4d35-a29e-5b41f1f18da5",
+  "pde_dir": "/usr/local/src/ironsilk/.pde/2605041038--0f14dbde-7621-4dc5-92c1-e67a4ff428b3/2605041053--0bd5e2c2-e7ee-4d35-a29e-5b41f1f18da5",
+  "parent_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "child_kind": "follow-up"
+}
