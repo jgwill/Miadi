@@ -168,7 +168,7 @@ export default function TerminalIOSPage() {
             />
             <ProblemCard 
               issue="Shifted characters fail" 
-              description="Characters like #, \", @ don&apos;t work correctly" 
+              description="Characters like #, &quot;, @ don&apos;t work correctly" 
             />
             <ProblemCard 
               issue="Copy-paste broken" 
