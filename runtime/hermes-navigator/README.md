@@ -45,6 +45,11 @@ hnavig daemon
 
 # Install/start as a user service
 hnavig service install --interval 15 --now
+
+# Operator cockpit: know/enter existing tmux work
+hnavig operator terminals
+hnavig operator peek 7 --lines 80
+hnavig operator attach 7
 ```
 
 ## Fast Demo Path For This Branch
@@ -151,6 +156,29 @@ hnavig focus miadi --desktop --activate --window-id 0x00eaf0d8
 # Activate tmux focus to universe pane group (controller mode required)
 hnavig mode controller
 hnavig focus miadi
+```
+
+### Operator Cockpit
+
+These commands are the first "avoid context rot" surface. They are deliberately
+small: list the live tmux targets, inspect recent scrollback without attaching,
+and print the exact attach/switch commands before changing focus.
+
+```bash
+# List existing tmux sessions/panes and their attach commands
+hnavig operator terminals
+hnavig operator terminals --format json
+
+# Inspect what is happening in a session or pane without attaching
+hnavig operator peek 7 --lines 80
+hnavig operator peek %7 --format json
+
+# Print the commands for entering a target
+hnavig operator attach 7
+
+# Execute attach/switch from an interactive controller terminal
+hnavig mode controller
+hnavig operator attach 7 --run
 ```
 
 ### Context (R2)
