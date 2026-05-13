@@ -55,6 +55,7 @@ hnavig operator registry last-known
 hnavig operator registry drift
 hnavig operator checkpoint
 hnavig operator checkpoint --write
+hnavig operator steer-proposal 7 --message "continue from the visible prompt"
 ```
 
 ## Fast Demo Path For This Branch
@@ -196,6 +197,12 @@ hnavig operator checkpoint --target 7 --peek-lines 20
 hnavig operator checkpoint --format json
 hnavig operator checkpoint --write
 hnavig operator checkpoint --target 7 --peek-lines 20 --write
+
+# Human-reviewable follow-up proposal; no send is performed
+hnavig operator steer-proposal 7 --message "continue from the visible prompt"
+hnavig operator steer-proposal 7 --message-file prompt.md --write
+hnavig operator steer-proposal 7 --message "continue" --peek-lines 40
+hnavig operator steer-proposal 7 --message "continue" --format json
 ```
 
 The registry is a read-only awareness surface after capture: `save` appends a
@@ -211,6 +218,10 @@ not capture scrollback unless `--target` is provided.
 Add `--write` to save a portable Markdown and JSON handoff under
 `HNAVIG_HOME/operator/checkpoints/`. This serializes the same checkpoint report;
 it does not attach, resume, or mutate terminals.
+
+`operator steer-proposal` creates a reviewed-message artifact for a specific
+target. It prints manual `tmux send-keys` suggestions only; Navigator does not
+send input, attach, resume, or require controller mode.
 
 ### Context (R2)
 
