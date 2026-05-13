@@ -48,6 +48,7 @@ from hermes_navigator.terminal_inventory import (
     capture_target,
     run_attach,
 )
+from hermes_navigator.terminal_registry import TerminalRegistry
 from hermes_navigator.universe_detector import UniverseDetector
 
 console = Console()
@@ -480,6 +481,137 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
             f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
         )
     click.echo(content)
+
+
+@operator.group("registry")
+def operator_registry() -> None:
+    """Append-only terminal registry snapshots."""
+
+
+@operator_registry.command("save")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_registry_save(ctx: click.Context, fmt: str) -> None:
+    """Append the current operator terminal snapshot to JSONL."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    targets = TerminalInventory(detector).list_targets()
+    registry = TerminalRegistry()
+    record = registry.append_snapshot(targets)
+
+    if fmt == "json":
+        payload = record.to_dict()
+        payload["path"] = str(registry.path)
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    console.print(
+        f"[green]Saved[/green] {len(record.terminals)} terminal(s) "
+        f"at [bold]{record.recorded_at}[/bold]"
+    )
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+@operator_registry.command("last-known")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+def operator_registry_last_known(fmt: str) -> None:
+    """Show the newest persisted terminal snapshot."""
+    registry = TerminalRegistry()
+    record = registry.last_snapshot()
+    if record is None:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "path": str(registry.path),
+                "record": None,
+            }, indent=2))
+            return
+        console.print("[dim]No terminal registry snapshots found.[/dim]")
+        console.print(f"[dim]{registry.path}[/dim]")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "path": str(registry.path),
+            "record": record.to_dict(),
+        }, indent=2))
+        return
+
+    table = Table(title=f"Last-Known Operator Terminals — {record.recorded_at}")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Universe")
+    table.add_column("Command")
+    table.add_column("CWD")
+    table.add_column("Attach")
+    for entry in record.terminals:
+        table.add_row(
+            str(entry.observed.get("terminal_id", "")),
+            str(entry.observed.get("pane_id", "")),
+            str(entry.inferred.get("universe_id") or "[dim]unknown[/dim]"),
+            str(entry.observed.get("command", "")),
+            str(entry.observed.get("cwd", "")),
+            str(entry.inferred.get("attach_command", "")),
+        )
+    console.print(table)
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+@operator_registry.command("drift")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_registry_drift(ctx: click.Context, fmt: str) -> None:
+    """Compare current terminals with the last-known registry snapshot."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    current_targets = TerminalInventory(detector).list_targets()
+    registry = TerminalRegistry()
+    report = registry.compare_drift(current_targets)
+
+    if fmt == "json":
+        payload = report.to_dict()
+        payload["path"] = str(registry.path)
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    console.print(
+        "[bold]Terminal Registry Drift[/bold] "
+        f"current={report.current_count} last_known={report.last_known_count}"
+    )
+    if report.baseline_recorded_at:
+        console.print(f"[dim]baseline: {report.baseline_recorded_at}[/dim]")
+    else:
+        console.print("[dim]baseline: none[/dim]")
+
+    rows = report.added + report.removed + report.changed
+    if not rows:
+        console.print("[green]No drift detected.[/green]")
+        return
+
+    table = Table(title="Drift")
+    table.add_column("Type")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Changes")
+    for item in rows:
+        table.add_row(
+            item.change_type,
+            item.terminal_id,
+            item.pane_id,
+            _format_registry_drift_changes(item.to_dict()),
+        )
+    console.print(table)
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+def _format_registry_drift_changes(item: dict) -> str:
+    observed = item.get("observed_changes", {})
+    inferred = item.get("inferred_changes", {})
+    parts: list[str] = []
+    if observed:
+        parts.append("observed:" + ",".join(sorted(observed)))
+    if inferred:
+        parts.append("inferred:" + ",".join(sorted(inferred)))
+    return " ".join(parts) or "-"
 
 
 # ---------------------------------------------------------------------------
