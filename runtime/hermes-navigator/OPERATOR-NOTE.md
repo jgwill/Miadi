@@ -65,3 +65,19 @@ hnavig operator checkpoint --format json
 `checkpoint` is read-only. It combines current terminals, last-known registry
 metadata, drift summary, stale/last-seen hints, and safe attach/switch/select
 commands. It only captures scrollback when `--target` is explicit.
+
+## Slice 4: Checkpoint Handoff Artifacts
+
+This slice serializes the same checkpoint report into portable handoff files.
+
+Proof path:
+
+```bash
+hnavig operator checkpoint --write
+hnavig operator checkpoint --target 7 --peek-lines 20 --write
+```
+
+`--write` saves Markdown and JSON under
+`HNAVIG_HOME/operator/checkpoints/<timestamp>-operator-checkpoint.*`. The
+artifacts include provenance, the source command, and the no-attach/no-resume
+safety note. It does not create a new storage schema or mutate terminals.
