@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 REVIEW_THRESHOLD = 0.60
 BUCKET_ID_VERSION = "v1"
+DEFAULT_STORY_SOURCE_TYPE = "unknown"
+DEFAULT_STORY_SOURCE_ACTION = "observed"
 # Confidence scoring defaults for simulation mode:
 # confidence = metadata*METADATA_WEIGHT + rule*RULE_WEIGHT + semantic*SEMANTIC_WEIGHT
 METADATA_COMPLETE_SCORE = 1.0
@@ -408,7 +410,7 @@ def _flatten_changed_paths(changed_paths: List[Any]) -> List[str]:
     return flattened
 
 
-def _story_token(value: Any, default: str) -> str:
+def _normalize_story_token(value: Any, default: str) -> str:
     raw = _safe_str(value, default).lower()
     token = re.sub(r"[^a-z0-9_.-]+", "_", raw).strip("._-")
     return token or default
@@ -464,7 +466,8 @@ def build_bucket(
     review_state = "review_needed" if confidence < REVIEW_THRESHOLD else "accepted"
     story_form_candidate = "Narrative Clustering Upgrade"
     story_beat_candidate = (
-        f"{_story_token(normalized_event.get('source_type'), 'unknown')}.{_story_token(normalized_event.get('source_action'), 'observed')}"
+        f"{_normalize_story_token(normalized_event.get('source_type'), DEFAULT_STORY_SOURCE_TYPE)}."
+        f"{_normalize_story_token(normalized_event.get('source_action'), DEFAULT_STORY_SOURCE_ACTION)}"
     )
 
     bucket_id = bucket_id_from_parts(
