@@ -88,6 +88,7 @@ def _detect_source_action(payload: Dict[str, Any], fallback: str = "observed") -
 
 def _extract_repo(payload: Dict[str, Any]) -> Dict[str, str]:
     repository = payload.get("repository", {}) if isinstance(payload.get("repository"), dict) else {}
+    # Accept both webhook naming variants (`full_name` and `fullName`) for fixture/runtime compatibility.
     full_name = _safe_str(repository.get("full_name") or repository.get("fullName"), "")
     owner = ""
     name = ""

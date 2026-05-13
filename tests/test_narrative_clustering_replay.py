@@ -52,3 +52,4 @@ def test_github_webhook_fixture_family_smoke(fixture_name, expected_family):
     assert normalized["deterministic_keys"]["event_family"] == expected_family
     assert normalized["deterministic_keys"]["repository"] == "jgwill/Miadi"
     assert bucket["review_authority"]["review_state"] in {"accepted", "review_needed"}
+    assert bucket["gpu_runtime"]["selected_device"] in {"cpu", "cuda", "mps"}

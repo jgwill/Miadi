@@ -29,7 +29,7 @@ class ClusteringSimulationRequest(BaseModel):
         default=24,
         ge=1,
         le=24,
-        description="Deterministic bucket window size in hours for simulation tuning; use 24 to align day-bound routing.",
+        description="Deterministic bucket window size in hours for simulation tuning; values 1-24 are allowed, and 24 aligns day-bound routing.",
     )
     archive_path_hint: Optional[str] = None
 
