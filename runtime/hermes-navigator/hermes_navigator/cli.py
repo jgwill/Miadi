@@ -42,6 +42,10 @@ from hermes_navigator.service import (
     write_user_service,
 )
 from hermes_navigator.session_store import SessionStore
+from hermes_navigator.terminal_checkpoint import (
+    build_operator_checkpoint,
+    format_operator_checkpoint,
+)
 from hermes_navigator.terminal_inventory import (
     TerminalInventory,
     attach_commands,
@@ -401,6 +405,33 @@ def operator_report(ctx: click.Context, fmt: str) -> None:
         return
 
     click.echo(format_operator_report(report))
+
+
+@operator.command("checkpoint")
+@click.option("--target", default=None, help="Optional explicit target for peek excerpt.")
+@click.option("--peek-lines", default=80, type=int, help="Scrollback lines for --target.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_checkpoint(
+    ctx: click.Context,
+    target: str | None,
+    peek_lines: int,
+    fmt: str,
+) -> None:
+    """Read-only operator checkpoint: know before entering."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    report = build_operator_checkpoint(
+        detector,
+        target=target,
+        peek_lines=peek_lines,
+    )
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_checkpoint(report))
 
 
 @operator.command("terminals")

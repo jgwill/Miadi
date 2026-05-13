@@ -53,6 +53,7 @@ hnavig operator attach 7
 hnavig operator registry save
 hnavig operator registry last-known
 hnavig operator registry drift
+hnavig operator checkpoint
 ```
 
 ## Fast Demo Path For This Branch
@@ -187,6 +188,11 @@ hnavig operator attach 7 --run
 hnavig operator registry save
 hnavig operator registry last-known
 hnavig operator registry drift
+
+# One read-only "know before entering" checkpoint
+hnavig operator checkpoint
+hnavig operator checkpoint --target 7 --peek-lines 20
+hnavig operator checkpoint --format json
 ```
 
 The registry is a read-only awareness surface after capture: `save` appends a
@@ -194,6 +200,10 @@ timestamped snapshot under the Navigator state directory, `last-known` reads the
 newest persisted snapshot, and `drift` compares current tmux state with that
 snapshot. It stores observed tmux fields separately from inferred Navigator
 fields such as universe and attach commands.
+
+`operator checkpoint` combines current terminals, the last-known registry
+metadata, drift summary, stale/last-seen hints, and safe entry commands. It does
+not capture scrollback unless `--target` is provided.
 
 ### Context (R2)
 
