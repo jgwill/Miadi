@@ -25,7 +25,12 @@ class ClusteringSimulationRequest(BaseModel):
     use_gpu: bool = False
     preferred_device: Optional[str] = None
     persist: bool = False
-    window_hours: int = Field(default=24, ge=1, le=24, description="Deterministic bucket window size in hours (capped at 24 for day-bound routing).")
+    window_hours: int = Field(
+        default=24,
+        ge=1,
+        le=24,
+        description="Deterministic bucket window size in hours for simulation tuning; use 24 to align day-bound routing.",
+    )
     archive_path_hint: Optional[str] = None
 
 

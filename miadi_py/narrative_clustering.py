@@ -277,6 +277,8 @@ def _semantic_signal_score(text: str, use_gpu: bool, device: str) -> float:
     try:
         import torch  # type: ignore
 
+        # token_count is clipped at 50 to keep long payloads from overpowering
+        # other simulation signals in the lightweight scorer.
         token_count = max(1, len(normalized.split()))
         alpha_chars = sum(1 for ch in normalized if ch.isalpha())
         alpha_ratio = alpha_chars / max(1, len(normalized))
@@ -532,12 +534,18 @@ async def persist_bucket_records(redis_client: RedisLike, bucket: Dict[str, Any]
     await redis_client.set(bucket_key, serialized_bucket)
 
     for issue_ref in issue_refs:
-        await redis_client.lpush(f"ncp:buckets:issue:{issue_ref}", bucket_id)
+        index_key = f"ncp:buckets:issue:{issue_ref}"
+        await redis_client.lpush(index_key, bucket_id)
+        await redis_client.expire(index_key, BUCKET_TTL_SECONDS)
     for milestone_ref in milestone_refs:
-        await redis_client.lpush(f"ncp:buckets:milestone:{milestone_ref}", bucket_id)
+        index_key = f"ncp:buckets:milestone:{milestone_ref}"
+        await redis_client.lpush(index_key, bucket_id)
+        await redis_client.expire(index_key, BUCKET_TTL_SECONDS)
 
     if bucket.get("review_authority", {}).get("review_state") == "review_needed":
-        await redis_client.lpush("ncp:bucket:review:queue", bucket_id)
+        queue_key = "ncp:bucket:review:queue"
+        await redis_client.lpush(queue_key, bucket_id)
+        await redis_client.expire(queue_key, BUCKET_TTL_SECONDS)
 
     await redis_client.expire(bucket_key, BUCKET_TTL_SECONDS)
     return {

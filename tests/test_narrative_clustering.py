@@ -24,7 +24,7 @@ def sample_issue_event():
 
 
 def test_normalize_event_supports_repository_fullname():
-    normalized = normalize_event(sample_issue_event(), archive_path="webhook-replay-fixtures/milestoned-broken-json.json")
+    normalized = normalize_event(sample_issue_event(), archive_path="webhook-replay-fixtures/sample-milestoned-issue.json")
     assert normalized["repository"]["full_name"] == "jgwill/Miadi"
     assert normalized["deterministic_keys"]["event_family"] == "issues"
     assert normalized["deterministic_keys"]["issue_refs"] == [239]

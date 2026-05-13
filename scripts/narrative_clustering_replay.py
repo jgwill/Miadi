@@ -39,7 +39,7 @@ def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str
         except json.JSONDecodeError as error:
             raise RuntimeError(
                 f"Invalid JSON in sample file '{filename}' at line {error.lineno}, "
-                f"column {error.colno}: {error.msg}"
+                f"column {error.colno}: {error.msg}. Check JSON syntax or validate with a JSON linter."
             ) from error
     return events
 
