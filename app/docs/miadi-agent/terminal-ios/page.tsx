@@ -12,7 +12,6 @@ import {
   Monitor,
   Check,
   Copy,
-  AlertTriangle,
   Zap,
   Server,
   ChevronDown,
@@ -102,14 +101,16 @@ function Section({
   )
 }
 
-// Problem card
-function ProblemCard({ issue, description }: { issue: string; description: string }) {
+// Compatibility coverage card
+function CoverageCard({ title, description }: { title: string; description: string }) {
   return (
-    <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-50 border border-amber-200">
-      <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+    <div className="flex items-start gap-3 p-3 rounded-lg bg-white border border-emerald-100">
+      <span className="mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-emerald-100">
+        <Check className="h-3 w-3 text-emerald-700" />
+      </span>
       <div>
-        <p className="text-sm font-medium text-amber-800">{issue}</p>
-        <p className="text-xs text-amber-700 mt-0.5">{description}</p>
+        <p className="text-sm font-medium text-neutral-900">{title}</p>
+        <p className="text-xs text-neutral-600 mt-0.5">{description}</p>
       </div>
     </div>
   )
@@ -148,35 +149,35 @@ export default function TerminalIOSPage() {
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-4">
         
-        {/* Problem Summary */}
-        <div className="p-4 rounded-xl bg-gradient-to-br from-red-50 to-amber-50 border border-red-200">
-          <h2 className="text-lg font-bold text-red-900 mb-3 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
-            Problem Summary
+        {/* Compatibility coverage */}
+        <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-50 to-sky-50 border border-emerald-200">
+          <h2 className="text-lg font-bold text-emerald-950 mb-3 flex items-center gap-2">
+            <Terminal className="h-5 w-5 text-emerald-700" />
+            Mobile terminal coverage
           </h2>
-          <p className="text-sm text-red-800 mb-4">
-            xterm.js has limited iOS/Safari support out of the box. The following issues affect mobile terminal experiences:
+          <p className="text-sm text-emerald-900 mb-4">
+            This page documents the iOS/Safari edge cases the demo already handles, then links to the implementation pattern for each one.
           </p>
           <div className="space-y-2">
-            <ProblemCard 
-              issue="Soft keyboard doesn&apos;t open" 
-              description="Canvas/div elements don&apos;t trigger iOS keyboard" 
+            <CoverageCard 
+              title="Soft keyboard bridge" 
+              description="A hidden textarea focuses on tap so iPhone and iPad keyboards open reliably." 
             />
-            <ProblemCard 
-              issue="keydown events swallowed" 
-              description="iOS Safari intercepts certain key events" 
+            <CoverageCard 
+              title="Input proxy for mobile Safari" 
+              description="Input is routed through a text control path instead of relying only on terminal keydown events." 
             />
-            <ProblemCard 
-              issue="Shifted characters fail" 
-              description="Characters like #, &quot;, @ don&apos;t work correctly" 
+            <CoverageCard 
+              title="Shifted character support" 
+              description="Characters such as #, &quot;, and @ flow through the same proxy used for normal text." 
             />
-            <ProblemCard 
-              issue="Copy-paste broken" 
-              description="Touch-based clipboard operations fail" 
+            <CoverageCard 
+              title="Touch-friendly paste" 
+              description="The demo exposes an explicit paste action for clipboard use on mobile devices." 
             />
-            <ProblemCard 
-              issue="Canvas renderer crashes" 
-              description="Some Safari versions fail with WebGL canvas" 
+            <CoverageCard 
+              title="Renderer stability path" 
+              description="The implementation avoids fragile mobile canvas assumptions and keeps layout responsive." 
             />
           </div>
         </div>
