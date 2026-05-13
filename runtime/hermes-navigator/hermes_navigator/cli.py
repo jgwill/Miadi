@@ -54,6 +54,12 @@ from hermes_navigator.terminal_inventory import (
     run_attach,
 )
 from hermes_navigator.terminal_registry import TerminalRegistry
+from hermes_navigator.terminal_steer import (
+    build_operator_steer_proposal,
+    format_operator_steer_proposal,
+    source_command_for_steer_proposal,
+    write_operator_steer_proposal,
+)
 from hermes_navigator.universe_detector import UniverseDetector
 
 console = Console()
@@ -450,6 +456,65 @@ def operator_checkpoint(
     click.echo(format_operator_checkpoint(report))
 
 
+@operator.command("steer-proposal")
+@click.argument("target")
+@click.option("--message", default=None, help="Inline proposed steer message.")
+@click.option("--message-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="File containing the proposed steer message.")
+@click.option("--peek-lines", default=0, type=int,
+              help="Include this many recent scrollback lines. 0 disables peek.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--write", "write_artifacts", is_flag=True, default=False,
+              help="Write Markdown and JSON steer proposal artifacts.")
+@click.pass_context
+def operator_steer_proposal(
+    ctx: click.Context,
+    target: str,
+    message: str | None,
+    message_file: Path | None,
+    peek_lines: int,
+    fmt: str,
+    write_artifacts: bool,
+) -> None:
+    """Build a human-reviewable steer proposal without sending anything."""
+    proposed_message = _load_steer_message(message, message_file)
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    source_command = source_command_for_steer_proposal(
+        target,
+        message=message,
+        message_file=message_file,
+        peek_lines=peek_lines,
+        fmt=fmt,
+        write=write_artifacts,
+    )
+    proposal = build_operator_steer_proposal(
+        detector,
+        target=target,
+        message=proposed_message,
+        source_command=source_command,
+        peek_lines=peek_lines,
+    )
+
+    if write_artifacts:
+        paths = write_operator_steer_proposal(proposal)
+        if fmt == "json":
+            click.echo(json.dumps(paths.to_dict(), indent=2))
+            return
+        click.echo(f"Markdown: {paths.markdown_path}")
+        click.echo(f"JSON: {paths.json_path}")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps(proposal.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_steer_proposal(proposal))
+
+
 @operator.command("terminals")
 @click.option("--universe", default=None, help="Filter to one detected universe.")
 @click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
@@ -708,6 +773,21 @@ def _checkpoint_source_command(
         parts.extend(["--format", "json"])
     parts.append("--write")
     return " ".join(parts)
+
+
+def _load_steer_message(
+    message: str | None,
+    message_file: Path | None,
+) -> str:
+    if bool(message) == bool(message_file):
+        raise click.UsageError("Provide exactly one of --message or --message-file.")
+    if message_file is not None:
+        loaded = message_file.read_text().strip()
+    else:
+        loaded = (message or "").strip()
+    if not loaded:
+        raise click.UsageError("Steer proposal message cannot be empty.")
+    return loaded
 
 
 # ---------------------------------------------------------------------------
