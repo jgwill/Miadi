@@ -21,6 +21,9 @@ The model should work when embeddings are weak or unavailable by prioritizing de
 7. **Routing** to GitHub issue/milestone/labels and PDE chain.
 8. **Promotion** to Story Beat and/or Story Form links.
 
+QMD-aware extension note:
+- When local context is insufficient, include QMD inquiry artifacts as optional ingest fragments (for example via `scripts/whispering_inquiry.sh`).
+
 ## Normalized event shape (local contract proposal)
 
 > Example uses `jgwill/Miadi` issue context for contract readability. Historical `samples/issues/*.json` fixtures may still include `jgwill/Mia` payloads and should be treated as source examples, not target naming.
@@ -88,6 +91,7 @@ The model should work when embeddings are weak or unavailable by prioritizing de
 - `narrative_voice_hint` (engineer/ceremony/story emphasis)
 - `story_form_candidate`
 - `story_beat_candidate`
+- `community_collaborator_signal` (potential collaborator/consumer/contributor opportunity)
 - `accountability_risk` (consent/provenance/voice ambiguity)
 - `uncertainty_signals` (missing context, conflicting evidence)
 
@@ -138,6 +142,10 @@ The model should work when embeddings are weak or unavailable by prioritizing de
     "desired_outcome": "traceable triage buckets linked to Story Forms/Beats",
     "story_form_candidate": "Narrative Clustering Upgrade",
     "story_beat_candidate": "Scaffold -> inventory -> model definition"
+  },
+  "story_candidates": {
+    "story_form_candidates": ["Narrative Clustering Upgrade"],
+    "story_beat_candidates": ["issues.opened"]
   },
   "routing": {
     "github_labels_add": ["narrative", "triage", "spec"],
@@ -233,6 +241,15 @@ Buckets become the bridge between webhook fragments and orchestration:
 2. Accepted bucket triggers or updates Story Beat (`ncp:beat:*`).
 3. Repeated accepted buckets on same tension/outcome update Story Form.
 4. PDE routes consume bucket evidence so execution history stays traceable to human intent.
+
+## Inquiry prompts for milestone/session and branch/worktree coupling
+
+Use these prompts to evaluate edge-cases before implementation rollout:
+
+1. If an issue is opened directly into a milestone and triggers PDE decomposition plus agent-session launch, which bucket evidence fields are required to keep session intent traceable to the webhook event?
+2. When a PR event causes branch checkout/worktree activity, which changed paths and refs must remain in deterministic features so clustering can explain downstream agent actions?
+3. Which bucket-to-session links should be persisted so Story Beat promotion preserves branch-level causality (`pull_request.*` -> changed paths -> generated artifacts)?
+4. Which inferences require human review before promotion into Story Form updates?
 
 ## Storage proposal (incremental, low-risk)
 

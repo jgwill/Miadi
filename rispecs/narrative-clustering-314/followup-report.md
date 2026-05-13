@@ -107,6 +107,23 @@ Traceability: jgwill/Miadi#314
 4. Validate implementation against the selected bucket namespace for phase 1 (`ncp:bucket:*`, `ncp:buckets:*`, `ncp:bucket:review:queue`).
 5. Validate deterministic routing labels/milestone/PDE policy with current maintainer workflow, including label/state mapping (`review_needed` -> `bucket-review-needed`).
 
+## UI/interaction survey starter (next wave)
+
+Not part of this repair-only pass, but should be surveyed before wider rollout:
+- `components/live-story-monitor/narrative-mirror.tsx` (display and interaction model for narrative artifacts)
+- docs and route surfaces that present beat/bucket state to humans (`app/docs/narrative-beats.md`, narrative bridge endpoints consumed by UI)
+- mismatch points where bucket review state, provenance, or consent fields are not yet visible for steward review.
+
+## Suggested complementary issue threads for next agent wave
+
+- Keep #314 as umbrella; add child execution issues only if splitting work helps throughput:
+  1. `Define shared narrative bucket contract artifact generation and type synchronization`
+  2. `Implement narrative bucket/session edge-case sequence fixtures (webhook + session lifecycle)`
+  3. `Add narrative UI survey and review-state visibility requirements`
+
+Copilot trigger note for the next wave:
+- Require the implementation prompt to include all review annotations from this PR thread (contract seams, parity debt gate, accountability fields, and edge-case sequence coverage) before runtime code changes begin.
+
 ## Environment validation notes
 
 Pre-change baseline checks were attempted but blocked by missing local dependencies in this environment:

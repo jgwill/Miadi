@@ -181,6 +181,7 @@ Precondition before opening upstream PR:
 1. Initialize `lib/ncp` submodule content in the working tree.
 2. Inspect current upstream schema field names and validation patterns.
 3. Reconcile naming differences before proposing additive fields below.
+4. Compare framing with creative-orientation guidance (for example `__llms` narrative guidance files in submodule scope) before final wording, so "decolonized" remains future-constructive rather than only deficit-framed.
 
 Proposed upstream PR set:
 1. Add `provenance`, `consent_context`, `situated_voice`, `knowledge_system_refs`, `translation`, `review_authority`, `uncertainty`, `refusal`, `accountability_links` as optional schema blocks.

@@ -51,6 +51,19 @@
             "content_sha256": { "type": "string" }
           },
           "additionalProperties": true
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["intent", "payload"],
+            "properties": {
+              "intent": { "type": "string" },
+              "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+              "source": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
         }
       },
       "additionalProperties": true
@@ -109,6 +122,33 @@
             }
           },
           "additionalProperties": true
+        },
+        "story_candidates": {
+          "type": "object",
+          "properties": {
+            "story_form_candidates": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "story_beat_candidates": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "additionalProperties": true
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["intent", "payload"],
+            "properties": {
+              "intent": { "type": "string" },
+              "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+              "source": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
         }
       },
       "additionalProperties": true

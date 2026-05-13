@@ -9,6 +9,12 @@ Traceability: jgwill/Miadi#314
 3. Keep Python/TypeScript parity explicit for narrative routes.
 4. Keep NCP changes upstream and contract-driven.
 
+## Parity debt gate (before feature expansion)
+
+The TS runtime currently leads several narrative surfaces. For #314 execution waves, treat parity debt closure as a prerequisite gate:
+- close key naming and route-shape mismatches that block reproducible triage behavior,
+- then expand clustering features on both runtimes through the shared contract artifact.
+
 ## Python / TypeScript parity rule (applied)
 
 Every Python narrative-route recommendation below explicitly declares one parity decision:

@@ -484,6 +484,10 @@ def build_bucket(
             "story_form_candidate": "Narrative Clustering Upgrade",
             "story_beat_candidate": f"{normalized_event.get('source_type')}.{normalized_event.get('source_action')}",
         },
+        "story_candidates": {
+            "story_form_candidates": ["Narrative Clustering Upgrade"],
+            "story_beat_candidates": [f"{normalized_event.get('source_type')}.{normalized_event.get('source_action')}"],
+        },
         "routing": {
             "github_labels_add": ["narrative", "triage"] + (["bucket-review-needed"] if review_state == "review_needed" else []),
             "milestone_target": milestone_refs[0] if milestone_refs else None,
