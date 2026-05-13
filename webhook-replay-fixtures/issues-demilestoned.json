@@ -1,0 +1,22 @@
+{
+  "action": "demilestoned",
+  "issue": {
+    "number": 314,
+    "title": "Narrative clustering milestone removal fixture",
+    "state": "open",
+    "labels": [
+      {
+        "name": "narrative"
+      }
+    ],
+    "milestone": null,
+    "html_url": "https://github.com/jgwill/Miadi/issues/314"
+  },
+  "repository": {
+    "fullName": "jgwill/Miadi"
+  },
+  "sender": {
+    "login": "octocat",
+    "id": 1
+  }
+}

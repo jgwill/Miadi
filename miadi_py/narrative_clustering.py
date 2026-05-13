@@ -66,6 +66,8 @@ def _extract_payload(event: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _detect_source_type(payload: Dict[str, Any], fallback: str = "unknown") -> str:
+    if "comment" in payload and "issue" in payload:
+        return "issue_comment"
     if "issue" in payload:
         return "issues"
     if "pull_request" in payload:
@@ -350,7 +352,17 @@ def normalize_event(
         },
         "deterministic_features": {
             "event_key": f"{source_type}.{source_action}",
-            "changed_paths": [c.get("modified", []) for c in payload.get("commits", []) if isinstance(c, dict)] if isinstance(payload.get("commits"), list) else [],
+            "changed_paths": [
+                (
+                    (c.get("modified", []) if isinstance(c.get("modified"), list) else [])
+                    + (c.get("added", []) if isinstance(c.get("added"), list) else [])
+                    + (c.get("removed", []) if isinstance(c.get("removed"), list) else [])
+                )
+                for c in payload.get("commits", [])
+                if isinstance(c, dict)
+            ]
+            if isinstance(payload.get("commits"), list)
+            else [],
             "mentions": [],
             "submodule_touched": False,
         },

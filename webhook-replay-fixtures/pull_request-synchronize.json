@@ -1,0 +1,24 @@
+{
+  "action": "synchronize",
+  "pull_request": {
+    "number": 319,
+    "title": "Add narrative replay fixture family smoke tests",
+    "state": "open",
+    "labels": [
+      {
+        "name": "narrative"
+      }
+    ],
+    "milestone": {
+      "title": "Sprint 10"
+    },
+    "html_url": "https://github.com/jgwill/Miadi/pull/319"
+  },
+  "repository": {
+    "full_name": "jgwill/Miadi"
+  },
+  "sender": {
+    "login": "octocat",
+    "id": 1
+  }
+}

@@ -50,7 +50,7 @@ def resolve_profile_glob(profile: str) -> str:
     """
     normalized = (profile or "sample-issues").strip().lower()
     if normalized == "github-webhook":
-        return str(REPO_ROOT / "**" / "webhook-replay-fixtures" / "*.json")
+        return str(REPO_ROOT / "webhook-replay-fixtures" / "*.json")
     if normalized == "sample-issues":
         return str(REPO_ROOT / "samples" / "*.json")
     return str(REPO_ROOT / "samples" / "*.json")
