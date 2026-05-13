@@ -1,5 +1,7 @@
-# IronSilk Slice 1: tmux Terminal Awareness
+# IronSilk Operator Slices
 <!-- Ref: jgwill/Miadi#300 -->
+
+## Slice 1: tmux Terminal Awareness
 
 This slice proves that Hermes Navigator can know enough about a tmux session
 before attaching to it.
@@ -26,3 +28,24 @@ hnavig operator attach 7 --run
 `--run` requires `ACTIVE_CONTROLLER` mode and an interactive local TTY. The safe
 default is command printing only.
 
+## Slice 2: Persisted Terminal Registry
+
+This slice records terminal awareness as append-only JSONL, not SQLite, before
+any resume automation exists.
+
+Proof path:
+
+```bash
+hnavig operator registry save
+hnavig operator registry last-known
+hnavig operator registry drift
+```
+
+`registry save` appends one timestamped observation snapshot. `registry
+last-known` reads the newest saved snapshot. `registry drift` compares current
+tmux state with that snapshot.
+
+The registry separates observed tmux fields from inferred Navigator fields.
+Observed fields include session id, pane id, cwd, command, pid, and attach
+state. Inferred fields include universe confidence and generated attach/switch
+commands. Every snapshot includes provenance and `recorded_at`.
