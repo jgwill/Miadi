@@ -50,6 +50,9 @@ hnavig service install --interval 15 --now
 hnavig operator terminals
 hnavig operator peek 7 --lines 80
 hnavig operator attach 7
+hnavig operator registry save
+hnavig operator registry last-known
+hnavig operator registry drift
 ```
 
 ## Fast Demo Path For This Branch
@@ -179,7 +182,18 @@ hnavig operator attach 7
 # Execute attach/switch from an interactive controller terminal
 hnavig mode controller
 hnavig operator attach 7 --run
+
+# Persist terminal awareness as append-only JSONL
+hnavig operator registry save
+hnavig operator registry last-known
+hnavig operator registry drift
 ```
+
+The registry is a read-only awareness surface after capture: `save` appends a
+timestamped snapshot under the Navigator state directory, `last-known` reads the
+newest persisted snapshot, and `drift` compares current tmux state with that
+snapshot. It stores observed tmux fields separately from inferred Navigator
+fields such as universe and attach commands.
 
 ### Context (R2)
 
