@@ -1,0 +1,95 @@
+# hnavig Release Guide
+
+Publishing `hermes-navigator` to PyPI as the `hnavig` package.
+
+## Prerequisites
+
+```bash
+pip install build twine
+```
+
+## Quick Release
+
+From the `runtime/hermes-navigator/` directory:
+
+```bash
+./release.sh [major|minor|patch]
+```
+
+Default is `patch`. This will:
+1. Clean previous builds
+2. Bump version in `pyproject.toml`
+3. Build distribution (wheel + sdist)
+4. Upload to PyPI
+5. Create and tag git commit with new version
+
+## Manual Steps
+
+If you prefer granular control:
+
+```bash
+# Bump version (patch/minor/major)
+python bump.py patch
+
+# Build without uploading
+make build
+
+# Test upload to TestPyPI
+make upload-test
+
+# Actually upload to PyPI
+make upload
+```
+
+## Makefile Targets
+
+| Command | Purpose |
+|---------|---------|
+| `make install` | Install package in development mode |
+| `make install-dev` | Install with dev, controller, daemon, telegram extras |
+| `make test` | Run pytest suite |
+| `make build` | Build wheel and sdist |
+| `make upload` | Upload to PyPI (requires credentials) |
+| `make upload-test` | Upload to TestPyPI for testing |
+| `make bump` | Bump patch version |
+| `make clean` | Remove build artifacts |
+
+## PyPI Credentials
+
+The `twine` tool looks for credentials in:
+- `~/.pypirc` — recommended for secure storage
+- Environment variables: `PYPI_USERNAME`, `PYPI_PASSWORD`
+
+Example `.pypirc`:
+```ini
+[distutils]
+index-servers = pypi
+
+[pypi]
+repository = https://upload.pypi.org/legacy/
+username = __token__
+password = pypi-AgEIcHlwaS5vcmc...
+```
+
+## Verifying Installation
+
+After release:
+
+```bash
+pip install --upgrade hnavig
+hnavig --help
+```
+
+## Package Name
+
+- **PyPI package name**: `hnavig`
+- **CLI command**: `hnavig`
+- **Import**: `import hermes_navigator`
+- **Python module**: `hermes_navigator`
+
+The CLI entry point is defined in `pyproject.toml`:
+
+```toml
+[project.scripts]
+hnavig = "hermes_navigator.cli:main"
+```
