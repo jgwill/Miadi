@@ -45,6 +45,7 @@ from hermes_navigator.session_store import SessionStore
 from hermes_navigator.terminal_checkpoint import (
     build_operator_checkpoint,
     format_operator_checkpoint,
+    write_operator_checkpoint,
 )
 from hermes_navigator.terminal_inventory import (
     TerminalInventory,
@@ -411,12 +412,15 @@ def operator_report(ctx: click.Context, fmt: str) -> None:
 @click.option("--target", default=None, help="Optional explicit target for peek excerpt.")
 @click.option("--peek-lines", default=80, type=int, help="Scrollback lines for --target.")
 @click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--write", "write_artifacts", is_flag=True, default=False,
+              help="Write Markdown and JSON handoff artifacts.")
 @click.pass_context
 def operator_checkpoint(
     ctx: click.Context,
     target: str | None,
     peek_lines: int,
     fmt: str,
+    write_artifacts: bool,
 ) -> None:
     """Read-only operator checkpoint: know before entering."""
     cfg: NavigatorConfig = ctx.obj["config"]
@@ -426,6 +430,18 @@ def operator_checkpoint(
         target=target,
         peek_lines=peek_lines,
     )
+
+    if write_artifacts:
+        paths = write_operator_checkpoint(
+            report,
+            source_command=_checkpoint_source_command(target, peek_lines, fmt),
+        )
+        if fmt == "json":
+            click.echo(json.dumps(paths.to_dict(), indent=2))
+            return
+        click.echo(f"Markdown: {paths.markdown_path}")
+        click.echo(f"JSON: {paths.json_path}")
+        return
 
     if fmt == "json":
         click.echo(json.dumps(report.to_dict(), indent=2))
@@ -678,6 +694,20 @@ def _format_registry_drift_changes(item: dict) -> str:
     if inferred:
         parts.append("inferred:" + ",".join(sorted(inferred)))
     return " ".join(parts) or "-"
+
+
+def _checkpoint_source_command(
+    target: str | None,
+    peek_lines: int,
+    fmt: str,
+) -> str:
+    parts = ["hnavig", "operator", "checkpoint"]
+    if target:
+        parts.extend(["--target", target, "--peek-lines", str(peek_lines)])
+    if fmt == "json":
+        parts.extend(["--format", "json"])
+    parts.append("--write")
+    return " ".join(parts)
 
 
 # ---------------------------------------------------------------------------
