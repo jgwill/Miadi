@@ -32,6 +32,7 @@ from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
 from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.operator_report import OperatorReporter, format_operator_report
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.scene import SceneLauncher, SceneStore
 from hermes_navigator.service import (
@@ -41,6 +42,12 @@ from hermes_navigator.service import (
     write_user_service,
 )
 from hermes_navigator.session_store import SessionStore
+from hermes_navigator.terminal_inventory import (
+    TerminalInventory,
+    attach_commands,
+    capture_target,
+    run_attach,
+)
 from hermes_navigator.universe_detector import UniverseDetector
 
 console = Console()
@@ -332,6 +339,147 @@ def _focus_desktop_windows(
         console.print(f"[green]✓[/green] Activated [cyan]{target.window_id}[/cyan]")
     else:
         console.print("[red]Activation failed[/red] — check wmctrl/window id.")
+
+
+# ---------------------------------------------------------------------------
+# operator
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def operator() -> None:
+    """Operator-facing prototype commands."""
+
+
+@operator.command("report")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_report(ctx: click.Context, fmt: str) -> None:
+    """Print a readable live desktop consolidation report."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    report = OperatorReporter(detector).build_report()
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_report(report))
+
+
+@operator.command("terminals")
+@click.option("--universe", default=None, help="Filter to one detected universe.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_terminals(ctx: click.Context, universe: str | None, fmt: str) -> None:
+    """List tmux terminal targets with attach commands."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    targets = TerminalInventory(detector).list_targets(universe=universe)
+
+    if fmt == "json":
+        click.echo(json.dumps([target.to_dict() for target in targets], indent=2))
+        return
+
+    if not targets:
+        console.print("[dim]No tmux terminals detected.[/dim]")
+        return
+
+    table = Table(title="Operator Terminals")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Universe")
+    table.add_column("Attached", justify="right")
+    table.add_column("Command")
+    table.add_column("CWD")
+    table.add_column("Attach")
+    for target in targets:
+        table.add_row(
+            target.terminal_id,
+            target.pane_id,
+            target.universe_id or "[dim]unknown[/dim]",
+            str(target.session_attached),
+            target.command,
+            target.cwd,
+            target.attach_command,
+        )
+    console.print(table)
+
+
+@operator.command("attach")
+@click.argument("target")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Execute the attach/switch instead of printing commands.")
+@click.pass_context
+def operator_attach(ctx: click.Context, target: str, run_it: bool) -> None:
+    """Print or execute tmux attach commands for a terminal target."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
+    commands = attach_commands(resolved, target)
+
+    if not run_it:
+        if resolved is not None:
+            console.print(
+                f"[bold]Target:[/bold] {resolved.terminal_id} "
+                f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
+            )
+        console.print(commands["attach"])
+        console.print(f"[dim]{commands['switch']}[/dim]")
+        if commands["select_pane"]:
+            console.print(f"[dim]{commands['select_pane']}[/dim]")
+        return
+
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Attach execution requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Attach execution requires an interactive local terminal.[/yellow] "
+            "Run the printed command manually from your shell."
+        )
+        sys.exit(2)
+    sys.exit(run_attach(resolved, target))
+
+
+@operator.command("peek")
+@click.argument("target")
+@click.option("--lines", default=80, type=int, help="Recent scrollback lines to capture.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None:
+    """Capture recent scrollback for a tmux target without attaching."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
+    content = capture_target(resolved, target, lines=lines)
+
+    if content is None:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "target": target,
+                "resolved": None,
+                "content": None,
+            }, indent=2))
+            return
+        console.print(f"[yellow]Could not capture tmux target:[/yellow] {target}")
+        sys.exit(1)
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "target": target,
+            "resolved": resolved.to_dict() if resolved is not None else None,
+            "content": content,
+        }, indent=2))
+        return
+
+    if resolved is not None:
+        console.print(
+            f"[bold]Target:[/bold] {resolved.terminal_id} "
+            f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
+        )
+    click.echo(content)
 
 
 # ---------------------------------------------------------------------------
