@@ -99,6 +99,7 @@ QMD-aware extension note:
 - Shape: `{ "source": "<event|text|routing>", "kind": "<consumer|contributor|reviewer>", "reason": "<short evidence-backed rationale>" }`
 - Populate only when evidence references collaboration intent (for example: onboarding asks, contribution offers, cross-repo coordination requests).
 - Use as a routing hint, not as an auto-promotion trigger; review gates still apply.
+- Contract status: guidance-first for this repair pass; add schema validation rules when promotion logic starts consuming this field directly.
 
 ## Narrative bucket schema
 

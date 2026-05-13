@@ -60,7 +60,7 @@
             "properties": {
               "intent": {
                 "type": "string",
-                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note", "other"]
+                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note"]
               },
               "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
               "source": { "type": "string" }
@@ -148,7 +148,7 @@
             "properties": {
               "intent": {
                 "type": "string",
-                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note", "other"]
+                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note"]
               },
               "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
               "source": { "type": "string" }

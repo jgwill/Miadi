@@ -30,7 +30,16 @@ if [[ "${USE_CONDA}" == "1" ]]; then
     exit 1
   fi
   echo "Environment mode: conda (${CONDA_ENV})"
-  if ! conda env list --json | python -c "import json,sys; data=json.load(sys.stdin); names={e.rsplit('/',1)[-1] for e in data.get('envs',[])}; raise SystemExit(0 if '${CONDA_ENV}' in names else 1)"; then
+  if ! conda env list --json | python - "${CONDA_ENV}" <<'PY'
+import json
+import sys
+
+env_name = sys.argv[1]
+data = json.load(sys.stdin)
+names = {env.rsplit("/", 1)[-1] for env in data.get("envs", [])}
+raise SystemExit(0 if env_name in names else 1)
+PY
+  then
     echo "Creating conda env ${CONDA_ENV} (python=${CONDA_PYTHON})"
     conda create -y -n "${CONDA_ENV}" "python=${CONDA_PYTHON}"
   fi

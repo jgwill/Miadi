@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 
@@ -407,6 +408,12 @@ def _flatten_changed_paths(changed_paths: List[Any]) -> List[str]:
     return flattened
 
 
+def _story_token(value: Any, default: str) -> str:
+    raw = _safe_str(value, default).lower()
+    token = re.sub(r"[^a-z0-9_.-]+", "_", raw).strip("._-")
+    return token or default
+
+
 def build_bucket(
     normalized_event: Dict[str, Any],
     use_gpu: bool = False,
@@ -457,7 +464,7 @@ def build_bucket(
     review_state = "review_needed" if confidence < REVIEW_THRESHOLD else "accepted"
     story_form_candidate = "Narrative Clustering Upgrade"
     story_beat_candidate = (
-        f"{_safe_str(normalized_event.get('source_type'), 'unknown')}.{_safe_str(normalized_event.get('source_action'), 'observed')}"
+        f"{_story_token(normalized_event.get('source_type'), 'unknown')}.{_story_token(normalized_event.get('source_action'), 'observed')}"
     )
 
     bucket_id = bucket_id_from_parts(

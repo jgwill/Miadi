@@ -123,6 +123,11 @@ Not part of this repair-only pass, but should be surveyed before wider rollout:
 
 Copilot trigger note for the next wave:
 - Require the implementation prompt to include all review annotations from this PR thread (contract seams, parity debt gate, accountability fields, and edge-case sequence coverage) before runtime code changes begin.
+- Use this checklist seed when forming that prompt:
+  - `rispecs/narrative-clustering-314/triage-model.md` (QMD ingest note, collaborator signal guidance, inquiry prompts)
+  - `rispecs/narrative-clustering-314/implementation-plan.md` (parity debt gate and parity declarations)
+  - `rispecs/narrative-clustering-314/contracts/narrative-bucket.contract.schema.json` (canonical contract + extension intents)
+  - `tools/narrative-cluster-processing/README.md` (edge-case sequence follow-up note)
 
 ## Environment validation notes
 
