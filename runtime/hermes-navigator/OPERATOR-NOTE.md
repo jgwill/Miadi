@@ -123,3 +123,25 @@ HNAVIG_HOME=/tmp/hnavig-agent-smoke hnavig operator steer-proposal 0 --message "
 Use the visible `terminal_id` from `operator terminals` in place of `0` when the
 local tmux target differs. This smoke remains read-only: no attach, no send, no
 resume automation.
+
+## Slice 7: Guarded Send / Apply
+
+This slice closes the raw-`tmux send-keys` gap with an explicit, guarded
+mutation primitive for reviewed steer.
+
+Proof path:
+
+```bash
+hnavig operator send 7 --message "continue from the last verified checkpoint"
+hnavig operator send 7 --proposal-file /path/to/steer-proposal.json
+hnavig mode controller
+hnavig operator send 7 --proposal-file /path/to/steer-proposal.json --run
+```
+
+`operator send` requires an explicit target and exactly one reviewed message
+source: `--message`, `--message-file`, or `--proposal-file`. The default is a
+dry-run plan that prints the exact `tmux send-keys -l` and `tmux send-keys -t
+... C-m` commands without executing them. Actual mutation remains guarded by
+`ACTIVE_CONTROLLER` mode plus an interactive local TTY. It also requires a
+currently resolved tmux target before execution. It does not attach, resume, or
+choose a target automatically.
