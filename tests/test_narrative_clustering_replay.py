@@ -4,8 +4,9 @@ from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "narrative_clustering_replay.py"
 SPEC = importlib.util.spec_from_file_location("narrative_clustering_replay", SCRIPT_PATH)
+assert SPEC is not None, "Failed to create module spec for narrative_clustering_replay.py"
+assert SPEC.loader is not None, "Module spec loader is missing for narrative_clustering_replay.py"
 replay = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(replay)
 
 

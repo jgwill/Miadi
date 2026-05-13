@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Protocol, Tuple
 
 
 REVIEW_THRESHOLD = 0.60
@@ -25,6 +25,12 @@ SEMANTIC_WEIGHT = 0.20
 BUCKET_TTL_SECONDS = 7 * 24 * 60 * 60
 
 
+class RedisLike(Protocol):
+    async def set(self, key: str, value: str) -> Any: ...
+    async def lpush(self, key: str, value: str) -> Any: ...
+    async def expire(self, key: str, seconds: int) -> Any: ...
+
+
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -36,8 +42,6 @@ def _iso_window_start(hour_window: int = 24) -> str:
     if hour_window > 24:
         hour_window = 24
     window_hour = (now.hour // hour_window) * hour_window
-    if window_hour >= 24:
-        window_hour = 0
     start = now.replace(hour=window_hour, minute=0, second=0, microsecond=0)
     return start.isoformat().replace("+00:00", "Z")
 
@@ -250,8 +254,9 @@ def _semantic_signal_score(text: str, use_gpu: bool, device: str) -> float:
         float: Semantic alignment score in the [0.0, 1.0] range.
 
     Notes:
-        GPU tensor operations here are simulation-oriented runtime checks and
-        not a production semantic embedding model.
+        This is a lightweight proxy scorer. GPU tensor operations here are
+        simulation-oriented runtime checks and not a production semantic
+        embedding model.
     """
     normalized = (text or "").lower()
     keywords = [
@@ -452,6 +457,7 @@ def build_bucket(
         },
         "bucket_title": f"{normalized_event.get('subject', {}).get('kind', 'event')} narrative triage",
         "bucket_kind": "issue-thread" if issue_refs else "event-stream",
+        # `status` tracks lifecycle stage; review state lives under review_authority.
         "status": "suggested",
         "confidence": confidence,
         "noise_score": noise_score,
@@ -509,7 +515,7 @@ def build_bucket(
     return bucket
 
 
-async def persist_bucket_records(redis_client: Any, bucket: Dict[str, Any]) -> Dict[str, Any]:
+async def persist_bucket_records(redis_client: RedisLike, bucket: Dict[str, Any]) -> Dict[str, Any]:
     """
     Persist bucket in ncp:* namespace for simulation/replay.
 
