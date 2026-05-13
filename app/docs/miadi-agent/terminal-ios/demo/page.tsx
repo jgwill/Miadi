@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import type { Terminal } from "@xterm/xterm"
@@ -23,6 +23,38 @@ export default function TerminalDemoPage() {
   const [wsUrl, setWsUrl] = useState("")
   const [isConnecting, setIsConnecting] = useState(false)
   const [commandHistory, setCommandHistory] = useState<string[]>([])
+  const [isSecurePage, setIsSecurePage] = useState(false)
+  const [urlPresets, setUrlPresets] = useState([
+    { label: "Local", value: "ws://localhost:3001", note: "browser on Gaia" },
+    { label: "Gaia Tailnet", value: "ws://gaia.tail3b11eb.ts.net:3001", note: "Tailnet devices" },
+  ])
+
+  useEffect(() => {
+    const host = window.location.hostname
+    const securePage = window.location.protocol === "https:"
+    const presets = securePage && host ? [
+      { label: "Secure page", value: `wss://${host}/terminal-ws`, note: "Tailscale Serve" },
+      { label: "Local", value: "ws://localhost:3001", note: "browser on Gaia" },
+      { label: "Gaia Tailnet", value: "ws://gaia.tail3b11eb.ts.net:3001", note: "raw Tailnet" },
+    ] : [
+      { label: "Local", value: "ws://localhost:3001", note: "browser on Gaia" },
+      { label: "Gaia Tailnet", value: "ws://gaia.tail3b11eb.ts.net:3001", note: "Tailnet devices" },
+    ]
+
+    if (!securePage && host && host !== "localhost" && host !== "127.0.0.1") {
+      presets.splice(1, 0, { label: "This host", value: `ws://${host}:3001`, note: "same host as page" })
+    }
+
+    setUrlPresets(presets)
+    setIsSecurePage(securePage)
+    setWsUrl(current => current || (
+      securePage && host
+        ? `wss://${host}/terminal-ws`
+        : host && host !== "127.0.0.1"
+          ? `ws://${host}:3001`
+          : "ws://localhost:3001"
+    ))
+  }, [])
 
   const handleTerminalReady = useCallback((term: Terminal) => {
     setTerminal(term)
@@ -196,6 +228,25 @@ export default function TerminalDemoPage() {
         {/* WebSocket connection form */}
         <section className="mt-6 p-4 bg-neutral-900 rounded-lg border border-neutral-800">
           <h2 className="text-sm font-medium text-neutral-300 mb-3">Connect to PTY Server</h2>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {urlPresets.map((preset) => (
+              <button
+                key={preset.value}
+                onClick={() => {
+                  setWsUrl(preset.value)
+                  setIsConnecting(false)
+                }}
+                className={`px-3 py-2 rounded-lg border text-left transition-colors active:scale-95 ${
+                  wsUrl === preset.value
+                    ? "border-green-500 bg-green-950/40 text-green-200"
+                    : "border-neutral-700 bg-neutral-800 text-neutral-300 hover:border-neutral-500"
+                }`}
+              >
+                <span className="block text-xs font-medium">{preset.label}</span>
+                <span className="block text-[10px] text-neutral-500">{preset.note}</span>
+              </button>
+            ))}
+          </div>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
@@ -219,9 +270,15 @@ export default function TerminalDemoPage() {
               Connect
             </button>
           </div>
-          <p className="mt-2 text-xs text-neutral-500">
-            Enter a WebSocket URL to connect to a real PTY server.
-          </p>
+          {isSecurePage ? (
+            <p className="mt-2 text-xs text-amber-300">
+              This page is loaded over HTTPS. Use the WSS preset; browsers block raw ws:// from secure pages.
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-neutral-500">
+              Local works on Gaia. Tailnet works from devices that can reach gaia.tail3b11eb.ts.net.
+            </p>
+          )}
         </section>
 
         {/* Server setup instructions */}
