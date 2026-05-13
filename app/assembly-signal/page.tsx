@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type {
   AssemblySignal,
+  AssemblySignalAcceptanceTarget,
   AssemblySignalKind,
   AssemblySignalPersona,
 } from "@/lib/assembly-signal-store"
@@ -31,6 +32,7 @@ interface AssemblySignalResponse {
   updatedAt: string
   signals: AssemblySignal[]
   personas: AssemblySignalPersona[]
+  acceptanceTargets: AssemblySignalAcceptanceTarget[]
   unhandledCount: number
 }
 
@@ -46,6 +48,9 @@ const kinds: AssemblySignalKind[] = [
 export default function AssemblySignalPage() {
   const [signals, setSignals] = useState<AssemblySignal[]>([])
   const [personas, setPersonas] = useState<AssemblySignalPersona[]>([])
+  const [acceptanceTargets, setAcceptanceTargets] = useState<
+    AssemblySignalAcceptanceTarget[]
+  >([])
   const [updatedAt, setUpdatedAt] = useState("")
   const [persona, setPersona] = useState("mia")
   const [kind, setKind] = useState<AssemblySignalKind>("note")
@@ -82,6 +87,7 @@ export default function AssemblySignalPage() {
 
       setSignals([...data.signals].reverse())
       setPersonas(data.personas)
+      setAcceptanceTargets(data.acceptanceTargets || [])
       setUpdatedAt(data.updatedAt)
       setStatus(`${data.unhandledCount} unhandled signal${data.unhandledCount === 1 ? "" : "s"}`)
     } catch (error) {
@@ -278,6 +284,30 @@ export default function AssemblySignalPage() {
                 Publish
               </Button>
             </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Acceptance Baseline</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {acceptanceTargets.map((target) => (
+                <div
+                  key={target.id}
+                  className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+                >
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{target.name}</span>
+                    <Badge variant="destructive">{target.status}</Badge>
+                  </div>
+                  <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                    {target.nextAcceptableStep}
+                  </p>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
 

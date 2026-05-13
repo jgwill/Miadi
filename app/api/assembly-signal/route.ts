@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import {
+  ASSEMBLY_SIGNAL_ACCEPTANCE_TARGETS,
   ASSEMBLY_SIGNAL_PERSONAS,
   getAssemblySignalManifestPath,
   markAllAssemblySignalsHandled,
@@ -17,6 +18,7 @@ export async function GET() {
 
   return NextResponse.json({
     ...manifest,
+    acceptanceTargets: ASSEMBLY_SIGNAL_ACCEPTANCE_TARGETS,
     personas: ASSEMBLY_SIGNAL_PERSONAS,
     manifestPath: getAssemblySignalManifestPath(),
     unhandledCount: manifest.signals.filter((signal) => !signal.handled).length,

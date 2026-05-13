@@ -1,6 +1,9 @@
 # Assembly Signal Portal — RISE-Lite Specification
 
-Related issue: <https://github.com/jgwill/Miadi/issues/321>
+Related issues:
+
+- <https://github.com/jgwill/Miadi/issues/321>
+- <https://github.com/jgwill/Miadi/issues/324>
 
 Pattern references:
 
@@ -29,6 +32,7 @@ Core implementation:
 - `PATCH /api/assembly-signal` marks one or all signals handled.
 - `node scripts/assembly-signal-publish.mjs` appends one signal directly from shell.
 - `/assembly-signal` presents the backlog and browser speech-synthesis review.
+- `/assembly-signal` exposes the acceptance baseline for A2A messaging, live story monitoring, narrative performance, and GitHub event storytelling. These remain unacceptable until each has a concrete proof gate.
 
 Deferred:
 
@@ -36,6 +40,15 @@ Deferred:
 - Generated MP3/TTS assets.
 - Notification permission flow.
 - GitHub webhook routing into the manifest.
+
+## Acceptance Baseline For Adjacent Miadi Systems
+
+| System | Current status | Next acceptable step |
+| --- | --- | --- |
+| A2A messaging | Unacceptable: queue/routes exist, but execution is still simulated and trace correlation is not persisted as message data. | Persist trace/reply metadata and prove one real runtime adapter can consume a task and return a result. |
+| Live story monitoring | Unacceptable: stream/UI exist, but operator-visible events are not yet deterministic enough to be trusted as witness state. | Feed deterministic Assembly Signal events into the stream before adding richer narrative remixing. |
+| Narrative performance | Unacceptable: audio/performance paths exist, but operational review is not proven reliable. | Use browser speech over signal text first; add generated audio only after a stable proof. |
+| GitHub event storytelling | Unacceptable: GitHub ETL is useful, but generated story quality is not acceptable as trusted context. | Convert selected GitHub events into terse signals before generating stories. |
 
 ## Data Model
 

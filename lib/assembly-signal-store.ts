@@ -18,6 +18,15 @@ export interface AssemblySignalPersona {
   voiceHint: string
 }
 
+export interface AssemblySignalAcceptanceTarget {
+  id: string
+  name: string
+  status: "unacceptable" | "staging" | "acceptable"
+  currentReality: string
+  nextAcceptableStep: string
+  assemblySignalRole: string
+}
+
 export interface AssemblySignal {
   id: string
   timestamp: string
@@ -81,6 +90,53 @@ export const ASSEMBLY_SIGNAL_PERSONAS: AssemblySignalPersona[] = [
     symbol: "O",
     role: "Human steward",
     voiceHint: "direct, contextual, practical",
+  },
+]
+
+export const ASSEMBLY_SIGNAL_ACCEPTANCE_TARGETS: AssemblySignalAcceptanceTarget[] = [
+  {
+    id: "a2a",
+    name: "A2A messaging",
+    status: "unacceptable",
+    currentReality:
+      "Redis queue and HTTP routes exist, but the demo still simulates execution and traceId is not persisted on stored messages.",
+    nextAcceptableStep:
+      "Persist traceId/reply metadata and prove one real runtime adapter can consume a task and return a result.",
+    assemblySignalRole:
+      "Use signals as the human-visible handoff ledger until A2A has real execution semantics.",
+  },
+  {
+    id: "live-story-monitor",
+    name: "Live story monitoring",
+    status: "unacceptable",
+    currentReality:
+      "The stream and UI exist, but event selection is sampling-oriented and not a deterministic operator witness.",
+    nextAcceptableStep:
+      "Feed deterministic Assembly Signal events into the stream before adding richer narrative remixing.",
+    assemblySignalRole:
+      "Signals provide a small source-of-record that the monitor can safely render first.",
+  },
+  {
+    id: "narrative-performance",
+    name: "Narrative performance",
+    status: "unacceptable",
+    currentReality:
+      "Audio/performance paths are present but unproven as a reliable review surface for operational work.",
+    nextAcceptableStep:
+      "Start with browser speech over handled/unhandled signal text, then graduate to generated audio after a stable proof.",
+    assemblySignalRole:
+      "Signals define the backlog that should be spoken before investing in heavier audio generation.",
+  },
+  {
+    id: "github-event-storytelling",
+    name: "GitHub event storytelling",
+    status: "unacceptable",
+    currentReality:
+      "GitHub ETL is useful, while story generation remains below acceptable quality for trusted operator context.",
+    nextAcceptableStep:
+      "Convert selected GitHub events into terse signals first; only generate stories after those summaries are accurate.",
+    assemblySignalRole:
+      "Signals become the acceptance gate between raw GitHub events and narrative layers.",
   },
 ]
 

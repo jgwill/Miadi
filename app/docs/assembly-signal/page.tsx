@@ -9,6 +9,7 @@ export const metadata = {
 const STATUS_ITEMS = [
   { label: "Feature", value: "Assembly Signal Portal" },
   { label: "Issue", value: "jgwill/Miadi#321" },
+  { label: "Acceptance", value: "jgwill/Miadi#324" },
   { label: "Portal", value: "/assembly-signal" },
   { label: "API", value: "/api/assembly-signal" },
   { label: "Script", value: "pnpm signal:publish" },
@@ -59,6 +60,25 @@ const USE_CASES = [
     title: "Operator note",
     body: "The human records a decision so later agents inherit the working context.",
   },
+]
+
+const ACCEPTANCE_TARGETS = [
+  [
+    "A2A messaging",
+    "Persist trace/reply metadata and prove a real runtime adapter.",
+  ],
+  [
+    "Live story monitoring",
+    "Render deterministic signals before narrative remixing.",
+  ],
+  [
+    "Narrative performance",
+    "Speak signal backlog before generated audio.",
+  ],
+  [
+    "GitHub event storytelling",
+    "Convert selected GitHub events into terse signals before stories.",
+  ],
 ]
 
 const PUBLISH_COMMAND =
@@ -179,6 +199,25 @@ export default function AssemblySignalDocsPage() {
           </div>
         </Section>
 
+        <Section eyebrow="Acceptance baseline" title="What stays gated">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ACCEPTANCE_TARGETS.map(([name, step]) => (
+              <div
+                key={name}
+                className="rounded-lg border border-zinc-800 bg-zinc-900 p-4"
+              >
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-semibold">{name}</h3>
+                  <span className="rounded-full bg-red-950 px-2 py-0.5 font-mono text-[10px] uppercase text-red-200">
+                    unacceptable
+                  </span>
+                </div>
+                <p className="text-sm leading-6 text-zinc-400">{step}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+
         <Section eyebrow="References" title="Why this exists">
           <div className="space-y-3 text-sm leading-6 text-zinc-300">
             <ReferenceLink
@@ -195,6 +234,11 @@ export default function AssemblySignalDocsPage() {
               href="https://github.com/jgwill/Miadi/issues/321"
               label="Miadi #321"
               text="tracks the Miadi adaptation and PR relationship."
+            />
+            <ReferenceLink
+              href="https://github.com/jgwill/Miadi/issues/324"
+              label="Miadi #324"
+              text="tracks acceptance gates for A2A, live story monitoring, narrative performance, and GitHub event storytelling."
             />
           </div>
         </Section>
