@@ -17,6 +17,7 @@ def sample_issue_event():
             "milestone": {"title": "Sprint 10"},
             "html_url": "https://github.com/jgwill/Miadi/issues/239",
         },
+        # GitHub webhook fixtures in this repository commonly use `fullName`.
         "repository": {"fullName": "jgwill/Miadi"},
         "sender": {"login": "octocat", "id": 1},
     }

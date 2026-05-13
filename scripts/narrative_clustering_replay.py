@@ -37,7 +37,10 @@ def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str
             with open(filename, "r", encoding="utf-8") as file:
                 events.append((filename, json.load(file)))
         except json.JSONDecodeError as error:
-            raise RuntimeError(f"Invalid JSON in sample file '{filename}': {error}") from error
+            raise RuntimeError(
+                f"Invalid JSON in sample file '{filename}' at line {error.lineno}, "
+                f"column {error.colno}: {error.msg}"
+            ) from error
     return events
 
 
@@ -122,7 +125,10 @@ def main() -> None:
 
     if args.endpoint:
         if not args.token:
-            raise SystemExit("--token or ITERAX_TOKEN_WRITER is required when --endpoint is provided.")
+            raise SystemExit(
+                "--token argument or ITERAX_TOKEN_WRITER environment variable is required "
+                "when --endpoint is provided."
+            )
         result = post_endpoint(args.endpoint, args.token, events, args.use_gpu, args.preferred_device)
     else:
         result = run_local(events, args.use_gpu, args.preferred_device)

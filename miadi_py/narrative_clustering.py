@@ -275,6 +275,9 @@ def _semantic_signal_score(text: str, use_gpu: bool, device: str) -> float:
         token_count = max(1, len(normalized.split()))
         alpha_chars = sum(1 for ch in normalized if ch.isalpha())
         alpha_ratio = alpha_chars / max(1, len(normalized))
+        # Simulation scaling:
+        # - token_count is clipped to avoid long-text dominance
+        # - features are normalized to ~0..10 before sigmoid
         vector = torch.tensor(
             [float(hits), float(min(token_count, 50) / 10.0), float(alpha_ratio * 10.0)],
             device=device,
@@ -345,9 +348,9 @@ def normalize_event(
             "submodule_touched": False,
         },
     }
-    normalized_event["deterministic_features"]["changed_paths"] = [
-        p for group in normalized_event["deterministic_features"]["changed_paths"] for p in (group if isinstance(group, list) else [])
-    ]
+    normalized_event["deterministic_features"]["changed_paths"] = _flatten_changed_paths(
+        normalized_event["deterministic_features"]["changed_paths"]
+    )
     normalized_event["deterministic_features"]["mentions"] = _extract_mentions(
         normalized_event.get("subject", {}).get("title", "")
     )
@@ -369,6 +372,19 @@ def _extract_mentions(text: str) -> List[str]:
         return []
     words = [w.strip(".,:;()[]{}") for w in text.split()]
     return [w for w in words if w.startswith("#")]
+
+
+def _flatten_changed_paths(changed_paths: List[Any]) -> List[str]:
+    """
+    Flatten commit-level changed path arrays into a single path list.
+    """
+    flattened: List[str] = []
+    for group in changed_paths:
+        if isinstance(group, list):
+            flattened.extend(str(path) for path in group)
+        elif isinstance(group, str):
+            flattened.append(group)
+    return flattened
 
 
 def build_bucket(
@@ -496,6 +512,9 @@ def build_bucket(
 async def persist_bucket_records(redis_client: Any, bucket: Dict[str, Any]) -> Dict[str, Any]:
     """
     Persist bucket in ncp:* namespace for simulation/replay.
+
+    Raises:
+        Exception: Propagates Redis client errors (connection/write failures).
     """
     bucket_id = bucket["bucket_id"]
     deterministic = bucket.get("deterministic_keys", {})
