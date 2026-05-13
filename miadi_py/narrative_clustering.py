@@ -455,6 +455,10 @@ def build_bucket(
     )
     noise_score = round(max(0.0, min(1.0, 1.0 - confidence)), 4)
     review_state = "review_needed" if confidence < REVIEW_THRESHOLD else "accepted"
+    story_form_candidate = "Narrative Clustering Upgrade"
+    story_beat_candidate = (
+        f"{_safe_str(normalized_event.get('source_type'), 'unknown')}.{_safe_str(normalized_event.get('source_action'), 'observed')}"
+    )
 
     bucket_id = bucket_id_from_parts(
         repo=repo_full_name,
@@ -481,12 +485,12 @@ def build_bucket(
         "semantic_summary": {
             "tension": "incoming event requires routing and narrative interpretation",
             "desired_outcome": "traceable narrative bucket for review and beat linkage",
-            "story_form_candidate": "Narrative Clustering Upgrade",
-            "story_beat_candidate": f"{normalized_event.get('source_type')}.{normalized_event.get('source_action')}",
+            "story_form_candidate": story_form_candidate,
+            "story_beat_candidate": story_beat_candidate,
         },
         "story_candidates": {
-            "story_form_candidates": ["Narrative Clustering Upgrade"],
-            "story_beat_candidates": [f"{normalized_event.get('source_type')}.{normalized_event.get('source_action')}"],
+            "story_form_candidates": [story_form_candidate],
+            "story_beat_candidates": [story_beat_candidate],
         },
         "routing": {
             "github_labels_add": ["narrative", "triage"] + (["bucket-review-needed"] if review_state == "review_needed" else []),

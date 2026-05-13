@@ -132,7 +132,9 @@ def test_bucket_storytelling_contract_shape(event):
     assert bucket["review_authority"]["review_state"] in {"accepted", "review_needed"}
     assert "routing" in bucket and "agent_route" in bucket["routing"]
     assert "evidence" in bucket and len(bucket["evidence"]) >= 1
-    assert "story_candidates" in bucket and bucket["story_candidates"]["story_beat_candidates"]
+    assert "story_candidates" in bucket
+    assert isinstance(bucket["story_candidates"]["story_beat_candidates"], list)
+    assert len(bucket["story_candidates"]["story_beat_candidates"]) > 0
     assert "provenance" in bucket and bucket["provenance"]["transformation_chain"] == [
         "raw_event",
         "normalized_event",

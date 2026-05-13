@@ -95,6 +95,11 @@ QMD-aware extension note:
 - `accountability_risk` (consent/provenance/voice ambiguity)
 - `uncertainty_signals` (missing context, conflicting evidence)
 
+`community_collaborator_signal` guidance:
+- Shape: `{ "source": "<event|text|routing>", "kind": "<consumer|contributor|reviewer>", "reason": "<short evidence-backed rationale>" }`
+- Populate only when evidence references collaboration intent (for example: onboarding asks, contribution offers, cross-repo coordination requests).
+- Use as a routing hint, not as an auto-promotion trigger; review gates still apply.
+
 ## Narrative bucket schema
 
 ```json

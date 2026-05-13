@@ -58,7 +58,10 @@
             "type": "object",
             "required": ["intent", "payload"],
             "properties": {
-              "intent": { "type": "string" },
+              "intent": {
+                "type": "string",
+                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note", "other"]
+              },
               "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
               "source": { "type": "string" }
             },
@@ -143,7 +146,10 @@
             "type": "object",
             "required": ["intent", "payload"],
             "properties": {
-              "intent": { "type": "string" },
+              "intent": {
+                "type": "string",
+                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note", "other"]
+              },
               "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
               "source": { "type": "string" }
             },
