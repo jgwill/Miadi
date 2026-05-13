@@ -54,6 +54,7 @@ hnavig operator registry save
 hnavig operator registry last-known
 hnavig operator registry drift
 hnavig operator checkpoint
+hnavig operator checkpoint --write
 ```
 
 ## Fast Demo Path For This Branch
@@ -193,6 +194,8 @@ hnavig operator registry drift
 hnavig operator checkpoint
 hnavig operator checkpoint --target 7 --peek-lines 20
 hnavig operator checkpoint --format json
+hnavig operator checkpoint --write
+hnavig operator checkpoint --target 7 --peek-lines 20 --write
 ```
 
 The registry is a read-only awareness surface after capture: `save` appends a
@@ -204,6 +207,10 @@ fields such as universe and attach commands.
 `operator checkpoint` combines current terminals, the last-known registry
 metadata, drift summary, stale/last-seen hints, and safe entry commands. It does
 not capture scrollback unless `--target` is provided.
+
+Add `--write` to save a portable Markdown and JSON handoff under
+`HNAVIG_HOME/operator/checkpoints/`. This serializes the same checkpoint report;
+it does not attach, resume, or mutate terminals.
 
 ### Context (R2)
 
