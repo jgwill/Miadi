@@ -78,6 +78,41 @@ def main(ctx: click.Context) -> None:
 
 
 # ---------------------------------------------------------------------------
+# init
+# ---------------------------------------------------------------------------
+
+
+@main.command("init")
+@click.option("--force", is_flag=True, default=False,
+              help="Overwrite existing files in ~/.hermes/")
+def init_config(force: bool) -> None:
+    """Scaffold ~/.hermes/ with starter config.yml and universes.yml."""
+    import importlib.resources as pkg_resources
+
+    config_dir = get_config_dir()
+    config_dir.mkdir(parents=True, exist_ok=True)
+
+    data_pkg = pkg_resources.files("hermes_navigator") / "data"
+    targets = {
+        "config.yml": config_dir / "config.yml",
+        "universes.yml": config_dir / "universes.yml",
+    }
+
+    for src_name, dst in targets.items():
+        if dst.exists() and not force:
+            console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
+            continue
+        src_bytes = (data_pkg / src_name).read_bytes()
+        dst.write_bytes(src_bytes)
+        console.print(f"[green]wrote[/green] {dst}")
+
+    console.print(
+        f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'universes.yml'}[/cyan] "
+        "to define your universes, then run [bold]hnavig detect[/bold]."
+    )
+
+
+# ---------------------------------------------------------------------------
 # detect
 # ---------------------------------------------------------------------------
 
