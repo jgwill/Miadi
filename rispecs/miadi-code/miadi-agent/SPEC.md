@@ -45,6 +45,8 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 - The former “intelligent agent” idea did not mature into a durable runtime boundary.
 - The Hermes-agent fork is the best candidate to become that runtime.
 - We want the runtime to live under a named boundary such as `./runtime/hermes-agent` and be treated as a service component, not as random application code.
+- A concrete editor client already exists in `/workspace/repos/miadisabelle/hermes-vscode`, where a VS Code sidebar launches `hermes acp` and speaks JSON-RPC over stdio for `session/new`, `session/prompt`, streaming updates, and permission/tool flows.
+- That means Miadi-Agent does not need to invent its first conversational IDE surface from zero; it can treat ACP as the first stable operator-session seam and adapt it into Mighty Eagle and IronSilk workflows.
 
 In practice, this means:
 - the runtime can be checked out as a fork, submodule, or pinned artifact
@@ -152,6 +154,31 @@ The runtime itself should own:
 - logging/tracing
 - capability dispatch
 
+## ACP-first Operator Surface
+
+The first editor-native surface for Miadi-Agent should be ACP-backed rather than bespoke.
+
+Working interpretation:
+
+```text
+VS Code sidebar / future Miadi operator panel
+  -> ACP client
+  -> `hermes acp` runtime session
+  -> Miadi adapter / orchestration hooks
+```
+
+Why this matters:
+- it preserves one authoritative runtime session model
+- it allows session reuse and continuity to stay with the runtime
+- it lets Mighty Eagle and IronSilk host discussion with Miadi-Agent in-place
+- it reduces the risk of building a second agent implementation inside the editor shell
+
+What remains Miadi-specific:
+- workspace declarations and launch presets
+- session metadata and artifact routing
+- PDE/STC-aware context injection
+- policy over which tools, repos, and runtime profiles are exposed
+
 ---
 
 ## Creative Advancement Scenarios
@@ -174,6 +201,12 @@ The runtime itself should own:
 **Natural Progression**: the fork is treated as a boundary with a narrow contract.  
 **Resolution**: the service can evolve without freezing the runtime forever.
 
+### 4. Editor-native discussion in Mighty Eagle and IronSilk
+**Desired Outcome**: the operator can open the active code/runtime workspace and talk to Miadi-Agent there.  
+**Current Reality**: the Hermes VS Code fork already proves an ACP-backed sidebar surface.  
+**Natural Progression**: Miadi reuses that ACP pattern and adds Miadi-specific workspace context, launch presets, and artifact routing.  
+**Resolution**: the extension becomes part of the Miadi-Agent setup rather than an unrelated convenience tool.
+
 ---
 
 ## Initial Acceptance Criteria
@@ -181,6 +214,7 @@ The runtime itself should own:
 - A named runtime boundary exists at `./runtime/hermes-agent` or its equivalent sandboxed deployment path.
 - The runtime can be checked out from a pinned fork or submodule without mixing into unrelated app code.
 - Miadi-Agent can receive and execute delegated tasks in the Miadi service context.
+- Miadi-Agent can also be reached through an ACP-backed editor surface that preserves runtime session continuity.
 - The runtime supports the same core capabilities as Miadi-Code or a clearly documented equivalent.
 - The old “intelligent agent” idea is replaced by a concrete, inspectable runtime contract.
 
@@ -191,6 +225,7 @@ The runtime itself should own:
 - Is Miadi-Agent best shipped as a local process, service container, or separate package?
 - Which Miadi-Code features must be exact parity, and which can be service-native equivalents?
 - What is the minimum API surface the Miadi server/service needs from the runtime?
+- Which parts of the ACP session model should remain runtime-native, and which should be translated into Miadi-specific operator metadata?
 - Should the runtime eventually become its own repo, or remain a forked boundary under Miadi?
 
 ---

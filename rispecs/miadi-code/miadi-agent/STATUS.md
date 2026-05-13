@@ -16,6 +16,7 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 - Shape: thin adapter + replaceable runtime boundary
 - Relationship: successor to the older “intelligent agent” idea
 - A2A runtime interpretation: specified under `./a2a/` as historical/reference contract material pending runtime revalidation
+- ACP-backed editor surface: proposed as the first operator-facing session seam for Mighty Eagle / IronSilk
 
 ## What is not yet built
 
@@ -23,6 +24,7 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 - service launcher
 - real runtime launcher implementation through the accepted contract
 - delegation orchestration
+- ACP-backed Miadi operator extension/preset wiring
 - parity validation against Miadi-Code
 
 ## What is now being specified for phase 1
@@ -33,4 +35,4 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 
 ## Next step
 
-Review and accept the phase-1 contract bundle before adding launcher or adapter code beyond the thinnest possible scaffold.
+Accept ACP as the first editor-session seam, then define the Miadi-specific launch preset, workspace context injection, and artifact-routing contract around it.
