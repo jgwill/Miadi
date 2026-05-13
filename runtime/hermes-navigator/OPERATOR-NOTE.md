@@ -99,3 +99,27 @@ hnavig operator steer-proposal 7 --message "continue" --peek-lines 40
 includes a peek excerpt, records the proposed message, and prints manual
 `tmux send-keys` suggestions clearly marked as suggestions only. It never calls
 `tmux send-keys`.
+
+## Slice 6: Agent Install Smoke
+
+This slice verifies that a fresh agent can install the published package and use
+the existing operator workflow without source-checkout assumptions.
+
+Proof path:
+
+```bash
+python -m venv /tmp/hnavig-agent-smoke-venv
+source /tmp/hnavig-agent-smoke-venv/bin/activate
+pip install -U hermes-navigator
+hnavig --help
+hnavig operator --help
+
+HNAVIG_HOME=/tmp/hnavig-agent-smoke hnavig operator terminals --format json
+HNAVIG_HOME=/tmp/hnavig-agent-smoke hnavig operator checkpoint --format json
+HNAVIG_HOME=/tmp/hnavig-agent-smoke hnavig operator checkpoint --write
+HNAVIG_HOME=/tmp/hnavig-agent-smoke hnavig operator steer-proposal 0 --message "Please summarize your current state and wait for human confirmation." --write
+```
+
+Use the visible `terminal_id` from `operator terminals` in place of `0` when the
+local tmux target differs. This smoke remains read-only: no attach, no send, no
+resume automation.
