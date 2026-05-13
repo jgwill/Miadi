@@ -49,3 +49,19 @@ The registry separates observed tmux fields from inferred Navigator fields.
 Observed fields include session id, pane id, cwd, command, pid, and attach
 state. Inferred fields include universe confidence and generated attach/switch
 commands. Every snapshot includes provenance and `recorded_at`.
+
+## Slice 3: Operator Checkpoint
+
+This slice answers: what is going on, and where can I safely enter?
+
+Proof path:
+
+```bash
+hnavig operator checkpoint
+hnavig operator checkpoint --target 7 --peek-lines 20
+hnavig operator checkpoint --format json
+```
+
+`checkpoint` is read-only. It combines current terminals, last-known registry
+metadata, drift summary, stale/last-seen hints, and safe attach/switch/select
+commands. It only captures scrollback when `--target` is explicit.
