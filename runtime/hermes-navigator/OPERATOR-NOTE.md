@@ -81,3 +81,21 @@ hnavig operator checkpoint --target 7 --peek-lines 20 --write
 `HNAVIG_HOME/operator/checkpoints/<timestamp>-operator-checkpoint.*`. The
 artifacts include provenance, the source command, and the no-attach/no-resume
 safety note. It does not create a new storage schema or mutate terminals.
+
+## Slice 5: Steer Proposal
+
+This slice creates a human-reviewable follow-up message for one target without
+sending it.
+
+Proof path:
+
+```bash
+hnavig operator steer-proposal 7 --message "continue from here"
+hnavig operator steer-proposal 7 --message-file prompt.md --write
+hnavig operator steer-proposal 7 --message "continue" --peek-lines 40
+```
+
+`steer-proposal` is read-only. It resolves the explicit target, optionally
+includes a peek excerpt, records the proposed message, and prints manual
+`tmux send-keys` suggestions clearly marked as suggestions only. It never calls
+`tmux send-keys`.
