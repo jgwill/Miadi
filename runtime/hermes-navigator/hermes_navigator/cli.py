@@ -54,6 +54,13 @@ from hermes_navigator.terminal_inventory import (
     run_attach,
 )
 from hermes_navigator.terminal_registry import TerminalRegistry
+from hermes_navigator.terminal_send import (
+    build_operator_send_plan,
+    execute_operator_send,
+    format_operator_send_plan,
+    load_reviewed_send_message,
+    source_command_for_send,
+)
 from hermes_navigator.terminal_steer import (
     build_operator_steer_proposal,
     format_operator_steer_proposal,
@@ -513,6 +520,104 @@ def operator_steer_proposal(
         return
 
     click.echo(format_operator_steer_proposal(proposal))
+
+
+@operator.command("send")
+@click.argument("target")
+@click.option("--message", default=None, help="Inline reviewed message to send.")
+@click.option("--message-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="File containing the reviewed message to send.")
+@click.option("--proposal-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="Reviewed steer proposal JSON artifact to apply.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Execute tmux send-keys instead of printing the dry-run plan.")
+@click.pass_context
+def operator_send(
+    ctx: click.Context,
+    target: str,
+    message: str | None,
+    message_file: Path | None,
+    proposal_file: Path | None,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Print or execute a guarded tmux send/apply for one explicit target."""
+    try:
+        reviewed_message, message_source = load_reviewed_send_message(
+            message=message,
+            message_file=message_file,
+            proposal_file=proposal_file,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    if not reviewed_message.strip():
+        raise click.UsageError("Reviewed send message cannot be empty.")
+
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    source_command = source_command_for_send(
+        target,
+        message=message,
+        message_file=message_file,
+        proposal_file=proposal_file,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_operator_send_plan(
+            detector,
+            target=target,
+            message=reviewed_message,
+            message_source=message_source,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_operator_send_plan(plan))
+        return
+
+    if plan.resolution_status != "resolved":
+        console.print(
+            "[yellow]Send/apply execution requires a currently resolved tmux target.[/yellow] "
+            "Run `hnavig operator terminals` and retry with a visible target."
+        )
+        sys.exit(2)
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Send/apply execution requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Send/apply execution requires an interactive local terminal.[/yellow] "
+            "Run the printed dry-run commands manually from your shell."
+        )
+        sys.exit(2)
+
+    try:
+        execute_operator_send(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(f"[green]Sent[/green] reviewed message to [bold]{target}[/bold].")
 
 
 @operator.command("terminals")
