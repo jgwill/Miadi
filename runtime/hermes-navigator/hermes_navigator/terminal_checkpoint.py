@@ -5,8 +5,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
 from typing import Any
 
+from hermes_navigator.paths import get_config_dir
 from hermes_navigator.terminal_inventory import (
     TerminalInventory,
     TerminalTarget,
@@ -77,6 +81,20 @@ class OperatorCheckpoint:
             "drift": self.drift.to_dict(),
             "stale_terminals": self.stale_terminals,
             "peek": self.peek.to_dict() if self.peek else None,
+        }
+
+
+@dataclass(frozen=True)
+class CheckpointArtifactPaths:
+    """Paths written for a portable operator checkpoint handoff."""
+
+    markdown_path: Path
+    json_path: Path
+
+    def to_dict(self) -> dict:
+        return {
+            "markdown_path": str(self.markdown_path),
+            "json_path": str(self.json_path),
         }
 
 
@@ -174,6 +192,117 @@ def format_operator_checkpoint(report: OperatorCheckpoint) -> str:
             lines.extend(f"    {line}" for line in content.splitlines())
         else:
             lines.append("    [unavailable]")
+
+    return "\n".join(lines)
+
+
+def write_operator_checkpoint(
+    report: OperatorCheckpoint,
+    source_command: str,
+    output_dir: Path | None = None,
+) -> CheckpointArtifactPaths:
+    """Write checkpoint handoff artifacts as Markdown and JSON."""
+    output_dir = output_dir or (get_config_dir() / "operator" / "checkpoints")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    basename = f"{_filename_timestamp(report.generated_at)}-operator-checkpoint"
+    markdown_path = output_dir / f"{basename}.md"
+    json_path = output_dir / f"{basename}.json"
+
+    payload = {
+        "artifact_type": "operator_checkpoint_handoff",
+        "checkpoint": report.to_dict(),
+        "provenance": _artifact_provenance(source_command),
+    }
+    markdown_path.write_text(format_operator_checkpoint_markdown(report, source_command))
+    json_path.write_text(json.dumps(payload, indent=2) + "\n")
+    return CheckpointArtifactPaths(
+        markdown_path=markdown_path,
+        json_path=json_path,
+    )
+
+
+def format_operator_checkpoint_markdown(
+    report: OperatorCheckpoint,
+    source_command: str,
+) -> str:
+    """Return a portable Markdown handoff for an operator checkpoint."""
+    provenance = _artifact_provenance(source_command)
+    lines = [
+        "# Hermes Navigator Operator Checkpoint",
+        "",
+        f"- timestamp: `{report.generated_at}`",
+        f"- registry: `{report.registry_path}`",
+        f"- HNAVIG_HOME: `{provenance['hnavig_home']}`",
+        f"- source command: `{source_command}`",
+        f"- safety: {provenance['safety_note']}",
+        "",
+        "## Current Terminals",
+        "",
+    ]
+    if not report.current_terminals:
+        lines.append("No current terminals detected.")
+        lines.append("")
+    for terminal in report.current_terminals:
+        current = terminal.current
+        commands = terminal.commands
+        lines.extend(
+            [
+                f"### {current['terminal_id']} / {current['pane_id']}",
+                "",
+                f"- cwd: `{current['cwd']}`",
+                f"- command: `{current['command']}`",
+                f"- attached clients: `{current['session_attached']}`",
+                f"- universe: `{current.get('universe_id') or 'unknown'}`",
+                f"- last_seen: `{terminal.last_seen or 'never'}`",
+                "",
+                "```bash",
+                commands["attach"],
+                commands["switch"],
+                commands["select_pane"],
+                "```",
+                "",
+            ]
+        )
+
+    lines.extend(
+        [
+            "## Last-Known Registry",
+            "",
+            f"- recorded_at: `{_last_known_text(report.last_known, 'recorded_at')}`",
+            f"- terminals: `{_last_known_text(report.last_known, 'terminal_count')}`",
+            "",
+            "## Drift Summary",
+            "",
+            f"- added: `{len(report.drift.added)}`",
+            f"- removed: `{len(report.drift.removed)}`",
+            f"- changed: `{len(report.drift.changed)}`",
+            "",
+        ]
+    )
+    if report.stale_terminals:
+        lines.extend(["## Stale Terminals", ""])
+        for stale in report.stale_terminals:
+            lines.append(
+                f"- `{stale['terminal_id']}` pane `{stale['pane_id']}` "
+                f"last_seen `{stale['last_seen']}`"
+            )
+        lines.append("")
+
+    if report.peek:
+        lines.extend(
+            [
+                "## Peek Excerpt",
+                "",
+                f"- target: `{report.peek.target}`",
+                f"- resolved: `{_peek_resolved_text(report.peek)}`",
+                f"- lines_requested: `{report.peek.lines_requested}`",
+                "",
+                "```text",
+                report.peek.content or "[unavailable]",
+                "```",
+                "",
+            ]
+        )
 
     return "\n".join(lines)
 
@@ -276,4 +405,22 @@ def _peek_resolved_text(peek: CheckpointPeek) -> str:
         f"{peek.resolved.get('terminal_id')} "
         f"pane={peek.resolved.get('pane_id')} "
         f"cwd={peek.resolved.get('cwd')}"
+    )
+
+
+def _artifact_provenance(source_command: str) -> dict[str, str]:
+    return {
+        "hnavig_home": str(get_config_dir()),
+        "hnavig_home_env": os.environ.get("HNAVIG_HOME", ""),
+        "source_command": source_command,
+        "safety_note": "no attach, no resume automation, no terminal mutation",
+    }
+
+
+def _filename_timestamp(timestamp: str) -> str:
+    return (
+        timestamp.replace("+00:00", "Z")
+        .replace(":", "")
+        .replace("-", "")
+        .replace(".", "")
     )

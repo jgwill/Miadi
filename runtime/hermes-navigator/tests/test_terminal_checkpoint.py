@@ -13,6 +13,7 @@ from hermes_navigator.cli import main
 from hermes_navigator.terminal_checkpoint import (
     build_operator_checkpoint,
     format_operator_checkpoint,
+    write_operator_checkpoint,
 )
 from hermes_navigator.terminal_inventory import TerminalTarget
 from hermes_navigator.terminal_registry import TerminalRegistry
@@ -168,3 +169,107 @@ def test_cli_checkpoint_target_text_includes_peek(
     assert "scrollback" in result.output
     assert "tmux attach -t 7" in result.output
 
+
+def test_write_operator_checkpoint_writes_markdown_and_json(tmp_path: Path) -> None:
+    registry = TerminalRegistry(tmp_path / "terminal-registry.jsonl")
+    registry.append_snapshot([_target()])
+
+    with patch(
+        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        return_value=[_target()],
+    ):
+        report = build_operator_checkpoint(
+            UniverseDetector(tmp_path / "missing.yml"),
+            registry=registry,
+        )
+
+    paths = write_operator_checkpoint(
+        report,
+        source_command="hnavig operator checkpoint --write",
+        output_dir=tmp_path / "checkpoints",
+    )
+
+    assert paths.markdown_path.exists()
+    assert paths.json_path.exists()
+    markdown = paths.markdown_path.read_text()
+    payload = json.loads(paths.json_path.read_text())
+    assert report.generated_at in markdown
+    assert payload["checkpoint"]["generated_at"] == report.generated_at
+    assert payload["checkpoint"]["drift"]["current_count"] == 1
+    assert payload["provenance"]["source_command"] == "hnavig operator checkpoint --write"
+    assert payload["provenance"]["safety_note"] == (
+        "no attach, no resume automation, no terminal mutation"
+    )
+    assert "tmux attach -t 7" in markdown
+    assert "- added: `0`" in markdown
+
+
+def test_cli_checkpoint_write_prints_paths_and_uses_hnavig_home(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+    TerminalRegistry(tmp_path / "operator" / "terminal-registry.jsonl").append_snapshot(
+        [_target()]
+    )
+
+    runner = CliRunner()
+    with patch(
+        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        return_value=[_target()],
+    ):
+        result = runner.invoke(main, ["operator", "checkpoint", "--write"])
+
+    assert result.exit_code == 0
+    lines = result.output.strip().splitlines()
+    markdown_path = Path(lines[0].replace("Markdown: ", ""))
+    json_path = Path(lines[1].replace("JSON: ", ""))
+    assert markdown_path.parent == tmp_path / "operator" / "checkpoints"
+    assert json_path.parent == tmp_path / "operator" / "checkpoints"
+    assert markdown_path.exists()
+    assert json_path.exists()
+    payload = json.loads(json_path.read_text())
+    assert payload["provenance"]["hnavig_home"] == str(tmp_path)
+    assert payload["checkpoint"]["generated_at"] in markdown_path.read_text()
+
+
+def test_cli_checkpoint_write_with_target_includes_peek_artifact(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
+    monkeypatch.delenv("HERMES_HOME", raising=False)
+
+    runner = CliRunner()
+    with patch(
+        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        return_value=[_target()],
+    ), patch(
+        "hermes_navigator.terminal_checkpoint.capture_target",
+        return_value="peeked output",
+    ):
+        result = runner.invoke(
+            main,
+            [
+                "operator",
+                "checkpoint",
+                "--target",
+                "7",
+                "--peek-lines",
+                "20",
+                "--write",
+            ],
+        )
+
+    assert result.exit_code == 0
+    json_path = Path(result.output.strip().splitlines()[1].replace("JSON: ", ""))
+    payload = json.loads(json_path.read_text())
+    markdown_path = Path(
+        result.output.strip().splitlines()[0].replace("Markdown: ", "")
+    )
+    markdown = markdown_path.read_text()
+    assert payload["checkpoint"]["peek"]["target"] == "7"
+    assert payload["checkpoint"]["peek"]["content"] == "peeked output"
+    assert payload["checkpoint"]["peek"]["lines_requested"] == 20
+    assert "peeked output" in markdown
