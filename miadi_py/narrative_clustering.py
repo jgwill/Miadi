@@ -6,7 +6,6 @@ Traceability: jgwill/Miadi#314
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -83,12 +82,15 @@ def _detect_source_action(payload: Dict[str, Any], fallback: str = "observed") -
 
 def _extract_repo(payload: Dict[str, Any]) -> Dict[str, str]:
     repository = payload.get("repository", {}) if isinstance(payload.get("repository"), dict) else {}
-    full_name = _safe_str(repository.get("full_name"), "")
+    full_name = _safe_str(repository.get("full_name") or repository.get("fullName"), "")
     owner = ""
     name = ""
     if full_name and "/" in full_name:
         owner, name = full_name.split("/", 1)
-    owner = _safe_str(repository.get("owner", {}).get("login"), owner) if isinstance(repository.get("owner"), dict) else owner
+    if isinstance(repository.get("owner"), dict):
+        owner = _safe_str(repository.get("owner", {}).get("login"), owner)
+    elif isinstance(repository.get("owner"), str):
+        owner = _safe_str(repository.get("owner"), owner)
     name = _safe_str(repository.get("name"), name)
     if not full_name and owner and name:
         full_name = f"{owner}/{name}"

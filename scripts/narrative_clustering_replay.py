@@ -28,7 +28,7 @@ from miadi_py.narrative_clustering import build_bucket, detect_gpu_capabilities,
 
 def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str, Any]]]:
     """Load sample files and return `(filename, event_dict)` tuples."""
-    files = sorted(glob.glob(sample_glob))
+    files = sorted(glob.glob(sample_glob, recursive=True))
     if limit > 0:
         files = files[:limit]
     events: List[Tuple[str, Dict[str, Any]]] = []
@@ -39,6 +39,18 @@ def load_sample_events(sample_glob: str, limit: int) -> List[Tuple[str, Dict[str
         except json.JSONDecodeError as error:
             raise RuntimeError(f"Invalid JSON in sample file '{filename}': {error}") from error
     return events
+
+
+def resolve_profile_glob(profile: str) -> str:
+    """
+    Resolve built-in replay profiles to a glob pattern.
+    """
+    normalized = (profile or "sample-issues").strip().lower()
+    if normalized == "github-webhook":
+        return str(REPO_ROOT / "**" / "webhook-replay-fixtures" / "*.json")
+    if normalized == "sample-issues":
+        return str(REPO_ROOT / "samples" / "*.json")
+    return str(REPO_ROOT / "samples" / "*.json")
 
 
 def run_local(events: List[Tuple[str, Dict[str, Any]]], use_gpu: bool, preferred_device: str | None) -> Dict[str, Any]:
@@ -83,7 +95,13 @@ def post_endpoint(endpoint: str, token: str, events: List[Tuple[str, Dict[str, A
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Replay webhook samples through narrative clustering simulation.")
-    parser.add_argument("--sample-glob", default="samples/issues/*.json", help="Glob for sample event files.")
+    parser.add_argument(
+        "--profile",
+        choices=["github-webhook", "sample-issues"],
+        default="github-webhook",
+        help="Replay profile to choose default fixture source.",
+    )
+    parser.add_argument("--sample-glob", default="", help="Optional explicit glob for sample event files.")
     parser.add_argument("--limit", type=int, default=5, help="Max number of samples to replay.")
     parser.add_argument("--use-gpu", action="store_true", help="Request GPU semantic simulation path.")
     parser.add_argument(
@@ -97,9 +115,10 @@ def main() -> None:
     parser.add_argument("--output", default="", help="Optional output JSON file path.")
     args = parser.parse_args()
 
-    events = load_sample_events(args.sample_glob, args.limit)
+    selected_glob = args.sample_glob or resolve_profile_glob(args.profile)
+    events = load_sample_events(selected_glob, args.limit)
     if not events:
-        raise SystemExit(f"No events found for glob: {args.sample_glob}")
+        raise SystemExit(f"No events found for glob: {selected_glob}")
 
     if args.endpoint:
         if not args.token:
