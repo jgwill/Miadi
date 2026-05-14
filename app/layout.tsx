@@ -26,6 +26,7 @@ export const metadata: Metadata = {
 const darkReaderHydrationGuard = `
 (() => {
   const selector = [
+    "[__gcruniqueid]",
     "[style*='--darkreader-inline']",
     "[data-darkreader-inline-bgcolor]",
     "[data-darkreader-inline-border]",
@@ -35,6 +36,7 @@ const darkReaderHydrationGuard = `
     "[data-darkreader-inline-stroke]"
   ].join(",");
   const attributeFilter = [
+    "__gcruniqueid",
     "style",
     "data-darkreader-inline-bgcolor",
     "data-darkreader-inline-border",
@@ -48,7 +50,7 @@ const darkReaderHydrationGuard = `
     if (!(node instanceof Element) || !node.matches(selector)) return;
 
     Array.from(node.attributes).forEach((attr) => {
-      if (attr.name.startsWith("data-darkreader")) {
+      if (attr.name === "__gcruniqueid" || attr.name.startsWith("data-darkreader")) {
         node.removeAttribute(attr.name);
       }
     });
