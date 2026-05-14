@@ -46,6 +46,9 @@ hnavig daemon
 # Install/start as a user service
 hnavig service install --interval 15 --now
 
+# Release/install smoke gate
+hnavig doctor --release-target 0.7.0
+
 # Operator cockpit: know/enter existing tmux work
 hnavig operator terminals
 hnavig operator peek 7 --lines 80
@@ -56,6 +59,8 @@ hnavig operator registry drift
 hnavig operator checkpoint
 hnavig operator checkpoint --write
 hnavig operator steer-proposal 7 --message "continue from the visible prompt"
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
+hnavig session attach ava-260512
 ```
 
 ## Fast Demo Path For This Branch
@@ -242,6 +247,15 @@ hnavig context --since 30m
 ### Sessions (R7)
 
 ```bash
+# Tmux-style named session plan (dry-run by default)
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
+hnavig session attach ava-260512
+
+# Execute from a local human-controlled terminal
+hnavig mode controller
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk --run
+hnavig session attach ava-260512 --run
+
 # Create a named session
 hnavig session create aureon-refactor-2025
 
@@ -254,6 +268,22 @@ hnavig session list
 # Archive a session
 hnavig session archive aureon-refactor-2025
 ```
+
+`session new` and `session attach` are tmux-backed verbs for the v0.7.0
+Hermes-Agent CLI base. They print exact tmux commands by default; execution
+requires `ACTIVE_CONTROLLER` mode and an interactive local terminal.
+
+### Doctor / Release Gate
+
+```bash
+hnavig doctor
+hnavig doctor --release-target 0.7.0 --strict
+hnavig doctor --release-target 0.7.0 --require-daemon --strict
+```
+
+`doctor` checks package version, state/config shape, tmux availability, daemon
+ping/context readiness, user service hints, and the operator/session CLI
+surfaces needed before workspace registry work.
 
 ### Mode
 

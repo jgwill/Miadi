@@ -31,9 +31,13 @@ from hermes_navigator.daemon import NavigatorDaemon, query_daemon
 from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
-from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.models import NamedSession, NavigatorMode, ProposedAction, SceneProfile
 from hermes_navigator.operator_report import OperatorReporter, format_operator_report
 from hermes_navigator.paths import get_config_dir
+from hermes_navigator.release_gate import (
+    ReleaseGateReport,
+    build_release_gate_report,
+)
 from hermes_navigator.scene import SceneLauncher, SceneStore
 from hermes_navigator.service import (
     SERVICE_NAME,
@@ -52,6 +56,14 @@ from hermes_navigator.terminal_inventory import (
     attach_commands,
     capture_target,
     run_attach,
+)
+from hermes_navigator.tmux_session import (
+    NamedTmuxSessionPlan,
+    build_named_tmux_session_plan,
+    execute_named_tmux_attach,
+    execute_named_tmux_new,
+    format_named_tmux_session_plan,
+    source_command_for_named_session,
 )
 from hermes_navigator.terminal_registry import TerminalRegistry
 from hermes_navigator.terminal_send import (
@@ -127,6 +139,106 @@ def init_config(force: bool) -> None:
     console.print(
         f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'universes.yml'}[/cyan] "
         "to define your universes, then run [bold]hnavig detect[/bold]."
+    )
+
+
+# ---------------------------------------------------------------------------
+# doctor / release gate
+# ---------------------------------------------------------------------------
+
+
+@main.command("doctor")
+@click.option("--release-target", default=None,
+              help="Expected package version for release validation, e.g. 0.7.0.")
+@click.option("--require-daemon", is_flag=True, default=False,
+              help="Treat missing daemon ping as a failed check.")
+@click.option("--strict", is_flag=True, default=False,
+              help="Exit non-zero when any required check fails.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def doctor(
+    ctx: click.Context,
+    release_target: str | None,
+    require_daemon: bool,
+    strict: bool,
+    fmt: str,
+) -> None:
+    """Run the Hermes Navigator release/install smoke gate."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    report = build_release_gate_report(
+        cfg,
+        release_target=release_target,
+        require_daemon=require_daemon,
+    )
+    _add_cli_surface_checks(report)
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        _print_release_gate_report(report)
+
+    if strict and not report.ok:
+        sys.exit(1)
+
+
+def _add_cli_surface_checks(report: ReleaseGateReport) -> None:
+    required_paths = [
+        ("operator", "terminals"),
+        ("operator", "checkpoint"),
+        ("operator", "steer-proposal"),
+        ("operator", "send"),
+        ("session", "new"),
+        ("session", "attach"),
+    ]
+    missing = [
+        " ".join(path)
+        for path in required_paths
+        if _get_click_command(path) is None
+    ]
+    if missing:
+        report.add(
+            "cli_surfaces",
+            "fail",
+            "missing: " + ", ".join(missing),
+        )
+        return
+    report.add(
+        "cli_surfaces",
+        "ok",
+        "operator terminals/checkpoint/steer-proposal/send and session new/attach",
+    )
+
+
+def _get_click_command(path: tuple[str, ...]) -> click.Command | None:
+    command: click.Command = main
+    for part in path:
+        if not isinstance(command, click.Group):
+            return None
+        command = command.commands.get(part)  # type: ignore[assignment]
+        if command is None:
+            return None
+    return command
+
+
+def _print_release_gate_report(report: ReleaseGateReport) -> None:
+    title = "Hermes Navigator Doctor"
+    if report.release_target:
+        title += f" — release {report.release_target}"
+    table = Table(title=title)
+    table.add_column("Check")
+    table.add_column("Status")
+    table.add_column("Detail")
+    for check in report.checks:
+        style = {
+            "ok": "green",
+            "warn": "yellow",
+            "fail": "red",
+        }.get(check.status, "white")
+        table.add_row(check.name, f"[{style}]{check.status}[/{style}]", check.detail)
+    console.print(table)
+    console.print(
+        f"[bold]{'READY' if report.ok else 'BLOCKED'}[/bold] "
+        f"package={report.package_version}"
     )
 
 
@@ -979,6 +1091,133 @@ def session() -> None:
     """Manage named sessions (R7)."""
 
 
+@session.command("new")
+@click.argument("name")
+@click.option("--cwd", type=click.Path(
+    exists=True,
+    file_okay=False,
+    path_type=Path,
+), default=None, help="Working directory for the tmux session.")
+@click.option("--command", default=None,
+              help="Optional shell command to start inside the tmux session.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Create the tmux session instead of printing the dry-run plan.")
+@click.pass_context
+def session_new(
+    ctx: click.Context,
+    name: str,
+    cwd: Path | None,
+    command: str | None,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Plan or create a tmux-backed named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    source_command = source_command_for_named_session(
+        "new",
+        name,
+        cwd=cwd,
+        command=command,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_named_tmux_session_plan(
+            name,
+            cwd=cwd,
+            command=command,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_named_tmux_session_plan(plan, action="new"))
+        return
+
+    _require_controller_execution(cfg, "Named session creation")
+    try:
+        execute_named_tmux_new(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+
+    recorded = asyncio.run(_record_named_tmux_session(cfg, plan))
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["session_id"] = recorded.session_id
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[green]Created[/green] tmux session [bold]{plan.name}[/bold] "
+        f"[dim]({recorded.session_id[:8]})[/dim]"
+    )
+
+
+@session.command("attach")
+@click.argument("name")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Attach/switch to the tmux session instead of printing commands.")
+@click.pass_context
+def session_attach(
+    ctx: click.Context,
+    name: str,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Plan or enter a tmux-backed named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    source_command = source_command_for_named_session(
+        "attach",
+        name,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_named_tmux_session_plan(
+            name,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_named_tmux_session_plan(plan, action="attach"))
+        return
+
+    _require_controller_execution(cfg, "Named session attach")
+    try:
+        exit_code = execute_named_tmux_attach(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    if exit_code != 0:
+        console.print(f"[red]tmux attach failed[/red] for session {plan.name!r}")
+        sys.exit(exit_code)
+
+    recorded = asyncio.run(_resume_or_record_named_tmux_session(cfg, plan))
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["session_id"] = recorded.session_id
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[green]Attached[/green] tmux session [bold]{plan.name}[/bold] "
+        f"[dim]({recorded.session_id[:8]})[/dim]"
+    )
+    sys.exit(exit_code)
+
+
 @session.command("create")
 @click.argument("name")
 @click.pass_context
@@ -1129,6 +1368,58 @@ def session_archive(ctx: click.Context, name: str) -> None:
         console.print(f"[dim]Archived:[/dim] {name}")
 
     asyncio.run(_run())
+
+
+def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            f"[yellow]{action} requires an interactive local terminal.[/yellow] "
+            "Run the printed dry-run commands manually from your shell."
+        )
+        sys.exit(2)
+
+
+async def _record_named_tmux_session(
+    cfg: NavigatorConfig,
+    plan: NamedTmuxSessionPlan,
+) -> NamedSession:
+    store = SessionStore(cfg.session_db_path)
+    existing = await store.get_session(plan.name)
+    if existing is None:
+        session_obj = await store.create_session(plan.name)
+    else:
+        session_obj = existing
+    continuation = {
+        **session_obj.continuation,
+        "runtime": "tmux",
+        "tmux_session": plan.name,
+        "cwd": plan.cwd,
+        "command": plan.command,
+    }
+    await store.update_session(
+        session_obj.session_id,
+        context_refs=session_obj.context_refs,
+        continuation=continuation,
+    )
+    updated = await store.get_session(plan.name)
+    return updated or session_obj
+
+
+async def _resume_or_record_named_tmux_session(
+    cfg: NavigatorConfig,
+    plan: NamedTmuxSessionPlan,
+) -> NamedSession:
+    store = SessionStore(cfg.session_db_path)
+    session_obj = await store.resume_session(plan.name, channel="tmux")
+    if session_obj is not None:
+        return session_obj
+    return await _record_named_tmux_session(cfg, plan)
 
 
 # ---------------------------------------------------------------------------

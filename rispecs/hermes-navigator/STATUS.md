@@ -8,9 +8,10 @@
 **Mapping Issue:** [jgwill/Miadi#292](https://github.com/jgwill/Miadi/issues/292)
 **Polling Cost Issue:** [jgwill/Miadi#293](https://github.com/jgwill/Miadi/issues/293)
 **Workspace Registry Issue:** [jgwill/Miadi#294](https://github.com/jgwill/Miadi/issues/294)
+**0.7.0 Release Issue:** [jgwill/Miadi#326](https://github.com/jgwill/Miadi/issues/326)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
 **Branch:** `copilot/develop-multiverse-context-management`
-**Last Updated:** 2026-05-02
+**Last Updated:** 2026-05-14
 
 ---
 
@@ -33,7 +34,9 @@ universe detection substrate.
 - `hnavig service` writes and controls a user-level systemd service for the daemon
 - runtime state falls back to `~/.local/state/hermes-navigator` when `~/.hermes` is inaccessible
 - live Gaia service is installed with a 15-second interval; polling-cost follow-up is tracked in #293
-- 132 tests pass, including the isolated scene-snapshot/context smoke path, desktop-window context fusion, and user-service helpers
+- `hnavig doctor` provides a v0.7.0 release/install smoke gate for package version, tmux, daemon, service, context, operator CLI, and named session CLI readiness
+- `hnavig session new` and `hnavig session attach` provide tmux-backed named session verbs with dry-run defaults and controller-gated execution
+- 183 tests pass, including the isolated scene-snapshot/context smoke path, desktop-window context fusion, user-service helpers, v0.7.0 release gate, and tmux-backed named sessions
 
 ---
 
@@ -65,6 +68,7 @@ Copilot session and should be treated as new context for the next one.
 | Universe Focus | R4 | `hermes_navigator/focus.py` | Implemented and tested |
 | Context Engine | R2 | `hermes_navigator/context_engine.py` | Implemented tmux + desktop-window snapshots with tests |
 | Session Store | R7 | `hermes_navigator/session_store.py` | Implemented and tested |
+| Named Session CLI | R7 / #320 / #326 | `hermes_navigator/tmux_session.py`, `hermes_navigator/cli.py` | Implemented tmux-backed `session new/attach` dry-run + guarded execution |
 | Approval Queue | R5 | `hermes_navigator/approval_queue.py` | Implemented and tested |
 | Mode Gating | R3 | `config.py`, `cli.py`, `07-mode-and-safety.spec.md` | Implemented basic toggle; spec upgraded |
 | Daemon | R9 | `hermes_navigator/daemon.py`, `service.py`, `06-daemon-lifecycle.spec.md` | Implemented socket daemon + user-level service helper; lifecycle spec added |
@@ -77,7 +81,8 @@ Copilot session and should be treated as new context for the next one.
 | Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/universes.yml` | Written; relation fields + isolated demo config now exercised |
-| Tests | — | `runtime/hermes-navigator/tests/` | **132 tests** covering ECF, follow-up hardening, isolated state roots, scene-snapshot/context demo path, desktop-window context fusion, and user-service helpers |
+| Tests | — | `runtime/hermes-navigator/tests/` | **183 tests** covering ECF, follow-up hardening, isolated state roots, scene-snapshot/context demo path, desktop-window context fusion, user-service helpers, release gate, and named session CLI |
+| Release Gate | #326 | `hermes_navigator/release_gate.py`, `hnavig doctor` | Implemented package/tmux/daemon/service/context/CLI smoke report |
 
 ---
 
