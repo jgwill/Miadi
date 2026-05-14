@@ -25,6 +25,7 @@
     "terminal:server:lan": "TERMINAL_HOST=0.0.0.0 node scripts/terminal-server.js",
     "terminal:tmux": "node scripts/tmux-terminal-server.js",
     "terminal:tmux:lan": "TMUX_TERMINAL_HOST=0.0.0.0 node scripts/tmux-terminal-server.js",
+    "terminal:tmux:multiuser": "TMUX_TERMINAL_USERS=mia,jgi node scripts/tmux-terminal-server.js",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

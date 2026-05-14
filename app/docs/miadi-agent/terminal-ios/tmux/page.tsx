@@ -34,9 +34,11 @@ const IOSTerminal = dynamic(
 )
 
 type TmuxSession = {
+  user: string
   id: string
   name: string
   target: string
+  attachTarget?: string
   windows: number
   attached: number
   created: number
@@ -45,7 +47,8 @@ type TmuxSession = {
 }
 
 type TmuxSessionResponse = {
-  command: "tmux ls"
+  command: string
+  users?: string[]
   raw: string
   tmuxSessions: TmuxSession[]
   warning?: string
@@ -155,15 +158,23 @@ export default function TmuxTerminalAttachPage() {
 
     return tmuxSessions.filter((session) => {
       return [
+        session.user,
         session.id,
         session.name,
+        session.target,
         session.raw,
       ].some(value => value.toLowerCase().includes(normalizedQuery))
     })
   }, [query, tmuxSessions])
 
   const selectedTmuxSession = useMemo(() => {
-    return tmuxSessions.find(session => session.id === selectedTarget || session.name === selectedTarget)
+    return tmuxSessions.find((session) => {
+      return session.target === selectedTarget ||
+        session.id === selectedTarget ||
+        session.name === selectedTarget ||
+        `${session.user}:${session.name}` === selectedTarget ||
+        `${session.user}:${session.id}` === selectedTarget
+    })
   }, [selectedTarget, tmuxSessions])
 
   const fetchTmuxSessions = useCallback(async () => {
@@ -186,7 +197,13 @@ export default function TmuxTerminalAttachPage() {
       setRawTmuxLs(tmuxData.raw || "")
       setSessionWarning(tmuxData.warning || "")
       setSelectedTarget((current) => {
-        if (current && tmuxData.tmuxSessions.some(session => session.id === current || session.name === current)) {
+        if (current && tmuxData.tmuxSessions.some((session) => {
+          return session.target === current ||
+            session.id === current ||
+            session.name === current ||
+            `${session.user}:${session.name}` === current ||
+            `${session.user}:${session.id}` === current
+        })) {
           return current
         }
         return tmuxData.tmuxSessions[0]?.target || ""
@@ -316,7 +333,7 @@ export default function TmuxTerminalAttachPage() {
             </Link>
             <div className="min-w-0">
               <h1 className="truncate text-base font-semibold">tmux Attach Console</h1>
-              <p className="truncate text-xs text-neutral-500">Lists only live tmux sessions from <code>tmux ls</code></p>
+              <p className="truncate text-xs text-neutral-500">Lists live tmux sessions by OS user from <code>tmux ls</code></p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -391,7 +408,7 @@ export default function TmuxTerminalAttachPage() {
             <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
               <div>
                 <h2 className="text-sm font-medium text-neutral-200">Attach Target</h2>
-                <p className="mt-1 text-xs text-neutral-500">{tmuxSessions.length} tmux session{tmuxSessions.length === 1 ? "" : "s"}</p>
+                <p className="mt-1 text-xs text-neutral-500">{tmuxSessions.length} tmux target{tmuxSessions.length === 1 ? "" : "s"}</p>
               </div>
               <TerminalSquare className="h-5 w-5 text-emerald-400" />
             </div>
@@ -421,11 +438,13 @@ export default function TmuxTerminalAttachPage() {
 
               <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
                 {filteredTmuxSessions.map((session) => {
-                  const isSelected = selectedTarget === session.id || selectedTarget === session.name
+                  const isSelected = selectedTarget === session.target ||
+                    selectedTarget === `${session.user}:${session.name}` ||
+                    selectedTarget === `${session.user}:${session.id}`
 
                   return (
                     <button
-                      key={session.id}
+                      key={session.target}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => setSelectedTarget(session.target || session.id)}
                       className={`w-full rounded-md border p-3 text-left transition active:scale-[0.99] ${
@@ -436,7 +455,10 @@ export default function TmuxTerminalAttachPage() {
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate font-mono text-sm text-neutral-100">{session.name}</span>
-                        <span className="shrink-0 rounded bg-neutral-800 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400">{session.id}</span>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <span className="rounded bg-blue-950 px-1.5 py-0.5 font-mono text-[10px] text-blue-200">{session.user}</span>
+                          <span className="rounded bg-neutral-800 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400">{session.id}</span>
+                        </span>
                       </span>
                       <span className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-neutral-500">
                         <span>{session.windows} win</span>
@@ -471,6 +493,8 @@ export default function TmuxTerminalAttachPage() {
             <div className="mt-3 space-y-2 rounded-md bg-neutral-950 p-3 font-mono text-xs">
               <div className="text-neutral-500"># tmux-aware server</div>
               <div className="text-emerald-300">pnpm terminal:tmux</div>
+              <div className="pt-2 text-neutral-500"># allowlisted OS users</div>
+              <div className="text-emerald-300">pnpm terminal:tmux:multiuser</div>
               <div className="pt-2 text-neutral-500"># LAN/mobile mode</div>
               <div className="text-emerald-300">pnpm terminal:tmux:lan</div>
               <div className="pt-2 text-neutral-500"># secure Tailscale Serve paths</div>
@@ -478,7 +502,7 @@ export default function TmuxTerminalAttachPage() {
               <div className="text-blue-300">tailscale serve --service=svc:miadi --set-path /tmux-terminal http://127.0.0.1:3002/tmux-terminal</div>
             </div>
             <p className="mt-3 text-xs text-neutral-500">
-              The server runs <code>tmux ls</code> for listing, then attaches with <code>tmux attach-session -t &lt;id&gt;</code>.
+              The server runs <code>tmux ls</code> per allowlisted OS user, then attaches with <code>tmux attach-session -t &lt;id&gt;</code>.
             </p>
           </section>
         </aside>
@@ -495,7 +519,7 @@ export default function TmuxTerminalAttachPage() {
             <div className="flex flex-col gap-3 border-b border-neutral-800 px-4 py-3 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-medium text-neutral-200">
-                  {selectedTmuxSession ? selectedTmuxSession.name : "No tmux session selected"}
+                  {selectedTmuxSession ? `${selectedTmuxSession.user}:${selectedTmuxSession.name}` : "No tmux session selected"}
                 </h2>
                 <p className="mt-1 truncate font-mono text-xs text-neutral-500">
                   {terminalUrl || "Choose a tmux session, then attach."}

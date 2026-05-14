@@ -7,16 +7,27 @@
  *
  * Usage:
  *   pnpm terminal:tmux
+ *   TMUX_TERMINAL_USERS=mia,jgi pnpm terminal:tmux
  *   TMUX_TERMINAL_HOST=0.0.0.0 pnpm terminal:tmux
  */
 
 const http = require('http')
 const { execFile } = require('child_process')
+const os = require('os')
 
 const PORT = parseInt(process.argv[2] || process.env.TMUX_TERMINAL_PORT || '3002', 10)
 const HOST = process.env.TMUX_TERMINAL_HOST || process.env.TERMINAL_HOST || '127.0.0.1'
 const TMUX_BIN = process.env.TMUX_BIN || 'tmux'
 const CORS_ORIGIN = process.env.TMUX_TERMINAL_ORIGIN || '*'
+const CURRENT_USER = os.userInfo().username
+const ALLOWED_USERS = (process.env.TMUX_TERMINAL_USERS || CURRENT_USER)
+  .split(',')
+  .map((user) => user.trim())
+  .filter(Boolean)
+const DEFAULT_ATTACH_FLAGS = (process.env.TMUX_TERMINAL_ATTACH_FLAGS || '')
+  .split(',')
+  .map((flag) => flag.trim())
+  .filter(Boolean)
 const TMUX_FORMAT = [
   '#{session_id}',
   '#{session_name}',
@@ -56,9 +67,26 @@ function tmuxBaseArgs() {
   return args
 }
 
+function commandForUser(user, args) {
+  if (user === CURRENT_USER) {
+    return {
+      command: TMUX_BIN,
+      args: [...tmuxBaseArgs(), ...args],
+    }
+  }
+
+  return {
+    command: 'sudo',
+    args: ['-n', '-H', '-u', user, TMUX_BIN, ...tmuxBaseArgs(), ...args],
+  }
+}
+
 function runTmux(args, options = {}) {
+  const user = options.user || CURRENT_USER
+  const command = commandForUser(user, args)
+
   return new Promise((resolve, reject) => {
-    execFile(TMUX_BIN, [...tmuxBaseArgs(), ...args], {
+    execFile(command.command, command.args, {
       timeout: options.timeout || 5000,
       env: process.env,
     }, (error, stdout, stderr) => {
@@ -92,7 +120,7 @@ function isNoTmuxServerError(error) {
   return message.includes('no server running') || message.includes('failed to connect to server')
 }
 
-function parseSessionRows(formattedOutput, rawOutput) {
+function parseSessionRows(user, formattedOutput, rawOutput) {
   const rawLinesByName = new Map(
     rawOutput
       .split(/\r?\n/)
@@ -108,9 +136,11 @@ function parseSessionRows(formattedOutput, rawOutput) {
       const [id, name, windows, attached, created, activity] = line.split('\t')
 
       return {
+        user,
         id,
         name,
-        target: id,
+        target: `${user}:${id}`,
+        attachTarget: id,
         windows: Number(windows || 0),
         attached: Number(attached || 0),
         created: Number(created || 0),
@@ -120,43 +150,83 @@ function parseSessionRows(formattedOutput, rawOutput) {
     })
 }
 
-async function listTmuxSessions() {
+async function listTmuxSessionsForUser(user) {
   let rawOutput = ''
 
   try {
-    const raw = await runTmux(['ls'])
+    const raw = await runTmux(['ls'], { user })
     rawOutput = raw.stdout
   } catch (error) {
     if (isNoTmuxServerError(error)) {
       return {
-        command: 'tmux ls',
+        command: user === CURRENT_USER ? 'tmux ls' : `sudo -n -H -u ${user} tmux ls`,
         raw: '',
         tmuxSessions: [],
-        warning: 'No tmux server is running for this user.',
+        warning: `No tmux server is running for ${user}.`,
       }
     }
 
-    throw error
+    return {
+      command: user === CURRENT_USER ? 'tmux ls' : `sudo -n -H -u ${user} tmux ls`,
+      raw: '',
+      tmuxSessions: [],
+      warning: `Unable to list tmux sessions for ${user}: ${error.stderr || error.message}`,
+    }
   }
 
-  const formatted = await runTmux(['list-sessions', '-F', TMUX_FORMAT])
+  const formatted = await runTmux(['list-sessions', '-F', TMUX_FORMAT], { user })
 
   return {
-    command: 'tmux ls',
+    command: user === CURRENT_USER ? 'tmux ls' : `sudo -n -H -u ${user} tmux ls`,
     raw: rawOutput,
-    tmuxSessions: parseSessionRows(formatted.stdout, rawOutput),
+    tmuxSessions: parseSessionRows(user, formatted.stdout, rawOutput),
+  }
+}
+
+async function listTmuxSessions() {
+  const results = await Promise.all(ALLOWED_USERS.map((user) => listTmuxSessionsForUser(user)))
+  const tmuxSessions = results.flatMap((result) => result.tmuxSessions)
+  const warnings = results.map((result) => result.warning).filter(Boolean)
+  const raw = results
+    .map((result) => [`# ${result.command}`, result.raw || result.warning || ''].join('\n'))
+    .join('\n')
+
+  return {
+    command: results.map((result) => result.command).join(' && '),
+    users: ALLOWED_USERS,
+    raw,
+    tmuxSessions,
+    warnings,
+    warning: warnings.join(' '),
   }
 }
 
 async function resolveTmuxSessionTarget(target) {
   const { tmuxSessions } = await listTmuxSessions()
-  const match = tmuxSessions.find((session) => session.id === target || session.name === target)
+  const match = tmuxSessions.find((session) => {
+    return session.target === target ||
+      session.id === target ||
+      session.name === target ||
+      `${session.user}:${session.name}` === target ||
+      `${session.user}:${session.id}` === target
+  })
 
   if (!match) {
     throw new Error(`Unknown tmux session: ${target}`)
   }
 
-  return match.id
+  return match
+}
+
+function attachCommandForSession(session) {
+  const args = [
+    'attach-session',
+    ...DEFAULT_ATTACH_FLAGS.flatMap((flag) => ['-f', flag]),
+    '-t',
+    session.attachTarget || session.id,
+  ]
+
+  return commandForUser(session.user, args)
 }
 
 function writeJson(res, status, body) {
@@ -212,7 +282,7 @@ const server = http.createServer(async (req, res) => {
     'Miadi tmux terminal server',
     '',
     'GET /tmux-sessions',
-    'WS  /tmux-terminal?target=<tmux-session-id-or-name>',
+    'WS  /tmux-terminal?target=<user>:<tmux-session-id-or-name>',
     '',
   ].join('\n'))
 })
@@ -243,22 +313,23 @@ wss.on('connection', async (ws, req) => {
     return
   }
 
-  let target
+  let session
   try {
-    target = await resolveTmuxSessionTarget(requestedTarget)
+    session = await resolveTmuxSessionTarget(requestedTarget)
   } catch (error) {
     ws.send(JSON.stringify({ type: 'output', data: `\r\n${error.message}\r\n` }))
     ws.close()
     return
   }
 
-  console.log(`[tmux terminal] Attaching ${target}`)
+  console.log(`[tmux terminal] Attaching ${session.target}`)
 
-  const ptyProcess = pty.spawn(TMUX_BIN, [...tmuxBaseArgs(), 'attach-session', '-t', target], {
+  const attachCommand = attachCommandForSession(session)
+  const ptyProcess = pty.spawn(attachCommand.command, attachCommand.args, {
     name: 'xterm-256color',
     cols: 80,
     rows: 24,
-    cwd: process.env.HOME || '/tmp',
+    cwd: session.user === CURRENT_USER ? process.env.HOME || '/tmp' : '/tmp',
     env: ptyEnvironment(),
   })
 
@@ -269,7 +340,7 @@ wss.on('connection', async (ws, req) => {
   })
 
   ptyProcess.onExit(({ exitCode }) => {
-    console.log(`[tmux terminal] Detached ${target} with code ${exitCode}`)
+    console.log(`[tmux terminal] Detached ${session.target} with code ${exitCode}`)
     if (ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'exit', code: exitCode }))
       ws.close()
@@ -310,7 +381,8 @@ wss.on('connection', async (ws, req) => {
 server.listen(PORT, HOST, () => {
   console.log(`[tmux terminal] Listening on http://${HOST}:${PORT}`)
   console.log(`[tmux terminal] Session list: http://${HOST}:${PORT}/tmux-sessions`)
-  console.log(`[tmux terminal] Attach path: ws://${HOST}:${PORT}/tmux-terminal?target=<id>`)
+  console.log(`[tmux terminal] Attach path: ws://${HOST}:${PORT}/tmux-terminal?target=<user>:<id>`)
+  console.log(`[tmux terminal] Users: ${ALLOWED_USERS.join(', ')}`)
   if (HOST === '0.0.0.0' || HOST === '::') {
     console.log('[tmux terminal] LAN mode exposes tmux sessions to reachable clients. Use only on trusted networks.')
   }
