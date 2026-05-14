@@ -11,6 +11,7 @@ export interface IOSTerminalHandle {
   clear: () => void
   focus: () => void
   disconnect: () => void
+  fit: () => void
 }
 
 interface IOSTerminalConnectionState {
@@ -27,6 +28,29 @@ interface IOSTerminalProps {
   controlRef?: MutableRefObject<IOSTerminalHandle | null>
   onConnectionChange?: (state: IOSTerminalConnectionState) => void
   onTerminalMessage?: (message: unknown) => void
+  capturePageKeys?: boolean
+}
+
+const BROWSER_KEY_DEFAULTS = new Set([
+  " ",
+  "Spacebar",
+  "Backspace",
+  "Tab",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+])
+
+function shouldPreventBrowserDefault(event: KeyboardEvent) {
+  if (event.type !== "keydown") return false
+  if (event.altKey || event.metaKey) return false
+
+  return BROWSER_KEY_DEFAULTS.has(event.key)
 }
 
 /**
@@ -47,7 +71,9 @@ export function IOSTerminal({
   controlRef,
   onConnectionChange,
   onTerminalMessage,
+  capturePageKeys = true,
 }: IOSTerminalProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -56,6 +82,7 @@ export function IOSTerminal({
   const onReadyRef = useRef(onReady)
   const onConnectionChangeRef = useRef(onConnectionChange)
   const onTerminalMessageRef = useRef(onTerminalMessage)
+  const capturePageKeysRef = useRef(capturePageKeys)
   
   const [isConnected, setIsConnected] = useState(false)
   const [isIOS, setIsIOS] = useState(false)
@@ -73,6 +100,10 @@ export function IOSTerminal({
   useEffect(() => {
     onTerminalMessageRef.current = onTerminalMessage
   }, [onTerminalMessage])
+
+  useEffect(() => {
+    capturePageKeysRef.current = capturePageKeys
+  }, [capturePageKeys])
 
   // Detect iOS
   useEffect(() => {
@@ -114,6 +145,7 @@ export function IOSTerminal({
       clear: () => terminalRef.current?.clear(),
       focus: focusTerminal,
       disconnect: disconnectTerminal,
+      fit: () => fitAddonRef.current?.fit(),
     }
 
     return () => {
@@ -128,12 +160,13 @@ export function IOSTerminal({
       const text = await navigator.clipboard.readText()
       if (text) {
         sendToTerminal(text)
+        focusTerminal()
       }
     } catch {
       // Clipboard access denied - show paste prompt
       terminalRef.current.write("\r\n[Paste: Tap and hold to paste]\r\n")
     }
-  }, [sendToTerminal])
+  }, [focusTerminal, sendToTerminal])
 
   // Initialize terminal
   useEffect(() => {
@@ -180,6 +213,14 @@ export function IOSTerminal({
     terminal.loadAddon(webLinksAddon)
 
     terminal.open(containerRef.current)
+    terminal.attachCustomKeyEventHandler((event) => {
+      if (capturePageKeysRef.current && shouldPreventBrowserDefault(event)) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+
+      return true
+    })
     
     // Initial fit
     requestAnimationFrame(() => {
@@ -189,6 +230,12 @@ export function IOSTerminal({
     terminalRef.current = terminal
     fitAddonRef.current = fitAddon
 
+    const terminalTextArea = terminal.textarea
+    const handleFocus = () => setIsFocused(true)
+    const handleBlur = () => setIsFocused(false)
+    terminalTextArea?.addEventListener("focus", handleFocus)
+    terminalTextArea?.addEventListener("blur", handleBlur)
+
     // Write initial message
     terminal.write(initialMessage)
 
@@ -197,6 +244,8 @@ export function IOSTerminal({
 
     // Cleanup
     return () => {
+      terminalTextArea?.removeEventListener("focus", handleFocus)
+      terminalTextArea?.removeEventListener("blur", handleBlur)
       terminal.dispose()
       terminalRef.current = null
       fitAddonRef.current = null
@@ -225,8 +274,6 @@ export function IOSTerminal({
 
   // Handle resize with visualViewport API (iOS keyboard handling)
   useEffect(() => {
-    if (!fitAddonRef.current) return
-
     const handleResize = () => {
       requestAnimationFrame(() => {
         fitAddonRef.current?.fit()
@@ -264,6 +311,10 @@ export function IOSTerminal({
       setError(null)
       onConnectionChangeRef.current?.({ connected: true, connecting: false, url: websocketUrl })
       terminalRef.current?.write("\r\n\x1b[32mConnected to terminal.\x1b[0m\r\n")
+      requestAnimationFrame(() => {
+        fitAddonRef.current?.fit()
+        focusTerminal()
+      })
       
       // Send initial resize
       if (terminalRef.current) {
@@ -319,11 +370,23 @@ export function IOSTerminal({
       ws.close()
       wsRef.current = null
     }
-  }, [websocketUrl])
+  }, [focusTerminal, websocketUrl])
 
   return (
     <div 
+      ref={rootRef}
       className={`relative flex flex-col bg-neutral-950 ${className}`}
+      onKeyDownCapture={(event) => {
+        if (!capturePageKeys || !shouldPreventBrowserDefault(event.nativeEvent)) return
+        const target = event.target as HTMLElement | null
+        const terminalTextArea = terminalRef.current?.textarea
+
+        if (target && terminalTextArea && target !== terminalTextArea && rootRef.current?.contains(target)) {
+          event.preventDefault()
+          event.stopPropagation()
+          focusTerminal()
+        }
+      }}
       style={{ 
         height: "100%",
         // iOS viewport fix
@@ -346,6 +409,7 @@ export function IOSTerminal({
             <span className="text-xs text-green-400 font-mono">Keyboard active</span>
           )}
           <button
+            onMouseDown={(event) => event.preventDefault()}
             onClick={handlePaste}
             className="px-2 py-1 text-xs bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded transition-colors"
             aria-label="Paste from clipboard"
@@ -365,6 +429,7 @@ export function IOSTerminal({
       {/* Terminal container */}
       <div 
         ref={containerRef}
+        onPointerDown={focusTerminal}
         onClick={focusTerminal}
         className="flex-1 p-2 overflow-hidden cursor-text"
         style={{

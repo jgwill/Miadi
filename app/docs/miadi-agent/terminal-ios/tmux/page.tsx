@@ -11,6 +11,7 @@ import {
   Keyboard,
   ListRestart,
   Maximize2,
+  Minimize2,
   Pause,
   Play,
   RefreshCw,
@@ -87,6 +88,7 @@ function toWsUrl(wsBase: string, target: string) {
 }
 
 export default function TmuxTerminalAttachPage() {
+  const terminalPanelRef = useRef<HTMLDivElement>(null)
   const terminalControlRef = useRef<IOSTerminalHandle | null>(null)
   const [urlPresets, setUrlPresets] = useState<UrlPreset[]>([])
   const [httpBase, setHttpBase] = useState("")
@@ -102,6 +104,8 @@ export default function TmuxTerminalAttachPage() {
   const [query, setQuery] = useState("")
   const [isConnected, setIsConnected] = useState(false)
   const [isConnecting, setIsConnecting] = useState(false)
+  const [isImmersive, setIsImmersive] = useState(false)
+  const [fullscreenError, setFullscreenError] = useState("")
 
   useEffect(() => {
     const host = window.location.hostname
@@ -202,6 +206,37 @@ export default function TmuxTerminalAttachPage() {
     }
   }, [fetchTmuxSessions, httpBase])
 
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      if (document.fullscreenElement !== terminalPanelRef.current) {
+        setIsImmersive(false)
+      }
+      window.setTimeout(() => {
+        terminalControlRef.current?.fit()
+        terminalControlRef.current?.focus()
+      }, 80)
+    }
+
+    document.addEventListener("fullscreenchange", syncFullscreenState)
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState)
+  }, [])
+
+  useEffect(() => {
+    if (!isImmersive) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+
+    window.setTimeout(() => {
+      terminalControlRef.current?.fit()
+      terminalControlRef.current?.focus()
+    }, 80)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [isImmersive])
+
   const attachSelectedTmuxSession = useCallback(() => {
     if (!selectedTarget) return
 
@@ -209,7 +244,10 @@ export default function TmuxTerminalAttachPage() {
     setActiveTarget(selectedTarget)
     setIsConnecting(true)
     setTerminalUrl("")
-    window.setTimeout(() => setTerminalUrl(url), 50)
+    window.setTimeout(() => {
+      setTerminalUrl(url)
+      terminalControlRef.current?.focus()
+    }, 50)
   }, [selectedTarget, wsBase])
 
   const disconnect = useCallback(() => {
@@ -229,6 +267,40 @@ export default function TmuxTerminalAttachPage() {
     terminalControlRef.current?.send(`${command}\r`)
     terminalControlRef.current?.focus()
   }, [])
+
+  const toggleImmersive = useCallback(async () => {
+    const panel = terminalPanelRef.current
+    if (!panel) return
+
+    setFullscreenError("")
+
+    if (isImmersive) {
+      if (document.fullscreenElement === panel) {
+        await document.exitFullscreen()
+      }
+      setIsImmersive(false)
+      window.setTimeout(() => {
+        terminalControlRef.current?.fit()
+        terminalControlRef.current?.focus()
+      }, 80)
+      return
+    }
+
+    setIsImmersive(true)
+
+    try {
+      if (panel.requestFullscreen && !document.fullscreenElement) {
+        await panel.requestFullscreen({ navigationUI: "hide" })
+      }
+    } catch {
+      setFullscreenError("Browser fullscreen was not granted; using in-page immersive mode.")
+    } finally {
+      window.setTimeout(() => {
+        terminalControlRef.current?.fit()
+        terminalControlRef.current?.focus()
+      }, 80)
+    }
+  }, [isImmersive])
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
@@ -268,6 +340,7 @@ export default function TmuxTerminalAttachPage() {
                 {urlPresets.map((preset) => (
                   <button
                     key={`${preset.httpBase}-${preset.wsBase}`}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                       setHttpBase(preset.httpBase)
                       setWsBase(preset.wsBase)
@@ -303,6 +376,7 @@ export default function TmuxTerminalAttachPage() {
               </label>
 
               <button
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={fetchTmuxSessions}
                 disabled={isLoadingTmuxSessions || !httpBase}
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-500"
@@ -352,6 +426,7 @@ export default function TmuxTerminalAttachPage() {
                   return (
                     <button
                       key={session.id}
+                      onMouseDown={(event) => event.preventDefault()}
                       onClick={() => setSelectedTarget(session.target || session.id)}
                       className={`w-full rounded-md border p-3 text-left transition active:scale-[0.99] ${
                         isSelected
@@ -380,6 +455,7 @@ export default function TmuxTerminalAttachPage() {
               </div>
 
               <button
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={attachSelectedTmuxSession}
                 disabled={!selectedTarget}
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500"
@@ -408,7 +484,14 @@ export default function TmuxTerminalAttachPage() {
         </aside>
 
         <section className="min-w-0 space-y-4">
-          <div className="rounded-md border border-neutral-800 bg-neutral-900">
+          <div
+            ref={terminalPanelRef}
+            className={
+              isImmersive
+                ? "fixed inset-0 z-[100] flex flex-col border-0 bg-neutral-950"
+                : "rounded-md border border-neutral-800 bg-neutral-900"
+            }
+          >
             <div className="flex flex-col gap-3 border-b border-neutral-800 px-4 py-3 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-medium text-neutral-200">
@@ -420,6 +503,7 @@ export default function TmuxTerminalAttachPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => terminalControlRef.current?.focus()}
                   className="rounded-md border border-neutral-700 p-2 text-neutral-300 transition hover:border-neutral-500 hover:text-white"
                   aria-label="Focus terminal"
@@ -428,6 +512,7 @@ export default function TmuxTerminalAttachPage() {
                   <Keyboard className="h-4 w-4" />
                 </button>
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => terminalControlRef.current?.clear()}
                   className="rounded-md border border-neutral-700 p-2 text-neutral-300 transition hover:border-neutral-500 hover:text-white"
                   aria-label="Clear terminal"
@@ -436,6 +521,16 @@ export default function TmuxTerminalAttachPage() {
                   <X className="h-4 w-4" />
                 </button>
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={toggleImmersive}
+                  className="rounded-md border border-neutral-700 p-2 text-neutral-300 transition hover:border-neutral-500 hover:text-white"
+                  aria-label={isImmersive ? "Exit full screen terminal" : "Full screen terminal"}
+                  title={isImmersive ? "Exit full screen terminal" : "Full screen terminal"}
+                >
+                  {isImmersive ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </button>
+                <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={disconnect}
                   className="rounded-md border border-neutral-700 p-2 text-neutral-300 transition hover:border-red-500 hover:text-red-200"
                   aria-label="Disconnect"
@@ -446,7 +541,13 @@ export default function TmuxTerminalAttachPage() {
               </div>
             </div>
 
-            <div className="h-[56vh] min-h-[420px]">
+            {fullscreenError && (
+              <div className="border-b border-amber-900/70 bg-amber-950/40 px-4 py-2 text-xs text-amber-200">
+                {fullscreenError}
+              </div>
+            )}
+
+            <div className={isImmersive ? "min-h-0 flex-1" : "h-[56vh] min-h-[420px]"}>
               <IOSTerminal
                 key={terminalUrl || "tmux-local"}
                 websocketUrl={terminalUrl || undefined}
@@ -456,6 +557,7 @@ export default function TmuxTerminalAttachPage() {
                     term.write("tmux attach console ready.\r\n")
                     term.write("Refresh tmux list, choose a live tmux session, then attach.\r\n")
                   }
+                  window.setTimeout(() => terminalControlRef.current?.focus(), 80)
                 }}
                 onConnectionChange={({ connected, connecting }) => {
                   setIsConnected(connected)
@@ -482,6 +584,7 @@ export default function TmuxTerminalAttachPage() {
                 {TMUX_KEYS.map(({ label, keys, icon: Icon }) => (
                   <button
                     key={label}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => sendTmuxKeys(keys)}
                     disabled={!terminalUrl}
                     className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md border border-neutral-700 bg-neutral-950 px-2 py-2 text-xs text-neutral-300 transition hover:border-neutral-500 disabled:cursor-not-allowed disabled:text-neutral-600"
@@ -494,6 +597,7 @@ export default function TmuxTerminalAttachPage() {
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => sendCommand("clear")}
                   disabled={!terminalUrl}
                   className="rounded-md border border-neutral-700 px-3 py-2 text-xs text-neutral-300 transition hover:border-neutral-500 disabled:text-neutral-600"
@@ -501,6 +605,7 @@ export default function TmuxTerminalAttachPage() {
                   clear
                 </button>
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => sendCommand("tmux display-message -p '#S:#I.#P'")}
                   disabled={!terminalUrl}
                   className="rounded-md border border-neutral-700 px-3 py-2 text-xs text-neutral-300 transition hover:border-neutral-500 disabled:text-neutral-600"
@@ -508,6 +613,7 @@ export default function TmuxTerminalAttachPage() {
                   current pane
                 </button>
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => sendCommand("tmux list-windows")}
                   disabled={!terminalUrl}
                   className="rounded-md border border-neutral-700 px-3 py-2 text-xs text-neutral-300 transition hover:border-neutral-500 disabled:text-neutral-600"
@@ -524,6 +630,7 @@ export default function TmuxTerminalAttachPage() {
               </pre>
               <div className="mt-3 flex gap-2">
                 <button
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => navigator.clipboard.writeText(rawTmuxLs)}
                   disabled={!rawTmuxLs}
                   className="rounded-md border border-neutral-700 p-2 text-neutral-300 transition hover:border-neutral-500 disabled:text-neutral-600"
