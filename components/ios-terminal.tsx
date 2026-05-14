@@ -1,16 +1,32 @@
 "use client"
 
-import { useEffect, useRef, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback, type MutableRefObject } from "react"
 import { Terminal } from "@xterm/xterm"
 import { FitAddon } from "@xterm/addon-fit"
 import { WebLinksAddon } from "@xterm/addon-web-links"
 import "@xterm/xterm/css/xterm.css"
+
+export interface IOSTerminalHandle {
+  send: (data: string) => boolean
+  clear: () => void
+  focus: () => void
+  disconnect: () => void
+}
+
+interface IOSTerminalConnectionState {
+  connected: boolean
+  connecting: boolean
+  url?: string
+}
 
 interface IOSTerminalProps {
   websocketUrl?: string
   className?: string
   onReady?: (terminal: Terminal) => void
   initialMessage?: string
+  controlRef?: MutableRefObject<IOSTerminalHandle | null>
+  onConnectionChange?: (state: IOSTerminalConnectionState) => void
+  onTerminalMessage?: (message: unknown) => void
 }
 
 /**
@@ -27,40 +43,42 @@ export function IOSTerminal({
   websocketUrl, 
   className = "",
   onReady,
-  initialMessage = "iOS-compatible terminal ready.\r\n"
+  initialMessage = "iOS-compatible terminal ready.\r\n",
+  controlRef,
+  onConnectionChange,
+  onTerminalMessage,
 }: IOSTerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const hiddenInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const onReadyRef = useRef(onReady)
+  const onConnectionChangeRef = useRef(onConnectionChange)
+  const onTerminalMessageRef = useRef(onTerminalMessage)
   
   const [isConnected, setIsConnected] = useState(false)
   const [isIOS, setIsIOS] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isFocused, setIsFocused] = useState(false)
 
+  useEffect(() => {
+    onReadyRef.current = onReady
+  }, [onReady])
+
+  useEffect(() => {
+    onConnectionChangeRef.current = onConnectionChange
+  }, [onConnectionChange])
+
+  useEffect(() => {
+    onTerminalMessageRef.current = onTerminalMessage
+  }, [onTerminalMessage])
+
   // Detect iOS
   useEffect(() => {
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
     setIsIOS(iOS)
-  }, [])
-
-  // Handle paste from clipboard (iOS touch-based)
-  const handlePaste = useCallback(async () => {
-    if (!terminalRef.current) return
-    try {
-      const text = await navigator.clipboard.readText()
-      if (text && wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: "input", data: text }))
-      } else if (text) {
-        terminalRef.current.write(text)
-      }
-    } catch {
-      // Clipboard access denied - show paste prompt
-      terminalRef.current.write("\r\n[Paste: Tap and hold to paste]\r\n")
-    }
   }, [])
 
   // Focus the hidden input to trigger iOS keyboard
@@ -73,6 +91,49 @@ export function IOSTerminal({
       setIsFocused(true)
     }
   }, [isIOS])
+
+  const sendToTerminal = useCallback((data: string) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "input", data }))
+      return true
+    }
+
+    terminalRef.current?.write(data)
+    return false
+  }, [])
+
+  const disconnectTerminal = useCallback(() => {
+    wsRef.current?.close()
+  }, [])
+
+  useEffect(() => {
+    if (!controlRef) return
+
+    controlRef.current = {
+      send: sendToTerminal,
+      clear: () => terminalRef.current?.clear(),
+      focus: focusTerminal,
+      disconnect: disconnectTerminal,
+    }
+
+    return () => {
+      controlRef.current = null
+    }
+  }, [controlRef, disconnectTerminal, focusTerminal, sendToTerminal])
+
+  // Handle paste from clipboard (iOS touch-based)
+  const handlePaste = useCallback(async () => {
+    if (!terminalRef.current) return
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text) {
+        sendToTerminal(text)
+      }
+    } catch {
+      // Clipboard access denied - show paste prompt
+      terminalRef.current.write("\r\n[Paste: Tap and hold to paste]\r\n")
+    }
+  }, [sendToTerminal])
 
   // Initialize terminal
   useEffect(() => {
@@ -132,7 +193,7 @@ export function IOSTerminal({
     terminal.write(initialMessage)
 
     // Notify parent
-    onReady?.(terminal)
+    onReadyRef.current?.(terminal)
 
     // Cleanup
     return () => {
@@ -140,7 +201,7 @@ export function IOSTerminal({
       terminalRef.current = null
       fitAddonRef.current = null
     }
-  }, [initialMessage, onReady, isIOS])
+  }, [initialMessage, isIOS])
 
   // iOS keyboard proxy - hidden textarea
   useEffect(() => {
@@ -150,11 +211,7 @@ export function IOSTerminal({
       const target = e.target as HTMLTextAreaElement
       const value = target.value
       if (value && terminalRef.current) {
-        if (wsRef.current?.readyState === WebSocket.OPEN) {
-          wsRef.current.send(JSON.stringify({ type: "input", data: value }))
-        } else {
-          terminalRef.current.write(value)
-        }
+        sendToTerminal(value)
         target.value = ""
       }
     }
@@ -164,7 +221,7 @@ export function IOSTerminal({
       input.addEventListener("input", handleHiddenInput)
       return () => input.removeEventListener("input", handleHiddenInput)
     }
-  }, [isIOS])
+  }, [isIOS, sendToTerminal])
 
   // Handle resize with visualViewport API (iOS keyboard handling)
   useEffect(() => {
@@ -200,10 +257,12 @@ export function IOSTerminal({
 
     const ws = new WebSocket(websocketUrl)
     wsRef.current = ws
+    onConnectionChangeRef.current?.({ connected: false, connecting: true, url: websocketUrl })
 
     ws.onopen = () => {
       setIsConnected(true)
       setError(null)
+      onConnectionChangeRef.current?.({ connected: true, connecting: false, url: websocketUrl })
       terminalRef.current?.write("\r\n\x1b[32mConnected to terminal.\x1b[0m\r\n")
       
       // Send initial resize
@@ -219,6 +278,7 @@ export function IOSTerminal({
     ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data)
+        onTerminalMessageRef.current?.(msg)
         if (msg.type === "output" && terminalRef.current) {
           terminalRef.current.write(msg.data)
         }
@@ -230,10 +290,12 @@ export function IOSTerminal({
 
     ws.onerror = () => {
       setError("WebSocket connection error")
+      onConnectionChangeRef.current?.({ connected: false, connecting: false, url: websocketUrl })
     }
 
     ws.onclose = () => {
       setIsConnected(false)
+      onConnectionChangeRef.current?.({ connected: false, connecting: false, url: websocketUrl })
       terminalRef.current?.write("\r\n\x1b[31mDisconnected.\x1b[0m\r\n")
     }
 
