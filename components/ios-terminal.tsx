@@ -34,7 +34,6 @@ interface IOSTerminalProps {
 const BROWSER_KEY_DEFAULTS = new Set([
   " ",
   "Spacebar",
-  "Backspace",
   "Tab",
   "ArrowUp",
   "ArrowDown",
@@ -46,11 +45,40 @@ const BROWSER_KEY_DEFAULTS = new Set([
   "End",
 ])
 
-function shouldPreventBrowserDefault(event: KeyboardEvent) {
+function shouldHandleTerminalKey(event: KeyboardEvent) {
   if (event.type !== "keydown") return false
   if (event.altKey || event.metaKey) return false
 
-  return BROWSER_KEY_DEFAULTS.has(event.key)
+  return event.key === "Backspace" || BROWSER_KEY_DEFAULTS.has(event.key)
+}
+
+function shouldPreventBrowserDefault(event: KeyboardEvent) {
+  if (!shouldHandleTerminalKey(event)) return false
+
+  return event.key !== "Backspace"
+}
+
+function terminalKeyData(event: KeyboardEvent) {
+  switch (event.key) {
+    case "Backspace":
+      return "\x7f"
+    case "Enter":
+      return "\r"
+    case "Tab":
+      return "\t"
+    case "Escape":
+      return "\x1b"
+    case "ArrowUp":
+      return "\x1b[A"
+    case "ArrowDown":
+      return "\x1b[B"
+    case "ArrowRight":
+      return "\x1b[C"
+    case "ArrowLeft":
+      return "\x1b[D"
+    default:
+      return null
+  }
 }
 
 /**
@@ -214,8 +242,10 @@ export function IOSTerminal({
 
     terminal.open(containerRef.current)
     terminal.attachCustomKeyEventHandler((event) => {
-      if (capturePageKeysRef.current && shouldPreventBrowserDefault(event)) {
-        event.preventDefault()
+      if (capturePageKeysRef.current && shouldHandleTerminalKey(event)) {
+        if (shouldPreventBrowserDefault(event)) {
+          event.preventDefault()
+        }
         event.stopPropagation()
       }
 
@@ -256,6 +286,13 @@ export function IOSTerminal({
   useEffect(() => {
     if (!isIOS || !terminalRef.current) return
 
+    const handleHiddenBeforeInput = (event: InputEvent) => {
+      if (event.inputType !== "deleteContentBackward") return
+
+      event.preventDefault()
+      sendToTerminal("\x7f")
+    }
+
     const handleHiddenInput = (e: Event) => {
       const target = e.target as HTMLTextAreaElement
       const value = target.value
@@ -265,10 +302,25 @@ export function IOSTerminal({
       }
     }
 
+    const handleHiddenKeyDown = (event: KeyboardEvent) => {
+      const data = terminalKeyData(event)
+      if (!data) return
+
+      event.preventDefault()
+      event.stopPropagation()
+      sendToTerminal(data)
+    }
+
     const input = hiddenInputRef.current
     if (input) {
+      input.addEventListener("beforeinput", handleHiddenBeforeInput)
       input.addEventListener("input", handleHiddenInput)
-      return () => input.removeEventListener("input", handleHiddenInput)
+      input.addEventListener("keydown", handleHiddenKeyDown)
+      return () => {
+        input.removeEventListener("beforeinput", handleHiddenBeforeInput)
+        input.removeEventListener("input", handleHiddenInput)
+        input.removeEventListener("keydown", handleHiddenKeyDown)
+      }
     }
   }, [isIOS, sendToTerminal])
 
@@ -377,12 +429,14 @@ export function IOSTerminal({
       ref={rootRef}
       className={`relative flex flex-col bg-neutral-950 ${className}`}
       onKeyDownCapture={(event) => {
-        if (!capturePageKeys || !shouldPreventBrowserDefault(event.nativeEvent)) return
+        if (!capturePageKeys || !shouldHandleTerminalKey(event.nativeEvent)) return
         const target = event.target as HTMLElement | null
         const terminalTextArea = terminalRef.current?.textarea
 
         if (target && terminalTextArea && target !== terminalTextArea && rootRef.current?.contains(target)) {
-          event.preventDefault()
+          if (shouldPreventBrowserDefault(event.nativeEvent)) {
+            event.preventDefault()
+          }
           event.stopPropagation()
           focusTerminal()
         }
