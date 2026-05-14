@@ -145,3 +145,40 @@ dry-run plan that prints the exact `tmux send-keys -l` and `tmux send-keys -t
 `ACTIVE_CONTROLLER` mode plus an interactive local TTY. It also requires a
 currently resolved tmux target before execution. It does not attach, resume, or
 choose a target automatically.
+
+## Slice 8: v0.7.0 Release Gate
+
+This slice gives a fresh Hermes-Agent operator one command to verify the CLI
+base before starting workspace registry work.
+
+Proof path:
+
+```bash
+hnavig doctor --release-target 0.7.0
+hnavig doctor --release-target 0.7.0 --strict
+hnavig doctor --release-target 0.7.0 --require-daemon --strict
+```
+
+`doctor` checks package version, state/config shape, tmux availability, daemon
+ping/context readiness, user service hints, and the operator/session command
+surfaces required for the 0.7.0 base. Missing daemon/service/context state is
+reported clearly; `--require-daemon` promotes daemon absence to a failed check.
+
+## Slice 9: Tmux-Backed Named Sessions
+
+This slice makes the named session vocabulary concrete without introducing a
+new runtime substrate before the Hermes-Agent boundary is stable.
+
+Proof path:
+
+```bash
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
+hnavig session attach ava-260512
+hnavig mode controller
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk --run
+hnavig session attach ava-260512 --run
+```
+
+`session new` and `session attach` are dry-run by default. They print exact tmux
+commands and record executed sessions in the existing session store. Execution
+requires `ACTIVE_CONTROLLER` mode and an interactive local terminal.
