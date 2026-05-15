@@ -1,8 +1,8 @@
 # Ref: jgwill/Miadi#265
 """Hermes Navigator — Multiverse Context Management."""
 
-__version__ = "0.1.0"
-__issue__ = "jgwill/Miadi#265"
+__version__ = "0.7.0"
+__issue__ = "jgwill/Miadi#326"
 
 from hermes_navigator.models import (
     UniverseConfig,

@@ -31,8 +31,13 @@ from hermes_navigator.daemon import NavigatorDaemon, query_daemon
 from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
-from hermes_navigator.models import NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.models import NamedSession, NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.operator_report import OperatorReporter, format_operator_report
 from hermes_navigator.paths import get_config_dir
+from hermes_navigator.release_gate import (
+    ReleaseGateReport,
+    build_release_gate_report,
+)
 from hermes_navigator.scene import SceneLauncher, SceneStore
 from hermes_navigator.service import (
     SERVICE_NAME,
@@ -41,6 +46,39 @@ from hermes_navigator.service import (
     write_user_service,
 )
 from hermes_navigator.session_store import SessionStore
+from hermes_navigator.terminal_checkpoint import (
+    build_operator_checkpoint,
+    format_operator_checkpoint,
+    write_operator_checkpoint,
+)
+from hermes_navigator.terminal_inventory import (
+    TerminalInventory,
+    attach_commands,
+    capture_target,
+    run_attach,
+)
+from hermes_navigator.tmux_session import (
+    NamedTmuxSessionPlan,
+    build_named_tmux_session_plan,
+    execute_named_tmux_attach,
+    execute_named_tmux_new,
+    format_named_tmux_session_plan,
+    source_command_for_named_session,
+)
+from hermes_navigator.terminal_registry import TerminalRegistry
+from hermes_navigator.terminal_send import (
+    build_operator_send_plan,
+    execute_operator_send,
+    format_operator_send_plan,
+    load_reviewed_send_message,
+    source_command_for_send,
+)
+from hermes_navigator.terminal_steer import (
+    build_operator_steer_proposal,
+    format_operator_steer_proposal,
+    source_command_for_steer_proposal,
+    write_operator_steer_proposal,
+)
 from hermes_navigator.universe_detector import UniverseDetector
 
 console = Console()
@@ -67,6 +105,141 @@ def main(ctx: click.Context) -> None:
     """hnavig — Hermes Navigator: multiverse context management."""
     ctx.ensure_object(dict)
     ctx.obj["config"] = load_config()
+
+
+# ---------------------------------------------------------------------------
+# init
+# ---------------------------------------------------------------------------
+
+
+@main.command("init")
+@click.option("--force", is_flag=True, default=False,
+              help="Overwrite existing files in ~/.hermes/")
+def init_config(force: bool) -> None:
+    """Scaffold ~/.hermes/ with starter config.yml and universes.yml."""
+    import importlib.resources as pkg_resources
+
+    config_dir = get_config_dir()
+    config_dir.mkdir(parents=True, exist_ok=True)
+
+    data_pkg = pkg_resources.files("hermes_navigator") / "data"
+    targets = {
+        "config.yml": config_dir / "config.yml",
+        "universes.yml": config_dir / "universes.yml",
+    }
+
+    for src_name, dst in targets.items():
+        if dst.exists() and not force:
+            console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
+            continue
+        src_bytes = (data_pkg / src_name).read_bytes()
+        dst.write_bytes(src_bytes)
+        console.print(f"[green]wrote[/green] {dst}")
+
+    console.print(
+        f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'universes.yml'}[/cyan] "
+        "to define your universes, then run [bold]hnavig detect[/bold]."
+    )
+
+
+# ---------------------------------------------------------------------------
+# doctor / release gate
+# ---------------------------------------------------------------------------
+
+
+@main.command("doctor")
+@click.option("--release-target", default=None,
+              help="Expected package version for release validation, e.g. 0.7.0.")
+@click.option("--require-daemon", is_flag=True, default=False,
+              help="Treat missing daemon ping as a failed check.")
+@click.option("--strict", is_flag=True, default=False,
+              help="Exit non-zero when any required check fails.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def doctor(
+    ctx: click.Context,
+    release_target: str | None,
+    require_daemon: bool,
+    strict: bool,
+    fmt: str,
+) -> None:
+    """Run the Hermes Navigator release/install smoke gate."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    report = build_release_gate_report(
+        cfg,
+        release_target=release_target,
+        require_daemon=require_daemon,
+    )
+    _add_cli_surface_checks(report)
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        _print_release_gate_report(report)
+
+    if strict and not report.ok:
+        sys.exit(1)
+
+
+def _add_cli_surface_checks(report: ReleaseGateReport) -> None:
+    required_paths = [
+        ("operator", "terminals"),
+        ("operator", "checkpoint"),
+        ("operator", "steer-proposal"),
+        ("operator", "send"),
+        ("session", "new"),
+        ("session", "attach"),
+    ]
+    missing = [
+        " ".join(path)
+        for path in required_paths
+        if _get_click_command(path) is None
+    ]
+    if missing:
+        report.add(
+            "cli_surfaces",
+            "fail",
+            "missing: " + ", ".join(missing),
+        )
+        return
+    report.add(
+        "cli_surfaces",
+        "ok",
+        "operator terminals/checkpoint/steer-proposal/send and session new/attach",
+    )
+
+
+def _get_click_command(path: tuple[str, ...]) -> click.Command | None:
+    command: click.Command = main
+    for part in path:
+        if not isinstance(command, click.Group):
+            return None
+        command = command.commands.get(part)  # type: ignore[assignment]
+        if command is None:
+            return None
+    return command
+
+
+def _print_release_gate_report(report: ReleaseGateReport) -> None:
+    title = "Hermes Navigator Doctor"
+    if report.release_target:
+        title += f" — release {report.release_target}"
+    table = Table(title=title)
+    table.add_column("Check")
+    table.add_column("Status")
+    table.add_column("Detail")
+    for check in report.checks:
+        style = {
+            "ok": "green",
+            "warn": "yellow",
+            "fail": "red",
+        }.get(check.status, "white")
+        table.add_row(check.name, f"[{style}]{check.status}[/{style}]", check.detail)
+    console.print(table)
+    console.print(
+        f"[bold]{'READY' if report.ok else 'BLOCKED'}[/bold] "
+        f"package={report.package_version}"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -335,6 +508,506 @@ def _focus_desktop_windows(
 
 
 # ---------------------------------------------------------------------------
+# operator
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def operator() -> None:
+    """Operator-facing prototype commands."""
+
+
+@operator.command("report")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_report(ctx: click.Context, fmt: str) -> None:
+    """Print a readable live desktop consolidation report."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    report = OperatorReporter(detector).build_report()
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_report(report))
+
+
+@operator.command("checkpoint")
+@click.option("--target", default=None, help="Optional explicit target for peek excerpt.")
+@click.option("--peek-lines", default=80, type=int, help="Scrollback lines for --target.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--write", "write_artifacts", is_flag=True, default=False,
+              help="Write Markdown and JSON handoff artifacts.")
+@click.pass_context
+def operator_checkpoint(
+    ctx: click.Context,
+    target: str | None,
+    peek_lines: int,
+    fmt: str,
+    write_artifacts: bool,
+) -> None:
+    """Read-only operator checkpoint: know before entering."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    report = build_operator_checkpoint(
+        detector,
+        target=target,
+        peek_lines=peek_lines,
+    )
+
+    if write_artifacts:
+        paths = write_operator_checkpoint(
+            report,
+            source_command=_checkpoint_source_command(target, peek_lines, fmt),
+        )
+        if fmt == "json":
+            click.echo(json.dumps(paths.to_dict(), indent=2))
+            return
+        click.echo(f"Markdown: {paths.markdown_path}")
+        click.echo(f"JSON: {paths.json_path}")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_checkpoint(report))
+
+
+@operator.command("steer-proposal")
+@click.argument("target")
+@click.option("--message", default=None, help="Inline proposed steer message.")
+@click.option("--message-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="File containing the proposed steer message.")
+@click.option("--peek-lines", default=0, type=int,
+              help="Include this many recent scrollback lines. 0 disables peek.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--write", "write_artifacts", is_flag=True, default=False,
+              help="Write Markdown and JSON steer proposal artifacts.")
+@click.pass_context
+def operator_steer_proposal(
+    ctx: click.Context,
+    target: str,
+    message: str | None,
+    message_file: Path | None,
+    peek_lines: int,
+    fmt: str,
+    write_artifacts: bool,
+) -> None:
+    """Build a human-reviewable steer proposal without sending anything."""
+    proposed_message = _load_steer_message(message, message_file)
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    source_command = source_command_for_steer_proposal(
+        target,
+        message=message,
+        message_file=message_file,
+        peek_lines=peek_lines,
+        fmt=fmt,
+        write=write_artifacts,
+    )
+    proposal = build_operator_steer_proposal(
+        detector,
+        target=target,
+        message=proposed_message,
+        source_command=source_command,
+        peek_lines=peek_lines,
+    )
+
+    if write_artifacts:
+        paths = write_operator_steer_proposal(proposal)
+        if fmt == "json":
+            click.echo(json.dumps(paths.to_dict(), indent=2))
+            return
+        click.echo(f"Markdown: {paths.markdown_path}")
+        click.echo(f"JSON: {paths.json_path}")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps(proposal.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_steer_proposal(proposal))
+
+
+@operator.command("send")
+@click.argument("target")
+@click.option("--message", default=None, help="Inline reviewed message to send.")
+@click.option("--message-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="File containing the reviewed message to send.")
+@click.option("--proposal-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="Reviewed steer proposal JSON artifact to apply.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Execute tmux send-keys instead of printing the dry-run plan.")
+@click.pass_context
+def operator_send(
+    ctx: click.Context,
+    target: str,
+    message: str | None,
+    message_file: Path | None,
+    proposal_file: Path | None,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Print or execute a guarded tmux send/apply for one explicit target."""
+    try:
+        reviewed_message, message_source = load_reviewed_send_message(
+            message=message,
+            message_file=message_file,
+            proposal_file=proposal_file,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    if not reviewed_message.strip():
+        raise click.UsageError("Reviewed send message cannot be empty.")
+
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    source_command = source_command_for_send(
+        target,
+        message=message,
+        message_file=message_file,
+        proposal_file=proposal_file,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_operator_send_plan(
+            detector,
+            target=target,
+            message=reviewed_message,
+            message_source=message_source,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_operator_send_plan(plan))
+        return
+
+    if plan.resolution_status != "resolved":
+        console.print(
+            "[yellow]Send/apply execution requires a currently resolved tmux target.[/yellow] "
+            "Run `hnavig operator terminals` and retry with a visible target."
+        )
+        sys.exit(2)
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Send/apply execution requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Send/apply execution requires an interactive local terminal.[/yellow] "
+            "Run the printed dry-run commands manually from your shell."
+        )
+        sys.exit(2)
+
+    try:
+        execute_operator_send(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(f"[green]Sent[/green] reviewed message to [bold]{target}[/bold].")
+
+
+@operator.command("terminals")
+@click.option("--universe", default=None, help="Filter to one detected universe.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_terminals(ctx: click.Context, universe: str | None, fmt: str) -> None:
+    """List tmux terminal targets with attach commands."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    targets = TerminalInventory(detector).list_targets(universe=universe)
+
+    if fmt == "json":
+        click.echo(json.dumps([target.to_dict() for target in targets], indent=2))
+        return
+
+    if not targets:
+        console.print("[dim]No tmux terminals detected.[/dim]")
+        return
+
+    table = Table(title="Operator Terminals")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Universe")
+    table.add_column("Attached", justify="right")
+    table.add_column("Command")
+    table.add_column("CWD")
+    table.add_column("Attach")
+    for target in targets:
+        table.add_row(
+            target.terminal_id,
+            target.pane_id,
+            target.universe_id or "[dim]unknown[/dim]",
+            str(target.session_attached),
+            target.command,
+            target.cwd,
+            target.attach_command,
+        )
+    console.print(table)
+
+
+@operator.command("attach")
+@click.argument("target")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Execute the attach/switch instead of printing commands.")
+@click.pass_context
+def operator_attach(ctx: click.Context, target: str, run_it: bool) -> None:
+    """Print or execute tmux attach commands for a terminal target."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
+    commands = attach_commands(resolved, target)
+
+    if not run_it:
+        if resolved is not None:
+            console.print(
+                f"[bold]Target:[/bold] {resolved.terminal_id} "
+                f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
+            )
+        console.print(commands["attach"])
+        console.print(f"[dim]{commands['switch']}[/dim]")
+        if commands["select_pane"]:
+            console.print(f"[dim]{commands['select_pane']}[/dim]")
+        return
+
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Attach execution requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Attach execution requires an interactive local terminal.[/yellow] "
+            "Run the printed command manually from your shell."
+        )
+        sys.exit(2)
+    sys.exit(run_attach(resolved, target))
+
+
+@operator.command("peek")
+@click.argument("target")
+@click.option("--lines", default=80, type=int, help="Recent scrollback lines to capture.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None:
+    """Capture recent scrollback for a tmux target without attaching."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
+    content = capture_target(resolved, target, lines=lines)
+
+    if content is None:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "target": target,
+                "resolved": None,
+                "content": None,
+            }, indent=2))
+            return
+        console.print(f"[yellow]Could not capture tmux target:[/yellow] {target}")
+        sys.exit(1)
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "target": target,
+            "resolved": resolved.to_dict() if resolved is not None else None,
+            "content": content,
+        }, indent=2))
+        return
+
+    if resolved is not None:
+        console.print(
+            f"[bold]Target:[/bold] {resolved.terminal_id} "
+            f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
+        )
+    click.echo(content)
+
+
+@operator.group("registry")
+def operator_registry() -> None:
+    """Append-only terminal registry snapshots."""
+
+
+@operator_registry.command("save")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_registry_save(ctx: click.Context, fmt: str) -> None:
+    """Append the current operator terminal snapshot to JSONL."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    targets = TerminalInventory(detector).list_targets()
+    registry = TerminalRegistry()
+    record = registry.append_snapshot(targets)
+
+    if fmt == "json":
+        payload = record.to_dict()
+        payload["path"] = str(registry.path)
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    console.print(
+        f"[green]Saved[/green] {len(record.terminals)} terminal(s) "
+        f"at [bold]{record.recorded_at}[/bold]"
+    )
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+@operator_registry.command("last-known")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+def operator_registry_last_known(fmt: str) -> None:
+    """Show the newest persisted terminal snapshot."""
+    registry = TerminalRegistry()
+    record = registry.last_snapshot()
+    if record is None:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "path": str(registry.path),
+                "record": None,
+            }, indent=2))
+            return
+        console.print("[dim]No terminal registry snapshots found.[/dim]")
+        console.print(f"[dim]{registry.path}[/dim]")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "path": str(registry.path),
+            "record": record.to_dict(),
+        }, indent=2))
+        return
+
+    table = Table(title=f"Last-Known Operator Terminals — {record.recorded_at}")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Universe")
+    table.add_column("Command")
+    table.add_column("CWD")
+    table.add_column("Attach")
+    for entry in record.terminals:
+        table.add_row(
+            str(entry.observed.get("terminal_id", "")),
+            str(entry.observed.get("pane_id", "")),
+            str(entry.inferred.get("universe_id") or "[dim]unknown[/dim]"),
+            str(entry.observed.get("command", "")),
+            str(entry.observed.get("cwd", "")),
+            str(entry.inferred.get("attach_command", "")),
+        )
+    console.print(table)
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+@operator_registry.command("drift")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_registry_drift(ctx: click.Context, fmt: str) -> None:
+    """Compare current terminals with the last-known registry snapshot."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    current_targets = TerminalInventory(detector).list_targets()
+    registry = TerminalRegistry()
+    report = registry.compare_drift(current_targets)
+
+    if fmt == "json":
+        payload = report.to_dict()
+        payload["path"] = str(registry.path)
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    console.print(
+        "[bold]Terminal Registry Drift[/bold] "
+        f"current={report.current_count} last_known={report.last_known_count}"
+    )
+    if report.baseline_recorded_at:
+        console.print(f"[dim]baseline: {report.baseline_recorded_at}[/dim]")
+    else:
+        console.print("[dim]baseline: none[/dim]")
+
+    rows = report.added + report.removed + report.changed
+    if not rows:
+        console.print("[green]No drift detected.[/green]")
+        return
+
+    table = Table(title="Drift")
+    table.add_column("Type")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Changes")
+    for item in rows:
+        table.add_row(
+            item.change_type,
+            item.terminal_id,
+            item.pane_id,
+            _format_registry_drift_changes(item.to_dict()),
+        )
+    console.print(table)
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+def _format_registry_drift_changes(item: dict) -> str:
+    observed = item.get("observed_changes", {})
+    inferred = item.get("inferred_changes", {})
+    parts: list[str] = []
+    if observed:
+        parts.append("observed:" + ",".join(sorted(observed)))
+    if inferred:
+        parts.append("inferred:" + ",".join(sorted(inferred)))
+    return " ".join(parts) or "-"
+
+
+def _checkpoint_source_command(
+    target: str | None,
+    peek_lines: int,
+    fmt: str,
+) -> str:
+    parts = ["hnavig", "operator", "checkpoint"]
+    if target:
+        parts.extend(["--target", target, "--peek-lines", str(peek_lines)])
+    if fmt == "json":
+        parts.extend(["--format", "json"])
+    parts.append("--write")
+    return " ".join(parts)
+
+
+def _load_steer_message(
+    message: str | None,
+    message_file: Path | None,
+) -> str:
+    if bool(message) == bool(message_file):
+        raise click.UsageError("Provide exactly one of --message or --message-file.")
+    if message_file is not None:
+        loaded = message_file.read_text().strip()
+    else:
+        loaded = (message or "").strip()
+    if not loaded:
+        raise click.UsageError("Steer proposal message cannot be empty.")
+    return loaded
+
+
+# ---------------------------------------------------------------------------
 # context
 # ---------------------------------------------------------------------------
 
@@ -416,6 +1089,133 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
 @main.group()
 def session() -> None:
     """Manage named sessions (R7)."""
+
+
+@session.command("new")
+@click.argument("name")
+@click.option("--cwd", type=click.Path(
+    exists=True,
+    file_okay=False,
+    path_type=Path,
+), default=None, help="Working directory for the tmux session.")
+@click.option("--command", default=None,
+              help="Optional shell command to start inside the tmux session.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Create the tmux session instead of printing the dry-run plan.")
+@click.pass_context
+def session_new(
+    ctx: click.Context,
+    name: str,
+    cwd: Path | None,
+    command: str | None,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Plan or create a tmux-backed named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    source_command = source_command_for_named_session(
+        "new",
+        name,
+        cwd=cwd,
+        command=command,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_named_tmux_session_plan(
+            name,
+            cwd=cwd,
+            command=command,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_named_tmux_session_plan(plan, action="new"))
+        return
+
+    _require_controller_execution(cfg, "Named session creation")
+    try:
+        execute_named_tmux_new(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+
+    recorded = asyncio.run(_record_named_tmux_session(cfg, plan))
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["session_id"] = recorded.session_id
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[green]Created[/green] tmux session [bold]{plan.name}[/bold] "
+        f"[dim]({recorded.session_id[:8]})[/dim]"
+    )
+
+
+@session.command("attach")
+@click.argument("name")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Attach/switch to the tmux session instead of printing commands.")
+@click.pass_context
+def session_attach(
+    ctx: click.Context,
+    name: str,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Plan or enter a tmux-backed named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    source_command = source_command_for_named_session(
+        "attach",
+        name,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_named_tmux_session_plan(
+            name,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_named_tmux_session_plan(plan, action="attach"))
+        return
+
+    _require_controller_execution(cfg, "Named session attach")
+    try:
+        exit_code = execute_named_tmux_attach(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    if exit_code != 0:
+        console.print(f"[red]tmux attach failed[/red] for session {plan.name!r}")
+        sys.exit(exit_code)
+
+    recorded = asyncio.run(_resume_or_record_named_tmux_session(cfg, plan))
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["session_id"] = recorded.session_id
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[green]Attached[/green] tmux session [bold]{plan.name}[/bold] "
+        f"[dim]({recorded.session_id[:8]})[/dim]"
+    )
+    sys.exit(exit_code)
 
 
 @session.command("create")
@@ -568,6 +1368,58 @@ def session_archive(ctx: click.Context, name: str) -> None:
         console.print(f"[dim]Archived:[/dim] {name}")
 
     asyncio.run(_run())
+
+
+def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `hnavig mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            f"[yellow]{action} requires an interactive local terminal.[/yellow] "
+            "Run the printed dry-run commands manually from your shell."
+        )
+        sys.exit(2)
+
+
+async def _record_named_tmux_session(
+    cfg: NavigatorConfig,
+    plan: NamedTmuxSessionPlan,
+) -> NamedSession:
+    store = SessionStore(cfg.session_db_path)
+    existing = await store.get_session(plan.name)
+    if existing is None:
+        session_obj = await store.create_session(plan.name)
+    else:
+        session_obj = existing
+    continuation = {
+        **session_obj.continuation,
+        "runtime": "tmux",
+        "tmux_session": plan.name,
+        "cwd": plan.cwd,
+        "command": plan.command,
+    }
+    await store.update_session(
+        session_obj.session_id,
+        context_refs=session_obj.context_refs,
+        continuation=continuation,
+    )
+    updated = await store.get_session(plan.name)
+    return updated or session_obj
+
+
+async def _resume_or_record_named_tmux_session(
+    cfg: NavigatorConfig,
+    plan: NamedTmuxSessionPlan,
+) -> NamedSession:
+    store = SessionStore(cfg.session_db_path)
+    session_obj = await store.resume_session(plan.name, channel="tmux")
+    if session_obj is not None:
+        return session_obj
+    return await _record_named_tmux_session(cfg, plan)
 
 
 # ---------------------------------------------------------------------------

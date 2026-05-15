@@ -45,6 +45,22 @@ hnavig daemon
 
 # Install/start as a user service
 hnavig service install --interval 15 --now
+
+# Release/install smoke gate
+hnavig doctor --release-target 0.7.0
+
+# Operator cockpit: know/enter existing tmux work
+hnavig operator terminals
+hnavig operator peek 7 --lines 80
+hnavig operator attach 7
+hnavig operator registry save
+hnavig operator registry last-known
+hnavig operator registry drift
+hnavig operator checkpoint
+hnavig operator checkpoint --write
+hnavig operator steer-proposal 7 --message "continue from the visible prompt"
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
+hnavig session attach ava-260512
 ```
 
 ## Fast Demo Path For This Branch
@@ -153,6 +169,65 @@ hnavig mode controller
 hnavig focus miadi
 ```
 
+### Operator Cockpit
+
+These commands are the first "avoid context rot" surface. They are deliberately
+small: list the live tmux targets, inspect recent scrollback without attaching,
+and print the exact attach/switch commands before changing focus.
+
+```bash
+# List existing tmux sessions/panes and their attach commands
+hnavig operator terminals
+hnavig operator terminals --format json
+
+# Inspect what is happening in a session or pane without attaching
+hnavig operator peek 7 --lines 80
+hnavig operator peek %7 --format json
+
+# Print the commands for entering a target
+hnavig operator attach 7
+
+# Execute attach/switch from an interactive controller terminal
+hnavig mode controller
+hnavig operator attach 7 --run
+
+# Persist terminal awareness as append-only JSONL
+hnavig operator registry save
+hnavig operator registry last-known
+hnavig operator registry drift
+
+# One read-only "know before entering" checkpoint
+hnavig operator checkpoint
+hnavig operator checkpoint --target 7 --peek-lines 20
+hnavig operator checkpoint --format json
+hnavig operator checkpoint --write
+hnavig operator checkpoint --target 7 --peek-lines 20 --write
+
+# Human-reviewable follow-up proposal; no send is performed
+hnavig operator steer-proposal 7 --message "continue from the visible prompt"
+hnavig operator steer-proposal 7 --message-file prompt.md --write
+hnavig operator steer-proposal 7 --message "continue" --peek-lines 40
+hnavig operator steer-proposal 7 --message "continue" --format json
+```
+
+The registry is a read-only awareness surface after capture: `save` appends a
+timestamped snapshot under the Navigator state directory, `last-known` reads the
+newest persisted snapshot, and `drift` compares current tmux state with that
+snapshot. It stores observed tmux fields separately from inferred Navigator
+fields such as universe and attach commands.
+
+`operator checkpoint` combines current terminals, the last-known registry
+metadata, drift summary, stale/last-seen hints, and safe entry commands. It does
+not capture scrollback unless `--target` is provided.
+
+Add `--write` to save a portable Markdown and JSON handoff under
+`HNAVIG_HOME/operator/checkpoints/`. This serializes the same checkpoint report;
+it does not attach, resume, or mutate terminals.
+
+`operator steer-proposal` creates a reviewed-message artifact for a specific
+target. It prints manual `tmux send-keys` suggestions only; Navigator does not
+send input, attach, resume, or require controller mode.
+
 ### Context (R2)
 
 ```bash
@@ -172,6 +247,15 @@ hnavig context --since 30m
 ### Sessions (R7)
 
 ```bash
+# Tmux-style named session plan (dry-run by default)
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
+hnavig session attach ava-260512
+
+# Execute from a local human-controlled terminal
+hnavig mode controller
+hnavig session new ava-260512 --cwd /usr/local/src/ironsilk --run
+hnavig session attach ava-260512 --run
+
 # Create a named session
 hnavig session create aureon-refactor-2025
 
@@ -184,6 +268,22 @@ hnavig session list
 # Archive a session
 hnavig session archive aureon-refactor-2025
 ```
+
+`session new` and `session attach` are tmux-backed verbs for the v0.7.0
+Hermes-Agent CLI base. They print exact tmux commands by default; execution
+requires `ACTIVE_CONTROLLER` mode and an interactive local terminal.
+
+### Doctor / Release Gate
+
+```bash
+hnavig doctor
+hnavig doctor --release-target 0.7.0 --strict
+hnavig doctor --release-target 0.7.0 --require-daemon --strict
+```
+
+`doctor` checks package version, state/config shape, tmux availability, daemon
+ping/context readiness, user service hints, and the operator/session CLI
+surfaces needed before workspace registry work.
 
 ### Mode
 
