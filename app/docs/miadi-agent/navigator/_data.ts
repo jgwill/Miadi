@@ -10,6 +10,8 @@ export interface Universe {
   lastCwd: string | null
   unborn?: boolean
   inheritsFrom?: string[]
+  repos?: string[]
+  dependsOn?: string[]
 }
 
 export interface Pane {
@@ -54,18 +56,24 @@ export const UNIVERSES: Universe[] = [
     role: "Vision · the wheel-bearer",
     terminals: 14, activeSession: "miadi-spec-sprint",
     lastActivity: "2 min ago", lastCwd: "~/src/Miadi/rispecs/hermes-navigator/",
+    repos: ["jgwill/Miadi", "jgwill/miadi-orchestration-kit", "jgwill/coaia-narrative"],
+    dependsOn: ["medicine-wheel"],
   },
   {
     id: "aureon", direction: "south", color: "#DC143C", ojibwe: "Zhaawanong",
     role: "Growth · build & refactor",
     terminals: 9, activeSession: "aureon-refactor-2025",
     lastActivity: "14 min ago", lastCwd: "~/src/aureon/lib/agent/",
+    repos: ["jgwill/aureon", "jgwill/aureon-agent-shim"],
+    dependsOn: ["miadi"],
   },
   {
     id: "medicine-wheel", direction: "north", color: "#E8E8E8", ojibwe: "Kiiwedinong",
     role: "Wisdom · ontology & ceremony",
     terminals: 6, activeSession: null,
     lastActivity: "3 hr ago", lastCwd: "~/src/medicine-wheel/app/narrative/",
+    repos: ["jgwill/medicine-wheel", "jgwill/medicine-wheel-ontology-core", "jgwill/medicine-wheel-ui-components"],
+    dependsOn: [],
   },
   {
     id: "unborn", direction: "west", color: "#5a5a80", ojibwe: "Epangishmok",

@@ -20,6 +20,9 @@
     "test:api": "node tests/api-parity.test.js",
     "test:e2e": "node tests/e2e.test.js",
     "test:quick": "node tests/quick-parity.test.js",
+    "terminal:deps": "bash scripts/install-terminal-deps.sh",
+    "terminal:server": "node scripts/terminal-server.js",
+    "terminal:server:lan": "TERMINAL_HOST=0.0.0.0 node scripts/terminal-server.js",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
@@ -63,6 +66,10 @@
     "@upstash/redis": "latest",
     "@upstash/workflow": "latest",
     "@vercel/kv": "latest",
+    "@xterm/addon-canvas": "^0.7.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
     "autoprefixer": "^10.4.20",
     "axios": "1.13.5",
     "chalk": "5.6.2",
@@ -107,6 +114,7 @@
     "mia-co": "^0.9.0",
     "next": "^16.0.7",
     "next-themes": "latest",
+    "node-pty": "^1.1.0",
     "os": "latest",
     "path": "latest",
     "react": "^19",
@@ -124,6 +132,7 @@
     "tailwindcss-animate": "^1.0.7",
     "uuid": "latest",
     "vaul": "latest",
+    "ws": "^8.20.1",
     "zod": "latest"
   },
   "devDependencies": {

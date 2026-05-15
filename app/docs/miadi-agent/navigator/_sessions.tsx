@@ -24,8 +24,9 @@ export function SessionsPanel({ onResume }: { onResume: (s: Session) => void }) 
         </div>
       </div>
       <p style={{ fontSize: 14, lineHeight: 1.6, color: "#959595", margin: "8px 0 18px", maxWidth: 620 }}>
-        A session is a <em style={{ color: "#f9f9f9" }}>named thread of intent</em>. Once named, it can be picked up
-        from any channel — desktop overlay, Telegram, or anywhere else Hermes lives.
+        A session is a <em style={{ color: "#f9f9f9" }}>named handle</em> on a live pty. Multiple clients attach the same
+        name at once and watch the same byte stream — desktop pane, fresh terminal, phone via Telegram — without anyone
+        knowing where the original window is.
       </p>
       {list.map(s => {
         const u = UNIVERSES.find(x => x.id === s.universe)!
