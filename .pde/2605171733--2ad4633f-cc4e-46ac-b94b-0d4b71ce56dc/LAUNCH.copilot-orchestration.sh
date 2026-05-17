@@ -30,4 +30,6 @@ copilot \
   --plugin-dir /workspace/repos/miadisabelle/mia-awesome-copilot/plugins/technical-spike \
   --add-dir "$repo_root" \
   --add-dir "$navigator_root" \
-  -p "$prompt"
+  --resume c51ee7ec-de59-4ba1-bb2f-2858d2601af7
+
+#  -p "$prompt"
