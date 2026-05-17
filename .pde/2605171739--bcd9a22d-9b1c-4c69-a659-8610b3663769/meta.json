@@ -1,0 +1,13 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "bcd9a22d-9b1c-4c69-a659-8610b3663769",
+  "engine": "copilot",
+  "model": "gpt-5.4-mini",
+  "add_dirs": [
+    "/a/src/IAIP/prototypes/artefacts/"
+  ],
+  "session_id": "c51ee7ec-de59-4ba1-bb2f-2858d2601af7",
+  "session_id_source": "engine",
+  "created_at": "2026-05-17T21:39:51.391Z",
+  "updated_at": "2026-05-17T21:45:00.000Z"
+}
