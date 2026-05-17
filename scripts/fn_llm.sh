@@ -1,33 +1,43 @@
 #!/bin/bash
 
+
+export GEMINI_SYSTEM_MD=/etc/claude-code/CLAUDE.md #@stcgoal We have the same system wide bootstrap for all agents except copilot-cli (Microsoft is always last to comply to what user's truely need ;) hahahah)
+
 _GEMINI_ALLOWED_TOOLS="coaia_tash coaia_fetch coaia_fuse_trace_create coaia_fuse_add_observation coaia_fuse_trace_view coaia_fuse_traces_session_view coaia_fuse_prompts_list coaia_fuse_prompts_get coaia_fuse_datasets_list coaia_fuse_datasets_get coaia_fuse_score_configs_list coaia_fuse_score_configs_get coaia_fuse_comments_list coaia_fuse_comments_get coaia_fuse_comments_create ls pwd miadi_get_memory miadi_store_memory miadi_scan_keys start_chrome_and_connect" #--allowed-tools (we will use that with claude also, we would build something that any llms (claude,gemini,copilot) when running can run these tools (ex. command to also allow: ls, pwd, cd, cat,...) which are non-destructive
 
-export GEMINII_DEFAULT_MODEL="gemini-2.5-flash"
+export GEMINII_DEFAULT_MODEL="gemini-3-flash-preview"
 _GEMINII_DEFAULT_MODEL_set()
 {
         #set and export globally so we have a new model setup.  Support short names like "pro" -> "gemini-2.5-pro"
         local _m="$1"
         if [ "$_m" == "" ];then echo "Usage: _GEMINII_DEFAULT_MODEL_set <model>";return;fi
-        if [ "$_m" == "flash" ];then _m="gemini-2.5-flash";fi
-        if [ "$_m" == "pro" ];then _m="gemini-2.5-pro";fi
+        if [ "$_m" == "flash" ];then _m="gemini-3-flash-preview";fi
+        if [ "$_m" == "pro" ];then _m="gemini-3-pro-preview";fi
         if [ "$_m" == "ultra" ];then _m="gemini-2.5-ultra";fi
-        if [ "$_m" == "gemini-2.5-flash" ] || [ "$_m" == "gemini-2.5-pro" ] || [ "$_m" == "gemini-2.5-ultra" ];then
+	#alternative direct names : gemini-3-pro-preview,gemini-2.5-flash,gemini-2.5-pro,gemini-2.5-ultra,gemini-3-flash-preview
+        if [ "$_m" == "gemini-2.5-flash" ] || [ "$_m" == "gemini-2.5-pro" ] || [ "$_m" == "gemini-2.5-ultra" ] || [ "$_m" == "gemini-3-pro-preview" ] || [ "$_m" == "gemini-3-flash-preview" ];then
                 export GEMINII_DEFAULT_MODEL="$_m"
                 echo "GEMINII_DEFAULT_MODEL set to $_m"
         else
-                echo "Model $_m not recognized. Supported models: flash, pro, ultra, gemini-2.5-flash, gemini-2.5-pro, gemini-2.5-ultra"
+                echo "Model $_m not recognized. Supported models: flash, pro, ultra, gemini-2.5-flash, gemini-2.5-pro, gemini-2.5-ultra,gemini-3-pro-preview,gemini-3-flash-preview"
         fi
 }
 
+__geminibootstrap() #simply launch gemini with always having folders we want (system
+{
+	gemini  "$@" --include-directories /etc/claude-code
+}
+alias geminin=__geminibootstrap
+
 geminii()
 {
-        #@ 'gemini --prompt-interactive "prompt" --model gemini-2.5-flash' we would deal in wrapping that up with appending additional args
+        #@ 'gemini [options] -i "prompt"' - updated to use -i for interactive mode at the end
         if [ "$1" == "" ];then echo "Usage: geminii <prompt>";return;fi
         local _prompt="$1"
 
         shift
 
-        gemini --prompt-interactive "$_prompt" --model $GEMINII_DEFAULT_MODEL  "$@"
+        gemini --model "$GEMINII_DEFAULT_MODEL" "$@" --include-directories /etc/claude-code -i "$_prompt"
 }
 
 geminiiyolo()
@@ -38,13 +48,13 @@ geminiiyolo()
 #geminicli (same as geminii but without the --prompt-interactive which will make it run in the CLI without interacting
 geminicli()
 {
-	#@ 'gemini --prompt "prompt" --model gemini-2.5-flash' we would deal in wrapping that up with appending additional args
+	#@ 'gemini [options] -p "prompt"' - uses -p for non-interactive mode at the end
 	if [ "$1" == "" ];then echo "Usage: geminicli <prompt>";return;fi
 	local _prompt="$1"
 
 	shift
 
-	gemini "$_prompt" --model $GEMINII_DEFAULT_MODEL  "$@"
+	gemini --model "$GEMINII_DEFAULT_MODEL" "$@" --include-directories /etc/claude-code -p "$_prompt"
 }
 #geminicliyolo
 geminicliyolo()
@@ -60,44 +70,46 @@ whatisnew_geminicliyolo()
 
 
 
+_geminii_build_dirs()
+{
+        local _dirs=""
+        for d in "$@";do
+                if [ -d "$d" ];then
+                        if [ "$_dirs" == "" ];then
+                                _dirs="$d"
+                        else
+                                _dirs="$_dirs,$d"
+                        fi
+                fi
+        done
+        echo "$_dirs"
+}
+
 geminiid()
 {
-
-        #use geminii with the '--include-directories <dir1>' it needs to be repeated foreach directories specified
+        #use geminii with '--include-directories <dir1>,<dir2>' comma-separated
+        if [ "$1" == "" ];then echo "Usage: geminiid <prompt> <dir1> <dir2> ...";return;fi
         local _prompt="$1"
-        local _args=""
-        for d in "$@";do
-                if [ -d "$d" ];then
-                        _args="$_args --include-directories $d"
-                #else
-                        #echo "Directory $d does not exist, skipping"
-                fi
-        done
-        if [ "$_args" == "" ];then echo "Usage: geminiid <dir1> <dir2> ...";return;fi
-        #supports additional args after the directories to pass to the function 'geminii'
-        geminii "$_prompt" $_args "${@:$(($#+1))}"
-
+        shift
+        local _dirs=$(_geminii_build_dirs "$@")
+        if [ "$_dirs" == "" ];then echo "Usage: geminiid <prompt> <dir1> <dir2> ...";return;fi
+        geminii "$_prompt" --include-directories "$_dirs"
 }    
+
 geminiidyolo()
 {
-	   #use geminii with the '--include-directories <dir1>' it needs to be repeated foreach directories specified
+        #use geminii with '--include-directories <dir1>,<dir2>' comma-separated
+        if [ "$1" == "" ];then echo "Usage: geminiidyolo <prompt> <dir1> <dir2> ...";return;fi
         local _prompt="$1"
-        local _args=""
-        for d in "$@";do
-                if [ -d "$d" ];then
-                        _args="$_args --include-directories $d"
-                #else
-                        #echo "Directory $d does not exist, skipping"
-                fi
-        done
-        if [ "$_args" == "" ];then echo "Usage: geminiid <dir1> <dir2> ...";return;fi
-        #supports additional args after the directories to pass to the function 'geminii'
-        geminii "$_prompt" $_args "${@:$(($#+1))}" --yolo
+        shift
+        local _dirs=$(_geminii_build_dirs "$@")
+        if [ "$_dirs" == "" ];then echo "Usage: geminiidyolo <prompt> <dir1> <dir2> ...";return;fi
+        geminii "$_prompt" --include-directories "$_dirs" --yolo
 }
 
 geminiresumelatest()
 {
-	gemini --resume latest --model $GEMINII_DEFAULT_MODEL
+	gemini --resume latest --model "$GEMINII_DEFAULT_MODEL" --include-directories /etc/claude-code
 }
 
 
@@ -455,12 +467,34 @@ claudeinsightsession()
                 claude "$_prompt" --mcp-config "$_mcp_config_session_insight" $_extra_mcp_config \                                                                                                                                                                                                                                                                                                      
                 --resume "$_session_id" --add-dir "$_add_dir"                                                                                                                                                                                                                                                                                                                                           
 }                                                                                                                                                                                                                                                                                                                                                                                                       
+export _COAIAN_MCP_CONFIG_PREFIX="mcp-config"
+export _COAIAN_MCP_MF_SUFFIX=".coaia-narrative.jsonl"
 _newcnarrative_chart()
 {
 	#Create a JSON config with : ```{  "mcpServers": { jgwill-miadi-115-chart": {     "command": "npx", "args": ["-y", "${CNCV}", "--memory-path", "/src/memories/jgwill-miadi-115-chart251212.coaia-narrative.jsonl"] } } }``
 	local _target_file="$1"
 	local _mcp_name="$2"
 	local _memory_path="$3"
+
+	if [ "$_memory_path" == "." ];then
+		#make current path + ./.coaia/$_mcp_name.jsonl
+		mkdir -p .coaia
+		_memory_path="$(pwd)/.coaia/$_mcp_name$_COAIAN_MCP_MF_SUFFIX"
+		if [ ! -e "$_memory_path" ];then
+			touch $_memory_path && echo "Touched $_memory_path"
+		fi
+	fi
+        if [ "$_target_file" == "." ];then
+                #make current path + ./mcp-config-$_mcp_name.json
+                _target_file="$(pwd)/$_COAIAN_MCP_CONFIG_PREFIX-$_mcp_name.json"
+        fi
+	if [ "$_target_file" == ".gemini" ];then
+                #make current path + ./.gemini/settings.json
+		mkdir -p .gemini
+                _target_file="$(pwd)/.gemini/settings.json"
+        fi
+
+
 	#if "$_target_file" dont exist, generate a full new file with mcpServers root otherwise, we want to add an entry to the existing json mcp-config probably by using jq.
 	if [ ! -f "$_target_file" ];then
 		#generate full new file
@@ -531,6 +565,10 @@ _newsession_with_narrative() {
                     _extra_mcp_configs+=("$1")
                     shift
                 done
+                ;;
+            --help)
+                _print_newsession_with_narrative_usage
+                return 0
                 ;;
             *)
                 shift
@@ -776,6 +814,29 @@ _COPILOT_DEFAULT_MODEL_set()
 	esac
 }
 
+
+copigemini()
+{
+	# This script launches copilot-cli and loads .gemini/settings.json as an additional MCP configuration.
+
+	# Path to the .gemini/settings.json file
+	GEMINI_SETTINGS_PATH="./.gemini/settings.json"
+
+	# Check if the settings file exists
+	if [ -f "$GEMINI_SETTINGS_PATH" ]; then
+	  echo "Launching copilot-cli with additional MCP config from $GEMINI_SETTINGS_PATH"
+	  copilot --additional-mcp-config "@$GEMINI_SETTINGS_PATH" "$@"
+	else
+	  echo "Error: Gemini settings file not found at $GEMINI_SETTINGS_PATH"
+	  echo "Launching copilot-cli without additional MCP config."
+	  sleep 1
+	  copilot "$@"
+	fi
+
+
+}
+
+
 copii()
 {
 	if [ "$1" == "" ];then echo "Usage: copii <prompt>";return;fi
@@ -799,7 +860,7 @@ copiid()
 		fi
 	done
 	if [ "$_args" == "" ];then echo "Usage: copiid <prompt> <dir1> <dir2> ...";return;fi
-	copii "$_prompt" $_args "${@:$(($#+1))}"
+	copii "$_prompt" $_args "${@:$(($#+1))}" --model gpt-5.4
 }
 
 copiidyolo()
@@ -841,4 +902,312 @@ copiiresume()
 copiiresumenlatest()
 {
 	copilot --continue --model $COPILOT_DEFAULT_MODEL
+}
+
+export _ALL_PATHS="/src/ /b/trading /workspace /w/CSV/kb2508/ /cesaret/book/_/tcc/ /home"
+
+copiialldir()
+{
+	#copilot --yolo --add-dir /src/ --add-dir /b/trading --add-dir /workspace --add-dir /w/CSV/kb2508/ --add-dir /cesaret/book/_/tcc/  --add-dir /home $@
+	copilot --yolo $(echo $_ALL_PATHS | sed 's/\([^ ]\+\)/--add-dir \1/g') $@
+}
+
+#------------------------------
+
+claudetushell()
+{
+	claude --mcp-config $srcroot/IAIP/prototypes/artefacts/config/mcp-config-medicine-wheel-tushell.json $srcroot/.mcp.pde.json $@
+}
+
+
+export _CLAUDETUSHELLv2_PDE_MCP_CONFIGFILE="$srcroot/.mcp.pde.json"
+claudetushell2()
+{
+	claude --mcp-config $srcroot/mcp-medicine-wheel/etc/mcp-config-tushell-medicine-wheel-v2.json $_CLAUDETUSHELLv2_PDE_MCP_CONFIGFILE $@
+}
+
+
+claudetushellmino()
+{
+	claudetushell $srcroot/.mcp.mino.json $@
+}
+
+#########################################################################
+#@stcgoal Runs with jgwill/smcraft State-Machine designer/generator
+export _SMCRAFT_MCP_CONFIG="/b/trading/etc/mcp-config-smcraft.json"
+claudetushellminosmcraft()
+{
+	claudetushellmino $_SMCRAFT_MCP_CONFIG $@
+}
+alias smcraftclaudetushellminosmcraft=claudetushellminosmcraft
+
+claudesmcraft()
+{
+	claude --mcp-config $_SMCRAFT_MCP_CONFIG $@
+}
+##############################################################
+
+#export _tushelltracing_mcpconfig="$srcroot/.mcp.coaiapy.env.tushell.json"
+#claudetushellminotracing()
+#{
+
+
+###########################################################
+#@stcgoal Enable using mia-code and its 3 sub-packages as MCPs
+# related issue: jgwill/src#332
+export _MIACODE_3MCP_CONFIG="$srcroot/.mcp.mia-code.json" #the 3 mcp with mia-code (miaco,miawa,miatel)
+mia-code-claude()
+{
+	claude --mcp-config $_MIACODE_3MCP_CONFIG $@
+}
+##########################################################
+
+##########################################################
+#@stcgoal Enable decomposition using mia-code/miaco related issue: jgwill/src#332
+export _MIACO_DEFAULT_MODEL="gpt-5-mini"
+export _MIACO_DEFAULT_MODEL_ALTERNATE="gpt-4.1"
+export _MIACO_MODEL_LIST="claude-sonnet-4.6 claude-haiku-4.5 claude-opus-4.6 GPT-5.1-Codex-Mini"
+export _MIACO_PROMPT_STORAGE="/workspace/.miaco/prompts" #where we will backup the location and prompt that were ran.
+miaco-decompose-copilot()
+{ 
+	#miaco decompose run -e copilot -m gpt-4.1 -p "..."
+	local _prompt="$1"
+	if [ "$_prompt" == "" ];then 
+		echo "supply <prompt>"
+		return 1
+	fi
+	local _model="$2"
+	if [ "$_model" == "" ];then
+		_model="$_MIACO_DEFAULT_MODEL"
+	else
+		if [ "$_model" == "alt" ];then
+			_model="$_MIACO_DEFAULT_MODEL_ALTERNATE"
+		fi
+	fi
+	mkdir -p $_MIACO_PROMPT_STORAGE
+	local _miaco_prompt_fn="$_MIACO_PROMPT_STORAGE/$(tlid).md"
+	echo "Current location of the decomposition where this is launched : $(pwd)" >> $_miaco_prompt_fn
+	echo "<prompt>$_prompt</prompt>" >> $_miaco_prompt_fn
+	echo "<results>" >> $_miaco_prompt_fn
+	miaco decompose run -e copilot -m "$_model" -p "$_prompt" | tee -a $_miaco_prompt_fn
+	echo "</results>" >> $_miaco_prompt_fn
+	echo "----" >> $_miaco_prompt_fn
+
+}
+
+
+##@stcgoal Some intelligent operations that I usually runs many times
+###@stcmastery Potentially, things like that would be abstracted as skills that we could tell the agent to bring into the conversation todo the job.
+upstream_intelligenc_fetching_and_pull_request() { 
+	if [ -e ".git/config" ];then 
+		local _repos="$(cat .git/config |grep url|head -1|awk '{print $3}')"
+		if [ "$_repos" == "" ];then 
+			echo "$(pwd) might not be a repo"
+			return 1
+		fi
+		mkdir /tmp/$(tlid min) 
+		geminiiyolo "You mission is to bring the fork upstream changes back here into a new branch named {{new issue_id created based on your analysis of what the new commits from the upstream offers that you put into a description of the new issue}}-upstream-sync-$(tlid min) then push it and create a pull request for the main branch of this repo (not to the upstream).  Depending on repository, you might have to ask the user for the upstream or maybe some gh cli would enable it to gather that info from our repository todo that job autonomously." 
+		else 
+			echo "you need to be where your original repo is"
+			return 1
+	fi
+}
+## END bring upstream
+############################################
+
+
+## STARTS Miadi 🌿 Mino-Bimaadizi-Daa : 'Living Well Where One Dwells'
+### feat(stc-bots): Mino-Bimaadizi-Daa ceremonial infrastructure jgwill/Miadi#166
+#### As part of commit d47b14ee5bda6c0f0d9876a23474f0964e4c02d7 in jgwill/Miadi, we introduced the Mino-Bimaadizi-Daa (MBD) ceremonial pattern to help agents and humans cultivate a mindset of 'living well where one dwells'. This pattern emphasizes understanding and nurturing the relationship between the agent and its environment, fostering a sense of kinship and responsibility which implies an intelligence at the infrastructure level that runs 'miadi' service and various github webhook events from our STCBots github handles @stcgoal @stcmastery @stcissue @stckin used in context of : issue title or description or comments, github commits, or we plan to assign github issues to those bots to create a living relationship where the principle of a HEARTBEAT.md from openclaw would hydrate the STCBot on our jgwill/workspace where all the repository that Miadi manages are, and the presence of 🌿 Mino-Bimaadizi-Daa triggers a sets of handlers that we have to work more on the Miadi platform.  The vision so far...
+##### keywords: webhook/queue integration, integration system, ceremonial infrastructure, 
+export _STCBOT_FILELIST="STC.md STCGOAL.md STCISSUE.md STCMASTERY.md STCKIN.md"
+stcbots_add() 
+{ # ADd the STCBots to the current repo
+	local _nogit="$1"
+	if [ "$_nogit" == "" ];then 
+		_nogit="false"
+	else
+		if [ "$_nogit" == "--nogit" ];then 
+			_nogit="true"
+		fi
+	fi
+
+	if [ -e ".git/config" ];then 
+		for f in $_STCBOT_FILELIST ;do 
+			if [ ! -e "$f" ];then 
+				touch $f 
+					if [ "$_nogit" == "false" ];then 
+						git add $f && git commit $f -m "add STCBot @$f to repo"
+					fi
+			else 
+				echo "$f exist, skipping"
+			fi
+		done
+		if [ "$_nogit" == "false" ];then 
+			if [ "$1" != "--no-push" ];then git push ;fi
+		fi
+	else
+		echo "You need to be at the root of your repo"
+		return 1
+	
+	fi
+}
+
+###############################################
+# STCCanvas would be something to drop path and my various agents such as 'miadi-agent' (hermes-agent) would get in them and with what is implied and kinship would know what todo without human and prepare human consultation if required
+export STCCANVAS_GOAL="As part of the Inquiry Ecosystem developped in '/src/IAIP/prototype/artefacts' which is variable INQUIRY_ROOT, bellow would be the beginning of just creating what I call the STCCASVAS which for now is just a bunch path that I worked on that my miadi-agent would retrieve from the environment and because there are, in the relationship, implied actions and processes (with what is already in there using the kinship guidances of the jgwill/llms-txt).  Hopefully, that would close parts of my work where I go from one location to the other (like right now) and ..."
+if [ -e "$STCCANVASCURRENT" ];then
+	# STCCANVASROOT is where the default canvas is saved.
+	if [ "$STCCANVASROOT" == "" ];then 
+		export STCCANVASROOT="$workspace"
+	fi
+fi
+
+stccanvas_add()
+{
+	local _path_to_add="$1"
+	if [ "$_path_to_add" == "" ];then 
+		echo "Usage: stccanvas_add <path>"
+		return 1
+	fi
+	local _canvas_file="$STCCANVASCURRENT"
+	if [ "$STCCANVASCURRENT" == "" ];then 
+		export STCCANVASCURRENT="$workspace/STCCanvasCurrent.md"
+		if [ ! -d "$workspace" ];then 
+			export workspace="$HOME/workspace"
+		fi
+		if [ ! -e "$STCCANVASCURRENT" ];then
+			touch "$STCCANVASCURRENT"
+		fi
+	fi
+	if [ -e "$_canvas_file" ];then 
+		echo "- $_path_to_add" >> "$_canvas_file"
+		echo "Added $_path_to_add to STCCanvas at $_canvas_file"
+	else
+		echo "Error: STCCanvas file not found at $_canvas_file"
+		return 1
+	fi
+
+	#change the STCCANVASROOT for the bash session if a different path was given by getting the directory of the path given and set it as the new STCCANVASROOT
+	local _new_root="$(dirname "$_canvas_file")"
+	if [ "$_new_root" != "$STCCANVASROOT" ];then 
+		export STCCANVASROOT="$_new_root"
+		echo "Updated STCCANVASROOT to $_new_root"
+	fi
+}
+
+_stccanvas_intelligent_processing()
+{
+	#stcgoal: AN agent processes the path of the canvas intelligently with us.
+	if [ -e "$STCCANVASCURRENT" ];then
+		# launch our gemini directory add yolo to get bellow 55 words foreach path in the STCCANVASCURRENT
+		local _tlid="$(tlid min)"
+		geminiidyolo "You are an agent that helps to process the paths in the STCCanvas which is a canvas where we drop paths that are important for our work and you help us to make sense of them and what to do with them.  For each path in the STCCanvas, you give me a 55 words or less description of what is this path about and what I can do with it.  Use /src/scripts/qmd_remote.sh to query on our knowledge system to make sure your content is revised.  In the .mia/stccanvas-$_tlid.md you can save your first version then you query foreach of them (max 2 query per path) then you write .mia/stccanvas-$_tlid.revised.md and you show a really nice output followed by Mia and Miette's perspective (you might have a skill for that but anyways, they are everywhere so they'll jump in todo their work.  Their perspective is bellow 55 words each and if Miawa is present, she has a 55 words for her perspective too." \
+			$STCCANVASROOT
+		else
+		echo "No STCCANVASCURRENT found at $STCCANVASCURRENT"
+		echo "use: stccanvas_add <path> to add paths to the canvas and then run this function again to process them intelligently with the help of an agent"
+	fi
+
+}
+MIADI_ORCHESTRATION_KIT_COPILOT_ADVERSARIAL_REVIEW_PATH=/workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-adversarial-review-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_ADVERSARIAL_REVIEW_GOAL="Skeptical orchestration kit that pressure-tests Miadi waves against provenance, rispecs, and intended outcomes. Identifies contradictions, omissions, and drift to block premature promotion. Delivers evidence-backed dissenting reviews and status vetoes, ensuring work survives more than a friendly reread before advancing to durable surfaces."
+#/workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-design-bundle-integration-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_DESIGN_BUNDLE_INTEGRATION_PATH=/workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-design-bundle-integration-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_DESIGN_BUNDLE_INTEGRATION_GOAL="Miadi-native kit for integrating Claude Design bundles into target codebases. Handles token codification, asset conversion, and screen reimplementation. Features mandatory two-stage subagent audits—Stage 1 spec compliance and Stage 2 code quality—ensuring high-fidelity, production-ready results with strict lane discipline and surgical edits."
+#/workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-promotion-context-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_PROMOTION_CONTEXT_PATH=/workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-promotion-context-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_PROMOTION_CONTEXT_GOAL="Routes reviewed material across the promotion lifecycle: provenance -> spec -> wiki. Protects the boundary between explanatory wiki prose and context-layer retrieval concerns. Ensures stable intent stabilizes into specs while keeping raw traces in provenance, providing artefact-friendly records for future RISE or wiki waves."
+#/workspace/repos/jgwill/miadi-orchestration-kit/copilot/stckin-orchestration-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_STCKIN_ORCHESTRATION_PATH=/workspace/repos/jgwill/miadi-orchestration-kit/copilot/stckin-orchestration-kit
+MIADI_ORCHESTRATION_KIT_COPILOT_STCKIN_ORCHESTRATION_GOAL="Core kit for STCKin, structural-tension-aware deep-search, and orchestration-kit maintenance. Adapts patterns from mia-awesome-copilot to Miadi goals. Synthesizes codebase scans and artefact history into replayable research notes and launch recipes, minimizing prompt friction and maximizing context replayability for Miadi-native Copilot kits."
+MIADI_ORCHESTRATION_RECOMMENDER_PRIMARY_PLUGIN_ROOT=/workspace/repos/jgwill/miadi-orchestration-kit/copilot
+MIADI_ORCHESTRATION_RECOMMENDER_SECONDARY_PLUGIN_ROOT=/workspace/repos/miadisabelle/mia-awesome-copilot/plugins
+
+pto_orchestration_plugins_recommender()
+{
+	local _context="$1"
+	if [ "$_context" == "" ];then
+		echo "Usage: pto_orchestration_plugins_recommender <context> [include-dir ...]"
+		return 1
+	fi
+	shift
+
+	local _tlid="$(tlid min 2>/dev/null)"
+	if [ "$_tlid" == "" ];then
+		_tlid="$(date -u +%y%m%d%H%M)"
+	fi
+
+	local _uuid="$(uuidgen 2>/dev/null)"
+	if [ "$_uuid" == "" ];then
+		_uuid="$(date -u +%s)"
+	fi
+
+	local _launch_dir="./.pde/${_tlid}--${_uuid}"
+	local _launch_script="$_launch_dir/LAUNCH.copilot-orchestration.sh"
+	mkdir -p "$_launch_dir"
+
+	local _prompt="Which orchestration plugins from either ${MIADI_ORCHESTRATION_RECOMMENDER_PRIMARY_PLUGIN_ROOT}/* and, as a second location, ${MIADI_ORCHESTRATION_RECOMMENDER_SECONDARY_PLUGIN_ROOT}/* should orchestrate this work: <context>${_context}</context> ; recommend exact plugin paths so we can run: copilot --plugin-dir <plugin dir 1> --plugin-dir <plugin dir 2> etc. Save your recommendation into ${_launch_script} and also show a report in your output where each plugin title is shown with a 55 words or less reasoning for why that plugin should be part of the orchestration."
+
+	geminiidyolo "$_prompt" \
+		"$MIADI_ORCHESTRATION_RECOMMENDER_PRIMARY_PLUGIN_ROOT" \
+		"$MIADI_ORCHESTRATION_RECOMMENDER_SECONDARY_PLUGIN_ROOT" \
+		"$@"
+}
+
+CODEX_ORCHESTRATION_RECOMMENDER_MIADI_KIT_ROOT=/workspace/repos/jgwill/miadi-orchestration-kit/codex
+CODEX_ORCHESTRATION_RECOMMENDER_PRIMARY_PLUGIN_ROOT=/workspace/repos/miadisabelle/awesome-codex-plugins
+CODEX_ORCHESTRATION_RECOMMENDER_SECONDARY_PLUGIN_ROOT=/workspace/repos/miadisabelle/mia-awesome-codex-plugins
+
+pto_orchestration_plugins_recommender_codex()
+{
+	local _context="$1"
+	if [ "$_context" == "" ];then
+		echo "Usage: pto_orchestration_plugins_recommender_codex <context> [include-dir ...]"
+		return 1
+	fi
+	shift
+
+	local _tlid="$(tlid min 2>/dev/null)"
+	if [ "$_tlid" == "" ];then
+		_tlid="$(date -u +%y%m%d%H%M)"
+	fi
+
+	local _uuid="$(uuidgen 2>/dev/null)"
+	if [ "$_uuid" == "" ];then
+		_uuid="$(date -u +%s)"
+	fi
+
+	local _launch_dir="./.pde/${_tlid}--${_uuid}"
+	local _launch_script="$_launch_dir/LAUNCH.codex-orchestration.sh"
+	mkdir -p "$_launch_dir"
+
+	local _prompt="Which codex plugins/kits from ${CODEX_ORCHESTRATION_RECOMMENDER_MIADI_KIT_ROOT}/* , ${CODEX_ORCHESTRATION_RECOMMENDER_PRIMARY_PLUGIN_ROOT}/* or ${CODEX_ORCHESTRATION_RECOMMENDER_SECONDARY_PLUGIN_ROOT}/* should help this work: <context>${_context}</context> ; recommend exact plugin paths so we can run: codex --plugin-dir <plugin dir 1> --plugin-dir <plugin dir 2> etc. Save your recommendation into ${_launch_script} and also show a report in your output where each plugin title is shown with a 55 words or less reasoning for why that plugin should be part of the recommendation."
+
+	geminiidyolo "$_prompt" \
+		"$CODEX_ORCHESTRATION_RECOMMENDER_MIADI_KIT_ROOT" \
+		"$CODEX_ORCHESTRATION_RECOMMENDER_PRIMARY_PLUGIN_ROOT" \
+		"$CODEX_ORCHESTRATION_RECOMMENDER_SECONDARY_PLUGIN_ROOT" \
+		"$@"
+}
+
+#same as _stccanvas_intelligent_processing () but with : copiidyolo and will use subagents and also create a .mia/stccanvas/$(has of the path).md .mia/stccanvas/$(has of the path).revised.v1.md so that Mia is capable to see previous version of the work on each path.  Futurely, will use 'copilot --plugin-dir $MIADI_ORCHESTRATION_PLUGINS_DIR' () to load specific plugins that would help the agent to orchestrate the subagents by roles (a chain of revision
+
+# Let's start by creating enhanced wrapper foreach of the MIADI_ORCHESTRATION_KIT_COPILOT.
+# ...
+
+
+
+
+
+#-----------------------------------
+
+whatisthisdirabout()
+{
+	local _tdir="$1"
+	if [ "$_tdir" == "" ];then 
+		echo "Usage: whatisthisdirabout <dir>"
+		return 1
+	fi
+	geminii "what is the  @$_tdir about in less than 55 words per aspects ?"
 }
