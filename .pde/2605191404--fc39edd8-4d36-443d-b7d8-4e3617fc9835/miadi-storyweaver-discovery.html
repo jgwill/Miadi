@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Miadi Storyweaver Discovery – Agent Capabilities & Storytelling Pipeline</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+            color: #1f2937;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f766e 0%, #1f2937 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .main-content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        .section {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 30px;
+            border-left: 4px solid #0f766e;
+        }
+
+        .section h2 {
+            color: #0f766e;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .section h3 {
+            color: #134e4a;
+            margin-top: 20px;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .agent-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .agent-card {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .agent-card:hover {
+            border-color: #0f766e;
+            background: #f0fdfc;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15);
+        }
+
+        .agent-card strong {
+            color: #0f766e;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .agent-card em {
+            color: #6b7280;
+            font-size: 0.85em;
+        }
+
+        .tension-box {
+            background: white;
+            border: 2px solid #f59e0b;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+            position: relative;
+        }
+
+        .tension-label {
+            position: absolute;
+            top: -12px;
+            left: 15px;
+            background: #f59e0b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .tension-content {
+            margin-top: 8px;
+        }
+
+        .tension-content p {
+            margin: 8px 0;
+            line-height: 1.5;
+        }
+
+        .tension-content strong {
+            color: #d97706;
+        }
+
+        #pipeline-diagram {
+            min-height: 400px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            grid-column: 1 / -1;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        .skills-list {
+            background: white;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .skills-list li {
+            margin: 8px 0;
+            padding-left: 20px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .skills-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #0f766e;
+            font-weight: bold;
+        }
+
+        .issue-proposal {
+            background: #dbeafe;
+            border-left: 4px solid #0284c7;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+
+        .issue-proposal h4 {
+            color: #0284c7;
+            margin-bottom: 8px;
+        }
+
+        .issue-proposal p {
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .issue-list {
+            list-style: none;
+            margin: 15px 0;
+        }
+
+        .issue-list li {
+            background: white;
+            border-left: 3px solid #0284c7;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 4px;
+        }
+
+        .issue-list strong {
+            color: #0284c7;
+        }
+
+        footer {
+            background: #1f2937;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            border: 2px solid #0f766e;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #0f766e;
+        }
+
+        .stat-card .label {
+            color: #6b7280;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .research-call {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .research-call h3 {
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .research-call p {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌸 Miadi Storyweaver Orchestration Kit</h1>
+            <p>Discovering Agent Capabilities for Storytelling Element Generation in Copilot-Native Workflows</p>
+        </header>
+
+        <div class="main-content">
+            <!-- LEFT COLUMN: Overview & Context -->
+            <section class="section">
+                <h2>🎯 Mission Overview</h2>
+
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="number">13</div>
+                        <div class="label">Specialized Agents</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">9</div>
+                        <div class="label">Orchestrated Skills</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">5</div>
+                        <div class="label">Creative Scenarios</div>
+                    </div>
+                </div>
+
+                <h3>What Are We Building?</h3>
+                <p style="line-height: 1.7; color: #374151; margin: 15px 0;">
+                    A Copilot-native orchestration kit that turns a creative prompt into a complete, reviewed story manuscript through coordinated agents, each stewarding one part of narrative creation.
+                </p>
+
+                <div class="tension-box">
+                    <div class="tension-label">STRUCTURAL TENSION</div>
+                    <div class="tension-content">
+                        <p><strong>Current Reality:</strong> Story work blurs drafting, critique, editing, continuity, and protocol judgment into one undifferentiated voice.</p>
+                        <p><strong>Desired Outcome:</strong> A specialized team where each agent carries distinct narrative responsibility.</p>
+                        <p><strong>Resolution:</strong> Define agents by mandate, inputs, outputs, and handoff boundaries.</p>
+                    </div>
+                </div>
+
+                <h3>Primary Users</h3>
+                <ul style="list-style: none; margin: 15px 0;">
+                    <li style="margin: 10px 0;">📝 <strong>Writers</strong> – Turn premise into complete manuscript</li>
+                    <li style="margin: 10px 0;">🎮 <strong>Game/Lore Designers</strong> – Create coherent narrative arcs</li>
+                    <li style="margin: 10px 0;">🔬 <strong>Research-Creation Practitioners</strong> – Preserve sources & protocols</li>
+                    <li style="margin: 10px 0;">🤖 <strong>Implementation Agents</strong> – Build the Copilot plugin</li>
+                </ul>
+            </section>
+
+            <!-- RIGHT COLUMN: Agent Ecosystem -->
+            <section class="section">
+                <h2>👥 Agent Ecosystem</h2>
+
+                <h3>Core Team (13 Agents)</h3>
+
+                <h4 style="color: #134e4a; margin-top: 15px; margin-bottom: 10px;">🎭 Orchestration & Vision</h4>
+                <div class="agent-grid">
+                    <div class="agent-card">
+                        <strong>Orchestration Architect</strong>
+                        <em>Conductor, state keeper, session router</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Brief Archaeologist</strong>
+                        <em>Extract intent from chaos</em>
+                    </div>
+                </div>
+
+                <h4 style="color: #134e4a; margin-top: 15px; margin-bottom: 10px;">🌍 Foundation Building</h4>
+                <div class="agent-grid">
+                    <div class="agent-card">
+                        <strong>World & Character Architect</strong>
+                        <em>Story bible & foundations</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Narrative Research Weaver</strong>
+                        <em>Context & source stewardship</em>
+                    </div>
+                </div>
+
+                <h4 style="color: #134e4a; margin-top: 15px; margin-bottom: 10px;">✍️ Writing & Continuity</h4>
+                <div class="agent-grid">
+                    <div class="agent-card">
+                        <strong>Outline Architect</strong>
+                        <em>Structural blueprint</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Scene Writer</strong>
+                        <em>Draft prose in layers</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Continuity Keeper</strong>
+                        <em>Preserve story memory</em>
+                    </div>
+                </div>
+
+                <h4 style="color: #134e4a; margin-top: 15px; margin-bottom: 10px;">🔍 Review & Polish</h4>
+                <div class="agent-grid">
+                    <div class="agent-card">
+                        <strong>Developmental Editor</strong>
+                        <em>Structure & pacing</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Critique Reviewer</strong>
+                        <em>Skeptical pressure</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Revision Weaver</strong>
+                        <em>Apply selected guidance</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Line Editor</strong>
+                        <em>Polish prose & rhythm</em>
+                    </div>
+                </div>
+
+                <h4 style="color: #134e4a; margin-top: 15px; margin-bottom: 10px;">🛡️ Responsibility & Closure</h4>
+                <div class="agent-grid">
+                    <div class="agent-card">
+                        <strong>Cultural Protocol Steward</strong>
+                        <em>Consent & authority gates</em>
+                    </div>
+                    <div class="agent-card">
+                        <strong>Export Steward</strong>
+                        <em>Package for reuse</em>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PIPELINE DIAGRAM -->
+            <div class="section full-width" id="pipeline-diagram">
+                <h2 style="color: #0f766e; margin-bottom: 20px;">📊 Story Creation Pipeline (RISE-Aligned)</h2>
+                <div class="mermaid">
+                    graph LR
+                        A["🎨 Creative Brief<br/>Raw prompt"] -->|Brief Archaeologist| B["📋 Brief Extracted<br/>Intent clarified"]
+                        B -->|World Architect| C["🌍 Story Bible<br/>Foundation set"]
+                        C -->|Research Weaver| D["📚 Research Pack<br/>Context gathered"]
+                        D -->|Outline Architect| E["🗺️ Outline & Beats<br/>Structure mapped"]
+                        E -->|Scene Writer| F["✍️ Drafted Chapters<br/>Prose generated"]
+                        F -->|Dev Editor| G["🔍 Structural Review<br/>Assessment made"]
+                        G -->|Critic| H["⚖️ Critique<br/>Pressure applied"]
+                        H -->|Revision Weaver| I["🔧 Revised Chapters<br/>Guidance applied"]
+                        I -->|Line Editor| J["✨ Polished Prose<br/>Rhythm refined"]
+                        J -->|Export Steward| K["📦 Final Packet<br/>Story + metadata"]
+                        C -.->|Continuity Keeper| F
+                        F -.->|Continuity Keeper| H
+                        B -.->|Protocol Steward| E
+                        style A fill:#d1fae5
+                        style K fill:#dbeafe
+                        style C fill:#fef3c7
+                        style F fill:#fbcfe8
+                        style J fill:#e9d5ff
+                </div>
+            </div>
+
+            <!-- ORCHESTRATED SKILLS -->
+            <section class="section">
+                <h2>🎯 Orchestrated Skills (Copilot Plugins)</h2>
+
+                <p style="color: #6b7280; margin: 15px 0;">
+                    Each skill is a repeatable workflow that coordinates agents around a specific story creation milestone.
+                </p>
+
+                <ul class="skills-list">
+                    <li><strong>storyweaver-session-bootstrap</strong> – Charter + artifact folder + initial ledger</li>
+                    <li><strong>storyweaver-brief-intake</strong> – Separate content from instructions</li>
+                    <li><strong>storyweaver-story-bible</strong> – Produce reusable story foundation</li>
+                    <li><strong>storyweaver-outline-and-beats</strong> – Create reviewable outline</li>
+                    <li><strong>storyweaver-chapter-wave</strong> – Draft chapters from outline</li>
+                    <li><strong>storyweaver-review-loop</strong> – Produce observations & advancing moves</li>
+                    <li><strong>storyweaver-continuity-ledger</strong> – Record story facts & promises</li>
+                    <li><strong>storyweaver-cultural-protocol-check</strong> – Pause for human guidance</li>
+                    <li><strong>storyweaver-export-packet</strong> – Assemble final deliverables</li>
+                </ul>
+
+                <div class="tension-box" style="margin-top: 20px;">
+                    <div class="tension-label">KEY LANGUAGE CONTRACT</div>
+                    <div class="tension-content">
+                        <p><strong>Use:</strong> create, manifest, build, shape, advance, preserve, steward, revise, clarify</p>
+                        <p><strong>Avoid:</strong> "defect elimination" (except in technical contexts)</p>
+                        <p><em>Frame all work as creative advancement, not problem-solving.</em></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CREATIVE ADVANCEMENT SCENARIOS -->
+            <section class="section">
+                <h2>🚀 Creative Advancement Scenarios</h2>
+
+                <h3>Scenario 1: Brief → Story Bible</h3>
+                <p style="color: #6b7280; margin: 10px 0; font-size: 0.95em;">
+                    Brief Archaeologist extracts meta-instructions. World Architect manifests foundation. Continuity Keeper prepares first ledger.
+                </p>
+
+                <h3 style="margin-top: 15px;">Scenario 2: Bible → Reviewed Outline</h3>
+                <p style="color: #6b7280; margin: 10px 0; font-size: 0.95em;">
+                    Outline Architect creates narrative map. Developmental Editor evaluates structure. Revision Weaver applies improvements.
+                </p>
+
+                <h3 style="margin-top: 15px;">Scenario 3: Outline → Drafted Chapters</h3>
+                <p style="color: #6b7280; margin: 10px 0; font-size: 0.95em;">
+                    Scene Writer drafts in layers. Continuity Keeper records changes. Critique agents route observations into revisions.
+                </p>
+
+                <h3 style="margin-top: 15px;">Scenario 4: Chapters → Export Packet</h3>
+                <p style="color: #6b7280; margin: 10px 0; font-size: 0.95em;">
+                    Line Editor polishes prose. Export Steward assembles deliverables. Orchestration Architect records session closure.
+                </p>
+
+                <h3 style="margin-top: 15px;">Scenario 5: Session → Episode Memory</h3>
+                <p style="color: #6b7280; margin: 10px 0; font-size: 0.95em;">
+                    Extract StoryForms, StoryBeats, Story Settings. Create auditable episode packet. Feed durable story-context back to Miadi world memory.
+                </p>
+            </section>
+
+            <!-- POTENTIAL GITHUB ISSUES -->
+            <section class="section full-width">
+                <h2>🔗 Potential GitHub Issues For Implementation</h2>
+
+                <div class="issue-proposal">
+                    <h4>Issue 1: Agent & Skill Specification</h4>
+                    <p>Create 13 agent markdown files + 9 skill folders with Copilot-native structure, prompt templates, and working rules for storytelling orchestration.</p>
+                </div>
+
+                <div class="issue-proposal">
+                    <h4>Issue 2: Story Bible & Continuity Schema</h4>
+                    <p>Define schema for story-bible.md, character-arcs.md, continuity-ledger.md, timeline.md to ensure agents can read/update story state consistently.</p>
+                </div>
+
+                <div class="issue-proposal">
+                    <h4>Issue 3: Review Loop & Critique Format</h4>
+                    <p>Specify review gate format: observations, structural assessment, advancing moves. Define pause conditions & routing rules (accept/revise/pause/ask-human).</p>
+                </div>
+
+                <div class="issue-proposal">
+                    <h4>Issue 4: Cultural Protocol & Consent Gates</h4>
+                    <p>Build protocol-steward guidance; define what material requires human review. Document non-extractive framing & source authority boundaries.</p>
+                </div>
+
+                <div class="issue-proposal">
+                    <h4>Issue 5: Episode Memory & Session Closure</h4>
+                    <p>Implement session-to-episode extraction: StoryForms, StoryBeats, Settings, related work, follow-up commissions. Feed back to Miadi world memory.</p>
+                </div>
+
+                <div class="issue-proposal">
+                    <h4>Issue 6: Plugin Export & Smoke Tests</h4>
+                    <p>Package plugin under copilot/miadi-storyweaver-orchestration-kit/. Define smoke tests & launch commands to verify agent discovery & skill loading.</p>
+                </div>
+
+                <div class="issue-proposal">
+                    <h4>Issue 7: Adaptation & Series Support (Future)</h4>
+                    <p>Design continuation workflow: reading prior episodes, detecting series arcs, managing multi-book story bible & continuity across volumes.</p>
+                </div>
+            </section>
+
+            <!-- RESEARCH & REFLECTION CALL -->
+            <section class="research-call full-width">
+                <h3>💜 Reflection Questions For You</h3>
+
+                <p><strong>1. Agent Scope:</strong> Which agent roles are most critical for your storytelling use case? Should we add specialized agents (poetry-specialist, adaptation-steward, interactive-fiction-designer)?</p>
+
+                <p><strong>2. Handoff Boundaries:</strong> Where do you anticipate agents might struggle with coordination? Should we tighten the schema for story state, or keep it fluid?</p>
+
+                <p><strong>3. Cultural Authority:</strong> How should the protocol steward handle material involving specific communities or sacred knowledge? What level of human gate-keeping feels right?</p>
+
+                <p><strong>4. Export & Memory:</strong> What form should the "episode memory" take? Should it feed into a larger narrative database, or remain a session artifact?</p>
+
+                <p><strong>5. Prototype Path:</strong> Which scenario (Brief→Bible, Bible→Outline, Outline→Chapters, Chapters→Export, Session→Episode) should we prototype first?</p>
+            </section>
+        </div>
+
+        <footer>
+            📍 <strong>Source:</strong> /workspace/repos/jgwill/miadi-orchestration-kit-storytelling-rispecs/
+            <br>
+            🔗 <strong>Related Repo:</strong> https://github.com/jgwill/miadi-orchestration-kit (Issues #2-#6)
+            <br>
+            🌸 Generated for reflection & creative advancement
+        </footer>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+        mermaid.contentLoaded();
+    </script>
+</body>
+</html>
