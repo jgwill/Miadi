@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ref: 2605190203--6f129af3-0c46-473f-a55e-391d35f801e3
-# Structured RISE Implementation for Hermes Navigator / Zellij / Terminal Architecture
+# Structured RISE Implementation for Hermes Navigator / Zellij / Complementary Layer Architecture
 
 copilot \
   --plugin-dir /workspace/repos/jgwill/miadi-orchestration-kit/copilot/stckin-orchestration-kit \
@@ -11,28 +11,28 @@ copilot \
   --add-dir /usr/local/src/ironsilk \
   --add-dir /usr/local/src/ironsilk/.pde/2605190203--6f129af3-0c46-473f-a55e-391d35f801e3 \
   --add-dir /a/src/IAIP/prototypes/artefacts/survey--tmux-codebase-ubuntu-framework-260513-f44563e6-c4fd-49ab-a12f-2d72a5c9028c \
-  -p "## Mission: Transition Hermes Navigator from tmux-centric awareness to a Zellij-integrated architecture, leveraging its Rust core and WebAssembly (WASM) plugin system.
+  -p "## Mission: Architect a complementary Zellij-based augmentation layer for Hermes Navigator. This new layer leverages Zellij's Rust core and WASM plugin system to provide event-driven, high-fidelity context that complements our existing tmux-centric orchestration.
 
 ## Implementation Steps (RISE Framework)
 
 ### Phase 1: Reverse-Engineering (Creative Archaeology)
-- **context-architect**: Map current tmux integration points in \`@runtime/hermes-navigator/\` and identify where Zellij's event-driven architecture can resolve existing structural tensions.
-- **research-technical-spike**: Audit the Zellij survey (\`f44563e6-c4fd-49ab-a12f-2d72a5c9028c\`) and validate the feasibility of writing a Zellij-to-Hermes adapter using the Zellij-tile SDK.
+- **context-architect**: Identify 'augmentation points' in \`@runtime/hermes-navigator/\` where a Zellij-based event layer can enhance existing terminal awareness without replacing the current logic.
+- **research-technical-spike**: Validate how Zellij's WASM plugins can 'sidecar' alongside Hermes Navigator, providing real-time UI and pane event streams (\`f44563e6-c4fd-49ab-a12f-2d72a5c9028c\`).
 
 ### Phase 2: Intent Refinement (Innovation Strategy)
-- **miadi-deep-search-synthesizer**: Extract the core creative intent: 'Users create seamless, multi-universe terminal environments where the multiplexer (Zellij) acts as a native context-aware substrate for Hermes Navigator.'
-- **miadi-adversarial-reviewer**: Criticize the proposed transition plan to ensure it avoids 'bridging gaps' and instead focuses on 'resolving tension' between static tmux polling and dynamic Zellij events.
+- **miadi-deep-search-synthesizer**: Extract the core creative intent: 'Users create multidimensional terminal environments where the existing Navigator layer and the new Zellij augmentation layer resolve structural tension in concert, providing both stability and high-fidelity responsiveness.'
+- **miadi-adversarial-reviewer**: Review the architectural boundary to ensure the new layer remains a true complement, avoiding overlapping logic that could lead to oscillating patterns.
 
 ### Phase 3: Specification (SpecLang)
-- **context-architect**: Generate \`./rispecs/hermes-navigator-zellij-adapter.spec.md\` and \`./rispecs/zellij-wasm-plugin.spec.md\`. Focus on Desired Outcomes and Natural Progression steps for context rehydration.
-- **rust-mcp-agent**: Provide implementation-sufficient detail for the Rust-based WASM plugin and the Navigator adapter logic.
+- **context-architect**: Generate \`./rispecs/hermes-navigator-zellij-augmentation.spec.md\`. Define how the layers synchronize context and share the terminal universe state.
+- **rust-mcp-agent**: Detail the Rust-based WASM plugin architecture for the augmentation layer, ensuring it can provide implementation-sufficient blueprints for an autonomous build.
 
 ### Phase 4: Exportation (Solution Execution)
-- **miadi-deep-search-synthesizer**: Finalize the \`SURVEY-REPORT.md\` with a prioritized implementation lattice, starting with the minimal viable Zellij terminal detection logic.
+- **miadi-deep-search-synthesizer**: Finalize a \`COMPLEMENTARY-LAYER-ROADMAP.md\` that prioritizes the event-sharing interface between the existing Navigator and the new Zellij substrate.
 
 ## Agent Fleet (Assigned Roles)
-- **context-architect**: Structure and Dependency Mapping
-- **research-technical-spike**: Technical Validation and Spiking
-- **miadi-deep-search-synthesizer**: Finding Synthesis and Reporting
-- **miadi-adversarial-reviewer**: Structural Integrity and Intent Protection
-- **rust-mcp-agent**: Rust/WASM Implementation Scaffolding"
+- **context-architect**: Structure and Layer Dependency Mapping
+- **research-technical-spike**: Technical Validation of Sidecar Feasibility
+- **miadi-deep-search-synthesizer**: Multi-Layer Finding Synthesis
+- **miadi-adversarial-reviewer**: Layer Boundary Protection
+- **rust-mcp-agent**: Augmentation Layer Rust Scaffolding"

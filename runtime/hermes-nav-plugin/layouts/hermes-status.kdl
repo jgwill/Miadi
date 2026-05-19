@@ -1,0 +1,41 @@
+// Ref: jgwill/Miadi#265
+// Zellij KDL layout — Hermes Navigator status-bar configuration.
+//
+// This layout creates a workspace with a 2-row borderless plugin pane at the
+// bottom that renders the Hermes Navigator status bar.
+//
+// Usage:
+//   zellij --layout layouts/hermes-status.kdl
+//
+// Prerequisites:
+//   1. hermes_nav_plugin.wasm installed at ~/.config/zellij/plugins/
+//   2. hnavig-zellij-ingest script on PATH
+//   3. Hermes Navigator daemon running: hnavig daemon start
+//
+// Plugin permissions (prompted on first run):
+//   - RunCommands       — write events via hnavig-zellij-ingest
+//   - ReadApplicationState — read Zellij pane/tab/session state
+//   - FullHdAccess      — read ~/.hermes/context-snapshot.json
+//
+// Status bar renders as (example):
+//   ◉ miadi  14 panes  observer  2 pending
+
+layout {
+    // Main workspace pane — takes all available space above the status bar.
+    pane
+
+    // Hermes Navigator status bar — 2 rows, no border, not selectable.
+    // The plugin pane sits at the bottom of the terminal without stealing
+    // keyboard focus (set_selectable(false) is called in plugin load()).
+    pane size=2 borderless=true {
+        plugin location="file:~/.config/zellij/plugins/hermes_nav_plugin.wasm" {
+            // Script that the plugin calls via run_command to forward events.
+            // Must be on PATH. See scripts/hnavig-zellij-ingest.
+            ingest_script "hnavig-zellij-ingest"
+
+            // Compact daemon snapshot file written by the Python daemon.
+            // The plugin reads this for universe/mode/pending-proposals display.
+            snapshot_path "~/.hermes/context-snapshot.json"
+        }
+    }
+}
