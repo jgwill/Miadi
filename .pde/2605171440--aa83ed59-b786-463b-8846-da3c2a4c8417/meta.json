@@ -3,6 +3,11 @@
   "root_pde_id": "aa83ed59-b786-463b-8846-da3c2a4c8417",
   "engine": "copilot",
   "model": "gpt-5-mini",
+  "add_dirs": [
+    "/a/src/IAIP/prototypes/artefacts/survey--miadi-event-gateway--hookdeckAsWebHookManagementAndQueueingInfrastructure--pde-2605171440--aa83ed59-b786-463b-8846-da3c2a4c8417"
+  ],
+  "session_id": "b1def164-b538-4498-934b-ad710076d9a8",
+  "session_id_source": "engine",
   "created_at": "2026-05-17T18:40:16.099Z",
-  "updated_at": "2026-05-17T18:40:16.114Z"
+  "updated_at": "2026-05-17T19:42:46.282Z"
 }
