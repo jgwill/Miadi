@@ -34,8 +34,6 @@
 
 use serde::Serialize;
 
-use crate::ActivePaneSummary;
-
 // ---------------------------------------------------------------------------
 // Contract constant
 // ---------------------------------------------------------------------------
@@ -46,9 +44,19 @@ const CONTRACT_VERSION: &str = "hermes.navigator.zellij.v1";
 // Wire types
 // ---------------------------------------------------------------------------
 
+/// Minimal summary of the focused pane tracked by plugin state.
+#[derive(Default, Clone, Debug)]
+pub struct FocusedPaneSummary {
+    pub pane_id: String,
+    pub title: String,
+    pub cwd: Option<String>,
+    pub command: Vec<String>,
+    pub is_floating: bool,
+}
+
 /// The focused pane sub-object embedded in a `HermesEvent`.
 #[derive(Serialize, Default, Clone, Debug)]
-pub struct FocusedPanePayload {
+pub struct FocusedPane {
     pub pane_id: String,
     pub title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -59,8 +67,8 @@ pub struct FocusedPanePayload {
     pub is_focused: bool,
 }
 
-impl From<&ActivePaneSummary> for FocusedPanePayload {
-    fn from(p: &ActivePaneSummary) -> Self {
+impl From<&FocusedPaneSummary> for FocusedPane {
+    fn from(p: &FocusedPaneSummary) -> Self {
         Self {
             pane_id: p.pane_id.clone(),
             title: p.title.clone(),
@@ -94,7 +102,7 @@ pub enum HermesEvent {
         #[serde(skip_serializing_if = "Option::is_none")]
         tab_position: Option<usize>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        focused_pane: Option<FocusedPanePayload>,
+        focused_pane: Option<FocusedPane>,
         pane_count: usize,
         tab_count: usize,
     },
@@ -127,7 +135,7 @@ impl HermesEvent {
         session_name: &Option<String>,
         tab_name: &Option<String>,
         tab_position: Option<usize>,
-        active_pane: Option<&ActivePaneSummary>,
+        focused_pane: Option<&FocusedPaneSummary>,
         pane_count: usize,
         tab_count: usize,
     ) -> Self {
@@ -137,7 +145,7 @@ impl HermesEvent {
             session_name: session_name.clone(),
             tab_name: tab_name.clone(),
             tab_position,
-            focused_pane: active_pane.map(FocusedPanePayload::from),
+            focused_pane: focused_pane.map(FocusedPane::from),
             pane_count,
             tab_count,
         }

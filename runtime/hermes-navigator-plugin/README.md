@@ -1,4 +1,4 @@
-# hermes-nav-plugin
+# hermes-navigator-plugin
 
 > **Ref:** jgwill/Miadi#265 — Zellij Augmentation Layer (R11)
 
@@ -50,7 +50,7 @@ cargo build --release --target wasm32-wasi
 
 # 3. Install
 mkdir -p ~/.config/zellij/plugins
-cp target/wasm32-wasi/release/hermes_nav_plugin.wasm \
+cp target/wasm32-wasi/release/hermes_navigator_plugin.wasm \
    ~/.config/zellij/plugins/
 
 # 4. Install the ingest script
@@ -70,7 +70,7 @@ After rebuilding and copying the `.wasm`:
 ```
 # In any Zellij pane — open command mode:
 Ctrl-g
-:reload-plugin hermes_nav_plugin
+:reload-plugin hermes_navigator_plugin
 ```
 
 ## Permissions
@@ -100,7 +100,7 @@ If `FullHdAccess` is denied the plugin degrades gracefully: `hermes: waiting for
 ## File structure
 
 ```
-runtime/hermes-nav-plugin/
+runtime/hermes-navigator-plugin/
 ├── Cargo.toml              — crate manifest (cdylib, zellij-tile dep)
 ├── src/
 │   ├── lib.rs              — ZellijPlugin impl (load/update/render)

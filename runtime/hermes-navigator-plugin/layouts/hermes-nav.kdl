@@ -1,9 +1,9 @@
 // hermes-nav.kdl — Zellij layout for Hermes Navigator augmentation layer
-// Launch with: zellij --layout runtime/hermes-nav-plugin/layouts/hermes-nav.kdl
+// Launch with: zellij --layout runtime/hermes-navigator-plugin/layouts/hermes-nav.kdl
 // Ref: jgwill/Miadi#265
 layout {
     pane size=1 borderless=true {
-        plugin location="file:target/wasm32-wasip1/release/hermes_nav_plugin.wasm" {
+        plugin location="file:target/wasm32-wasip1/release/hermes_navigator_plugin.wasm" {
             ingest_script "hnavig-zellij-ingest"
             refresh_ms "500"
         }

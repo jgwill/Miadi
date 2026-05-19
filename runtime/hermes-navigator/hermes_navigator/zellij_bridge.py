@@ -5,7 +5,7 @@ Zellij pane/tab events into UniverseMatch signals for the ContextEngine.
 
 IPC Contract
 ------------
-The Zellij WASM plugin (runtime/hermes-nav-plugin/) cannot open Unix domain
+The Zellij WASM plugin (runtime/hermes-navigator-plugin/) cannot open Unix domain
 sockets or write files directly from the WASM sandbox in a portable way.
 Instead it calls::
 

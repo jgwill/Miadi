@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 [package]
-name = "hermes-nav-plugin"
+name = "hermes-navigator-plugin"
 version = "0.1.0"
 edition = "2021"
 description = "Hermes Navigator — Zellij WASM plugin sidecar (R11)"
@@ -9,7 +9,7 @@ license = "MIT"
 # Zellij plugins must be compiled as a C-compatible dynamic library
 # targeting wasm32-wasi. The .wasm artefact is loaded by the Zellij host.
 [lib]
-name = "hermes_nav_plugin"
+name = "hermes_navigator_plugin"
 crate-type = ["cdylib"]
 
 [dependencies]
@@ -32,5 +32,5 @@ strip = true
 
 [package.metadata.zellij]
 # Metadata consumed by zellij-plugin tooling (optional but recommended).
-plugin-name = "hermes-nav-plugin"
+plugin-name = "hermes-navigator-plugin"
 plugin-version = "0.1.0"

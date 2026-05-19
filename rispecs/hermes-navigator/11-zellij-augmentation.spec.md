@@ -39,7 +39,7 @@ This spec is grounded in:
 - survey artefact `f44563e6-c4fd-49ab-a12f-2d72a5c9028c`
 - `runtime/hermes-navigator/hermes_navigator/tui/app.py` — Textual TUI (659 lines, delivered; `hnavig studio` registered in `cli.py` line 2521)
 - `runtime/hermes-navigator/hermes_navigator/zellij_bridge.py` — Python bridge (`ZellijEventBridge`, delivered)
-- `runtime/hermes-nav-plugin/` — Rust WASM scaffold (partial; ingest script + KDL layout outstanding)
+- `runtime/hermes-navigator-plugin/` — Rust WASM scaffold (partial; ingest script + KDL layout outstanding)
 - RISE critique: `.pde/2605190203--6f129af3-0c46-473f-a55e-391d35f801e3/RISE-CRITIQUE-ZELLIJ.md`
 
 The survey artefact identified Zellij as the closest open source substrate to
@@ -145,21 +145,21 @@ The daemon integrates tmux-polled context and Zellij-pushed events into one
 rustup target add wasm32-wasi
 
 # 2. Build
-cd runtime/hermes-nav-plugin
+cd runtime/hermes-navigator-plugin
 cargo build --release --target wasm32-wasi
 
 # 3. Install
-cp target/wasm32-wasi/release/hermes_nav_plugin.wasm \
+cp target/wasm32-wasi/release/hermes_navigator_plugin.wasm \
    ~/.config/zellij/plugins/
 
 # 4. Reload without restarting Zellij
-# In any Zellij pane: Ctrl-g then :reload-plugin hermes_nav_plugin
+# In any Zellij pane: Ctrl-g then :reload-plugin hermes_navigator_plugin
 ```
 
 **Typical incremental compile time:** 5-15 s for a small plugin (cold: 60-90 s).
 The `zellij-tile` crate is pure Rust with no C deps; CI is feasible.
 
-**Template scaffold:** `runtime/hermes-nav-plugin/` (produced by this spike).
+**Template scaffold:** `runtime/hermes-navigator-plugin/` (produced by this spike).
 
 ### V5 — Status Bar Rendering (confirmed)
 
@@ -244,13 +244,13 @@ See sections below.
 
 This spec exports as:
 
-- Rust plugin: `runtime/hermes-nav-plugin/` (spike scaffold produced)
+- Rust plugin: `runtime/hermes-navigator-plugin/` (spike scaffold produced)
 - Python bridge: `runtime/hermes-navigator/hermes_navigator/zellij_bridge.py` (spike scaffold produced)
 - Derived daemon snapshot: `~/.hermes/context-snapshot.json`
 - Local event ingress (Phase 1): `~/.hermes/zellij-events.ndjson` (append-only file via `run_command`)
 - Local event ingress (Phase 2, deferred): `~/.hermes/zellij-events.sock` (Unix domain socket)
-- Layouts: `runtime/hermes-nav-plugin/layouts/`
-- Ingest script: `runtime/hermes-nav-plugin/scripts/hnavig-zellij-ingest`
+- Layouts: `runtime/hermes-navigator-plugin/layouts/`
+- Ingest script: `runtime/hermes-navigator-plugin/scripts/hnavig-zellij-ingest`
 
 ---
 
@@ -708,7 +708,7 @@ layout:
       borderless: true
       size: 2
       plugin:
-        location: file:~/.config/zellij/plugins/hermes_nav_plugin.wasm
+        location: file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm
         configuration:
           ingest_script: hnavig-zellij-ingest
           snapshot_path: ~/.hermes/context-snapshot.json
@@ -725,7 +725,7 @@ layout {
     pane split_direction="vertical" {
         pane
         pane size=2 borderless=true {
-            plugin location="file:~/.config/zellij/plugins/hermes_nav_plugin.wasm" {
+            plugin location="file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm" {
                 ingest_script "hnavig-zellij-ingest"
                 snapshot_path "~/.hermes/context-snapshot.json"
             }
@@ -819,13 +819,13 @@ struct ContextSnapshotSummary {
     contract_version: String,
     generated_at: String,
     mode: String,
-    active_universe: Option<UniverseBadge>,
+    active_universe: Option<ActiveUniverseSummary>,
     pending_proposals: usize,
     universe_counts: std::collections::BTreeMap<String, usize>,
 }
 
 #[derive(serde::Deserialize, Clone)]
-struct UniverseBadge {
+struct ActiveUniverseSummary {
     id: String,
     label: String,
     direction: Option<String>,
@@ -870,12 +870,12 @@ _CONFIDENCE = {
 
 **Deliverables**
 
-- `hermes-nav-plugin` crate using `zellij-tile` ✅ (`src/lib.rs`, `src/events.rs`, `Cargo.toml`)
+- `hermes-navigator-plugin` crate using `zellij-tile` ✅ (`src/lib.rs`, `src/events.rs`, `Cargo.toml`)
 - `load()`, `update()`, `render()` skeleton ✅
 - event subscriptions for pane/tab/session updates ✅
 - line-delimited event writer via `run_command` → `~/.hermes/zellij-events.ndjson` ✅ (RunCommandSink)
 - `hnavig-zellij-ingest` shell script (appends JSON line to NDJSON file) ❌ **MISSING — blocks Phase 1 exit**
-- KDL layout file in `runtime/hermes-nav-plugin/layouts/hermes-nav.kdl` ❌ **MISSING — blocks usability**
+- KDL layout file in `runtime/hermes-navigator-plugin/layouts/hermes-nav.kdl` ❌ **MISSING — blocks usability**
 - Basic status-bar rendering in plugin pane ✅ (Phase 1 fallback render implemented)
 
 > **RISE note (v0.3):** The Rust scaffold is substantive but Phase 1 cannot

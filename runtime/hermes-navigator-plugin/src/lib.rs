@@ -47,7 +47,7 @@ use std::path::PathBuf;
 use serde::Deserialize;
 use zellij_tile::prelude::*;
 
-use crate::events::HermesEvent;
+use crate::events::{FocusedPaneSummary, HermesEvent};
 
 // ---------------------------------------------------------------------------
 // Compact snapshot model (read from ~/.hermes/context-snapshot.json)
@@ -67,7 +67,7 @@ struct ContextSnapshotSummary {
     #[serde(default)]
     pub mode: String,
     #[serde(default)]
-    pub active_universe: Option<UniverseBadge>,
+    pub active_universe: Option<ActiveUniverseSummary>,
     #[serde(default)]
     pub pending_proposals: usize,
     #[serde(default)]
@@ -75,7 +75,7 @@ struct ContextSnapshotSummary {
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]
-struct UniverseBadge {
+struct ActiveUniverseSummary {
     pub id: String,
     pub label: String,
     #[serde(default)]
@@ -146,7 +146,7 @@ struct HermesNavPlugin {
     /// Most-recently seen tab position (0-indexed).
     active_tab_position: Option<usize>,
     /// Most-recently seen active pane summary (id, cwd, title, command).
-    active_pane: Option<ActivePaneSummary>,
+    active_pane: Option<FocusedPaneSummary>,
     /// Total pane count in the active tab (used for status rendering).
     pane_count: usize,
     /// Total tab count (used for status rendering).
@@ -157,16 +157,6 @@ struct HermesNavPlugin {
     snapshot_path: String,
     /// The event sink (Phase 1 = RunCommandSink).
     sink: Option<Box<dyn EventSink>>,
-}
-
-/// Minimal summary of the focused pane (extracted from PaneUpdate).
-#[derive(Default, Clone, Debug)]
-struct ActivePaneSummary {
-    pub pane_id: String,
-    pub title: String,
-    pub cwd: Option<String>,
-    pub command: Vec<String>,
-    pub is_floating: bool,
 }
 
 // ---------------------------------------------------------------------------
@@ -251,14 +241,14 @@ impl ZellijPlugin for HermesNavPlugin {
 
             Event::PaneUpdate(pane_manifest) => {
                 // Walk the panes across all tabs to find the focused one.
-                let mut found: Option<ActivePaneSummary> = None;
+                let mut found: Option<FocusedPaneSummary> = None;
                 let mut total_count = 0_usize;
 
                 for (_tab_pos, panes) in &pane_manifest.panes {
                     for pane_info in panes {
                         total_count += 1;
                         if pane_info.is_focused && !pane_info.is_plugin {
-                            found = Some(ActivePaneSummary {
+                            found = Some(FocusedPaneSummary {
                                 pane_id: format!(
                                     "{}:{}",
                                     if pane_info.is_floating { "floating" } else { "terminal" },
@@ -296,7 +286,7 @@ impl ZellijPlugin for HermesNavPlugin {
                     if code != 0 {
                         let msg = String::from_utf8_lossy(&stderr);
                         eprintln!(
-                            "hermes-nav-plugin: hnavig-zellij-ingest exited {}: {}",
+                            "hermes-navigator-plugin: hnavig-zellij-ingest exited {}: {}",
                             code,
                             msg.trim()
                         );
@@ -380,7 +370,7 @@ impl HermesNavPlugin {
 
         match serde_json::to_string(&event) {
             Ok(line) => sink.emit(&line),
-            Err(e) => eprintln!("hermes-nav-plugin: serialise error: {}", e),
+            Err(e) => eprintln!("hermes-navigator-plugin: serialise error: {}", e),
         }
     }
 
