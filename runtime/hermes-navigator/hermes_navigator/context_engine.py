@@ -518,3 +518,20 @@ class ContextEngine:
                 import sys
                 print(f"[context_engine] collection error: {exc}", file=sys.stderr)
             await asyncio.sleep(interval)
+
+    def ingest_external_match(self, match: "UniverseMatch") -> None:
+        """Accept a UniverseMatch from an external source (e.g. Zellij bridge).
+
+        Phase 2 seam: the match is merged into the live context snapshot.
+        Currently a stub — Phase 2 will integrate with _update_snapshot().
+        # Ref: jgwill/Miadi#265
+        """
+        # Phase 2: merge match into live snapshot
+        # For now, emit a debug log so the bridge call is not silent
+        import logging
+
+        logging.getLogger(__name__).debug(
+            "ingest_external_match: source=%s confidence=%s",
+            getattr(match, "source", "unknown"),
+            getattr(match, "confidence", "?"),
+        )

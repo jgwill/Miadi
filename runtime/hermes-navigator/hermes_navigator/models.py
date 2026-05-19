@@ -282,3 +282,22 @@ class Scene:
             "status": self.status,
             "context_snapshot_id": self.context_snapshot_id,
         }
+
+
+@dataclass
+class SceneProfileTemplate:
+    """A named, reusable workspace profile tied to a project/branch pattern.
+    # Ref: jgwill/Miadi#265
+    """
+
+    name: str
+    profile: SceneProfile
+    branch_pattern: str = "*"
+    issue_pattern: str = ""
+    windows: list[SceneWindow] = field(default_factory=list)
+    description: str = ""
+
+    def matches_branch(self, branch: str) -> bool:
+        import fnmatch
+
+        return fnmatch.fnmatch(branch, self.branch_pattern)

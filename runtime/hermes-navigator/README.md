@@ -1,6 +1,14 @@
 # Hermes Navigator — Multiverse Context Management
 <!-- Ref: jgwill/Miadi#265 -->
 
+## MIGRATION plan
+
+* Migrate as submodule and repo 'git@github.com:jgwill/hnavig.git'
+* Change the pypi.org name from 'hermes-navigator' to 'hnavig' for a relation to CLI name and repo name.
+* deprecate the old 'hermes-navigator' package on pypi.org after migration and update the README to point to the new package repo before deprecation (require publishing a new package right away on "hermes-navigator" with a deprecation warning and link to the new repo.
+
+
+## description
 Hermes Navigator (`hnavig`) is the v1 implementation of the Hermes Navigator multiverse context management system. It gives William (and any local Hermes-class agent) instant orientation across 3 active development universes and ~120 terminals.
 
 ## What It Does

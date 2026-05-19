@@ -17,6 +17,7 @@ Control contracts implemented:
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import shutil
 import subprocess
@@ -28,7 +29,7 @@ from typing import AsyncGenerator
 
 import aiosqlite
 
-from hermes_navigator.models import Scene, SceneProfile, SceneWindow
+from hermes_navigator.models import Scene, SceneProfile, SceneProfileTemplate, SceneWindow
 from hermes_navigator.paths import get_config_dir
 
 _SCHEMA = """
@@ -74,6 +75,107 @@ def _row_to_scene(row: aiosqlite.Row) -> Scene:
     )
 
 
+# Ref: jgwill/Miadi#265
+def get_current_branch(path: str) -> str | None:
+    """Return current git branch for path, or None if not a git repo. Ref: jgwill/Miadi#265"""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd=path,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip() or None
+        return None
+    except Exception:
+        return None
+
+
+# Ref: jgwill/Miadi#265
+def resolve_profile_template(
+    project_path: str,
+    templates: list[SceneProfileTemplate],
+    branch: str | None = None,
+    issue_ref: str | None = None,
+) -> SceneProfileTemplate | None:
+    """Find best matching SceneProfileTemplate. Ref: jgwill/Miadi#265
+    Priority: issue match (+4) > exact branch (+2) > partial wildcard branch (+1) > catch-all (+0).
+    """
+    if not templates:
+        return None
+    if branch is None:
+        branch = get_current_branch(project_path) or ""
+
+    def _score(t: SceneProfileTemplate) -> int:
+        score = 0
+        if issue_ref and t.issue_pattern and issue_ref.lstrip("#") == t.issue_pattern.lstrip("#"):
+            score += 4
+        if t.branch_pattern == "*":
+            pass
+        elif "*" not in t.branch_pattern and "?" not in t.branch_pattern:
+            if branch == t.branch_pattern:
+                score += 2
+        else:
+            if fnmatch.fnmatch(branch, t.branch_pattern):
+                score += 1
+        return score
+
+    candidates = [(t, _score(t)) for t in templates if t.matches_branch(branch) or _score(t) > 0]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda x: x[1])[0]
+
+
+# Ref: jgwill/Miadi#265
+class SceneProfileLoader:
+    """Loads SceneProfileTemplate definitions from project and global config. Ref: jgwill/Miadi#265"""
+
+    def load_from_project(self, project_path: str) -> list[SceneProfileTemplate]:
+        try:
+            from hermes_navigator.tui.project import HnavigProject
+
+            proj = HnavigProject.discover(Path(project_path))
+            if proj is None:
+                return []
+            return self._parse_scenes(proj.scenes, proj.profile)
+        except ImportError:
+            return []
+
+    def load_global(self) -> list[SceneProfileTemplate]:
+        profiles_path = get_config_dir() / "profiles.yml"
+        if not profiles_path.exists():
+            return []
+        import yaml
+
+        with open(profiles_path, encoding="utf-8") as handle:
+            data = yaml.safe_load(handle) or {}
+        return self._parse_yaml_profiles(data.get("profiles", []))
+
+    def _parse_scenes(self, scenes: list[dict], default_profile: str) -> list[SceneProfileTemplate]:
+        result = []
+        for s in scenes:
+            windows = [
+                SceneWindow(app=w.get("app", "terminal"), target=w.get("target", "."), role=w.get("role", "main"))
+                for w in s.get("windows", [])
+            ]
+            result.append(
+                SceneProfileTemplate(
+                    name=s.get("name", "default"),
+                    profile=SceneProfile(s.get("profile", default_profile)),
+                    branch_pattern=s.get("branch_pattern", "*"),
+                    issue_pattern=s.get("issue_pattern", ""),
+                    windows=windows,
+                    description=s.get("description", ""),
+                )
+            )
+        return result
+
+    def _parse_yaml_profiles(self, profiles: list[dict]) -> list[SceneProfileTemplate]:
+        return self._parse_scenes(profiles, SceneProfile.CODING.value)
+
+
 class SceneStore:
     """
     Async SQLite-backed store for workspace scenes.
@@ -104,6 +206,8 @@ class SceneStore:
         issue_ref: str | None = None,
         project_id: str | None = None,
         windows: list[SceneWindow] | None = None,
+        branch: str | None = None,
+        profile_templates: list[SceneProfileTemplate] | None = None,
     ) -> Scene:
         """
         Create or update the active scene for a project.
@@ -113,6 +217,14 @@ class SceneStore:
 
         Returns the resulting Scene.
         """
+        # Ref: jgwill/Miadi#265
+        # Resolve windows from branch-aware profile template if not provided directly
+        if windows is None and profile_templates:
+            tmpl = resolve_profile_template(project_path, profile_templates, branch, issue_ref)
+            if tmpl:
+                windows = tmpl.windows
+                profile = tmpl.profile
+
         path = Path(project_path).expanduser().resolve()
         resolved_name = name or path.name
         resolved_project_id = project_id or path.name

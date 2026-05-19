@@ -3,13 +3,14 @@
 Universe Detector — R1 of Hermes Navigator.
 
 Implemented priority chain (highest confidence wins):
-  1. EXPLICIT   (100) — HERMES_UNIVERSE env var or per-universe env_var
-  2. TMUX_NAME  (90)  — tmux session/window name pattern match
-  3. GIT_REMOTE (80)  — git remote URL substring match
-  4. PATH_PREFIX(70)  — working directory prefix (longest match wins)
+  1. EXPLICIT      (100) — HERMES_UNIVERSE env var or per-universe env_var
+  2. TMUX_NAME     (90)  — tmux session/window name pattern match
+  3. ZELLIJ_EVENT  (85)  — Zellij event bridge match
+  4. GIT_REMOTE    (80)  — git remote URL substring match
+  5. PATH_PREFIX   (70)  — working directory prefix (longest match wins)
 
 Planned (not yet implemented):
-  5. HEURISTIC  (50)  — process name substring (future)
+  6. HEURISTIC     (50)  — process name substring (future)
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from __future__ import annotations
 import fnmatch
 import os
 import subprocess
+from enum import Enum
 from pathlib import Path
 
 import yaml
@@ -24,13 +26,29 @@ import yaml
 from hermes_navigator.models import UniverseConfig, UniverseMatch, UniverseRelation, THRESHOLD_DISPLAY
 from hermes_navigator.paths import get_config_dir
 
+
+class UniverseSource(str, Enum):
+    """Stable signal source identifiers for universe detection."""
+
+    EXPLICIT = "explicit"
+    TMUX_NAME = "tmux_name"
+    # Ref: jgwill/Miadi#265
+    ZELLIJ_EVENT = "zellij_event"
+    GIT_REMOTE = "git_remote"
+    PATH_PREFIX = "path_prefix"
+    HEURISTIC = "heuristic"
+
+
 _CONFIDENCE = {
     "EXPLICIT": 100,
     "TMUX_NAME": 90,
+    # Ref: jgwill/Miadi#265
+    "ZELLIJ_EVENT": 85,
     "GIT_REMOTE": 80,
     "PATH_PREFIX": 70,
     "HEURISTIC": 50,
 }
+
 
 class UniverseDetector:
     """

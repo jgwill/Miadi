@@ -14,12 +14,17 @@ Commands:
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import os
+import subprocess
 import sys
+from fnmatch import fnmatch
 from pathlib import Path
+from typing import Any
 
 import click
+from click.core import ParameterSource
 from rich.console import Console
 from rich.table import Table
 from rich import print as rprint
@@ -31,14 +36,20 @@ from hermes_navigator.daemon import NavigatorDaemon, query_daemon
 from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.focus import UniverseFocus
-from hermes_navigator.models import NamedSession, NavigatorMode, ProposedAction, SceneProfile
+from hermes_navigator.models import (
+    NamedSession,
+    NavigatorMode,
+    ProposedAction,
+    SceneProfile,
+    SceneWindow,
+)
 from hermes_navigator.operator_report import OperatorReporter, format_operator_report
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.release_gate import (
     ReleaseGateReport,
     build_release_gate_report,
 )
-from hermes_navigator.scene import SceneLauncher, SceneStore
+from hermes_navigator.scene import SceneLauncher, SceneProfileLoader, SceneStore
 from hermes_navigator.service import (
     SERVICE_NAME,
     systemctl_user,
@@ -1716,13 +1727,17 @@ def scene() -> None:
 @click.option("--name", "name", default=None, help="Scene name (default: repo dirname).")
 @click.option("--issue", "issue_ref", default=None,
               help="Issue reference (e.g. jgwill/Miadi#250).")
+@click.option("--branch", default=None,
+              help="Git branch override for profile template resolution.")
+@click.option("--from-project", is_flag=True,
+              help="Load windows config from .hnavig.yaml in the project path.")
 @click.option("--launch", "do_launch", is_flag=True, default=False,
               help="Also open windows (requires ACTIVE_CONTROLLER mode).")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
 @click.pass_context
 def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
-                   name: str | None, issue_ref: str | None, do_launch: bool,
-                   fmt: str) -> None:
+                   name: str | None, issue_ref: str | None, branch: str | None,
+                   from_project: bool, do_launch: bool, fmt: str) -> None:
     """Activate a workspace scene for a project directory.
 
     Records the scene in the scene store. With --launch (controller mode only),
@@ -1733,12 +1748,35 @@ def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
     profile = SceneProfile(profile_str)
 
     async def _run() -> None:
-        sc = await store.activate_scene(
-            project_path=project_path,
-            profile=profile,
-            name=name,
-            issue_ref=issue_ref,
-        )
+        if from_project:
+            project, config_path = _load_hnavig_project(Path(project_path), discover_parents=True)
+            requested_profile = None
+            if ctx.get_parameter_source("profile_str") != ParameterSource.DEFAULT:
+                requested_profile = profile
+            requested_name = None if ctx.get_parameter_source("name") == ParameterSource.DEFAULT else name
+            requested_issue = (
+                None
+                if ctx.get_parameter_source("issue_ref") == ParameterSource.DEFAULT
+                else issue_ref
+            )
+            activation_kwargs = _scene_activation_kwargs_from_project(
+                project,
+                config_path,
+                project_path_hint=Path(project_path),
+                profile=requested_profile,
+                name=requested_name,
+                issue_ref=requested_issue,
+                branch=branch,
+            )
+            sc = await store.activate_scene(**activation_kwargs)
+        else:
+            sc = await store.activate_scene(
+                project_path=project_path,
+                profile=profile,
+                name=name,
+                issue_ref=issue_ref,
+                branch=branch,
+            )
 
         if do_launch:
             if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
@@ -1900,6 +1938,618 @@ def scene_list(ctx: click.Context, archived: bool, fmt: str) -> None:
         console.print(table)
 
     asyncio.run(_run())
+
+
+# Ref: jgwill/Miadi#265
+# ---------------------------------------------------------------------------
+# project helpers / project group / studio
+# ---------------------------------------------------------------------------
+
+
+def _import_hnavig_project() -> type[Any]:
+    try:
+        from hermes_navigator.tui.project import HnavigProject
+    except ImportError as exc:
+        raise click.ClickException(
+            "Project support requires hermes_navigator.tui.project (# Ref: jgwill/Miadi#265)."
+        ) from exc
+    return HnavigProject
+
+
+def _call_with_supported_kwargs(func: Any, /, *args: Any, **kwargs: Any) -> Any:
+    try:
+        signature = inspect.signature(func)
+    except (TypeError, ValueError):
+        return func(*args, **kwargs)
+
+    accepts_var_kwargs = any(
+        parameter.kind == inspect.Parameter.VAR_KEYWORD
+        for parameter in signature.parameters.values()
+    )
+    filtered_kwargs = (
+        kwargs
+        if accepts_var_kwargs
+        else {key: value for key, value in kwargs.items() if key in signature.parameters}
+    )
+    return func(*args, **filtered_kwargs)
+
+
+def _resolve_project_config_path(path_hint: Path, *, discover_parents: bool) -> Path:
+    candidate = path_hint.expanduser().resolve()
+    if candidate.is_file():
+        if candidate.name == ".hnavig.yaml":
+            return candidate
+        candidate = candidate.parent
+
+    cursor = candidate
+    while True:
+        config_path = cursor / ".hnavig.yaml"
+        if config_path.exists():
+            return config_path
+        if not discover_parents or cursor.parent == cursor:
+            break
+        cursor = cursor.parent
+
+    raise click.ClickException(f"No .hnavig.yaml found from {path_hint}.")
+
+
+def _load_hnavig_project(path_hint: Path, *, discover_parents: bool) -> tuple[Any, Path]:
+    project_cls = _import_hnavig_project()
+    config_path = _resolve_project_config_path(path_hint, discover_parents=discover_parents)
+    project = _instantiate_hnavig_project(project_cls, config_path)
+    return project, config_path
+
+
+def _instantiate_hnavig_project(project_cls: type[Any], config_path: Path) -> Any:
+    candidates = [
+        ((config_path,), {
+            "path": config_path,
+            "config_path": config_path,
+            "root": config_path.parent,
+            "cwd": config_path.parent,
+        }),
+        ((config_path.parent,), {
+            "path": config_path.parent,
+            "config_path": config_path,
+            "root": config_path.parent,
+            "cwd": config_path.parent,
+        }),
+        ((), {
+            "path": config_path.parent,
+            "config_path": config_path,
+            "root": config_path.parent,
+            "cwd": config_path.parent,
+        }),
+    ]
+
+    for method_name in ("load", "from_file", "from_path", "read", "discover"):
+        method = getattr(project_cls, method_name, None)
+        if not callable(method):
+            continue
+        for args, kwargs in candidates:
+            try:
+                project = _call_with_supported_kwargs(method, *args, **kwargs)
+            except TypeError:
+                continue
+            if project is not None:
+                return project
+
+    for args, kwargs in candidates:
+        try:
+            project = _call_with_supported_kwargs(project_cls, *args, **kwargs)
+        except TypeError:
+            continue
+        if project is None:
+            continue
+        load_method = getattr(project, "load", None)
+        if callable(load_method):
+            for load_args, load_kwargs in candidates:
+                try:
+                    loaded = _call_with_supported_kwargs(load_method, *load_args, **load_kwargs)
+                except TypeError:
+                    continue
+                if loaded is not None:
+                    return loaded
+        return project
+
+    raise click.ClickException(
+        "Unable to load .hnavig.yaml via HnavigProject (# Ref: jgwill/Miadi#265)."
+    )
+
+
+def _project_field(project: Any, *names: str) -> Any:
+    if isinstance(project, dict):
+        for name in names:
+            if name in project:
+                return project[name]
+        return None
+
+    for name in names:
+        if hasattr(project, name):
+            return getattr(project, name)
+
+    getter = getattr(project, "get", None)
+    if callable(getter):
+        for name in names:
+            value = getter(name)
+            if value is not None:
+                return value
+    return None
+
+
+def _project_to_dict(project: Any) -> dict[str, Any]:
+    if isinstance(project, dict):
+        return dict(project)
+    for method_name in ("to_dict", "model_dump", "dict"):
+        method = getattr(project, method_name, None)
+        if callable(method):
+            data = method()
+            if isinstance(data, dict):
+                return data
+    if hasattr(project, "__dict__"):
+        return {
+            key: value
+            for key, value in vars(project).items()
+            if not key.startswith("_")
+        }
+    return {}
+
+
+def _scene_profile_from_value(value: Any) -> SceneProfile:
+    if isinstance(value, SceneProfile):
+        return value
+    if value is None:
+        return SceneProfile.CODING
+    try:
+        return SceneProfile(str(value))
+    except ValueError:
+        return SceneProfile.CODING
+
+
+def _current_git_branch(project_root: Path) -> str | None:
+    result = subprocess.run(
+        ["git", "-C", str(project_root), "rev-parse", "--abbrev-ref", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    branch = result.stdout.strip()
+    return branch or None
+
+
+def _select_mapping_entry(mapping: dict[str, Any], selector: str | None) -> Any:
+    if selector and selector in mapping:
+        return mapping[selector]
+    if selector:
+        for pattern, value in mapping.items():
+            if pattern == "default":
+                continue
+            if fnmatch(selector, pattern):
+                return value
+    return mapping.get("default")
+
+
+def _select_branch_scene_spec(spec: Any, branch_name: str | None) -> Any:
+    if not isinstance(spec, dict) or "windows" in spec:
+        return spec
+    for key in ("branches", "by_branch", "branch_profiles", "git_branches"):
+        container = spec.get(key)
+        if isinstance(container, dict):
+            selected = _select_mapping_entry(container, branch_name)
+            if selected is not None:
+                return selected
+    if branch_name and branch_name in spec and isinstance(spec[branch_name], (dict, list)):
+        return spec[branch_name]
+    return spec
+
+
+def _select_profile_scene_spec(spec: Any, profile_name: str) -> Any:
+    if not isinstance(spec, dict) or "windows" in spec:
+        return spec
+    for key in ("profiles", "workspace_profiles", "scene_profiles"):
+        container = spec.get(key)
+        if isinstance(container, dict):
+            selected = container.get(profile_name, container.get("default"))
+            if selected is not None:
+                return selected
+    if profile_name in spec and isinstance(spec[profile_name], (dict, list)):
+        return spec[profile_name]
+    if "default" in spec and isinstance(spec["default"], (dict, list)):
+        return spec["default"]
+    return spec
+
+
+def _resolve_project_scene_spec(spec: Any, profile_name: str, branch_name: str | None) -> Any:
+    current = spec
+    for _ in range(8):
+        branch_selected = _select_branch_scene_spec(current, branch_name)
+        if branch_selected is not current:
+            current = branch_selected
+            continue
+        profile_selected = _select_profile_scene_spec(current, profile_name)
+        if profile_selected is not current:
+            current = profile_selected
+            continue
+        break
+    if isinstance(current, dict) and "windows" in current:
+        return current["windows"]
+    return current
+
+
+def _coerce_scene_windows(raw_windows: Any, project_root: Path) -> list[SceneWindow]:
+    if raw_windows is None:
+        return []
+    if isinstance(raw_windows, dict):
+        if "windows" in raw_windows:
+            raw_windows = raw_windows["windows"]
+        elif {"app", "target"}.issubset(raw_windows):
+            raw_windows = [raw_windows]
+
+    if not isinstance(raw_windows, list):
+        raise click.ClickException(
+            "Project scenes config did not resolve to a window list (# Ref: jgwill/Miadi#265)."
+        )
+
+    windows: list[SceneWindow] = []
+    for window in raw_windows:
+        if isinstance(window, SceneWindow):
+            windows.append(window)
+            continue
+
+        if isinstance(window, dict):
+            app = window.get("app")
+            target = window.get("target")
+            role = window.get("role", "main")
+        else:
+            app = _project_field(window, "app")
+            target = _project_field(window, "target")
+            role = _project_field(window, "role") or "main"
+
+        if not app or not target:
+            raise click.ClickException(
+                "Each project scene window needs app and target (# Ref: jgwill/Miadi#265)."
+            )
+
+        target_str = str(target)
+        if str(app) in {"terminal", "editor"}:
+            if target_str == ".":
+                target_str = str(project_root)
+            elif not os.path.isabs(target_str) and "://" not in target_str:
+                target_str = str((project_root / target_str).resolve())
+
+        windows.append(SceneWindow(app=str(app), target=target_str, role=str(role)))
+
+    return windows
+
+
+def _resolve_project_root(project: Any, config_path: Path, project_path_hint: Path | None = None) -> Path:
+    root_value = _project_field(
+        project,
+        "root",
+        "path",
+        "project_path",
+        "workspace_path",
+        "cwd",
+    )
+    if root_value:
+        root_path = Path(str(root_value)).expanduser()
+        if root_path.name == ".hnavig.yaml":
+            return root_path.parent.resolve()
+        if root_path.is_absolute():
+            return root_path.resolve()
+        base = config_path.parent if config_path.parent.exists() else Path.cwd()
+        return (base / root_path).resolve()
+    if project_path_hint is not None and project_path_hint.is_dir():
+        return project_path_hint.expanduser().resolve()
+    return config_path.parent.resolve()
+
+
+def _extract_project_scene_windows(
+    project: Any,
+    config_path: Path,
+    profile: SceneProfile,
+    project_root: Path,
+) -> list[SceneWindow]:
+    raw_scenes = _project_field(project, "scenes", "scene", "workspace_profiles", "windows")
+    if raw_scenes is None:
+        return []
+    branch_name = _current_git_branch(project_root)
+    resolved = _resolve_project_scene_spec(raw_scenes, profile.value, branch_name)
+    return _coerce_scene_windows(resolved, project_root)
+
+
+def _scene_activation_kwargs_from_project(
+    project: Any,
+    config_path: Path,
+    *,
+    project_path_hint: Path | None = None,
+    profile: SceneProfile | None = None,
+    name: str | None = None,
+    issue_ref: str | None = None,
+    branch: str | None = None,
+) -> dict[str, Any]:
+    project_root = _resolve_project_root(project, config_path, project_path_hint)
+    resolved_profile = profile or _scene_profile_from_value(
+        _project_field(project, "profile", "scene_profile", "default_profile")
+    )
+    resolved_name = name or _project_field(project, "name", "project_name")
+    resolved_issue = issue_ref or _project_field(project, "issue_ref", "issue")
+    project_id = _project_field(project, "project_id", "universe", "universe_id")
+
+    activation_kwargs: dict[str, Any] = {
+        "project_path": str(project_root),
+        "profile": resolved_profile,
+        "name": str(resolved_name) if resolved_name else None,
+        "issue_ref": str(resolved_issue) if resolved_issue else None,
+        "project_id": str(project_id) if project_id else None,
+        "branch": branch,
+    }
+
+    # Ref: jgwill/Miadi#265
+    loader = SceneProfileLoader()
+    profile_templates = loader.load_from_project(str(project_root)) + loader.load_global()
+    if profile_templates:
+        activation_kwargs["profile_templates"] = profile_templates
+        return activation_kwargs
+
+    windows = _extract_project_scene_windows(project, config_path, resolved_profile, project_root)
+    if windows:
+        activation_kwargs["windows"] = windows
+    return activation_kwargs
+
+
+def _default_project_payload(
+    root: Path,
+    *,
+    name: str | None,
+    universe: str | None,
+    issue: str | None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "name": name or root.name,
+        "project_path": str(root),
+        "universe": universe or root.name,
+        "scenes": {
+            "profiles": {
+                "coding": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "editor", "target": ".", "role": "main"},
+                    ]
+                },
+                "review": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "editor", "target": ".", "role": "secondary"},
+                    ]
+                },
+                "incident": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "terminal", "target": ".", "role": "secondary"},
+                    ]
+                },
+                "research": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "editor", "target": ".", "role": "secondary"},
+                        {"app": "browser", "target": "https://github.com", "role": "reference"},
+                    ]
+                },
+            }
+        },
+    }
+    if issue:
+        payload["issue"] = issue
+    return payload
+
+
+def _initialize_hnavig_project(
+    project_cls: type[Any],
+    root: Path,
+    *,
+    name: str | None,
+    universe: str | None,
+    issue: str | None,
+) -> Any:
+    config_path = root / ".hnavig.yaml"
+    keywords = {
+        "path": root,
+        "root": root,
+        "cwd": root,
+        "config_path": config_path,
+        "name": name or root.name,
+        "universe": universe,
+        "issue": issue,
+    }
+
+    for method_name in ("init", "create", "bootstrap", "new"):
+        method = getattr(project_cls, method_name, None)
+        if not callable(method):
+            continue
+        for args in ((root,), (), (config_path,)):
+            try:
+                project = _call_with_supported_kwargs(method, *args, **keywords)
+            except TypeError:
+                continue
+            if project is not None:
+                return project
+
+    for args in ((root,), (), (config_path,)):
+        try:
+            project = _call_with_supported_kwargs(project_cls, *args, **keywords)
+        except TypeError:
+            continue
+        if project is not None:
+            return project
+
+    return _default_project_payload(root, name=name, universe=universe, issue=issue)
+
+
+def _persist_hnavig_project(
+    project: Any,
+    root: Path,
+    config_path: Path,
+    *,
+    name: str | None,
+    universe: str | None,
+    issue: str | None,
+) -> dict[str, Any]:
+    for method_name in ("save", "write", "dump"):
+        method = getattr(project, method_name, None)
+        if not callable(method):
+            continue
+        for args in ((config_path,), (root,), ()):
+            try:
+                _call_with_supported_kwargs(
+                    method,
+                    *args,
+                    path=config_path,
+                    config_path=config_path,
+                    root=root,
+                    cwd=root,
+                )
+                break
+            except TypeError:
+                continue
+        if config_path.exists():
+            break
+
+    if not config_path.exists():
+        import yaml
+
+        payload = _default_project_payload(root, name=name, universe=universe, issue=issue)
+        payload.update({
+            key: value
+            for key, value in _project_to_dict(project).items()
+            if value not in (None, "", [], {})
+        })
+        with config_path.open("w", encoding="utf-8") as handle:
+            yaml.safe_dump(payload, handle, sort_keys=False)
+        return payload
+
+    try:
+        project_data, _ = _load_hnavig_project(config_path, discover_parents=False)
+    except click.ClickException:
+        project_data = project
+    return _project_to_dict(project_data)
+
+
+@main.group()
+def project() -> None:
+    """Manage .hnavig.yaml project configuration."""
+
+
+@project.command("init")
+@click.argument(
+    "path",
+    required=False,
+    default=".",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+)
+@click.option("--name", default=None, help="Project name to write into .hnavig.yaml.")
+@click.option("--universe", default=None, help="Universe identifier for this project.")
+@click.option("--issue", default=None, help="Default issue reference for this project.")
+def project_init(path: Path, name: str | None, universe: str | None, issue: str | None) -> None:
+    """Create a .hnavig.yaml in PATH (default: cwd)."""
+    _import_hnavig_project()
+    root = path.expanduser().resolve()
+    config_path = root / ".hnavig.yaml"
+    if config_path.exists():
+        raise click.ClickException(f"Project config already exists: {config_path}")
+
+    project_cls = _import_hnavig_project()
+    project_data = _initialize_hnavig_project(
+        project_cls,
+        root,
+        name=name,
+        universe=universe,
+        issue=issue,
+    )
+    persisted = _persist_hnavig_project(
+        project_data,
+        root,
+        config_path,
+        name=name,
+        universe=universe,
+        issue=issue,
+    )
+
+    console.print(f"[green]✓ Project initialized:[/green] {config_path}")
+    console.print(f"  Name:     {persisted.get('name', name or root.name)}")
+    console.print(f"  Universe: {persisted.get('universe', universe or root.name)}")
+    if persisted.get("issue"):
+        console.print(f"  Issue:    {persisted['issue']}")
+
+
+@project.command("show")
+@click.argument(
+    "path",
+    required=False,
+    default=".",
+    type=click.Path(exists=True, path_type=Path),
+)
+def project_show(path: Path) -> None:
+    """Show project config from .hnavig.yaml."""
+    project_data, config_path = _load_hnavig_project(path, discover_parents=True)
+    payload = _project_to_dict(project_data)
+    console.print(f"[bold]Project config[/bold] {config_path}")
+    click.echo(json.dumps(payload, indent=2, default=str))
+
+
+@project.command("activate")
+@click.argument(
+    "path",
+    required=False,
+    default=".",
+    type=click.Path(exists=True, path_type=Path),
+)
+@click.pass_context
+def project_activate(ctx: click.Context, path: Path) -> None:
+    """Discover .hnavig.yaml in PATH (or parents) and activate its scene."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    project_data, config_path = _load_hnavig_project(path, discover_parents=True)
+    activation_kwargs = _scene_activation_kwargs_from_project(
+        project_data,
+        config_path,
+        project_path_hint=path,
+    )
+
+    async def _run() -> None:
+        sc = await SceneStore(cfg.scene_db_path).activate_scene(**activation_kwargs)
+        console.print(
+            f"[green]✓ Project scene activated:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.scene_id[:8]})[/dim]"
+        )
+        console.print(f"  Project:  {sc.project_path}")
+        console.print(f"  Profile:  {sc.profile.value}")
+        if sc.issue_ref:
+            console.print(f"  Issue:    {sc.issue_ref}")
+        console.print(f"  Windows:  {len(sc.windows)}")
+
+    asyncio.run(_run())
+
+
+@main.command("studio")
+@click.option("--cwd", default=".", type=click.Path(exists=True), help="Working directory to open studio in.")
+def studio_cmd(cwd: str) -> None:
+    """Launch Hermes Navigator Studio (Textual TUI)."""
+    try:
+        from hermes_navigator.tui.app import HermesStudio
+    except ImportError:
+        click.echo(
+            "Studio requires the [studio] extra: pip install hermes-navigator[studio]",
+            err=True,
+        )
+        raise SystemExit(1)
+    # chdir so that load_config() resolves relative config paths correctly;
+    # also pass start_path explicitly so HermesStudio does not rely on the
+    # global cwd side effect for its own Path initialisation.
+    os.chdir(cwd)
+    app = HermesStudio(start_path=cwd)
+    app.run()
 
 
 if __name__ == "__main__":
