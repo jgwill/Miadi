@@ -1,0 +1,25 @@
+{
+  "name": "@miadi/stcbots",
+  "version": "1.0.0",
+  "description": "STCBots — GitHub automation layer for Structural Tension Charts and ceremonial state tracking",
+  "main": "src/index.js",
+  "files": [
+    "src",
+    "specs",
+    "README.md",
+    "HANDLERS.md"
+  ],
+  "scripts": {
+    "build": "node build.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "structural-tension-charts",
+    "github-automation",
+    "miadi",
+    "ceremonial-technology"
+  ],
+  "author": "jgwill",
+  "license": "ISC",
+  "type": "commonjs"
+}
