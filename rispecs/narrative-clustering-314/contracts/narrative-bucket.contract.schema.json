@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.dev/schemas/narrative-bucket.contract.schema.json",
+  "title": "Miadi Narrative Bucket Contract (Draft)",
+  "description": "Canonical contract for normalized narrative events and narrative triage buckets. Draft for issue #314 until finalized with runtime implementation and upstream NCP inspection.",
+  "type": "object",
+  "required": ["normalized_event", "bucket"],
+  "properties": {
+    "normalized_event": {
+      "type": "object",
+      "required": ["event_id", "source", "source_type", "source_action", "repository", "actor", "raw_payload_ref"],
+      "properties": {
+        "event_id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "source_type": {
+          "type": "string"
+        },
+        "source_action": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "object",
+          "required": ["owner", "name", "full_name"],
+          "properties": {
+            "owner": { "type": "string" },
+            "name": { "type": "string" },
+            "full_name": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "actor": {
+          "type": "object",
+          "required": ["login", "id"],
+          "properties": {
+            "login": { "type": "string" },
+            "id": { "type": ["integer", "string"] }
+          },
+          "additionalProperties": true
+        },
+        "raw_payload_ref": {
+          "type": "object",
+          "required": ["resolver", "resolver_key"],
+          "properties": {
+            "resolver": { "type": "string" },
+            "resolver_key": { "type": "string" },
+            "archive_path": { "type": "string" },
+            "content_sha256": { "type": "string" }
+          },
+          "additionalProperties": true
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["intent", "payload"],
+            "properties": {
+              "intent": {
+                "type": "string",
+                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note"]
+              },
+              "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+              "source": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "bucket": {
+      "type": "object",
+      "required": ["bucket_id", "bucket_kind", "status", "deterministic_keys", "provenance", "review_authority"],
+      "properties": {
+        "bucket_id": { "type": "string" },
+        "bucket_kind": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["raw", "suggested", "review_needed", "accepted", "superseded", "archived"]
+        },
+        "deterministic_keys": {
+          "type": "object"
+        },
+        "provenance": {
+          "type": "object",
+          "required": ["source_type", "source_refs", "captured_at"],
+          "properties": {
+            "source_type": { "type": "string" },
+            "source_refs": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "captured_by": { "type": "string" },
+            "captured_at": { "type": "string", "format": "date-time" }
+          },
+          "additionalProperties": true
+        },
+        "consent_context": {
+          "type": "object",
+          "properties": {
+            "consent_status": { "type": "string" },
+            "sensitivity_level": { "type": "string" },
+            "usage_boundaries": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "additionalProperties": true
+        },
+        "review_authority": {
+          "type": "object",
+          "required": ["required", "review_state"],
+          "properties": {
+            "required": { "type": "boolean" },
+            "review_roles": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "review_state": {
+              "type": "string",
+              "enum": ["review_needed", "accepted", "superseded"]
+            }
+          },
+          "additionalProperties": true
+        },
+        "story_candidates": {
+          "type": "object",
+          "properties": {
+            "story_form_candidates": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "story_beat_candidates": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "additionalProperties": true
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["intent", "payload"],
+            "properties": {
+              "intent": {
+                "type": "string",
+                "enum": ["routing_hint", "context_link", "community_signal", "ui_hint", "audit_note"]
+              },
+              "payload": { "type": ["object", "array", "string", "number", "boolean", "null"] },
+              "source": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "action": "edited",
+  "issue": {
+    "number": 314,
+    "title": "Narrative clustering webhook replay fixture families (edited)",
+    "state": "open",
+    "labels": [
+      {
+        "name": "narrative"
+      }
+    ],
+    "milestone": {
+      "title": "Sprint 10"
+    },
+    "html_url": "https://github.com/jgwill/Miadi/issues/314"
+  },
+  "repository": {
+    "full_name": "jgwill/Miadi"
+  },
+  "sender": {
+    "login": "octocat",
+    "id": 1
+  }
+}

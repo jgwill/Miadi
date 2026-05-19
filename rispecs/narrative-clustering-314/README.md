@@ -18,7 +18,7 @@ Preferred files:
 
 - `inventory.md` — map current narrative-related code, specs, docs, webhook flows, samples, and storage conventions.
 - `triage-model.md` — proposed narrative clustering / triage model: data inputs, bucket schema, routing, labels, confidence, human review points.
-- `ncp-decolonized-upgrade.md` — upstream-ready recommendation for `avadisabelle/holisticagnostic-narrative-context-protocol` / `lib/ncp`, including decolonized schema changes and Miadi compatibility notes.
+- `ncp-decolonized-upgrade.md` — draft recommendation for `avadisabelle/holisticagnostic-narrative-context-protocol` / `lib/ncp`, pending submodule schema inspection.
 - `implementation-plan.md` — ranked, scoped changes for Miadi, with exact target files and issue references.
 - `followup-report.md` — final handoff summary for Iris to review tonight.
 
@@ -72,6 +72,6 @@ Submodule anchors:
 
 - Keep issue traceability in commits: reference `#314` in every commit subject or body.
 - Do not make `lib/ncp` a hidden runtime dependency. Treat it as upstream schema authority unless the plan explicitly changes that boundary.
-- Separate recommendations from implementation. If a change belongs upstream in `lib/ncp`, write the upstream-ready recommendation even if the submodule pointer is not advanced yet.
+- Separate recommendations from implementation. If a change belongs upstream in `lib/ncp`, write a draft recommendation first when submodule content is unavailable, then finalize after schema inspection.
 - For decolonized schema evolution, avoid decorative language only. Name concrete schema fields, migration paths, validation rules, and compatibility risks.
 - Preserve Miadi's two-eyed seeing: structure + story, precision + meaning.

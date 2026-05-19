@@ -1,16 +1,17 @@
 # NCP Decolonized Upgrade — issue #314
 
 Traceability: jgwill/Miadi#314
+Status: **Draft** — pending `lib/ncp` initialization and upstream schema inspection in this checkout.
 
 ## Scope and boundary
 
 This recommendation targets upstream evolution for:
-- `avadisabelle/holisticagnostic-narrative-context-protocol` (vendored at `/home/runner/work/Miadi/Miadi/lib/ncp`)
+- `avadisabelle/holisticagnostic-narrative-context-protocol` (vendored at `lib/ncp`)
 
 Boundary stance:
 - `lib/ncp` remains **schema authority**.
 - Miadi runtime should consume stable local contracts/adapters and should not hide runtime logic in the submodule.
-- In this checkout, `lib/ncp` content is not initialized locally; proposals below are upstream-ready schema recommendations, not runtime imports.
+- In this checkout, `lib/ncp` content is not initialized locally; proposals below are draft schema recommendations, not runtime imports.
 
 ## Decolonized schema goals (concrete)
 
@@ -97,7 +98,7 @@ Add as optional fields on Story / Story Form / Story Beat / Narrative Context en
 "review_authority": {
   "required": true,
   "review_roles": ["maintainer", "community_reviewer"],
-  "review_state": "review-needed|accepted|superseded",
+  "review_state": "review_needed|accepted|superseded",
   "review_log_refs": ["review:bucket:nb_2026..."]
 }
 ```
@@ -155,7 +156,7 @@ Add as optional fields on Story / Story Form / Story Beat / Narrative Context en
 2. **Field duplication** with local runtime metadata could diverge.
    - Mitigation: designate NCP canonical names and map from local adapter.
 3. **Over-collection risk** (capturing sensitive context by default).
-   - Mitigation: default conservative values (`unknown`, `restricted`, `review-needed`).
+   - Mitigation: default conservative values (`unknown`, `restricted`, `review_needed`).
 
 ## Validation ideas (upstream)
 
@@ -174,7 +175,13 @@ Keep outside submodule runtime imports:
 
 These should live in Miadi adapters/runtime code, using NCP as schema contract—not executable runtime policy.
 
-## Upstream PR recommendation
+## Draft upstream PR recommendation (pending schema inspection)
+
+Precondition before opening upstream PR:
+1. Initialize `lib/ncp` submodule content in the working tree.
+2. Inspect current upstream schema field names and validation patterns.
+3. Reconcile naming differences before proposing additive fields below.
+4. Compare framing with creative-orientation guidance (for example `__llms` narrative guidance files in submodule scope) before final wording, so "decolonized" remains future-constructive rather than only deficit-framed.
 
 Proposed upstream PR set:
 1. Add `provenance`, `consent_context`, `situated_voice`, `knowledge_system_refs`, `translation`, `review_authority`, `uncertainty`, `refusal`, `accountability_links` as optional schema blocks.

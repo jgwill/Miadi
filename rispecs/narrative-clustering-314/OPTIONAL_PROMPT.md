@@ -24,7 +24,7 @@ Create or update these files:
    - Prefer an incremental design that can work before embeddings are perfect: deterministic metadata first, semantic grouping second, human/agent review third.
 
 3. `rispecs/narrative-clustering-314/ncp-decolonized-upgrade.md`
-   - Recommend an upstream-ready evolution for `avadisabelle/holisticagnostic-narrative-context-protocol` as vendored in `lib/ncp`.
+   - Recommend a draft evolution for `avadisabelle/holisticagnostic-narrative-context-protocol` as vendored in `lib/ncp`, then finalize after submodule schema inspection.
    - Focus on a decolonized version that makes the schema more Miadi-capable: plural epistemologies, provenance/consent, relational accountability, situated voice, community/review authority, translation between story systems, and refusal/uncertainty fields.
    - Be concrete: proposed fields, migration notes, compatibility risks, validation ideas, and what should remain outside runtime imports.
 

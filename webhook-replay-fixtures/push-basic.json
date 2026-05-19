@@ -1,0 +1,28 @@
+{
+  "ref": "refs/heads/main",
+  "before": "0000000000000000000000000000000000000000",
+  "after": "1111111111111111111111111111111111111111",
+  "commits": [
+    {
+      "id": "1111111111111111111111111111111111111111",
+      "message": "feat: narrative triage routing signal",
+      "modified": [
+        "app/api/narrative-bridge/analyze/route.ts"
+      ],
+      "added": [
+        "webhook-replay-fixtures/push-basic.json"
+      ],
+      "removed": [
+        "tmp/old-fixture.json"
+      ]
+    }
+  ],
+  "compare": "https://github.com/jgwill/Miadi/compare/0000000...1111111",
+  "repository": {
+    "full_name": "jgwill/Miadi"
+  },
+  "sender": {
+    "login": "octocat",
+    "id": 1
+  }
+}
