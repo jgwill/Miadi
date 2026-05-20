@@ -1,0 +1,9 @@
+{
+  "extends": "../../../tsconfig.json",
+  "include": [
+    "../../../app/consultation-peek/page.tsx",
+    "../../../lib/consultation-peek.ts",
+    "../../../lib/consultation-peek-fixture.ts",
+    "../../../lib/consultation-peek.test.ts"
+  ]
+}

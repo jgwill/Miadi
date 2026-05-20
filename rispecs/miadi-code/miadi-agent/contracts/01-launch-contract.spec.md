@@ -238,6 +238,8 @@ Phase-1 rules:
 - Runtime persists the transcript, event trail, and any provider-side continuity details needed to resume predictably.
 - If a provider lacks native resume, runtime may reconstruct from transcript and artifacts, or return `failed` with a clear reason.
 - A2A inheritance ideas may later inform this area, but they are not required to make launch v1 valid.
+- `trace_id` is the cross-artifact join key between launch artifacts, chronicle lineage, and any separate aspiration register entries persisted above the launch boundary.
+- This launch contract must not collapse chronicle and aspiration storage into one record; it only guarantees that runtime outputs can be linked to both surfaces predictably.
 
 ---
 
@@ -269,6 +271,8 @@ Rules:
 - Runtime-local scratch output is acceptable only if referenced or synchronized into `artifacts/manifest.json`.
 - `artifacts/manifest.json` should be the canonical index for outputs, patches, summaries, transcripts, and handoff state.
 - Logs and transcripts must avoid embedding secrets.
+- Chronicle-facing records and aspiration-facing records may both be referenced from the manifest, but they remain separate durable artifacts linked by `trace_id`.
+- PDE artifacts should remain first-class manifest entries within chronicle lineage rather than being flattened into generic note payloads.
 
 ---
 

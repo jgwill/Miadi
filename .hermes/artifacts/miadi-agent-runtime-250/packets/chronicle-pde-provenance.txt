@@ -1,0 +1,39 @@
+Collaboration lane: chronicle-pde-provenance
+Session key: kherix-gaia-chronicle-pde-provenance
+
+Objective:
+Produce the next durable architecture memo for chronicle / PDE / provenance, grounded in the settled split and useful for v0 scaffolding.
+
+Anchor:
+- repo: /usr/local/src/mightyeagle
+- branch: feat/miadi-agent-runtime-250
+- issue anchors: jgwill/Miadi#250, #261, #239
+- local packet: ./.hermes/artifacts/miadi-agent-runtime-250/v0-claude-starter-packet.md
+
+Current reality now settled:
+- aspiration register is separate from chronicle archaeology
+- chronicle = what happened
+- aspiration register = desired states / tensions / hypotheses / future intent
+- cross-link by trace_id
+- PDE remains first-class as a typed family inside chronicle lineage
+- user explicitly found the prior ID-shape direction interesting and wants it made more concrete
+- visible artifacts matter more than another vague thread
+
+Requested move:
+1. Return a compact architecture memo for chronicle / aspiration / PDE / provenance alignment.
+2. Refine or confirm namespaced ID shapes and required link fields.
+3. Draft one durable GitHub issue body for the chronicle/PDE/provenance convergence lane.
+4. Name the smallest artifact Kherix can materialize next on the local host without overbuilding.
+
+Return format only:
+ARCHITECTURE_MEMO:
+- <5-10 bullets>
+ID_SHAPES:
+- family: <name> | id: <shape> | required_links: <comma-separated>
+ISSUE_BODY:
+TITLE: <title>
+BODY:
+<markdown>
+NEXT_SMALLEST_ARTIFACT:
+- path_or_name: <text>
+- why: <short>
