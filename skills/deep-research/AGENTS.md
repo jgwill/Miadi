@@ -2,7 +2,7 @@
 
 ## What are External inquiries are to me :
 
-* What are the questions, using the "Relational Science Model" in academic database that the decomposition that we have implies ??  What is currently searched ?  
+* What are the questions, using the "Relational Science Model" in academic database that the decomposition that we have implies ??  What is currently searched ?
 
 
 ## RELATION

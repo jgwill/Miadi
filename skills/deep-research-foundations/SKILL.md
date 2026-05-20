@@ -4,7 +4,7 @@ description: >
   Use when a Miadi/Hermes design branch needs academic foundations: MECE field
   decomposition, canonical concepts, citations, engineering implications,
   chronicle seeds, visual seeds, and machine-readable source ledgers under a
-  root-level foundations/ folder. Forked from deep-research for Storyweaver / 
+  root-level foundations/ folder. Forked from deep-research for Storyweaver /
   refactoring-portal research that must satisfy academic, engineering, and
   narrative audiences.
 version: 0.1.0
