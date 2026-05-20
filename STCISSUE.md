@@ -58,3 +58,15 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #342 - skills/deep-research-foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-20T08:14:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/342
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
