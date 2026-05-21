@@ -725,6 +725,162 @@ _print_newsession_with_narrative_usage() {
     echo "  _newsession_with_narrative myproject /src/issues/123 --prompt \"Analyze the codebase\""
 }
 
+# Create a narrative session that carries tmux focus-tracking diagnostics into
+# the launch prompt. This is intentionally read-only for tmux configuration:
+# it reports focus-events state and tells the operator what to change.
+# Usage: _newsession_with_tmux_focus_narrative <namespace> <issue_workdir> [options]
+_newsession_with_tmux_focus_narrative() {
+    local _namespace="$1"
+    local _issue_workdir="$2"
+    shift 2
+
+    local _session_id=""
+    local _prompt=""
+    local _prepare_only=false
+    local _tmux_target=""
+    local _add_dirs_array=()
+    local _extra_mcp_configs=()
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --uuid)
+                _session_id="$2"
+                shift 2
+                ;;
+            --prompt)
+                _prompt="$2"
+                shift 2
+                ;;
+            --target|--tmux-target)
+                _tmux_target="$2"
+                shift 2
+                ;;
+            --prepare)
+                _prepare_only=true
+                shift
+                ;;
+            --add-dir)
+                shift
+                while [[ $# -gt 0 && "$1" != "--"* ]]; do
+                    _add_dirs_array+=("$1")
+                    shift
+                done
+                ;;
+            --mcp)
+                shift
+                while [[ $# -gt 0 && "$1" != "--"* ]]; do
+                    _extra_mcp_configs+=("$1")
+                    shift
+                done
+                ;;
+            --help)
+                _print_newsession_with_tmux_focus_narrative_usage
+                return 0
+                ;;
+            *)
+                echo "Unknown argument: $1"
+                _print_newsession_with_tmux_focus_narrative_usage
+                return 1
+                ;;
+        esac
+    done
+
+    if [ -z "$_namespace" ] || [ -z "$_issue_workdir" ]; then
+        _print_newsession_with_tmux_focus_narrative_usage
+        return 1
+    fi
+
+    local _tmux_available="no"
+    local _tmux_version="unknown"
+    local _focus_global="unknown"
+    local _focus_server="unknown"
+    local _target_report="not resolved"
+
+    if command -v tmux >/dev/null 2>&1; then
+        _tmux_available="yes"
+        _tmux_version="$(tmux -V 2>/dev/null || echo unknown)"
+        _focus_global="$(tmux show-options -gqv focus-events 2>/dev/null || echo unknown)"
+        _focus_server="$(tmux show-options -sqv focus-events 2>/dev/null || echo unknown)"
+
+        if [ -z "$_tmux_target" ] && [ -n "$TMUX_PANE" ]; then
+            _tmux_target="$TMUX_PANE"
+        fi
+
+        if [ -n "$_tmux_target" ]; then
+            _target_report="$(tmux display-message -p -t "$_tmux_target" '#{session_name}:#{window_index}:#{window_name} #{pane_id} active=#{pane_active} cmd=#{pane_current_command} cwd=#{pane_current_path}' 2>/dev/null || echo "target not found: $_tmux_target")"
+        else
+            _target_report="$(tmux display-message -p '#{session_name}:#{window_index}:#{window_name} #{pane_id} active=#{pane_active} cmd=#{pane_current_command} cwd=#{pane_current_path}' 2>/dev/null || echo "no current tmux client target")"
+        fi
+    fi
+
+    local _focus_recommendation="No action required; tmux focus-events appears enabled."
+    if [ "$_focus_global" != "on" ] || [ "$_focus_server" != "on" ]; then
+        _focus_recommendation="Add 'set -g focus-events on' to ~/.tmux.conf, then detach and reattach affected clients. A running server may also need 'tmux set-option -g focus-events on' for immediate experiments."
+    fi
+
+    local _base_prompt="${_prompt:-Investigate tmux focus-events for Miadi-Agent runtime session continuity and produce RISE-oriented specs, engineering notes, and narrative chronicle seeds.}"
+    local _final_prompt
+    _final_prompt="$(cat <<EOF
+$_base_prompt
+
+<tmux_focus_tracking_context>
+tmux_available: $_tmux_available
+tmux_version: $_tmux_version
+focus_events_global: $_focus_global
+focus_events_server: $_focus_server
+observed_target: $_target_report
+operator_recommendation: $_focus_recommendation
+</tmux_focus_tracking_context>
+
+Create outputs for three audiences:
+- Academic: describe focus tracking as situated environmental awareness and relational continuity.
+- Engineering: specify launch/session contracts, tmux prerequisites, acceptance criteria, and safe operator steps.
+- Storytelling: preserve a chronicle seed explaining why this small tmux warning matters to runtime memory.
+
+Boundary rule: report tmux focus-events state and recommend operator action, but do not silently edit ~/.tmux.conf or reattach clients.
+EOF
+)"
+
+    local _args=("$_namespace" "$_issue_workdir" --prompt "$_final_prompt")
+    if [ -n "$_session_id" ]; then
+        _args+=(--uuid "$_session_id")
+    fi
+    if [ "$_prepare_only" = true ]; then
+        _args+=(--prepare)
+    fi
+    if [ ${#_extra_mcp_configs[@]} -gt 0 ]; then
+        _args+=(--mcp "${_extra_mcp_configs[@]}")
+    fi
+    if [ ${#_add_dirs_array[@]} -gt 0 ]; then
+        _args+=(--add-dir "${_add_dirs_array[@]}")
+    else
+        _args+=(
+            --add-dir
+            /usr/local/src/ironsilk/runtime/hermes-navigator
+            /usr/local/src/ironsilk/rispecs/hermes-navigator
+            /usr/local/src/ironsilk/rispecs/miadi-code/miadi-agent
+        )
+    fi
+
+    _newsession_with_narrative "${_args[@]}"
+}
+
+newsession_with_tmux_focus_narrative() {
+    _newsession_with_tmux_focus_narrative "$@"
+}
+
+_print_newsession_with_tmux_focus_narrative_usage() {
+    echo "Usage: _newsession_with_tmux_focus_narrative <namespace> <issue_workdir> [options]"
+    echo ""
+    echo "Options:"
+    echo "  --prompt \"<prompt>\"       : Base prompt; focus context is appended automatically"
+    echo "  --target <tmux-target>    : tmux target to inspect, e.g. %18 or session:0.0"
+    echo "  --uuid <uuid>             : Specific UUID (auto-generated if not provided)"
+    echo "  --mcp <configs...>        : Additional MCP config files"
+    echo "  --add-dir <dirs...>       : Additional directories to include"
+    echo "  --prepare                 : Create launcher script for editing instead of running directly"
+}
+
 # Create KINSHIP.md for session location awareness (evolution of MISSION_251231.md)
 # Usage: _create_kinship <target_dir> <related_paths...>
 _create_kinship() {
