@@ -258,6 +258,19 @@ Research compiled for @olleai ([niche context]). [N] parallel research tracks sy
 
 After saving, update `_Index.md` if a new file was created in a location not yet indexed.
 
+### Phase 7: Closure Loop for Implemented Work
+
+When the foundations research has already been used to implement Storyweaver/Miadi/Hermes artifacts, do not leave the result as a proposal or transcript-only lesson.
+
+1. Check whether the repo has `./foundations/` and a `source-ledger.yaml` or field-level ledger.
+2. Compare the implemented artifacts against the relevant academic field folders.
+3. Append traceable provenance / implemented decisions to the ledger; do not invent field matches.
+4. Create or reuse an adequate GitHub issue with a foundations-grounding label/type.
+5. Commit only the scoped touched artifacts with an issue reference, then push when safe.
+6. If commit/push is blocked, create or update the blocker issue with the exact blocker and paths.
+
+For llms-txt-indexed guidance, see `llms-deep-research-foundations-session-close.md` when available.
+
 ## Tools Reference
 
 | Tool | Use For | Notes |
