@@ -9,7 +9,7 @@ import re
 
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.models import WindowEvent
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ class OperatorReporter:
 
     def __init__(
         self,
-        detector: UniverseDetector,
+        detector: DomainDetector,
         observer: DesktopObserver | None = None,
         world_hints: tuple[WorldHint, ...] = DEFAULT_WORLD_HINTS,
     ) -> None:
@@ -113,7 +113,7 @@ class OperatorReporter:
                     display_name=_display_name(world_key),
                 )
             if world_key:
-                event.universe_id = world_key
+                event.domain_id = world_key
                 summaries[world_key].windows.append(event)
             elif event.app == "terminal":
                 unmapped_terminals.append(event)
@@ -153,8 +153,8 @@ class OperatorReporter:
             return None
         match = self._detector.detect(cwd=path)
         if match:
-            event.universe_confidence = match.confidence
-            return match.universe_id
+            event.domain_confidence = match.confidence
+            return match.domain_id
         return None
 
     def _finalize_summary(self, summary: WorldSummary) -> WorldSummary:

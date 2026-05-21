@@ -124,13 +124,13 @@ def build_release_gate_report(
     else:
         report.add("state_dir", "fail", f"state directory parent missing: {state_dir}")
 
-    if cfg.universes_config_path.exists():
-        report.add("universes_config", "ok", str(cfg.universes_config_path))
+    if cfg.domains_config_path.exists():
+        report.add("domains_config", "ok", str(cfg.domains_config_path))
     else:
         report.add(
-            "universes_config",
+            "domains_config",
             "warn",
-            f"missing {cfg.universes_config_path}; run `hnavig init`",
+            f"missing {cfg.domains_config_path}; run `hnavig init`",
             required=False,
         )
 

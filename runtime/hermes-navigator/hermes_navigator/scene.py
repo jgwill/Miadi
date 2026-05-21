@@ -1,18 +1,21 @@
 # Ref: jgwill/Miadi#250
 """
-SceneStore and SceneLauncher — ECF Actuation Plane.
+WorkspaceStore and WorkspaceLauncher — ECF Actuation Plane.
 
 A *scene* is a reproducible workspace layout: terminal(s) at a repo root,
 editor opened in the project, optional browser tabs for docs/specs.
 
-SceneStore persists scenes in SQLite (same aiosqlite pattern as SessionStore).
-SceneLauncher (ACTIVE_CONTROLLER only) executes scene activation by spawning
+WorkspaceStore persists workspaces in SQLite (same aiosqlite pattern as SessionStore).
+WorkspaceLauncher (ACTIVE_CONTROLLER only) executes workspace activation by spawning
 the required windows via subprocess.
 
 Control contracts implemented:
   scene.activate(project_path, profile, name, issue_ref)
   scene.snapshot(scene_id, name)
   scene.resume(name)
+
+Deprecated compatibility:
+  scene.* remains as an alias for the 0.9.x release cycle.
 """
 
 from __future__ import annotations
@@ -27,10 +30,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncGenerator
 
-import aiosqlite
-
 from hermes_navigator.models import Scene, SceneProfile, SceneProfileTemplate, SceneWindow
 from hermes_navigator.paths import get_config_dir
+from hermes_navigator import sqlite_async as aiosqlite
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS scenes (
@@ -178,7 +180,7 @@ class SceneProfileLoader:
 
 class SceneStore:
     """
-    Async SQLite-backed store for workspace scenes.
+    Async SQLite-backed store for workspaces.
 
     Mirrors the SessionStore pattern from session_store.py.
     """
@@ -284,6 +286,29 @@ class SceneStore:
                 row = await cur.fetchone()
             return _row_to_scene(row)  # type: ignore[arg-type]
 
+    async def activate_workspace(
+        self,
+        project_path: str,
+        profile: SceneProfile = SceneProfile.CODING,
+        name: str | None = None,
+        issue_ref: str | None = None,
+        project_id: str | None = None,
+        windows: list[SceneWindow] | None = None,
+        branch: str | None = None,
+        profile_templates: list[SceneProfileTemplate] | None = None,
+    ) -> Scene:
+        """Preferred alias for activate_scene()."""
+        return await self.activate_scene(
+            project_path=project_path,
+            profile=profile,
+            name=name,
+            issue_ref=issue_ref,
+            project_id=project_id,
+            windows=windows,
+            branch=branch,
+            profile_templates=profile_templates,
+        )
+
     # ------------------------------------------------------------------
     # scene.snapshot
     # ------------------------------------------------------------------
@@ -340,6 +365,19 @@ class SceneStore:
                 updated = await cur.fetchone()
             return _row_to_scene(updated)  # type: ignore[arg-type]
 
+    async def snapshot_workspace(
+        self,
+        workspace_id: str | None = None,
+        name: str | None = None,
+        context_snapshot_id: str | None = None,
+    ) -> Scene | None:
+        """Preferred alias for snapshot_scene()."""
+        return await self.snapshot_scene(
+            scene_id=workspace_id,
+            name=name,
+            context_snapshot_id=context_snapshot_id,
+        )
+
     # ------------------------------------------------------------------
     # scene.resume
     # ------------------------------------------------------------------
@@ -376,6 +414,10 @@ class SceneStore:
                 updated = await cur.fetchone()
             return _row_to_scene(updated)  # type: ignore[arg-type]
 
+    async def resume_workspace(self, name: str) -> Scene | None:
+        """Preferred alias for resume_scene()."""
+        return await self.resume_scene(name)
+
     # ------------------------------------------------------------------
     # list / get
     # ------------------------------------------------------------------
@@ -399,6 +441,13 @@ class SceneStore:
                     rows = await cur.fetchall()
             return [_row_to_scene(r) for r in rows]
 
+    async def list_workspaces(
+        self,
+        include_archived: bool = False,
+    ) -> list[Scene]:
+        """Preferred alias for list_scenes()."""
+        return await self.list_scenes(include_archived=include_archived)
+
     async def get_scene(self, name: str) -> Scene | None:
         """Return the most recent scene with the given name."""
         async with self._db() as conn:
@@ -410,6 +459,10 @@ class SceneStore:
                 row = await cur.fetchone()
             return _row_to_scene(row) if row else None  # type: ignore[arg-type]
 
+    async def get_workspace(self, name: str) -> Scene | None:
+        """Preferred alias for get_scene()."""
+        return await self.get_scene(name)
+
     async def archive_scene(self, scene_id: str) -> None:
         """Archive a scene by ID."""
         async with self._db() as conn:
@@ -417,6 +470,10 @@ class SceneStore:
                 "UPDATE scenes SET status = 'archived' WHERE id = ?", (scene_id,)
             )
             await conn.commit()
+
+    async def archive_workspace(self, workspace_id: str) -> None:
+        """Preferred alias for archive_scene()."""
+        await self.archive_scene(workspace_id)
 
 
 # ---------------------------------------------------------------------------
@@ -446,7 +503,7 @@ def _default_windows(project_path: str, profile: SceneProfile) -> list[SceneWind
 
 class SceneLauncher:
     """
-    Opens windows described in a Scene on the current desktop.
+    Opens windows described in a workspace on the current desktop.
 
     Only called in ACTIVE_CONTROLLER mode with explicit human approval.
     Each launch attempt is best-effort: failures are collected and returned,
@@ -455,7 +512,7 @@ class SceneLauncher:
 
     def launch(self, scene: Scene) -> list[str]:
         """
-        Launch all windows in the scene.
+        Launch all windows in the workspace.
 
         Returns a list of error strings (empty list = all succeeded).
         """
@@ -518,3 +575,10 @@ class SceneLauncher:
             except OSError as exc:
                 return f"browser launch failed: {exc}"
         return "xdg-open not found"
+
+
+# Preferred workspace aliases. Scene* remains for one release cycle.
+WorkspaceStore = SceneStore
+WorkspaceLauncher = SceneLauncher
+WorkspaceProfile = SceneProfile
+WorkspaceWindow = SceneWindow

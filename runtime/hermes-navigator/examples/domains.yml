@@ -1,0 +1,80 @@
+# Hermes Navigator - Domain Registry
+# Ref: jgwill/Miadi#337
+# Place this file at: ~/.hermes/domains.yml
+#
+# Domain detection signal priority (highest confidence wins):
+#   1. HERMES_DOMAIN env var    (confidence: 100)
+#   2. tmux_pattern match       (confidence:  90)
+#   3. git remote URL match     (confidence:  80)
+#   4. path roots prefix match  (confidence:  70)
+#   5. process heuristic        (confidence:  50, planned)
+#
+# Deprecated compatibility:
+#   ~/.hermes/universes.yml and a top-level "universes:" key are accepted for
+#   the 0.9.x release cycle. Prefer domains.yml and "domains:" in new config.
+#
+# Relational graph fields (optional, R10 schema-compatible v1):
+#   direction: Medicine Wheel direction (east/west/north/south)
+#   relations:
+#     - type: learns_from | teaches | inherits_from | mirrors | diverges_from | synchronizes_with
+#       target: <domain name>
+#       rationale: <optional human-readable context>
+
+domains:
+  - name: miadi
+    aliases: [main, mia]
+    roots:
+      - ~/src/Miadi
+      - ~/work/Miadi
+      - ~/runner/work/Miadi/Miadi
+    remotes:
+      - "github.com/jgwill/Miadi"
+    env_var: "MIADI_DOMAIN"
+    tmux_pattern: "miadi-*"
+    direction: east
+    relations:
+      - type: synchronizes_with
+        target: aureon
+        rationale: "Runtime contract parity"
+      - type: teaches
+        target: fourth-domain
+        rationale: "Spec-first runtime boundary lessons"
+
+  - name: aureon
+    aliases: [aur]
+    roots:
+      - ~/src/aureon
+      - ~/work/aureon
+    remotes:
+      - "github.com/jgwill/aureon"
+    tmux_pattern: "aureon-*"
+    direction: west
+    relations:
+      - type: synchronizes_with
+        target: miadi
+        rationale: "Runtime contract parity"
+
+  - name: medicine-wheel
+    aliases: [mw, wheel]
+    roots:
+      - ~/src/medicine-wheel
+      - ~/work/medicine-wheel
+    remotes:
+      - "github.com/jgwill/medicine-wheel"
+    tmux_pattern: "wheel-*"
+    direction: north
+
+  - name: fourth-domain
+    roots:
+      - ~/src/fourth
+    direction: south
+    relations:
+      - type: learns_from
+        target: miadi
+        rationale: "Runtime and spec-first boundary lessons"
+      - type: learns_from
+        target: aureon
+        rationale: "Cross-domain parity patterns"
+      - type: learns_from
+        target: medicine-wheel
+        rationale: "Indigenous ontology and ceremony protocol"

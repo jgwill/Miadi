@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from hermes_navigator.models import THRESHOLD_DISPLAY
+from hermes_navigator.domain_detector import DomainDetector
 from hermes_navigator.universe_detector import UniverseDetector, _CONFIDENCE
 
 
@@ -21,6 +22,12 @@ from hermes_navigator.universe_detector import UniverseDetector, _CONFIDENCE
 
 def _write_universes(tmp_path: Path, data: dict) -> Path:
     config = tmp_path / "universes.yml"
+    config.write_text(yaml.dump(data))
+    return config
+
+
+def _write_domains(tmp_path: Path, data: dict) -> Path:
+    config = tmp_path / "domains.yml"
     config.write_text(yaml.dump(data))
     return config
 
@@ -56,6 +63,27 @@ def detector(tmp_path: Path) -> UniverseDetector:
 
 
 class TestEnvDetection:
+    def test_hermes_domain_explicit_primary(self, tmp_path: Path) -> None:
+        config = _write_domains(
+            tmp_path,
+            {
+                "domains": [
+                    {
+                        "name": "miadi",
+                        "aliases": ["mia"],
+                        "roots": [str(tmp_path / "src" / "Miadi")],
+                    }
+                ]
+            },
+        )
+        detector = DomainDetector(config)
+
+        match = detector.detect_from_env({"HERMES_DOMAIN": "mia"})
+
+        assert match is not None
+        assert match.domain_id == "miadi"
+        assert match.universe_id == "miadi"
+
     def test_hermes_universe_explicit(self, detector: UniverseDetector) -> None:
         match = detector.detect_from_env({"HERMES_UNIVERSE": "miadi"})
         assert match is not None

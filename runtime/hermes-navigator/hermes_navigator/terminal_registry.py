@@ -24,6 +24,8 @@ COMPARE_OBSERVED_FIELDS = (
     "window_name",
 )
 COMPARE_INFERRED_FIELDS = (
+    "domain_id",
+    "domain_confidence",
     "universe_id",
     "universe_confidence",
     "attach_command",
@@ -271,6 +273,8 @@ def entry_from_target(target: TerminalTarget) -> TerminalRegistryEntry:
         "command": target.command,
     }
     inferred = {
+        "domain_id": target.domain_id,
+        "domain_confidence": target.domain_confidence,
         "universe_id": target.universe_id,
         "universe_confidence": target.universe_confidence,
         "attach_command": target.attach_command,
@@ -343,4 +347,3 @@ def _field_changes(
                 "after": after_value,
             }
     return changes
-

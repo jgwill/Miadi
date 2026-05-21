@@ -8,7 +8,7 @@ import os
 import shlex
 import subprocess
 
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 _TMUX_PANE_FORMAT = "\t".join(
@@ -43,6 +43,16 @@ class TerminalTarget:
     command: str
     universe_id: str | None = None
     universe_confidence: int = 0
+
+    @property
+    def domain_id(self) -> str | None:
+        """Preferred alias for universe_id."""
+        return self.universe_id
+
+    @property
+    def domain_confidence(self) -> int:
+        """Preferred alias for universe_confidence."""
+        return self.universe_confidence
 
     @property
     def terminal_id(self) -> str:
@@ -83,6 +93,8 @@ class TerminalTarget:
             "session_attached": self.session_attached,
             "pid": self.pid,
             "command": self.command,
+            "domain_id": self.domain_id,
+            "domain_confidence": self.domain_confidence,
             "universe_id": self.universe_id,
             "universe_confidence": self.universe_confidence,
             "attach_command": self.attach_command,
@@ -94,21 +106,26 @@ class TerminalTarget:
 class TerminalInventory:
     """Read-only tmux inventory for operator session recovery."""
 
-    def __init__(self, detector: UniverseDetector | None = None) -> None:
+    def __init__(self, detector: DomainDetector | None = None) -> None:
         self._detector = detector
 
-    def list_targets(self, universe: str | None = None) -> list[TerminalTarget]:
-        """Return current tmux pane targets, optionally filtered by universe."""
+    def list_targets(
+        self,
+        domain: str | None = None,
+        universe: str | None = None,
+    ) -> list[TerminalTarget]:
+        """Return current tmux pane targets, optionally filtered by domain."""
         rows = self._tmux_rows()
         targets = [target for row in rows if (target := self._target_from_row(row))]
-        if universe:
-            targets = [target for target in targets if target.universe_id == universe]
+        requested_domain = domain or universe
+        if requested_domain:
+            targets = [target for target in targets if target.domain_id == requested_domain]
         return sorted(
             targets,
             key=lambda target: (
                 not target.pane_active,
                 -target.session_attached,
-                target.universe_id or "unknown",
+                target.domain_id or "unknown",
                 target.session_name,
                 target.pane_id,
             ),
@@ -155,7 +172,7 @@ class TerminalInventory:
         if self._detector is not None:
             match = self._detector.detect(cwd=cwd, tmux_pane=pane_id)
             if match is not None:
-                universe_id = match.universe_id
+                universe_id = match.domain_id
                 universe_confidence = match.confidence
 
         try:

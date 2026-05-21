@@ -3,8 +3,8 @@
 hnavig — Hermes Navigator CLI.
 
 Commands:
-  detect   — detect universe for current dir or a specific pane/cwd
-  focus    — list or switch to a universe's terminal group
+  detect   — detect domain for current dir or a specific pane/cwd
+  focus    — list or switch to a domain's terminal group
   context  — show environment context snapshot
   session  — manage named sessions (create, resume, list, archive)
   mode     — get or set operating mode (observer/controller)
@@ -35,7 +35,7 @@ from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.daemon import NavigatorDaemon, query_daemon
 from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
-from hermes_navigator.focus import UniverseFocus
+from hermes_navigator.focus import DomainFocus, UniverseFocus
 from hermes_navigator.models import (
     NamedSession,
     NavigatorMode,
@@ -49,7 +49,11 @@ from hermes_navigator.release_gate import (
     ReleaseGateReport,
     build_release_gate_report,
 )
-from hermes_navigator.scene import SceneLauncher, SceneProfileLoader, SceneStore
+from hermes_navigator.scene import (
+    SceneProfileLoader,
+    WorkspaceLauncher,
+    WorkspaceStore,
+)
 from hermes_navigator.service import (
     SERVICE_NAME,
     systemctl_user,
@@ -90,18 +94,18 @@ from hermes_navigator.terminal_steer import (
     source_command_for_steer_proposal,
     write_operator_steer_proposal,
 )
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 console = Console()
 
 _MAX_COMMAND_DISPLAY_LENGTH = 50
 
 
-def _get_detector(cfg: NavigatorConfig) -> UniverseDetector:
-    return UniverseDetector(cfg.universes_config_path)
+def _get_detector(cfg: NavigatorConfig) -> DomainDetector:
+    return DomainDetector(cfg.domains_config_path)
 
 
-def _get_engine(cfg: NavigatorConfig, detector: UniverseDetector) -> ContextEngine:
+def _get_engine(cfg: NavigatorConfig, detector: DomainDetector) -> ContextEngine:
     return ContextEngine(detector, cfg.context_log_path.parent)
 
 
@@ -113,7 +117,7 @@ def _get_engine(cfg: NavigatorConfig, detector: UniverseDetector) -> ContextEngi
 @click.group()
 @click.pass_context
 def main(ctx: click.Context) -> None:
-    """hnavig — Hermes Navigator: multiverse context management."""
+    """hnavig — Hermes Navigator: domain/workspace context management."""
     ctx.ensure_object(dict)
     ctx.obj["config"] = load_config()
 
@@ -127,7 +131,7 @@ def main(ctx: click.Context) -> None:
 @click.option("--force", is_flag=True, default=False,
               help="Overwrite existing files in ~/.hermes/")
 def init_config(force: bool) -> None:
-    """Scaffold ~/.hermes/ with starter config.yml and universes.yml."""
+    """Scaffold ~/.hermes/ with starter config.yml and domains.yml."""
     import importlib.resources as pkg_resources
 
     config_dir = get_config_dir()
@@ -136,20 +140,29 @@ def init_config(force: bool) -> None:
     data_pkg = pkg_resources.files("hermes_navigator") / "data"
     targets = {
         "config.yml": config_dir / "config.yml",
-        "universes.yml": config_dir / "universes.yml",
+        "domains.yml": config_dir / "domains.yml",
     }
+
+    def _starter_bytes(src_name: str) -> bytes:
+        packaged = data_pkg / src_name
+        try:
+            return packaged.read_bytes()
+        except FileNotFoundError:
+            source_example = Path(__file__).resolve().parents[1] / "examples" / src_name
+            return source_example.read_bytes()
 
     for src_name, dst in targets.items():
         if dst.exists() and not force:
             console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
             continue
-        src_bytes = (data_pkg / src_name).read_bytes()
+        src_bytes = _starter_bytes(src_name)
         dst.write_bytes(src_bytes)
         console.print(f"[green]wrote[/green] {dst}")
 
     console.print(
-        f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'universes.yml'}[/cyan] "
-        "to define your universes, then run [bold]hnavig detect[/bold]."
+        f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'domains.yml'}[/cyan] "
+        "to define your domains, then run [bold]hnavig detect[/bold]. "
+        "[dim]Deprecated universes.yml files are still accepted.[/dim]"
     )
 
 
@@ -262,21 +275,22 @@ def _print_release_gate_report(report: ReleaseGateReport) -> None:
 @click.option("--pane", default=None, help="tmux pane ID (e.g. %42)")
 @click.option("--cwd", default=None, help="Working directory to test")
 @click.option("--all-panes", "all_panes", is_flag=True, default=False,
-              help="Detect universe for all panes in all tmux sessions")
+              help="Detect domain for all panes in all tmux sessions")
 @click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
 @click.pass_context
 def detect(ctx: click.Context, pane: str | None, cwd: str | None,
            all_panes: bool, fmt: str) -> None:
-    """Detect which universe a terminal or path belongs to."""
+    """Detect which domain a terminal or path belongs to."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
 
-    if not detector.universes:
+    if not detector.domains:
         config_root = get_config_dir()
         console.print(
-            f"[yellow]No universes configured.[/yellow] "
-            f"Create [bold]{config_root / 'universes.yml'}[/bold] — "
-            f"see [bold]runtime/hermes-navigator/examples/universes.yml[/bold]"
+            f"[yellow]No domains configured.[/yellow] "
+            f"Create [bold]{config_root / 'domains.yml'}[/bold] — "
+            f"see [bold]runtime/hermes-navigator/examples/domains.yml[/bold]. "
+            "[dim]Deprecated universes.yml files are still accepted.[/dim]"
         )
         sys.exit(1)
 
@@ -286,7 +300,8 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
             data = [
                 {
                     "pane_id": pid,
-                    "universe_id": m.universe_id if m else None,
+                    "domain_id": m.domain_id if m else None,
+                    "universe_id": m.domain_id if m else None,
                     "confidence": m.confidence if m else 0,
                     "signal_type": m.signal_type if m else None,
                 }
@@ -294,14 +309,14 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
             ]
             click.echo(json.dumps(data, indent=2))
         else:
-            table = Table(title="All Panes — Universe Detection")
+            table = Table(title="All Panes - Domain Detection")
             table.add_column("Pane", style="dim")
-            table.add_column("Universe", style="bold cyan")
+            table.add_column("Domain", style="bold cyan")
             table.add_column("Confidence", justify="right")
             table.add_column("Signal")
             for pid, m in results:
                 if m:
-                    table.add_row(pid, m.universe_id, str(m.confidence), m.signal_type)
+                    table.add_row(pid, m.domain_id, str(m.confidence), m.signal_type)
                 else:
                     table.add_row(pid, "[dim]unknown[/dim]", "—", "—")
             console.print(table)
@@ -313,7 +328,8 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
     if fmt == "json":
         if match:
             click.echo(json.dumps({
-                "universe_id": match.universe_id,
+                "domain_id": match.domain_id,
+                "universe_id": match.domain_id,
                 "confidence": match.confidence,
                 "signal_type": match.signal_type,
                 "source_detail": match.source_detail,
@@ -324,12 +340,12 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
 
     if match:
         console.print(
-            f"[bold cyan]{match.universe_id}[/bold cyan] "
+            f"[bold cyan]{match.domain_id}[/bold cyan] "
             f"[dim]confidence={match.confidence} signal={match.signal_type}[/dim]"
         )
         console.print(f"  [dim]{match.source_detail}[/dim]")
     else:
-        console.print("[yellow]No universe detected[/yellow] for "
+        console.print("[yellow]No domain detected[/yellow] for "
                       f"[bold]{effective_cwd}[/bold]")
 
 
@@ -339,7 +355,7 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
 
 
 @main.command()
-@click.argument("universe")
+@click.argument("domain")
 @click.option("--desktop", is_flag=True, default=False,
               help="List or activate matching desktop windows instead of tmux panes.")
 @click.option("--activate", is_flag=True, default=False,
@@ -349,14 +365,14 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]),
               help="Output format for --desktop window listings.")
 @click.pass_context
-def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
+def focus(ctx: click.Context, domain: str, desktop: bool, activate: bool,
           window_id: str | None, fmt: str) -> None:
-    """List or switch to a universe's terminal group (R4)."""
+    """List or switch to a domain's terminal group (R4)."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
 
     if desktop:
-        _focus_desktop_windows(cfg, detector, universe, activate, window_id, fmt)
+        _focus_desktop_windows(cfg, detector, domain, activate, window_id, fmt)
         return
     if activate:
         console.print("[yellow]--activate currently applies to --desktop focus.[/yellow]")
@@ -369,13 +385,15 @@ def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
         sys.exit(2)
 
     engine = _get_engine(cfg, detector)
+    # Keep the deprecated UniverseFocus call path for integrations/tests that
+    # monkeypatch the 0.7 API while the public wording moves to domain.
     focus_op = UniverseFocus(detector, engine)
 
-    result = focus_op.focus_universe(universe, cfg.mode)
+    result = focus_op.focus_universe(domain, cfg.mode)
 
     if result.action_taken == "no_terminals":
-        console.print(f"[yellow]No terminals detected[/yellow] for universe "
-                      f"[bold cyan]{result.universe}[/bold cyan]")
+        console.print(f"[yellow]No terminals detected[/yellow] for domain "
+                      f"[bold cyan]{result.domain}[/bold cyan]")
         console.print(
             "[dim]Run `hnavig daemon` first so Navigator can collect a fresh "
             "context snapshot, then try `hnavig focus` again.[/dim]"
@@ -383,7 +401,7 @@ def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
         return
 
     if result.action_taken == "listed":
-        table = Table(title=f"Universe: {result.universe}")
+        table = Table(title=f"Domain: {result.domain}")
         table.add_column("Pane", style="dim")
         table.add_column("CWD", style="bold")
         table.add_column("PID", justify="right", style="dim")
@@ -397,7 +415,7 @@ def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
         target_pane = result.proposed_target_pane
         console.print(
             f"[bold]Proposed:[/bold] switch tmux to pane [cyan]{target_pane}[/cyan] "
-            f"in universe [bold cyan]{result.universe}[/bold cyan]"
+            f"in domain [bold cyan]{result.domain}[/bold cyan]"
         )
         if not sys.stdin.isatty():
             console.print(
@@ -408,14 +426,14 @@ def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
         if click.confirm("Approve?", default=False):
             success = focus_op._switch_to_pane(target_pane)  # type: ignore[arg-type]
             if success:
-                console.print(f"[green]✓[/green] Switched to [bold cyan]{result.universe}[/bold cyan]")
+                console.print(f"[green]✓[/green] Switched to [bold cyan]{result.domain}[/bold cyan]")
             else:
                 console.print("[red]Switch failed[/red] — check tmux pane ID")
         else:
             console.print("[dim]Rejected.[/dim]")
         return
     elif result.action_taken == "switched":
-        console.print(f"[green]✓[/green] Switched to [bold cyan]{result.universe}[/bold cyan] "
+        console.print(f"[green]✓[/green] Switched to [bold cyan]{result.domain}[/bold cyan] "
                       f"({len(result.terminals_found)} terminals)")
     else:
         console.print(f"[yellow]Could not switch[/yellow] — {result.action_taken}")
@@ -428,37 +446,42 @@ def focus(ctx: click.Context, universe: str, desktop: bool, activate: bool,
 
 def _focus_desktop_windows(
     cfg: NavigatorConfig,
-    detector: UniverseDetector,
-    universe: str,
+    detector: DomainDetector,
+    domain: str,
     activate: bool,
     window_id: str | None,
     fmt: str,
 ) -> None:
-    """List or activate desktop windows associated with a universe."""
+    """List or activate desktop windows associated with a domain."""
     focus_op = DesktopFocus(detector)
-    windows = focus_op.list_universe_windows(universe)
+    windows = focus_op.list_universe_windows(domain)
 
     if not windows:
         if fmt == "json":
-            click.echo(json.dumps({"universe": universe, "windows": []}, indent=2))
+            click.echo(json.dumps({
+                "domain": domain,
+                "universe": domain,
+                "windows": [],
+            }, indent=2))
             return
         console.print(
-            f"[yellow]No desktop windows detected[/yellow] for universe "
-            f"[bold cyan]{universe}[/bold cyan]"
+            f"[yellow]No desktop windows detected[/yellow] for domain "
+            f"[bold cyan]{domain}[/bold cyan]"
         )
         console.print(
             "[dim]Use `hnavig ecf observe` to inspect visible windows, or "
-            "`hnavig scene activate <path> --launch` to open a workspace.[/dim]"
+            "`hnavig workspace activate <path> --launch` to open a workspace.[/dim]"
         )
         return
 
     if fmt == "json":
         click.echo(json.dumps({
-            "universe": universe,
+            "domain": domain,
+            "universe": domain,
             "windows": [win.to_dict() for win in windows],
         }, indent=2))
     else:
-        table = Table(title=f"Desktop Windows: {universe}")
+        table = Table(title=f"Desktop Windows: {domain}")
         table.add_column("WinID", style="dim")
         table.add_column("App", style="bold cyan")
         table.add_column("Title")
@@ -489,7 +512,7 @@ def _focus_desktop_windows(
         if window_id else windows[0]
     )
     if target is None:
-        console.print(f"[yellow]Window not found in universe {universe!r}:[/yellow] {window_id}")
+        console.print(f"[yellow]Window not found in domain {domain!r}:[/yellow] {window_id}")
         sys.exit(1)
 
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
@@ -744,14 +767,20 @@ def operator_send(
 
 
 @operator.command("terminals")
-@click.option("--universe", default=None, help="Filter to one detected universe.")
+@click.option(
+    "--domain",
+    "--universe",
+    "domain",
+    default=None,
+    help="Filter to one detected domain. --universe is deprecated.",
+)
 @click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
 @click.pass_context
-def operator_terminals(ctx: click.Context, universe: str | None, fmt: str) -> None:
+def operator_terminals(ctx: click.Context, domain: str | None, fmt: str) -> None:
     """List tmux terminal targets with attach commands."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
-    targets = TerminalInventory(detector).list_targets(universe=universe)
+    targets = TerminalInventory(detector).list_targets(domain=domain)
 
     if fmt == "json":
         click.echo(json.dumps([target.to_dict() for target in targets], indent=2))
@@ -764,7 +793,7 @@ def operator_terminals(ctx: click.Context, universe: str | None, fmt: str) -> No
     table = Table(title="Operator Terminals")
     table.add_column("ID", style="bold cyan")
     table.add_column("Pane", style="dim")
-    table.add_column("Universe")
+    table.add_column("Domain")
     table.add_column("Attached", justify="right")
     table.add_column("Command")
     table.add_column("CWD")
@@ -773,7 +802,7 @@ def operator_terminals(ctx: click.Context, universe: str | None, fmt: str) -> No
         table.add_row(
             target.terminal_id,
             target.pane_id,
-            target.universe_id or "[dim]unknown[/dim]",
+            target.domain_id or "[dim]unknown[/dim]",
             str(target.session_attached),
             target.command,
             target.cwd,
@@ -914,7 +943,7 @@ def operator_registry_last_known(fmt: str) -> None:
     table = Table(title=f"Last-Known Operator Terminals — {record.recorded_at}")
     table.add_column("ID", style="bold cyan")
     table.add_column("Pane", style="dim")
-    table.add_column("Universe")
+    table.add_column("Domain")
     table.add_column("Command")
     table.add_column("CWD")
     table.add_column("Attach")
@@ -922,7 +951,11 @@ def operator_registry_last_known(fmt: str) -> None:
         table.add_row(
             str(entry.observed.get("terminal_id", "")),
             str(entry.observed.get("pane_id", "")),
-            str(entry.inferred.get("universe_id") or "[dim]unknown[/dim]"),
+            str(
+                entry.inferred.get("domain_id")
+                or entry.inferred.get("universe_id")
+                or "[dim]unknown[/dim]"
+            ),
             str(entry.observed.get("command", "")),
             str(entry.observed.get("cwd", "")),
             str(entry.inferred.get("attach_command", "")),
@@ -1024,18 +1057,24 @@ def _load_steer_message(
 
 
 @main.command()
-@click.option("--universe", default=None, help="Filter by universe name")
+@click.option(
+    "--domain",
+    "--universe",
+    "domain",
+    default=None,
+    help="Filter by domain name. --universe is deprecated.",
+)
 @click.option("--since", default=None,
               help="Filter to activity since a relative time (e.g. 30m, 2h, 1d)")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table", "summary"]))
 @click.pass_context
-def context(ctx: click.Context, universe: str | None, since: str | None, fmt: str) -> None:
+def context(ctx: click.Context, domain: str | None, since: str | None, fmt: str) -> None:
     """Show environment context snapshot (R2)."""
     cfg: NavigatorConfig = ctx.obj["config"]
     detector = _get_detector(cfg)
     engine = _get_engine(cfg, detector)
 
-    snapshot = engine.get_context(universe_id=universe, since=since)
+    snapshot = engine.get_context(domain_id=domain, since=since)
 
     if fmt == "json":
         click.echo(json.dumps(snapshot.to_dict(), indent=2))
@@ -1043,17 +1082,17 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
 
     if fmt == "summary":
         console.print(f"[bold]Context Snapshot[/bold] — {snapshot.timestamp}")
-        for u, count in snapshot.universe_summary.items():
+        for u, count in snapshot.domain_summary.items():
             console.print(f"  [cyan]{u}[/cyan]: {count} observed item(s)")
         return
 
     # Table view
     title = f"Context Snapshot — {snapshot.timestamp}"
-    if universe:
-        title += f" (universe: {universe})"
+    if domain:
+        title += f" (domain: {domain})"
     table = Table(title=title)
     table.add_column("Pane", style="dim")
-    table.add_column("Universe", style="bold cyan")
+    table.add_column("Domain", style="bold cyan")
     table.add_column("Conf", justify="right")
     table.add_column("CWD")
     table.add_column("Recent Command", style="dim")
@@ -1062,8 +1101,8 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
         last_cmd = t.recent_commands[-1] if t.recent_commands else ""
         table.add_row(
             t.tmux_pane,
-            t.universe_id or "[dim]unknown[/dim]",
-            str(t.universe_confidence),
+            t.domain_id or "[dim]unknown[/dim]",
+            str(t.domain_confidence),
             t.cwd,
             last_cmd[:_MAX_COMMAND_DISPLAY_LENGTH],
         )
@@ -1073,7 +1112,7 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
         window_table = Table(title="Desktop Windows")
         window_table.add_column("Window", style="dim")
         window_table.add_column("App")
-        window_table.add_column("Universe", style="bold cyan")
+        window_table.add_column("Domain", style="bold cyan")
         window_table.add_column("Focus")
         window_table.add_column("CWD")
         window_table.add_column("Title", style="dim")
@@ -1081,7 +1120,7 @@ def context(ctx: click.Context, universe: str | None, since: str | None, fmt: st
             window_table.add_row(
                 w.window_id,
                 w.app,
-                w.universe_id or "[dim]unknown[/dim]",
+                w.domain_id or "[dim]unknown[/dim]",
                 w.focus_state,
                 w.cwd or "",
                 w.title[:_MAX_COMMAND_DISPLAY_LENGTH],
@@ -1710,21 +1749,21 @@ def ecf_observe(ctx: click.Context, stream: bool, fmt: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# scene — workspace scene management (ECF actuation plane)
+# workspace — workspace management (ECF actuation plane)
 # ---------------------------------------------------------------------------
 
 
-@main.group()
-def scene() -> None:
-    """Manage workspace scenes (activate, snapshot, resume, list)."""
+@main.group("workspace")
+def workspace() -> None:
+    """Manage workspaces (activate, snapshot, resume, list)."""
 
 
-@scene.command("activate")
+@workspace.command("activate")
 @click.argument("project_path", default=".", type=click.Path(exists=True))
 @click.option("--profile", "profile_str", default="coding",
               type=click.Choice([p.value for p in SceneProfile]),
-              help="Work profile for the scene.")
-@click.option("--name", "name", default=None, help="Scene name (default: repo dirname).")
+              help="Work profile for the workspace.")
+@click.option("--name", "name", default=None, help="Workspace name (default: repo dirname).")
 @click.option("--issue", "issue_ref", default=None,
               help="Issue reference (e.g. jgwill/Miadi#250).")
 @click.option("--branch", default=None,
@@ -1735,16 +1774,16 @@ def scene() -> None:
               help="Also open windows (requires ACTIVE_CONTROLLER mode).")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
 @click.pass_context
-def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
-                   name: str | None, issue_ref: str | None, branch: str | None,
-                   from_project: bool, do_launch: bool, fmt: str) -> None:
-    """Activate a workspace scene for a project directory.
+def workspace_activate(ctx: click.Context, project_path: str, profile_str: str,
+                       name: str | None, issue_ref: str | None, branch: str | None,
+                       from_project: bool, do_launch: bool, fmt: str) -> None:
+    """Activate a workspace for a project directory.
 
-    Records the scene in the scene store. With --launch (controller mode only),
+    Records the workspace in the workspace store. With --launch (controller mode only),
     also opens terminal/editor/browser windows.
     """
     cfg: NavigatorConfig = ctx.obj["config"]
-    store = SceneStore(cfg.scene_db_path)
+    store = WorkspaceStore(cfg.workspace_db_path)
     profile = SceneProfile(profile_str)
 
     async def _run() -> None:
@@ -1768,9 +1807,9 @@ def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
                 issue_ref=requested_issue,
                 branch=branch,
             )
-            sc = await store.activate_scene(**activation_kwargs)
+            sc = await store.activate_workspace(**activation_kwargs)
         else:
-            sc = await store.activate_scene(
+            sc = await store.activate_workspace(
                 project_path=project_path,
                 profile=profile,
                 name=name,
@@ -1785,7 +1824,7 @@ def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
                     "   Run `hnavig mode controller` first to enable it."
                 )
             else:
-                launcher = SceneLauncher()
+                launcher = WorkspaceLauncher()
                 errors = launcher.launch(sc)
                 if errors:
                     for err in errors:
@@ -1798,8 +1837,8 @@ def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
             return
 
         console.print(
-            f"[green]✓ Scene activated:[/green] [bold]{sc.name}[/bold] "
-            f"[dim]({sc.scene_id[:8]})[/dim]"
+            f"[green]✓ Workspace activated:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.workspace_id[:8]})[/dim]"
         )
         console.print(f"  Project:  {sc.project_path}")
         console.print(f"  Profile:  {sc.profile.value}")
@@ -1815,28 +1854,34 @@ def scene_activate(ctx: click.Context, project_path: str, profile_str: str,
     asyncio.run(_run())
 
 
-@scene.command("snapshot")
+@workspace.command("snapshot")
 @click.argument("name", required=False)
-@click.option("--scene-id", "scene_id", default=None, help="Scene ID to snapshot.")
+@click.option(
+    "--workspace-id",
+    "--scene-id",
+    "workspace_id",
+    default=None,
+    help="Workspace ID to snapshot. --scene-id is deprecated.",
+)
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
 @click.pass_context
-def scene_snapshot(ctx: click.Context, name: str | None, scene_id: str | None,
-                   fmt: str) -> None:
-    """Snapshot the current (or named) scene — freezes it for later resume."""
+def workspace_snapshot(ctx: click.Context, name: str | None, workspace_id: str | None,
+                       fmt: str) -> None:
+    """Snapshot the current (or named) workspace for later resume."""
     cfg: NavigatorConfig = ctx.obj["config"]
-    store = SceneStore(cfg.scene_db_path)
+    store = WorkspaceStore(cfg.workspace_db_path)
     detector = _get_detector(cfg)
     engine = _get_engine(cfg, detector)
 
     async def _run() -> None:
         snapshot = engine.take_snapshot()
-        sc = await store.snapshot_scene(
-            scene_id=scene_id,
+        sc = await store.snapshot_workspace(
+            workspace_id=workspace_id,
             name=name,
             context_snapshot_id=snapshot.snapshot_id,
         )
         if not sc:
-            console.print("[yellow]No active scene found to snapshot.[/yellow]")
+            console.print("[yellow]No active workspace found to snapshot.[/yellow]")
             return
 
         if fmt == "json":
@@ -1845,7 +1890,7 @@ def scene_snapshot(ctx: click.Context, name: str | None, scene_id: str | None,
 
         console.print(
             f"[green]✓ Snapshot saved:[/green] [bold]{sc.name}[/bold] "
-            f"[dim]({sc.scene_id[:8]})[/dim]"
+            f"[dim]({sc.workspace_id[:8]})[/dim]"
         )
         console.print(f"  Status: {sc.status}")
         if sc.context_snapshot_id:
@@ -1854,21 +1899,21 @@ def scene_snapshot(ctx: click.Context, name: str | None, scene_id: str | None,
     asyncio.run(_run())
 
 
-@scene.command("resume")
+@workspace.command("resume")
 @click.argument("name")
 @click.option("--launch", "do_launch", is_flag=True, default=False,
               help="Also re-open windows (requires ACTIVE_CONTROLLER mode).")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
 @click.pass_context
-def scene_resume(ctx: click.Context, name: str, do_launch: bool, fmt: str) -> None:
-    """Resume a named scene (marks it active, optionally re-opens windows)."""
+def workspace_resume(ctx: click.Context, name: str, do_launch: bool, fmt: str) -> None:
+    """Resume a named workspace (marks it active, optionally re-opens windows)."""
     cfg: NavigatorConfig = ctx.obj["config"]
-    store = SceneStore(cfg.scene_db_path)
+    store = WorkspaceStore(cfg.workspace_db_path)
 
     async def _run() -> None:
-        sc = await store.resume_scene(name)
+        sc = await store.resume_workspace(name)
         if not sc:
-            console.print(f"[yellow]Scene not found:[/yellow] {name!r}")
+            console.print(f"[yellow]Workspace not found:[/yellow] {name!r}")
             return
 
         if do_launch:
@@ -1877,7 +1922,7 @@ def scene_resume(ctx: click.Context, name: str, do_launch: bool, fmt: str) -> No
                     "[yellow]⚠[/yellow]  --launch requires ACTIVE_CONTROLLER mode."
                 )
             else:
-                launcher = SceneLauncher()
+                launcher = WorkspaceLauncher()
                 errors = launcher.launch(sc)
                 for err in errors:
                     console.print(f"[red]Launch error:[/red] {err}")
@@ -1894,28 +1939,28 @@ def scene_resume(ctx: click.Context, name: str, do_launch: bool, fmt: str) -> No
     asyncio.run(_run())
 
 
-@scene.command("list")
+@workspace.command("list")
 @click.option("--archived", is_flag=True, default=False,
-              help="Include archived scenes.")
+              help="Include archived workspaces.")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
 @click.pass_context
-def scene_list(ctx: click.Context, archived: bool, fmt: str) -> None:
-    """List workspace scenes."""
+def workspace_list(ctx: click.Context, archived: bool, fmt: str) -> None:
+    """List workspaces."""
     cfg: NavigatorConfig = ctx.obj["config"]
-    store = SceneStore(cfg.scene_db_path)
+    store = WorkspaceStore(cfg.workspace_db_path)
 
     async def _run() -> None:
-        scenes = await store.list_scenes(include_archived=archived)
+        scenes = await store.list_workspaces(include_archived=archived)
 
         if fmt == "json":
             click.echo(json.dumps([sc.to_dict() for sc in scenes], indent=2))
             return
 
         if not scenes:
-            console.print("[dim]No scenes found.[/dim]")
+            console.print("[dim]No workspaces found.[/dim]")
             return
 
-        table = Table(title="Workspace Scenes")
+        table = Table(title="Workspaces")
         table.add_column("Name", style="bold")
         table.add_column("Profile")
         table.add_column("Status")
@@ -1933,11 +1978,20 @@ def scene_list(ctx: click.Context, archived: bool, fmt: str) -> None:
                 sc.project_path,
                 sc.issue_ref or "—",
                 (sc.last_activated or "")[:16],
-                sc.scene_id[:8],
+                sc.workspace_id[:8],
             )
         console.print(table)
 
     asyncio.run(_run())
+
+
+scene = click.Group(
+    name="scene",
+    help="Deprecated alias for `workspace`. Use `hnavig workspace ...`.",
+)
+for _command_name, _command in workspace.commands.items():
+    scene.add_command(_command, _command_name)
+main.add_command(scene)
 
 
 # Ref: jgwill/Miadi#265
@@ -2276,7 +2330,7 @@ def _scene_activation_kwargs_from_project(
     )
     resolved_name = name or _project_field(project, "name", "project_name")
     resolved_issue = issue_ref or _project_field(project, "issue_ref", "issue")
-    project_id = _project_field(project, "project_id", "universe", "universe_id")
+    project_id = _project_field(project, "project_id", "domain", "domain_id", "universe", "universe_id")
 
     activation_kwargs: dict[str, Any] = {
         "project_path": str(project_root),
@@ -2508,7 +2562,7 @@ def project_show(path: Path) -> None:
 )
 @click.pass_context
 def project_activate(ctx: click.Context, path: Path) -> None:
-    """Discover .hnavig.yaml in PATH (or parents) and activate its scene."""
+    """Discover .hnavig.yaml in PATH (or parents) and activate its workspace."""
     cfg: NavigatorConfig = ctx.obj["config"]
     project_data, config_path = _load_hnavig_project(path, discover_parents=True)
     activation_kwargs = _scene_activation_kwargs_from_project(
@@ -2518,10 +2572,10 @@ def project_activate(ctx: click.Context, path: Path) -> None:
     )
 
     async def _run() -> None:
-        sc = await SceneStore(cfg.scene_db_path).activate_scene(**activation_kwargs)
+        sc = await WorkspaceStore(cfg.workspace_db_path).activate_workspace(**activation_kwargs)
         console.print(
-            f"[green]✓ Project scene activated:[/green] [bold]{sc.name}[/bold] "
-            f"[dim]({sc.scene_id[:8]})[/dim]"
+            f"[green]✓ Project workspace activated:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.workspace_id[:8]})[/dim]"
         )
         console.print(f"  Project:  {sc.project_path}")
         console.print(f"  Profile:  {sc.profile.value}")

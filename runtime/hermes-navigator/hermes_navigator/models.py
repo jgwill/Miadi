@@ -17,8 +17,8 @@ class NavigatorMode(str, Enum):
 
 
 @dataclass
-class UniverseRelation:
-    """Directional relation between two universes (R10 — schema-compatible v1 seed)."""
+class DomainRelation:
+    """Directional relation between two domains (R10 schema-compatible v1 seed)."""
 
     type: str  # learns_from | teaches | inherits_from | mirrors | diverges_from | synchronizes_with
     target: str
@@ -26,8 +26,8 @@ class UniverseRelation:
 
 
 @dataclass
-class UniverseConfig:
-    """Universe definition loaded from universes.yml."""
+class DomainConfig:
+    """Domain definition loaded from domains.yml."""
 
     name: str
     aliases: list[str] = field(default_factory=list)
@@ -37,27 +37,59 @@ class UniverseConfig:
     tmux_pattern: str | None = None
     # R10 relational graph fields (optional, schema-compatible in v1)
     direction: str | None = None  # Medicine Wheel direction: north/south/east/west
-    relations: list[UniverseRelation] = field(default_factory=list)
+    relations: list[DomainRelation] = field(default_factory=list)
 
     def matches_alias(self, candidate: str) -> bool:
-        """Return True if candidate is the universe name or an alias."""
+        """Return True if candidate is the domain name or an alias."""
         return candidate == self.name or candidate in self.aliases
 
 
 @dataclass
-class UniverseMatch:
-    """Result of a universe detection attempt."""
+class DomainMatch:
+    """Result of a domain detection attempt."""
 
-    universe_id: str
+    domain_id: str
     confidence: int  # 0-100
     signal_type: str  # EXPLICIT | TMUX_NAME | GIT_REMOTE | PATH_PREFIX | HEURISTIC
     source_detail: str  # what matched (e.g., path, remote URL, env var value)
+
+    def __init__(
+        self,
+        domain_id: str | None = None,
+        confidence: int = 0,
+        signal_type: str = "",
+        source_detail: str = "",
+        *,
+        universe_id: str | None = None,
+    ) -> None:
+        resolved_domain = domain_id if domain_id is not None else universe_id
+        if resolved_domain is None:
+            raise TypeError("DomainMatch requires domain_id")
+        self.domain_id = resolved_domain
+        self.confidence = confidence
+        self.signal_type = signal_type
+        self.source_detail = source_detail
+
+    @property
+    def universe_id(self) -> str:
+        """Deprecated alias for domain_id."""
+        return self.domain_id
+
+    @universe_id.setter
+    def universe_id(self, value: str) -> None:
+        self.domain_id = value
 
     def is_actionable(self, mode: NavigatorMode) -> bool:
         """Return True if confidence meets the threshold for the given mode."""
         if mode == NavigatorMode.OBSERVER:
             return self.confidence >= THRESHOLD_FOCUS_OBSERVER
         return self.confidence >= THRESHOLD_FOCUS_ACTIVE
+
+
+# Deprecated compatibility aliases. Prefer Domain* names in new code.
+UniverseRelation = DomainRelation
+UniverseConfig = DomainConfig
+UniverseMatch = DomainMatch
 
 
 # Confidence thresholds (from spec decision log Q7)
@@ -82,6 +114,24 @@ class TerminalContext:
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
 
+    @property
+    def domain_id(self) -> str | None:
+        """Preferred alias for universe_id."""
+        return self.universe_id
+
+    @domain_id.setter
+    def domain_id(self, value: str | None) -> None:
+        self.universe_id = value
+
+    @property
+    def domain_confidence(self) -> int:
+        """Preferred alias for universe_confidence."""
+        return self.universe_confidence
+
+    @domain_confidence.setter
+    def domain_confidence(self, value: int) -> None:
+        self.universe_confidence = value
+
 
 @dataclass
 class ContextSnapshot:
@@ -97,10 +147,14 @@ class ContextSnapshot:
     universe_summary: dict[str, int] = field(default_factory=dict)
 
     def for_universe(self, universe_id: str) -> "ContextSnapshot":
-        """Return a copy filtered to a specific universe."""
-        filtered = [t for t in self.terminals if t.universe_id == universe_id]
+        """Deprecated alias for for_domain()."""
+        return self.for_domain(universe_id)
+
+    def for_domain(self, domain_id: str) -> "ContextSnapshot":
+        """Return a copy filtered to a specific domain."""
+        filtered = [t for t in self.terminals if t.domain_id == domain_id]
         filtered_windows = [
-            w for w in self.desktop_windows if w.universe_id == universe_id
+            w for w in self.desktop_windows if w.domain_id == domain_id
         ]
         return ContextSnapshot(
             snapshot_id=self.snapshot_id,
@@ -109,21 +163,33 @@ class ContextSnapshot:
             desktop_windows=filtered_windows,
             editor_buffers=self.editor_buffers,
             universe_summary={
-                universe_id: len(filtered) + len(filtered_windows),
+                domain_id: len(filtered) + len(filtered_windows),
             },
         )
+
+    @property
+    def domain_summary(self) -> dict[str, int]:
+        """Preferred alias for universe_summary."""
+        return self.universe_summary
+
+    @domain_summary.setter
+    def domain_summary(self, value: dict[str, int]) -> None:
+        self.universe_summary = value
 
     def to_dict(self) -> dict:
         """Serialize to a plain dict for JSON output."""
         return {
             "snapshot_id": self.snapshot_id,
             "timestamp": self.timestamp,
+            "domain_summary": self.universe_summary,
             "universe_summary": self.universe_summary,
             "terminals": [
                 {
                     "tmux_pane": t.tmux_pane,
                     "pid": t.pid,
                     "cwd": t.cwd,
+                    "domain_id": t.universe_id,
+                    "domain_confidence": t.universe_confidence,
                     "universe_id": t.universe_id,
                     "universe_confidence": t.universe_confidence,
                     "is_active": t.is_active,
@@ -174,6 +240,15 @@ class ProposedAction:
     expires_at: str | None = None  # optional expiry; daemon downgrades to expired
     rejection_reason: str | None = None
 
+    @property
+    def target_domain(self) -> str:
+        """Preferred alias for target_universe."""
+        return self.target_universe
+
+    @target_domain.setter
+    def target_domain(self, value: str) -> None:
+        self.target_universe = value
+
 
 @dataclass
 class FocusResult:
@@ -184,6 +259,15 @@ class FocusResult:
     action_taken: str  # "listed" | "proposed" | "switched" | "no_terminals" | "switch_failed"
     approval_required: bool = False
     proposed_target_pane: str | None = None  # pane to activate once approved
+
+    @property
+    def domain(self) -> str:
+        """Preferred alias for universe."""
+        return self.universe
+
+    @domain.setter
+    def domain(self, value: str) -> None:
+        self.universe = value
 
 
 # ---------------------------------------------------------------------------
@@ -220,6 +304,8 @@ class WindowEvent:
             "pid": self.pid,
             "cwd": self.cwd,
             "repo_root": self.repo_root,
+            "domain_id": self.universe_id,
+            "domain_confidence": self.universe_confidence,
             "universe_id": self.universe_id,
             "universe_confidence": self.universe_confidence,
             "activity_id": self.activity_id,
@@ -227,6 +313,24 @@ class WindowEvent:
             "focus_state": self.focus_state,
             "context_confidence": self.context_confidence,
         }
+
+    @property
+    def domain_id(self) -> str | None:
+        """Preferred alias for universe_id."""
+        return self.universe_id
+
+    @domain_id.setter
+    def domain_id(self, value: str | None) -> None:
+        self.universe_id = value
+
+    @property
+    def domain_confidence(self) -> int:
+        """Preferred alias for universe_confidence."""
+        return self.universe_confidence
+
+    @domain_confidence.setter
+    def domain_confidence(self, value: int) -> None:
+        self.universe_confidence = value
 
 
 class SceneProfile(str, Enum):
@@ -270,6 +374,7 @@ class Scene:
 
     def to_dict(self) -> dict:
         return {
+            "workspace_id": self.scene_id,
             "scene_id": self.scene_id,
             "name": self.name,
             "project_id": self.project_id,
@@ -282,6 +387,21 @@ class Scene:
             "status": self.status,
             "context_snapshot_id": self.context_snapshot_id,
         }
+
+    @property
+    def workspace_id(self) -> str:
+        """Preferred alias for scene_id."""
+        return self.scene_id
+
+    @workspace_id.setter
+    def workspace_id(self, value: str) -> None:
+        self.scene_id = value
+
+
+# Preferred workspace names for new code. Scene* remains for compatibility.
+WorkspaceProfile = SceneProfile
+WorkspaceWindow = SceneWindow
+Workspace = Scene
 
 
 @dataclass

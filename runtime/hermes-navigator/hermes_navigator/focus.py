@@ -1,9 +1,9 @@
 # Ref: jgwill/Miadi#265
 """
-Universe Focus — R4 of Hermes Navigator (minimum useful primitive).
+Domain Focus — R4 of Hermes Navigator (minimum useful primitive).
 
-OBSERVER mode: lists terminals for a universe.
-ACTIVE_CONTROLLER mode: switches tmux focus to the universe's pane group.
+OBSERVER mode: lists terminals for a domain.
+ACTIVE_CONTROLLER mode: switches tmux focus to the domain's pane group.
 """
 
 from __future__ import annotations
@@ -12,56 +12,65 @@ import subprocess
 
 from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.models import FocusResult, NavigatorMode, TerminalContext
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 class UniverseFocus:
     """
-    Provides universe-scoped terminal focus operations.
+    Provides domain-scoped terminal focus operations.
 
-    In OBSERVER mode: lists panes belonging to the universe.
-    In ACTIVE_CONTROLLER mode: switches tmux to the first active pane of the universe.
+    In OBSERVER mode: lists panes belonging to the domain.
+    In ACTIVE_CONTROLLER mode: switches tmux to the first active pane of the domain.
     """
 
     def __init__(
         self,
-        detector: UniverseDetector,
+        detector: DomainDetector,
         engine: ContextEngine,
     ) -> None:
         self._detector = detector
         self._engine = engine
 
     def list_universe_terminals(self, universe_name: str) -> list[TerminalContext]:
-        """Return all detected terminals belonging to a universe."""
-        # Resolve name/alias to canonical name
-        universe_config = next(
-            (u for u in self._detector.universes if u.matches_alias(universe_name)),
+        """Deprecated alias for list_domain_terminals()."""
+        return self.list_domain_terminals(universe_name)
+
+    def list_domain_terminals(self, domain_name: str) -> list[TerminalContext]:
+        """Return all detected terminals belonging to a domain."""
+        domain_config = next(
+            (u for u in self._detector.domains if u.matches_alias(domain_name)),
             None,
         )
-        if not universe_config:
+        if not domain_config:
             return []
 
-        canonical = universe_config.name
-        snapshot = self._engine.get_context(universe_id=canonical)
+        canonical = domain_config.name
+        snapshot = self._engine.get_context(domain_id=canonical)
         return snapshot.terminals
 
     def focus_universe(
         self, universe_name: str, mode: NavigatorMode
     ) -> FocusResult:
+        """Deprecated alias for focus_domain()."""
+        return self.focus_domain(universe_name, mode)
+
+    def focus_domain(
+        self, domain_name: str, mode: NavigatorMode
+    ) -> FocusResult:
         """
-        Focus on a universe's terminal group.
+        Focus on a domain's terminal group.
 
         OBSERVER: returns terminal list, no tmux commands executed.
-        ACTIVE_CONTROLLER: attempts to switch tmux to the first pane of the universe.
+        ACTIVE_CONTROLLER: attempts to switch tmux to the first pane of the domain.
         """
-        terminals = self.list_universe_terminals(universe_name)
+        terminals = self.list_domain_terminals(domain_name)
 
         # Resolve canonical name
-        universe_config = next(
-            (u for u in self._detector.universes if u.matches_alias(universe_name)),
+        domain_config = next(
+            (u for u in self._detector.domains if u.matches_alias(domain_name)),
             None,
         )
-        canonical = universe_config.name if universe_config else universe_name
+        canonical = domain_config.name if domain_config else domain_name
 
         if not terminals:
             return FocusResult(
@@ -103,3 +112,6 @@ class UniverseFocus:
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired,
                 FileNotFoundError, OSError):
             return False
+
+
+DomainFocus = UniverseFocus

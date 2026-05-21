@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from hermes_navigator.models import SceneProfile
-from hermes_navigator.scene import SceneLauncher, SceneStore, SceneWindow
+from hermes_navigator.scene import SceneLauncher, SceneStore, SceneWindow, WorkspaceStore
 
 
 @pytest.fixture
@@ -24,10 +24,25 @@ def store(tmp_path):
 async def test_activate_scene_creates_scene(store: SceneStore, tmp_path) -> None:
     sc = await store.activate_scene(project_path=str(tmp_path), profile=SceneProfile.CODING)
     assert sc.scene_id
+    assert sc.workspace_id == sc.scene_id
     assert sc.project_path == str(tmp_path)
     assert sc.profile == SceneProfile.CODING
     assert sc.status == "active"
     assert sc.windows  # default windows should be populated
+
+
+async def test_workspace_aliases_use_scene_store_compatibly(tmp_path) -> None:
+    store = WorkspaceStore(tmp_path / "workspaces.db")
+
+    workspace = await store.activate_workspace(project_path=str(tmp_path), name="ws")
+    snapshot = await store.snapshot_workspace(workspace_id=workspace.workspace_id)
+    resumed = await store.resume_workspace("ws")
+    workspaces = await store.list_workspaces()
+
+    assert workspace.scene_id == workspace.workspace_id
+    assert snapshot is not None
+    assert resumed is not None
+    assert [item.name for item in workspaces] == ["ws"]
 
 
 async def test_activate_scene_default_name_is_dirname(store: SceneStore, tmp_path) -> None:

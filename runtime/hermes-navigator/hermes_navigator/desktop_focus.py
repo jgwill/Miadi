@@ -7,39 +7,43 @@ import subprocess
 
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.models import WindowEvent
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 class DesktopFocus:
-    """Map desktop windows to universes and optionally activate them."""
+    """Map desktop windows to domains and optionally activate them."""
 
     def __init__(
         self,
-        detector: UniverseDetector,
+        detector: DomainDetector,
         observer: DesktopObserver | None = None,
     ) -> None:
         self._detector = detector
         self._observer = observer or DesktopObserver()
 
     def list_universe_windows(self, universe_name: str) -> list[WindowEvent]:
-        """Return observed desktop windows that belong to the requested universe."""
-        universe_config = next(
-            (u for u in self._detector.universes if u.matches_alias(universe_name)),
+        """Deprecated alias for list_domain_windows()."""
+        return self.list_domain_windows(universe_name)
+
+    def list_domain_windows(self, domain_name: str) -> list[WindowEvent]:
+        """Return observed desktop windows that belong to the requested domain."""
+        domain_config = next(
+            (u for u in self._detector.domains if u.matches_alias(domain_name)),
             None,
         )
-        if not universe_config:
+        if not domain_config:
             return []
 
-        canonical = universe_config.name
+        canonical = domain_config.name
         matches: list[WindowEvent] = []
         for event in self._observer.enumerate_windows():
             path = event.repo_root or event.cwd
             if not path:
                 continue
-            universe_match = self._detector.detect(cwd=path)
-            if universe_match and universe_match.universe_id == canonical:
-                event.universe_id = universe_match.universe_id
-                event.universe_confidence = universe_match.confidence
+            domain_match = self._detector.detect(cwd=path)
+            if domain_match and domain_match.domain_id == canonical:
+                event.domain_id = domain_match.domain_id
+                event.domain_confidence = domain_match.confidence
                 matches.append(event)
 
         return sorted(

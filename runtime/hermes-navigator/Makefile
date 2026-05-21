@@ -22,7 +22,7 @@ test:
 prepare-data:
 	mkdir -p $(PKG_DATA)
 	cp examples/config.yml      $(PKG_DATA)/config.yml
-	cp examples/universes.yml   $(PKG_DATA)/universes.yml
+	cp examples/domains.yml     $(PKG_DATA)/domains.yml
 	cp skills/navigator.skill.yml $(PKG_DATA)/skill.yml
 
 clean-data:

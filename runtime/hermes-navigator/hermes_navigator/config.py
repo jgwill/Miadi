@@ -16,6 +16,24 @@ from hermes_navigator.paths import get_config_dir
 DEFAULT_CONFIG_DIR = get_config_dir()
 
 
+def _default_domains_config_path() -> Path:
+    config_dir = get_config_dir()
+    preferred = config_dir / "domains.yml"
+    deprecated = config_dir / "universes.yml"
+    if preferred.exists() or not deprecated.exists():
+        return preferred
+    return deprecated
+
+
+def _default_workspace_db_path() -> Path:
+    config_dir = get_config_dir()
+    preferred = config_dir / "workspaces.db"
+    deprecated = config_dir / "scenes.db"
+    if preferred.exists() or not deprecated.exists():
+        return preferred
+    return deprecated
+
+
 @dataclass
 class NavigatorConfig:
     """Runtime configuration for Hermes Navigator."""
@@ -26,13 +44,13 @@ class NavigatorConfig:
         default_factory=lambda: get_config_dir() / "sessions.db"
     )
     scene_db_path: Path = field(
-        default_factory=lambda: get_config_dir() / "scenes.db"
+        default_factory=_default_workspace_db_path
     )
     context_log_path: Path = field(
         default_factory=lambda: get_config_dir() / "context" / "log.ndjson"
     )
     universes_config_path: Path = field(
-        default_factory=lambda: get_config_dir() / "universes.yml"
+        default_factory=_default_domains_config_path
     )
     pid_file_path: Path = field(
         default_factory=lambda: get_config_dir() / "daemon.pid"
@@ -52,6 +70,24 @@ class NavigatorConfig:
     telegram_token: str = ""                  # must be set outside repo config
     telegram_allowlist: list[str] = field(default_factory=list)  # user IDs
     telegram_remote_approval: bool = False    # disabled by default
+
+    @property
+    def domains_config_path(self) -> Path:
+        """Preferred alias for universes_config_path."""
+        return self.universes_config_path
+
+    @domains_config_path.setter
+    def domains_config_path(self, value: Path) -> None:
+        self.universes_config_path = value
+
+    @property
+    def workspace_db_path(self) -> Path:
+        """Preferred alias for scene_db_path."""
+        return self.scene_db_path
+
+    @workspace_db_path.setter
+    def workspace_db_path(self, value: Path) -> None:
+        self.scene_db_path = value
 
 
 def _expand(value: str) -> Path:
@@ -131,10 +167,16 @@ def load_config(config_dir: Path | None = None) -> NavigatorConfig:
         cfg.daemon_interval = float(raw["daemon_interval"])
     if "session_db" in raw:
         cfg.session_db_path = _expand(raw["session_db"])
+    if "workspace_db" in raw:
+        cfg.workspace_db_path = _expand(raw["workspace_db"])
+    elif "scene_db" in raw:
+        cfg.workspace_db_path = _expand(raw["scene_db"])
     if "context_log" in raw:
         cfg.context_log_path = _expand(raw["context_log"])
-    if "universes_config" in raw:
-        cfg.universes_config_path = _expand(raw["universes_config"])
+    if "domains_config" in raw:
+        cfg.domains_config_path = _expand(raw["domains_config"])
+    elif "universes_config" in raw:
+        cfg.domains_config_path = _expand(raw["universes_config"])
 
     controller_cfg = raw.get("controller", {})
     cfg.controller_ttl_minutes = int(controller_cfg.get("ttl_minutes", 30))
@@ -164,8 +206,9 @@ def save_config(config: NavigatorConfig, config_dir: Path | None = None) -> None
         "mode": config.mode.value,
         "daemon_interval": config.daemon_interval,
         "session_db": str(config.session_db_path),
+        "workspace_db": str(config.workspace_db_path),
         "context_log": str(config.context_log_path),
-        "universes_config": str(config.universes_config_path),
+        "domains_config": str(config.domains_config_path),
         "controller": {
             "ttl_minutes": config.controller_ttl_minutes,
             "enabled_at": config.controller_enabled_at,

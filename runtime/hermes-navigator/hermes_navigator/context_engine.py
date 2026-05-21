@@ -21,7 +21,7 @@ from pathlib import Path
 from hermes_navigator.desktop_observer import DesktopObserver
 from hermes_navigator.models import ContextSnapshot, TerminalContext, WindowEvent
 from hermes_navigator.paths import get_config_dir
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 _PROMPT_PATTERNS = re.compile(r"^[\$❯%#>]\s+")
@@ -102,8 +102,8 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             pid=t["pid"],
             cwd=t["cwd"],
             tmux_pane=t["tmux_pane"],
-            universe_id=t.get("universe_id"),
-            universe_confidence=t.get("universe_confidence", 0),
+            universe_id=t.get("domain_id", t.get("universe_id")),
+            universe_confidence=t.get("domain_confidence", t.get("universe_confidence", 0)),
             recent_commands=t.get("recent_commands", []),
             is_active=t.get("is_active", False),
             captured_at=t.get("captured_at", ""),
@@ -119,8 +119,8 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             pid=w.get("pid", 0),
             cwd=w.get("cwd"),
             repo_root=w.get("repo_root"),
-            universe_id=w.get("universe_id"),
-            universe_confidence=w.get("universe_confidence", 0),
+            universe_id=w.get("domain_id", w.get("universe_id")),
+            universe_confidence=w.get("domain_confidence", w.get("universe_confidence", 0)),
             activity_id=w.get("activity_id"),
             desktop_id=w.get("desktop_id"),
             focus_state=w.get("focus_state", "background"),
@@ -133,7 +133,7 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
         timestamp=raw.get("timestamp", ""),
         terminals=terminals,
         desktop_windows=desktop_windows,
-        universe_summary=raw.get("universe_summary", {}),
+        universe_summary=raw.get("domain_summary", raw.get("universe_summary", {})),
     )
 
 
@@ -147,7 +147,7 @@ class ContextEngine:
 
     def __init__(
         self,
-        detector: UniverseDetector,
+        detector: DomainDetector,
         store_path: Path | None = None,
         desktop_observer: DesktopObserver | None = None,
     ) -> None:
@@ -233,7 +233,7 @@ class ContextEngine:
                     pid=info["pid"],
                     cwd=info["cwd"],
                     tmux_pane=pane_id,
-                    universe_id=match.universe_id if match else None,
+                    universe_id=match.domain_id if match else None,
                     universe_confidence=match.confidence if match else 0,
                     recent_commands=self.get_recent_commands(pane_id),
                     is_active=info["is_active"],
@@ -259,8 +259,8 @@ class ContextEngine:
             except (OSError, PermissionError):
                 continue
             if match:
-                window.universe_id = match.universe_id
-                window.universe_confidence = match.confidence
+                window.domain_id = match.domain_id
+                window.domain_confidence = match.confidence
         return windows
 
     def take_snapshot(self) -> ContextSnapshot:
@@ -270,10 +270,10 @@ class ContextEngine:
 
         universe_summary: dict[str, int] = {}
         for t in terminals:
-            key = t.universe_id or "unknown"
+            key = t.domain_id or "unknown"
             universe_summary[key] = universe_summary.get(key, 0) + 1
         for w in desktop_windows:
-            key = w.universe_id or "unknown"
+            key = w.domain_id or "unknown"
             universe_summary[key] = universe_summary.get(key, 0) + 1
 
         snapshot = ContextSnapshot(
@@ -359,6 +359,7 @@ class ContextEngine:
     def get_snapshot(
         self,
         snapshot_id: str,
+        domain_id: str | None = None,
         universe_id: str | None = None,
     ) -> ContextSnapshot | None:
         """
@@ -402,8 +403,9 @@ class ContextEngine:
 
         if snapshot is None:
             return None
-        if universe_id:
-            return snapshot.for_universe(universe_id)
+        requested_domain = domain_id or universe_id
+        if requested_domain:
+            return snapshot.for_domain(requested_domain)
         return snapshot
 
     # ------------------------------------------------------------------
@@ -412,13 +414,15 @@ class ContextEngine:
 
     def get_context(
         self,
+        domain_id: str | None = None,
         universe_id: str | None = None,
         since: str | None = None,
     ) -> ContextSnapshot:
         """
         Return the latest snapshot, optionally filtered.
 
-        ``universe_id``: if set, only terminals in that universe are returned.
+        ``domain_id``: if set, only terminals in that domain are returned.
+        ``universe_id``: deprecated alias for domain_id.
         ``since``: relative time string like "30m", "2h", "1d". If the cached
             snapshot is older than this window, the snapshot index is queried
             before falling back to log.ndjson.
@@ -448,8 +452,9 @@ class ContextEngine:
         if snapshot is None:
             snapshot = ContextSnapshot()
 
-        if universe_id:
-            return snapshot.for_universe(universe_id)
+        requested_domain = domain_id or universe_id
+        if requested_domain:
+            return snapshot.for_domain(requested_domain)
 
         return snapshot
 

@@ -78,6 +78,7 @@ Copilot session and should be treated as new context for the next one.
 | Desktop UI | R6a | `05-ui-surface.spec.md` | Specified; implementation not started |
 | Telegram Bridge | R6b | `09-telegram-bridge.spec.md` | Specified; implementation not started |
 | Universe Relational Graph | R10 | `10-universe-relational-graph.spec.md` | Schema-compatible spec; implementation not started |
+| Tmux Focus Tracking | R12 / #265 / #250 | `12-tmux-focus-tracking.spec.md` | Draft specified from live tmux/Claude resume warning; implementation not started |
 | Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/universes.yml` | Written; relation fields + isolated demo config now exercised |
@@ -101,6 +102,7 @@ Copilot session and should be treated as new context for the next one.
 | Threat Model | `rispecs/hermes-navigator/08-threat-model.spec.md` | New draft |
 | Telegram Bridge | `rispecs/hermes-navigator/09-telegram-bridge.spec.md` | New draft |
 | Universe Relational Graph | `rispecs/hermes-navigator/10-universe-relational-graph.spec.md` | New draft |
+| Tmux Focus Tracking | `rispecs/hermes-navigator/12-tmux-focus-tracking.spec.md` | New draft |
 
 ---
 
