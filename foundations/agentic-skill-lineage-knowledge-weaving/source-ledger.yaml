@@ -1,0 +1,119 @@
+meta:
+  packet: agentic-skill-lineage-knowledge-weaving
+  generated: '2026-05-21'
+  target_root: /usr/local/src/mightyeagle/foundations/agentic-skill-lineage-knowledge-weaving
+  method: deep-research-foundations smoke-test with parallel specialist research
+  verification_status: live-web-verified-for-core-sources
+  related_iris_repo: guillaumedescoteauxisabelle/orko.private
+  related_iris_branch: kaia
+  related_miadi_issues:
+    - jgwill/Miadi#345
+    - jgwill/Miadi#346
+    - jgwill/Miadi#347
+    - jgwill/Miadi#348
+    - jgwill/Miadi#349
+
+sources:
+  - id: horvitz-1999
+    field: HCI / mixed-initiative systems
+    title: 'Principles of Mixed-Initiative User Interfaces'
+    url: http://erichorvitz.com/uiact.htm
+    supports: acceptance-aware live steering and dynamic initiative transfer
+    verified: true
+  - id: scerri-pynadath-tambe-2002
+    field: adjustable autonomy
+    title: 'Adjustable Autonomy for the Real World'
+    url: https://www.cs.cmu.edu/~pscerri/papers/SS02.pdf
+    supports: scoped approval and transfer-of-control strategies
+    verified: true
+  - id: lee-see-2004
+    field: trust in automation
+    title: 'Trust in Automation: Designing for Appropriate Reliance'
+    url: https://pubmed.ncbi.nlm.nih.gov/15151155/
+    supports: calibrated trust rather than maximum trust
+    verified: true
+  - id: amershi-2019
+    field: human-AI interaction
+    title: 'Guidelines for Human-AI Interaction'
+    url: https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/
+    supports: practical UX rules for correction, timing, capability disclosure
+    verified: true
+  - id: w3c-prov-2013
+    field: provenance
+    title: 'PROV-DM: The PROV Data Model'
+    url: https://www.w3.org/TR/prov-dm/
+    supports: entity/activity/agent lineage for skill evolution
+    verified: true
+  - id: github-traceability-prs
+    field: software engineering traceability
+    title: 'Demonstrating end-to-end traceability with pull requests'
+    url: https://github.blog/enterprise-software/governance-and-compliance/demonstrating-end-to-end-traceability-with-pull-requests
+    supports: PRs as traceability hubs
+    verified: true
+  - id: slsa-build-provenance
+    field: supply-chain provenance
+    title: 'SLSA Build Provenance'
+    url: https://slsa.dev/spec/draft/build-provenance
+    supports: immutable artifact production evidence
+    verified: true
+  - id: opentelemetry-overview
+    field: observability
+    title: 'What is OpenTelemetry?'
+    url: https://opentelemetry.io/docs/what-is-opentelemetry
+    supports: traces/logs/metrics as runtime correlation evidence
+    verified: true
+  - id: gal-grosz-2022
+    field: multi-agent systems
+    title: 'Multi-Agent Systems: Technical & Ethical Challenges of Functioning in a Mixed Group'
+    url: https://www.amacad.org/publication/daedalus/multi-agent-systems-technical-ethical-challenges-functioning-mixed-group
+    supports: mixed-agent groups as sociotechnical systems
+    verified: true
+  - id: anthropic-effective-agents
+    field: agent orchestration
+    title: 'Building effective agents'
+    url: https://www.anthropic.com/research/building-effective-agents
+    supports: workflow-before-agent complexity discipline
+    verified: true
+  - id: mcp-docs
+    field: agent-tool interoperability
+    title: 'Model Context Protocol introduction'
+    url: https://modelcontextprotocol.io/docs/getting-started/intro
+    supports: MCP as agent-to-tool/context surface
+    verified: true
+  - id: google-a2a
+    field: agent-agent interoperability
+    title: 'Agent2Agent Protocol documentation'
+    url: https://google.github.io/A2A/
+    supports: A2A as peer-agent communication boundary
+    verified: true
+  - id: bartlett-marshall-marshall-2012
+    field: Two-Eyed Seeing / knowledge weaving
+    title: 'Two-Eyed Seeing and other lessons learned within a co-learning journey'
+    url: https://aeic-iaac.gc.ca/050/documents/p80156/132968E.pdf
+    doi: https://doi.org/10.1007/s13412-012-0086-8
+    supports: structure + story as accountable knowledge weaving
+    verified: true
+  - id: roher-2021
+    field: Two-Eyed Seeing scoping review
+    title: 'How is Etuaptmumk / Two-Eyed Seeing characterized in Indigenous health research?'
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC8291645/
+    supports: caution against tokenism and co-option
+    verified: true
+  - id: care-principles-2020
+    field: Indigenous data governance
+    title: 'The CARE Principles for Indigenous Data Governance'
+    url: https://doi.org/10.5334/dsj-2020-043
+    supports: collective benefit, authority to control, responsibility, ethics
+    verified: true
+  - id: fnigc-ocap
+    field: Indigenous data governance
+    title: 'OCAP Training'
+    url: https://fnigc.ca/ocap-training
+    supports: ownership, control, access, possession
+    verified: true
+  - id: chung-shedlock-corbett-2024
+    field: design science / Indigenous knowledge
+    title: 'Decolonizing Information Technology Design'
+    url: https://scholarspace.manoa.hawaii.edu/bitstreams/e37f9d72-2e4d-473b-b029-c60ec22ad097/download
+    supports: avoid extraction, assimilation, and invisibilization in IT design
+    verified: true
