@@ -1423,8 +1423,11 @@ def session_archive(ctx: click.Context, name: str) -> None:
 def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
-            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow] "
-            "Run `hnavig mode controller` from a local interactive terminal first."
+            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow]\n"
+            "  From your local terminal run:\n"
+            "    [bold]hnavig mode controller[/bold]\n"
+            "  Then re-run this command with [bold]--run[/bold].\n"
+            "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself."
         )
         sys.exit(2)
     if not sys.stdin.isatty():

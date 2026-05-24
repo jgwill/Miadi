@@ -15,6 +15,7 @@ import os
 import re
 import sqlite3
 import subprocess
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -172,7 +173,7 @@ class ContextEngine:
                 ["tmux", "capture-pane", "-p", "-t", pane_id, "-S", f"-{limit * 3}"],
                 capture_output=True,
                 text=True,
-                timeout=5,
+                timeout=1,
             )
             return _extract_commands(result.stdout, limit)
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
@@ -188,7 +189,7 @@ class ContextEngine:
                 ],
                 capture_output=True,
                 text=True,
-                timeout=3,
+                timeout=1,
             )
             parts = result.stdout.strip().split("|")
             if len(parts) < 3:
@@ -202,8 +203,25 @@ class ContextEngine:
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError, ValueError):
             return None
 
+    def _collect_pane(self, pane_id: str, captured_at: str) -> TerminalContext | None:
+        """Collect context for a single pane (runs in thread pool)."""
+        info = self._get_pane_info(pane_id)
+        if not info:
+            return None
+        match = self._detector.detect(cwd=info["cwd"], tmux_pane=pane_id)
+        return TerminalContext(
+            pid=info["pid"],
+            cwd=info["cwd"],
+            tmux_pane=pane_id,
+            universe_id=match.domain_id if match else None,
+            universe_confidence=match.confidence if match else 0,
+            recent_commands=self.get_recent_commands(pane_id),
+            is_active=info["is_active"],
+            captured_at=captured_at,
+        )
+
     def collect_terminal_snapshot(self) -> list[TerminalContext]:
-        """Collect current state of all tmux panes."""
+        """Collect current state of all tmux panes (parallel per-pane)."""
         try:
             result = subprocess.run(
                 ["tmux", "list-panes", "-a", "-F", "#{pane_id}"],
@@ -215,31 +233,29 @@ class ContextEngine:
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
-        terminals: list[TerminalContext] = []
         captured_at = datetime.now(timezone.utc).isoformat()
+        terminals: list[TerminalContext] = []
 
-        for pane_id in pane_ids:
-            info = self._get_pane_info(pane_id)
-            if not info:
-                continue
-
-            match = self._detector.detect(
-                cwd=info["cwd"],
-                tmux_pane=pane_id,
-            )
-
-            terminals.append(
-                TerminalContext(
-                    pid=info["pid"],
-                    cwd=info["cwd"],
-                    tmux_pane=pane_id,
-                    universe_id=match.domain_id if match else None,
-                    universe_confidence=match.confidence if match else 0,
-                    recent_commands=self.get_recent_commands(pane_id),
-                    is_active=info["is_active"],
-                    captured_at=captured_at,
-                )
-            )
+        with ThreadPoolExecutor(max_workers=min(len(pane_ids), 64)) as pool:
+            futures = {pool.submit(self._collect_pane, pid, captured_at): pid for pid in pane_ids}
+            try:
+                for future in as_completed(futures, timeout=12):
+                    try:
+                        tc = future.result()
+                        if tc is not None:
+                            terminals.append(tc)
+                    except Exception:
+                        pass
+            except TimeoutError:
+                # Return whatever completed within the deadline rather than blocking forever.
+                for future, _pid in futures.items():
+                    if future.done():
+                        try:
+                            tc = future.result()
+                            if tc is not None and tc not in terminals:
+                                terminals.append(tc)
+                        except Exception:
+                            pass
 
         return terminals
 
