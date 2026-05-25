@@ -347,3 +347,11 @@ path: /src/mia-code
 
 Meta.json timestamp and status updated for milestone 3 (Medicine Wheel × Miadi — Full Integration v0.2) evolution tracking. PDE artifact lineage now complete and durable.
 
+
+### Observation from GitHub Event (2026-05-21T16:22:40Z)
+
+- **Issue**: #343 - investigate:_newsession_with_tmux_focus_narrative() potential applications
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+

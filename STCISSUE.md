@@ -70,3 +70,183 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #343 - investigate:_newsession_with_tmux_focus_narrative() potential applications
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T16:22:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/343
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #344 - hnavig 0.9.0 user experience expectations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T19:33:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/344
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #345 - Teach Miadi-Agent acceptance-aware live tmux steering
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/345
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #347 - Codify PR rebase fallback and telemetry preservation for Miadi-Agent work
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/347
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #346 - Add an issue-linked Iris-to-Miadi skill lineage ledger
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/346
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #348 - Promote foundations and Chronicle seed imports into Miadi-Agent runtime memory
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/348
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #350 - Define foundations-grounding issue type for academic loop closure
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T21:15:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/350
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #350 - Define foundations-grounding issue type for academic loop closure
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T21:15:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/350
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #351 - COAIA: supervise Iris tmux branches into Miadi runtime lineage
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T11:58:12Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/351
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #352 - QMD MCP Remote Config
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T16:45:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/352
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #353 - MMOT of: COAIA: supervise Iris tmux branches into Miadi runtime lineage #351
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T17:19:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/353
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #353 - MMOT of: COAIA: supervise Iris tmux branches into Miadi runtime lineage #351
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T17:19:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/353
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #353 - MMOT of: COAIA: supervise Iris tmux branches into Miadi runtime lineage #351
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T17:23:40Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/353
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #354 - Migrate claude_hooks plan-insight reaction into Miadi-18 platform
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-23T21:57:54Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/354
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #355 - android App Specs
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-24T04:31:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/355
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
