@@ -3,13 +3,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hermes-navigator"
-version = "0.9.1"
-description = "Domain/workspace context management — Hermes Navigator v1"
+name = "ironsilk"
+version = "0.9.4"
+description = "Domain/workspace context management — Hermes Navigator v1 (published under ironsilk codename)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-keywords = ["hermes", "navigator", "domain", "workspace", "context", "tmux", "miadi"]
+keywords = ["ironsilk", "hermes", "navigator", "domain", "workspace", "context", "tmux", "miadi"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
@@ -44,6 +44,7 @@ dev = [
 
 [project.scripts]
 hnavig = "hermes_navigator.cli:main"
+tide = "hermes_navigator.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["hermes_navigator"]

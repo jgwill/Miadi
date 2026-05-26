@@ -1,11 +1,13 @@
-# Hermes Navigator — Multiverse Context Management
+# ironsilk — Multiverse Context Management
 <!-- Ref: jgwill/Miadi#265 -->
 
-## MIGRATION plan
-
-* Migrate as submodule and repo 'git@github.com:jgwill/hnavig.git'
-* Change the pypi.org name from 'hermes-navigator' to 'hnavig' for a relation to CLI name and repo name.
-* deprecate the old 'hermes-navigator' package on pypi.org after migration and update the README to point to the new package repo before deprecation (require publishing a new package right away on "hermes-navigator" with a deprecation warning and link to the new repo.
+> **Naming note** — `ironsilk` is the PyPI codename for this package during the
+> active refactoring phase of the platform. The underlying runtime was developed
+> as `hermes-navigator` (now deprecated → https://pypi.org/project/hermes-navigator/).
+> The final product identity and package name are not yet settled.
+> The CLI entry-points (`hnavig` and `ironsilk`) and the Python import path
+> (`hermes_navigator`) are unchanged.
+> Once the product name is confirmed, `ironsilk` will transition to the canonical name.
 
 
 ## description
