@@ -1,4 +1,4 @@
-tdir="/a/src/coaia-agent/ironsilk"
+tdir="/a/src/coaia-agent/miadi/ironsilk"
 mkdir -p $tdir
 paths="runtime rispecs/hermes-navigator rispecs/hermes-agent-runtime"
 
