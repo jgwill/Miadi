@@ -58,7 +58,7 @@ def test_scene_profile_loader_from_hnavig_yaml():
     with _temp_project_dir() as tmp:
         project_data = {
             "name": "test-proj",
-            "universe": "miadi",
+            "domain": "miadi",
             "profile": "coding",
             "scenes": [{"name": "main", "branch_pattern": "feat/*", "windows": [{"app": "terminal", "target": "."}]}],
         }

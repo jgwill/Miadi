@@ -30,12 +30,12 @@ try:
     from hermes_navigator.config import load_config
     from hermes_navigator.scene import SceneStore
     from hermes_navigator.session_store import SessionStore
-    from hermes_navigator.universe_detector import UniverseDetector
+    from hermes_navigator.domain_detector import DomainDetector
 except Exception as exc:  # pragma: no cover - graceful fallback path
     load_config = None  # type: ignore[assignment]
     SceneStore = None  # type: ignore[assignment]
     SessionStore = None  # type: ignore[assignment]
-    UniverseDetector = None  # type: ignore[assignment]
+    DomainDetector = None  # type: ignore[assignment]
     _RUNTIME_IMPORT_ERROR = exc
 
 
@@ -166,7 +166,7 @@ class ProjectInfo(Static):
             lines.append(escape(project.description))
         if project_root is not None:
             lines.append(f"[dim]root:[/dim] {escape(str(project_root))}")
-        lines.append(f"[dim]universe:[/dim] [cyan]{escape(project.universe or '—')}[/cyan]")
+        lines.append(f"[dim]domain:[/dim] [cyan]{escape(project.domain or '—')}[/cyan]")
         lines.append(f"[dim]issue:[/dim] {escape(project.issue_ref or '—')}")
         lines.append(f"[dim]profile:[/dim] {escape(project.profile)}")
         if project.notes:
@@ -241,13 +241,13 @@ class WorkspacePanel(Static):
 
 
 class StatusBar(Static):
-    """Bottom status bar for cwd, universe, mode, and key hints."""
+    """Bottom status bar for cwd, domain, mode, and key hints."""
 
-    def update_status(self, cwd: Path, universe: str, mode: str, message: str = "") -> None:
+    def update_status(self, cwd: Path, domain: str, mode: str, message: str = "") -> None:
         prefix = f"[dim]{escape(message)}[/dim]  │  " if message else ""
         self.update(
             prefix
-            + f"cwd: {escape(str(cwd))}  │  universe: [cyan]{escape(universe or 'unknown')}[/cyan]"
+            + f"cwd: {escape(str(cwd))}  │  domain: [cyan]{escape(domain or 'unknown')}[/cyan]"
             + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh q=quit ?=help"
         )
 
@@ -455,7 +455,7 @@ class HermesStudio(App):
         self.config: Any = None
         self.project: HnavigProject | None = None
         self.project_root: Path | None = None
-        self.detected_universe = ""
+        self.detected_domain = ""
         self.mode_label = "observer"
         self._runtime_warning_sent = False
 
@@ -481,11 +481,11 @@ class HermesStudio(App):
         self.query_one("#topbar", Static).update(
             f"[bold]🧭 Hermes Navigator Studio[/bold]    "
             f"[reverse]{escape(self.mode_label)}[/reverse] "
-            f"[reverse]{escape(self.detected_universe or 'unknown')}[/reverse]"
+            f"[reverse]{escape(self.detected_domain or 'unknown')}[/reverse]"
         )
         self.query_one(StatusBar).update_status(
             self.cwd,
-            self.detected_universe,
+            self.detected_domain,
             self.mode_label,
             message,
         )
@@ -501,15 +501,15 @@ class HermesStudio(App):
             self.project_root = project_file.parent
             self.project = HnavigProject.load(project_file)
 
-        self.detected_universe = ""
-        if UniverseDetector is not None and self.config is not None:
+        self.detected_domain = ""
+        if DomainDetector is not None and self.config is not None:
             try:
-                detector = UniverseDetector(getattr(self.config, "universes_config_path", None))
+                detector = DomainDetector(getattr(self.config, "domains_config_path", None))
                 match = detector.detect_from_path(str(self.cwd))
                 if match is not None:
-                    self.detected_universe = getattr(match, "universe_id", "")
+                    self.detected_domain = getattr(match, "domain_id", "")
             except Exception:
-                self.detected_universe = ""
+                self.detected_domain = ""
 
     async def _run_subprocess(
         self,
@@ -565,7 +565,7 @@ class HermesStudio(App):
 
     def action_new_project(self) -> None:
         self.push_screen(
-            NewProjectScreen(self.cwd, detected_universe=self.detected_universe),
+            NewProjectScreen(self.cwd, detected_domain=self.detected_domain),
             self._handle_new_project,
         )
 

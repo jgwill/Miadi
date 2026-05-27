@@ -1,7 +1,7 @@
 # Ref: jgwill/Miadi#265
 """
 Zellij Event Bridge — reads ~/.hermes/zellij-events.ndjson and converts
-Zellij pane/tab events into UniverseMatch signals for the ContextEngine.
+Zellij pane/tab events into DomainMatch signals for the ContextEngine.
 
 IPC Contract
 ------------
@@ -15,7 +15,7 @@ which runs the ingest script as a **host** process (same user, outside WASM).
 The script appends one JSON line to ``~/.hermes/zellij-events.ndjson``.
 
 This bridge tails that file asynchronously and converts each line into a
-``UniverseMatch(signal_type="ZELLIJ_EVENT", confidence=85)``, feeding it into
+``DomainMatch(signal_type="ZELLIJ_EVENT", confidence=85)``, feeding it into
 the ContextEngine as a high-confidence substrate signal that sits between
 TMUX_NAME (90) and GIT_REMOTE (80) in the detector's priority chain.
 
@@ -63,9 +63,9 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from hermes_navigator.context_engine import ContextEngine
-    from hermes_navigator.universe_detector import UniverseDetector
+    from hermes_navigator.domain_detector import DomainDetector
 
-from hermes_navigator.models import UniverseMatch
+from hermes_navigator.models import DomainMatch
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +165,7 @@ async def ZellijEventStream(  # noqa: N802  (uppercase because it acts as a fact
     Example::
 
         async for event in ZellijEventStream():
-            match = to_universe_match(event, detector)
+            match = to_domain_match(event, detector)
             if match:
                 print(match)
     """
@@ -218,21 +218,21 @@ async def ZellijEventStream(  # noqa: N802  (uppercase because it acts as a fact
 # ---------------------------------------------------------------------------
 
 
-def to_universe_match(
+def to_domain_match(
     event: ZellijEvent,
-    detector: UniverseDetector,
-) -> UniverseMatch | None:
-    """Convert a :class:`ZellijEvent` into a :class:`UniverseMatch` signal.
+    detector: DomainDetector,
+) -> DomainMatch | None:
+    """Convert a :class:`ZellijEvent` into a :class:`DomainMatch` signal.
 
     Detection priority within a single event:
 
-    1. ``cwd`` — passed to ``UniverseDetector.detect()`` which runs GIT_REMOTE
-       then PATH_PREFIX against the loaded universe registry.
-    2. ``session_name`` / ``tab_name`` — alias matching against universe names
+    1. ``cwd`` — passed to ``DomainDetector.detect()`` which runs GIT_REMOTE
+       then PATH_PREFIX against the loaded domain registry.
+    2. ``session_name`` / ``tab_name`` — alias matching against domain names
        and tmux_pattern globs if cwd yields no result.
 
-    Returns a fresh :class:`UniverseMatch` with ``signal_type="ZELLIJ_EVENT"``
-    and ``confidence=85``, or ``None`` if no universe can be resolved.
+    Returns a fresh :class:`DomainMatch` with ``signal_type="ZELLIJ_EVENT"``
+    and ``confidence=85``, or ``None`` if no domain can be resolved.
 
     .. note::
         This function deliberately avoids populating ``tmux_pane`` — Zellij
@@ -241,7 +241,7 @@ def to_universe_match(
     if not event.cwd and not event.session_name and not event.tab_name:
         return None
 
-    base: UniverseMatch | None = None
+    base: DomainMatch | None = None
 
     # 1. Try cwd via the existing detector chain (GIT_REMOTE + PATH_PREFIX)
     if event.cwd:
@@ -263,8 +263,8 @@ def to_universe_match(
         f"cwd={event.cwd!r}"
     )
 
-    return UniverseMatch(
-        universe_id=base.universe_id,
+    return DomainMatch(
+        domain_id=base.domain_id,
         confidence=_ZELLIJ_EVENT_CONFIDENCE,
         signal_type=_ZELLIJ_SIGNAL_TYPE,
         source_detail=source_detail,
@@ -272,37 +272,37 @@ def to_universe_match(
 
 
 def _match_from_names(
-    detector: UniverseDetector,
+    detector: DomainDetector,
     session_name: str | None,
     tab_name: str | None,
-) -> UniverseMatch | None:
-    """Try to match a universe by session/tab name alias."""
+) -> DomainMatch | None:
+    """Try to match a domain by session/tab name alias."""
     import fnmatch
 
-    for universe in detector.universes:
+    for domain in detector.domains:
         for candidate in filter(None, [session_name, tab_name]):
             # Direct name/alias match
-            if universe.matches_alias(candidate):
-                return UniverseMatch(
-                    universe_id=universe.name,
+            if domain.matches_alias(candidate):
+                return DomainMatch(
+                    domain_id=domain.name,
                     confidence=_ZELLIJ_EVENT_CONFIDENCE,
                     signal_type=_ZELLIJ_SIGNAL_TYPE,
                     source_detail=(
                         f"zellij name alias: candidate={candidate!r} "
-                        f"matched universe={universe.name!r}"
+                        f"matched domain={domain.name!r}"
                     ),
                 )
             # tmux_pattern glob match (reused for Zellij session names)
-            if universe.tmux_pattern and fnmatch.fnmatch(
-                candidate, universe.tmux_pattern
+            if domain.tmux_pattern and fnmatch.fnmatch(
+                candidate, domain.tmux_pattern
             ):
-                return UniverseMatch(
-                    universe_id=universe.name,
+                return DomainMatch(
+                    domain_id=domain.name,
                     confidence=_ZELLIJ_EVENT_CONFIDENCE,
                     signal_type=_ZELLIJ_SIGNAL_TYPE,
                     source_detail=(
                         f"zellij name glob: candidate={candidate!r} "
-                        f"pattern={universe.tmux_pattern!r}"
+                        f"pattern={domain.tmux_pattern!r}"
                     ),
                 )
     return None
@@ -317,13 +317,13 @@ class ZellijEventBridge:
     """High-level bridge wired into the Navigator daemon task tree.
 
     Wraps :func:`ZellijEventStream`, converts each event with
-    :func:`to_universe_match`, and calls
+    :func:`to_domain_match`, and calls
     ``context_engine.ingest_external_match`` when a match is resolved.
 
     Example daemon wiring::
 
         bridge = ZellijEventBridge(
-            detector=universe_detector,
+            detector=domain_detector,
             context_engine=context_engine,
         )
         asyncio.create_task(bridge.run_forever())
@@ -331,7 +331,7 @@ class ZellijEventBridge:
 
     def __init__(
         self,
-        detector: UniverseDetector,
+        detector: DomainDetector,
         context_engine: ContextEngine,
         events_file: Path | None = None,
         poll_interval: float = _POLL_INTERVAL,
@@ -354,10 +354,10 @@ class ZellijEventBridge:
             events_file=self._events_file,
             poll_interval=self._poll_interval,
         ):
-            match = to_universe_match(event, self._detector)
+            match = to_domain_match(event, self._detector)
             if match is None:
                 logger.debug(
-                    "zellij_bridge: no universe resolved for event "
+                    "zellij_bridge: no domain resolved for event "
                     "type=%s session=%r tab=%r cwd=%r",
                     event.event_type,
                     event.session_name,
@@ -370,8 +370,8 @@ class ZellijEventBridge:
                 f"zellij:{event.session_name}:{event.tab_position}:{event.pane_id}"
             )
             logger.debug(
-                "zellij_bridge: matched universe=%r confidence=%d surface=%s",
-                match.universe_id,
+                "zellij_bridge: matched domain=%r confidence=%d surface=%s",
+                match.domain_id,
                 match.confidence,
                 surface_id,
             )
@@ -394,6 +394,6 @@ class ZellijEventBridge:
             else:
                 logger.debug(
                     "zellij_bridge: ContextEngine.ingest_external_match not "
-                    "available yet (Phase 2); match universe=%r noted",
-                    match.universe_id,
+                    "available yet (Phase 2); match domain=%r noted",
+                    match.domain_id,
                 )

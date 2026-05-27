@@ -13,7 +13,7 @@
 ## Core Creative Intent
 
 The Navigator daemon enables William to **create a dependable context hearth**:
-a local process that keeps universe context warm, queryable, and recoverable
+a local process that keeps domain context warm, queryable, and recoverable
 without turning Miadi routes or agent providers into hidden runtime code.
 
 The daemon is not the agent runtime. It is the local context service that
@@ -125,7 +125,7 @@ and continue. Stale cleanup must be logged.
   "request_id": "uuid",
   "action": "get_context",
   "payload": {
-    "universe": "miadi"
+    "domain": "miadi"
   }
 }
 ```
@@ -167,7 +167,7 @@ Errors are structured:
 | Action | Mode | Purpose |
 |--------|------|---------|
 | `ping` | observer | Health check |
-| `detect` | observer | Detect universe for cwd or tmux pane |
+| `detect` | observer | Detect domain for cwd or tmux pane |
 | `get_context` | observer | Return latest context snapshot |
 | `session.create` | observer | Create named session |
 | `session.resume` | observer | Resume named session |
@@ -176,11 +176,11 @@ Errors are structured:
 | `proposal.list` | observer | List pending actions |
 | `proposal.approve` | active-controller | Execute approved action |
 | `proposal.reject` | observer | Reject action |
-| `focus.report` | observer | Report terminals in a universe |
+| `focus.report` | observer | Report terminals in a domain |
 | `focus.activate` | active-controller | Switch tmux focus after approval |
 
-The daemon may delegate implementation to `UniverseDetector`, `ContextEngine`,
-`SessionStore`, `ApprovalQueue`, and `UniverseFocus`, but the socket response
+The daemon may delegate implementation to `DomainDetector`, `ContextEngine`,
+`SessionStore`, `ApprovalQueue`, and `DomainFocus`, but the socket response
 shape stays stable.
 
 ---
@@ -194,7 +194,7 @@ shape stays stable.
   daemon.pid
   daemon.sock
   config.yml
-  universes.yml
+  domains.yml
   sessions.db
   context/
     latest.json

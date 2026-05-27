@@ -17,7 +17,7 @@ from hermes_navigator.terminal_checkpoint import (
 )
 from hermes_navigator.terminal_inventory import TerminalTarget
 from hermes_navigator.terminal_registry import TerminalRegistry
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 def _target(
@@ -37,8 +37,8 @@ def _target(
         session_attached=1,
         pid=1262335,
         command=command,
-        universe_id="nexus",
-        universe_confidence=80,
+        domain_id="nexus",
+        domain_confidence=80,
     )
 
 
@@ -53,7 +53,7 @@ def test_checkpoint_report_includes_inventory_last_known_drift_and_commands(
         return_value=[_target(cwd="/new", command="bash")],
     ), patch("hermes_navigator.terminal_checkpoint.capture_target") as capture:
         report = build_operator_checkpoint(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             registry=registry,
         )
 
@@ -79,7 +79,7 @@ def test_checkpoint_text_mentions_safe_entry_and_drift(tmp_path: Path) -> None:
         return_value=[_target(cwd="/new")],
     ):
         report = build_operator_checkpoint(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             registry=registry,
         )
 
@@ -104,7 +104,7 @@ def test_checkpoint_with_target_includes_peek_excerpt(tmp_path: Path) -> None:
         return_value="recent output",
     ) as capture:
         report = build_operator_checkpoint(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             registry=TerminalRegistry(tmp_path / "terminal-registry.jsonl"),
             target="7",
             peek_lines=20,
@@ -179,7 +179,7 @@ def test_write_operator_checkpoint_writes_markdown_and_json(tmp_path: Path) -> N
         return_value=[_target()],
     ):
         report = build_operator_checkpoint(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             registry=registry,
         )
 

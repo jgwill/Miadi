@@ -15,7 +15,7 @@ from hermes_navigator.models import FocusResult, NavigatorMode, TerminalContext
 from hermes_navigator.domain_detector import DomainDetector
 
 
-class UniverseFocus:
+class DomainFocus:
     """
     Provides domain-scoped terminal focus operations.
 
@@ -31,10 +31,6 @@ class UniverseFocus:
         self._detector = detector
         self._engine = engine
 
-    def list_universe_terminals(self, universe_name: str) -> list[TerminalContext]:
-        """Deprecated alias for list_domain_terminals()."""
-        return self.list_domain_terminals(universe_name)
-
     def list_domain_terminals(self, domain_name: str) -> list[TerminalContext]:
         """Return all detected terminals belonging to a domain."""
         domain_config = next(
@@ -47,12 +43,6 @@ class UniverseFocus:
         canonical = domain_config.name
         snapshot = self._engine.get_context(domain_id=canonical)
         return snapshot.terminals
-
-    def focus_universe(
-        self, universe_name: str, mode: NavigatorMode
-    ) -> FocusResult:
-        """Deprecated alias for focus_domain()."""
-        return self.focus_domain(universe_name, mode)
 
     def focus_domain(
         self, domain_name: str, mode: NavigatorMode
@@ -74,7 +64,7 @@ class UniverseFocus:
 
         if not terminals:
             return FocusResult(
-                universe=canonical,
+                domain=canonical,
                 terminals_found=[],
                 action_taken="no_terminals",
                 approval_required=False,
@@ -82,7 +72,7 @@ class UniverseFocus:
 
         if mode == NavigatorMode.OBSERVER:
             return FocusResult(
-                universe=canonical,
+                domain=canonical,
                 terminals_found=terminals,
                 action_taken="listed",
                 approval_required=False,
@@ -92,7 +82,7 @@ class UniverseFocus:
         # The skill manifest marks focus.activate as approval_required: true.
         target = next((t for t in terminals if t.is_active), terminals[0])
         return FocusResult(
-            universe=canonical,
+            domain=canonical,
             terminals_found=terminals,
             action_taken="proposed",
             approval_required=True,
@@ -114,4 +104,5 @@ class UniverseFocus:
             return False
 
 
-DomainFocus = UniverseFocus
+# Backward-compatible import alias for older integrations. New code uses DomainFocus.
+UniverseFocus = DomainFocus

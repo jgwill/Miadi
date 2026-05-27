@@ -14,7 +14,7 @@ from typing import Any
 
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.terminal_inventory import TerminalInventory, TerminalTarget
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 SEND_BOUNDARY = (
@@ -131,7 +131,7 @@ def load_reviewed_send_message(
 
 
 def build_operator_send_plan(
-    detector: UniverseDetector,
+    detector: DomainDetector,
     target: str,
     message: str,
     message_source: MessageSource,

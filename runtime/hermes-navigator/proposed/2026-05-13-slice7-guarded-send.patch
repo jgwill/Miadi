@@ -33,7 +33,7 @@ index 0000000..5a280a8
 +
 +from hermes_navigator.paths import get_config_dir
 +from hermes_navigator.terminal_inventory import TerminalInventory, TerminalTarget
-+from hermes_navigator.universe_detector import UniverseDetector
++from hermes_navigator.domain_detector import DomainDetector
 +
 +
 +SEND_BOUNDARY = (
@@ -150,7 +150,7 @@ index 0000000..5a280a8
 +
 +
 +def build_operator_send_plan(
-+    detector: UniverseDetector,
++    detector: DomainDetector,
 +    target: str,
 +    message: str,
 +    message_source: MessageSource,
@@ -288,7 +288,7 @@ index 0000000..7dbbeb5
 +    execute_operator_send,
 +    load_reviewed_send_message,
 +)
-+from hermes_navigator.universe_detector import UniverseDetector
++from hermes_navigator.domain_detector import DomainDetector
 +
 +
 +def _target() -> TerminalTarget:
@@ -303,8 +303,8 @@ index 0000000..7dbbeb5
 +        session_attached=1,
 +        pid=1262335,
 +        command="node",
-+        universe_id="nexus",
-+        universe_confidence=80,
++        domain_id="nexus",
++        domain_confidence=80,
 +    )
 +
 +
@@ -354,7 +354,7 @@ index 0000000..7dbbeb5
 +        return_value=_target(),
 +    ):
 +        plan = build_operator_send_plan(
-+            UniverseDetector(tmp_path / "missing.yml"),
++            DomainDetector(tmp_path / "missing.yml"),
 +            target="7",
 +            message=message,
 +            message_source=source,
@@ -502,7 +502,7 @@ index 0000000..7dbbeb5
 +        return_value=_target(),
 +    ):
 +        plan = build_operator_send_plan(
-+            UniverseDetector(tmp_path / "missing.yml"),
++            DomainDetector(tmp_path / "missing.yml"),
 +            target="7",
 +            message="continue",
 +            message_source=load_reviewed_send_message(message="continue")[1],
@@ -651,7 +651,7 @@ index 80b57d0..9578058 100644
 +
 +
  @operator.command("terminals")
- @click.option("--universe", default=None, help="Filter to one detected universe.")
+ @click.option("--domain", default=None, help="Filter to one detected domain.")
  @click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
 -- 
 2.34.1
@@ -698,4 +698,3 @@ index b228cf8..8940140 100644
 +choose a target automatically.
 -- 
 2.34.1
-

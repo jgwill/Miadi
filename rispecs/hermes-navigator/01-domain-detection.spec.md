@@ -1,4 +1,4 @@
-# R1 — Universe Detection RISE Spec
+# R1 — Domain Detection RISE Spec
 <!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.0
@@ -12,9 +12,9 @@
 
 ## Core Creative Intent
 
-Universe Detection enables William to **create instant orientation** — the ability to know, with quantified confidence, which development universe any terminal, pane, or process belongs to, without remembering or checking manually.
+Domain Detection enables William to **create instant orientation** — the ability to know, with quantified confidence, which development domain any terminal, pane, or process belongs to, without remembering or checking manually.
 
-The detector transforms an environment of implicit signals (paths, tmux names, git remotes, env vars) into explicit, scored, queryable universe identities.
+The detector transforms an environment of implicit signals (paths, tmux names, git remotes, env vars) into explicit, scored, queryable domain identities.
 
 ---
 
@@ -22,10 +22,10 @@ The detector transforms an environment of implicit signals (paths, tmux names, g
 
 ### R — Reverse-engineer Current Reality
 
-- tmux panes have working directories that carry path-universe relationship (implicit)
+- tmux panes have working directories that carry path-domain relationship (implicit)
 - tmux session/window names may follow naming conventions (`miadi-*`) — inconsistently
 - git remotes encode repository identity reliably when present
-- `HERMES_UNIVERSE` env var does not exist yet — must be taught/adopted
+- `HERMES_DOMAIN` env var does not exist yet — must be taught/adopted
 - No confidence scoring exists; it's human intuition
 - Manual check: `pwd`, read prompt, check git remote — 3-10 seconds per pane
 
@@ -39,29 +39,29 @@ See sections below.
 
 ### E — Export
 
-- Python module: `hermes_navigator/universe_detector.py`
-- Config: `~/.hermes/universes.yml`
-- API surface: `detect_universe(pid|cwd|tmux_pane) → UniverseMatch`
+- Python module: `hermes_navigator/domain_detector.py`
+- Config: `~/.hermes/domains.yml`
+- API surface: `detect_domain(pid|cwd|tmux_pane) → DomainMatch`
 
 ---
 
-## Universe Identity Model
+## Domain Identity Model
 
 ```python
 @dataclass
-class UniverseConfig:
+class DomainConfig:
     name: str                    # canonical name: "miadi"
     aliases: list[str]           # ["main", "mia"]
     roots: list[str]             # ["~/src/Miadi", "~/work/Miadi"]
     remotes: list[str]           # ["github.com/jgwill/Miadi"]
-    env_var: str | None          # "MIADI_UNIVERSE" (optional per-universe override)
+    env_var: str | None          # "MIADI_DOMAIN" (optional per-domain override)
     tmux_pattern: str | None     # "miadi-*" glob pattern
     direction: str | None        # east | south | west | north | center (UI/R10)
-    relations: list[UniverseRelation]  # optional R10 learning/parity edges
+    relations: list[DomainRelation]  # optional R10 learning/parity edges
 
 @dataclass
-class UniverseMatch:
-    universe_id: str             # canonical name matched
+class DomainMatch:
+    domain_id: str             # canonical name matched
     confidence: int              # 0-100
     signal_type: str             # "EXPLICIT" | "TMUX_NAME" | "GIT_REMOTE" | "PATH_PREFIX" | "HEURISTIC"
     source_detail: str           # what exactly matched (e.g., "/home/w/src/Miadi/rispecs/")
@@ -75,44 +75,44 @@ Signals are evaluated in priority order. The **highest-confidence match wins**. 
 
 | Priority | Signal Type | Confidence | Trigger Condition |
 |----------|-------------|------------|-------------------|
-| 1 | `EXPLICIT` | 100 | `HERMES_UNIVERSE=<name>` set in pane environment |
+| 1 | `EXPLICIT` | 100 | `HERMES_DOMAIN=<name>` set in pane environment |
 | 2 | `TMUX_NAME` | 90 | tmux session or window name matches `tmux_pattern` (glob) |
 | 3 | `GIT_REMOTE` | 80 | `git remote get-url origin` contains a configured remote string |
 | 4 | `PATH_PREFIX` | 70 | pane cwd starts with an expanded `root` path |
-| 5 | `HEURISTIC` | 50 | process name or argv[0] contains universe name (last resort) |
+| 5 | `HEURISTIC` | 50 | process name or argv[0] contains domain name (last resort) |
 
 ### Detection Rules
 
-**EXPLICIT:** Check `HERMES_UNIVERSE` in pane environment via `tmux show-environment -t <pane>`.
+**EXPLICIT:** Check `HERMES_DOMAIN` in pane environment via `tmux show-environment -t <pane>`.
 Fallback for direct CLI detection: check the current process environment. Reading
 arbitrary foreground process environments via `/proc/<pid>/environ` (Linux) or
 `lsof`/platform equivalents (macOS) is not part of the implemented PR #267
 surface and should be treated as a future adapter.
 
 **TMUX_NAME:** Read `tmux display-message -p -t <pane> "#{session_name}:#{window_name}"`.
-Match against each universe's `tmux_pattern` using `fnmatch`.
+Match against each domain's `tmux_pattern` using `fnmatch`.
 
 **GIT_REMOTE:** Run `git -C <cwd> remote get-url origin 2>/dev/null`.
-Match against each universe's `remotes` list (substring or domain match).
+Match against each domain's `remotes` list (substring or domain match).
 
 **PATH_PREFIX:** Expand `~` in root paths. Check `cwd.startswith(expanded_root)`.
-Use longest-match winner if multiple universes share a path tree.
+Use longest-match winner if multiple domains share a path tree.
 If two `PATH_PREFIX` matches have the same depth, run `GIT_REMOTE` against the
-cwd and prefer the universe whose remote matches. If both path depth and remote
+cwd and prefer the domain whose remote matches. If both path depth and remote
 evidence are identical, return an ambiguous low-confidence match instead of
 silently choosing one.
 
-**HEURISTIC:** Check process command-line for universe name substrings.
+**HEURISTIC:** Check process command-line for domain name substrings.
 Confidence fixed at 50; used only when no higher-confidence signal is available.
 
 ---
 
-## Universe Registry Format
+## Domain Registry Format
 
-File: `~/.hermes/universes.yml`
+File: `~/.hermes/domains.yml`
 
 ```yaml
-universes:
+domains:
   - name: miadi
     aliases: [main, mia]
     roots:
@@ -120,7 +120,7 @@ universes:
       - ~/work/Miadi
     remotes:
       - "github.com/jgwill/Miadi"
-    env_var: "MIADI_UNIVERSE"
+    env_var: "MIADI_DOMAIN"
     tmux_pattern: "miadi-*"
     direction: "east"
     relations:
@@ -154,7 +154,7 @@ tmux-backed.
 Surveyed tools such as tmuxp, Tmuxinator, WezTerm workspaces, Kitty sessions,
 Tabby profiles, Zellij, and iTerm2/tmux control mode are future substrate
 adapters. They must not alter the v1 detection contract; they should translate
-their panes/workspaces into the same `TerminalContext` and `UniverseMatch`
+their panes/workspaces into the same `TerminalContext` and `DomainMatch`
 models.
 
 ---
@@ -162,7 +162,7 @@ models.
 ## Continuous Re-evaluation
 
 - **Polling mode:** daemon calls `detect_all_panes()` every N seconds (default: 5)
-- **inotify/fsevents mode (Phase 2):** watch `~/.hermes/universes.yml` for changes and reload
+- **inotify/fsevents mode (Phase 2):** watch `~/.hermes/domains.yml` for changes and reload
 - Pane-level detection result is cached for 30 seconds; invalidated on cwd change
 - Cache key: `(pane_id, cwd)` — cwd change triggers re-detection
 
@@ -171,36 +171,36 @@ models.
 ## API Surface
 
 ```python
-class UniverseDetector:
+class DomainDetector:
     def detect(
         self,
         cwd: str | None = None,
         tmux_pane: str | None = None,
         env: dict | None = None,
-    ) -> UniverseMatch | None:
+    ) -> DomainMatch | None:
         """
         Orchestrate all detection signals. Returns highest-confidence match,
-        or None if no universe is detected above threshold (default: 40).
+        or None if no domain is detected above threshold (default: 40).
         """
 
-    def detect_all_panes(self) -> list[tuple[str, UniverseMatch]]:
+    def detect_all_panes(self) -> list[tuple[str, DomainMatch]]:
         """
-        Enumerate all tmux panes and detect universe for each.
-        Returns list of (pane_id, UniverseMatch) tuples.
+        Enumerate all tmux panes and detect domain for each.
+        Returns list of (pane_id, DomainMatch) tuples.
         """
 
-    def detect_from_env(self, env: dict) -> UniverseMatch | None: ...
-    def detect_from_tmux(self, pane_id: str) -> UniverseMatch | None: ...
-    def detect_from_git_remote(self, cwd: str) -> UniverseMatch | None: ...
-    def detect_from_path(self, cwd: str) -> UniverseMatch | None: ...
-    def load_universes(self) -> list[UniverseConfig]: ...
+    def detect_from_env(self, env: dict) -> DomainMatch | None: ...
+    def detect_from_tmux(self, pane_id: str) -> DomainMatch | None: ...
+    def detect_from_git_remote(self, cwd: str) -> DomainMatch | None: ...
+    def detect_from_path(self, cwd: str) -> DomainMatch | None: ...
+    def load_domains(self) -> list[DomainConfig]: ...
 ```
 
 ---
 
 ## Integration with Context Engine
 
-The Context Engine (R2) calls `detect_all_panes()` on each polling cycle. Detection results are embedded in `TerminalContext.universe_id`. The Context Engine does not perform detection itself — it delegates entirely to `UniverseDetector`.
+The Context Engine (R2) calls `detect_all_panes()` on each polling cycle. Detection results are embedded in `TerminalContext.domain_id`. The Context Engine does not perform detection itself — it delegates entirely to `DomainDetector`.
 
 ---
 
@@ -208,15 +208,15 @@ The Context Engine (R2) calls `detect_all_panes()` on each polling cycle. Detect
 
 ### Scenario A — Adopting the Env Var
 
-William adds `export HERMES_UNIVERSE=miadi` to his Miadi tmux session startup. Now every pane in that session returns `EXPLICIT/100`. Other universes fall back to path/git detection. He gets maximum confidence where conventions hold and graceful degradation where they don't.
+William adds `export HERMES_DOMAIN=miadi` to his Miadi tmux session startup. Now every pane in that session returns `EXPLICIT/100`. Other domains fall back to path/git detection. He gets maximum confidence where conventions hold and graceful degradation where they don't.
 
 ### Scenario B — Path-Only Minimal Config
 
-William has no tmux naming convention and no env vars set. He creates `~/.hermes/universes.yml` with just the `roots` fields. `hnavig detect --cwd ~/src/Miadi/lib` returns `miadi (PATH_PREFIX/70)`. Enough to work with. He can improve confidence later without changing the spec.
+William has no tmux naming convention and no env vars set. He creates `~/.hermes/domains.yml` with just the `roots` fields. `hnavig detect --cwd ~/src/Miadi/lib` returns `miadi (PATH_PREFIX/70)`. Enough to work with. He can improve confidence later without changing the spec.
 
 ### Scenario C — Ambiguity Resolution
 
-Two universes share a parent path (`~/src/`). Detection uses longest-prefix-match: `~/src/Miadi/` beats `~/src/`. If both match at the same depth, GIT_REMOTE breaks the tie. The winning match is returned; no silent ambiguity.
+Two domains share a parent path (`~/src/`). Detection uses longest-prefix-match: `~/src/Miadi/` beats `~/src/`. If both match at the same depth, GIT_REMOTE breaks the tie. The winning match is returned; no silent ambiguity.
 
 ---
 

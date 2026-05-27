@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Version bump utility for hnavig package."""
+"""Version bump utility for the ironsilk package."""
 
 import re
 import sys

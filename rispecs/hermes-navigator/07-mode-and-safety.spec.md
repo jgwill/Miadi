@@ -124,7 +124,7 @@ class ProposedAction:
     id: str
     description: str
     action_type: str              # focus | send_keys | spawn_terminal | run_local_command
-    target_universe: str
+    target_domain: str
     terminal_id: str | None
     command: str
     command_preview: str
@@ -162,7 +162,7 @@ Example:
 {
   "event": "proposal.approved",
   "action_id": "uuid",
-  "target_universe": "miadi",
+  "target_domain": "miadi",
   "terminal_id": "%42",
   "command_sha256": "hex",
   "approved_by": "local-user",
@@ -198,7 +198,7 @@ approves specific proposal cards.
 
 **Desired Outcome:** Rejected proposals improve future agent behavior.
 **Current Reality:** A rejection can disappear as a UI event.
-**Natural Progression:** Rejections record action type, reason, universe, and
+**Natural Progression:** Rejections record action type, reason, domain, and
 command hash.
 **Resolution:** Future agents can avoid patterns William has rejected.
 

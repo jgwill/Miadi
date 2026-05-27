@@ -13,8 +13,8 @@ state_root=${HNAVIG_HOME:-$(mktemp -d)}
 export HNAVIG_HOME="$state_root"
 
 mkdir -p "$HNAVIG_HOME"
-cat > "$HNAVIG_HOME/universes.yml" <<EOF
-universes:
+cat > "$HNAVIG_HOME/domains.yml" <<EOF
+domains:
   - name: miadi
     aliases: [main, mia]
     roots:
@@ -26,7 +26,7 @@ EOF
 
 cat > "$HNAVIG_HOME/config.yml" <<EOF
 mode: observer
-universes_config: $HNAVIG_HOME/universes.yml
+domains_config: $HNAVIG_HOME/domains.yml
 session_db: $HNAVIG_HOME/sessions.db
 context_log: $HNAVIG_HOME/context/log.ndjson
 EOF

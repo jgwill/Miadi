@@ -17,12 +17,7 @@ DEFAULT_CONFIG_DIR = get_config_dir()
 
 
 def _default_domains_config_path() -> Path:
-    config_dir = get_config_dir()
-    preferred = config_dir / "domains.yml"
-    deprecated = config_dir / "universes.yml"
-    if preferred.exists() or not deprecated.exists():
-        return preferred
-    return deprecated
+    return get_config_dir() / "domains.yml"
 
 
 def _default_workspace_db_path() -> Path:
@@ -49,7 +44,7 @@ class NavigatorConfig:
     context_log_path: Path = field(
         default_factory=lambda: get_config_dir() / "context" / "log.ndjson"
     )
-    universes_config_path: Path = field(
+    domains_config_path: Path = field(
         default_factory=_default_domains_config_path
     )
     pid_file_path: Path = field(
@@ -70,15 +65,6 @@ class NavigatorConfig:
     telegram_token: str = ""                  # must be set outside repo config
     telegram_allowlist: list[str] = field(default_factory=list)  # user IDs
     telegram_remote_approval: bool = False    # disabled by default
-
-    @property
-    def domains_config_path(self) -> Path:
-        """Preferred alias for universes_config_path."""
-        return self.universes_config_path
-
-    @domains_config_path.setter
-    def domains_config_path(self, value: Path) -> None:
-        self.universes_config_path = value
 
     @property
     def workspace_db_path(self) -> Path:
@@ -175,8 +161,6 @@ def load_config(config_dir: Path | None = None) -> NavigatorConfig:
         cfg.context_log_path = _expand(raw["context_log"])
     if "domains_config" in raw:
         cfg.domains_config_path = _expand(raw["domains_config"])
-    elif "universes_config" in raw:
-        cfg.domains_config_path = _expand(raw["universes_config"])
 
     controller_cfg = raw.get("controller", {})
     cfg.controller_ttl_minutes = int(controller_cfg.get("ttl_minutes", 30))

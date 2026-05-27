@@ -17,7 +17,7 @@ from hermes_navigator.terminal_inventory import (
     TerminalTarget,
     capture_target,
 )
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 NO_SEND_BOUNDARY = "no send, no attach, no resume automation, no terminal mutation"
@@ -94,7 +94,7 @@ class SteerProposalArtifactPaths:
 
 
 def build_operator_steer_proposal(
-    detector: UniverseDetector,
+    detector: DomainDetector,
     target: str,
     message: str,
     source_command: str,
@@ -317,4 +317,3 @@ def _filename_timestamp(timestamp: str) -> str:
         .replace("-", "")
         .replace(".", "")
     )
-

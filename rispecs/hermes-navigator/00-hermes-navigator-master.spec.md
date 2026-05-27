@@ -10,14 +10,40 @@
 
 ---
 
+## Naming And State-Root Notice
+
+`Hermes Navigator` and `runtime/hermes-navigator/` are historical runtime names
+for this planning surface. The package is currently published under the
+transitional `ironsilk` codename, with `hnavig` and experimental `tide` CLI
+entry points. A new product/runtime name is expected soon; specs must treat
+`hermes-navigator`, `hnavig`, and `~/.hermes` as transitional identifiers, not
+settled product language.
+
+The organizing taxonomy is now:
+
+```text
+domain -> workspace/project -> session -> terminal/window/pane
+```
+
+`Domain` is the general context bucket. `Project` or `workspace` is a concrete
+repo/path/config inside a domain. Historical `universe` terminology is reserved
+for narrative-domain frameworks outside this Navigator surface and must not be
+used for Navigator organization, flags, examples, or new JSON contracts.
+
+The state root is also unsettled. `~/.hermes` remains a compatibility/default
+path until a product-owned dotfolder such as `~/.ironsilk` or `~/.miadi` is
+chosen deliberately.
+
+---
+
 ## Core Creative Intent
 
-Hermes Navigator enables William to **create a legible, navigable multiverse** — transforming 120 terminals across 3 active development universes from an environment where intelligence is buried into one where context surfaces instantly, enabling him to move between creative spaces with the same ease as walking between rooms.
+Hermes Navigator enables William to **create a legible, navigable domain/workspace** — transforming 120 terminals across 3 active development domains from an environment where intelligence is buried into one where context surfaces instantly, enabling him to move between creative spaces with the same ease as walking between rooms.
 
 The system exists not to fix fragmentation, but to **create the experience of cohesion**: every terminal, editor buffer, and session becomes a knowable node in a visible landscape.
 
-The deeper completion target is relational: the fourth universe should be able
-to learn from the prior three. Navigator therefore treats universes as
+The deeper completion target is relational: the fourth domain should be able
+to learn from the prior three. Navigator therefore treats domains as
 relation-bearing entities, not only as independent terminal buckets.
 
 ---
@@ -28,8 +54,8 @@ This version incorporates:
 
 - `runtime/hermes-navigator/` implementation in PR
   [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
-- `.mia/multiverse-context-spec.md` original structured prompt
-- `.mia/multiverse-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md`
+- `.mia/domain/workspace-context-spec.md` original structured prompt
+- `.mia/domain/workspace-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md`
 - `.mia/260429191911.claude-pr-267-review-01.txt`
 - `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md`
 - `.mia/2604291951--miadi-pr-267_rispecs_hermes-navigator_______Produc.perplexity.md`
@@ -42,37 +68,37 @@ This version incorporates:
 ### R — Reverse-engineer Current Reality
 
 **Factual baseline:**
-- 3 active development universes (Miadi, Aureon, Medicine Wheel)
+- 3 active development domains (Miadi, Aureon, Medicine Wheel)
 - ~120 active terminals across ~50-60 tmux windows
-- Context reconstruction overhead: 5-15 minutes per context switch between universes
+- Context reconstruction overhead: 5-15 minutes per context switch between domains
 - Current tools: tmux, git, manual naming conventions (partially followed)
 - Surveyed building blocks: tmux/tmuxp/Tmuxinator, WezTerm workspaces, Kitty
   sessions, Tabby profiles, iTerm2/tmux integration, and terminal-native agents
   such as Aider, OpenCode, Goose, ShellGPT, and Open Interpreter
 - Mobile continuity: Telegram is available but currently disconnected from desktop state
-- No systematic cross-terminal universe tagging exists
+- No systematic cross-terminal domain tagging exists
 
 **Intelligence that exists but is not legible:**
-- tmux pane working directories carry universe identity
-- git remote URLs encode universe ownership
+- tmux pane working directories carry domain identity
+- git remote URLs encode domain ownership
 - Shell env vars can encode context when set
 - tmux session/window names carry partial context when conventions hold
 
 **Cost of current reality:**
-- Re-reading open terminals to reconstruct "where am I" per universe
+- Re-reading open terminals to reconstruct "where am I" per domain
 - Losing mobile-to-desktop continuity: walk-away breaks context thread
-- No way to ask "what was happening in the Miadi universe 30 minutes ago"
+- No way to ask "what was happening in the Miadi domain 30 minutes ago"
 
 ### I — Intent-extract
 
 **What William wants to CREATE, not solve:**
 
-1. **Instant orientation** — ability to say "Hermes, show me the Miadi universe" and get a legible map of current state
+1. **Instant orientation** — ability to say "Hermes, show me the Miadi domain" and get a legible map of current state
 2. **Continuous context** — background process that knows where everything is, so William never reconstructs from scratch
 3. **Session continuity across channels** — start a thought on desktop, pick it up via Telegram while walking, return to desktop seamlessly
 4. **Minimal footprint active control** — propose, review, approve terminal actions without leaving the conversation
 5. **Skill-composable architecture** — Hermes Navigator as a reusable skill in the broader Hermes ecosystem
-6. **Relational multiverse learning** — a fourth universe can query what it should inherit, mirror, diverge from, or review across the first three
+6. **Relational domain/workspace learning** — a fourth domain can query what it should inherit, mirror, diverge from, or review across the first three
 
 ### S — Specify
 
@@ -93,11 +119,11 @@ All specs exportable as:
 
 | # | Current Reality | Desired Outcome | Natural Progression |
 |---|-----------------|-----------------|---------------------|
-| T1 | 120 terminals with no systematic universe labeling | Every terminal has a known universe identity with confidence score | Universe detection runs continuously; confidence degrades gracefully to heuristics |
-| T2 | Context reconstruction costs 5-15 min per context switch | Universe context surfaces in under 5 seconds on demand | Always-on collector maintains rolling context; query, don't reconstruct |
+| T1 | 120 terminals with no systematic domain labeling | Every terminal has a known domain identity with confidence score | Domain detection runs continuously; confidence degrades gracefully to heuristics |
+| T2 | Context reconstruction costs 5-15 min per context switch | Domain context surfaces in under 5 seconds on demand | Always-on collector maintains rolling context; query, don't reconstruct |
 | T3 | Desktop and Telegram are disconnected channels | Same named session reachable from desk overlay and Telegram with `/resume` | Session store persists cross-channel state; continuation_payload is channel-neutral |
 | T4 | Active control requires leaving the agent conversation | Proposed actions appear in an approval UI; one approval keystroke executes | ApprovalQueue bridges agent intent and terminal execution safely |
-| T5 | Universes are currently modeled as silos | Universe relations are queryable and can seed parity work | `universes.yml` records optional relations; later graph queries surface lessons |
+| T5 | Domains are currently modeled as silos | Domain relations are queryable and can seed parity work | `domains.yml` records optional relations; later graph queries surface lessons |
 | T6 | Runtime substrate choice drifted from original question | PR #267 is an honest greenfield Navigator package, not a Hermes/OpenClaw fork | Fork-base decision is documented; skill/runtime integration remains explicit |
 
 ---
@@ -106,13 +132,13 @@ All specs exportable as:
 
 By the end of Phase 3, William can:
 
-1. Open any terminal and within 5 seconds know which universe it belongs to (confidence ≥ 70%)
-2. Ask Hermes (desktop or Telegram) for the current state of any universe and receive a structured, time-stamped context snapshot
-3. Switch desktop focus to a universe's terminal group with a single command
+1. Open any terminal and within 5 seconds know which domain it belongs to (confidence ≥ 70%)
+2. Ask Hermes (desktop or Telegram) for the current state of any domain and receive a structured, time-stamped context snapshot
+3. Switch desktop focus to a domain's terminal group with a single command
 4. Propose a terminal action, review it in a minimal UI, and approve it without leaving the agent conversation
 5. Start a session named "aureon-refactor-2025", step away from the desk, and `/resume aureon-refactor-2025` in Telegram to continue exactly where they left off
-6. Install `hnavig` and have the above working with a single `universes.yml` config file
-7. Define a fourth universe in `universes.yml` with `learns_from` relations and ask Navigator which prior sessions/specs should seed it
+6. Install `hnavig` and have the above working with a single `domains.yml` config file
+7. Define a fourth domain in `domains.yml` with `learns_from` relations and ask Navigator which prior sessions/specs should seed it
 
 ---
 
@@ -121,7 +147,7 @@ By the end of Phase 3, William can:
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     HERMES NAVIGATOR v1                             │
-│                    Multiverse Context Layer                         │
+│                    Domain/Workspace Context Layer                         │
 └─────────────────────────────────────────────────────────────────────┘
 
   Environment Sources
@@ -133,10 +159,10 @@ By the end of Phase 3, William can:
        └─────────────┴─────────────┴─────────────┘
                            │
                     ┌──────▼──────┐
-                    │  Universe   │◄── universes.yml
+                    │  Domain   │◄── domains.yml
                     │  Detector   │     (R1)
                     └──────┬──────┘
-                           │ UniverseMatch[]
+                           │ DomainMatch[]
                     ┌──────▼──────┐
                     │  Context    │◄── tmux pane polling
                     │  Engine     │     (R2)
@@ -145,7 +171,7 @@ By the end of Phase 3, William can:
               ┌────────────┼────────────┐
               │            │            │
        ┌──────▼──────┐ ┌───▼──────┐ ┌──▼──────────┐
-       │  Session    │ │ Approval │ │  Universe   │
+       │  Session    │ │ Approval │ │  Domain   │
        │  Store      │ │ Queue    │ │  Focus      │
        │  (R7/SQLite)│ │  (R5)    │ │  (R4/libt.) │
        └──────┬──────┘ └───┬──────┘ └──────┬──────┘
@@ -168,7 +194,7 @@ at-keyboard desktop overlay.
 Navigator also owns an optional relational plane:
 
 ```text
-universes.yml relations -> Universe Relational Graph (R10)
+domains.yml relations -> Domain Relational Graph (R10)
                          -> parity/learning queries
                          -> optional NCP event export
 ```
@@ -189,7 +215,7 @@ This plane is schema-compatible in v1 and queryable in v2.
 | R3/R5 | Mode and safety | `07-mode-and-safety.spec.md` |
 | — | Threat model | `08-threat-model.spec.md` |
 | R6b | Telegram bridge | `09-telegram-bridge.spec.md` |
-| R10 | Universe relational graph | `10-universe-relational-graph.spec.md` |
+| R10 | Domain relational graph | `10-domain-relational-graph.spec.md` |
 
 **Exit criteria:**
 - Fork-base pivot is documented as greenfield `hnavig` package + Hermes skill manifest
@@ -198,12 +224,12 @@ This plane is schema-compatible in v1 and queryable in v2.
 - The relational graph is named and schema-compatible for v1
 
 ### Phase 1 — Minimum Useful Slice (R1 + R4)
-**Goal:** William can run `hnavig detect` and `hnavig focus <universe>` today.
+**Goal:** William can run `hnavig detect` and `hnavig focus <domain>` today.
 
 | Requirement | Component | File |
 |-------------|-----------|------|
-| R1 | Universe Detector | `universe_detector.py` |
-| R4 | Universe Focus | `focus.py` |
+| R1 | Domain Detector | `domain_detector.py` |
+| R4 | Domain Focus | `focus.py` |
 | — | CLI | `cli.py` |
 | — | Models | `models.py` |
 | — | Config | `config.py` |
@@ -211,7 +237,7 @@ This plane is schema-compatible in v1 and queryable in v2.
 **Exit criteria:**
 - `hnavig detect --cwd ~/src/Miadi` returns `miadi (confidence: PATH_PREFIX/70)`
 - `hnavig focus miadi` in OBSERVER mode prints terminal list
-- `universes.yml` is the single config source
+- `domains.yml` is the single config source
 
 ### Phase 2 — Context Engine + Approval UI (R2 + R5)
 **Goal:** Always-on context; proposed actions flow through approval.
@@ -227,7 +253,7 @@ This plane is schema-compatible in v1 and queryable in v2.
 
 **Exit criteria:**
 - `hnavig daemon` runs and writes `~/.hermes/context/latest.json`
-- `hnavig context --universe miadi` returns terminal list with recent commands
+- `hnavig context --domain miadi` returns terminal list with recent commands
 - `hnavig mode controller` activates action gating
 - A proposed action appears in approval queue before executing
 
@@ -248,18 +274,18 @@ the primary at-keyboard interface.
 - Telegram `/resume aureon-refactor` reaches the same session store
 - Desktop overlay can show the same session and approval queue through daemon socket
 
-### Phase 4 — Relational Multiverse (R10)
-**Goal:** Universe 4 can learn from universes 1-3 through configured relations
+### Phase 4 — Relational Domain/Workspace (R10)
+**Goal:** Domain 4 can learn from domains 1-3 through configured relations
 and later queryable graph memory.
 
 | Requirement | Component | File |
 |-------------|-----------|------|
-| R10 | Universe relation schema | `10-universe-relational-graph.spec.md` |
+| R10 | Domain relation schema | `10-domain-relational-graph.spec.md` |
 | — | NCP export adapter | Future |
 
 **Exit criteria:**
-- `universes.yml` accepts `direction` and `relations`
-- `relation.list(universe)` returns configured relations
+- `domains.yml` accepts `direction` and `relations`
+- `relation.list(domain)` returns configured relations
 - NCP export maps approved actions, rejected proposals, and session milestones
   to narrative events without becoming a dependency for core terminal commands
 
@@ -277,19 +303,19 @@ and later queryable graph memory.
 | OQ4 | Permission scaffolding? | Observer by default; active-controller human-enabled; per-action approval and audit. | Prevents agents from silently converting context into execution. |
 | OQ5 | Browser observer? | Deferred. | Terminal/tmux context provides the highest first return; browser integration is fragile. |
 | OQ6 | NCP 9.1 relationship? | Navigator is a sibling operating-level context layer that may export NCP-aligned events. | NCP should enrich narrative memory without blocking terminal primitives. |
-| OQ7 | Fourth universe learning from three? | Explicit relational graph, schema-compatible in v1 and queryable in v2. | The creative intent requires queryable relations, not only emergent proximity. |
+| OQ7 | Fourth domain learning from three? | Explicit relational graph, schema-compatible in v1 and queryable in v2. | The creative intent requires queryable relations, not only emergent proximity. |
 
 ### Implementation Decisions
 
 | # | Question | Decision | Rationale |
 |---|----------|----------|-----------|
 | D1 | Single binary or daemon+CLI? | Daemon + thin CLI client | CLI alone can't maintain rolling context; daemon enables always-on |
-| D2 | Universe config format? | Flat YAML at `~/.hermes/universes.yml` | Minimal friction; human-editable; version-controllable |
+| D2 | Domain config format? | Flat YAML at `~/.hermes/domains.yml` | Minimal friction; human-editable; version-controllable |
 | D3 | Session storage backend? | SQLite v1, Redis option for v2 | SQLite requires zero infra; Redis upgrade is additive |
 | D4 | Observer vs active-controller mode? | Human-enabled config flag + CLI/overlay toggle | Mode must survive enough to be useful but can expire/downgrade for safety |
 | D5 | Desktop vs Telegram timing? | Desktop overlay is R6a primary; Telegram is R6b Phase 3 | Walking continuity depends on session store; at-keyboard control needs desktop UI |
 | D6 | Browser context collection? | Deferred (v1 scope: terminals only) | Browser automation is fragile; terminal data is high-value and reliable |
-| D7 | Confidence threshold for action? | ≥40 for display, ≥50 observer focus report, ≥70 active focus, ≥80 auto-action | Actions on wrong universe are disruptive; display can tolerate lower confidence |
+| D7 | Confidence threshold for action? | ≥40 for display, ≥50 observer focus report, ≥70 active focus, ≥80 auto-action | Actions on wrong domain are disruptive; display can tolerate lower confidence |
 
 ---
 
@@ -297,11 +323,11 @@ and later queryable graph memory.
 
 ### Scenario 1 — Morning Orientation
 
-William sits down at 09:00. He types `hnavig context`. The navigator daemon (running since yesterday) returns a structured snapshot: 3 universes, 23 terminals detected, last Miadi activity 14 hours ago in `~/src/Miadi/rispecs/`. He types `hnavig focus miadi` and his tmux layout switches to the Miadi pane group. Context reconstruction time: under 10 seconds.
+William sits down at 09:00. He types `hnavig context`. The navigator daemon (running since yesterday) returns a structured snapshot: 3 domains, 23 terminals detected, last Miadi activity 14 hours ago in `~/src/Miadi/rispecs/`. He types `hnavig focus miadi` and his tmux layout switches to the Miadi pane group. Context reconstruction time: under 10 seconds.
 
 ### Scenario 2 — Walking with Continuity
 
-At 14:30, William names his current Miadi work session: `hnavig session create miadi-spec-sprint`. He walks away from the desk. From Telegram he sends `/resume miadi-spec-sprint`. The bot returns the session context: last universe, last 10 commands, last editor buffer path. He can continue the conversation thread from his phone. When he returns, `hnavig session resume miadi-spec-sprint` at the desk reloads the same state into his terminal session.
+At 14:30, William names his current Miadi work session: `hnavig session create miadi-spec-sprint`. He walks away from the desk. From Telegram he sends `/resume miadi-spec-sprint`. The bot returns the session context: last domain, last 10 commands, last editor buffer path. He can continue the conversation thread from his phone. When he returns, `hnavig session resume miadi-spec-sprint` at the desk reloads the same state into his terminal session.
 
 ### Scenario 3 — Safe Active Control
 
@@ -317,8 +343,8 @@ William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill t
 | Orchestration Contract | `rispecs/miadi-code/miadi-agent/contracts/02-orchestration-contract.spec.md` | Provider dispatch, action routing |
 | Responsibility Table | `rispecs/miadi-code/miadi-agent/contracts/03-responsibility-table.spec.md` | Ownership boundary |
 | Hermes Runtime Master | `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Parent runtime spec |
-| NCP / Story Layer | `stories/multiverse_3act_2512012121/` and NCP-aligned specs | Optional narrative export target; not required for core functions |
-| Universe Detection | `rispecs/hermes-navigator/01-universe-detection.spec.md` | R1 detail |
+| NCP / Story Layer | `stories/domain/workspace_3act_2512012121/` and NCP-aligned specs | Optional narrative export target; not required for core functions |
+| Domain Detection | `rispecs/hermes-navigator/01-domain-detection.spec.md` | R1 detail |
 | Context Engine | `rispecs/hermes-navigator/02-context-engine.spec.md` | R2 detail, including reserved `EditorCollector` API |
 | Session Store | `rispecs/hermes-navigator/03-session-store.spec.md` | R7 detail |
 | Skill Contract | `rispecs/hermes-navigator/04-skill-contract.spec.md` | R8 detail |
@@ -327,7 +353,7 @@ William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill t
 | Mode And Safety | `rispecs/hermes-navigator/07-mode-and-safety.spec.md` | R3/R5 state machine and approval safety |
 | Threat Model | `rispecs/hermes-navigator/08-threat-model.spec.md` | Safety review input |
 | Telegram Bridge | `rispecs/hermes-navigator/09-telegram-bridge.spec.md` | R6b walking continuity |
-| Universe Relational Graph | `rispecs/hermes-navigator/10-universe-relational-graph.spec.md` | R10 learning/parity relation layer |
+| Domain Relational Graph | `rispecs/hermes-navigator/10-domain-relational-graph.spec.md` | R10 learning/parity relation layer |
 
 ---
 
@@ -335,7 +361,7 @@ William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill t
 
 ```
 Phase 1 (now):
-  models.py → config.py → universe_detector.py → focus.py → cli.py
+  models.py → config.py → domain_detector.py → focus.py → cli.py
 
 Phase 2 (next):
   context_engine.py → approval_queue.py → daemon.py → cli.py (extend)
@@ -344,7 +370,7 @@ Phase 3 (future):
   desktop overlay → session_store.py → telegram_bridge.py → cli.py (extend)
 
 Phase 4 (future):
-  universes.yml relations → relation.list → parity/NCP exports
+  domains.yml relations → relation.list → parity/NCP exports
 ```
 
 ---

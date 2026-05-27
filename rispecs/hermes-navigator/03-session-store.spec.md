@@ -135,7 +135,7 @@ When `hnavig session resume <name>` (or Telegram `/resume <name>`) is called:
 2. Load the most recent `context_ref` snapshot from `~/.hermes/context/log.ndjson`
 3. Build response:
    - Session metadata (created, last active, channels used)
-   - Last 5 context refs summary (universe, terminal count, last cwd)
+   - Last 5 context refs summary (domain, terminal count, last cwd)
    - `continuation` payload (for agent rehydration)
 4. Update `last_active` and `channel_history`
 5. Return structured response to calling channel
@@ -154,7 +154,7 @@ Compatible with `01-launch-contract.spec.md`:
 ```json
 {
   "session_name": "aureon-refactor-2025",
-  "universe_id": "aureon",
+  "domain_id": "aureon",
   "last_snapshot_id": "uuid-...",
   "last_active_cwd": "~/src/aureon/lib/",
   "last_recent_commands": ["git status", "vim models.py", "pytest"],

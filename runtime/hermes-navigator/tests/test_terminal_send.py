@@ -18,7 +18,7 @@ from hermes_navigator.terminal_send import (
     execute_operator_send,
     load_reviewed_send_message,
 )
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 def _target() -> TerminalTarget:
@@ -33,8 +33,8 @@ def _target() -> TerminalTarget:
         session_attached=1,
         pid=1262335,
         command="node",
-        universe_id="nexus",
-        universe_confidence=80,
+        domain_id="nexus",
+        domain_confidence=80,
     )
 
 
@@ -84,7 +84,7 @@ def test_build_operator_send_plan_uses_resolved_pane_and_proposal_target(tmp_pat
         return_value=_target(),
     ):
         plan = build_operator_send_plan(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             target="7",
             message=message,
             message_source=source,
@@ -232,7 +232,7 @@ def test_execute_operator_send_uses_literal_flag_then_submit(tmp_path: Path) -> 
         return_value=_target(),
     ):
         plan = build_operator_send_plan(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             target="7",
             message="continue",
             message_source=load_reviewed_send_message(message="continue")[1],

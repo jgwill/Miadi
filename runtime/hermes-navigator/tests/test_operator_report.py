@@ -12,7 +12,7 @@ from click.testing import CliRunner
 from hermes_navigator.cli import main
 from hermes_navigator.models import WindowEvent
 from hermes_navigator.operator_report import OperatorReporter
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 class StubObserver:
@@ -63,7 +63,7 @@ def test_operator_report_groups_priority_worlds_and_duplicates(tmp_path: Path) -
     ]
 
     reporter = OperatorReporter(
-        UniverseDetector(tmp_path / "missing-universes.yml"),
+        DomainDetector(tmp_path / "missing-domains.yml"),
         observer=StubObserver(events),
     )
     report = reporter.build_report()

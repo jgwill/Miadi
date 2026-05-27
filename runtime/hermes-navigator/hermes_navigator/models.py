@@ -55,41 +55,21 @@ class DomainMatch:
 
     def __init__(
         self,
-        domain_id: str | None = None,
+        domain_id: str,
         confidence: int = 0,
         signal_type: str = "",
         source_detail: str = "",
-        *,
-        universe_id: str | None = None,
     ) -> None:
-        resolved_domain = domain_id if domain_id is not None else universe_id
-        if resolved_domain is None:
-            raise TypeError("DomainMatch requires domain_id")
-        self.domain_id = resolved_domain
+        self.domain_id = domain_id
         self.confidence = confidence
         self.signal_type = signal_type
         self.source_detail = source_detail
-
-    @property
-    def universe_id(self) -> str:
-        """Deprecated alias for domain_id."""
-        return self.domain_id
-
-    @universe_id.setter
-    def universe_id(self, value: str) -> None:
-        self.domain_id = value
 
     def is_actionable(self, mode: NavigatorMode) -> bool:
         """Return True if confidence meets the threshold for the given mode."""
         if mode == NavigatorMode.OBSERVER:
             return self.confidence >= THRESHOLD_FOCUS_OBSERVER
         return self.confidence >= THRESHOLD_FOCUS_ACTIVE
-
-
-# Deprecated compatibility aliases. Prefer Domain* names in new code.
-UniverseRelation = DomainRelation
-UniverseConfig = DomainConfig
-UniverseMatch = DomainMatch
 
 
 # Confidence thresholds (from spec decision log Q7)
@@ -99,41 +79,43 @@ THRESHOLD_FOCUS_ACTIVE: int = 70   # minimum to allow focus in active-controller
 THRESHOLD_AUTO_ACTION: int = 80    # minimum for automatic (no-approval) actions
 
 
-@dataclass
+@dataclass(init=False)
 class TerminalContext:
     """State of a single tmux pane."""
 
     pid: int
     cwd: str
     tmux_pane: str  # "%42"
-    universe_id: str | None
-    universe_confidence: int
+    domain_id: str | None
+    domain_confidence: int
     recent_commands: list[str] = field(default_factory=list)
     is_active: bool = False
     captured_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
 
-    @property
-    def domain_id(self) -> str | None:
-        """Preferred alias for universe_id."""
-        return self.universe_id
+    def __init__(
+        self,
+        pid: int,
+        cwd: str,
+        tmux_pane: str,
+        domain_id: str | None = None,
+        domain_confidence: int = 0,
+        recent_commands: list[str] | None = None,
+        is_active: bool = False,
+        captured_at: str | None = None,
+    ) -> None:
+        self.pid = pid
+        self.cwd = cwd
+        self.tmux_pane = tmux_pane
+        self.domain_id = domain_id
+        self.domain_confidence = domain_confidence
+        self.recent_commands = recent_commands or []
+        self.is_active = is_active
+        self.captured_at = captured_at or datetime.now(timezone.utc).isoformat()
 
-    @domain_id.setter
-    def domain_id(self, value: str | None) -> None:
-        self.universe_id = value
 
-    @property
-    def domain_confidence(self) -> int:
-        """Preferred alias for universe_confidence."""
-        return self.universe_confidence
-
-    @domain_confidence.setter
-    def domain_confidence(self, value: int) -> None:
-        self.universe_confidence = value
-
-
-@dataclass
+@dataclass(init=False)
 class ContextSnapshot:
     """Full environment state at a point in time."""
 
@@ -144,11 +126,23 @@ class ContextSnapshot:
     terminals: list[TerminalContext] = field(default_factory=list)
     desktop_windows: list["WindowEvent"] = field(default_factory=list)
     editor_buffers: list[str] = field(default_factory=list)  # Phase 2
-    universe_summary: dict[str, int] = field(default_factory=dict)
+    domain_summary: dict[str, int] = field(default_factory=dict)
 
-    def for_universe(self, universe_id: str) -> "ContextSnapshot":
-        """Deprecated alias for for_domain()."""
-        return self.for_domain(universe_id)
+    def __init__(
+        self,
+        snapshot_id: str | None = None,
+        timestamp: str | None = None,
+        terminals: list[TerminalContext] | None = None,
+        desktop_windows: list["WindowEvent"] | None = None,
+        editor_buffers: list[str] | None = None,
+        domain_summary: dict[str, int] | None = None,
+    ) -> None:
+        self.snapshot_id = snapshot_id or str(uuid.uuid4())
+        self.timestamp = timestamp or datetime.now(timezone.utc).isoformat()
+        self.terminals = terminals or []
+        self.desktop_windows = desktop_windows or []
+        self.editor_buffers = editor_buffers or []
+        self.domain_summary = domain_summary or {}
 
     def for_domain(self, domain_id: str) -> "ContextSnapshot":
         """Return a copy filtered to a specific domain."""
@@ -162,36 +156,24 @@ class ContextSnapshot:
             terminals=filtered,
             desktop_windows=filtered_windows,
             editor_buffers=self.editor_buffers,
-            universe_summary={
+            domain_summary={
                 domain_id: len(filtered) + len(filtered_windows),
             },
         )
-
-    @property
-    def domain_summary(self) -> dict[str, int]:
-        """Preferred alias for universe_summary."""
-        return self.universe_summary
-
-    @domain_summary.setter
-    def domain_summary(self, value: dict[str, int]) -> None:
-        self.universe_summary = value
 
     def to_dict(self) -> dict:
         """Serialize to a plain dict for JSON output."""
         return {
             "snapshot_id": self.snapshot_id,
             "timestamp": self.timestamp,
-            "domain_summary": self.universe_summary,
-            "universe_summary": self.universe_summary,
+            "domain_summary": self.domain_summary,
             "terminals": [
                 {
                     "tmux_pane": t.tmux_pane,
                     "pid": t.pid,
                     "cwd": t.cwd,
-                    "domain_id": t.universe_id,
-                    "domain_confidence": t.universe_confidence,
-                    "universe_id": t.universe_id,
-                    "universe_confidence": t.universe_confidence,
+                    "domain_id": t.domain_id,
+                    "domain_confidence": t.domain_confidence,
                     "is_active": t.is_active,
                     "recent_commands": t.recent_commands,
                     "captured_at": t.captured_at,
@@ -221,14 +203,14 @@ class NamedSession:
     status: str = "active"  # "active" | "archived"
 
 
-@dataclass
+@dataclass(init=False)
 class ProposedAction:
     """Approval queue item — action awaiting user review."""
 
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     description: str = ""
     action_type: str = "focus"  # focus | send_keys | spawn_terminal | run_local_command
-    target_universe: str = ""
+    target_domain: str = ""
     terminal_id: str | None = None  # tmux pane id
     command: str = ""
     requested_by: str = "local-user"  # provider/user/interface identity
@@ -240,34 +222,58 @@ class ProposedAction:
     expires_at: str | None = None  # optional expiry; daemon downgrades to expired
     rejection_reason: str | None = None
 
-    @property
-    def target_domain(self) -> str:
-        """Preferred alias for target_universe."""
-        return self.target_universe
+    def __init__(
+        self,
+        id: str | None = None,
+        description: str = "",
+        action_type: str = "focus",
+        target_domain: str = "",
+        terminal_id: str | None = None,
+        command: str = "",
+        requested_by: str = "local-user",
+        status: str = "pending",
+        created_at: str | None = None,
+        resolved_at: str | None = None,
+        expires_at: str | None = None,
+        rejection_reason: str | None = None,
+    ) -> None:
+        self.id = id or str(uuid.uuid4())
+        self.description = description
+        self.action_type = action_type
+        self.target_domain = target_domain
+        self.terminal_id = terminal_id
+        self.command = command
+        self.requested_by = requested_by
+        self.status = status
+        self.created_at = created_at or datetime.now(timezone.utc).isoformat()
+        self.resolved_at = resolved_at
+        self.expires_at = expires_at
+        self.rejection_reason = rejection_reason
 
-    @target_domain.setter
-    def target_domain(self, value: str) -> None:
-        self.target_universe = value
 
-
-@dataclass
+@dataclass(init=False)
 class FocusResult:
     """Result of a focus operation."""
 
-    universe: str
+    domain: str
     terminals_found: list[TerminalContext]
     action_taken: str  # "listed" | "proposed" | "switched" | "no_terminals" | "switch_failed"
     approval_required: bool = False
     proposed_target_pane: str | None = None  # pane to activate once approved
 
-    @property
-    def domain(self) -> str:
-        """Preferred alias for universe."""
-        return self.universe
-
-    @domain.setter
-    def domain(self, value: str) -> None:
-        self.universe = value
+    def __init__(
+        self,
+        domain: str,
+        terminals_found: list[TerminalContext] | None = None,
+        action_taken: str = "",
+        approval_required: bool = False,
+        proposed_target_pane: str | None = None,
+    ) -> None:
+        self.domain = domain
+        self.terminals_found = terminals_found or []
+        self.action_taken = action_taken
+        self.approval_required = approval_required
+        self.proposed_target_pane = proposed_target_pane
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +281,7 @@ class FocusResult:
 # ---------------------------------------------------------------------------
 
 
-@dataclass
+@dataclass(init=False)
 class WindowEvent:
     """Normalized desktop window event emitted by the DesktopObserver."""
 
@@ -288,12 +294,42 @@ class WindowEvent:
     pid: int = 0
     cwd: str | None = None
     repo_root: str | None = None
-    universe_id: str | None = None
-    universe_confidence: int = 0
+    domain_id: str | None = None
+    domain_confidence: int = 0
     activity_id: str | None = None   # KDE Plasma activity UUID
     desktop_id: str | None = None    # virtual desktop index
     focus_state: str = "background"  # "focused" | "background" | "minimized"
     context_confidence: int = 0      # 0-100
+
+    def __init__(
+        self,
+        timestamp: str | None = None,
+        window_id: str = "",
+        app: str = "",
+        title: str = "",
+        pid: int = 0,
+        cwd: str | None = None,
+        repo_root: str | None = None,
+        domain_id: str | None = None,
+        domain_confidence: int = 0,
+        activity_id: str | None = None,
+        desktop_id: str | None = None,
+        focus_state: str = "background",
+        context_confidence: int = 0,
+    ) -> None:
+        self.timestamp = timestamp or datetime.now(timezone.utc).isoformat()
+        self.window_id = window_id
+        self.app = app
+        self.title = title
+        self.pid = pid
+        self.cwd = cwd
+        self.repo_root = repo_root
+        self.domain_id = domain_id
+        self.domain_confidence = domain_confidence
+        self.activity_id = activity_id
+        self.desktop_id = desktop_id
+        self.focus_state = focus_state
+        self.context_confidence = context_confidence
 
     def to_dict(self) -> dict:
         return {
@@ -304,33 +340,13 @@ class WindowEvent:
             "pid": self.pid,
             "cwd": self.cwd,
             "repo_root": self.repo_root,
-            "domain_id": self.universe_id,
-            "domain_confidence": self.universe_confidence,
-            "universe_id": self.universe_id,
-            "universe_confidence": self.universe_confidence,
+            "domain_id": self.domain_id,
+            "domain_confidence": self.domain_confidence,
             "activity_id": self.activity_id,
             "desktop_id": self.desktop_id,
             "focus_state": self.focus_state,
             "context_confidence": self.context_confidence,
         }
-
-    @property
-    def domain_id(self) -> str | None:
-        """Preferred alias for universe_id."""
-        return self.universe_id
-
-    @domain_id.setter
-    def domain_id(self, value: str | None) -> None:
-        self.universe_id = value
-
-    @property
-    def domain_confidence(self) -> int:
-        """Preferred alias for universe_confidence."""
-        return self.universe_confidence
-
-    @domain_confidence.setter
-    def domain_confidence(self, value: int) -> None:
-        self.universe_confidence = value
 
 
 class SceneProfile(str, Enum):
@@ -360,7 +376,7 @@ class Scene:
 
     scene_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     name: str = ""
-    project_id: str = ""    # universe_id or project name
+    project_id: str = ""    # domain id or project name
     project_path: str = ""  # absolute path to repo root
     profile: SceneProfile = SceneProfile.CODING
     issue_ref: str | None = None

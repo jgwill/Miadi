@@ -20,7 +20,7 @@ def test_cli_doctor_json_reports_release_gate_surfaces(
 ) -> None:
     monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
     monkeypatch.delenv("HERMES_HOME", raising=False)
-    (tmp_path / "universes.yml").write_text("universes: []\n")
+    (tmp_path / "domains.yml").write_text("domains: []\n")
     (tmp_path / "context").mkdir()
     (tmp_path / "context" / "latest.json").write_text("{}")
 
@@ -86,8 +86,8 @@ def test_source_version_and_cli_help_are_reconciled(
     pyproject = tomllib.loads(
         Path(__file__).resolve().parents[1].joinpath("pyproject.toml").read_text()
     )
-    assert pyproject["project"]["version"] == "0.9.0"
-    assert __version__ == "0.9.0"
+    assert pyproject["project"]["version"] == "0.9.4"
+    assert __version__ == "0.9.4"
 
     result = CliRunner().invoke(main, ["--help"])
 
@@ -112,5 +112,4 @@ def test_init_writes_domains_registry(
     assert result.exit_code == 0
     assert tmp_path.joinpath("config.yml").exists()
     assert tmp_path.joinpath("domains.yml").exists()
-    assert not tmp_path.joinpath("universes.yml").exists()
     assert "domains_config" in tmp_path.joinpath("config.yml").read_text()

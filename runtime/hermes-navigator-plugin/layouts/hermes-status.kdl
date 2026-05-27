@@ -34,7 +34,7 @@ layout {
             ingest_script "hnavig-zellij-ingest"
 
             // Compact daemon snapshot file written by the Python daemon.
-            // The plugin reads this for universe/mode/pending-proposals display.
+            // The plugin reads this for domain/mode/pending-proposals display.
             snapshot_path "~/.hermes/context-snapshot.json"
         }
     }

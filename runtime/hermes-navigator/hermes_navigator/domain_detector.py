@@ -4,9 +4,6 @@ Domain Detector — R1 of Hermes Navigator.
 
 Preferred taxonomy:
   domain -> workspace -> session -> pane
-
-Compatibility:
-  universe remains a deprecated config/API alias for the 0.9.x release cycle.
 """
 
 from __future__ import annotations
@@ -37,28 +34,7 @@ _CONFIDENCE = {
 
 
 def _default_config_path() -> Path:
-    config_dir = get_config_dir()
-    preferred = config_dir / "domains.yml"
-    deprecated = config_dir / "universes.yml"
-    if preferred.exists() or not deprecated.exists():
-        return preferred
-    return deprecated
-
-
-def _compat_config_path(config_path: Path) -> Path:
-    try:
-        if config_path.exists():
-            return config_path
-    except (OSError, PermissionError):
-        return config_path
-    if config_path.name == "domains.yml":
-        deprecated = config_path.with_name("universes.yml")
-        try:
-            if deprecated.exists():
-                return deprecated
-        except (OSError, PermissionError):
-            return config_path
-    return config_path
+    return get_config_dir() / "domains.yml"
 
 
 class DomainDetector:
@@ -68,7 +44,7 @@ class DomainDetector:
     """
 
     def __init__(self, config_path: Path | None = None) -> None:
-        self._config_path = _compat_config_path(config_path or _default_config_path())
+        self._config_path = config_path or _default_config_path()
         self._domains: list[DomainConfig] = []
         self.load_domains()
 
@@ -95,10 +71,7 @@ class DomainDetector:
             self._domains = []
             return self._domains
 
-        entries = raw.get("domains")
-        if entries is None:
-            entries = raw.get("universes", [])
-
+        entries = raw.get("domains", [])
         domains = []
         for entry in entries:
             relations = [
@@ -124,10 +97,6 @@ class DomainDetector:
         self._domains = domains
         return self._domains
 
-    def load_universes(self) -> list[DomainConfig]:
-        """Deprecated alias for load_domains()."""
-        return self.load_domains()
-
     def _resolve_name(self, candidate: str) -> DomainConfig | None:
         """Resolve a domain name or alias to its config."""
         for domain in self._domains:
@@ -144,20 +113,17 @@ class DomainDetector:
         Check explicit domain selectors in the provided environment dict.
 
         Preferred global selector: HERMES_DOMAIN.
-        Deprecated alias: HERMES_UNIVERSE.
         Also checks per-domain env_var fields.
         """
-        for key in ("HERMES_DOMAIN", "HERMES_UNIVERSE"):
-            val = env.get(key, "").strip()
-            if not val:
-                continue
+        val = env.get("HERMES_DOMAIN", "").strip()
+        if val:
             domain = self._resolve_name(val)
             if domain:
                 return DomainMatch(
                     domain_id=domain.name,
                     confidence=_CONFIDENCE["EXPLICIT"],
                     signal_type="EXPLICIT",
-                    source_detail=f"{key}={val}",
+                    source_detail=f"HERMES_DOMAIN={val}",
                 )
 
         for domain in self._domains:
@@ -394,12 +360,3 @@ class DomainDetector:
     def domains(self) -> list[DomainConfig]:
         """Return loaded domain configs."""
         return self._domains
-
-    @property
-    def universes(self) -> list[DomainConfig]:
-        """Deprecated alias for domains."""
-        return self._domains
-
-
-# Deprecated compatibility alias. Prefer DomainDetector in new code.
-UniverseDetector = DomainDetector

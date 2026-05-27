@@ -15,7 +15,7 @@ def test_project_create_and_load(tmp_path: Path) -> None:
     project = HnavigProject.create(
         project_dir,
         name="Workspace",
-        universe="miadi",
+        domain="miadi",
         issue_ref="#265",
     )
 
@@ -24,7 +24,7 @@ def test_project_create_and_load(tmp_path: Path) -> None:
     assert project_dir.joinpath(".hnavig.yaml").exists()
     assert project.name == "Workspace"
     assert loaded.name == "Workspace"
-    assert loaded.universe == "miadi"
+    assert loaded.domain == "miadi"
     assert loaded.issue_ref == "#265"
 
 
@@ -44,7 +44,7 @@ def test_project_load_missing_file_returns_defaults(tmp_path: Path) -> None:
     loaded = HnavigProject.load(tmp_path)
 
     assert loaded.name == tmp_path.name
-    assert loaded.universe == ""
+    assert loaded.domain == ""
     assert loaded.notes == []
 
 

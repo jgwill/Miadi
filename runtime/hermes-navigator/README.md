@@ -1,23 +1,30 @@
-# ironsilk — Multiverse Context Management
+# ironsilk — Domain/Workspace Context Management
 <!-- Ref: jgwill/Miadi#265 -->
 
 > **Naming note** — `ironsilk` is the PyPI codename for this package during the
 > active refactoring phase of the platform. The underlying runtime was developed
 > as `hermes-navigator` (now deprecated → https://pypi.org/project/hermes-navigator/).
 > The final product identity and package name are not yet settled.
-> The CLI entry-points (`hnavig` and `ironsilk`) and the Python import path
+> The CLI entry-points (`hnavig` and experimental `tide`) and the Python import path
 > (`hermes_navigator`) are unchanged.
 > Once the product name is confirmed, `ironsilk` will transition to the canonical name.
+>
+> **State-root note** — `~/.hermes` is also transitional. A product-owned
+> dotfolder such as `~/.ironsilk` or `~/.miadi` must be chosen before this
+> becomes a durable user-state contract.
 
 
 ## description
-Hermes Navigator (`hnavig`) is the v1 implementation of the Hermes Navigator multiverse context management system. It gives William (and any local Hermes-class agent) instant orientation across 3 active development universes and ~120 terminals.
+`ironsilk` currently ships the historical Hermes Navigator implementation behind
+the `hnavig` and experimental `tide` CLI entry points. It gives William (and any
+local Hermes-class agent) instant orientation across active development domains
+and many terminal surfaces.
 
 ## What It Does
 
-- **R1 — Universe Detection:** Auto-detects which universe each terminal/tmux pane belongs to, using a priority chain of signals (env var → tmux name → git remote → path prefix → heuristic)
-- **R4 — Terminal Focus:** Lists or switches tmux focus to a universe's terminal group
-- **R2 — Context Engine:** Always-on background collector that builds a queryable snapshot of all terminal activity, scoped by universe
+- **R1 — Domain Detection:** Auto-detects which domain each terminal/tmux pane belongs to, using a priority chain of signals (env var → tmux name → git remote → path prefix → heuristic)
+- **R4 — Terminal Focus:** Lists or switches tmux focus to a domain's terminal group
+- **R2 — Context Engine:** Always-on background collector that builds a queryable snapshot of all terminal activity, scoped by domain
 - **R5 — Approval Queue:** Proposed terminal actions flow through a review queue before execution
 - **R7 — Session Store:** Named persistent sessions resumable from desktop or Telegram (`/resume <name>`)
 - **R8 — Skill Interface:** Packaged as a Hermes skill, callable from any Hermes-class agent
@@ -33,18 +40,18 @@ Hermes Navigator (`hnavig`) is the v1 implementation of the Hermes Navigator mul
 cd runtime/hermes-navigator
 pip install -e .
 
-# Configure universes
+# Configure domains
 mkdir -p ~/.hermes
-cp examples/universes.yml ~/.hermes/universes.yml
-# Edit ~/.hermes/universes.yml to match your universe roots
+cp examples/domains.yml ~/.hermes/domains.yml
+# Edit ~/.hermes/domains.yml to match your domain roots
 
-# Detect universe for current directory
+# Detect domain for current directory
 hnavig detect
 
 # Detect for a specific path
 hnavig detect --cwd ~/src/Miadi
 
-# List terminals for a universe
+# List terminals for a domain
 hnavig focus miadi
 
 # Show context snapshot
@@ -86,7 +93,7 @@ pip install -e .
 
 What this does:
 - sets `HNAVIG_HOME` to an isolated temp directory
-- writes a one-universe config pointed at the repo you pass in
+- writes a one-domain config pointed at the repo you pass in
 - captures a persisted context snapshot when the demo scene is frozen
 - runs `detect`, `ecf observe`, `scene activate`, `scene list`, `scene snapshot`, and `scene resume`
 - leaves the generated SQLite/files behind so you can inspect them after the run
@@ -102,10 +109,10 @@ hnavig detect --cwd /usr/local/src/mightyeagle
 
 ## Configuration
 
-### `~/.hermes/universes.yml` — Universe Registry
+### `~/.hermes/domains.yml` — Domain Registry
 
 ```yaml
-universes:
+domains:
   - name: miadi
     aliases: [main, mia]
     roots:
@@ -113,7 +120,7 @@ universes:
       - ~/work/Miadi
     remotes:
       - "github.com/jgwill/Miadi"
-    env_var: "MIADI_UNIVERSE"
+    env_var: "MIADI_DOMAIN"
     tmux_pattern: "miadi-*"
 
   - name: aureon
@@ -125,7 +132,7 @@ universes:
     tmux_pattern: "aureon-*"
 ```
 
-See `examples/universes.yml` for a full example.
+See `examples/domains.yml` for a full example.
 
 ### `~/.hermes/config.yml` — Navigator Config
 
@@ -134,7 +141,7 @@ mode: observer           # observer | controller
 daemon_interval: 5.0     # seconds between context polls
 session_db: ~/.hermes/sessions.db
 context_log: ~/.hermes/context/log.ndjson
-universes_config: ~/.hermes/universes.yml
+domains_config: ~/.hermes/domains.yml
 ```
 
 See `examples/config.yml` for full options.
@@ -146,7 +153,7 @@ See `examples/config.yml` for full options.
 ### Detection
 
 ```bash
-# Detect universe for current directory
+# Detect domain for current directory
 hnavig detect
 
 # Detect for specific cwd
@@ -162,7 +169,7 @@ hnavig detect --all-panes
 ### Focus (R4)
 
 ```bash
-# List terminals for a universe (observer mode)
+# List terminals for a domain (observer mode)
 hnavig focus miadi
 
 # List matching desktop terminal windows (Terminator/Konsole/etc.)
@@ -174,7 +181,7 @@ hnavig mode controller
 hnavig focus miadi --desktop --activate
 hnavig focus miadi --desktop --activate --window-id 0x00eaf0d8
 
-# Activate tmux focus to universe pane group (controller mode required)
+# Activate tmux focus to domain pane group (controller mode required)
 hnavig mode controller
 hnavig focus miadi
 ```
@@ -224,7 +231,7 @@ The registry is a read-only awareness surface after capture: `save` appends a
 timestamped snapshot under the Navigator state directory, `last-known` reads the
 newest persisted snapshot, and `drift` compares current tmux state with that
 snapshot. It stores observed tmux fields separately from inferred Navigator
-fields such as universe and attach commands.
+fields such as domain and attach commands.
 
 `operator checkpoint` combines current terminals, the last-known registry
 metadata, drift summary, stale/last-seen hints, and safe entry commands. It does
@@ -244,8 +251,8 @@ send input, attach, resume, or require controller mode.
 # Show full context snapshot
 hnavig context
 
-# Filter by universe
-hnavig context --universe miadi
+# Filter by domain
+hnavig context --domain miadi
 
 # JSON output
 hnavig context --format json
@@ -329,7 +336,7 @@ hnavig scene activate /path/to/project --launch
 
 ### User Service
 
-Hermes Navigator should run as a **user service**, not a root/system service.
+The ironsilk daemon should run as a **user service**, not a root/system service.
 It observes your user terminals, desktop windows, tmux panes, and user-owned
 state. The service writes a systemd user unit at
 `~/.config/systemd/user/hermes-navigator.service`.
@@ -359,7 +366,7 @@ There is not yet a real floating Hermes window. The current working surfaces
 are:
 
 - `hnavig context` — current daemon snapshot, including desktop windows
-- `hnavig focus <universe> --desktop` — matching terminal windows
+- `hnavig focus <domain> --desktop` — matching terminal windows
 - `hnavig session ...` — named session continuity
 - `app/docs/miadi-agent/navigator` — an interactive docs/mock UI that shows the
   intended overlay, approval queue, sessions, and Telegram continuity story
@@ -373,7 +380,7 @@ next product step.
 ## Architecture Overview
 
 ```
-universes.yml ──► UniverseDetector ──► ContextEngine ──► Daemon
+domains.yml ──► DomainDetector ──► ContextEngine ──► Daemon
                                               │
                                      ┌────────┼─────────┐
                                      │        │         │
@@ -383,7 +390,7 @@ universes.yml ──► UniverseDetector ──► ContextEngine ──► Daemo
 ```
 
 **Data flow (Phase 1):**
-1. `UniverseDetector` reads `universes.yml` and detects universe identity for tmux panes
+1. `DomainDetector` reads `domains.yml` and detects domain identity for tmux panes
 2. `ContextEngine` polls tmux and desktop windows every N seconds and builds `ContextSnapshot`
 3. `Daemon` runs `ContextEngine.start_continuous()` and writes to `~/.hermes/`
 4. CLI commands query the daemon or directly invoke detection/focus
@@ -394,8 +401,8 @@ universes.yml ──► UniverseDetector ──► ContextEngine ──► Daemo
 
 The navigator is packaged as a Hermes skill at `skills/navigator.skill.yml`. Any Hermes-class agent can load this manifest and call:
 
-- `navigator.focus(universe)` — list or activate universe terminal group
-- `navigator.context(universe?, format?)` — get context snapshot
+- `navigator.focus(domain)` — list or activate domain terminal group
+- `navigator.context(domain?, format?)` — get context snapshot
 - `navigator.propose(action)` — queue a terminal action for approval
 - `navigator.session.resume(name)` — rehydrate a named session
 - `navigator.session.list()` — list all sessions
@@ -422,7 +429,7 @@ runtime/hermes-navigator/
 │   ├── __init__.py         # package init
 │   ├── models.py           # data models
 │   ├── config.py           # config management
-│   ├── universe_detector.py  # R1 — universe detection
+│   ├── domain_detector.py  # R1 — domain detection
 │   ├── context_engine.py   # R2 — always-on context
 │   ├── session_store.py    # R7 — named sessions (SQLite)
 │   ├── focus.py            # R4 — terminal focus
@@ -432,7 +439,7 @@ runtime/hermes-navigator/
 ├── skills/
 │   └── navigator.skill.yml  # Hermes skill manifest
 ├── examples/
-│   ├── universes.yml        # example universe config
+│   ├── domains.yml        # example domain config
 │   └── config.yml           # example navigator config
 ├── pyproject.toml
 └── README.md
@@ -443,7 +450,7 @@ runtime/hermes-navigator/
 ## Specs
 
 - Master: `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
-- Universe Detection: `rispecs/hermes-navigator/01-universe-detection.spec.md`
+- Domain Detection: `rispecs/hermes-navigator/01-domain-detection.spec.md`
 - Context Engine: `rispecs/hermes-navigator/02-context-engine.spec.md`
 - Session Store: `rispecs/hermes-navigator/03-session-store.spec.md`
 - Skill Contract: `rispecs/hermes-navigator/04-skill-contract.spec.md`
@@ -452,5 +459,5 @@ runtime/hermes-navigator/
 - Mode And Safety: `rispecs/hermes-navigator/07-mode-and-safety.spec.md`
 - Threat Model: `rispecs/hermes-navigator/08-threat-model.spec.md`
 - Telegram Bridge: `rispecs/hermes-navigator/09-telegram-bridge.spec.md`
-- Universe Relational Graph: `rispecs/hermes-navigator/10-universe-relational-graph.spec.md`
+- Domain Relational Graph: `rispecs/hermes-navigator/10-domain-relational-graph.spec.md`
 - Status: `rispecs/hermes-navigator/STATUS.md`

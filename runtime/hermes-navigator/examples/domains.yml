@@ -1,6 +1,7 @@
-# Hermes Navigator - Domain Registry
-# Ref: jgwill/Miadi#337
-# Place this file at: ~/.hermes/domains.yml
+# ironsilk / Navigator - Domain Registry
+# Ref: jgwill/Miadi#265, jgwill/Miadi#337
+# Current default location: ~/.hermes/domains.yml
+# State-root naming is transitional pending the ironsilk/Miadi decision.
 #
 # Domain detection signal priority (highest confidence wins):
 #   1. HERMES_DOMAIN env var    (confidence: 100)
@@ -9,72 +10,79 @@
 #   4. path roots prefix match  (confidence:  70)
 #   5. process heuristic        (confidence:  50, planned)
 #
-# Deprecated compatibility:
-#   ~/.hermes/universes.yml and a top-level "universes:" key are accepted for
-#   the 0.9.x release cycle. Prefer domains.yml and "domains:" in new config.
-#
-# Relational graph fields (optional, R10 schema-compatible v1):
-#   direction: Medicine Wheel direction (east/west/north/south)
-#   relations:
-#     - type: learns_from | teaches | inherits_from | mirrors | diverges_from | synchronizes_with
-#       target: <domain name>
-#       rationale: <optional human-readable context>
+# Vocabulary:
+#   domain    -> organizing context bucket
+#   workspace -> concrete repo/project path inside a domain
+#   session   -> named work continuation
+#   pane      -> terminal/window surface
 
 domains:
-  - name: miadi
-    aliases: [main, mia]
+  - name: ironsilk
+    aliases: [is, navigator]
     roots:
-      - ~/src/Miadi
-      - ~/work/Miadi
-      - ~/runner/work/Miadi/Miadi
+      - /usr/local/src/ironsilk
     remotes:
       - "github.com/jgwill/Miadi"
-    env_var: "MIADI_DOMAIN"
-    tmux_pattern: "miadi-*"
+    env_var: "IRONSILK_DOMAIN"
+    tmux_pattern: "ironsilk-*"
     direction: east
     relations:
       - type: synchronizes_with
-        target: aureon
-        rationale: "Runtime contract parity"
+        target: mighty-eagle
+        rationale: "Agent runtime and orchestration contract parity"
       - type: teaches
-        target: fourth-domain
-        rationale: "Spec-first runtime boundary lessons"
+        target: miadi-orchestration-kit
+        rationale: "Reusable operator workflow patterns"
 
-  - name: aureon
-    aliases: [aur]
+  - name: mighty-eagle
+    aliases: [me, eagle]
     roots:
-      - ~/src/aureon
-      - ~/work/aureon
+      - /usr/local/src/mightyeagle
     remotes:
-      - "github.com/jgwill/aureon"
-    tmux_pattern: "aureon-*"
+      - "github.com/jgwill/MightyEagle"
+      - "github.com/jgwill/mightyeagle"
+    env_var: "MIGHTYEAGLE_DOMAIN"
+    tmux_pattern: "mightyeagle-*"
     direction: west
     relations:
       - type: synchronizes_with
-        target: miadi
-        rationale: "Runtime contract parity"
+        target: ironsilk
+        rationale: "Shared Miadi-Agent promotion path"
+
+  - name: miadi-orchestration-kit
+    aliases: [mok, orchestration]
+    roots:
+      - /workspace/repos/jgwill/miadi-orchestration-kit
+    remotes:
+      - "github.com/jgwill/miadi-orchestration-kit"
+    env_var: "MIADI_ORCHESTRATION_DOMAIN"
+    tmux_pattern: "mok-*"
+    direction: south
+    relations:
+      - type: learns_from
+        target: ironsilk
+        rationale: "Navigator operator recipes and handoff templates"
 
   - name: medicine-wheel
     aliases: [mw, wheel]
     roots:
-      - ~/src/medicine-wheel
-      - ~/work/medicine-wheel
+      - /workspace/repos/jgwill/medicine-wheel
     remotes:
       - "github.com/jgwill/medicine-wheel"
-    tmux_pattern: "wheel-*"
+    env_var: "MEDICINE_WHEEL_DOMAIN"
+    tmux_pattern: "medicine-wheel-*"
     direction: north
-
-  - name: fourth-domain
-    roots:
-      - ~/src/fourth
-    direction: south
     relations:
-      - type: learns_from
-        target: miadi
-        rationale: "Runtime and spec-first boundary lessons"
-      - type: learns_from
-        target: aureon
-        rationale: "Cross-domain parity patterns"
-      - type: learns_from
-        target: medicine-wheel
-        rationale: "Indigenous ontology and ceremony protocol"
+      - type: teaches
+        target: ironsilk
+        rationale: "Direction-based protocol and relational accountability"
+
+  - name: coaia-visualizer
+    aliases: [coaia, visualizer]
+    roots:
+      - /a/src/coaia-visualizer
+    remotes:
+      - "github.com/jgwill/coaia-visualizer"
+    env_var: "COAIA_VISUALIZER_DOMAIN"
+    tmux_pattern: "coaia-*"
+    direction: east

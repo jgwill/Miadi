@@ -42,10 +42,10 @@ class NewProjectScreen(ModalScreen[HnavigProject | None]):
 
     BINDINGS = [("escape", "cancel", "Cancel")]
 
-    def __init__(self, current_dir: Path, detected_universe: str = "") -> None:
+    def __init__(self, current_dir: Path, detected_domain: str = "") -> None:
         super().__init__()
         self.current_dir = current_dir
-        self.detected_universe = detected_universe
+        self.detected_domain = detected_domain
 
     def compose(self) -> ComposeResult:
         with Container(id="new-project-dialog"):
@@ -54,8 +54,8 @@ class NewProjectScreen(ModalScreen[HnavigProject | None]):
                 yield Label(f"Directory: {self.current_dir}")
                 yield Label("Project name", classes="new-project-label")
                 yield Input(value=self.current_dir.name, id="project-name")
-                yield Label("Universe", classes="new-project-label")
-                yield Input(value=self.detected_universe, id="project-universe")
+                yield Label("Domain", classes="new-project-label")
+                yield Input(value=self.detected_domain, id="project-domain")
                 yield Label("Issue ref", classes="new-project-label")
                 yield Input(placeholder="#265", id="project-issue")
                 yield Label("Description", classes="new-project-label")
@@ -78,7 +78,7 @@ class NewProjectScreen(ModalScreen[HnavigProject | None]):
         project = HnavigProject(
             name=self.query_one("#project-name", Input).value.strip() or self.current_dir.name,
             description=self.query_one("#project-description", Input).value.strip(),
-            universe=self.query_one("#project-universe", Input).value.strip(),
+            domain=self.query_one("#project-domain", Input).value.strip(),
             issue_ref=self.query_one("#project-issue", Input).value.strip(),
         )
         self.dismiss(project)
@@ -88,7 +88,7 @@ class NewProjectScreen(ModalScreen[HnavigProject | None]):
             project = HnavigProject(
                 name=self.query_one("#project-name", Input).value.strip() or self.current_dir.name,
                 description=self.query_one("#project-description", Input).value.strip(),
-                universe=self.query_one("#project-universe", Input).value.strip(),
+                domain=self.query_one("#project-domain", Input).value.strip(),
                 issue_ref=self.query_one("#project-issue", Input).value.strip(),
             )
             self.dismiss(project)

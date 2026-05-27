@@ -23,7 +23,7 @@ def queue(tmp_path):
 def _make_action(**kwargs) -> ProposedAction:
     defaults: dict = dict(
         description="test action",
-        target_universe="miadi",
+        target_domain="miadi",
         command="echo hello",
     )
     defaults.update(kwargs)

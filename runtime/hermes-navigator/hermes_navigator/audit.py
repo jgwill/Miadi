@@ -108,7 +108,7 @@ class AuditLogger:
         self,
         action_id: str,
         action_type: str,
-        target_universe: str,
+        target_domain: str,
         terminal_id: str | None,
         command: str,
         requested_by: str = "local-user",
@@ -117,7 +117,7 @@ class AuditLogger:
             "event": "proposal.created",
             "action_id": action_id,
             "action_type": action_type,
-            "target_universe": target_universe,
+            "target_domain": target_domain,
             "terminal_id": terminal_id,
             "command": _command_repr(command),
         })
@@ -125,7 +125,7 @@ class AuditLogger:
     def log_proposal_approved(
         self,
         action_id: str,
-        target_universe: str,
+        target_domain: str,
         terminal_id: str | None,
         command: str,
         approved_via: str = "cli",
@@ -133,7 +133,7 @@ class AuditLogger:
         self._append(_AUDIT_FILE, {
             "event": "proposal.approved",
             "action_id": action_id,
-            "target_universe": target_universe,
+            "target_domain": target_domain,
             "terminal_id": terminal_id,
             "command_sha256": hashlib.sha256(command.encode()).hexdigest(),
             "approved_by": "local-user",
@@ -162,14 +162,14 @@ class AuditLogger:
     def log_proposal_executed(
         self,
         action_id: str,
-        target_universe: str,
+        target_domain: str,
         terminal_id: str | None,
         command: str,
     ) -> None:
         self._append(_AUDIT_FILE, {
             "event": "proposal.executed",
             "action_id": action_id,
-            "target_universe": target_universe,
+            "target_domain": target_domain,
             "terminal_id": terminal_id,
             "command_sha256": hashlib.sha256(command.encode()).hexdigest(),
         })

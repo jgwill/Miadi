@@ -15,12 +15,12 @@ a local orchestrator (Hermes Navigator / `hnavig`) activate or resume scoped
 workspace scenes.
 
 ECF adds to Hermes Navigator three new planes on top of the existing tmux
-universe-detection substrate:
+domain-detection substrate:
 
 | Plane | Component | CLI |
 |-------|-----------|-----|
 | Observation | `DesktopObserver` | `hnavig ecf observe` |
-| Context graph | existing `ContextEngine` + `UniverseDetector` | `hnavig context` |
+| Context graph | existing `ContextEngine` + `DomainDetector` | `hnavig context` |
 | Actuation | `SceneStore` + `SceneLauncher` | `hnavig scene *` |
 
 ---
@@ -83,7 +83,7 @@ hnavig ecf observe [--format table|json] [--stream]
 ```
 scene_id            UUID
 name                human name (default: repo dirname)
-project_id          universe ID or project name
+project_id          domain ID or project name
 project_path        absolute path to repo root
 profile             SceneProfile
 issue_ref           optional issue reference (e.g. jgwill/Miadi#250)
@@ -157,7 +157,7 @@ hnavig scene list [--archived] [--format json|table]
 ## Implementation sequence completed
 
 1. ✅ `ecf-observe` — `DesktopObserver` with wmctrl + /proc fallback
-2. ✅ `ecf-classify` — existing `UniverseDetector` + `repo_root` in WindowEvent
+2. ✅ `ecf-classify` — existing `DomainDetector` + `repo_root` in WindowEvent
 3. ✅ `ecf-store` — `SceneStore` SQLite backend
 4. ✅ `ecf-launch` — `SceneLauncher` (controller mode)
 5. ✅ `scene.activate`, `scene.snapshot`, `scene.resume` contracts in CLI

@@ -177,10 +177,10 @@ class TelegramBridge:
         if not self._allowed(update):
             await self._deny(update, context)
             return
-        from hermes_navigator.universe_detector import UniverseDetector
+        from hermes_navigator.domain_detector import DomainDetector
         from hermes_navigator.context_engine import ContextEngine
 
-        detector = UniverseDetector(self._config.universes_config_path)
+        detector = DomainDetector(self._config.domains_config_path)
         engine = ContextEngine(detector, self._config.context_log_path.parent)
         snapshot = engine.get_context()
 
@@ -188,8 +188,8 @@ class TelegramBridge:
             text = "No context available. Run `hnavig daemon` to collect context."
         else:
             lines = [f"Context — {snapshot.timestamp[:16]}"]
-            for u, count in snapshot.universe_summary.items():
-                lines.append(f"  {u}: {count} terminal(s)")
+            for domain, count in snapshot.domain_summary.items():
+                lines.append(f"  {domain}: {count} terminal(s)")
             text = "\n".join(lines)
 
         if update.message:
@@ -214,7 +214,7 @@ class TelegramBridge:
             for a in pending:
                 cmd_preview = a.command[:60] + ("…" if len(a.command) > 60 else "")
                 lines.append(
-                    f"  [{a.id[:8]}] {a.action_type} → {a.target_universe}\n"
+                    f"  [{a.id[:8]}] {a.action_type} → {a.target_domain}\n"
                     f"    cmd: {cmd_preview}"
                 )
             text = "\n".join(lines)

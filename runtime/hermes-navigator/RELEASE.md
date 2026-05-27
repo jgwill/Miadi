@@ -1,6 +1,7 @@
-# hnavig Release Guide
+# ironsilk Release Guide
 
-Publishing `hermes-navigator` to PyPI as the `hnavig` package.
+Publishing the Hermes Navigator-derived runtime to PyPI as the transitional
+`ironsilk` package. The final product identity is not settled yet.
 
 ## Prerequisites
 
@@ -76,14 +77,15 @@ password = pypi-AgEIcHlwaS5vcmc...
 After release:
 
 ```bash
-pip install --upgrade hnavig
+pip install --upgrade ironsilk
 hnavig --help
+tide --help
 ```
 
 ## Package Name
 
-- **PyPI package name**: `hnavig`
-- **CLI command**: `hnavig`
+- **PyPI package name**: `ironsilk`
+- **CLI commands**: `hnavig`, experimental `tide`
 - **Import**: `import hermes_navigator`
 - **Python module**: `hermes_navigator`
 
@@ -92,4 +94,5 @@ The CLI entry point is defined in `pyproject.toml`:
 ```toml
 [project.scripts]
 hnavig = "hermes_navigator.cli:main"
+tide = "hermes_navigator.cli:main"
 ```

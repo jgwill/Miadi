@@ -18,7 +18,7 @@
 The Zellij augmentation layer enables Hermes Navigator to **be present inside the
 multiplexer itself** — not only as an external daemon, CLI, or desktop surface,
 but as an ambient in-terminal awareness layer that can see pane churn in
-real-time and render universe state where William is already working.
+real-time and render domain state where William is already working.
 
 This is an augmentation layer, not a substrate replacement mandate. Hermes
 Navigator remains tmux-first in v1. Zellij adds a second, richer terminal
@@ -32,7 +32,7 @@ This spec is grounded in:
 
 - `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
 - `rispecs/hermes-navigator/05-ui-surface.spec.md`
-- `runtime/hermes-navigator/hermes_navigator/universe_detector.py`
+- `runtime/hermes-navigator/hermes_navigator/domain_detector.py`
 - `runtime/hermes-navigator/hermes_navigator/context_engine.py`
 - `runtime/hermes-navigator/hermes_navigator/daemon.py`
 - `runtime/hermes-navigator/hermes_navigator/approval_queue.py`
@@ -104,7 +104,7 @@ plugin (WASM)
   ZellijEventStream (Python async generator in zellij_bridge.py)
        | yields ZellijEvent
        v
-  UniverseDetector.detect(cwd=...) -> UniverseMatch(signal_type="ZELLIJ_EVENT", confidence=85)
+  DomainDetector.detect(cwd=...) -> DomainMatch(signal_type="ZELLIJ_EVENT", confidence=85)
        |
        v
   ContextEngine.ingest_external_match(source="zellij", ...)
@@ -171,7 +171,7 @@ render function owns the entire pane rectangle.
 fn render(&mut self, _rows: usize, _cols: usize) {
     // ANSI bold + reset
     print!("\x1b[0;1m{} {}\x1b[0m  {} panes  {}  {} pending",
-        universe_dot, universe_label, pane_count, mode_label, pending_count);
+        domain_dot, domain_label, pane_count, mode_label, pending_count);
 }
 ```
 
@@ -192,9 +192,9 @@ for Phase 1; plain ANSI is sufficient and more portable.
 
 Hermes Navigator already has a coherent runtime spine:
 
-- **tmux-centric terminal awareness** via `UniverseDetector` and
+- **tmux-centric terminal awareness** via `DomainDetector` and
   `ContextEngine.collect_terminal_snapshot()`
-- **universe detection** today driven by pane cwd, git remote, tmux naming, and
+- **domain detection** today driven by pane cwd, git remote, tmux naming, and
   environment signals
 - **observer/controller safety model** via `NavigatorMode` and `ApprovalQueue`
 - **Python daemon with Unix socket IPC** via `~/.hermes/daemon.sock`
@@ -202,7 +202,7 @@ Hermes Navigator already has a coherent runtime spine:
   R6a primary desktop surface (`hnavig studio` direction), separate from the
   tmux substrate
 - **Textual/desktop-scale interaction need** already established: approval cards,
-  universe map, session continuity, and ambient status are all desktop-surface
+  domain map, session continuity, and ambient status are all desktop-surface
   concerns even when not yet fully implemented in the runtime tree
 
 What Hermes Navigator does **not** currently have:
@@ -264,7 +264,7 @@ This spec exports as:
 | In-terminal UI | status line only | plugin pane, ribbons, floating panes |
 | Approval UI inside multiplexer | no | yes, Phase 4 |
 | Host/plugin protocol | shell subprocesses | Zellij host ↔ WASM plugin contract |
-| Universe ambient display | external CLI/TUI | native plugin status bar |
+| Domain ambient display | external CLI/TUI | native plugin status bar |
 
 ---
 
@@ -368,8 +368,8 @@ The current working directory is not directly exposed in `PaneInfo` in most
 zellij-tile versions.
 
 **Implementation rule:** before relying on `pane_content_filepath` for CWD-based
-universe detection, validate against the actual `zellij-tile 0.14` API. If absent,
-fall back to session name / tab name matching. Universe detection by CWD will
+domain detection, validate against the actual `zellij-tile 0.14` API. If absent,
+fall back to session name / tab name matching. Domain detection by CWD will
 require either:
 - A Zellij version that exposes `pane_cwd` directly in `PaneInfo`, or
 - A `FullHdAccess` read of `/proc/<pid>/cwd` for the pane's shell process
@@ -384,7 +384,7 @@ until the correct field is confirmed.
 ### Purpose
 
 A Zellij plugin that turns Zellij-native events into Hermes Navigator event
-summaries and renders a compact universe-aware status bar inside the
+summaries and renders a compact domain-aware status bar inside the
 multiplexer.
 
 ### Required subscriptions
@@ -407,7 +407,7 @@ permissions are denied.
 1. Subscribe to Zellij pane/tab/session lifecycle events
 2. Normalize the current active pane/session/tab state into a compact JSON line
 3. Emit that line via `run_command(["hnavig-zellij-ingest", ...])` → appends to `~/.hermes/zellij-events.ndjson` (Phase 1); Phase 2 will use Unix socket
-4. Read `~/.hermes/context-snapshot.json` and cache the latest compact universe
+4. Read `~/.hermes/context-snapshot.json` and cache the latest compact domain
    state for rendering
 5. Render a borderless, one-line or two-line status bar pane
 6. Stay read-only in Phases 1-3; no silent focus, no direct approval execution
@@ -484,7 +484,7 @@ Each emitted line is newline-delimited JSON.
 
 ### Render contract
 
-The plugin renders the **active universe**, not a full desktop map.
+The plugin renders the **active domain**, not a full desktop map.
 
 Minimum status-line payload:
 
@@ -493,14 +493,14 @@ Minimum status-line payload:
   "contract_version": "hermes.navigator.zellij.snapshot.v1",
   "generated_at": "2026-05-19T12:34:54Z",
   "mode": "observer",
-  "active_universe": {
+  "active_domain": {
     "id": "miadi",
     "label": "Miadi",
     "direction": "east",
     "color": "#E8A02D"
   },
   "pending_proposals": 2,
-  "universe_counts": {
+  "domain_counts": {
     "miadi": 14,
     "aureon": 8,
     "medicine-wheel": 5
@@ -526,7 +526,7 @@ Suggested enhanced render using Zellij ribbons:
 |-----------|--------|
 | no permissions | `hermes: permission needed` |
 | no snapshot file | `hermes: waiting for daemon` |
-| no universe resolved | `hermes: universe unknown` |
+| no domain resolved | `hermes: domain unknown` |
 | bridge unavailable | `hermes: event sink offline` |
 
 ---
@@ -553,7 +553,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from hermes_navigator.models import UniverseMatch
+from hermes_navigator.models import DomainMatch
 
 @dataclass
 class ZellijEvent:
@@ -577,7 +577,7 @@ class ZellijEventBridge:
     def __init__(self, events_file: Path, detector, context_engine) -> None: ...
     async def zellij_event_stream(self) -> ZellijEventStream: ...
     async def run_forever(self) -> None: ...
-    def event_to_match(self, event: ZellijEvent) -> UniverseMatch | None: ...
+    def event_to_match(self, event: ZellijEvent) -> DomainMatch | None: ...
 ```
 
 ### Responsibilities
@@ -585,17 +585,17 @@ class ZellijEventBridge:
 1. Tail `~/.hermes/zellij-events.ndjson` (Phase 1 transport)
 2. Read one JSON event per line
 3. Parse into `ZellijEvent`
-4. Convert each event into `UniverseMatch(signal_type="ZELLIJ_EVENT")`
+4. Convert each event into `DomainMatch(signal_type="ZELLIJ_EVENT")`
 5. Feed the match into `ContextEngine` via `ingest_external_match` (see seam below)
 6. Maintain a short-lived in-memory cache keyed by Zellij pane identity
 
 ### `ZELLIJ_EVENT` signal
 
-`universe_detector.py` gains a new signal type:
+`domain_detector.py` gains a new signal type:
 
 | Signal | Confidence | Meaning |
 |--------|------------|---------|
-| `ZELLIJ_EVENT` | 85 | Real-time Zellij pane/tab/session event resolved into a universe |
+| `ZELLIJ_EVENT` | 85 | Real-time Zellij pane/tab/session event resolved into a domain |
 
 It sits between `TMUX_NAME` (90) and `GIT_REMOTE` (80):
 
@@ -611,10 +611,10 @@ HEURISTIC 50
 ### Match conversion rule
 
 The bridge should not fake tmux pane IDs. It should instead translate Zellij
-state into a universe detection using the existing config registry.
+state into a domain detection using the existing config registry.
 
 ```python
-def event_to_match(self, event: ZellijEvent) -> UniverseMatch | None:
+def event_to_match(self, event: ZellijEvent) -> DomainMatch | None:
     if not event.pane_cwd and not event.session_name and not event.tab_name:
         return None
 
@@ -623,8 +623,8 @@ def event_to_match(self, event: ZellijEvent) -> UniverseMatch | None:
         base = self._detector.detect(cwd=event.pane_cwd, env={})
 
     if base:
-        return UniverseMatch(
-            universe_id=base.universe_id,
+        return DomainMatch(
+            domain_id=base.domain_id,
             confidence=85,
             signal_type="ZELLIJ_EVENT",
             source_detail=(
@@ -653,19 +653,19 @@ def ingest_external_match(
     *,
     source: str,           # e.g. "zellij"
     surface_id: str,       # e.g. "zellij:miadi-dev:0:terminal:7"
-    match: UniverseMatch,  # confidence=85, signal_type="ZELLIJ_EVENT"
+    match: DomainMatch,  # confidence=85, signal_type="ZELLIJ_EVENT"
     metadata: dict,        # raw event payload for provenance
 ) -> None:
     """Merge an external substrate match into the active context snapshot.
 
     Keeps tmux identity and Zellij identity distinct: both contribute to
-    universe confidence but neither overwrites the other's surface record.
+    domain confidence but neither overwrites the other's surface record.
     """
     ...
 ```
 
 The implementation should:
-1. Update the `ContextSnapshot` universe confidence using `match`
+1. Update the `ContextSnapshot` domain confidence using `match`
 2. Record provenance as `source="zellij"`, not as a tmux pane
 3. Not break existing tmux polling loop
 
@@ -751,7 +751,7 @@ Zellij is an augmentation surface, not a fork in system identity.
 
 1. **tmux and Zellij may run simultaneously** in different terminal windows/tabs
 2. **one Hermes Navigator daemon** serves both
-3. **one universe registry** (`~/.hermes/universes.yml`) governs both
+3. **one domain registry** (`~/.hermes/domains.yml`) governs both
 4. **one approval queue** remains authoritative
 5. **one daemon query socket** (`~/.hermes/daemon.sock`) remains the public
    interface for CLI, `hnavig studio`, and Telegram
@@ -761,18 +761,18 @@ Zellij is an augmentation surface, not a fork in system identity.
 
 | Surface | Primary role | Authority |
 |---------|--------------|-----------|
-| tmux | substrate of record for v1 terminal polling and focus | `ContextEngine`, `UniverseFocus` |
+| tmux | substrate of record for v1 terminal polling and focus | `ContextEngine`, `DomainFocus` |
 | Zellij | event-rich ambient UI + future approval surface | `HermesNavPlugin`, `ZellijEventBridge` |
 | `hnavig studio` | dense map / high-bandwidth review surface | daemon-backed desktop surface |
 
 ### Merge rule
 
-If tmux and Zellij both identify the same universe, the daemon merges them into
-one universe summary but preserves source provenance:
+If tmux and Zellij both identify the same domain, the daemon merges them into
+one domain summary but preserves source provenance:
 
 ```json
 {
-  "universe_id": "miadi",
+  "domain_id": "miadi",
   "sources": ["tmux", "zellij"],
   "active_surface": "zellij",
   "confidence": 85
@@ -797,13 +797,13 @@ The Zellij plugin does not replace `05-ui-surface.spec.md`.
 - The same daemon snapshot can feed both
 - The same pending proposal count can appear in both
 - Phase 4 may let the plugin render a small approval list, but complex editing,
-  history, and full universe mapping still belong to the desktop surface
+  history, and full domain mapping still belong to the desktop surface
 
 This preserves the layered UI strategy:
 
 ```text
 ambient in-pane signal   -> HermesNavPlugin
-full universe desktop    -> hnavig studio
+full domain desktop    -> hnavig studio
 remote continuity        -> Telegram bridge
 ```
 
@@ -819,13 +819,13 @@ struct ContextSnapshotSummary {
     contract_version: String,
     generated_at: String,
     mode: String,
-    active_universe: Option<ActiveUniverseSummary>,
+    active_domain: Option<ActiveDomainSummary>,
     pending_proposals: usize,
-    universe_counts: std::collections::BTreeMap<String, usize>,
+    domain_counts: std::collections::BTreeMap<String, usize>,
 }
 
 #[derive(serde::Deserialize, Clone)]
-struct ActiveUniverseSummary {
+struct ActiveDomainSummary {
     id: String,
     label: String,
     direction: Option<String>,
@@ -849,7 +849,7 @@ async def run_forever(self) -> None:
         )
 ```
 
-### Universe detector extension
+### Domain detector extension
 
 ```python
 _CONFIDENCE = {
@@ -897,9 +897,9 @@ _CONFIDENCE = {
 
 - `hermes_navigator/zellij_bridge.py` ✅ (`ZellijEventBridge`, `ZellijEvent`, `run_forever`)
 - `ZellijEvent` parser + `ZellijEventStream` ✅
-- `UniverseMatch(signal_type="ZELLIJ_EVENT", confidence=85)` mapping ✅
+- `DomainMatch(signal_type="ZELLIJ_EVENT", confidence=85)` mapping ✅
 - `ContextEngine.ingest_external_match(source, surface_id, match, metadata)` method ❌ **MISSING — bridge silently no-ops without it**
-- `ZELLIJ_EVENT` confidence constant added to `universe_detector.py` ❌ **MISSING**
+- `ZELLIJ_EVENT` confidence constant added to `domain_detector.py` ❌ **MISSING**
 - daemon task wiring so bridge runs beside tmux polling ❌ **not yet wired in daemon.py**
 
 **Exit criteria**
@@ -914,12 +914,12 @@ _CONFIDENCE = {
 **Deliverables**
 
 - compact status-bar rendering using snapshot file
-- universe color + name + mode + pending proposal count
+- domain color + name + mode + pending proposal count
 - cached snapshot read path with mtime guard
 
 **Exit criteria**
 
-- plugin visibly shows active universe state from Hermes context
+- plugin visibly shows active domain state from Hermes context
 - observer/controller mode is legible in the bar
 - stale snapshot state renders as degraded, not misleading
 
@@ -945,8 +945,8 @@ _CONFIDENCE = {
   the event subscriptions or render role
 - A reader can build `zellij_bridge.py` from this spec without guessing the
   Python public types or socket path
-- `UniverseDetector` extension is explicit: `ZELLIJ_EVENT` at confidence 85
-- Coexistence is explicit: tmux and Zellij share one daemon and one universe
+- `DomainDetector` extension is explicit: `ZELLIJ_EVENT` at confidence 85
+- Coexistence is explicit: tmux and Zellij share one daemon and one domain
   registry
 - The spec is honest about Zellij realities: WASM plugin guest, KDL layouts,
   event subscription model, and sandboxed local I/O considerations

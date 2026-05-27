@@ -13,7 +13,7 @@
 ## Core Creative Intent
 
 The Telegram bridge enables William to **create walking continuity**: the same
-named session and universe context remain reachable away from the keyboard,
+named session and domain context remain reachable away from the keyboard,
 without making Telegram the primary desktop interface.
 
 Telegram is R6b. The desktop overlay is R6a and remains the at-keyboard primary
@@ -30,7 +30,7 @@ surface.
 - The imported survey identifies commercial and open terminal agents with
   messaging integrations, but no off-the-shelf tool provides the exact
   project-aware terminal index William needs.
-- The original multiverse spec required `/resume <session-name>` and workspace
+- The original domain/workspace spec required `/resume <session-name>` and workspace
   preparation from walking mode.
 - Security review requires a concrete token, pairing, and authorization model.
 
@@ -93,7 +93,7 @@ reviewed. Resume and proposal creation are still useful without remote approval.
 | `/help` | observer | List supported commands |
 | `/sessions` | observer | List active named sessions |
 | `/resume <name>` | observer | Rehydrate named session and append `telegram` to channel history |
-| `/context [universe]` | observer | Return compact context summary |
+| `/context [domain]` | observer | Return compact context summary |
 | `/proposals` | observer | List pending proposal cards |
 | `/propose <text>` | observer | Create a planning note or action proposal for desktop review |
 | `/approve <id>` | active-controller | Optional; disabled by default |
@@ -113,7 +113,7 @@ scrollback or raw context logs by default.
     "last_active": "2026-04-29T23:59:00Z",
     "channels": ["desktop", "telegram"]
   },
-  "universe": "miadi",
+  "domain": "miadi",
   "context_summary": {
     "terminal_count": 14,
     "last_cwd": "~/src/Miadi/rispecs/hermes-navigator",

@@ -14,7 +14,7 @@ from click.testing import CliRunner
 from hermes_navigator.cli import main
 from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.models import WindowEvent
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 class StubObserver:
@@ -25,12 +25,12 @@ class StubObserver:
         return self._events
 
 
-def _write_universes(tmp_path: Path, repo_root: Path) -> Path:
-    config = tmp_path / "universes.yml"
+def _write_domains(tmp_path: Path, repo_root: Path) -> Path:
+    config = tmp_path / "domains.yml"
     config.write_text(
         yaml.safe_dump(
             {
-                "universes": [
+                "domains": [
                     {
                         "name": "miadi",
                         "aliases": ["mia"],
@@ -43,10 +43,10 @@ def _write_universes(tmp_path: Path, repo_root: Path) -> Path:
     return config
 
 
-def test_desktop_focus_lists_windows_for_universe(tmp_path: Path) -> None:
+def test_desktop_focus_lists_windows_for_domain(tmp_path: Path) -> None:
     repo = tmp_path / "Miadi"
     repo.mkdir()
-    config = _write_universes(tmp_path, repo)
+    config = _write_domains(tmp_path, repo)
     observer = StubObserver(
         [
             WindowEvent(
@@ -68,16 +68,16 @@ def test_desktop_focus_lists_windows_for_universe(tmp_path: Path) -> None:
         ]
     )
 
-    focus = DesktopFocus(UniverseDetector(config), observer=observer)
-    windows = focus.list_universe_windows("mia")
+    focus = DesktopFocus(DomainDetector(config), observer=observer)
+    windows = focus.list_domain_windows("mia")
 
     assert [w.window_id for w in windows] == ["0x1"]
-    assert windows[0].universe_id == "miadi"
-    assert windows[0].universe_confidence == 70
+    assert windows[0].domain_id == "miadi"
+    assert windows[0].domain_confidence == 70
 
 
 def test_desktop_focus_activate_uses_wmctrl() -> None:
-    focus = DesktopFocus(UniverseDetector(Path("/missing/universes.yml")))
+    focus = DesktopFocus(DomainDetector(Path("/missing/domains.yml")))
     with patch("hermes_navigator.desktop_focus.subprocess.run") as run:
         run.return_value = MagicMock(returncode=0)
         assert focus.activate_window("0x123") is True
@@ -93,7 +93,7 @@ def test_cli_desktop_focus_lists_windows(
     monkeypatch.delenv("HERMES_HOME", raising=False)
     repo = tmp_path / "Miadi"
     repo.mkdir()
-    _write_universes(tmp_path, repo)
+    _write_domains(tmp_path, repo)
 
     win = WindowEvent(
         window_id="0x1",
@@ -105,7 +105,7 @@ def test_cli_desktop_focus_lists_windows(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_universe_windows",
+        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(main, ["focus", "miadi", "--desktop"])
@@ -122,7 +122,7 @@ def test_cli_desktop_focus_json_output(
     monkeypatch.delenv("HERMES_HOME", raising=False)
     repo = tmp_path / "Miadi"
     repo.mkdir()
-    _write_universes(tmp_path, repo)
+    _write_domains(tmp_path, repo)
 
     win = WindowEvent(
         window_id="0x1",
@@ -134,7 +134,7 @@ def test_cli_desktop_focus_json_output(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_universe_windows",
+        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(
@@ -144,7 +144,7 @@ def test_cli_desktop_focus_json_output(
 
     assert result.exit_code == 0
     payload = json.loads(result.output)
-    assert payload["universe"] == "miadi"
+    assert payload["domain"] == "miadi"
     assert payload["windows"][0]["window_id"] == "0x1"
 
 
@@ -155,7 +155,7 @@ def test_cli_desktop_activation_reports_unknown_window(
     monkeypatch.delenv("HERMES_HOME", raising=False)
     repo = tmp_path / "Miadi"
     repo.mkdir()
-    _write_universes(tmp_path, repo)
+    _write_domains(tmp_path, repo)
     win = WindowEvent(
         window_id="0x1",
         app="terminal",
@@ -166,7 +166,7 @@ def test_cli_desktop_activation_reports_unknown_window(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_universe_windows",
+        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(
@@ -185,7 +185,7 @@ def test_cli_desktop_activation_requires_interactive_approval(
     monkeypatch.delenv("HERMES_HOME", raising=False)
     repo = tmp_path / "Miadi"
     repo.mkdir()
-    _write_universes(tmp_path, repo)
+    _write_domains(tmp_path, repo)
     (tmp_path / "config.yml").write_text(
         yaml.safe_dump(
             {
@@ -208,7 +208,7 @@ def test_cli_desktop_activation_requires_interactive_approval(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_universe_windows",
+        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(main, ["focus", "miadi", "--desktop", "--activate"])

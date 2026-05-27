@@ -27,7 +27,7 @@ _TMUX_PANE_FORMAT = "\t".join(
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class TerminalTarget:
     """A single tmux pane with enough context to re-enter its session."""
 
@@ -41,18 +41,36 @@ class TerminalTarget:
     session_attached: int
     pid: int
     command: str
-    universe_id: str | None = None
-    universe_confidence: int = 0
+    domain_id: str | None = None
+    domain_confidence: int = 0
 
-    @property
-    def domain_id(self) -> str | None:
-        """Preferred alias for universe_id."""
-        return self.universe_id
-
-    @property
-    def domain_confidence(self) -> int:
-        """Preferred alias for universe_confidence."""
-        return self.universe_confidence
+    def __init__(
+        self,
+        session_id: str,
+        session_name: str,
+        window_id: str,
+        window_name: str,
+        pane_id: str,
+        cwd: str,
+        pane_active: bool,
+        session_attached: int,
+        pid: int,
+        command: str,
+        domain_id: str | None = None,
+        domain_confidence: int = 0,
+    ) -> None:
+        object.__setattr__(self, "session_id", session_id)
+        object.__setattr__(self, "session_name", session_name)
+        object.__setattr__(self, "window_id", window_id)
+        object.__setattr__(self, "window_name", window_name)
+        object.__setattr__(self, "pane_id", pane_id)
+        object.__setattr__(self, "cwd", cwd)
+        object.__setattr__(self, "pane_active", pane_active)
+        object.__setattr__(self, "session_attached", session_attached)
+        object.__setattr__(self, "pid", pid)
+        object.__setattr__(self, "command", command)
+        object.__setattr__(self, "domain_id", domain_id)
+        object.__setattr__(self, "domain_confidence", domain_confidence)
 
     @property
     def terminal_id(self) -> str:
@@ -95,8 +113,6 @@ class TerminalTarget:
             "command": self.command,
             "domain_id": self.domain_id,
             "domain_confidence": self.domain_confidence,
-            "universe_id": self.universe_id,
-            "universe_confidence": self.universe_confidence,
             "attach_command": self.attach_command,
             "switch_command": self.switch_command,
             "select_pane_command": self.select_pane_command,
@@ -112,14 +128,12 @@ class TerminalInventory:
     def list_targets(
         self,
         domain: str | None = None,
-        universe: str | None = None,
     ) -> list[TerminalTarget]:
         """Return current tmux pane targets, optionally filtered by domain."""
         rows = self._tmux_rows()
         targets = [target for row in rows if (target := self._target_from_row(row))]
-        requested_domain = domain or universe
-        if requested_domain:
-            targets = [target for target in targets if target.domain_id == requested_domain]
+        if domain:
+            targets = [target for target in targets if target.domain_id == domain]
         return sorted(
             targets,
             key=lambda target: (
@@ -167,13 +181,13 @@ class TerminalInventory:
             pane_pid,
             command,
         ) = row
-        universe_id = None
-        universe_confidence = 0
+        domain_id = None
+        domain_confidence = 0
         if self._detector is not None:
             match = self._detector.detect(cwd=cwd, tmux_pane=pane_id)
             if match is not None:
-                universe_id = match.domain_id
-                universe_confidence = match.confidence
+                domain_id = match.domain_id
+                domain_confidence = match.confidence
 
         try:
             attached_count = int(session_attached)
@@ -195,8 +209,8 @@ class TerminalInventory:
             session_attached=attached_count,
             pid=pid,
             command=command,
-            universe_id=universe_id,
-            universe_confidence=universe_confidence,
+            domain_id=domain_id,
+            domain_confidence=domain_confidence,
         )
 
 

@@ -26,13 +26,13 @@ Exploit details and local secrets belong in private review artifacts.
 
 | Asset | Why it matters |
 |-------|----------------|
-| Terminal focus | Wrong focus can route commands into the wrong universe |
+| Terminal focus | Wrong focus can route commands into the wrong domain |
 | Shell command bytes | Misleading proposal text can hide destructive commands |
 | `~/.hermes/sessions.db` | Stores session continuity and pending action state |
 | `~/.hermes/context/log.ndjson` | Reveals working directories and recent commands |
 | `~/.hermes/daemon.sock` | Local control plane for every interface |
 | Telegram bot token | Remote channel access to session and proposal surfaces |
-| Universe registry | Determines where actions and context are scoped |
+| Domain registry | Determines where actions and context are scoped |
 | Audit logs | Evidence for review and recovery |
 
 ---
@@ -48,7 +48,7 @@ Daemon socket boundary (~/.hermes/daemon.sock, local user only)
       |
       v
 Navigator service boundary
-  ContextEngine / SessionStore / ApprovalQueue / UniverseFocus
+  ContextEngine / SessionStore / ApprovalQueue / DomainFocus
       |
       v
 Terminal boundary
@@ -64,7 +64,7 @@ but must terminate into a same-host bridge process that calls the local socket.
 
 | Threat | Scenario | Required control |
 |--------|----------|------------------|
-| Wrong-universe action | Ambiguous path routes a command to Aureon instead of Miadi | Confidence thresholds, visible target universe, approval shows pane and cwd |
+| Wrong-domain action | Ambiguous path routes a command to Aureon instead of Miadi | Confidence thresholds, visible target domain, approval shows pane and cwd |
 | Misleading proposal | Agent says "rerun tests" but command deletes files | Approval shows exact command bytes; command type classification; audit hash |
 | Local socket spoofing | Another same-user process sends approve requests | `0600` socket, request IDs, active-controller human enable, audit all approvals |
 | Replay of rejected action | Old action ID is resubmitted after rejection | Terminal states are one-way; rejected/expired IDs cannot return to pending |
@@ -83,7 +83,7 @@ but must terminate into a same-host bridge process that calls the local socket.
 Observer mode may:
 
 - read context snapshots
-- detect universes
+- detect domains
 - list sessions
 - create proposals
 - reject proposals
@@ -112,7 +112,7 @@ Active-controller mode may execute approved actions only when:
 
 - Single-user v1: only allowlisted Telegram user IDs can call the bridge.
 - Bot token lives in `~/.hermes/secrets/telegram.env` or equivalent local secret
-  storage; it never appears in `universes.yml`, specs, commits, or PR comments.
+  storage; it never appears in `domains.yml`, specs, commits, or PR comments.
 - Pairing is explicit: first-run CLI command prints the authorized user ID flow;
   unauthenticated messages receive no session data.
 - Telegram can create proposals and resume sessions; executing proposals from
@@ -138,7 +138,7 @@ Audit records must include:
 - timestamp
 - actor (`local-cli`, `desktop-overlay`, `telegram:<user-id>`, `agent:<provider>`)
 - request ID
-- target universe
+- target domain
 - target terminal ID when available
 - action type
 - result status

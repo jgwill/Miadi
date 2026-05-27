@@ -15,7 +15,7 @@ from hermes_navigator.context_engine import (
     _snapshot_before_cutoff,
 )
 from hermes_navigator.models import ContextSnapshot, TerminalContext, WindowEvent
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 class StubDesktopObserver:
@@ -28,8 +28,8 @@ class StubDesktopObserver:
 
 @pytest.fixture
 def engine(tmp_path):
-    # UniverseDetector with no universes configured
-    det = UniverseDetector(tmp_path / "universes.yml")
+    # DomainDetector with no domains configured
+    det = DomainDetector(tmp_path / "domains.yml")
     return ContextEngine(detector=det, store_path=tmp_path / "ctx")
 
 
@@ -94,12 +94,12 @@ def test_snapshot_to_dict_round_trip(engine: ContextEngine, tmp_path) -> None:
         pid=1234,
         cwd="/home/user/src",
         tmux_pane="%1",
-        universe_id="miadi",
-        universe_confidence=80,
+        domain_id="miadi",
+        domain_confidence=80,
         recent_commands=["git status"],
         is_active=True,
     )
-    snap = ContextSnapshot(terminals=[terminal], universe_summary={"miadi": 1})
+    snap = ContextSnapshot(terminals=[terminal], domain_summary={"miadi": 1})
     engine._persist_snapshot(snap)
 
     # Read back from latest.json
@@ -108,16 +108,16 @@ def test_snapshot_to_dict_round_trip(engine: ContextEngine, tmp_path) -> None:
     with latest.open() as fh:
         raw = json.load(fh)
 
-    assert raw["universe_summary"]["miadi"] == 1
+    assert raw["domain_summary"]["miadi"] == 1
     assert raw["terminals"][0]["tmux_pane"] == "%1"
-    assert raw["terminals"][0]["universe_id"] == "miadi"
+    assert raw["terminals"][0]["domain_id"] == "miadi"
 
 
 def test_snapshot_persists_desktop_windows(tmp_path) -> None:
     repo = tmp_path / "Miadi"
     repo.mkdir()
-    (tmp_path / "universes.yml").write_text(
-        f"universes:\n  - name: miadi\n    roots:\n      - {repo}\n"
+    (tmp_path / "domains.yml").write_text(
+        f"domains:\n  - name: miadi\n    roots:\n      - {repo}\n"
     )
     observer = StubDesktopObserver(
         [
@@ -133,27 +133,27 @@ def test_snapshot_persists_desktop_windows(tmp_path) -> None:
         ]
     )
     engine = ContextEngine(
-        detector=UniverseDetector(tmp_path / "universes.yml"),
+        detector=DomainDetector(tmp_path / "domains.yml"),
         store_path=tmp_path / "ctx",
         desktop_observer=observer,
     )
 
     snap = engine.take_snapshot()
 
-    assert snap.desktop_windows[0].universe_id == "miadi"
-    assert snap.universe_summary["miadi"] == 1
+    assert snap.desktop_windows[0].domain_id == "miadi"
+    assert snap.domain_summary["miadi"] == 1
     latest = json.loads((tmp_path / "ctx" / "latest.json").read_text())
     assert latest["desktop_windows"][0]["window_id"] == "0x1"
-    assert latest["desktop_windows"][0]["universe_id"] == "miadi"
+    assert latest["desktop_windows"][0]["domain_id"] == "miadi"
 
 
-def test_get_context_universe_filters_desktop_windows(tmp_path) -> None:
+def test_get_context_domain_filters_desktop_windows(tmp_path) -> None:
     miadi = tmp_path / "Miadi"
     other = tmp_path / "Other"
     miadi.mkdir()
     other.mkdir()
-    (tmp_path / "universes.yml").write_text(
-        f"universes:\n  - name: miadi\n    roots:\n      - {miadi}\n"
+    (tmp_path / "domains.yml").write_text(
+        f"domains:\n  - name: miadi\n    roots:\n      - {miadi}\n"
     )
     observer = StubDesktopObserver(
         [
@@ -162,16 +162,16 @@ def test_get_context_universe_filters_desktop_windows(tmp_path) -> None:
         ]
     )
     engine = ContextEngine(
-        detector=UniverseDetector(tmp_path / "universes.yml"),
+        detector=DomainDetector(tmp_path / "domains.yml"),
         store_path=tmp_path / "ctx",
         desktop_observer=observer,
     )
 
     engine.take_snapshot()
-    snap = engine.get_context(universe_id="miadi")
+    snap = engine.get_context(domain_id="miadi")
 
     assert [w.window_id for w in snap.desktop_windows] == ["0x1"]
-    assert snap.universe_summary == {"miadi": 1}
+    assert snap.domain_summary == {"miadi": 1}
 
 
 def test_desktop_observation_permission_error_degrades_to_empty(tmp_path) -> None:
@@ -180,7 +180,7 @@ def test_desktop_observation_permission_error_degrades_to_empty(tmp_path) -> Non
             raise PermissionError("blocked")
 
     engine = ContextEngine(
-        detector=UniverseDetector(tmp_path / "universes.yml"),
+        detector=DomainDetector(tmp_path / "domains.yml"),
         store_path=tmp_path / "ctx",
         desktop_observer=FailingObserver(),
     )
@@ -235,20 +235,20 @@ def test_get_snapshot_uses_durable_index_without_log(
                 pid=1234,
                 cwd="/home/user/miadi",
                 tmux_pane="%7",
-                universe_id="miadi",
-                universe_confidence=90,
+                domain_id="miadi",
+                domain_confidence=90,
                 recent_commands=["pytest tests/test_context_engine.py"],
                 is_active=True,
             )
         ],
-        universe_summary={"miadi": 1},
+        domain_summary={"miadi": 1},
     )
     engine._persist_snapshot(ContextSnapshot(snapshot_id="snap-before"))
     engine._persist_snapshot(target)
 
     (tmp_path / "ctx" / "log.ndjson").unlink()
     reloaded = ContextEngine(
-        detector=UniverseDetector(tmp_path / "universes.yml"),
+        detector=DomainDetector(tmp_path / "domains.yml"),
         store_path=tmp_path / "ctx",
     )
 
@@ -277,11 +277,11 @@ def test_get_context_since_can_use_index_when_log_missing(
                 pid=4321,
                 cwd="/home/user/aureon",
                 tmux_pane="%9",
-                universe_id="aureon",
-                universe_confidence=85,
+                domain_id="aureon",
+                domain_confidence=85,
             )
         ],
-        universe_summary={"aureon": 1},
+        domain_summary={"aureon": 1},
     )
     engine._persist_snapshot(recent)
     engine._persist_snapshot(old)

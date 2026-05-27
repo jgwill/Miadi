@@ -1,8 +1,8 @@
 # Ref: jgwill/Miadi#265
 """
 Tests for new features added in the follow-up implementation pass:
-  - UniverseConfig direction/relations fields and YAML round-trip
-  - UniverseRelation model
+  - DomainConfig direction/relations fields and YAML round-trip
+  - DomainRelation model
   - AuditLogger events
   - SessionStore.get_session (read-only)
   - daemon single-instance PID detection logic
@@ -30,46 +30,46 @@ from hermes_navigator.models import (
     FocusResult,
     NavigatorMode,
     TerminalContext,
-    UniverseConfig,
-    UniverseRelation,
+    DomainConfig,
+    DomainRelation,
 )
 from hermes_navigator.paths import get_config_dir
 from hermes_navigator.scene import SceneStore
 from hermes_navigator.session_store import SessionStore
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 # ---------------------------------------------------------------------------
-# UniverseRelation model
+# DomainRelation model
 # ---------------------------------------------------------------------------
 
 
-def test_universe_relation_dataclass() -> None:
-    rel = UniverseRelation(type="learns_from", target="miadi", rationale="Context")
+def test_domain_relation_dataclass() -> None:
+    rel = DomainRelation(type="learns_from", target="miadi", rationale="Context")
     assert rel.type == "learns_from"
     assert rel.target == "miadi"
     assert rel.rationale == "Context"
 
 
-def test_universe_relation_minimal() -> None:
-    rel = UniverseRelation(type="mirrors", target="aureon")
+def test_domain_relation_minimal() -> None:
+    rel = DomainRelation(type="mirrors", target="aureon")
     assert rel.rationale is None
 
 
 # ---------------------------------------------------------------------------
-# UniverseConfig direction and relations
+# DomainConfig direction and relations
 # ---------------------------------------------------------------------------
 
 
-def _write_universes(tmp_path: Path, data: dict) -> Path:
-    config = tmp_path / "universes.yml"
+def _write_domains(tmp_path: Path, data: dict) -> Path:
+    config = tmp_path / "domains.yml"
     config.write_text(yaml.dump(data))
     return config
 
 
-def test_universe_config_direction_parsed(tmp_path: Path) -> None:
+def test_domain_config_direction_parsed(tmp_path: Path) -> None:
     data = {
-        "universes": [
+        "domains": [
             {
                 "name": "miadi",
                 "roots": [str(tmp_path / "src" / "Miadi")],
@@ -77,64 +77,64 @@ def test_universe_config_direction_parsed(tmp_path: Path) -> None:
             }
         ]
     }
-    config = _write_universes(tmp_path, data)
-    det = UniverseDetector(config)
-    assert det.universes[0].direction == "east"
+    config = _write_domains(tmp_path, data)
+    det = DomainDetector(config)
+    assert det.domains[0].direction == "east"
 
 
-def test_universe_config_relations_parsed(tmp_path: Path) -> None:
+def test_domain_config_relations_parsed(tmp_path: Path) -> None:
     data = {
-        "universes": [
+        "domains": [
             {
                 "name": "miadi",
                 "roots": [str(tmp_path)],
                 "relations": [
-                    {"type": "teaches", "target": "fourth-universe", "rationale": "Lessons"},
+                    {"type": "teaches", "target": "fourth-domain", "rationale": "Lessons"},
                     {"type": "synchronizes_with", "target": "aureon"},
                 ],
             }
         ]
     }
-    config = _write_universes(tmp_path, data)
-    det = UniverseDetector(config)
-    u = det.universes[0]
+    config = _write_domains(tmp_path, data)
+    det = DomainDetector(config)
+    u = det.domains[0]
     assert len(u.relations) == 2
     assert u.relations[0].type == "teaches"
-    assert u.relations[0].target == "fourth-universe"
+    assert u.relations[0].target == "fourth-domain"
     assert u.relations[0].rationale == "Lessons"
     assert u.relations[1].type == "synchronizes_with"
     assert u.relations[1].rationale is None
 
 
-def test_universe_config_no_optional_fields(tmp_path: Path) -> None:
-    """Universes without direction/relations load cleanly with defaults."""
+def test_domain_config_no_optional_fields(tmp_path: Path) -> None:
+    """Domains without direction/relations load cleanly with defaults."""
     data = {
-        "universes": [
+        "domains": [
             {"name": "minimal", "roots": [str(tmp_path)]}
         ]
     }
-    config = _write_universes(tmp_path, data)
-    det = UniverseDetector(config)
-    u = det.universes[0]
+    config = _write_domains(tmp_path, data)
+    det = DomainDetector(config)
+    u = det.domains[0]
     assert u.direction is None
     assert u.relations == []
 
 
 def test_full_example_file_parses(tmp_path: Path) -> None:
-    """The examples/universes.yml should parse without errors."""
+    """The examples/domains.yml should parse without errors."""
     examples_path = (
-        Path(__file__).parent.parent / "examples" / "universes.yml"
+        Path(__file__).parent.parent / "examples" / "domains.yml"
     )
     if not examples_path.exists():
-        pytest.skip("examples/universes.yml not found")
-    det = UniverseDetector(examples_path)
-    # Should have at least 3 universes
-    assert len(det.universes) >= 3
-    # miadi should have direction and relations
-    miadi = next((u for u in det.universes if u.name == "miadi"), None)
-    assert miadi is not None
-    assert miadi.direction == "east"
-    assert len(miadi.relations) >= 1
+        pytest.skip("examples/domains.yml not found")
+    det = DomainDetector(examples_path)
+    # Should have at least 3 domains
+    assert len(det.domains) >= 3
+    # ironsilk should be the local system anchor and carry relational metadata.
+    ironsilk = next((u for u in det.domains if u.name == "ironsilk"), None)
+    assert ironsilk is not None
+    assert ironsilk.direction == "east"
+    assert len(ironsilk.relations) >= 1
 
 
 def test_hnavig_home_overrides_default_config_dir(
@@ -184,10 +184,10 @@ def test_default_stores_follow_hnavig_home(
     scene_store = SceneStore()
     audit = AuditLogger()
 
-    universes = _write_universes(
-        tmp_path, {"universes": [{"name": "miadi", "roots": [str(tmp_path)]}]}
+    domains = _write_domains(
+        tmp_path, {"domains": [{"name": "miadi", "roots": [str(tmp_path)]}]}
     )
-    detector = UniverseDetector(universes)
+    detector = DomainDetector(domains)
     engine = ContextEngine(detector)
 
     assert session_store._db_path == override.resolve() / "sessions.db"
@@ -218,10 +218,10 @@ def test_cli_detect_uses_isolated_hnavig_home(
 
     repo_root = tmp_path / "Miadi"
     repo_root.mkdir()
-    _write_universes(
+    _write_domains(
         override,
         {
-            "universes": [
+            "domains": [
                 {
                     "name": "miadi",
                     "roots": [str(repo_root)],
@@ -236,7 +236,7 @@ def test_cli_detect_uses_isolated_hnavig_home(
 
     assert result.exit_code == 0
     payload = json.loads(result.output)
-    assert payload["universe_id"] == "miadi"
+    assert payload["domain_id"] == "miadi"
     assert payload["signal_type"] == "PATH_PREFIX"
 
 
@@ -301,7 +301,7 @@ def test_daemon_startup_downgrades_non_persistent_controller(
         pid_file_path=tmp_path / "daemon.pid",
         daemon_socket_path=tmp_path / "daemon.sock",
         context_log_path=tmp_path / "context" / "log.ndjson",
-        universes_config_path=tmp_path / "universes.yml",
+        domains_config_path=tmp_path / "domains.yml",
     )
 
     daemon = NavigatorDaemon(cfg)
@@ -349,14 +349,14 @@ def test_cli_focus_controller_requires_interactive_approval(
     )
 
     proposed = FocusResult(
-        universe="miadi",
+        domain="miadi",
         terminals_found=[
             TerminalContext(
                 pid=123,
                 cwd=str(tmp_path),
                 tmux_pane="%1",
-                universe_id="miadi",
-                universe_confidence=80,
+                domain_id="miadi",
+                domain_confidence=80,
             )
         ],
         action_taken="proposed",
@@ -365,7 +365,7 @@ def test_cli_focus_controller_requires_interactive_approval(
     )
 
     runner = CliRunner()
-    with patch("hermes_navigator.cli.UniverseFocus.focus_universe", return_value=proposed):
+    with patch("hermes_navigator.cli.DomainFocus.focus_domain", return_value=proposed):
         result = runner.invoke(main, ["focus", "miadi"])
 
     assert result.exit_code == 2
@@ -382,10 +382,10 @@ def test_scene_snapshot_captures_context_snapshot_id(
 
     repo_root = tmp_path / "mightyeagle"
     repo_root.mkdir()
-    _write_universes(
+    _write_domains(
         override,
         {
-            "universes": [
+            "domains": [
                 {
                     "name": "miadi",
                     "roots": [str(repo_root)],
@@ -398,7 +398,7 @@ def test_scene_snapshot_captures_context_snapshot_id(
         "\n".join(
             [
                 "mode: observer",
-                f"universes_config: {override / 'universes.yml'}",
+                f"domains_config: {override / 'domains.yml'}",
                 f"session_db: {override / 'sessions.db'}",
                 f"scene_db: {override / 'scenes.db'}",
                 f"context_log: {override / 'context' / 'log.ndjson'}",
@@ -477,7 +477,7 @@ def test_audit_log_proposal_created(tmp_path: Path) -> None:
     logger.log_proposal_created(
         action_id="abc123",
         action_type="focus",
-        target_universe="miadi",
+        target_domain="miadi",
         terminal_id="%42",
         command="ls -la",
     )
@@ -493,7 +493,7 @@ def test_audit_redacts_sensitive_commands(tmp_path: Path) -> None:
     logger.log_proposal_created(
         action_id="sec1",
         action_type="send_keys",
-        target_universe="miadi",
+        target_domain="miadi",
         terminal_id="%1",
         command="export SECRET_TOKEN=mysecret123",
     )
@@ -518,7 +518,7 @@ def test_audit_proposal_approved_uses_sha256(tmp_path: Path) -> None:
     cmd = "git status"
     logger.log_proposal_approved(
         action_id="a1",
-        target_universe="miadi",
+        target_domain="miadi",
         terminal_id="%1",
         command=cmd,
     )
@@ -597,11 +597,11 @@ def test_atomic_latest_json_write(tmp_path: Path) -> None:
     """_persist_snapshot must result in a valid latest.json and no .tmp leftover."""
     from hermes_navigator.models import ContextSnapshot
     from hermes_navigator.context_engine import ContextEngine
-    from hermes_navigator.universe_detector import UniverseDetector
+    from hermes_navigator.domain_detector import DomainDetector
 
-    config = tmp_path / "universes.yml"
-    config.write_text("universes: []\n")
-    detector = UniverseDetector(config)
+    config = tmp_path / "domains.yml"
+    config.write_text("domains: []\n")
+    detector = DomainDetector(config)
     engine = ContextEngine(detector, tmp_path)
 
     snapshot = ContextSnapshot()

@@ -12,7 +12,7 @@ Request:
     "contract_version": "hermes.navigator.daemon.v1",
     "request_id": "<uuid>",
     "action": "get_context",
-    "payload": {"universe": "miadi"}
+    "payload": {"domain": "miadi"}
   }
 
 Backward-compatible: the old minimal shape {"action": "..."} is still accepted
@@ -41,7 +41,7 @@ from hermes_navigator.audit import AuditLogger
 from hermes_navigator.config import NavigatorConfig, load_config, save_config
 from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.models import NavigatorMode
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 _CONTRACT_VERSION = "hermes.navigator.daemon.v1"
 _MAX_REQUEST_BYTES = 64 * 1024  # 64 KiB
@@ -76,7 +76,7 @@ class NavigatorDaemon:
 
     def __init__(self, config: NavigatorConfig | None = None) -> None:
         self._config = config or load_config()
-        self._detector = UniverseDetector(self._config.universes_config_path)
+        self._detector = DomainDetector(self._config.domains_config_path)
         self._engine = ContextEngine(
             detector=self._detector,
             store_path=self._config.context_log_path.parent,
@@ -216,14 +216,14 @@ class NavigatorDaemon:
         """Route a socket request to the appropriate handler."""
         action = request.get("action", "")
         request_id: str | None = request.get("request_id")
-        # Merge top-level and payload keys for backward compatibility
+        # Merge top-level and payload keys for socket clients.
         payload: dict = request.get("payload", {})
         merged = {**payload, **{k: v for k, v in request.items()
                                 if k not in ("action", "payload", "contract_version", "request_id")}}
 
         if action == "get_context":
-            universe = merged.get("universe")
-            snapshot = self._engine.get_context(universe_id=universe)
+            domain = merged.get("domain")
+            snapshot = self._engine.get_context(domain_id=domain)
             return _make_response(request_id, ok=True, data=snapshot.to_dict())
 
         if action == "ping":
@@ -235,7 +235,7 @@ class NavigatorDaemon:
             match = self._detector.detect(cwd=cwd, tmux_pane=pane)
             if match:
                 return _make_response(request_id, ok=True, data={
-                    "universe_id": match.universe_id,
+                    "domain_id": match.domain_id,
                     "confidence": match.confidence,
                     "signal_type": match.signal_type,
                     "source_detail": match.source_detail,

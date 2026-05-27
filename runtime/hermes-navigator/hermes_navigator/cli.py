@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-hnavig — Hermes Navigator CLI.
+hnavig — ironsilk CLI.
 
 Commands:
   detect   — detect domain for current dir or a specific pane/cwd
@@ -35,7 +35,7 @@ from hermes_navigator.context_engine import ContextEngine
 from hermes_navigator.daemon import NavigatorDaemon, query_daemon
 from hermes_navigator.desktop_focus import DesktopFocus
 from hermes_navigator.desktop_observer import DesktopObserver
-from hermes_navigator.focus import DomainFocus, UniverseFocus
+from hermes_navigator.focus import DomainFocus
 from hermes_navigator.models import (
     NamedSession,
     NavigatorMode,
@@ -117,7 +117,7 @@ def _get_engine(cfg: NavigatorConfig, detector: DomainDetector) -> ContextEngine
 @click.group()
 @click.pass_context
 def main(ctx: click.Context) -> None:
-    """hnavig — Hermes Navigator: domain/workspace context management."""
+    """hnavig — ironsilk domain/workspace context management."""
     ctx.ensure_object(dict)
     ctx.obj["config"] = load_config()
 
@@ -129,9 +129,9 @@ def main(ctx: click.Context) -> None:
 
 @main.command("init")
 @click.option("--force", is_flag=True, default=False,
-              help="Overwrite existing files in ~/.hermes/")
+              help="Overwrite existing files in the Navigator config home.")
 def init_config(force: bool) -> None:
-    """Scaffold ~/.hermes/ with starter config.yml and domains.yml."""
+    """Scaffold starter config.yml and domains.yml in the Navigator config home."""
     import importlib.resources as pkg_resources
 
     config_dir = get_config_dir()
@@ -161,8 +161,7 @@ def init_config(force: bool) -> None:
 
     console.print(
         f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'domains.yml'}[/cyan] "
-        "to define your domains, then run [bold]hnavig detect[/bold]. "
-        "[dim]Deprecated universes.yml files are still accepted.[/dim]"
+        "to define your domains, then run [bold]hnavig detect[/bold]."
     )
 
 
@@ -187,7 +186,7 @@ def doctor(
     strict: bool,
     fmt: str,
 ) -> None:
-    """Run the Hermes Navigator release/install smoke gate."""
+    """Run the ironsilk release/install smoke gate."""
     cfg: NavigatorConfig = ctx.obj["config"]
     report = build_release_gate_report(
         cfg,
@@ -245,7 +244,7 @@ def _get_click_command(path: tuple[str, ...]) -> click.Command | None:
 
 
 def _print_release_gate_report(report: ReleaseGateReport) -> None:
-    title = "Hermes Navigator Doctor"
+    title = "ironsilk Doctor"
     if report.release_target:
         title += f" — release {report.release_target}"
     table = Table(title=title)
@@ -289,8 +288,7 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
         console.print(
             f"[yellow]No domains configured.[/yellow] "
             f"Create [bold]{config_root / 'domains.yml'}[/bold] — "
-            f"see [bold]runtime/hermes-navigator/examples/domains.yml[/bold]. "
-            "[dim]Deprecated universes.yml files are still accepted.[/dim]"
+            f"see [bold]runtime/hermes-navigator/examples/domains.yml[/bold]."
         )
         sys.exit(1)
 
@@ -301,7 +299,6 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
                 {
                     "pane_id": pid,
                     "domain_id": m.domain_id if m else None,
-                    "universe_id": m.domain_id if m else None,
                     "confidence": m.confidence if m else 0,
                     "signal_type": m.signal_type if m else None,
                 }
@@ -329,7 +326,6 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
         if match:
             click.echo(json.dumps({
                 "domain_id": match.domain_id,
-                "universe_id": match.domain_id,
                 "confidence": match.confidence,
                 "signal_type": match.signal_type,
                 "source_detail": match.source_detail,
@@ -385,11 +381,8 @@ def focus(ctx: click.Context, domain: str, desktop: bool, activate: bool,
         sys.exit(2)
 
     engine = _get_engine(cfg, detector)
-    # Keep the deprecated UniverseFocus call path for integrations/tests that
-    # monkeypatch the 0.7 API while the public wording moves to domain.
-    focus_op = UniverseFocus(detector, engine)
-
-    result = focus_op.focus_universe(domain, cfg.mode)
+    focus_op = DomainFocus(detector, engine)
+    result = focus_op.focus_domain(domain, cfg.mode)
 
     if result.action_taken == "no_terminals":
         console.print(f"[yellow]No terminals detected[/yellow] for domain "
@@ -454,13 +447,12 @@ def _focus_desktop_windows(
 ) -> None:
     """List or activate desktop windows associated with a domain."""
     focus_op = DesktopFocus(detector)
-    windows = focus_op.list_universe_windows(domain)
+    windows = focus_op.list_domain_windows(domain)
 
     if not windows:
         if fmt == "json":
             click.echo(json.dumps({
                 "domain": domain,
-                "universe": domain,
                 "windows": [],
             }, indent=2))
             return
@@ -477,7 +469,6 @@ def _focus_desktop_windows(
     if fmt == "json":
         click.echo(json.dumps({
             "domain": domain,
-            "universe": domain,
             "windows": [win.to_dict() for win in windows],
         }, indent=2))
     else:
@@ -769,10 +760,8 @@ def operator_send(
 @operator.command("terminals")
 @click.option(
     "--domain",
-    "--universe",
-    "domain",
     default=None,
-    help="Filter to one detected domain. --universe is deprecated.",
+    help="Filter to one detected domain.",
 )
 @click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
 @click.pass_context
@@ -953,7 +942,6 @@ def operator_registry_last_known(fmt: str) -> None:
             str(entry.observed.get("pane_id", "")),
             str(
                 entry.inferred.get("domain_id")
-                or entry.inferred.get("universe_id")
                 or "[dim]unknown[/dim]"
             ),
             str(entry.observed.get("command", "")),
@@ -1059,10 +1047,8 @@ def _load_steer_message(
 @main.command()
 @click.option(
     "--domain",
-    "--universe",
-    "domain",
     default=None,
-    help="Filter by domain name. --universe is deprecated.",
+    help="Filter by domain name.",
 )
 @click.option("--since", default=None,
               help="Filter to activity since a relative time (e.g. 30m, 2h, 1d)")
@@ -1563,7 +1549,7 @@ def daemon(ctx: click.Context, interval: float) -> None:
     """Start the background context collection daemon."""
     cfg: NavigatorConfig = ctx.obj["config"]
     console.print(
-        f"[bold green]Hermes Navigator Daemon[/bold green] starting "
+        f"[bold green]ironsilk daemon[/bold green] starting "
         f"(interval={interval}s, mode={cfg.mode.value})"
     )
     console.print(f"  Context: {cfg.context_log_path.parent}")
@@ -1582,7 +1568,7 @@ def daemon(ctx: click.Context, interval: float) -> None:
 
 @main.group()
 def service() -> None:
-    """Install and control the user-level Hermes Navigator daemon service."""
+    """Install and control the user-level ironsilk daemon service."""
 
 
 def _print_service_result(result_stdout: str, result_stderr: str) -> None:
@@ -1621,7 +1607,7 @@ def service_install(interval: float, state_home: Path | None, now: bool) -> None
     enable_result = systemctl_user("enable", "--now", SERVICE_NAME)
     _print_service_result(enable_result.stdout, enable_result.stderr)
     if not enable_result.ok:
-        raise click.ClickException("Failed to enable/start Hermes Navigator service.")
+        raise click.ClickException("Failed to enable/start ironsilk service.")
     console.print(f"[green]✓[/green] Enabled and started [cyan]{SERVICE_NAME}[/cyan]")
 
 
@@ -1631,7 +1617,7 @@ def service_start() -> None:
     result = systemctl_user("start", SERVICE_NAME)
     _print_service_result(result.stdout, result.stderr)
     if not result.ok:
-        raise click.ClickException("Failed to start Hermes Navigator service.")
+        raise click.ClickException("Failed to start ironsilk service.")
     console.print(f"[green]✓[/green] Started [cyan]{SERVICE_NAME}[/cyan]")
 
 
@@ -1641,7 +1627,7 @@ def service_stop() -> None:
     result = systemctl_user("stop", SERVICE_NAME)
     _print_service_result(result.stdout, result.stderr)
     if not result.ok:
-        raise click.ClickException("Failed to stop Hermes Navigator service.")
+        raise click.ClickException("Failed to stop ironsilk service.")
     console.print(f"[green]✓[/green] Stopped [cyan]{SERVICE_NAME}[/cyan]")
 
 
@@ -1651,7 +1637,7 @@ def service_restart() -> None:
     result = systemctl_user("restart", SERVICE_NAME)
     _print_service_result(result.stdout, result.stderr)
     if not result.ok:
-        raise click.ClickException("Failed to restart Hermes Navigator service.")
+        raise click.ClickException("Failed to restart ironsilk service.")
     console.print(f"[green]✓[/green] Restarted [cyan]{SERVICE_NAME}[/cyan]")
 
 
@@ -1663,7 +1649,7 @@ def service_status() -> None:
     result = systemctl_user("status", "--no-pager", SERVICE_NAME)
     _print_service_result(result.stdout, result.stderr)
     if not result.ok:
-        raise click.ClickException("Hermes Navigator service is not active.")
+        raise click.ClickException("ironsilk service is not active.")
 
 
 @service.command("uninstall")
@@ -2333,7 +2319,7 @@ def _scene_activation_kwargs_from_project(
     )
     resolved_name = name or _project_field(project, "name", "project_name")
     resolved_issue = issue_ref or _project_field(project, "issue_ref", "issue")
-    project_id = _project_field(project, "project_id", "domain", "domain_id", "universe", "universe_id")
+    project_id = _project_field(project, "project_id", "domain", "domain_id")
 
     activation_kwargs: dict[str, Any] = {
         "project_path": str(project_root),
@@ -2361,13 +2347,13 @@ def _default_project_payload(
     root: Path,
     *,
     name: str | None,
-    universe: str | None,
+    domain: str | None,
     issue: str | None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "name": name or root.name,
         "project_path": str(root),
-        "universe": universe or root.name,
+        "domain": domain or root.name,
         "scenes": {
             "profiles": {
                 "coding": {
@@ -2408,7 +2394,7 @@ def _initialize_hnavig_project(
     root: Path,
     *,
     name: str | None,
-    universe: str | None,
+    domain: str | None,
     issue: str | None,
 ) -> Any:
     config_path = root / ".hnavig.yaml"
@@ -2418,7 +2404,7 @@ def _initialize_hnavig_project(
         "cwd": root,
         "config_path": config_path,
         "name": name or root.name,
-        "universe": universe,
+        "domain": domain,
         "issue": issue,
     }
 
@@ -2442,7 +2428,7 @@ def _initialize_hnavig_project(
         if project is not None:
             return project
 
-    return _default_project_payload(root, name=name, universe=universe, issue=issue)
+    return _default_project_payload(root, name=name, domain=domain, issue=issue)
 
 
 def _persist_hnavig_project(
@@ -2451,7 +2437,7 @@ def _persist_hnavig_project(
     config_path: Path,
     *,
     name: str | None,
-    universe: str | None,
+    domain: str | None,
     issue: str | None,
 ) -> dict[str, Any]:
     for method_name in ("save", "write", "dump"):
@@ -2477,7 +2463,7 @@ def _persist_hnavig_project(
     if not config_path.exists():
         import yaml
 
-        payload = _default_project_payload(root, name=name, universe=universe, issue=issue)
+        payload = _default_project_payload(root, name=name, domain=domain, issue=issue)
         payload.update({
             key: value
             for key, value in _project_to_dict(project).items()
@@ -2507,9 +2493,9 @@ def project() -> None:
     type=click.Path(exists=True, file_okay=False, path_type=Path),
 )
 @click.option("--name", default=None, help="Project name to write into .hnavig.yaml.")
-@click.option("--universe", default=None, help="Universe identifier for this project.")
+@click.option("--domain", default=None, help="Domain identifier for this project.")
 @click.option("--issue", default=None, help="Default issue reference for this project.")
-def project_init(path: Path, name: str | None, universe: str | None, issue: str | None) -> None:
+def project_init(path: Path, name: str | None, domain: str | None, issue: str | None) -> None:
     """Create a .hnavig.yaml in PATH (default: cwd)."""
     _import_hnavig_project()
     root = path.expanduser().resolve()
@@ -2522,7 +2508,7 @@ def project_init(path: Path, name: str | None, universe: str | None, issue: str 
         project_cls,
         root,
         name=name,
-        universe=universe,
+        domain=domain,
         issue=issue,
     )
     persisted = _persist_hnavig_project(
@@ -2530,13 +2516,13 @@ def project_init(path: Path, name: str | None, universe: str | None, issue: str 
         root,
         config_path,
         name=name,
-        universe=universe,
+        domain=domain,
         issue=issue,
     )
 
     console.print(f"[green]✓ Project initialized:[/green] {config_path}")
     console.print(f"  Name:     {persisted.get('name', name or root.name)}")
-    console.print(f"  Universe: {persisted.get('universe', universe or root.name)}")
+    console.print(f"  Domain:   {persisted.get('domain', domain or root.name)}")
     if persisted.get("issue"):
         console.print(f"  Issue:    {persisted['issue']}")
 
@@ -2592,12 +2578,12 @@ def project_activate(ctx: click.Context, path: Path) -> None:
 @main.command("studio")
 @click.option("--cwd", default=".", type=click.Path(exists=True), help="Working directory to open studio in.")
 def studio_cmd(cwd: str) -> None:
-    """Launch Hermes Navigator Studio (Textual TUI)."""
+    """Launch ironsilk Studio (Textual TUI)."""
     try:
         from hermes_navigator.tui.app import HermesStudio
     except ImportError:
         click.echo(
-            "Studio requires the [studio] extra: pip install hermes-navigator[studio]",
+            "Studio requires the [studio] extra: pip install ironsilk[studio]",
             err=True,
         )
         raise SystemExit(1)

@@ -204,7 +204,7 @@ impl HermesEvent {
         // Approximate date from days-since-epoch (good enough for log timestamps).
         // For precise date arithmetic a `time` / `chrono` dep would be needed,
         // but that adds significant WASM binary size.  The bridge parses this
-        // field only for logging, not for universe detection.
+        // field only for logging, not for domain detection.
         format!("epoch+{}d {:02}:{:02}:{:02}Z", days, h, m, s)
     }
 }

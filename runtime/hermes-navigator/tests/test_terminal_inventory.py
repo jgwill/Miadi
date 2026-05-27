@@ -18,7 +18,7 @@ from hermes_navigator.terminal_inventory import (
     attach_commands,
     capture_target,
 )
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 def _target() -> TerminalTarget:
@@ -33,17 +33,17 @@ def _target() -> TerminalTarget:
         session_attached=1,
         pid=1262335,
         command="node",
-        universe_id="nexus",
-        universe_confidence=80,
+        domain_id="nexus",
+        domain_confidence=80,
     )
 
 
-def test_terminal_inventory_lists_tmux_targets_with_universe(tmp_path: Path) -> None:
+def test_terminal_inventory_lists_tmux_targets_with_domain(tmp_path: Path) -> None:
     repo = tmp_path / "miadi-integrated-nexus"
     repo.mkdir()
-    config = tmp_path / "universes.yml"
+    config = tmp_path / "domains.yml"
     config.write_text(
-        yaml.safe_dump({"universes": [{"name": "nexus", "roots": [str(repo)]}]})
+        yaml.safe_dump({"domains": [{"name": "nexus", "roots": [str(repo)]}]})
     )
     stdout = "\t".join(
         [
@@ -62,11 +62,11 @@ def test_terminal_inventory_lists_tmux_targets_with_universe(tmp_path: Path) -> 
 
     with patch("hermes_navigator.terminal_inventory.subprocess.run") as run:
         run.return_value = MagicMock(returncode=0, stdout=stdout + "\n")
-        targets = TerminalInventory(UniverseDetector(config)).list_targets()
+        targets = TerminalInventory(DomainDetector(config)).list_targets()
 
     assert len(targets) == 1
     assert targets[0].terminal_id == "7"
-    assert targets[0].universe_id == "nexus"
+    assert targets[0].domain_id == "nexus"
     assert targets[0].attach_command == "tmux attach -t 7"
     assert targets[0].select_pane_command == "tmux select-pane -t %7"
 

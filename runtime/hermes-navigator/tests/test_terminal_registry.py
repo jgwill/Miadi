@@ -19,7 +19,7 @@ def _target(
     pane_id: str = "%7",
     cwd: str = "/usr/local/src/miadi-integrated-nexus",
     command: str = "node",
-    universe_id: str | None = "nexus",
+    domain_id: str | None = "nexus",
 ) -> TerminalTarget:
     return TerminalTarget(
         session_id=f"${session_name}",
@@ -32,8 +32,8 @@ def _target(
         session_attached=1,
         pid=1262335,
         command=command,
-        universe_id=universe_id,
-        universe_confidence=80 if universe_id else 0,
+        domain_id=domain_id,
+        domain_confidence=80 if domain_id else 0,
     )
 
 
@@ -55,7 +55,7 @@ def test_registry_appends_jsonl_with_observed_inferred_and_provenance(
     assert terminal["key"] == {"session_id": "$7", "pane_id": "%7"}
     assert terminal["observed"]["cwd"] == "/usr/local/src/miadi-integrated-nexus"
     assert terminal["observed"]["command"] == "node"
-    assert terminal["inferred"]["universe_id"] == "nexus"
+    assert terminal["inferred"]["domain_id"] == "nexus"
     assert terminal["inferred"]["attach_command"] == "tmux attach -t 7"
 
 

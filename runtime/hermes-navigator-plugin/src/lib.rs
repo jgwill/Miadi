@@ -36,7 +36,7 @@
 //! ◉ miadi  14 panes  observer  2 pending
 //! ```
 //!
-//! Degraded states (no permission, no snapshot, no universe resolved) render
+//! Degraded states (no permission, no snapshot, no domain resolved) render
 //! clearly rather than silently showing stale state.
 
 mod events;
@@ -67,15 +67,15 @@ struct ContextSnapshotSummary {
     #[serde(default)]
     pub mode: String,
     #[serde(default)]
-    pub active_universe: Option<ActiveUniverseSummary>,
+    pub active_domain: Option<ActiveDomainSummary>,
     #[serde(default)]
     pub pending_proposals: usize,
     #[serde(default)]
-    pub universe_counts: BTreeMap<String, usize>,
+    pub domain_counts: BTreeMap<String, usize>,
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]
-struct ActiveUniverseSummary {
+struct ActiveDomainSummary {
     pub id: String,
     pub label: String,
     #[serde(default)]
@@ -314,8 +314,8 @@ impl ZellijPlugin for HermesNavPlugin {
             self.try_read_snapshot()
         });
 
-        let universe_label = snapshot
-            .active_universe
+        let domain_label = snapshot
+            .active_domain
             .as_ref()
             .map(|u| u.label.as_str())
             .unwrap_or("unknown");
@@ -329,7 +329,7 @@ impl ZellijPlugin for HermesNavPlugin {
         let pending = snapshot.pending_proposals;
         let pane_count = self.pane_count;
 
-        if snapshot.mode.is_empty() && snapshot.active_universe.is_none() {
+        if snapshot.mode.is_empty() && snapshot.active_domain.is_none() {
             // Daemon not yet running or snapshot not written.
             print!(
                 "\x1b[2m◉\x1b[0m hermes: waiting for daemon  (zellij events live)",
@@ -337,7 +337,7 @@ impl ZellijPlugin for HermesNavPlugin {
         } else {
             print!(
                 "\x1b[1m◉ {}\x1b[0m  {} panes  {}  {} pending",
-                universe_label, pane_count, mode_label, pending,
+                domain_label, pane_count, mode_label, pending,
             );
         }
     }

@@ -19,9 +19,6 @@ context_log: ~/.hermes/context/log.ndjson
 # Domain registry
 domains_config: ~/.hermes/domains.yml
 
-# Deprecated alias accepted for the 0.9.x release cycle:
-# universes_config: ~/.hermes/universes.yml
-
 # Telegram integration (Phase 3 — set enabled: true when ready)
 telegram:
   enabled: false

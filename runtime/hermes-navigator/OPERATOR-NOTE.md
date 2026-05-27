@@ -3,7 +3,7 @@
 
 ## Slice 1: tmux Terminal Awareness
 
-This slice proves that Hermes Navigator can know enough about a tmux session
+This slice proves that ironsilk can know enough about a tmux session
 before attaching to it.
 
 Proof path:
@@ -47,7 +47,7 @@ tmux state with that snapshot.
 
 The registry separates observed tmux fields from inferred Navigator fields.
 Observed fields include session id, pane id, cwd, command, pid, and attach
-state. Inferred fields include universe confidence and generated attach/switch
+state. Inferred fields include domain confidence and generated attach/switch
 commands. Every snapshot includes provenance and `recorded_at`.
 
 ## Slice 3: Operator Checkpoint
@@ -110,7 +110,7 @@ Proof path:
 ```bash
 python -m venv /tmp/hnavig-agent-smoke-venv
 source /tmp/hnavig-agent-smoke-venv/bin/activate
-pip install -U hermes-navigator
+pip install -U ironsilk
 hnavig --help
 hnavig operator --help
 

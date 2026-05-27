@@ -1,7 +1,7 @@
 """Project file format for Hermes Navigator Studio.
 
 A .hnavig.yaml file at the root of a project directory defines workspace
-configuration: universe assignment, scene profiles, issue tracking, and notes.
+configuration: domain assignment, scene profiles, issue tracking, and notes.
 """
 # Ref: jgwill/Miadi#265
 
@@ -32,7 +32,7 @@ class HnavigProject:
 
     name: str
     description: str = ""
-    universe: str = ""
+    domain: str = ""
     issue_ref: str = ""
     profile: str = "coding"
     notes: list[str] = field(default_factory=list)
@@ -43,7 +43,7 @@ class HnavigProject:
         return {
             "name": self.name,
             "description": self.description,
-            "universe": self.universe,
+            "domain": self.domain,
             "issue_ref": self.issue_ref,
             "profile": self.profile,
             "notes": list(self.notes),
@@ -69,7 +69,7 @@ class HnavigProject:
         return cls(
             name=str(raw.get("name") or default_name),
             description=str(raw.get("description") or ""),
-            universe=str(raw.get("universe") or ""),
+            domain=str(raw.get("domain") or ""),
             issue_ref=str(raw.get("issue_ref") or ""),
             profile=str(raw.get("profile") or "coding"),
             notes=[str(note) for note in notes],
@@ -102,7 +102,7 @@ class HnavigProject:
         cls,
         directory: Path,
         name: str | None = None,
-        universe: str = "",
+        domain: str = "",
         issue_ref: str = "",
     ) -> "HnavigProject":
         """Create and persist a new project file in ``directory``."""
@@ -110,7 +110,7 @@ class HnavigProject:
         target_dir.mkdir(parents=True, exist_ok=True)
         project = cls(
             name=name or target_dir.name,
-            universe=universe,
+            domain=domain,
             issue_ref=issue_ref,
         )
         project.save(target_dir)

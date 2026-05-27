@@ -21,10 +21,6 @@ class DesktopFocus:
         self._detector = detector
         self._observer = observer or DesktopObserver()
 
-    def list_universe_windows(self, universe_name: str) -> list[WindowEvent]:
-        """Deprecated alias for list_domain_windows()."""
-        return self.list_domain_windows(universe_name)
-
     def list_domain_windows(self, domain_name: str) -> list[WindowEvent]:
         """Return observed desktop windows that belong to the requested domain."""
         domain_config = next(

@@ -26,8 +26,6 @@ COMPARE_OBSERVED_FIELDS = (
 COMPARE_INFERRED_FIELDS = (
     "domain_id",
     "domain_confidence",
-    "universe_id",
-    "universe_confidence",
     "attach_command",
     "switch_command",
     "select_pane_command",
@@ -275,8 +273,6 @@ def entry_from_target(target: TerminalTarget) -> TerminalRegistryEntry:
     inferred = {
         "domain_id": target.domain_id,
         "domain_confidence": target.domain_confidence,
-        "universe_id": target.universe_id,
-        "universe_confidence": target.universe_confidence,
         "attach_command": target.attach_command,
         "switch_command": target.switch_command,
         "select_pane_command": target.select_pane_command,

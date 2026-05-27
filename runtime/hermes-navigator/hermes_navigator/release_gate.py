@@ -73,7 +73,7 @@ class ReleaseGateReport:
 def installed_package_version() -> str:
     """Return installed package metadata version with source fallback."""
     try:
-        return metadata.version("hermes-navigator")
+        return metadata.version("ironsilk")
     except metadata.PackageNotFoundError:
         return __version__
 
@@ -108,7 +108,7 @@ def build_release_gate_report(
 
     if release_target:
         if version == release_target:
-            report.add("package_version", "ok", f"hermes-navigator {version}")
+            report.add("package_version", "ok", f"ironsilk {version}")
         else:
             report.add(
                 "package_version",
@@ -116,7 +116,7 @@ def build_release_gate_report(
                 f"installed {version}, expected {release_target}",
             )
     else:
-        report.add("package_version", "ok", f"hermes-navigator {version}")
+        report.add("package_version", "ok", f"ironsilk {version}")
 
     state_dir = get_config_dir()
     if _path_writable(state_dir):

@@ -13,8 +13,8 @@
 
 ## Core Creative Intent
 
-Hermes Navigator enables William to **experience his multiverse as a coherent
-living space** — where context is always legible, transitions between universes
+Hermes Navigator enables William to **experience his domain/workspace as a coherent
+living space** — where context is always legible, transitions between domains
 feel spatial rather than cognitive, and the overlay is discreet enough to live
 at the edge of perception until it is needed.
 
@@ -60,36 +60,36 @@ Elements (left → right):
 
 | Element | Meaning |
 |---------|---------|
-| `◉` | Colored universe dot (Medicine Wheel direction color) |
-| `miadi` | Active universe name (clicking cycles through universes) |
-| `14 panes` | Pane count in active universe |
-| `●  ○  ○` | Three universe indicators (filled = active, hollow = background) |
+| `◉` | Colored domain dot (Medicine Wheel direction color) |
+| `miadi` | Active domain name (clicking cycles through domains) |
+| `14 panes` | Pane count in active domain |
+| `●  ○  ○` | Three domain indicators (filled = active, hollow = background) |
 
 **Variants to explore:**
 1. Compact dot-only (`◉ miadi · 14`) — absolute minimum
 2. Expanded row (`◉ miadi  14 ▮▯▯  [  focus  ]`) with a focus button always visible
 
 **Behavior:** Clicking anywhere on the pill opens the expanded view. Hovering
-shows a peek of the top 3 terminals in the active universe.
+shows a peek of the top 3 terminals in the active domain.
 
 ---
 
 ### D3 — Discreet → Full Transition
 
-**Decision: Telescope** — from a single dot expanding to a 4-quadrant universe map.
+**Decision: Telescope** — from a single dot expanding to a 4-quadrant domain map.
 
 The pill collapses to a dot on animation start, then expands outward (telescope
-metaphor) to reveal a full-panel, Medicine Wheel-keyed universe map.
+metaphor) to reveal a full-panel, Medicine Wheel-keyed domain map.
 
 Animation: ~200ms ease-out, no bounce. Corner-anchored — the expanded view
 opens from the same corner as the pill.
 
 **Alternative stub:** Cmd-K palette mode — pill opens a centered command input
-with universe selector. Implement as a secondary mode behind a keyboard shortcut.
+with domain selector. Implement as a secondary mode behind a keyboard shortcut.
 
 ---
 
-### D4 — Universe Visualization (Expanded View)
+### D4 — Domain Visualization (Expanded View)
 
 **Decision: Medicine Wheel primary + card drill-down.**
 
@@ -103,19 +103,19 @@ with universe selector. Implement as a secondary mode behind a keyboard shortcut
 ║ Earth  ║          Navigator              ║ Fire   ║
 ║ 8 panes║                                  ║ 14 panes║
 ╚════════╬══════════════════════════════════╬════════╝
-         ║   S — (4th universe, unborn)     ║
+         ║   S — (4th domain, unborn)     ║
          ║   "learning from the three"      ║
          ╚══════════════════════════════════╝
 ```
 
-Clicking a quadrant drills into a card/list view for that universe's terminals.
+Clicking a quadrant drills into a card/list view for that domain's terminals.
 The 4th quadrant is always present, shown as a placeholder with a `+ Begin`
-prompt, representing the unborn universe that learns from the prior three.
+prompt, representing the unborn domain that learns from the prior three.
 
-**Direction ↔ Universe mapping (configurable in universes.yml):**
+**Direction ↔ Domain mapping (configurable in domains.yml):**
 
 ```yaml
-universes:
+domains:
   - name: miadi
     direction: east   # Fire / Relationship
   - name: aureon
@@ -138,7 +138,7 @@ universes:
 
 ### D5 — 120 Terminals: Hierarchical Tree + Dense Grid Toggle
 
-**Decision:** Default view is **hierarchical tree** (universe → session → window → pane),
+**Decision:** Default view is **hierarchical tree** (domain → session → window → pane),
 with a toggle to switch to **dense grid** (heatmap-style rectangles).
 
 **Hierarchical tree (default):**
@@ -157,7 +157,7 @@ Only show 5-10 panes by default; `+N more` expansion to reveal the long tail.
 
 **Dense grid (toggle):**
 
-Small 24×16 px rectangles, colored by universe/direction, brightness = activity
+Small 24×16 px rectangles, colored by domain/direction, brightness = activity
 recency. Clicking a rectangle focuses that pane (in active-controller mode after
 approval).
 
@@ -178,7 +178,7 @@ approval).
 ```
 
 Clicking a session loads its context (continuation_payload) and filters the
-universe view to the session's associated terminals.
+domain view to the session's associated terminals.
 
 `/resume <name>` via Telegram produces the same result remotely.
 
@@ -193,7 +193,7 @@ panel from the right when there are pending items.
 ┌──────────────────────────────────────────────────────────┐
 │ Proposed Action                               [1 of 3]   │
 │ ────────────────────────────────────────────────────     │
-│ Switch tmux to pane %14 in universe miadi                │
+│ Switch tmux to pane %14 in domain miadi                │
 │ (currently: vim hermes_navigator/daemon.py)              │
 │                                                          │
 │ [✓ Approve]   [✗ Reject]   [✎ Edit]                      │
@@ -223,9 +223,9 @@ demos. Not a full docs microsite.
 
 Sections:
 
-1. **The problem** (120 terminals, 3 universes, context cost)
+1. **The problem** (120 terminals, 3 domains, context cost)
 2. **How it works** (live embedded overlay demo)
-3. **Universe detection** (code snippet: `hnavig detect --cwd ~/src/Miadi`)
+3. **Domain detection** (code snippet: `hnavig detect --cwd ~/src/Miadi`)
 4. **Focus & approve** (live approval queue demo)
 5. **Walk away + resume** (static Telegram mockup)
 6. **Install** (`pip install hermes-navigator[controller]`)
@@ -237,7 +237,7 @@ Sections:
 Spend design variation on these three dimensions:
 
 1. **Discreet resting widget visual** (2 variants: pill vs. compact dot-row)
-2. **Expanded universe view layout** (2 variants: Medicine Wheel wheel vs. card-grid)
+2. **Expanded domain view layout** (2 variants: Medicine Wheel wheel vs. card-grid)
 3. **Approval queue interaction** (2 variants: slide-in panel vs. inline toast-expand)
 
 ---
@@ -259,7 +259,7 @@ prompts that the agent surfaces, not for button labels.
 
 **Decision:** Show the actual CLI in exactly two places:
 
-1. **Universe detection** section: `hnavig detect --cwd ~/src/Miadi` with output
+1. **Domain detection** section: `hnavig detect --cwd ~/src/Miadi` with output
 2. **Install** section: the pip command with optional extras
 
 Everywhere else, the UI/UX is the primary communication channel.
@@ -316,6 +316,6 @@ are future shell adapters and must be optional so tmux focus remains testable.
 | `06-daemon-lifecycle.spec.md` | Socket contract the UI calls |
 | `07-mode-and-safety.spec.md` | Approval and mode-state behavior |
 | `09-telegram-bridge.spec.md` | R6b walking interface |
-| `10-universe-relational-graph.spec.md` | Fourth quadrant / learning relation model |
+| `10-domain-relational-graph.spec.md` | Fourth quadrant / learning relation model |
 | `runtime/hermes-navigator/hermes_navigator/cli.py` | CLI the UI drives via daemon socket |
 | `jgwill/Miadi#265` | Tracking issue |

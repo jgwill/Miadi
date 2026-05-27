@@ -16,7 +16,7 @@ from hermes_navigator.terminal_steer import (
     format_operator_steer_proposal,
     write_operator_steer_proposal,
 )
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 def _target() -> TerminalTarget:
@@ -31,8 +31,8 @@ def _target() -> TerminalTarget:
         session_attached=1,
         pid=1262335,
         command="node",
-        universe_id="nexus",
-        universe_confidence=80,
+        domain_id="nexus",
+        domain_confidence=80,
     )
 
 
@@ -44,7 +44,7 @@ def test_steer_proposal_inline_message_resolves_target_without_peek(
         return_value=[_target()],
     ), patch("hermes_navigator.terminal_steer.capture_target") as capture:
         proposal = build_operator_steer_proposal(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             target="7",
             message="continue the review",
             source_command="hnavig operator steer-proposal 7 --message 'continue the review'",
@@ -68,7 +68,7 @@ def test_steer_proposal_text_marks_manual_suggestion(tmp_path: Path) -> None:
         return_value=[_target()],
     ):
         proposal = build_operator_steer_proposal(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             target="%7",
             message="please summarize status",
             source_command="source",
@@ -91,7 +91,7 @@ def test_steer_proposal_unresolved_target_still_suggests_manual_raw_target(
         return_value=[],
     ):
         proposal = build_operator_steer_proposal(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             target="ghost",
             message="hello",
             source_command="source",
@@ -240,7 +240,7 @@ def test_write_steer_proposal_does_not_call_tmux_send_keys(tmp_path: Path) -> No
         return_value=[_target()],
     ):
         proposal = build_operator_steer_proposal(
-            UniverseDetector(tmp_path / "missing.yml"),
+            DomainDetector(tmp_path / "missing.yml"),
             target="7",
             message="continue",
             source_command="source",

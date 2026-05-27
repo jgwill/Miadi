@@ -1,7 +1,7 @@
 skill_id: hermes.navigator.v1
 name: Hermes Navigator
 version: "1.2.0"
-description: "Multiverse context management — universe detection, focus, session continuity, and approval queue"
+description: "Domain/workspace context management — domain detection, focus, session continuity, and approval queue"
 issue: "jgwill/Miadi#265"
 related_issues:
   - "jgwill/Miadi#250"
@@ -42,30 +42,30 @@ mode_gated:
 
 actions:
   focus.report:
-    description: "List terminals for a named universe (observer mode)"
+    description: "List terminals for a named domain (observer mode)"
     mode: observer
     input:
-      universe:
+      domain:
         type: string
         required: true
-        description: "Universe name or alias (e.g. 'miadi', 'aur')"
+        description: "Domain name or alias (e.g. 'miadi', 'aur')"
     output:
       terminals:
         type: array
         items: TerminalContext
-      universe_id:
+      domain_id:
         type: string
       confidence_min:
         type: integer
     errors:
-      - universe_not_found
+      - domain_not_found
       - no_terminals_detected
 
   focus.activate:
-    description: "Switch tmux focus to the terminal group for a universe (active controller only)"
+    description: "Switch tmux focus to the terminal group for a domain (active controller only)"
     mode: active_controller
     input:
-      universe:
+      domain:
         type: string
         required: true
     output:
@@ -76,22 +76,22 @@ actions:
         items: string
     approval_required: true
     errors:
-      - universe_not_found
+      - domain_not_found
       - tmux_unavailable
       - approval_denied
       - mode_not_controller
 
   focus.desktop.report:
-    description: "List desktop terminal windows for a named universe (Terminator/Konsole/etc.; observer mode)"
+    description: "List desktop terminal windows for a named domain (Terminator/Konsole/etc.; observer mode)"
     mode: observer
     issue_refs:
       - "jgwill/Miadi#250"
       - "jgwill/Miadi#265"
     input:
-      universe:
+      domain:
         type: string
         required: true
-        description: "Universe name or alias (e.g. 'miadi', 'aur')"
+        description: "Domain name or alias (e.g. 'miadi', 'aur')"
       format:
         type: string
         enum: [json, table]
@@ -100,22 +100,22 @@ actions:
       windows:
         type: array
         items: WindowEvent
-      universe_id:
+      domain_id:
         type: string
     cli:
-      command: "hnavig focus <universe> --desktop"
+      command: "hnavig focus <domain> --desktop"
     errors:
-      - universe_not_found
+      - domain_not_found
       - no_windows_detected
 
   focus.desktop.activate:
-    description: "Raise a matching desktop terminal window for a universe (active controller only)"
+    description: "Raise a matching desktop terminal window for a domain (active controller only)"
     mode: active_controller
     issue_refs:
       - "jgwill/Miadi#250"
       - "jgwill/Miadi#265"
     input:
-      universe:
+      domain:
         type: string
         required: true
       window_id:
@@ -128,23 +128,23 @@ actions:
       window_id:
         type: string
     cli:
-      command: "hnavig focus <universe> --desktop --activate"
+      command: "hnavig focus <domain> --desktop --activate"
     approval_required: true
     errors:
-      - universe_not_found
+      - domain_not_found
       - no_windows_detected
       - desktop_unavailable
       - approval_denied
       - mode_not_controller
 
   context.get:
-    description: "Return current context snapshot, optionally filtered by universe"
+    description: "Return current context snapshot, optionally filtered by domain"
     mode: observer
     input:
-      universe:
+      domain:
         type: string
         required: false
-        description: "Filter to a specific universe"
+        description: "Filter to a specific domain"
       format:
         type: string
         enum: [json, table, summary]
@@ -236,7 +236,7 @@ actions:
             type: string
             enum: [focus, send_keys, spawn_terminal, run_local_command]
             default: focus
-          target_universe:
+          target_domain:
             type: string
           terminal_id:
             type: string
@@ -302,8 +302,8 @@ actions:
 
 # Standard error codes used across actions
 error_codes:
-  universe_not_found:
-    description: "Requested universe is not in the configured registry"
+  domain_not_found:
+    description: "Requested domain is not in the configured registry"
   session_not_found:
     description: "No active session with the given name"
   session_already_exists:
@@ -325,6 +325,6 @@ error_codes:
   run_local_command_denied:
     description: "run_local_command action type is disabled by default safety policy"
   no_windows_detected:
-    description: "No desktop windows matched the requested universe"
+    description: "No desktop windows matched the requested domain"
   desktop_unavailable:
     description: "Desktop activation support is unavailable or wmctrl could not raise the window"

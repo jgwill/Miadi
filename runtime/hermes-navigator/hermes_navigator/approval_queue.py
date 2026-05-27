@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS approval_queue (
     id               TEXT PRIMARY KEY,
     description      TEXT NOT NULL,
     action_type      TEXT NOT NULL DEFAULT 'focus',
-    target_universe  TEXT NOT NULL DEFAULT '',
+    target_domain    TEXT NOT NULL DEFAULT '',
     terminal_id      TEXT,
     command          TEXT NOT NULL,
     requested_by     TEXT NOT NULL DEFAULT 'local-user',
@@ -50,7 +50,7 @@ def _row_to_action(row: aiosqlite.Row) -> ProposedAction:
         id=row["id"],
         description=row["description"],
         action_type=row["action_type"] if "action_type" in row else "focus",
-        target_universe=row["target_universe"],
+        target_domain=row["target_domain"],
         terminal_id=row["terminal_id"],
         command=row["command"],
         requested_by=row["requested_by"] if "requested_by" in row else "local-user",
@@ -90,7 +90,7 @@ class ApprovalQueue:
             await conn.execute(
                 """
                 INSERT INTO approval_queue
-                    (id, description, action_type, target_universe, terminal_id, command,
+                    (id, description, action_type, target_domain, terminal_id, command,
                      requested_by, status, created_at, resolved_at, expires_at, rejection_reason)
                 VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, NULL, ?, NULL)
                 """,
@@ -98,7 +98,7 @@ class ApprovalQueue:
                     action.id,
                     action.description,
                     action.action_type,
-                    action.target_universe,
+                    action.target_domain,
                     action.terminal_id,
                     action.command,
                     action.requested_by,
@@ -111,7 +111,7 @@ class ApprovalQueue:
         self._audit.log_proposal_created(
             action_id=action.id,
             action_type=action.action_type,
-            target_universe=action.target_universe,
+            target_domain=action.target_domain,
             terminal_id=action.terminal_id,
             command=action.command,
             requested_by=action.requested_by,
@@ -133,7 +133,7 @@ class ApprovalQueue:
             action = _row_to_action(row)
             self._audit.log_proposal_approved(
                 action_id=action_id,
-                target_universe=action.target_universe,
+                target_domain=action.target_domain,
                 terminal_id=action.terminal_id,
                 command=action.command,
             )
@@ -157,7 +157,7 @@ class ApprovalQueue:
             await conn.commit()
             self._audit.log_proposal_executed(
                 action_id=action_id,
-                target_universe=action.target_universe,
+                target_domain=action.target_domain,
                 terminal_id=action.terminal_id,
                 command=action.command,
             )

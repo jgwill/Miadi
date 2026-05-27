@@ -21,7 +21,7 @@ from hermes_navigator.terminal_registry import (
     TerminalRegistry,
     TerminalRegistryRecord,
 )
-from hermes_navigator.universe_detector import UniverseDetector
+from hermes_navigator.domain_detector import DomainDetector
 
 
 @dataclass(frozen=True)
@@ -99,7 +99,7 @@ class CheckpointArtifactPaths:
 
 
 def build_operator_checkpoint(
-    detector: UniverseDetector,
+    detector: DomainDetector,
     registry: TerminalRegistry | None = None,
     target: str | None = None,
     peek_lines: int = 80,
@@ -148,7 +148,7 @@ def format_operator_checkpoint(report: OperatorCheckpoint) -> str:
                 f"  {current['terminal_id']} pane={current['pane_id']} "
                 f"cmd={current['command']} attached={current['session_attached']}",
                 f"    cwd: {current['cwd']}",
-                f"    universe: {current.get('universe_id') or 'unknown'}",
+                f"    domain: {current.get('domain_id') or 'unknown'}",
                 f"    last_seen: {terminal.last_seen or 'never'}",
                 f"    attach: {commands['attach']}",
                 f"    switch: {commands['switch']}",
@@ -252,7 +252,7 @@ def format_operator_checkpoint_markdown(
                 f"- cwd: `{current['cwd']}`",
                 f"- command: `{current['command']}`",
                 f"- attached clients: `{current['session_attached']}`",
-                f"- universe: `{current.get('universe_id') or 'unknown'}`",
+                f"- domain: `{current.get('domain_id') or 'unknown'}`",
                 f"- last_seen: `{terminal.last_seen or 'never'}`",
                 "",
                 "```bash",

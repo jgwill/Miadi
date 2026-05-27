@@ -12,9 +12,9 @@
 
 ## Core Creative Intent
 
-The Hermes Skill Interface enables William to **create a composable, ecosystem-compatible capability surface** for Hermes Navigator — a surface that any Hermes-class agent can call without knowing the implementation details of universe detection, context collection, or session storage.
+The Hermes Skill Interface enables William to **create a composable, ecosystem-compatible capability surface** for Hermes Navigator — a surface that any Hermes-class agent can call without knowing the implementation details of domain detection, context collection, or session storage.
 
-Skills are the unit of capability composition in the Hermes ecosystem. The Navigator skill makes multiverse context management a first-class, reusable, provider-neutral capability.
+Skills are the unit of capability composition in the Hermes ecosystem. The Navigator skill makes domain/workspace context management a first-class, reusable, provider-neutral capability.
 
 ---
 
@@ -23,7 +23,7 @@ Skills are the unit of capability composition in the Hermes ecosystem. The Navig
 ### R — Reverse-engineer Current Reality
 
 - Navigator capabilities are currently only accessible via `hnavig` CLI (local shell only)
-- No standard interface exists for agents to query universe context
+- No standard interface exists for agents to query domain context
 - Action proposals have no structured approval surface
 - Session continuity has no agent-callable API
 
@@ -46,7 +46,7 @@ skill_id: hermes.navigator.v1
 name: Hermes Navigator
 version: "1.0.0"
 compatible_with: ["hermes.navigator.daemon.v1"]
-description: "Multiverse context management — universe detection, focus, and session continuity"
+description: "Domain/Workspace context management — domain detection, focus, and session continuity"
 issue: "jgwill/Miadi#265"
 runtime: "hermes_navigator.cli"
 entry_point: "runtime/hermes-navigator"
@@ -88,42 +88,42 @@ execution. Approval and execution remain active-controller gated.
 
 ## Action Definitions
 
-### `navigator.focus(universe_name)` — R4 Minimum Primitive
+### `navigator.focus(domain_name)` — R4 Minimum Primitive
 
 ```yaml
 focus.report:
-  description: "List terminals for a named universe (observer mode)"
+  description: "List terminals for a named domain (observer mode)"
   input:
-    universe: {type: string, required: true, description: "Universe name or alias"}
+    domain: {type: string, required: true, description: "Domain name or alias"}
   output:
     terminals: {type: array, items: TerminalContext}
-    universe_id: {type: string}
+    domain_id: {type: string}
     confidence_min: {type: integer}
   errors:
-    - universe_not_found
+    - domain_not_found
     - no_terminals_detected
 
 focus.activate:
-  description: "Switch tmux focus to terminal group for universe"
+  description: "Switch tmux focus to terminal group for domain"
   input:
-    universe: {type: string, required: true}
+    domain: {type: string, required: true}
   output:
     activated: {type: boolean}
     pane_ids: {type: array, items: string}
   approval_required: true
   errors:
-    - universe_not_found
+    - domain_not_found
     - tmux_unavailable
     - approval_denied
 ```
 
-### `navigator.context(universe_name?, format?)` — R2 Surface
+### `navigator.context(domain_name?, format?)` — R2 Surface
 
 ```yaml
 context.get:
-  description: "Return current context snapshot, optionally filtered by universe"
+  description: "Return current context snapshot, optionally filtered by domain"
   input:
-    universe: {type: string, required: false}
+    domain: {type: string, required: false}
     format: {type: string, enum: [json, table, summary], default: summary}
     since: {type: string, required: false, description: "ISO-8601 timestamp"}
   output:
@@ -143,7 +143,7 @@ propose.send:
       type: object
       properties:
         description: {type: string, required: true}
-        target_universe: {type: string}
+        target_domain: {type: string}
         terminal_id: {type: string}
         command: {type: string, required: true}
   output:
@@ -151,13 +151,13 @@ propose.send:
     status: {type: string, enum: [pending]}
   approval_required: false
   errors:
-    - universe_not_found
+    - domain_not_found
     - invalid_action_type
 
 propose.list:
   description: "List pending proposed actions"
   input:
-    target_universe: {type: string, required: false}
+    target_domain: {type: string, required: false}
   output:
     actions: {type: array, items: ProposedAction}
   errors:
@@ -220,7 +220,7 @@ session.list:
 class ProposedAction:
     id: str                   # UUID
     description: str          # human-readable: "Close all Aureon test terminals"
-    target_universe: str      # "aureon"
+    target_domain: str      # "aureon"
     terminal_id: str | None   # tmux pane id, if known
     command: str              # shell command to execute
     status: str               # "pending" | "approved" | "rejected" | "executed" | "failed"
@@ -269,7 +269,7 @@ Controller mode may also carry a TTL.
 
 ### Scenario A — Agent Skill Call
 
-A Claude agent receives a task: "focus my terminal on the Miadi universe". It calls `navigator.focus` with `{universe: "miadi"}`. In observer mode, it receives the terminal list and reports them. William approves an activation, the agent calls `focus.activate`, and the pane switch happens.
+A Claude agent receives a task: "focus my terminal on the Miadi domain". It calls `navigator.focus` with `{domain: "miadi"}`. In observer mode, it receives the terminal list and reports them. William approves an activation, the agent calls `focus.activate`, and the pane switch happens.
 
 ### Scenario B — Cross-Provider Parity
 

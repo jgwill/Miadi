@@ -15,7 +15,7 @@ events into the Hermes context pipeline without replacing tmux support.
 - Calls `hnavig-zellij-ingest <json>` via Zellij's `run_command` host function
   (the only WASM-safe write path — direct file I/O from WASM is not used)
 - Reads `~/.hermes/context-snapshot.json` (with `FullHdAccess` permission) and
-  renders a one-line status bar showing active universe, mode, and pending proposals
+  renders a one-line status bar showing active domain, mode, and pending proposals
 
 ## IPC contract
 
@@ -91,9 +91,9 @@ If `FullHdAccess` is denied the plugin degrades gracefully: `hermes: waiting for
 ◉ miadi  14 panes  observer  2 pending
 ```
 
-- **◉** — universe dot (color matches Medicine Wheel direction)
-- **miadi** — active universe name from daemon snapshot
-- **14 panes** — pane count in active universe
+- **◉** — domain dot (color matches Medicine Wheel direction)
+- **miadi** — active domain name from daemon snapshot
+- **14 panes** — pane count in active domain
 - **observer** — current daemon mode (`observer` | `controller`)
 - **2 pending** — approval queue depth
 
@@ -116,5 +116,5 @@ runtime/hermes-navigator-plugin/
 
 - `rispecs/hermes-navigator/11-zellij-augmentation.spec.md` — full R11 RISE spec
 - `runtime/hermes-navigator/hermes_navigator/zellij_bridge.py` — Python bridge
-- `runtime/hermes-navigator/hermes_navigator/universe_detector.py` — detection engine
+- `runtime/hermes-navigator/hermes_navigator/domain_detector.py` — detection engine
 - Survey artefact `f44563e6-c4fd-49ab-a12f-2d72a5c9028c`
