@@ -11,9 +11,9 @@
 > Once the product name is confirmed, `ironsilk` will transition to the canonical name.
 >
 > **State-root note** — `~/.hermes` is also transitional. A product-owned
-> dotfolder such as `~/.ironsilk` or `~/.miadi`, plus replacements for
-> `HNAVIG_HOME` and `.hnavig.yaml`, must be chosen before this becomes a
-> durable user-state contract.
+> dotfolder such as `~/.ironsilk` or `~/.miadi` must still be chosen before
+> this becomes a durable user-state contract. Workspace/project config now
+> lives at `.miadi/tide.yaml`.
 
 ### Naming Migration Debt
 
@@ -24,7 +24,7 @@
 | `hermes_navigator` | Migration debt | Python import/module path |
 | `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | state-root env vars |
 | `~/.hermes` | Migration debt | current default state root; likely Miadi-owned replacement |
-| `.hnavig.yaml` | Migration debt | workspace/project config filename |
+| `.miadi/tide.yaml` | Current contract | workspace/project config filename |
 | `hermes-navigator.service` | Migration debt | user-service unit name |
 
 

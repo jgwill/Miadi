@@ -95,6 +95,14 @@ from hermes_navigator.terminal_steer import (
     write_operator_steer_proposal,
 )
 from hermes_navigator.domain_detector import DomainDetector
+from hermes_navigator.tui.project import (
+    PROJECT_CONFIG_DISPLAY,
+    is_current_project_file,
+    is_legacy_project_file,
+    legacy_project_config_path,
+    project_config_path,
+    project_root_for_config_path,
+)
 
 console = Console()
 
@@ -1758,7 +1766,7 @@ def workspace() -> None:
 @click.option("--branch", default=None,
               help="Git branch override for profile template resolution.")
 @click.option("--from-project", is_flag=True,
-              help="Load windows config from .hnavig.yaml in the project path.")
+              help=f"Load windows config from {PROJECT_CONFIG_DISPLAY} in the project path.")
 @click.option("--launch", "do_launch", is_flag=True, default=False,
               help="Also open windows (requires ACTIVE_CONTROLLER mode).")
 @click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
@@ -2020,20 +2028,23 @@ def _call_with_supported_kwargs(func: Any, /, *args: Any, **kwargs: Any) -> Any:
 def _resolve_project_config_path(path_hint: Path, *, discover_parents: bool) -> Path:
     candidate = path_hint.expanduser().resolve()
     if candidate.is_file():
-        if candidate.name == ".hnavig.yaml":
+        if is_current_project_file(candidate) or is_legacy_project_file(candidate):
             return candidate
         candidate = candidate.parent
 
     cursor = candidate
     while True:
-        config_path = cursor / ".hnavig.yaml"
-        if config_path.exists():
-            return config_path
+        current = project_config_path(cursor)
+        if current.exists():
+            return current
+        legacy = legacy_project_config_path(cursor)
+        if legacy.exists():
+            return legacy
         if not discover_parents or cursor.parent == cursor:
             break
         cursor = cursor.parent
 
-    raise click.ClickException(f"No .hnavig.yaml found from {path_hint}.")
+    raise click.ClickException(f"No {PROJECT_CONFIG_DISPLAY} found from {path_hint}.")
 
 
 def _load_project_config(path_hint: Path, *, discover_parents: bool) -> tuple[Any, Path]:
@@ -2096,7 +2107,7 @@ def _instantiate_project_config(project_cls: type[Any], config_path: Path) -> An
         return project
 
     raise click.ClickException(
-        "Unable to load .hnavig.yaml via ProjectConfig (# Ref: jgwill/Miadi#265)."
+        "Unable to load project config via ProjectConfig (# Ref: jgwill/Miadi#265)."
     )
 
 
@@ -2278,8 +2289,8 @@ def _resolve_project_root(project: Any, config_path: Path, project_path_hint: Pa
     )
     if root_value:
         root_path = Path(str(root_value)).expanduser()
-        if root_path.name == ".hnavig.yaml":
-            return root_path.parent.resolve()
+        if is_current_project_file(root_path) or is_legacy_project_file(root_path):
+            return project_root_for_config_path(root_path).resolve()
         if root_path.is_absolute():
             return root_path.resolve()
         base = config_path.parent if config_path.parent.exists() else Path.cwd()
@@ -2397,7 +2408,7 @@ def _initialize_project_config(
     domain: str | None,
     issue: str | None,
 ) -> Any:
-    config_path = root / ".hnavig.yaml"
+    config_path = project_config_path(root)
     keywords = {
         "path": root,
         "root": root,
@@ -2469,6 +2480,7 @@ def _persist_project_config(
             for key, value in _project_to_dict(project).items()
             if value not in (None, "", [], {})
         })
+        config_path.parent.mkdir(parents=True, exist_ok=True)
         with config_path.open("w", encoding="utf-8") as handle:
             yaml.safe_dump(payload, handle, sort_keys=False)
         return payload
@@ -2482,7 +2494,7 @@ def _persist_project_config(
 
 @main.group()
 def project() -> None:
-    """Manage .hnavig.yaml project configuration."""
+    """Manage .miadi/tide.yaml project configuration."""
 
 
 @project.command("init")
@@ -2492,16 +2504,18 @@ def project() -> None:
     default=".",
     type=click.Path(exists=True, file_okay=False, path_type=Path),
 )
-@click.option("--name", default=None, help="Project name to write into .hnavig.yaml.")
+@click.option("--name", default=None, help=f"Project name to write into {PROJECT_CONFIG_DISPLAY}.")
 @click.option("--domain", default=None, help="Domain identifier for this project.")
 @click.option("--issue", default=None, help="Default issue reference for this project.")
 def project_init(path: Path, name: str | None, domain: str | None, issue: str | None) -> None:
-    """Create a .hnavig.yaml in PATH (default: cwd)."""
+    """Create a .miadi/tide.yaml in PATH (default: cwd)."""
     _import_project_config()
     root = path.expanduser().resolve()
-    config_path = root / ".hnavig.yaml"
-    if config_path.exists():
-        raise click.ClickException(f"Project config already exists: {config_path}")
+    config_path = project_config_path(root)
+    legacy_path = legacy_project_config_path(root)
+    if config_path.exists() or legacy_path.exists():
+        existing = config_path if config_path.exists() else legacy_path
+        raise click.ClickException(f"Project config already exists: {existing}")
 
     project_cls = _import_project_config()
     project_data = _initialize_project_config(
@@ -2535,7 +2549,7 @@ def project_init(path: Path, name: str | None, domain: str | None, issue: str | 
     type=click.Path(exists=True, path_type=Path),
 )
 def project_show(path: Path) -> None:
-    """Show project config from .hnavig.yaml."""
+    """Show project config from .miadi/tide.yaml."""
     project_data, config_path = _load_project_config(path, discover_parents=True)
     payload = _project_to_dict(project_data)
     console.print(f"[bold]Project config[/bold] {config_path}")
@@ -2551,7 +2565,7 @@ def project_show(path: Path) -> None:
 )
 @click.pass_context
 def project_activate(ctx: click.Context, path: Path) -> None:
-    """Discover .hnavig.yaml in PATH (or parents) and activate its workspace."""
+    """Discover .miadi/tide.yaml in PATH (or parents) and activate its workspace."""
     cfg: NavigatorConfig = ctx.obj["config"]
     project_data, config_path = _load_project_config(path, discover_parents=True)
     activation_kwargs = _scene_activation_kwargs_from_project(

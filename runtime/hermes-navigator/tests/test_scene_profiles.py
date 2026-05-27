@@ -10,6 +10,7 @@ import yaml
 
 from hermes_navigator.models import SceneProfile, SceneProfileTemplate, SceneWindow
 from hermes_navigator.scene import SceneProfileLoader, get_current_branch, resolve_profile_template
+from hermes_navigator.tui.project import legacy_project_config_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TEST_WORK_ROOT = Path(__file__).resolve().parent / ".test-work"
@@ -54,7 +55,7 @@ def test_scene_profile_loader_empty_project():
         assert templates == []
 
 
-def test_scene_profile_loader_from_hnavig_yaml():
+def test_scene_profile_loader_from_tide_project_config():
     with _temp_project_dir() as tmp:
         project_data = {
             "name": "test-proj",
@@ -62,7 +63,25 @@ def test_scene_profile_loader_from_hnavig_yaml():
             "profile": "coding",
             "scenes": [{"name": "main", "branch_pattern": "feat/*", "windows": [{"app": "terminal", "target": "."}]}],
         }
-        with open(os.path.join(tmp, ".hnavig.yaml"), "w", encoding="utf-8") as handle:
+        os.makedirs(os.path.join(tmp, ".miadi"), exist_ok=True)
+        with open(os.path.join(tmp, ".miadi", "tide.yaml"), "w", encoding="utf-8") as handle:
+            yaml.dump(project_data, handle)
+        loader = SceneProfileLoader()
+        templates = loader.load_from_project(tmp)
+        assert len(templates) == 1
+        assert templates[0].name == "main"
+        assert templates[0].branch_pattern == "feat/*"
+
+
+def test_scene_profile_loader_from_legacy_root_config():
+    with _temp_project_dir() as tmp:
+        project_data = {
+            "name": "test-proj",
+            "domain": "miadi",
+            "profile": "coding",
+            "scenes": [{"name": "main", "branch_pattern": "feat/*", "windows": [{"app": "terminal", "target": "."}]}],
+        }
+        with open(legacy_project_config_path(Path(tmp)), "w", encoding="utf-8") as handle:
             yaml.dump(project_data, handle)
         loader = SceneProfileLoader()
         templates = loader.load_from_project(tmp)

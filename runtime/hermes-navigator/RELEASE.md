@@ -90,10 +90,11 @@ tide doctor --release-target 0.9.7 --strict
 - **Python module**: `hermes_navigator`
 - **Deleted/renamed now**: `hnavig` is not published as a console-script alias.
 - **Deliberate migration decisions**: `runtime/hermes-navigator`,
-  `hermes_navigator`, `HNAVIG_HOME`, `HERMES_HOME`, `~/.hermes`, and
-  `.hnavig.yaml` are not silently renamed in this release. State-root direction
-  is likely Miadi-owned (`~/.miadi` or equivalent), but the exact contract is
-  still a decision surface.
+  `hermes_navigator`, `HNAVIG_HOME`, `HERMES_HOME`, and `~/.hermes` are not
+  silently renamed in this release. Workspace/project config now writes to
+  `.miadi/tide.yaml`; legacy root project configs remain compatibility inputs
+  only. State-root direction is likely Miadi-owned (`~/.miadi` or equivalent),
+  but the exact contract is still a decision surface.
 
 The CLI entry point is defined in `pyproject.toml`:
 

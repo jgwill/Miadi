@@ -10,7 +10,7 @@ from textual.containers import Container, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Label
 
-from .project import ProjectConfig
+from .project import PROJECT_CONFIG_DISPLAY, ProjectConfig
 
 
 class NewProjectScreen(ModalScreen[ProjectConfig | None]):
@@ -50,7 +50,7 @@ class NewProjectScreen(ModalScreen[ProjectConfig | None]):
     def compose(self) -> ComposeResult:
         with Container(id="new-project-dialog"):
             with Vertical():
-                yield Label("Create .hnavig.yaml project", classes="new-project-label")
+                yield Label(f"Create {PROJECT_CONFIG_DISPLAY} project", classes="new-project-label")
                 yield Label(f"Directory: {self.current_dir}")
                 yield Label("Project name", classes="new-project-label")
                 yield Input(value=self.current_dir.name, id="project-name")

@@ -27,8 +27,9 @@ Navigator organization is `domain -> workspace/project -> session -> pane`.
 narrative-domain specs outside this surface. `~/.hermes` is likewise
 transitional state-root language pending a deliberate Miadi-owned state-root
 decision, likely `~/.miadi` or equivalent. `HNAVIG_HOME`, `HERMES_HOME`,
-`.hnavig.yaml`, `hermes_navigator`, `runtime/hermes-navigator`, and
-`hermes-navigator.service` remain explicit migration debt.
+`hermes_navigator`, `runtime/hermes-navigator`, and `hermes-navigator.service`
+remain explicit migration debt. Workspace/project config now lives at
+`.miadi/tide.yaml`.
 
 ---
 

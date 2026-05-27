@@ -27,7 +27,7 @@ Remaining legacy names are deliberate migration debt, not product language:
 | `hermes_navigator` | Migration debt | Python import/module migration |
 | `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | state-root env vars; likely Miadi-owned replacement |
 | `~/.hermes` | Migration debt | state root; likely `.miadi`, but not silently chosen |
-| `.hnavig.yaml` | Migration debt | workspace/project config filename |
+| `.miadi/tide.yaml` | Current contract | workspace/project config filename |
 | `hermes-navigator.service` | Migration debt | user-service unit name |
 
 The organizing taxonomy is now:

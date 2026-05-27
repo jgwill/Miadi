@@ -22,7 +22,15 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static
 
 from .new_project_screen import NewProjectScreen
-from .project import ProjectConfig
+from .project import (
+    PROJECT_CONFIG_DIRNAME,
+    PROJECT_CONFIG_DISPLAY,
+    ProjectConfig,
+    discover_project_file,
+    is_current_project_file,
+    is_legacy_project_file,
+    project_root_for_config_path,
+)
 
 _RUNTIME_IMPORT_ERROR: Exception | None = None
 
@@ -37,21 +45,6 @@ except Exception as exc:  # pragma: no cover - graceful fallback path
     SessionStore = None  # type: ignore[assignment]
     DomainDetector = None  # type: ignore[assignment]
     _RUNTIME_IMPORT_ERROR = exc
-
-
-def _discover_project_file(start: Path) -> Path | None:
-    probe = start.expanduser().resolve()
-    if probe.is_file():
-        probe = probe.parent
-    for directory in [probe, *probe.parents]:
-        candidate = directory / ".hnavig.yaml"
-        try:
-            if candidate.exists():
-                return candidate
-        except OSError:
-            continue
-    return None
-
 
 def _mode_value(config: Any) -> str:
     mode = getattr(config, "mode", "observer") if config is not None else "observer"
@@ -119,10 +112,14 @@ class FileExplorer(Static):
 
         for entry in entries:
             path = Path(entry.path)
-            if entry.is_dir(follow_symlinks=False):
-                label = Text("📂 ", style="cyan") + Text(entry.name, style="bold cyan")
-            elif entry.name == ".hnavig.yaml":
+            if entry.is_dir(follow_symlinks=False) and entry.name == PROJECT_CONFIG_DIRNAME:
                 label = Text("🧭 ", style="magenta") + Text(entry.name, style="bold magenta")
+            elif entry.is_dir(follow_symlinks=False):
+                label = Text("📂 ", style="cyan") + Text(entry.name, style="bold cyan")
+            elif is_current_project_file(path):
+                label = Text("🧭 ", style="magenta") + Text(entry.name, style="bold magenta")
+            elif is_legacy_project_file(path):
+                label = Text("🧭 ", style="yellow") + Text(f"{entry.name} (legacy)", style="bold yellow")
             else:
                 label = Text("📄 ", style="white") + Text(entry.name)
             items.append(FileExplorerEntry(path, label))
@@ -140,12 +137,12 @@ class FileExplorer(Static):
             return
         if item.path.is_dir():
             self.post_message(self.DirectoryChanged(item.path))
-        elif item.path.name == ".hnavig.yaml":
+        elif is_current_project_file(item.path) or is_legacy_project_file(item.path):
             self.post_message(self.ProjectFileSelected(item.path))
 
 
 class ProjectInfo(Static):
-    """Render the current project's ``.hnavig.yaml`` metadata."""
+    """Render the current project's metadata."""
 
     def compose(self) -> ComposeResult:
         with ScrollableContainer():
@@ -158,7 +155,7 @@ class ProjectInfo(Static):
     def set_project(self, project: ProjectConfig | None, project_root: Path | None) -> None:
         body = self.query_one("#project-body", Static)
         if project is None:
-            body.update("[dim]No .hnavig.yaml discovered for this workspace.[/dim]")
+            body.update(f"[dim]No {PROJECT_CONFIG_DISPLAY} discovered for this workspace.[/dim]")
             return
 
         lines = [f"[bold]{escape(project.name)}[/bold]"]
@@ -341,15 +338,16 @@ class HelpScreen(ModalScreen[None]):
         help_text = """
 # Hermes Navigator Studio
 
-- **n** — create `.hnavig.yaml` in the current directory
+- **n** — create `.miadi/tide.yaml` in the current directory
 - **o** — discover and open the nearest project file
 - **a** — record the current directory as an active scene
 - **s** — create a named session for this workspace
 - **r** — reload explorer, sessions, scenes, and project metadata
-- **Enter** in the explorer opens directories or the local `.hnavig.yaml`
+- **Enter** in the explorer opens directories or a project config file
 
-Studio reads from `SessionStore`, `SceneStore`, and `.hnavig.yaml` without
-failing when those files do not exist yet.
+Studio reads from `SessionStore`, `SceneStore`, and `.miadi/tide.yaml`
+without failing when those files do not exist yet. Legacy root project
+configs remain read-only compatibility inputs during migration.
         """
         with Container(id="help-dialog"):
             with Vertical():
@@ -496,9 +494,9 @@ class HermesStudio(App):
 
         self.project_root = None
         self.project = None
-        project_file = _discover_project_file(self.cwd)
+        project_file = discover_project_file(self.cwd)
         if project_file is not None:
-            self.project_root = project_file.parent
+            self.project_root = project_root_for_config_path(project_file)
             self.project = ProjectConfig.load(project_file)
 
         self.detected_domain = ""
@@ -573,15 +571,15 @@ class HermesStudio(App):
         if project is None:
             return
         project.save(self.cwd)
-        self.notify(f"Created .hnavig.yaml in {self.cwd}")
+        self.notify(f"Created {PROJECT_CONFIG_DISPLAY} in {self.cwd}")
         self.refresh_workspace()
 
     def action_open_project(self) -> None:
-        project_file = _discover_project_file(self.cwd)
+        project_file = discover_project_file(self.cwd)
         if project_file is None:
-            self.notify("No .hnavig.yaml discovered from the current directory.", severity="warning")
+            self.notify(f"No {PROJECT_CONFIG_DISPLAY} discovered from the current directory.", severity="warning")
             return
-        self.cwd = project_file.parent.resolve()
+        self.cwd = project_root_for_config_path(project_file).resolve()
         self.notify(f"Opened project at {self.cwd.name}")
         self.refresh_workspace()
 
@@ -652,5 +650,5 @@ class HermesStudio(App):
         self.refresh_workspace()
 
     def on_file_explorer_project_file_selected(self, message: FileExplorer.ProjectFileSelected) -> None:
-        self.cwd = message.path.parent.resolve()
+        self.cwd = project_root_for_config_path(message.path).resolve()
         self.action_open_project()
