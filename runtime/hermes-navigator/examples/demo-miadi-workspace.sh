@@ -11,6 +11,10 @@ repo_root=$(cd "$1" && pwd)
 issue_ref=${2:-jgwill/Miadi#250}
 state_root=${HNAVIG_HOME:-$(mktemp -d)}
 export HNAVIG_HOME="$state_root"
+TIDE_CMD=${TIDE_CMD:-$(command -v tide || true)}
+if [ -z "$TIDE_CMD" ]; then
+  TIDE_CMD="python -m hermes_navigator.cli"
+fi
 
 mkdir -p "$HNAVIG_HOME"
 cat > "$HNAVIG_HOME/domains.yml" <<EOF
@@ -32,32 +36,33 @@ context_log: $HNAVIG_HOME/context/log.ndjson
 EOF
 
 echo "HNAVIG_HOME=$HNAVIG_HOME"
+echo "TIDE_CMD=$TIDE_CMD"
 echo "Repo root: $repo_root"
 
 echo
 echo "== detect =="
-python -m hermes_navigator.cli detect --cwd "$repo_root" --format json
+$TIDE_CMD detect --cwd "$repo_root" --format json
 echo
 
 echo "== ecf observe =="
-python -m hermes_navigator.cli ecf observe --format json | python3 -c 'import json,sys; payload=json.load(sys.stdin); print(json.dumps({"window_count": len(payload), "sample": payload[:5]}, indent=2))'
+$TIDE_CMD ecf observe --format json | python3 -c 'import json,sys; payload=json.load(sys.stdin); print(json.dumps({"window_count": len(payload), "sample": payload[:5]}, indent=2))'
 
 echo
 
 echo "== scene activate =="
-python -m hermes_navigator.cli scene activate "$repo_root" --issue "$issue_ref" --format json
+$TIDE_CMD scene activate "$repo_root" --issue "$issue_ref" --format json
 
 echo
 echo "== scene list =="
-python -m hermes_navigator.cli scene list --format json
+$TIDE_CMD scene list --format json
 
 echo
 echo "== snapshot + resume =="
 repo_name=$(basename "$repo_root")
-python -m hermes_navigator.cli scene snapshot "$repo_name" --format json
+$TIDE_CMD scene snapshot "$repo_name" --format json
 echo "== context =="
-python -m hermes_navigator.cli context --format json
-python -m hermes_navigator.cli scene resume "$repo_name" --format json
+$TIDE_CMD context --format json
+$TIDE_CMD scene resume "$repo_name" --format json
 
 echo
 echo "Demo state left in: $HNAVIG_HOME"

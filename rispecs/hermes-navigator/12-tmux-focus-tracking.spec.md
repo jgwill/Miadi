@@ -99,9 +99,9 @@ newsession_with_tmux_focus_narrative <namespace> <issue_workdir> \
 
 The durable Navigator implementation should later export the same data through:
 
-- `hnavig doctor`
-- `hnavig operator terminals --format json`
-- `hnavig session new/attach` dry-run output
+- `tide doctor`
+- `tide operator terminals --format json`
+- `tide session new/attach` dry-run output
 - Miadi-Agent launch request metadata
 - narrative chronicle seed artifacts
 
@@ -148,10 +148,10 @@ That command is a live server change and should remain human-approved.
 
 ## Acceptance Criteria
 
-- `hnavig doctor` reports tmux focus-events state when tmux is installed.
-- `hnavig operator terminals --format json` can include a focus report for an
+- `tide doctor` reports tmux focus-events state when tmux is installed.
+- `tide operator terminals --format json` can include a focus report for an
   explicit pane target.
-- `hnavig session new` and `hnavig session attach` dry-runs include focus
+- `tide session new` and `tide session attach` dry-runs include focus
   readiness when a command is intended to launch a focus-sensitive provider.
 - Missing tmux returns a structured report with `tmux_available=false`.
 - `focus-events off` returns a non-destructive recommendation to edit
@@ -231,7 +231,7 @@ uses `--write` when the operator is ready to scaffold or refresh the matrix.
 2. Add a `TmuxFocusReport` dataclass or typed dict.
 3. Add unit tests with mocked subprocess calls for `on`, `off`, unavailable,
    and target-not-found cases.
-4. Extend `hnavig doctor` with a `tmux_focus_events` check.
+4. Extend `tide doctor` with a `tmux_focus_events` check.
 5. Extend terminal inventory JSON with optional `focus_report`.
 6. Keep `scripts/fn_llm.sh` as the operator proving surface until runtime code
    owns the behavior.

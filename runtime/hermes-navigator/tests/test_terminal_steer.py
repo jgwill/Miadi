@@ -47,7 +47,7 @@ def test_steer_proposal_inline_message_resolves_target_without_peek(
             DomainDetector(tmp_path / "missing.yml"),
             target="7",
             message="continue the review",
-            source_command="hnavig operator steer-proposal 7 --message 'continue the review'",
+            source_command="tide operator steer-proposal 7 --message 'continue the review'",
         )
 
     capture.assert_not_called()

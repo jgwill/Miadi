@@ -78,21 +78,26 @@ After release:
 
 ```bash
 pip install --upgrade ironsilk
-hnavig --help
 tide --help
+tide doctor --release-target 0.9.7 --strict
 ```
 
 ## Package Name
 
 - **PyPI package name**: `ironsilk`
-- **CLI commands**: `hnavig`, experimental `tide`
+- **CLI command**: `tide`
 - **Import**: `import hermes_navigator`
 - **Python module**: `hermes_navigator`
+- **Deleted/renamed now**: `hnavig` is not published as a console-script alias.
+- **Deliberate migration decisions**: `runtime/hermes-navigator`,
+  `hermes_navigator`, `HNAVIG_HOME`, `HERMES_HOME`, `~/.hermes`, and
+  `.hnavig.yaml` are not silently renamed in this release. State-root direction
+  is likely Miadi-owned (`~/.miadi` or equivalent), but the exact contract is
+  still a decision surface.
 
 The CLI entry point is defined in `pyproject.toml`:
 
 ```toml
 [project.scripts]
-hnavig = "hermes_navigator.cli:main"
 tide = "hermes_navigator.cli:main"
 ```

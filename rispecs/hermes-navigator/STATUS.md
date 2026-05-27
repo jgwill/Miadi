@@ -18,14 +18,17 @@
 ## Naming And Taxonomy Status
 
 `Hermes Navigator` is a historical runtime/spec label. Current packaging uses
-the transitional `ironsilk` codename, while CLI names remain `hnavig` and
-experimental `tide` until the final identity is chosen.
+the transitional `ironsilk` codename, and `tide` is the canonical product CLI.
+No `hnavig` console entry point is preserved for theoretical backward
+compatibility.
 
 Navigator organization is `domain -> workspace/project -> session -> pane`.
 `Universe` is no longer a Navigator organizing term; it remains relevant only in
 narrative-domain specs outside this surface. `~/.hermes` is likewise
-transitional state-root language pending a deliberate `~/.ironsilk`, `~/.miadi`,
-or other product-owned dotfolder decision.
+transitional state-root language pending a deliberate Miadi-owned state-root
+decision, likely `~/.miadi` or equivalent. `HNAVIG_HOME`, `HERMES_HOME`,
+`.hnavig.yaml`, `hermes_navigator`, `runtime/hermes-navigator`, and
+`hermes-navigator.service` remain explicit migration debt.
 
 ---
 
@@ -38,18 +41,18 @@ management, and a scene launcher (controller mode) to the existing tmux-based
 domain detection substrate.
 
 **ECF additions (jgwill/Miadi#250):**
-- `DesktopObserver` — `hnavig ecf observe` (wmctrl + /proc fallback)
-- `SceneStore` — `hnavig scene activate/snapshot/resume/list` (SQLite backend)
+- `DesktopObserver` — `tide ecf observe` (wmctrl + /proc fallback)
+- `SceneStore` — `tide scene activate/snapshot/resume/list` (SQLite backend)
 - `SceneLauncher` — opens terminals/editors/browsers for a scene (ACTIVE_CONTROLLER)
 - `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
 - isolated demo/state root via `HNAVIG_HOME` / `HERMES_HOME` for safe local try-runs
 - scene snapshots now capture a persisted `context_snapshot_id` so the demo proves scene↔context linkage
 - context snapshots now persist `desktop_windows`, so daemon polling captures workstation window state
-- `hnavig service` writes and controls a user-level systemd service for the daemon
+- `tide service` writes and controls a user-level systemd service for the daemon
 - runtime state falls back to `~/.local/state/hermes-navigator` when `~/.hermes` is inaccessible
 - live Gaia service is installed with a 15-second interval; polling-cost follow-up is tracked in #293
-- `hnavig doctor` provides a v0.7.0 release/install smoke gate for package version, tmux, daemon, service, context, operator CLI, and named session CLI readiness
-- `hnavig session new` and `hnavig session attach` provide tmux-backed named session verbs with dry-run defaults and controller-gated execution
+- `tide doctor` provides a v0.7.0 release/install smoke gate for package version, tmux, daemon, service, context, operator CLI, and named session CLI readiness
+- `tide session new` and `tide session attach` provide tmux-backed named session verbs with dry-run defaults and controller-gated execution
 - 196 tests pass, including the isolated workspace-snapshot/context smoke path, desktop-window context fusion, user-service helpers, release gate, domain detection, and tmux-backed named sessions
 
 ---
@@ -97,7 +100,7 @@ Copilot session and should be treated as new context for the next one.
 | Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
 | Example Config | — | `examples/domains.yml` | Written; relation fields + isolated demo config now exercised |
 | Tests | — | `runtime/hermes-navigator/tests/` | **196 tests** covering ECF, follow-up hardening, isolated state roots, workspace-snapshot/context demo path, desktop-window context fusion, user-service helpers, release gate, domain detection, and named session CLI |
-| Release Gate | #326 | `hermes_navigator/release_gate.py`, `hnavig doctor` | Implemented package/tmux/daemon/service/context/CLI smoke report |
+| Release Gate | #326 | `hermes_navigator/release_gate.py`, `tide doctor` | Implemented package/tmux/daemon/service/context/CLI smoke report |
 
 ---
 
@@ -126,7 +129,7 @@ Copilot session and should be treated as new context for the next one.
 
 | # | Original question | Decision | Status |
 |---|-------------------|----------|--------|
-| OQ1 | Fork base: OpenClaw or Hermes-agent? | **PR #267 is neither fork.** It is a greenfield `hnavig` package implementing a Hermes-style skill manifest. | Decided/documented |
+| OQ1 | Fork base: OpenClaw or Hermes-agent? | **PR #267 is neither fork.** It is a greenfield `tide` package implementing a Hermes-style skill manifest. | Decided/documented |
 | OQ2 | Domain-detection signal priority? | Env > tmux name > git remote > path prefix > heuristic. | Implemented |
 | OQ3 | Persistence across reboot? | Local SQLite + files under `~/.hermes` for v1; Redis/graph later. | Implemented basic |
 | OQ4 | Permission scaffolding? | Observer default; active-controller human-enabled; approval/audit required. | Spec upgraded; code follow-up |
@@ -165,16 +168,16 @@ Copilot session and should be treated as new context for the next one.
 
 - [x] `pip install -e runtime/hermes-navigator` succeeds on a clean checkout
 - [x] isolated branch demo path exists via `examples/demo-miadi-workspace.sh`
-- [x] `hnavig detect --cwd ~/src/Miadi` returns a domain match
-- [x] `hnavig focus miadi` in OBSERVER mode prints a terminal list when tmux exists
-- [x] `hnavig context` reads from `~/.hermes/context/latest.json` (or isolated `HNAVIG_HOME`) after a snapshot-producing run
-- [ ] `hnavig focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
+- [x] `tide detect --cwd ~/src/Miadi` returns a domain match
+- [x] `tide focus miadi` in OBSERVER mode prints a terminal list when tmux exists
+- [x] `tide context` reads from `~/.hermes/context/latest.json` (or isolated `HNAVIG_HOME`) after a snapshot-producing run
+- [ ] `tide focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
 - [x] `~/.hermes/domains.yml` is the single config source
-- [x] **`hnavig ecf observe` enumerates open windows (wmctrl + /proc fallback)**
-- [x] **`hnavig focus miadi --desktop` indexes existing Terminator/Konsole windows by domain**
-- [x] **`hnavig scene activate <path>` creates/updates a workspace scene**
-- [x] **`hnavig scene snapshot` freezes the current scene**
-- [x] **`hnavig scene resume <name>` restores a scene**
+- [x] **`tide ecf observe` enumerates open windows (wmctrl + /proc fallback)**
+- [x] **`tide focus miadi --desktop` indexes existing Terminator/Konsole windows by domain**
+- [x] **`tide scene activate <path>` creates/updates a workspace scene**
+- [x] **`tide scene snapshot` freezes the current scene**
+- [x] **`tide scene resume <name>` restores a scene**
 
 ### Phase 2 — Safe Always-On Controller
 
@@ -206,7 +209,7 @@ Copilot session and should be treated as new context for the next one.
 ## Recommendations For Next Copilot Session
 
 1. Validate and land the user-level daemon service path in #290: editable
-   install, `hnavig service install --now`, status, and context freshness.
+   install, `tide service install --now`, status, and context freshness.
 2. Build the first real desktop overlay in #291; the docs UI is a mock/prototype,
    not the running interaction surface.
 3. Improve desktop-window domain identity in #292 so captured windows become

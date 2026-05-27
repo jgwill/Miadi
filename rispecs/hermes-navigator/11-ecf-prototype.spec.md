@@ -11,7 +11,7 @@
 
 Define the Environment Context Fabric (ECF) — the infrastructure layer that
 detects open windows/terminals/editors, infers their project context, and lets
-a local orchestrator (Hermes Navigator / `hnavig`) activate or resume scoped
+a local orchestrator (Hermes Navigator / `tide`) activate or resume scoped
 workspace scenes.
 
 ECF adds to Hermes Navigator three new planes on top of the existing tmux
@@ -19,9 +19,9 @@ domain-detection substrate:
 
 | Plane | Component | CLI |
 |-------|-----------|-----|
-| Observation | `DesktopObserver` | `hnavig ecf observe` |
-| Context graph | existing `ContextEngine` + `DomainDetector` | `hnavig context` |
-| Actuation | `SceneStore` + `SceneLauncher` | `hnavig scene *` |
+| Observation | `DesktopObserver` | `tide ecf observe` |
+| Context graph | existing `ContextEngine` + `DomainDetector` | `tide context` |
+| Actuation | `SceneStore` + `SceneLauncher` | `tide scene *` |
 
 ---
 
@@ -64,7 +64,7 @@ context_confidence  0-100
 #### CLI
 
 ```
-hnavig ecf observe [--format table|json] [--stream]
+tide ecf observe [--format table|json] [--stream]
 ```
 
 `--stream` emits one JSON event line per second until interrupted.
@@ -133,18 +133,18 @@ raised, so partial launches are always recorded.
 ### CLI
 
 ```
-hnavig scene activate <project_path> [--profile coding|review|incident|research]
+tide scene activate <project_path> [--profile coding|review|incident|research]
                                      [--name <name>] [--issue <ref>] [--launch]
                                      [--format json|table]
 
-hnavig scene snapshot [name] [--scene-id <id>] [--format json|table]
+tide scene snapshot [name] [--scene-id <id>] [--format json|table]
 
-hnavig scene resume <name> [--launch] [--format json|table]
+tide scene resume <name> [--launch] [--format json|table]
 
-hnavig scene list [--archived] [--format json|table]
+tide scene list [--archived] [--format json|table]
 ```
 
-`--launch` requires ACTIVE_CONTROLLER mode (human must confirm via `hnavig mode controller`).
+`--launch` requires ACTIVE_CONTROLLER mode (human must confirm via `tide mode controller`).
 
 ---
 
@@ -167,7 +167,7 @@ hnavig scene list [--archived] [--format json|table]
 ## Safety
 
 - `SceneLauncher` is only accessible when `NavigatorMode.ACTIVE_CONTROLLER` is set
-  (human-confirmed via `hnavig mode controller`).
+  (human-confirmed via `tide mode controller`).
 - `DesktopObserver` is **read-only**: it never modifies system state.
 - All subprocess calls in `SceneLauncher` use list arguments (no shell expansion).
 

@@ -246,7 +246,7 @@ EditorCollector and BrowserCollector are not implemented in Phase 1. Their APIs 
 
 ### Scenario A — Instant Domain Summary
 
-William runs `hnavig context`. The engine reads `~/.hermes/context/latest.json` (written 3 seconds ago by the daemon). Output: "miadi: 14 terminals, last cwd: `~/src/Miadi/runtime/hermes-navigator/`, aureon: 5 terminals, 3 unknown." Context reconstruction: 0 seconds.
+William runs `tide context`. The engine reads `~/.hermes/context/latest.json` (written 3 seconds ago by the daemon). Output: "miadi: 14 terminals, last cwd: `~/src/Miadi/runtime/hermes-navigator/`, aureon: 5 terminals, 3 unknown." Context reconstruction: 0 seconds.
 
 ### Scenario B — Historical Lookup
 

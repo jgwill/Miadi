@@ -22,7 +22,7 @@ Skills are the unit of capability composition in the Hermes ecosystem. The Navig
 
 ### R — Reverse-engineer Current Reality
 
-- Navigator capabilities are currently only accessible via `hnavig` CLI (local shell only)
+- Navigator capabilities are currently only accessible via `tide` CLI (local shell only)
 - No standard interface exists for agents to query domain context
 - Action proposals have no structured approval surface
 - Session continuity has no agent-callable API
@@ -253,7 +253,7 @@ changing their status back to pending.
 | Mode | Available Actions | How to activate |
 |------|------------------|-----------------|
 | `OBSERVER` (default) | `focus.report`, `context.get`, `session.resume`, `session.list`, `propose.send`, `propose.list`, `propose.reject` | Default on install |
-| `ACTIVE_CONTROLLER` | All observer actions + `focus.activate`, `propose.approve` | `hnavig mode controller` |
+| `ACTIVE_CONTROLLER` | All observer actions + `focus.activate`, `propose.approve` | `tide mode controller` |
 
 **Safety rule:** `ACTIVE_CONTROLLER` mode must be explicitly enabled. It does not activate automatically, even if a skill call requests it. A mode error is returned to the caller.
 
@@ -277,7 +277,7 @@ The same `navigator.skill.yml` manifest is loaded by a Gemini-based Hermes agent
 
 ### Scenario C — Approval Queue as Safety Net
 
-An agent proposes 5 terminal cleanup actions. All 5 enter the approval queue. William reviews with `hnavig propose list`. He approves 3 and rejects 2. Only the approved actions execute. The rejected ones are logged with his rejection reason for agent learning.
+An agent proposes 5 terminal cleanup actions. All 5 enter the approval queue. William reviews with `tide propose list`. He approves 3 and rejects 2. Only the approved actions execute. The rejected ones are logged with his rejection reason for agent learning.
 
 ### Scenario D — Cross-Provider Fixture
 

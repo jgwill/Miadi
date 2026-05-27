@@ -9,7 +9,7 @@ The Zellij WASM plugin (runtime/hermes-navigator-plugin/) cannot open Unix domai
 sockets or write files directly from the WASM sandbox in a portable way.
 Instead it calls::
 
-    run_command(["hnavig-zellij-ingest", "<json-line>"], ...)
+    run_command(["tide-zellij-ingest", "<json-line>"], ...)
 
 which runs the ingest script as a **host** process (same user, outside WASM).
 The script appends one JSON line to ``~/.hermes/zellij-events.ndjson``.

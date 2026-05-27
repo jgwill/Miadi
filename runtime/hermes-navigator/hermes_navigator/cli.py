@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-hnavig — ironsilk CLI.
+tide — ironsilk CLI.
 
 Commands:
   detect   — detect domain for current dir or a specific pane/cwd
@@ -117,7 +117,7 @@ def _get_engine(cfg: NavigatorConfig, detector: DomainDetector) -> ContextEngine
 @click.group()
 @click.pass_context
 def main(ctx: click.Context) -> None:
-    """hnavig — ironsilk domain/workspace context management."""
+    """tide — ironsilk domain/workspace context management."""
     ctx.ensure_object(dict)
     ctx.obj["config"] = load_config()
 
@@ -161,7 +161,7 @@ def init_config(force: bool) -> None:
 
     console.print(
         f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'domains.yml'}[/cyan] "
-        "to define your domains, then run [bold]hnavig detect[/bold]."
+        "to define your domains, then run [bold]tide detect[/bold]."
     )
 
 
@@ -388,8 +388,8 @@ def focus(ctx: click.Context, domain: str, desktop: bool, activate: bool,
         console.print(f"[yellow]No terminals detected[/yellow] for domain "
                       f"[bold cyan]{result.domain}[/bold cyan]")
         console.print(
-            "[dim]Run `hnavig daemon` first so Navigator can collect a fresh "
-            "context snapshot, then try `hnavig focus` again.[/dim]"
+            "[dim]Run `tide daemon` first so Navigator can collect a fresh "
+            "context snapshot, then try `tide focus` again.[/dim]"
         )
         return
 
@@ -433,7 +433,7 @@ def focus(ctx: click.Context, domain: str, desktop: bool, activate: bool,
 
     if cfg.mode == NavigatorMode.OBSERVER and result.terminals_found:
         console.print(
-            f"[dim]Run `hnavig mode controller` to enable tmux switching.[/dim]"
+            f"[dim]Run `tide mode controller` to enable tmux switching.[/dim]"
         )
 
 
@@ -461,8 +461,8 @@ def _focus_desktop_windows(
             f"[bold cyan]{domain}[/bold cyan]"
         )
         console.print(
-            "[dim]Use `hnavig ecf observe` to inspect visible windows, or "
-            "`hnavig workspace activate <path> --launch` to open a workspace.[/dim]"
+            "[dim]Use `tide ecf observe` to inspect visible windows, or "
+            "`tide workspace activate <path> --launch` to open a workspace.[/dim]"
         )
         return
 
@@ -509,7 +509,7 @@ def _focus_desktop_windows(
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
             "[yellow]Activation requires ACTIVE_CONTROLLER mode.[/yellow] "
-            "Run `hnavig mode controller` from a local interactive terminal first."
+            "Run `tide mode controller` from a local interactive terminal first."
         )
         sys.exit(2)
     if not sys.stdin.isatty():
@@ -728,13 +728,13 @@ def operator_send(
     if plan.resolution_status != "resolved":
         console.print(
             "[yellow]Send/apply execution requires a currently resolved tmux target.[/yellow] "
-            "Run `hnavig operator terminals` and retry with a visible target."
+            "Run `tide operator terminals` and retry with a visible target."
         )
         sys.exit(2)
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
             "[yellow]Send/apply execution requires ACTIVE_CONTROLLER mode.[/yellow] "
-            "Run `hnavig mode controller` from a local interactive terminal first."
+            "Run `tide mode controller` from a local interactive terminal first."
         )
         sys.exit(2)
     if not sys.stdin.isatty():
@@ -826,7 +826,7 @@ def operator_attach(ctx: click.Context, target: str, run_it: bool) -> None:
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
             "[yellow]Attach execution requires ACTIVE_CONTROLLER mode.[/yellow] "
-            "Run `hnavig mode controller` from a local interactive terminal first."
+            "Run `tide mode controller` from a local interactive terminal first."
         )
         sys.exit(2)
     if not sys.stdin.isatty():
@@ -1015,7 +1015,7 @@ def _checkpoint_source_command(
     peek_lines: int,
     fmt: str,
 ) -> str:
-    parts = ["hnavig", "operator", "checkpoint"]
+    parts = ["tide", "operator", "checkpoint"]
     if target:
         parts.extend(["--target", target, "--peek-lines", str(peek_lines)])
     if fmt == "json":
@@ -1114,7 +1114,7 @@ def context(ctx: click.Context, domain: str | None, since: str | None, fmt: str)
         console.print(window_table)
 
     if not snapshot.terminals and not snapshot.desktop_windows:
-        console.print("[dim]No context data. Run `hnavig daemon` to collect context.[/dim]")
+        console.print("[dim]No context data. Run `tide daemon` to collect context.[/dim]")
 
 
 # ---------------------------------------------------------------------------
@@ -1411,7 +1411,7 @@ def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
         console.print(
             f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow]\n"
             "  From your local terminal run:\n"
-            "    [bold]hnavig mode controller[/bold]\n"
+            "    [bold]tide mode controller[/bold]\n"
             "  Then re-run this command with [bold]--run[/bold].\n"
             "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself."
         )
@@ -1601,7 +1601,7 @@ def service_install(interval: float, state_home: Path | None, now: bool) -> None
 
     console.print("[green]✓[/green] Reloaded user systemd manager")
     if not now:
-        console.print(f"[dim]Start with:[/dim] hnavig service start")
+        console.print(f"[dim]Start with:[/dim] tide service start")
         return
 
     enable_result = systemctl_user("enable", "--now", SERVICE_NAME)
@@ -1777,7 +1777,7 @@ def workspace_activate(ctx: click.Context, project_path: str, profile_str: str,
 
     async def _run() -> None:
         if from_project:
-            project, config_path = _load_hnavig_project(Path(project_path), discover_parents=True)
+            project, config_path = _load_project_config(Path(project_path), discover_parents=True)
             requested_profile = None
             if ctx.get_parameter_source("profile_str") != ParameterSource.DEFAULT:
                 requested_profile = profile
@@ -1810,7 +1810,7 @@ def workspace_activate(ctx: click.Context, project_path: str, profile_str: str,
             if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
                 console.print(
                     "[yellow]⚠[/yellow]  --launch requires ACTIVE_CONTROLLER mode.\n"
-                    "   Run `hnavig mode controller` first to enable it."
+                    "   Run `tide mode controller` first to enable it."
                 )
             else:
                 launcher = WorkspaceLauncher()
@@ -1836,7 +1836,7 @@ def workspace_activate(ctx: click.Context, project_path: str, profile_str: str,
         console.print(f"  Windows:  {len(sc.windows)}")
         if cfg.mode == NavigatorMode.OBSERVER and not do_launch:
             console.print(
-                "[dim]  Tip: add --launch and run `hnavig mode controller` "
+                "[dim]  Tip: add --launch and run `tide mode controller` "
                 "to open windows automatically.[/dim]"
             )
 
@@ -1976,7 +1976,7 @@ def workspace_list(ctx: click.Context, archived: bool, fmt: str) -> None:
 
 scene = click.Group(
     name="scene",
-    help="Deprecated alias for `workspace`. Use `hnavig workspace ...`.",
+    help="Deprecated alias for `workspace`. Use `tide workspace ...`.",
 )
 for _command_name, _command in workspace.commands.items():
     scene.add_command(_command, _command_name)
@@ -1989,14 +1989,14 @@ main.add_command(scene)
 # ---------------------------------------------------------------------------
 
 
-def _import_hnavig_project() -> type[Any]:
+def _import_project_config() -> type[Any]:
     try:
-        from hermes_navigator.tui.project import HnavigProject
+        from hermes_navigator.tui.project import ProjectConfig
     except ImportError as exc:
         raise click.ClickException(
             "Project support requires hermes_navigator.tui.project (# Ref: jgwill/Miadi#265)."
         ) from exc
-    return HnavigProject
+    return ProjectConfig
 
 
 def _call_with_supported_kwargs(func: Any, /, *args: Any, **kwargs: Any) -> Any:
@@ -2036,14 +2036,14 @@ def _resolve_project_config_path(path_hint: Path, *, discover_parents: bool) -> 
     raise click.ClickException(f"No .hnavig.yaml found from {path_hint}.")
 
 
-def _load_hnavig_project(path_hint: Path, *, discover_parents: bool) -> tuple[Any, Path]:
-    project_cls = _import_hnavig_project()
+def _load_project_config(path_hint: Path, *, discover_parents: bool) -> tuple[Any, Path]:
+    project_cls = _import_project_config()
     config_path = _resolve_project_config_path(path_hint, discover_parents=discover_parents)
-    project = _instantiate_hnavig_project(project_cls, config_path)
+    project = _instantiate_project_config(project_cls, config_path)
     return project, config_path
 
 
-def _instantiate_hnavig_project(project_cls: type[Any], config_path: Path) -> Any:
+def _instantiate_project_config(project_cls: type[Any], config_path: Path) -> Any:
     candidates = [
         ((config_path,), {
             "path": config_path,
@@ -2096,7 +2096,7 @@ def _instantiate_hnavig_project(project_cls: type[Any], config_path: Path) -> An
         return project
 
     raise click.ClickException(
-        "Unable to load .hnavig.yaml via HnavigProject (# Ref: jgwill/Miadi#265)."
+        "Unable to load .hnavig.yaml via ProjectConfig (# Ref: jgwill/Miadi#265)."
     )
 
 
@@ -2389,7 +2389,7 @@ def _default_project_payload(
     return payload
 
 
-def _initialize_hnavig_project(
+def _initialize_project_config(
     project_cls: type[Any],
     root: Path,
     *,
@@ -2431,7 +2431,7 @@ def _initialize_hnavig_project(
     return _default_project_payload(root, name=name, domain=domain, issue=issue)
 
 
-def _persist_hnavig_project(
+def _persist_project_config(
     project: Any,
     root: Path,
     config_path: Path,
@@ -2474,7 +2474,7 @@ def _persist_hnavig_project(
         return payload
 
     try:
-        project_data, _ = _load_hnavig_project(config_path, discover_parents=False)
+        project_data, _ = _load_project_config(config_path, discover_parents=False)
     except click.ClickException:
         project_data = project
     return _project_to_dict(project_data)
@@ -2497,21 +2497,21 @@ def project() -> None:
 @click.option("--issue", default=None, help="Default issue reference for this project.")
 def project_init(path: Path, name: str | None, domain: str | None, issue: str | None) -> None:
     """Create a .hnavig.yaml in PATH (default: cwd)."""
-    _import_hnavig_project()
+    _import_project_config()
     root = path.expanduser().resolve()
     config_path = root / ".hnavig.yaml"
     if config_path.exists():
         raise click.ClickException(f"Project config already exists: {config_path}")
 
-    project_cls = _import_hnavig_project()
-    project_data = _initialize_hnavig_project(
+    project_cls = _import_project_config()
+    project_data = _initialize_project_config(
         project_cls,
         root,
         name=name,
         domain=domain,
         issue=issue,
     )
-    persisted = _persist_hnavig_project(
+    persisted = _persist_project_config(
         project_data,
         root,
         config_path,
@@ -2536,7 +2536,7 @@ def project_init(path: Path, name: str | None, domain: str | None, issue: str | 
 )
 def project_show(path: Path) -> None:
     """Show project config from .hnavig.yaml."""
-    project_data, config_path = _load_hnavig_project(path, discover_parents=True)
+    project_data, config_path = _load_project_config(path, discover_parents=True)
     payload = _project_to_dict(project_data)
     console.print(f"[bold]Project config[/bold] {config_path}")
     click.echo(json.dumps(payload, indent=2, default=str))
@@ -2553,7 +2553,7 @@ def project_show(path: Path) -> None:
 def project_activate(ctx: click.Context, path: Path) -> None:
     """Discover .hnavig.yaml in PATH (or parents) and activate its workspace."""
     cfg: NavigatorConfig = ctx.obj["config"]
-    project_data, config_path = _load_hnavig_project(path, discover_parents=True)
+    project_data, config_path = _load_project_config(path, discover_parents=True)
     activation_kwargs = _scene_activation_kwargs_from_project(
         project_data,
         config_path,

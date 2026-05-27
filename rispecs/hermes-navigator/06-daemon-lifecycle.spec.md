@@ -26,7 +26,7 @@ query through one narrow contract.
 
 ### R - Reverse-engineer Current Reality
 
-- The current implementation has `hnavig daemon`, a Unix socket server, a PID
+- The current implementation has `tide daemon`, a Unix socket server, a PID
   file, and a continuous `ContextEngine` polling loop.
 - The specs mention the daemon from several directions but no document owns its
   lifecycle, socket permissions, recovery behavior, or supervisor story.
@@ -49,7 +49,7 @@ See sections below.
 ### E - Export
 
 - Python daemon: `runtime/hermes-navigator/hermes_navigator/daemon.py`
-- CLI entrypoint: `hnavig daemon`
+- CLI entrypoint: `tide daemon`
 - Socket contract: newline-delimited JSON over Unix domain socket
 - Supervisor templates: future `runtime/hermes-navigator/supervisors/`
 
@@ -62,7 +62,7 @@ See sections below.
 **v1 shape:** one user-local daemon process per host.
 
 ```text
-hnavig daemon
+tide daemon
   -> write ~/.hermes/daemon.pid
   -> bind ~/.hermes/daemon.sock
   -> start ContextEngine polling loop
@@ -235,7 +235,7 @@ counts and last activity.
 **Current Reality:** A PID file can remain after a crash.
 **Natural Progression:** Startup checks live process ownership, removes stale
 PID/socket files, logs the cleanup, and starts fresh.
-**Resolution:** `hnavig daemon` becomes predictable enough for launchd/systemd.
+**Resolution:** `tide daemon` becomes predictable enough for launchd/systemd.
 
 ### Scenario C - Interface Parity
 
@@ -249,7 +249,7 @@ same response envelope.
 
 ## Acceptance Criteria
 
-- `hnavig daemon` refuses a second live instance with a structured error.
+- `tide daemon` refuses a second live instance with a structured error.
 - Socket and parent directory permissions are user-only.
 - `ping`, `detect`, and `get_context` work through the versioned envelope.
 - Context writes use atomic `latest.json` replacement.

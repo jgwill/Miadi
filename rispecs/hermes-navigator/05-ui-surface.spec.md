@@ -225,7 +225,7 @@ Sections:
 
 1. **The problem** (120 terminals, 3 domains, context cost)
 2. **How it works** (live embedded overlay demo)
-3. **Domain detection** (code snippet: `hnavig detect --cwd ~/src/Miadi`)
+3. **Domain detection** (code snippet: `tide detect --cwd ~/src/Miadi`)
 4. **Focus & approve** (live approval queue demo)
 5. **Walk away + resume** (static Telegram mockup)
 6. **Install** (`pip install hermes-navigator[controller]`)
@@ -259,7 +259,7 @@ prompts that the agent surfaces, not for button labels.
 
 **Decision:** Show the actual CLI in exactly two places:
 
-1. **Domain detection** section: `hnavig detect --cwd ~/src/Miadi` with output
+1. **Domain detection** section: `tide detect --cwd ~/src/Miadi` with output
 2. **Install** section: the pip command with optional extras
 
 Everywhere else, the UI/UX is the primary communication channel.
@@ -279,7 +279,7 @@ Everywhere else, the UI/UX is the primary communication channel.
 │  └────────────────────────┘   │ + Approval Queue Panel   │  │
 │                                └──────────────────────────┘  │
 │                                                              │
-│  IPC / Unix socket → hnavig daemon (Python, always-on)      │
+│  IPC / Unix socket → tide daemon (Python, always-on)      │
 │                    → context snapshots in ~/.hermes/         │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -298,11 +298,11 @@ are future shell adapters and must be optional so tmux focus remains testable.
 ## Phase 1 UI Implementation Sequence
 
 1. Static HTML/CSS prototype of resting pill (no data)
-2. Connect pill to `hnavig daemon` JSON snapshot (live pane count)
+2. Connect pill to `tide daemon` JSON snapshot (live pane count)
 3. Animate telescope expand to Medicine Wheel layout (static quadrants)
 4. Wire up hierarchical tree from snapshot data
-5. Implement approval card panel (wired to `hnavig propose` + `hnavig approve`)
-6. Add session sidebar from `hnavig session list`
+5. Implement approval card panel (wired to `tide propose` + `tide approve`)
+6. Add session sidebar from `tide session list`
 7. Polish: animations, Medicine Wheel colors, font treatment
 
 ---

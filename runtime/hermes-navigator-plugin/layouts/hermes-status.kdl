@@ -9,11 +9,11 @@
 //
 // Prerequisites:
 //   1. hermes_navigator_plugin.wasm installed at ~/.config/zellij/plugins/
-//   2. hnavig-zellij-ingest script on PATH
-//   3. Hermes Navigator daemon running: hnavig daemon start
+//   2. tide-zellij-ingest script on PATH
+//   3. Hermes Navigator daemon running: tide daemon start
 //
 // Plugin permissions (prompted on first run):
-//   - RunCommands       — write events via hnavig-zellij-ingest
+//   - RunCommands       — write events via tide-zellij-ingest
 //   - ReadApplicationState — read Zellij pane/tab/session state
 //   - FullHdAccess      — read ~/.hermes/context-snapshot.json
 //
@@ -30,8 +30,8 @@ layout {
     pane size=2 borderless=true {
         plugin location="file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm" {
             // Script that the plugin calls via run_command to forward events.
-            // Must be on PATH. See scripts/hnavig-zellij-ingest.
-            ingest_script "hnavig-zellij-ingest"
+            // Must be on PATH. See scripts/tide-zellij-ingest.
+            ingest_script "tide-zellij-ingest"
 
             // Compact daemon snapshot file written by the Python daemon.
             // The plugin reads this for domain/mode/pending-proposals display.

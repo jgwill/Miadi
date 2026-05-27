@@ -277,7 +277,7 @@ def source_command_for_steer_proposal(
     write: bool = False,
 ) -> str:
     """Build a source command string for provenance."""
-    parts = ["hnavig", "operator", "steer-proposal", shlex.quote(target)]
+    parts = ["tide", "operator", "steer-proposal", shlex.quote(target)]
     if message is not None:
         parts.extend(["--message", shlex.quote(message)])
     if message_file is not None:

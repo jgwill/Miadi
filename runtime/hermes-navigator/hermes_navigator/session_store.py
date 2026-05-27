@@ -196,7 +196,7 @@ class SessionStore:
     async def get_session(self, name: str) -> NamedSession | None:
         """
         Return session data without updating last_active or channel_history.
-        Use for read-only inspection (e.g. `hnavig session show`).
+        Use for read-only inspection (e.g. `tide session show`).
         Returns None if no active session with this name exists.
         """
         async with self._get_conn() as conn:

@@ -22,7 +22,7 @@ real-time and render domain state where William is already working.
 
 This is an augmentation layer, not a substrate replacement mandate. Hermes
 Navigator remains tmux-first in v1. Zellij adds a second, richer terminal
-surface beside tmux and beside the future `hnavig studio` desktop surface.
+surface beside tmux and beside the future `tide studio` desktop surface.
 
 ---
 
@@ -37,7 +37,7 @@ This spec is grounded in:
 - `runtime/hermes-navigator/hermes_navigator/daemon.py`
 - `runtime/hermes-navigator/hermes_navigator/approval_queue.py`
 - survey artefact `f44563e6-c4fd-49ab-a12f-2d72a5c9028c`
-- `runtime/hermes-navigator/hermes_navigator/tui/app.py` — Textual TUI (659 lines, delivered; `hnavig studio` registered in `cli.py` line 2521)
+- `runtime/hermes-navigator/hermes_navigator/tui/app.py` — Textual TUI (659 lines, delivered; `tide studio` registered in `cli.py` line 2521)
 - `runtime/hermes-navigator/hermes_navigator/zellij_bridge.py` — Python bridge (`ZellijEventBridge`, delivered)
 - `runtime/hermes-navigator-plugin/` — Rust WASM scaffold (partial; ingest script + KDL layout outstanding)
 - RISE critique: `.pde/2605190203--6f129af3-0c46-473f-a55e-391d35f801e3/RISE-CRITIQUE-ZELLIJ.md`
@@ -92,10 +92,10 @@ the host filesystem:
 
 ```
 plugin (WASM)
-  |- run_command ["hnavig-zellij-ingest", "<json-line>"]
+  |- run_command ["tide-zellij-ingest", "<json-line>"]
        | (host process, runs as the login user)
        v
-  hnavig-zellij-ingest (shell script)
+  tide-zellij-ingest (shell script)
        | appends JSON line to
        v
   ~/.hermes/zellij-events.ndjson   (newline-delimited JSON, append-only)
@@ -199,7 +199,7 @@ Hermes Navigator already has a coherent runtime spine:
 - **observer/controller safety model** via `NavigatorMode` and `ApprovalQueue`
 - **Python daemon with Unix socket IPC** via `~/.hermes/daemon.sock`
 - **desktop/UI line** already specified in `05-ui-surface.spec.md` as the
-  R6a primary desktop surface (`hnavig studio` direction), separate from the
+  R6a primary desktop surface (`tide studio` direction), separate from the
   tmux substrate
 - **Textual/desktop-scale interaction need** already established: approval cards,
   domain map, session continuity, and ambient status are all desktop-surface
@@ -233,7 +233,7 @@ an **augmentation sidecar**:
 1. tmux remains the proven v1 substrate
 2. Zellij becomes the richer native-terminal UI substrate
 3. Hermes Navigator daemon remains the single local source of truth
-4. `hnavig studio` remains the high-bandwidth desktop/TUI surface
+4. `tide studio` remains the high-bandwidth desktop/TUI surface
 5. the plugin becomes the low-bandwidth ambient surface inside terminal work
 
 ### S — Specify
@@ -250,7 +250,7 @@ This spec exports as:
 - Local event ingress (Phase 1): `~/.hermes/zellij-events.ndjson` (append-only file via `run_command`)
 - Local event ingress (Phase 2, deferred): `~/.hermes/zellij-events.sock` (Unix domain socket)
 - Layouts: `runtime/hermes-navigator-plugin/layouts/`
-- Ingest script: `runtime/hermes-navigator-plugin/scripts/hnavig-zellij-ingest`
+- Ingest script: `runtime/hermes-navigator-plugin/scripts/tide-zellij-ingest`
 
 ---
 
@@ -326,7 +326,7 @@ around tmux habits.
 
 | Phase | Permission | Why |
 |-------|------------|-----|
-| 1 | `RunCommands` | **required** — calls `run_command(["hnavig-zellij-ingest", ...])` to write events to the host filesystem; without this, the entire IPC path is blocked at the WASM boundary |
+| 1 | `RunCommands` | **required** — calls `run_command(["tide-zellij-ingest", ...])` to write events to the host filesystem; without this, the entire IPC path is blocked at the WASM boundary |
 | 1 | `ReadApplicationState` | read pane/tab/session state |
 | 1 | `FullHdAccess` (conditional) | read `~/.hermes/context-snapshot.json` for status rendering; required if the snapshot path is outside Zellij's host folder sandbox |
 | 3 | `OpenTerminalsOrPlugins` (optional) | open a floating approval pane or helper plugin |
@@ -336,7 +336,7 @@ around tmux habits.
 
 ### Technical caution
 
-The Phase 1 IPC transport is `run_command → hnavig-zellij-ingest → ~/.hermes/zellij-events.ndjson`.
+The Phase 1 IPC transport is `run_command → tide-zellij-ingest → ~/.hermes/zellij-events.ndjson`.
 The Phase 2 transport (deferred) is a Unix domain socket. The plugin must hide
 this behind an `EventSink` abstraction so the switch is a single-impl change:
 
@@ -350,7 +350,7 @@ trait EventSink {
 
 ```rust
 run_command(
-    &["hnavig-zellij-ingest", json_line],
+    &["tide-zellij-ingest", json_line],
     BTreeMap::new(),
     PathBuf::from("/"),
     BTreeMap::new(),
@@ -406,7 +406,7 @@ permissions are denied.
 
 1. Subscribe to Zellij pane/tab/session lifecycle events
 2. Normalize the current active pane/session/tab state into a compact JSON line
-3. Emit that line via `run_command(["hnavig-zellij-ingest", ...])` → appends to `~/.hermes/zellij-events.ndjson` (Phase 1); Phase 2 will use Unix socket
+3. Emit that line via `run_command(["tide-zellij-ingest", ...])` → appends to `~/.hermes/zellij-events.ndjson` (Phase 1); Phase 2 will use Unix socket
 4. Read `~/.hermes/context-snapshot.json` and cache the latest compact domain
    state for rendering
 5. Render a borderless, one-line or two-line status bar pane
@@ -710,7 +710,7 @@ layout:
       plugin:
         location: file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm
         configuration:
-          ingest_script: hnavig-zellij-ingest
+          ingest_script: tide-zellij-ingest
           snapshot_path: ~/.hermes/context-snapshot.json
 ```
 
@@ -726,7 +726,7 @@ layout {
         pane
         pane size=2 borderless=true {
             plugin location="file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm" {
-                ingest_script "hnavig-zellij-ingest"
+                ingest_script "tide-zellij-ingest"
                 snapshot_path "~/.hermes/context-snapshot.json"
             }
         }
@@ -754,7 +754,7 @@ Zellij is an augmentation surface, not a fork in system identity.
 3. **one domain registry** (`~/.hermes/domains.yml`) governs both
 4. **one approval queue** remains authoritative
 5. **one daemon query socket** (`~/.hermes/daemon.sock`) remains the public
-   interface for CLI, `hnavig studio`, and Telegram
+   interface for CLI, `tide studio`, and Telegram
 6. **one Zellij event ingress** (`~/.hermes/zellij-events.ndjson` Phase 1; `.sock` Phase 2) feeds the daemon
 
 ### Surface ownership
@@ -763,7 +763,7 @@ Zellij is an augmentation surface, not a fork in system identity.
 |---------|--------------|-----------|
 | tmux | substrate of record for v1 terminal polling and focus | `ContextEngine`, `DomainFocus` |
 | Zellij | event-rich ambient UI + future approval surface | `HermesNavPlugin`, `ZellijEventBridge` |
-| `hnavig studio` | dense map / high-bandwidth review surface | daemon-backed desktop surface |
+| `tide studio` | dense map / high-bandwidth review surface | daemon-backed desktop surface |
 
 ### Merge rule
 
@@ -792,7 +792,7 @@ mode policy.
 
 The Zellij plugin does not replace `05-ui-surface.spec.md`.
 
-- `hnavig studio` / R6a remains the **high-information** desktop surface
+- `tide studio` / R6a remains the **high-information** desktop surface
 - HermesNavPlugin is the **ambient** surface visible during terminal work
 - The same daemon snapshot can feed both
 - The same pending proposal count can appear in both
@@ -803,7 +803,7 @@ This preserves the layered UI strategy:
 
 ```text
 ambient in-pane signal   -> HermesNavPlugin
-full domain desktop    -> hnavig studio
+full domain desktop    -> tide studio
 remote continuity        -> Telegram bridge
 ```
 
@@ -874,12 +874,12 @@ _CONFIDENCE = {
 - `load()`, `update()`, `render()` skeleton ✅
 - event subscriptions for pane/tab/session updates ✅
 - line-delimited event writer via `run_command` → `~/.hermes/zellij-events.ndjson` ✅ (RunCommandSink)
-- `hnavig-zellij-ingest` shell script (appends JSON line to NDJSON file) ❌ **MISSING — blocks Phase 1 exit**
+- `tide-zellij-ingest` shell script (appends JSON line to NDJSON file) ❌ **MISSING — blocks Phase 1 exit**
 - KDL layout file in `runtime/hermes-navigator-plugin/layouts/hermes-nav.kdl` ❌ **MISSING — blocks usability**
 - Basic status-bar rendering in plugin pane ✅ (Phase 1 fallback render implemented)
 
 > **RISE note (v0.3):** The Rust scaffold is substantive but Phase 1 cannot
-> be declared complete until `hnavig-zellij-ingest` and the KDL layout exist.
+> be declared complete until `tide-zellij-ingest` and the KDL layout exist.
 > The ingest script must be installable (added to `hermes-navigator` Python
 > package as a console_script or distributed separately via the Rust crate).
 > Decide the installation path before writing the script.
@@ -889,7 +889,7 @@ _CONFIDENCE = {
 - plugin loads in Zellij with `RunCommands`, `ReadApplicationState`, and `FullHdAccess` granted
 - pane/tab/session events produce parseable JSON lines in `~/.hermes/zellij-events.ndjson`
 - plugin degrades cleanly when snapshot file is absent (shows `hermes: waiting for daemon`)
-- `hnavig-zellij-ingest` script exists, is on PATH, and appends correctly
+- `tide-zellij-ingest` script exists, is on PATH, and appends correctly
 
 ### Phase 2 — Python bridge + ContextEngine seam
 
@@ -929,7 +929,7 @@ _CONFIDENCE = {
 
 - plugin renders pending approval items in a floating or expanded pane
 - plugin can send approve/reject intents to daemon
-- `hnavig studio` and plugin share one approval queue contract
+- `tide studio` and plugin share one approval queue contract
 
 **Exit criteria**
 
@@ -957,6 +957,6 @@ _CONFIDENCE = {
 
 - replacing tmux as the required v1 substrate
 - moving Hermes Navigator runtime authority out of the Python daemon
-- collapsing the desktop `hnavig studio` surface into the plugin
+- collapsing the desktop `tide studio` surface into the plugin
 - inventing network transport for Zellij in v1
 - bypassing approval/audit policy through plugin-side direct execution

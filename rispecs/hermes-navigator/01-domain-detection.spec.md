@@ -212,7 +212,7 @@ William adds `export HERMES_DOMAIN=miadi` to his Miadi tmux session startup. Now
 
 ### Scenario B — Path-Only Minimal Config
 
-William has no tmux naming convention and no env vars set. He creates `~/.hermes/domains.yml` with just the `roots` fields. `hnavig detect --cwd ~/src/Miadi/lib` returns `miadi (PATH_PREFIX/70)`. Enough to work with. He can improve confidence later without changing the spec.
+William has no tmux naming convention and no env vars set. He creates `~/.hermes/domains.yml` with just the `roots` fields. `tide detect --cwd ~/src/Miadi/lib` returns `miadi (PATH_PREFIX/70)`. Enough to work with. He can improve confidence later without changing the spec.
 
 ### Scenario C — Ambiguity Resolution
 
@@ -225,8 +225,8 @@ Two domains share a parent path (`~/src/`). Detection uses longest-prefix-match:
 | Use case | Minimum confidence |
 |----------|--------------------|
 | Display in context view | >= 40 |
-| `hnavig focus` (OBSERVER mode, list only) | >= 50 |
-| `hnavig focus` (ACTIVE mode, tmux switch) | >= 70 |
+| `tide focus` (OBSERVER mode, list only) | >= 50 |
+| `tide focus` (ACTIVE mode, tmux switch) | >= 70 |
 | Auto-action without approval | >= 80 |
 
 Below threshold, result is returned with `confidence < threshold` flag; callers decide how to surface.

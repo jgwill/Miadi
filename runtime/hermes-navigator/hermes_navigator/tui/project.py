@@ -27,7 +27,7 @@ def _project_file(path: Path) -> Path:
 
 
 @dataclass(slots=True)
-class HnavigProject:
+class ProjectConfig:
     """Project metadata persisted in ``.hnavig.yaml``."""
 
     name: str
@@ -51,7 +51,7 @@ class HnavigProject:
         }
 
     @classmethod
-    def load(cls, path: Path) -> "HnavigProject":
+    def load(cls, path: Path) -> "ProjectConfig":
         """Load project metadata from ``path`` or its ``.hnavig.yaml`` child."""
         project_file = _project_file(path)
         base_dir = project_file.parent if project_file.name == _PROJECT_FILE else project_file.parent
@@ -84,7 +84,7 @@ class HnavigProject:
             yaml.safe_dump(self.to_dict(), handle, sort_keys=False, allow_unicode=True)
 
     @classmethod
-    def discover(cls, start: Path) -> "HnavigProject | None":
+    def discover(cls, start: Path) -> "ProjectConfig | None":
         """Walk upward from ``start`` looking for ``.hnavig.yaml``."""
         origin = start.expanduser()
         probe = origin if origin.is_dir() else origin.parent
@@ -104,7 +104,7 @@ class HnavigProject:
         name: str | None = None,
         domain: str = "",
         issue_ref: str = "",
-    ) -> "HnavigProject":
+    ) -> "ProjectConfig":
         """Create and persist a new project file in ``directory``."""
         target_dir = directory.expanduser()
         target_dir.mkdir(parents=True, exist_ok=True)

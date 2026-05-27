@@ -21,7 +21,7 @@ compatible_with:
   - ava-pi-coding-agent
 
 # Mode gating: observer actions are always available.
-# active_controller actions require `hnavig mode controller` to be set by the
+# active_controller actions require `tide mode controller` to be set by the
 # LOCAL HUMAN. Agents and skill calls CANNOT enable active-controller mode.
 mode_gated:
   observer:
@@ -103,7 +103,7 @@ actions:
       domain_id:
         type: string
     cli:
-      command: "hnavig focus <domain> --desktop"
+      command: "tide focus <domain> --desktop"
     errors:
       - domain_not_found
       - no_windows_detected
@@ -128,7 +128,7 @@ actions:
       window_id:
         type: string
     cli:
-      command: "hnavig focus <domain> --desktop --activate"
+      command: "tide focus <domain> --desktop --activate"
     approval_required: true
     errors:
       - domain_not_found

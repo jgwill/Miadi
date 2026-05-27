@@ -12,7 +12,7 @@ events into the Hermes context pipeline without replacing tmux support.
 
 - Subscribes to Zellij's `PaneUpdate`, `TabUpdate`, and `SessionUpdate` events
 - Serialises each event to a compact JSON line
-- Calls `hnavig-zellij-ingest <json>` via Zellij's `run_command` host function
+- Calls `tide-zellij-ingest <json>` via Zellij's `run_command` host function
   (the only WASM-safe write path — direct file I/O from WASM is not used)
 - Reads `~/.hermes/context-snapshot.json` (with `FullHdAccess` permission) and
   renders a one-line status bar showing active domain, mode, and pending proposals
@@ -21,10 +21,10 @@ events into the Hermes context pipeline without replacing tmux support.
 
 ```
 plugin (WASM, wasm32-wasi)
-  └─ run_command ["hnavig-zellij-ingest", "<json-line>"]
+  └─ run_command ["tide-zellij-ingest", "<json-line>"]
        │ (host process, login user, outside WASM sandbox)
        ▼
-  scripts/hnavig-zellij-ingest
+  scripts/tide-zellij-ingest
        │ appends one JSON line to
        ▼
   ~/.hermes/zellij-events.ndjson   (newline-delimited JSON)
@@ -55,8 +55,8 @@ cp target/wasm32-wasi/release/hermes_navigator_plugin.wasm \
 
 # 4. Install the ingest script
 mkdir -p ~/.local/bin
-cp scripts/hnavig-zellij-ingest ~/.local/bin/
-chmod +x ~/.local/bin/hnavig-zellij-ingest
+cp scripts/tide-zellij-ingest ~/.local/bin/
+chmod +x ~/.local/bin/tide-zellij-ingest
 # Ensure ~/.local/bin is on PATH
 
 # 5. Launch Zellij with the hermes layout
@@ -79,7 +79,7 @@ The plugin requests two permissions on first load:
 
 | Permission | Why |
 |---|---|
-| `RunCommands` | call `hnavig-zellij-ingest` to write events to ndjson |
+| `RunCommands` | call `tide-zellij-ingest` to write events to ndjson |
 | `FullHdAccess` | read `~/.hermes/context-snapshot.json` for status rendering |
 
 Zellij will prompt the user on first run. Grant both for full functionality.
@@ -108,7 +108,7 @@ runtime/hermes-navigator-plugin/
 ├── layouts/
 │   └── hermes-status.kdl   — Zellij layout loading the plugin
 ├── scripts/
-│   └── hnavig-zellij-ingest — shell script bridge (appends to ndjson)
+│   └── tide-zellij-ingest — shell script bridge (appends to ndjson)
 └── README.md               — this file
 ```
 

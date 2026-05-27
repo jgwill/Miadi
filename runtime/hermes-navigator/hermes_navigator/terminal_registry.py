@@ -157,7 +157,7 @@ class TerminalRegistry:
     def append_snapshot(
         self,
         targets: list[TerminalTarget],
-        source: str = "hnavig operator registry save",
+        source: str = "tide operator registry save",
     ) -> TerminalRegistryRecord:
         """Append a snapshot and return the persisted record."""
         record = snapshot_from_targets(targets, source=source)
@@ -195,7 +195,7 @@ class TerminalRegistry:
         """Compare current terminal state with the last-known snapshot."""
         current = snapshot_from_targets(
             current_targets,
-            source="hnavig operator registry drift",
+            source="tide operator registry drift",
         )
         baseline = self.last_snapshot()
         if baseline is None:

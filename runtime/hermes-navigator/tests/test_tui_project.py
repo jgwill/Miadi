@@ -7,19 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from hermes_navigator.tui.project import HnavigProject
+from hermes_navigator.tui.project import ProjectConfig
 
 
 def test_project_create_and_load(tmp_path: Path) -> None:
     project_dir = tmp_path / "workspace"
-    project = HnavigProject.create(
+    project = ProjectConfig.create(
         project_dir,
         name="Workspace",
         domain="miadi",
         issue_ref="#265",
     )
 
-    loaded = HnavigProject.load(project_dir)
+    loaded = ProjectConfig.load(project_dir)
 
     assert project_dir.joinpath(".hnavig.yaml").exists()
     assert project.name == "Workspace"
@@ -32,16 +32,16 @@ def test_project_discover_walks_up(tmp_path: Path) -> None:
     root = tmp_path / "root"
     nested = root / "src" / "feature"
     nested.mkdir(parents=True)
-    HnavigProject.create(root, name="Root Project")
+    ProjectConfig.create(root, name="Root Project")
 
-    discovered = HnavigProject.discover(nested)
+    discovered = ProjectConfig.discover(nested)
 
     assert discovered is not None
     assert discovered.name == "Root Project"
 
 
 def test_project_load_missing_file_returns_defaults(tmp_path: Path) -> None:
-    loaded = HnavigProject.load(tmp_path)
+    loaded = ProjectConfig.load(tmp_path)
 
     assert loaded.name == tmp_path.name
     assert loaded.domain == ""

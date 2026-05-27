@@ -185,7 +185,7 @@ def test_write_operator_checkpoint_writes_markdown_and_json(tmp_path: Path) -> N
 
     paths = write_operator_checkpoint(
         report,
-        source_command="hnavig operator checkpoint --write",
+        source_command="tide operator checkpoint --write",
         output_dir=tmp_path / "checkpoints",
     )
 
@@ -196,7 +196,7 @@ def test_write_operator_checkpoint_writes_markdown_and_json(tmp_path: Path) -> N
     assert report.generated_at in markdown
     assert payload["checkpoint"]["generated_at"] == report.generated_at
     assert payload["checkpoint"]["drift"]["current_count"] == 1
-    assert payload["provenance"]["source_command"] == "hnavig operator checkpoint --write"
+    assert payload["provenance"]["source_command"] == "tide operator checkpoint --write"
     assert payload["provenance"]["safety_note"] == (
         "no attach, no resume automation, no terminal mutation"
     )

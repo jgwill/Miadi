@@ -15,12 +15,12 @@ from hermes_navigator.service import ServiceResult, render_user_service, user_se
 def test_render_user_service_uses_python_module_entrypoint() -> None:
     unit = render_user_service(
         interval=2.5,
-        state_home=Path("/tmp/hnavig-home"),
+        state_home=Path("/tmp/tide-home"),
         python_executable="/usr/bin/python3",
     )
 
     assert "ExecStart=/usr/bin/python3 -m hermes_navigator.cli daemon --interval 2.5" in unit
-    assert "Environment=HNAVIG_HOME=/tmp/hnavig-home" in unit
+    assert "Environment=HNAVIG_HOME=/tmp/tide-home" in unit
     assert "Restart=on-failure" in unit
 
 

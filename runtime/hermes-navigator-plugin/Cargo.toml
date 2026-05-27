@@ -19,7 +19,7 @@ crate-type = ["cdylib"]
 zellij-tile = "0.14"
 
 # serde + serde_json are used to serialise HermesEvent to JSON lines
-# before passing them to run_command → hnavig-zellij-ingest.
+# before passing them to run_command → tide-zellij-ingest.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

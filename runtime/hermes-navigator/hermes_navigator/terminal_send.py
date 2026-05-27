@@ -212,7 +212,7 @@ def source_command_for_send(
     run: bool = False,
 ) -> str:
     """Build a source command string for provenance."""
-    parts = ["hnavig", "operator", "send", shlex.quote(target)]
+    parts = ["tide", "operator", "send", shlex.quote(target)]
     if message is not None:
         parts.extend(["--message", shlex.quote(message)])
     if message_file is not None:

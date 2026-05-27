@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#326
-"""Release gate checks for the Hermes Navigator CLI package."""
+"""Release gate checks for the ironsilk CLI package."""
 
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ def build_release_gate_report(
     release_target: str | None = None,
     require_daemon: bool = False,
 ) -> ReleaseGateReport:
-    """Build the release-readiness report used by ``hnavig doctor``."""
+    """Build the release-readiness report used by ``tide doctor``."""
     version = installed_package_version()
     report = ReleaseGateReport(
         release_target=release_target,
@@ -130,7 +130,7 @@ def build_release_gate_report(
         report.add(
             "domains_config",
             "warn",
-            f"missing {cfg.domains_config_path}; run `hnavig init`",
+            f"missing {cfg.domains_config_path}; run `tide init`",
             required=False,
         )
 
@@ -147,7 +147,7 @@ def build_release_gate_report(
         report.add(
             "user_service",
             "warn",
-            f"not installed at {service_path}; run `hnavig service install --now`",
+            f"not installed at {service_path}; run `tide service install --now`",
             required=False,
         )
 

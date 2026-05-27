@@ -3,7 +3,7 @@
 //!
 //! This plugin acts as an ambient sidecar to the Hermes Navigator Python daemon.
 //! It subscribes to Zellij's native pane/tab/session events, serialises them,
-//! and forwards them to the daemon via the host-side `hnavig-zellij-ingest`
+//! and forwards them to the daemon via the host-side `tide-zellij-ingest`
 //! script (called through Zellij's `run_command` API — the WASM-safe write path).
 //!
 //! # WASM sandbox constraints
@@ -19,7 +19,7 @@
 //! update(PaneUpdate | TabUpdate | SessionUpdate)
 //!   -> emit_event(HermesEvent)
 //!     -> serde_json::to_string
-//!       -> run_command(["hnavig-zellij-ingest", "<json>"], ...)
+//!       -> run_command(["tide-zellij-ingest", "<json>"], ...)
 //!         -> host writes ~/.hermes/zellij-events.ndjson
 //!           -> zellij_bridge.py tails the file
 //!             -> ContextEngine.ingest_external_match(source="zellij", ...)
@@ -90,7 +90,7 @@ struct ActiveDomainSummary {
 
 /// Abstraction over the IPC write path.
 ///
-/// Phase 1: calls `run_command ["hnavig-zellij-ingest", "<json>"]`.
+/// Phase 1: calls `run_command ["tide-zellij-ingest", "<json>"]`.
 /// Phase 2 (deferred): connect to `~/.hermes/zellij-events.sock`.
 trait EventSink {
     fn emit(&mut self, line: &str);
@@ -173,7 +173,7 @@ impl ZellijPlugin for HermesNavPlugin {
         let script = config
             .get("ingest_script")
             .cloned()
-            .unwrap_or_else(|| "hnavig-zellij-ingest".to_owned());
+            .unwrap_or_else(|| "tide-zellij-ingest".to_owned());
 
         self.snapshot_path = config
             .get("snapshot_path")
@@ -286,7 +286,7 @@ impl ZellijPlugin for HermesNavPlugin {
                     if code != 0 {
                         let msg = String::from_utf8_lossy(&stderr);
                         eprintln!(
-                            "hermes-navigator-plugin: hnavig-zellij-ingest exited {}: {}",
+                            "hermes-navigator-plugin: tide-zellij-ingest exited {}: {}",
                             code,
                             msg.trim()
                         );

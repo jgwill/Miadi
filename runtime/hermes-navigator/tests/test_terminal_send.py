@@ -88,7 +88,7 @@ def test_build_operator_send_plan_uses_resolved_pane_and_proposal_target(tmp_pat
             target="7",
             message=message,
             message_source=source,
-            source_command="hnavig operator send 7 --proposal-file proposal.json",
+            source_command="tide operator send 7 --proposal-file proposal.json",
         )
 
     assert plan.resolution_status == "resolved"

@@ -185,7 +185,7 @@ class TelegramBridge:
         snapshot = engine.get_context()
 
         if not snapshot.terminals:
-            text = "No context available. Run `hnavig daemon` to collect context."
+            text = "No context available. Run `tide daemon` to collect context."
         else:
             lines = [f"Context — {snapshot.timestamp[:16]}"]
             for domain, count in snapshot.domain_summary.items():
@@ -284,7 +284,7 @@ class TelegramBridge:
 
         print("[hermes-navigator] Telegram bridge started (polling).")
         if not self._remote_approval:
-            print("[hermes-navigator] Remote approval is DISABLED. Use `hnavig` CLI to approve actions.")
+            print("[hermes-navigator] Remote approval is DISABLED. Use `tide` CLI to approve actions.")
         app.run_polling()
 
 

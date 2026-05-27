@@ -162,7 +162,7 @@ The first integration target is export, not bidirectional control:
 Navigator event -> NCP story beat / moment
 ```
 
-NCP should not be required for `hnavig detect`, `focus`, or `context` to work.
+NCP should not be required for `tide detect`, `focus`, or `context` to work.
 
 ---
 

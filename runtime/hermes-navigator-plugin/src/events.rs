@@ -2,7 +2,7 @@
 //! Serialisable event types emitted by the Hermes Navigator Zellij plugin.
 //!
 //! Each `HermesEvent` is serialised to a JSON line and passed to
-//! `hnavig-zellij-ingest` via `run_command`.  The Python bridge
+//! `tide-zellij-ingest` via `run_command`.  The Python bridge
 //! (`zellij_bridge.py`) parses these lines into `ZellijEvent` dataclasses.
 //!
 //! # JSON contract version

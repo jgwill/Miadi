@@ -10,11 +10,11 @@ from textual.containers import Container, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Label
 
-from .project import HnavigProject
+from .project import ProjectConfig
 
 
-class NewProjectScreen(ModalScreen[HnavigProject | None]):
-    """Collect project metadata and return a new ``HnavigProject``."""
+class NewProjectScreen(ModalScreen[ProjectConfig | None]):
+    """Collect project metadata and return a new ``ProjectConfig``."""
 
     CSS = """
     NewProjectScreen {
@@ -75,7 +75,7 @@ class NewProjectScreen(ModalScreen[HnavigProject | None]):
             self.dismiss(None)
             return
 
-        project = HnavigProject(
+        project = ProjectConfig(
             name=self.query_one("#project-name", Input).value.strip() or self.current_dir.name,
             description=self.query_one("#project-description", Input).value.strip(),
             domain=self.query_one("#project-domain", Input).value.strip(),
@@ -85,7 +85,7 @@ class NewProjectScreen(ModalScreen[HnavigProject | None]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id == "project-description":
-            project = HnavigProject(
+            project = ProjectConfig(
                 name=self.query_one("#project-name", Input).value.strip() or self.current_dir.name,
                 description=self.query_one("#project-description", Input).value.strip(),
                 domain=self.query_one("#project-domain", Input).value.strip(),

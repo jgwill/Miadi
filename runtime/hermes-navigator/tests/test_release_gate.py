@@ -27,7 +27,7 @@ def test_cli_doctor_json_reports_release_gate_surfaces(
     runner = CliRunner()
     with patch(
         "hermes_navigator.release_gate.installed_package_version",
-        return_value="0.9.0",
+        return_value="0.9.7",
     ), patch(
         "hermes_navigator.release_gate.shutil.which",
         return_value="/usr/bin/tmux",
@@ -37,7 +37,7 @@ def test_cli_doctor_json_reports_release_gate_surfaces(
     ):
         result = runner.invoke(
             main,
-            ["doctor", "--release-target", "0.9.0", "--format", "json", "--strict"],
+            ["doctor", "--release-target", "0.9.7", "--format", "json", "--strict"],
         )
 
     assert result.exit_code == 0
@@ -67,7 +67,7 @@ def test_cli_doctor_strict_fails_on_version_mismatch(
     ):
         result = runner.invoke(
             main,
-            ["doctor", "--release-target", "0.9.0", "--format", "json", "--strict"],
+            ["doctor", "--release-target", "0.9.7", "--format", "json", "--strict"],
         )
 
     assert result.exit_code == 1
@@ -86,12 +86,15 @@ def test_source_version_and_cli_help_are_reconciled(
     pyproject = tomllib.loads(
         Path(__file__).resolve().parents[1].joinpath("pyproject.toml").read_text()
     )
-    assert pyproject["project"]["version"] == "0.9.4"
-    assert __version__ == "0.9.4"
+    assert pyproject["project"]["version"] == __version__ == "0.9.7"
+    assert pyproject["project"]["scripts"]["tide"] == "hermes_navigator.cli:main"
+    assert "hnavig" not in pyproject["project"]["scripts"]
 
     result = CliRunner().invoke(main, ["--help"])
 
     assert result.exit_code == 0
+    assert "tide — ironsilk domain/workspace context management" in result.output
+    assert "compatibility alias" not in result.output
     assert "domain/workspace context management" in result.output
     assert "workspace" in result.output
     assert "scene" in result.output

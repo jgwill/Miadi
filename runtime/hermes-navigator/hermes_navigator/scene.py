@@ -136,9 +136,9 @@ class SceneProfileLoader:
 
     def load_from_project(self, project_path: str) -> list[SceneProfileTemplate]:
         try:
-            from hermes_navigator.tui.project import HnavigProject
+            from hermes_navigator.tui.project import ProjectConfig
 
-            proj = HnavigProject.discover(Path(project_path))
+            proj = ProjectConfig.discover(Path(project_path))
             if proj is None:
                 return []
             return self._parse_scenes(proj.scenes, proj.profile)

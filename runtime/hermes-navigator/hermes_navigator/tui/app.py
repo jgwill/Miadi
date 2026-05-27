@@ -1,6 +1,6 @@
 """Hermes Navigator Studio — Textual TUI workspace IDE.
 
-Launch via: hnavig studio
+Launch via: tide studio
 """
 # Ref: jgwill/Miadi#265
 
@@ -22,7 +22,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static
 
 from .new_project_screen import NewProjectScreen
-from .project import HnavigProject
+from .project import ProjectConfig
 
 _RUNTIME_IMPORT_ERROR: Exception | None = None
 
@@ -155,7 +155,7 @@ class ProjectInfo(Static):
         self.border_title = "📋 Project"
         self.set_project(None, None)
 
-    def set_project(self, project: HnavigProject | None, project_root: Path | None) -> None:
+    def set_project(self, project: ProjectConfig | None, project_root: Path | None) -> None:
         body = self.query_one("#project-body", Static)
         if project is None:
             body.update("[dim]No .hnavig.yaml discovered for this workspace.[/dim]")
@@ -236,7 +236,7 @@ class WorkspacePanel(Static):
                 getattr(scene, "issue_ref", "") or "—",
             )
 
-    def set_project(self, project: HnavigProject | None, project_root: Path | None) -> None:
+    def set_project(self, project: ProjectConfig | None, project_root: Path | None) -> None:
         self.query_one(ProjectInfo).set_project(project, project_root)
 
 
@@ -453,7 +453,7 @@ class HermesStudio(App):
         super().__init__()
         self.cwd = Path(start_path or os.getcwd()).expanduser().resolve()
         self.config: Any = None
-        self.project: HnavigProject | None = None
+        self.project: ProjectConfig | None = None
         self.project_root: Path | None = None
         self.detected_domain = ""
         self.mode_label = "observer"
@@ -499,7 +499,7 @@ class HermesStudio(App):
         project_file = _discover_project_file(self.cwd)
         if project_file is not None:
             self.project_root = project_file.parent
-            self.project = HnavigProject.load(project_file)
+            self.project = ProjectConfig.load(project_file)
 
         self.detected_domain = ""
         if DomainDetector is not None and self.config is not None:
@@ -526,7 +526,7 @@ class HermesStudio(App):
                 check=False,
             )
         except FileNotFoundError:
-            self.notify("`hnavig` executable not found in PATH.", severity="error")
+            self.notify("`tide` executable not found in PATH.", severity="error")
         except OSError as exc:
             self.notify(f"Subprocess failed: {exc}", severity="error")
         return None
@@ -569,7 +569,7 @@ class HermesStudio(App):
             self._handle_new_project,
         )
 
-    def _handle_new_project(self, project: HnavigProject | None) -> None:
+    def _handle_new_project(self, project: ProjectConfig | None) -> None:
         if project is None:
             return
         project.save(self.cwd)
@@ -593,7 +593,7 @@ class HermesStudio(App):
 
     async def _scene_activate_worker(self, target: Path, message: str) -> None:
         self.notify(message)
-        result = await self._run_subprocess(["hnavig", "scene", "activate", str(target)], cwd=target)
+        result = await self._run_subprocess(["tide", "scene", "activate", str(target)], cwd=target)
         if result is None:
             return
         if result.returncode == 0:
@@ -616,7 +616,7 @@ class HermesStudio(App):
 
     async def _new_session_worker(self, session_name: str) -> None:
         self.notify(f"Creating session {session_name}")
-        result = await self._run_subprocess(["hnavig", "session", "new", session_name], cwd=self.cwd)
+        result = await self._run_subprocess(["tide", "session", "new", session_name], cwd=self.cwd)
 
         local_recorded = False
         if SessionStore is not None and self.config is not None:

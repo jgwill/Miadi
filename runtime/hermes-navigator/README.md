@@ -5,20 +5,33 @@
 > active refactoring phase of the platform. The underlying runtime was developed
 > as `hermes-navigator` (now deprecated → https://pypi.org/project/hermes-navigator/).
 > The final product identity and package name are not yet settled.
-> The CLI entry-points (`hnavig` and experimental `tide`) and the Python import path
-> (`hermes_navigator`) are unchanged.
+> `tide` is the canonical CLI entry point. The Python import path
+> (`hermes_navigator`) is unchanged until a deliberate import migration is
+> planned.
 > Once the product name is confirmed, `ironsilk` will transition to the canonical name.
 >
 > **State-root note** — `~/.hermes` is also transitional. A product-owned
-> dotfolder such as `~/.ironsilk` or `~/.miadi` must be chosen before this
-> becomes a durable user-state contract.
+> dotfolder such as `~/.ironsilk` or `~/.miadi`, plus replacements for
+> `HNAVIG_HOME` and `.hnavig.yaml`, must be chosen before this becomes a
+> durable user-state contract.
+
+### Naming Migration Debt
+
+| Identifier | Classification | Decision Surface |
+| --- | --- | --- |
+| `hnavig` CLI | Delete/rename now | not published as a console alias |
+| `runtime/hermes-navigator` | Migration debt | repository path/package layout |
+| `hermes_navigator` | Migration debt | Python import/module path |
+| `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | state-root env vars |
+| `~/.hermes` | Migration debt | current default state root; likely Miadi-owned replacement |
+| `.hnavig.yaml` | Migration debt | workspace/project config filename |
+| `hermes-navigator.service` | Migration debt | user-service unit name |
 
 
 ## description
 `ironsilk` currently ships the historical Hermes Navigator implementation behind
-the `hnavig` and experimental `tide` CLI entry points. It gives William (and any
-local Hermes-class agent) instant orientation across active development domains
-and many terminal surfaces.
+the `tide` CLI. It gives William (and any local Hermes-class agent) instant
+orientation across active development domains and many terminal surfaces.
 
 ## What It Does
 
@@ -46,38 +59,38 @@ cp examples/domains.yml ~/.hermes/domains.yml
 # Edit ~/.hermes/domains.yml to match your domain roots
 
 # Detect domain for current directory
-hnavig detect
+tide detect
 
 # Detect for a specific path
-hnavig detect --cwd ~/src/Miadi
+tide detect --cwd ~/src/Miadi
 
 # List terminals for a domain
-hnavig focus miadi
+tide focus miadi
 
 # Show context snapshot
-hnavig context
+tide context
 
 # Start background daemon
-hnavig daemon
+tide daemon
 
 # Install/start as a user service
-hnavig service install --interval 15 --now
+tide service install --interval 15 --now
 
 # Release/install smoke gate
-hnavig doctor --release-target 0.7.0
+tide doctor --release-target 0.9.7
 
 # Operator cockpit: know/enter existing tmux work
-hnavig operator terminals
-hnavig operator peek 7 --lines 80
-hnavig operator attach 7
-hnavig operator registry save
-hnavig operator registry last-known
-hnavig operator registry drift
-hnavig operator checkpoint
-hnavig operator checkpoint --write
-hnavig operator steer-proposal 7 --message "continue from the visible prompt"
-hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
-hnavig session attach ava-260512
+tide operator terminals
+tide operator peek 7 --lines 80
+tide operator attach 7
+tide operator registry save
+tide operator registry last-known
+tide operator registry drift
+tide operator checkpoint
+tide operator checkpoint --write
+tide operator steer-proposal 7 --message "continue from the visible prompt"
+tide session new ava-260512 --cwd /usr/local/src/ironsilk
+tide session attach ava-260512
 ```
 
 ## Fast Demo Path For This Branch
@@ -101,8 +114,8 @@ What this does:
 You can also point the runtime at any alternate state directory yourself:
 
 ```bash
-export HNAVIG_HOME=/tmp/hnavig-demo
-hnavig detect --cwd /usr/local/src/mightyeagle
+export HNAVIG_HOME=/tmp/tide-demo
+tide detect --cwd /usr/local/src/mightyeagle
 ```
 
 ---
@@ -150,40 +163,42 @@ See `examples/config.yml` for full options.
 
 ## Commands
 
+The examples below use the canonical `tide` CLI.
+
 ### Detection
 
 ```bash
 # Detect domain for current directory
-hnavig detect
+tide detect
 
 # Detect for specific cwd
-hnavig detect --cwd ~/src/Miadi
+tide detect --cwd ~/src/Miadi
 
 # Detect for specific tmux pane
-hnavig detect --pane %42
+tide detect --pane %42
 
 # Detect all panes in current tmux session
-hnavig detect --all-panes
+tide detect --all-panes
 ```
 
 ### Focus (R4)
 
 ```bash
 # List terminals for a domain (observer mode)
-hnavig focus miadi
+tide focus miadi
 
 # List matching desktop terminal windows (Terminator/Konsole/etc.)
-hnavig focus miadi --desktop
-hnavig focus miadi --desktop --format json
+tide focus miadi --desktop
+tide focus miadi --desktop --format json
 
 # Activate a matching desktop window (controller mode + approval required)
-hnavig mode controller
-hnavig focus miadi --desktop --activate
-hnavig focus miadi --desktop --activate --window-id 0x00eaf0d8
+tide mode controller
+tide focus miadi --desktop --activate
+tide focus miadi --desktop --activate --window-id 0x00eaf0d8
 
 # Activate tmux focus to domain pane group (controller mode required)
-hnavig mode controller
-hnavig focus miadi
+tide mode controller
+tide focus miadi
 ```
 
 ### Operator Cockpit
@@ -194,37 +209,37 @@ and print the exact attach/switch commands before changing focus.
 
 ```bash
 # List existing tmux sessions/panes and their attach commands
-hnavig operator terminals
-hnavig operator terminals --format json
+tide operator terminals
+tide operator terminals --format json
 
 # Inspect what is happening in a session or pane without attaching
-hnavig operator peek 7 --lines 80
-hnavig operator peek %7 --format json
+tide operator peek 7 --lines 80
+tide operator peek %7 --format json
 
 # Print the commands for entering a target
-hnavig operator attach 7
+tide operator attach 7
 
 # Execute attach/switch from an interactive controller terminal
-hnavig mode controller
-hnavig operator attach 7 --run
+tide mode controller
+tide operator attach 7 --run
 
 # Persist terminal awareness as append-only JSONL
-hnavig operator registry save
-hnavig operator registry last-known
-hnavig operator registry drift
+tide operator registry save
+tide operator registry last-known
+tide operator registry drift
 
 # One read-only "know before entering" checkpoint
-hnavig operator checkpoint
-hnavig operator checkpoint --target 7 --peek-lines 20
-hnavig operator checkpoint --format json
-hnavig operator checkpoint --write
-hnavig operator checkpoint --target 7 --peek-lines 20 --write
+tide operator checkpoint
+tide operator checkpoint --target 7 --peek-lines 20
+tide operator checkpoint --format json
+tide operator checkpoint --write
+tide operator checkpoint --target 7 --peek-lines 20 --write
 
 # Human-reviewable follow-up proposal; no send is performed
-hnavig operator steer-proposal 7 --message "continue from the visible prompt"
-hnavig operator steer-proposal 7 --message-file prompt.md --write
-hnavig operator steer-proposal 7 --message "continue" --peek-lines 40
-hnavig operator steer-proposal 7 --message "continue" --format json
+tide operator steer-proposal 7 --message "continue from the visible prompt"
+tide operator steer-proposal 7 --message-file prompt.md --write
+tide operator steer-proposal 7 --message "continue" --peek-lines 40
+tide operator steer-proposal 7 --message "continue" --format json
 ```
 
 The registry is a read-only awareness surface after capture: `save` appends a
@@ -249,41 +264,41 @@ send input, attach, resume, or require controller mode.
 
 ```bash
 # Show full context snapshot
-hnavig context
+tide context
 
 # Filter by domain
-hnavig context --domain miadi
+tide context --domain miadi
 
 # JSON output
-hnavig context --format json
+tide context --format json
 
 # Context from last 30 minutes
-hnavig context --since 30m
+tide context --since 30m
 ```
 
 ### Sessions (R7)
 
 ```bash
 # Tmux-style named session plan (dry-run by default)
-hnavig session new ava-260512 --cwd /usr/local/src/ironsilk
-hnavig session attach ava-260512
+tide session new ava-260512 --cwd /usr/local/src/ironsilk
+tide session attach ava-260512
 
 # Execute from a local human-controlled terminal
-hnavig mode controller
-hnavig session new ava-260512 --cwd /usr/local/src/ironsilk --run
-hnavig session attach ava-260512 --run
+tide mode controller
+tide session new ava-260512 --cwd /usr/local/src/ironsilk --run
+tide session attach ava-260512 --run
 
 # Create a named session
-hnavig session create aureon-refactor-2025
+tide session create aureon-refactor-2025
 
 # Resume a session
-hnavig session resume aureon-refactor-2025
+tide session resume aureon-refactor-2025
 
 # List all sessions
-hnavig session list
+tide session list
 
 # Archive a session
-hnavig session archive aureon-refactor-2025
+tide session archive aureon-refactor-2025
 ```
 
 `session new` and `session attach` are tmux-backed verbs for the v0.7.0
@@ -293,9 +308,9 @@ requires `ACTIVE_CONTROLLER` mode and an interactive local terminal.
 ### Doctor / Release Gate
 
 ```bash
-hnavig doctor
-hnavig doctor --release-target 0.7.0 --strict
-hnavig doctor --release-target 0.7.0 --require-daemon --strict
+tide doctor
+tide doctor --release-target 0.9.7 --strict
+tide doctor --release-target 0.9.7 --require-daemon --strict
 ```
 
 `doctor` checks package version, state/config shape, tmux availability, daemon
@@ -306,27 +321,27 @@ surfaces needed before workspace registry work.
 
 ```bash
 # Check current mode
-hnavig mode
+tide mode
 
 # Switch to active controller (enables tmux actions)
-hnavig mode controller
+tide mode controller
 
 # Switch back to observer (safe default)
-hnavig mode observer
+tide mode observer
 ```
 
 ### Daemon
 
 ```bash
 # Start daemon (blocks; use & or a process manager)
-hnavig daemon
+tide daemon
 
 # Start with custom poll interval
-hnavig daemon --interval 10
+tide daemon --interval 10
 
 # Scene launch opens a terminal/editor for a stored workspace. On systems with
 # Terminator installed, Navigator prefers Terminator for new terminal windows.
-hnavig scene activate /path/to/project --launch
+tide scene activate /path/to/project --launch
 
 # Daemon writes to:
 #   ~/.hermes/context/latest.json    (last snapshot)
@@ -343,21 +358,21 @@ state. The service writes a systemd user unit at
 
 ```bash
 # Install and start immediately
-hnavig service install --interval 15 --now
+tide service install --interval 15 --now
 
 # If you want an explicit isolated runtime state:
-hnavig service install --interval 15 --state-home ~/.local/state/hermes-navigator --now
+tide service install --interval 15 --state-home ~/.local/state/hermes-navigator --now
 
 # Control it later
-hnavig service status
-hnavig service restart
-hnavig service stop
-hnavig service uninstall
+tide service status
+tide service restart
+tide service stop
+tide service uninstall
 ```
 
 If `~/.hermes` exists but is not accessible to your current user, Navigator
 falls back to `~/.local/state/hermes-navigator`. If `systemctl --user` is
-unavailable, keep using `hnavig daemon` in a terminal or a local process manager
+unavailable, keep using `tide daemon` in a terminal or a local process manager
 until the desktop session imports user services.
 
 ### Desktop App / Overlay
@@ -365,9 +380,9 @@ until the desktop session imports user services.
 There is not yet a real floating Hermes window. The current working surfaces
 are:
 
-- `hnavig context` — current daemon snapshot, including desktop windows
-- `hnavig focus <domain> --desktop` — matching terminal windows
-- `hnavig session ...` — named session continuity
+- `tide context` — current daemon snapshot, including desktop windows
+- `tide focus <domain> --desktop` — matching terminal windows
+- `tide session ...` — named session continuity
 - `app/docs/miadi-agent/navigator` — an interactive docs/mock UI that shows the
   intended overlay, approval queue, sessions, and Telegram continuity story
 
@@ -386,14 +401,14 @@ domains.yml ──► DomainDetector ──► ContextEngine ──► Daemon
                                      │        │         │
                                  SessionStore  ApprovalQ  Focus
                                      │
-                                    CLI (hnavig)
+                                    CLI (tide)
 ```
 
 **Data flow (Phase 1):**
 1. `DomainDetector` reads `domains.yml` and detects domain identity for tmux panes
 2. `ContextEngine` polls tmux and desktop windows every N seconds and builds `ContextSnapshot`
 3. `Daemon` runs `ContextEngine.start_continuous()` and writes to `~/.hermes/`
-4. CLI commands query the daemon or directly invoke detection/focus
+4. `tide` commands query the daemon or directly invoke detection/focus
 
 ---
 
@@ -419,6 +434,9 @@ pip install -e ".[dev]"
 
 # Run directly
 python -m hermes_navigator.cli --help
+
+# Use the installed console entry point.
+tide --help
 ```
 
 ### Project Structure
@@ -435,7 +453,7 @@ runtime/hermes-navigator/
 │   ├── focus.py            # R4 — terminal focus
 │   ├── approval_queue.py   # R5 — action approval
 │   ├── daemon.py           # background daemon
-│   └── cli.py              # hnavig CLI
+│   └── cli.py              # tide CLI
 ├── skills/
 │   └── navigator.skill.yml  # Hermes skill manifest
 ├── examples/

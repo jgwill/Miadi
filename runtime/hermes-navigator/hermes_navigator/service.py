@@ -46,7 +46,7 @@ def render_user_service(
     state_home: Path | None = None,
     python_executable: str | None = None,
 ) -> str:
-    """Render a systemd user service that runs ``hnavig daemon``."""
+    """Render a systemd user service that runs the tide daemon module."""
     python = python_executable or sys.executable
     command = " ".join(
         [

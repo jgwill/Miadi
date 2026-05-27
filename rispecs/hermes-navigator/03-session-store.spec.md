@@ -129,7 +129,7 @@ class SessionStore:
 
 ## `/resume <name>` Semantics
 
-When `hnavig session resume <name>` (or Telegram `/resume <name>`) is called:
+When `tide session resume <name>` (or Telegram `/resume <name>`) is called:
 
 1. Load session by name from SQLite
 2. Load the most recent `context_ref` snapshot from `~/.hermes/context/log.ndjson`
@@ -176,7 +176,7 @@ the Miadi-Agent runtime can consume.
 
 ### Scenario A — Named Session Creation
 
-William is deep in Aureon architecture work. He types `hnavig session create aureon-arch-deep-dive`. The store captures current context: 8 Aureon terminals, last cwd, last 10 commands. Later that day, he can return with `hnavig session resume aureon-arch-deep-dive` and see exactly where he was.
+William is deep in Aureon architecture work. He types `tide session create aureon-arch-deep-dive`. The store captures current context: 8 Aureon terminals, last cwd, last 10 commands. Later that day, he can return with `tide session resume aureon-arch-deep-dive` and see exactly where he was.
 
 ### Scenario B — Cross-Channel Resume
 
@@ -184,7 +184,7 @@ William creates a session on desktop, walks to another room, opens Telegram. He 
 
 ### Scenario C — Session Archaeology
 
-William runs `hnavig session list`. He sees 12 sessions spanning 3 months. He archives 8 old ones with `hnavig session archive <name>`. The 4 active ones remain. Each session's `created_at` and `last_active` tell the story of his work streams over time.
+William runs `tide session list`. He sees 12 sessions spanning 3 months. He archives 8 old ones with `tide session archive <name>`. The 4 active ones remain. Each session's `created_at` and `last_active` tell the story of his work streams over time.
 
 ### Scenario D — Name Reuse After Archival
 

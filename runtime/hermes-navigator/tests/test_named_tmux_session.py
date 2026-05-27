@@ -31,7 +31,7 @@ def test_build_named_tmux_session_plan_quotes_cwd_and_command(tmp_path: Path) ->
             "ava-260512",
             cwd=tmp_path,
             command="claude-code",
-            source_command="hnavig session new ava-260512",
+            source_command="tide session new ava-260512",
         )
 
     assert plan.name == "ava-260512"
@@ -53,7 +53,7 @@ def test_build_named_tmux_session_plan_rejects_ambiguous_name() -> None:
     try:
         build_named_tmux_session_plan(
             "bad:name",
-            source_command="hnavig session new bad:name",
+            source_command="tide session new bad:name",
         )
     except ValueError as exc:
         assert "Session name may contain" in str(exc)

@@ -173,7 +173,7 @@ def source_command_for_named_session(
     run: bool = False,
 ) -> str:
     """Build a source command string for provenance."""
-    parts = ["hnavig", "session", action, shlex.quote(name)]
+    parts = ["tide", "session", action, shlex.quote(name)]
     if cwd is not None:
         parts.extend(["--cwd", shlex.quote(str(cwd))])
     if command is not None:

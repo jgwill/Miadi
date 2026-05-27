@@ -14,10 +14,21 @@
 
 `Hermes Navigator` and `runtime/hermes-navigator/` are historical runtime names
 for this planning surface. The package is currently published under the
-transitional `ironsilk` codename, with `hnavig` and experimental `tide` CLI
-entry points. A new product/runtime name is expected soon; specs must treat
-`hermes-navigator`, `hnavig`, and `~/.hermes` as transitional identifiers, not
-settled product language.
+transitional `ironsilk` codename, and `tide` is the canonical product CLI for
+this pass. No `hnavig` console entry point is preserved for theoretical
+backward compatibility.
+
+Remaining legacy names are deliberate migration debt, not product language:
+
+| Identifier | Classification | Decision Surface |
+| --- | --- | --- |
+| `hnavig` CLI | Delete/rename now | replaced by `tide`; do not publish as alias |
+| `runtime/hermes-navigator` | Migration debt | repository path/package layout migration |
+| `hermes_navigator` | Migration debt | Python import/module migration |
+| `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | state-root env vars; likely Miadi-owned replacement |
+| `~/.hermes` | Migration debt | state root; likely `.miadi`, but not silently chosen |
+| `.hnavig.yaml` | Migration debt | workspace/project config filename |
+| `hermes-navigator.service` | Migration debt | user-service unit name |
 
 The organizing taxonomy is now:
 
@@ -30,9 +41,10 @@ repo/path/config inside a domain. Historical `universe` terminology is reserved
 for narrative-domain frameworks outside this Navigator surface and must not be
 used for Navigator organization, flags, examples, or new JSON contracts.
 
-The state root is also unsettled. `~/.hermes` remains a compatibility/default
-path until a product-owned dotfolder such as `~/.ironsilk` or `~/.miadi` is
-chosen deliberately.
+The state root is also unsettled. `~/.hermes` remains a current implementation
+default only until a product-owned state root is chosen. The likely direction is
+Miadi ownership (`~/.miadi` or equivalent), but this spec does not silently
+choose it.
 
 ---
 
@@ -137,7 +149,7 @@ By the end of Phase 3, William can:
 3. Switch desktop focus to a domain's terminal group with a single command
 4. Propose a terminal action, review it in a minimal UI, and approve it without leaving the agent conversation
 5. Start a session named "aureon-refactor-2025", step away from the desk, and `/resume aureon-refactor-2025` in Telegram to continue exactly where they left off
-6. Install `hnavig` and have the above working with a single `domains.yml` config file
+6. Install `tide` and have the above working with a single `domains.yml` config file
 7. Define a fourth domain in `domains.yml` with `learns_from` relations and ask Navigator which prior sessions/specs should seed it
 
 ---
@@ -218,13 +230,13 @@ This plane is schema-compatible in v1 and queryable in v2.
 | R10 | Domain relational graph | `10-domain-relational-graph.spec.md` |
 
 **Exit criteria:**
-- Fork-base pivot is documented as greenfield `hnavig` package + Hermes skill manifest
+- Fork-base pivot is documented as greenfield `tide` package + Hermes skill manifest
 - Desktop overlay and Telegram are split into R6a/R6b
 - Active-controller mode has state-machine, audit, and threat-model coverage
 - The relational graph is named and schema-compatible for v1
 
 ### Phase 1 — Minimum Useful Slice (R1 + R4)
-**Goal:** William can run `hnavig detect` and `hnavig focus <domain>` today.
+**Goal:** William can run `tide detect` and `tide focus <domain>` today.
 
 | Requirement | Component | File |
 |-------------|-----------|------|
@@ -235,8 +247,8 @@ This plane is schema-compatible in v1 and queryable in v2.
 | — | Config | `config.py` |
 
 **Exit criteria:**
-- `hnavig detect --cwd ~/src/Miadi` returns `miadi (confidence: PATH_PREFIX/70)`
-- `hnavig focus miadi` in OBSERVER mode prints terminal list
+- `tide detect --cwd ~/src/Miadi` returns `miadi (confidence: PATH_PREFIX/70)`
+- `tide focus miadi` in OBSERVER mode prints terminal list
 - `domains.yml` is the single config source
 
 ### Phase 2 — Context Engine + Approval UI (R2 + R5)
@@ -252,9 +264,9 @@ This plane is schema-compatible in v1 and queryable in v2.
 | — | Threat model | `08-threat-model.spec.md` |
 
 **Exit criteria:**
-- `hnavig daemon` runs and writes `~/.hermes/context/latest.json`
-- `hnavig context --domain miadi` returns terminal list with recent commands
-- `hnavig mode controller` activates action gating
+- `tide daemon` runs and writes `~/.hermes/context/latest.json`
+- `tide context --domain miadi` returns terminal list with recent commands
+- `tide mode controller` activates action gating
 - A proposed action appears in approval queue before executing
 
 ### Phase 3 — Telegram + Session Continuity (R6 + R7)
@@ -269,8 +281,8 @@ the primary at-keyboard interface.
 | — | Cross-channel session continuity | Session Store + launch-contract |
 
 **Exit criteria:**
-- `hnavig session create aureon-refactor` creates a named session
-- `hnavig session resume aureon-refactor` reloads context
+- `tide session create aureon-refactor` creates a named session
+- `tide session resume aureon-refactor` reloads context
 - Telegram `/resume aureon-refactor` reaches the same session store
 - Desktop overlay can show the same session and approval queue through daemon socket
 
@@ -297,7 +309,7 @@ and later queryable graph memory.
 
 | # | Original question | Decision | Rationale |
 |---|-------------------|----------|-----------|
-| OQ1 | Fork OpenClaw or Hermes-agent? | **Neither in PR #267.** Ship a greenfield Python `hnavig` package that implements a Hermes-style skill manifest and can later be consumed by Hermes/OpenClaw-class runtimes. | The minimum useful slice is environment context, not a runtime fork. This preserves the Miadi runtime boundary at `runtime/hermes-agent` and keeps Navigator replaceable. |
+| OQ1 | Fork OpenClaw or Hermes-agent? | **Neither in PR #267.** Ship a greenfield Python `tide` package that implements a Hermes-style skill manifest and can later be consumed by Hermes/OpenClaw-class runtimes. | The minimum useful slice is environment context, not a runtime fork. This preserves the Miadi runtime boundary at `runtime/hermes-agent` and keeps Navigator replaceable. |
 | OQ2 | Detection signal priority? | Explicit env, tmux name, git remote, path prefix, heuristic. | Highest-authority signal wins; graceful degradation remains useful. |
 | OQ3 | Persistence backend? | SQLite + files under `~/.hermes` for v1; Redis/graph storage later. | Zero infrastructure for local host; additive multi-host path. |
 | OQ4 | Permission scaffolding? | Observer by default; active-controller human-enabled; per-action approval and audit. | Prevents agents from silently converting context into execution. |
@@ -323,15 +335,15 @@ and later queryable graph memory.
 
 ### Scenario 1 — Morning Orientation
 
-William sits down at 09:00. He types `hnavig context`. The navigator daemon (running since yesterday) returns a structured snapshot: 3 domains, 23 terminals detected, last Miadi activity 14 hours ago in `~/src/Miadi/rispecs/`. He types `hnavig focus miadi` and his tmux layout switches to the Miadi pane group. Context reconstruction time: under 10 seconds.
+William sits down at 09:00. He types `tide context`. The navigator daemon (running since yesterday) returns a structured snapshot: 3 domains, 23 terminals detected, last Miadi activity 14 hours ago in `~/src/Miadi/rispecs/`. He types `tide focus miadi` and his tmux layout switches to the Miadi pane group. Context reconstruction time: under 10 seconds.
 
 ### Scenario 2 — Walking with Continuity
 
-At 14:30, William names his current Miadi work session: `hnavig session create miadi-spec-sprint`. He walks away from the desk. From Telegram he sends `/resume miadi-spec-sprint`. The bot returns the session context: last domain, last 10 commands, last editor buffer path. He can continue the conversation thread from his phone. When he returns, `hnavig session resume miadi-spec-sprint` at the desk reloads the same state into his terminal session.
+At 14:30, William names his current Miadi work session: `tide session create miadi-spec-sprint`. He walks away from the desk. From Telegram he sends `/resume miadi-spec-sprint`. The bot returns the session context: last domain, last 10 commands, last editor buffer path. He can continue the conversation thread from his phone. When he returns, `tide session resume miadi-spec-sprint` at the desk reloads the same state into his terminal session.
 
 ### Scenario 3 — Safe Active Control
 
-William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill tmux-pane %42`, `kill tmux-pane %43`, `kill tmux-pane %44`. The approval queue shows 3 pending actions. William reviews them with `hnavig approve list`, approves all, and the panes close. He never dropped into a shell script.
+William asks Hermes: "close all Aureon test terminals". Hermes proposes: `kill tmux-pane %42`, `kill tmux-pane %43`, `kill tmux-pane %44`. The approval queue shows 3 pending actions. William reviews them with `tide approve list`, approves all, and the panes close. He never dropped into a shell script.
 
 ---
 
@@ -376,6 +388,6 @@ Phase 4 (future):
 ---
 
 *This spec is implementation-facing but substrate-aware: v1 is a Python
-`hnavig` package over tmux and local files, designed so a fresh agent with these
+`tide` package over tmux and local files, designed so a fresh agent with these
 specs can re-implement the contract without depending on hidden repository
 prose.*
