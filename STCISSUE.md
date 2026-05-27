@@ -250,3 +250,63 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #356 - /src/Miadi/app/docs/miadi-agent/storyweaver/page.tsx
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-25T14:03:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/356
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #357 - Sync to Atlas
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T12:39:38Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/357
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #358 - ./foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T13:24:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/358
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #358 - package: miadi/foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T13:24:30Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/358
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #359 - Ironsilk Python Package naming and CLI
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T16:17:11Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/359
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
