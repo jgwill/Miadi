@@ -2417,6 +2417,7 @@ def _initialize_project_config(
         "name": name or root.name,
         "domain": domain,
         "issue": issue,
+        "issue_ref": issue,
     }
 
     for method_name in ("init", "create", "bootstrap", "new"):
