@@ -1,14 +1,14 @@
 #!/bin/bash
-# hnavig Release Script
+# ironsilk Release Script
 # Prepares distribution and publishes to PyPI
 
 set -e  # Exit on any error
 
-echo "🚀 hnavig Release Script Starting..."
+echo "🚀 Ironsilk Release Script Starting..."
 
 # Verify we're in the right directory
 if [ ! -f "pyproject.toml" ]; then
-    echo "❌ pyproject.toml not found. Run this from the hnavig directory."
+    echo "❌ pyproject.toml not found. Run this from the ironsilk directory."
     exit 1
 fi
 
@@ -58,5 +58,5 @@ echo "📋 Version: v${VERSION}"
 echo "📋 Next steps:"
 echo "   - Push changes: git push origin main"
 echo "   - Push tag: git push origin v${VERSION}"
-echo "   - Verify package on PyPI: https://pypi.org/project/hnavig/"
-echo "   - Test installation: pip install hnavig"
+echo "   - Verify package on PyPI: https://pypi.org/project/ironsilk/"
+echo "   - Test installation: pip install ironsilk"
