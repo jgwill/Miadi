@@ -2069,7 +2069,7 @@ def _instantiate_project_config(project_cls: type[Any], config_path: Path) -> An
             "cwd": config_path.parent,
         }),
         ((), {
-            "path": config_path.parent,
+            "path": config_path,
             "config_path": config_path,
             "root": config_path.parent,
             "cwd": config_path.parent,
