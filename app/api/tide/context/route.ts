@@ -6,7 +6,7 @@ const execAsync = promisify(exec)
 
 export async function GET() {
   try {
-    const { stdout } = await execAsync("tide context --format json", { timeout: 10000 })
+    const { stdout } = await execAsync("/home/jgi/anaconda3/bin/tide context --format json", { timeout: 10000 })
     const data = JSON.parse(stdout)
     return NextResponse.json(data)
   } catch (err) {

@@ -26,20 +26,20 @@ export async function POST(req: NextRequest) {
     if (execute) {
       // Actually send to the pane
       const { stdout } = await execAsync(
-        `tide operator send %${pane} --message '${safeMessage}' --run --format json`,
+        `/home/jgi/anaconda3/bin/tide operator send %${pane} --message '${safeMessage}' --run --format json`,
         { timeout: 10000 }
       )
       return NextResponse.json({ mode: "sent", result: JSON.parse(stdout) })
     } else {
       // Dry-run: just build the proposal
       const { stdout } = await execAsync(
-        `tide operator steer-proposal %${pane} --message '${safeMessage}' --peek-lines 10 --format json`,
+        `/home/jgi/anaconda3/bin/tide operator steer-proposal %${pane} --message '${safeMessage}' --peek-lines 10 --format json`,
         { timeout: 10000 }
       )
       return NextResponse.json({ mode: "proposal", result: JSON.parse(stdout) })
     }
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "tide operator failed"
+    const msg = err instanceof Error ? err.message : "/home/jgi/anaconda3/bin/tide operator failed"
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 }

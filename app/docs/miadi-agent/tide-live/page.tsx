@@ -87,7 +87,6 @@ export default function TideLivePage() {
 
   return (
     <div style={{
-      minHeight: "100vh",
       background: "#0e0e0e", color: "#f0f0f0", fontFamily: "system-ui, sans-serif",
     }}>
       {/* Header */}
@@ -134,10 +133,10 @@ export default function TideLivePage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: selectedPane ? "1fr 1fr" : "1fr", gap: 0, height: "calc(100vh - 120px)" }}>
+      <div style={{ display: "grid", gridTemplateColumns: selectedPane ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 0 }}>
 
         {/* Left: pane list */}
-        <div style={{ padding: "16px 24px", overflowY: "auto", borderRight: selectedPane ? "1px solid #1a1a1a" : "none" }}>
+        <div style={{ padding: "16px 24px", borderRight: selectedPane ? "1px solid #1a1a1a" : "none", maxWidth: selectedPane ? "none" : 860, margin: selectedPane ? 0 : "0 auto", width: "100%" }}>
 
           {/* Filter row */}
           {snapshot && (
@@ -193,7 +192,7 @@ export default function TideLivePage() {
 
         {/* Right: inspector */}
         {selectedPane && (
-          <div style={{ padding: "16px 24px", overflowY: "auto" }}>
+          <div style={{ padding: "16px 24px", position: "sticky", top: 0 }}>
             <PaneInspector
               pane={selectedPane}
               onClose={() => setSelectedPane(null)}

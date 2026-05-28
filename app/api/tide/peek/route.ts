@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const { stdout } = await execAsync(
-      `tide operator peek %${pane} --lines ${linesInt} --format json`,
+      `/home/jgi/anaconda3/bin/tide operator peek %${pane} --lines ${linesInt} --format json`,
       { timeout: 8000 }
     )
     return NextResponse.json(JSON.parse(stdout))
