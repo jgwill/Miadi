@@ -5,7 +5,8 @@ import Link from "next/link"
 import { AgentEcosystem } from "./_agents"
 import { RISERail } from "./_rise"
 import {
-  SKILLS, TENSIONS, EPISODE_SCHEMA, SCENARIO,
+  SKILLS, TENSIONS, EPISODE_SCHEMA, EPISODIC_LAYERS, EPISODE_EXAMPLE,
+  EVALUATION_RUBRIC, SCENARIO,
   AGENTS, DIRECTION_BADGE,
 } from "./_data"
 
@@ -16,7 +17,7 @@ const NAV = [
   { id: "skills",    num: "03", label: "Skills Catalog",   section: "Core"     },
   { id: "scenario",  num: "04", label: "Scenario",         section: "Demo"     },
   { id: "tensions",  num: "05", label: "Tensions",         section: "Design"   },
-  { id: "episodes",  num: "06", label: "Episode Memory",   section: "Design"   },
+  { id: "episodes",  num: "06", label: "Episodic Memory",  section: "Design"   },
   { id: "portal",    num: "07", label: "Portal Context",   section: "Design"   },
 ] as const
 
@@ -343,15 +344,38 @@ function TensionsSection() {
 function EpisodesSection() {
   const [view, setView] = useState<"human" | "json">("human")
 
+  const byLayer = EPISODIC_LAYERS.map(l => ({
+    ...l,
+    fields: EPISODE_SCHEMA.filter(f => f.layer === l.id),
+  }))
+
   return (
     <>
-      <Crumb path="design / episode memory" />
-      <Eyebrow text="Session → durable memory" />
-      <H1>Episode Memory Schema</H1>
+      <Crumb path="design / episodic memory schema" />
+      <Eyebrow text="Session → durable memory · Tulving (1972)" />
+      <H1>Episodic Memory Schema</H1>
       <Lede>
-        When a session closes, the Export Steward extracts an episode memory object and feeds it back to
-        Miadi world memory. The next commission inherits what this one built.
+        When a session closes, the Export Steward extracts an <em className="text-neutral-100">episodic memory</em> object
+        and feeds it back to Miadi world memory. One session is one episode — the cognitive-science
+        analogue of Tulving&apos;s episodic memory, distinct from semantic (the Story Bible) and procedural
+        (skills + agent rules). The next commission inherits what this one built.
       </Lede>
+
+      {/* Package callout */}
+      <div className="mb-5 p-4 bg-neutral-900 border border-neutral-800 rounded-xl flex items-start gap-3 max-w-3xl">
+        <span className="font-mono text-amber-400 text-base mt-0.5">⌬</span>
+        <div className="min-w-0">
+          <div className="font-mono text-xs text-neutral-200 mb-0.5 truncate">
+            <span className="text-amber-300">@miadi/episodic-memory-schema</span>
+            <span className="text-neutral-500"> · v0.1.0 · MIT</span>
+          </div>
+          <p className="text-xs text-neutral-500 leading-relaxed">
+            TypeScript types + JSON Schema (draft-07). Narrative layer aligns with the Narrative Context
+            Protocol (Dramatica Co. / USC ETC). Provenance layer informed by W3C PROV-DM and the OAIS
+            reference model (Wilkinson 2016 / FAIR).
+          </p>
+        </div>
+      </div>
 
       <div className="flex items-center gap-2 mb-5">
         {(["human", "json"] as const).map(v => (
@@ -361,44 +385,72 @@ function EpisodesSection() {
                 ? "border-amber-500 text-amber-400 bg-amber-500/10"
                 : "border-neutral-700 text-neutral-500 hover:border-neutral-500"
             }`}>
-            {v === "human" ? "Description" : "JSON shape"}
+            {v === "human" ? "Layered description" : "JSON example · Inwe-village"}
           </button>
         ))}
       </div>
 
       {view === "human" ? (
-        <div className="space-y-3 max-w-2xl">
-          {Object.entries(EPISODE_SCHEMA).map(([key, desc]) => (
-            <div key={key} className="flex gap-4 p-4 bg-neutral-900 border border-neutral-800 rounded-xl">
-              <div className="font-mono text-xs text-amber-400 w-44 flex-shrink-0 pt-0.5">{key}</div>
-              <p className="text-sm text-neutral-300 leading-relaxed">{desc}</p>
+        <div className="space-y-6 max-w-3xl">
+          {byLayer.map(layer => (
+            <div key={layer.id}>
+              <div className="flex items-baseline gap-2 mb-2">
+                <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                  style={{ background: layer.color }} />
+                <div className="font-mono text-[10px] tracking-widest uppercase"
+                  style={{ color: layer.color }}>{layer.label}</div>
+                <div className="font-mono text-[10px] text-neutral-600 truncate">
+                  · {layer.caption}
+                </div>
+              </div>
+              <div className="space-y-2 pl-3.5">
+                {layer.fields.map(field => (
+                  <div key={field.key}
+                    className="flex flex-col md:flex-row gap-2 md:gap-4 p-3 bg-neutral-900 border border-neutral-800 rounded-lg"
+                    style={{ borderLeft: `2px solid ${layer.color}` }}>
+                    <div className="font-mono text-xs md:w-56 flex-shrink-0 pt-0.5 truncate"
+                      style={{ color: layer.color }}>
+                      {field.key}
+                    </div>
+                    <p className="text-xs text-neutral-300 leading-relaxed">{field.description}</p>
+                  </div>
+                ))}
+
+                {/* Inline HAWK rubric grid, anchored under the evaluation layer */}
+                {layer.id === "evaluation" && (
+                  <div className="mt-3 p-4 bg-neutral-950 border border-neutral-800 rounded-lg"
+                    style={{ borderLeft: `2px solid ${layer.color}` }}>
+                    <div className="font-mono text-[10px] tracking-widest uppercase text-neutral-500 mb-3">
+                      HAWK 10-predicate rubric · Cheng et al. 2025
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(["goal", "plan"] as const).map(axis => (
+                        <div key={axis}>
+                          <div className="font-mono text-[10px] tracking-widest uppercase mb-1.5"
+                            style={{ color: layer.color }}>
+                            {axis === "goal" ? "Goal · p1–p5 · Developmental Editor" : "Plan · p6–p10 · Critique Reviewer"}
+                          </div>
+                          <div className="space-y-1">
+                            {EVALUATION_RUBRIC.filter(p => p.axis === axis).map(p => (
+                              <div key={p.id} className="flex gap-2 text-xs">
+                                <span className="font-mono text-neutral-600 w-7 flex-shrink-0">{p.id}</span>
+                                <span className="font-mono w-24 flex-shrink-0" style={{ color: layer.color }}>{p.name}</span>
+                                <span className="text-neutral-400 leading-relaxed">{p.description}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>
       ) : (
         <pre className="font-mono text-xs text-neutral-300 leading-relaxed bg-neutral-900 border border-neutral-800 rounded-xl p-5 overflow-x-auto">
-{`{
-  "schemaVersion": "episode-memory.v1",
-  "sessionId": "sw-2026-05-19-001",
-  "StoryForms": [/* reusable narrative patterns */],
-  "StoryBeats": [
-    { "beat": "protagonist loses way of moving", "timestamp": "…", "stageId": "draft" }
-  ],
-  "StorySettings": [
-    { "name": "Inwe-village", "type": "invented", "locked": true }
-  ],
-  "ConsentRecord": [
-    { "gate": "research.authority", "decision": "default-invented-setting",
-      "decidedBy": "protocol-steward", "confirmedByHuman": true, "at": "…" }
-  ],
-  "SourceLedger": [
-    { "id": "src-01", "title": "…", "authority": "open", "usedIn": ["draft","revised"] }
-  ],
-  "FollowUpCommissions": [
-    "Expand Aen's backstory into a prequel chapter",
-    "Map the seasonal accounting cycle as a world-building document"
-  ]
-}`}
+          {JSON.stringify(EPISODE_EXAMPLE, null, 2)}
         </pre>
       )}
     </>

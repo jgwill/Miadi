@@ -126,9 +126,9 @@ export const AGENTS: Agent[] = [
     phase: "review", direction: "west",
     mandate: "Assess structure, pacing, and arc resolution.",
     inputs:  ["chapter.draft", "outline", "story.bible"],
-    outputs: ["structural.review", "advancing.moves"],
+    outputs: ["structural.review", "advancing.moves", "evaluation.goal"],
     handoff: "Review feeds the Critique Reviewer and Revision Weaver.",
-    working_rules: ["Frame critique as advancement, not problem-elimination.", "Cite the bible when noting deviation.", "Distinguish observation from prescription."],
+    working_rules: ["Frame critique as advancement, not problem-elimination.", "Cite the bible when noting deviation.", "Distinguish observation from prescription.", "Score the Goal axis of the HAWK rubric: coherence, progression, originality, tension, resonance."],
     respects: ["Reciprocity"]
   },
   {
@@ -137,9 +137,9 @@ export const AGENTS: Agent[] = [
     phase: "review", direction: "west",
     mandate: "Apply skeptical pressure. Stress-test the manuscript against its own claims.",
     inputs:  ["chapter.draft", "structural.review", "continuity.ledger"],
-    outputs: ["critique", "tension.points", "questions"],
+    outputs: ["critique", "tension.points", "questions", "evaluation.plan"],
     handoff: "Critique routes to Revision Weaver; unresolved questions to the human.",
-    working_rules: ["Pressure-test before polishing.", "Name the tension, propose nothing.", "Cite the source of each concern."],
+    working_rules: ["Pressure-test before polishing.", "Name the tension, propose nothing.", "Cite the source of each concern.", "Score the Plan axis of the HAWK rubric: feasibility, consistency, interactivity, suspense, cohesion."],
     respects: ["Responsibility"]
   },
   {
@@ -318,11 +318,204 @@ export const TENSIONS = [
   { cr: "Session ends and knowledge evaporates — the next session starts from zero.", desired: "Episode Memory feeds back to Miadi world memory. The next commission inherits what this one built." },
 ]
 
-export const EPISODE_SCHEMA: Record<string, string> = {
-  StoryForms:            "Reusable narrative patterns extracted from the session.",
-  StoryBeats:            "The beats that advanced structural tension, with timestamps.",
-  StorySettings:         "Worlds, places, eras — feedable into a multi-episode bible.",
-  ConsentRecord:         "Every protocol-gate decision, dated and authored.",
-  SourceLedger:          "All cited materials with provenance and authority.",
-  FollowUpCommissions:   "Work the manuscript implies but did not complete.",
+// ── Episodic memory schema ──────────────────────────────────────────────────
+//
+// Mirrors the canonical schema published as `@miadi/episodic-memory-schema`
+// (packages/episodic-memory-schema). Narrative layer is NCP-aligned; provenance
+// layer is W3C PROV-DM and OAIS-informed; naming follows Tulving (1972)
+// — episodic vs. semantic vs. procedural memory.
+
+export type EpisodicLayer =
+  | "episode"
+  | "narrative"
+  | "world"
+  | "provenance"
+  | "continuity"
+  | "evaluation"
+  | "future"
+
+export interface EpisodicMemoryLayer {
+  id: EpisodicLayer
+  label: string
+  caption: string
+  color: string
 }
+
+export const EPISODIC_LAYERS: EpisodicMemoryLayer[] = [
+  { id: "episode",    label: "Episode metadata",         caption: "session identity + charter",                color: "#FFD700" },
+  { id: "narrative",  label: "Narrative · NCP-aligned",  caption: "subtext + storytelling (Dramatica/NCP)",    color: "#DC143C" },
+  { id: "world",      label: "World state delta",        caption: "settings · rules · characters · themes",    color: "#8888cc" },
+  { id: "provenance", label: "Provenance · PROV-DM/OAIS", caption: "sources · consent · authority",            color: "#d4a843" },
+  { id: "continuity", label: "Continuity state",         caption: "promises · facts · contradictions · versions", color: "#d4d4d4" },
+  { id: "evaluation", label: "Evaluation · HAWK rubric", caption: "10-predicate quality signal",               color: "#5cb85c" },
+  { id: "future",     label: "Follow-up commissions",    caption: "seeds for the next episode",                color: "#9b59b6" },
+]
+
+export interface EpisodicSchemaField {
+  key: string
+  layer: EpisodicLayer
+  description: string
+}
+
+export const EPISODE_SCHEMA: EpisodicSchemaField[] = [
+  // Episode metadata
+  { key: "episode.sessionId",         layer: "episode",    description: "Unique session identifier (e.g. sw-2026-05-19-001)." },
+  { key: "episode.charter",           layer: "episode",    description: "Session purpose and the protocols (Wilson 3 R's, OCAP) the session honored." },
+  { key: "episode.parentEpisodeId",   layer: "episode",    description: "Lineage pointer to the episode this one inherits from." },
+
+  // Narrative (NCP-aligned subtext + storytelling)
+  { key: "narrative.subtext.perspectives", layer: "narrative", description: "Authorial throughlines (Main Character, Influence, Objective Story, Relationship). NCP-aligned." },
+  { key: "narrative.subtext.players",      layer: "narrative", description: "Characters whose actions reveal thematic layers; each linked to a perspective." },
+  { key: "narrative.subtext.storypoints",  layer: "narrative", description: "Spatial thematic concepts — Issue, Problem, Solution, Symptom, Catalyst." },
+  { key: "narrative.subtext.storybeats",   layer: "narrative", description: "Temporal events with sequence and narrative function — what advanced the structural tension." },
+  { key: "narrative.subtext.dynamics",     layer: "narrative", description: "Binary authorial choices — Story Outcome, Story Judgment, Main Character Resolve." },
+  { key: "narrative.storytelling.moments", layer: "narrative", description: "Surface organizational units — Acts, Scenes, Chapters — linked to storybeats." },
+
+  // World state delta
+  { key: "world.settings",            layer: "world",      description: "Worlds, places, eras — flagged real vs invented, locked vs malleable." },
+  { key: "world.rulesIntroduced",     layer: "world",      description: "Rules the world holds, introduced or refined this episode." },
+  { key: "world.charactersAdvanced",  layer: "world",      description: "Characters introduced or whose stake was advanced this episode." },
+  { key: "world.themes",              layer: "world",      description: "Thematic threads feedable into a multi-episode bible." },
+
+  // Provenance (PROV-DM / OAIS-informed)
+  { key: "provenance.sources",          layer: "provenance", description: "Cited materials with authority — open, restricted, sacred, community-controlled." },
+  { key: "provenance.consentDecisions", layer: "provenance", description: "Every protocol-gate decision — gate, decision, decidedBy, human confirmation, timestamp." },
+  { key: "provenance.authorityFlags",   layer: "provenance", description: "Open authority concerns raised by the Research Weaver, routed to the Protocol Steward." },
+
+  // Continuity
+  { key: "continuity.promises",        layer: "continuity", description: "Open / fulfilled / broken story-promises tracked by the Continuity Keeper." },
+  { key: "continuity.facts",           layer: "continuity", description: "Canonical facts established this episode." },
+  { key: "continuity.contradictions",  layer: "continuity", description: "Detected contradictions and whether they were resolved." },
+  { key: "continuity.chapterVersions", layer: "continuity", description: "HAWK-style versioned audit trail per chapter (chapterId, version, at, environmentDelta, characterMemoryDelta)." },
+
+  // Evaluation (HAWK rubric)
+  { key: "evaluations[].target",       layer: "evaluation", description: "What was evaluated — a beat, chapter, outline, draft, or bible." },
+  { key: "evaluations[].goal",         layer: "evaluation", description: "Goal axis (p1–p5): coherence, progression, originality, tension, resonance — each ∈ [-1, 1]." },
+  { key: "evaluations[].plan",         layer: "evaluation", description: "Plan axis (p6–p10): feasibility, consistency, interactivity, suspense, cohesion — each ∈ [-1, 1]." },
+
+  // Future
+  { key: "followUpCommissions",        layer: "future",     description: "Work this episode implies but did not complete — seeds for the next session." },
+]
+
+// ── HAWK 10-predicate evaluation rubric ─────────────────────────────────────
+// Reference: Cheng, Y. et al. (2025). "HAWK: A Hierarchical Agent Workflow
+// Framework for Multi-Agent Collaboration." arXiv:2507.04067, Figure 3.
+//
+// Owned by: Developmental Editor (Goal axis) + Critique Reviewer (Plan axis).
+// Each predicate evaluates to a truth signal in [-1, 1].
+
+export interface RubricPredicate {
+  id: string
+  name: string
+  axis: "goal" | "plan"
+  description: string
+}
+
+export const EVALUATION_RUBRIC: RubricPredicate[] = [
+  { id: "p1",  axis: "goal", name: "Coherence",     description: "Internal logic holds — beats follow from established setup." },
+  { id: "p2",  axis: "goal", name: "Progression",   description: "Story is advancing — each beat moves the structural tension." },
+  { id: "p3",  axis: "goal", name: "Originality",   description: "Not a paraphrase of known material — the work has its own voice." },
+  { id: "p4",  axis: "goal", name: "Tension",       description: "The desired-outcome vs current-reality gap is felt, not flattened." },
+  { id: "p5",  axis: "goal", name: "Resonance",     description: "The work lands emotionally with its intended audience." },
+  { id: "p6",  axis: "plan", name: "Feasibility",   description: "The plan can be executed inside the established world rules." },
+  { id: "p7",  axis: "plan", name: "Consistency",   description: "No contradictions against the bible or the continuity ledger." },
+  { id: "p8",  axis: "plan", name: "Interactivity", description: "Characters act on each other — agency is distributed, not concentrated." },
+  { id: "p9",  axis: "plan", name: "Suspense",      description: "Promised payoffs are deferred enough to pull the reader forward." },
+  { id: "p10", axis: "plan", name: "Cohesion",      description: "Threads converge — scenes connect to the larger arc." },
+]
+
+// One canonical example episode: the Inwe-village foundation session.
+// Mirrors examples/inwe-village.example.json in the package.
+export const EPISODE_EXAMPLE = {
+  schemaVersion: "episodic-memory.v1.0",
+  episode: {
+    sessionId: "sw-2026-05-19-001",
+    openedAt:  "2026-05-19T13:00:00Z",
+    closedAt:  "2026-05-19T17:24:00Z",
+    charter: {
+      purpose:   "story.bible.from.brief",
+      protocols: ["wilson-3rs", "OCAP"],
+      audience:  "literary, adult",
+      authority: "draft",
+    },
+  },
+  narrative: {
+    subtext: {
+      perspectives: [
+        { id: "perspective_aen", throughline: "Main Character",
+          summary: "Aen, who has forgotten how to walk softly." },
+      ],
+      players: [
+        { id: "player_aen",   name: "Aen",               role: "Main Character",      perspectiveId: "perspective_aen" },
+        { id: "player_beech", name: "Grandmother Beech", role: "Influence Character" },
+      ],
+      storybeats: [
+        { id: "beat_loses_way", sequence: 1, narrativeFunction: "Catalyst",
+          illustration: "Aen realizes the forest is keeping score.", stageId: "bible",
+          tones: { abstraction: "situation", spatial: "resistance", temporal: "expression" } },
+      ],
+      dynamics: [
+        { id: "dyn_resolve", name: "Main Character Resolve", choice: "Changed" },
+      ],
+    },
+    storytelling: {
+      moments: [
+        { id: "moment_return", type: "Chapter", summary: "Aen returns to Inwe-village",
+          storybeats: [{ order: 0, storybeatId: "beat_loses_way" }] },
+      ],
+    },
+  },
+  world: {
+    settings: [
+      { name: "Inwe-village", type: "invented", locked: true,
+        notes: "Default-invented per protocol gate." },
+    ],
+    rulesIntroduced: [
+      "forest remembers footsteps",
+      "autumn is the season of accounting",
+      "silence is currency",
+    ],
+    themes: ["accountability", "return", "the weight of presence"],
+  },
+  provenance: {
+    sources: [
+      { id: "src-01", title: "Trees-as-witnesses motif (literary)", authority: "open", usedIn: ["bible"] },
+    ],
+    consentDecisions: [
+      { id: "c-01", gate: "research.authority", decision: "default-invented-setting",
+        decidedBy: "protocol-steward", confirmedByHuman: true, at: "2026-05-19T13:42:00Z" },
+    ],
+    authorityFlags: [],
+  },
+  continuity: {
+    promises: [
+      { id: "p1", text: "Aen relearns soft-step by first frost", status: "open", beatId: "beat_loses_way" },
+      { id: "p2", text: "Grandmother Beech speaks at least once", status: "open" },
+    ],
+    facts: [
+      { id: "f1", text: "Season is early autumn" },
+      { id: "f2", text: "Village name is Inwe-village" },
+    ],
+    contradictions: [],
+    chapterVersions: [
+      { chapterId: "moment_return", version: "v1.0", at: "2026-05-19T16:08:00Z",
+        environmentDelta: "Inwe-village forest activated; autumn-accounting rule live.",
+        characterMemoryDelta: "Aen recalls last departure; Beech's awareness of footsteps." },
+    ],
+  },
+  evaluations: [
+    {
+      id: "eval-bible-01",
+      evaluatedAt: "2026-05-19T15:55:00Z",
+      evaluatedBy: "developmental-editor",
+      target: { type: "bible", id: "story.bible" },
+      goal: { coherence: 0.82, progression: 0.61, originality: 0.74, tension: 0.88, resonance: 0.79 },
+      plan: { feasibility: 0.71, consistency: 0.85, interactivity: 0.42, suspense: 0.68, cohesion: 0.77 },
+      notes: "Foundation holds. Suspense and interactivity will rise as the outline lands.",
+    },
+  ],
+  followUpCommissions: [
+    { id: "fc-01", description: "Expand Aen's backstory into a prequel chapter.",
+      proposedBy: "export-steward" },
+  ],
+} as const
