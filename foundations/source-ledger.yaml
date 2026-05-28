@@ -234,6 +234,26 @@ fields:
         year: 2019
         doi: "10.1109/ICSE-SEIP.2019.00042"
         verified: false
+      - id: cheng-2025-hawk
+        author: "Cheng, Y., Xu, Y., Yu, C., Zhao, Y."
+        title: "HAWK: A Hierarchical Agent Workflow Framework for Multi-Agent Collaboration"
+        year: 2025
+        url: https://arxiv.org/abs/2507.04067
+        identifier: "arXiv:2507.04067v1"
+        local_pdf: foundations/sources/HAWK/2507.04067v1.pdf
+        verified: true
+        notes: |
+          5-layer hierarchical workflow (User, Workflow, Operator, Agent, Resource) + 16
+          standardized interfaces. CreAgentive prototype (multi-agent novel generation)
+          parallels Storyweaver directly. Key derivable artifacts: 10-predicate Decision
+          Agent rubric (coherence · progression · originality · tension · resonance ·
+          feasibility · consistency · interactivity · suspense · cohesion); versioned
+          environment + character memory per chapter for audit trail; two-tier goal
+          hierarchy (long-term from outline, short-term from CoT).
+        design_decisions_supported:
+          - 10-predicate evaluation rubric for Critique Reviewer & Developmental Editor
+          - versioned chapter-state audit trail in continuity layer
+          - episodic memory schema evaluations field
 
   - id: learning
     name: Learning Sciences & Cognitive Apprenticeship
