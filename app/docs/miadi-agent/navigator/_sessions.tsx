@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { UNIVERSES, SESSIONS, PROPOSALS, TELEGRAM_TURNS, type Session, type Proposal } from './_data'
+import { DOMAINS, SESSIONS, PROPOSALS, TELEGRAM_TURNS, type Session, type Proposal } from './_data'
 
 // ── Sessions Panel ────────────────────────────────────────────────────────
 
@@ -29,7 +29,7 @@ export function SessionsPanel({ onResume }: { onResume: (s: Session) => void }) 
         knowing where the original window is.
       </p>
       {list.map(s => {
-        const u = UNIVERSES.find(x => x.id === s.universe)!
+        const u = DOMAINS.find(x => x.id === s.domain)!
         return (
           <div key={s.id} style={{
             background: "#2a2a2a", border: "1px solid #404040",
@@ -49,7 +49,7 @@ export function SessionsPanel({ onResume }: { onResume: (s: Session) => void }) 
               }}>/resume</button>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 10, fontFamily: "monospace", fontSize: 11, color: "#959595" }}>
-              <span style={{ color: u.color }}>● {s.universe}</span>
+              <span style={{ color: u.color }}>● {s.domain}</span>
               <span>created {s.createdAt}</span>
               <span>last active {s.lastActive}</span>
               <span>{s.contextRefs} snapshots</span>
@@ -94,7 +94,7 @@ export function ApprovalQueue() {
         the underlying command is one click away. You approve, edit, or reject — never drop into a shell script.
       </p>
       {proposals.map(p => {
-        const u = UNIVERSES.find(x => x.id === p.targetUniverse)!
+        const u = DOMAINS.find(x => x.id === p.targetDomain)!
         const resolved = p.status !== "pending"
         const riskColor = { low: "#4a9e5c", medium: "#f59e0b", high: "#ef4444" }[p.risk]
         return (
@@ -106,7 +106,7 @@ export function ApprovalQueue() {
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
               <span style={{ fontFamily: "monospace", fontSize: 10, background: "#373737", padding: "2px 8px", borderRadius: 999, color: "#959595" }}>{p.id}</span>
-              <span style={{ fontFamily: "monospace", fontSize: 11, color: u.color }}>● {p.targetUniverse}</span>
+              <span style={{ fontFamily: "monospace", fontSize: 11, color: u.color }}>● {p.targetDomain}</span>
               <span style={{ fontFamily: "monospace", fontSize: 10, padding: "2px 8px", borderRadius: 999, border: `1px solid ${riskColor}40`, color: riskColor }}>{p.risk} risk</span>
               <span style={{ marginLeft: "auto", fontFamily: "monospace", fontSize: 10, color: "#959595" }}>{p.createdAt}</span>
             </div>

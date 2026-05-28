@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { MultiverseWheel, UniversePanel, TerminalSwarm } from './_wheel'
+import { DomainWheel, DomainPanel, TerminalSwarm } from './_wheel'
 import { HnavigWidget, FauxTerminal, DesktopStage } from './_widget'
 import { SessionsPanel, ApprovalQueue, TelegramFlow } from './_sessions'
 import { ReflectionsView } from './_reflections'
-import { UNIVERSES, type Session } from './_data'
+import { DOMAINS, type Session } from './_data'
 import { MermaidRenderer } from '@/components/mermaid-renderer'
 
 // ── Diagrams (mermaid) ───────────────────────────────────────────────────
@@ -15,13 +15,13 @@ const DIAGRAM_NAVIGATOR_SPATIAL =`
 flowchart LR
   subgraph Desktop["Workstation desktop"]
     W["Discreet widget<br/>~168x28 px"]
-    M["Multiverse view<br/>(expanded)"]
+    M["Domain map<br/>(expanded)"]
     T1["Terminal panes<br/>~120 tmux panes"]
   end
   Phone["Phone /<br/>Telegram bot"]
   W -. "hover · peek" .-> M
   W -- "click · pin" --> M
-  M -- "drill into universe" --> T1
+  M -- "drill into domain" --> T1
   W -- "named-session pulse" --> T1
   Phone == "/attach name · signed URL" ==> T1
   classDef rest fill:#242424,stroke:#404040,color:#f9f9f9
@@ -37,9 +37,9 @@ sequenceDiagram
   participant H as Hermes daemon<br/>(~/.hermes/hermes.sock)
   participant S as Named session<br/>"miadi-spec-sprint"
   participant P as Phone (Telegram + ttyd)
-  L->>H: new -s miadi-spec-sprint
+  L->>H: tide session new -s miadi-spec-sprint
   H->>S: spawn tmux session + claude-code
-  L->>H: attach miadi-spec-sprint
+  L->>H: tide session attach miadi-spec-sprint
   H-->>L: live byte stream
   Note over L,S: laptop closes — session keeps running
   P->>H: /attach miadi-spec-sprint
@@ -47,7 +47,7 @@ sequenceDiagram
   P->>H: ttyd over signed URL
   H-->>P: same live byte stream
   Note over L,P: keystroke on phone — desktop reattach sees same char
-  L->>H: attach miadi-spec-sprint
+  L->>H: tide session attach miadi-spec-sprint
   H-->>L: joins mid-stream (no replay needed)
 `
 
@@ -74,23 +74,64 @@ sequenceDiagram
   Note over U,TM: same byte stream the desktop pane sees
 `
 
+const DIAGRAM_DOMAIN_DETECTION = `
+flowchart TD
+  start([pane captured]) --> env{HERMES_DOMAIN<br/>env var set?}
+  env -- yes --> E["EXPLICIT · conf 100"]
+  env -- no --> tmux{tmux session name<br/>matches pattern?}
+  tmux -- yes --> T["TMUX_NAME · conf 90"]
+  tmux -- no --> git{git remote URL<br/>matches domain?}
+  git -- yes --> G["GIT_REMOTE · conf 80"]
+  git -- no --> path{cwd prefix inside<br/>domain roots?}
+  path -- yes --> P["PATH_PREFIX · conf 70"]
+  path -- no --> H["HEURISTIC · conf 50"]
+  E & T & G & P & H --> thresh{conf ≥ threshold?}
+  thresh -- "≥ 40 → show" --> show[Display in widget]
+  thresh -- "≥ 50 → observer report" --> obs[Include in context snapshot]
+  thresh -- "≥ 70 → allow focus" --> foc[tide focus domain]
+  thresh -- "≥ 80 → auto action" --> auto[No-approval read/focus]
+  thresh -- "< 40" --> unk[unknown · not rendered]
+  classDef sig fill:#2a3a4a,stroke:#5a9ec6,color:#f9f9f9
+  classDef thresh fill:#2a2a2a,stroke:#d4a843,color:#f9f9f9
+  class E,T,G,P,H sig
+  class show,obs,foc,auto thresh
+`
+
+const DIAGRAM_DOMAIN_RELATIONS = `
+graph LR
+  IronSilk["ironsilk<br/>east · Waabinong"] -- "synchronizes_with" --> MightyEagle["mighty-eagle<br/>west · Epangishmok"]
+  MightyEagle -- "synchronizes_with" --> IronSilk
+  IronSilk -- "teaches" --> MOK["miadi-orchestration-kit<br/>south · Zhaawanong"]
+  MOK -- "learns_from" --> IronSilk
+  MW["medicine-wheel<br/>north · Kiiwedinong"] -- "teaches" --> IronSilk
+  classDef domain fill:#242424,stroke:#404040,color:#f9f9f9
+  classDef north fill:#242424,stroke:#E8E8E8,color:#E8E8E8
+  classDef east fill:#2a2408,stroke:#FFD700,color:#FFD700
+  classDef south fill:#2a0808,stroke:#DC143C,color:#DC143C
+  classDef west fill:#1a1a2e,stroke:#5a5a80,color:#9090c0
+  class MW north
+  class IronSilk east
+  class MOK south
+  class MightyEagle west
+`
+
 
 const NAV = [
-  { id: "overview",   num: "00", label: "Overview",             section: "Concept" },
-  { id: "discreet",   num: "01", label: "Discreet widget",      section: "Surfaces" },
-  { id: "multiverse", num: "02", label: "Multiverse view",      section: "Surfaces" },
-  { id: "sessions",   num: "03", label: "Named sessions",       section: "Surfaces" },
-  { id: "approval",   num: "04", label: "Approval queue",       section: "Surfaces" },
-  { id: "telegram",   num: "05", label: "Telegram continuity",  section: "Surfaces" },
-  { id: "swarm",      num: "06", label: "120-terminal swarm",   section: "Scale" },
-  { id: "reflect",    num: "07", label: "Reflections",          section: "Dialogue" },
+  { id: "overview",   num: "00", label: "Overview",          section: "Concept" },
+  { id: "discreet",   num: "01", label: "Discreet widget",   section: "Surfaces" },
+  { id: "domain-map", num: "02", label: "Domain map",        section: "Surfaces" },
+  { id: "sessions",   num: "03", label: "Named sessions",    section: "Surfaces" },
+  { id: "approval",   num: "04", label: "Approval queue",    section: "Surfaces" },
+  { id: "telegram",   num: "05", label: "Telegram continuity", section: "Surfaces" },
+  { id: "swarm",      num: "06", label: "120-terminal swarm", section: "Scale" },
+  { id: "reflect",    num: "07", label: "Reflections",       section: "Dialogue" },
 ] as const
 
 type SectionId = typeof NAV[number]["id"]
 
 export default function NavigatorPage() {
   const [section, setSection] = useState<SectionId>("overview")
-  const [selectedU, setSelectedU] = useState("miadi")
+  const [selectedD, setSelectedD] = useState("miadi")
   const [peeking, setPeeking] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
@@ -117,7 +158,7 @@ export default function NavigatorPage() {
             <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: "conic-gradient(from 225deg, #FFD700 0 25%, #DC143C 25% 50%, #5a5a80 50% 75%, #E8E8E8 75% 100%)" }} />
             <span className="font-mono text-sm font-semibold">Navigator</span>
           </div>
-          <button 
+          <button
             onClick={() => setMobileNavOpen(!mobileNavOpen)}
             className="p-1 text-neutral-400 hover:text-neutral-200 transition-colors"
             aria-label="Toggle navigation"
@@ -131,13 +172,13 @@ export default function NavigatorPage() {
             </svg>
           </button>
         </div>
-        
+
         {/* Mobile section indicator */}
         <div className="px-4 pb-3 flex items-center gap-2">
           <span className="font-mono text-xs text-neutral-500">{currentNav?.num}</span>
           <span className="text-sm text-amber-400">{currentNav?.label}</span>
         </div>
-        
+
         {/* Mobile nav dropdown */}
         {mobileNavOpen && (
           <div className="absolute top-full left-0 right-0 bg-neutral-900 border-b border-neutral-800 max-h-[60vh] overflow-y-auto">
@@ -151,8 +192,8 @@ export default function NavigatorPage() {
                     key={n.id}
                     onClick={() => { setSection(n.id); setMobileNavOpen(false) }}
                     className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-                      section === n.id 
-                        ? "bg-amber-500/10 text-amber-400" 
+                      section === n.id
+                        ? "bg-amber-500/10 text-amber-400"
                         : "text-neutral-200 active:bg-neutral-800"
                     }`}
                   >
@@ -187,8 +228,8 @@ export default function NavigatorPage() {
                   key={n.id}
                   onClick={() => setSection(n.id)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 -mx-2.5 rounded-md text-left text-sm transition-colors ${
-                    section === n.id 
-                      ? "bg-amber-500/10 text-amber-400" 
+                    section === n.id
+                      ? "bg-amber-500/10 text-amber-400"
                       : "text-neutral-100 hover:bg-neutral-800/50"
                   }`}
                 >
@@ -210,14 +251,14 @@ export default function NavigatorPage() {
 
         {/* Main content */}
         <main className="px-4 py-6 md:px-8 md:py-10 lg:px-14 lg:py-12 max-w-4xl">
-          {section === "overview"   && <OverviewSection selectedU={selectedU} setSelectedU={setSelectedU} />}
-          {section === "discreet"   && <DiscreetSection selectedU={selectedU} peeking={peeking} setPeeking={setPeeking} />}
-          {section === "multiverse" && <MultiverseSection selectedU={selectedU} setSelectedU={setSelectedU} />}
-          {section === "sessions"   && <SessionsSection onResume={onResume} />}
-          {section === "approval"   && <ApprovalSection />}
-          {section === "telegram"   && <TelegramSection />}
-          {section === "swarm"      && <SwarmSection />}
-          {section === "reflect"    && <ReflectSection />}
+          {section === "overview"    && <OverviewSection selectedD={selectedD} setSelectedD={setSelectedD} />}
+          {section === "discreet"    && <DiscreetSection selectedD={selectedD} peeking={peeking} setPeeking={setPeeking} />}
+          {section === "domain-map"  && <DomainMapSection selectedD={selectedD} setSelectedD={setSelectedD} />}
+          {section === "sessions"    && <SessionsSection onResume={onResume} />}
+          {section === "approval"    && <ApprovalSection />}
+          {section === "telegram"    && <TelegramSection />}
+          {section === "swarm"       && <SwarmSection />}
+          {section === "reflect"     && <ReflectSection />}
         </main>
       </div>
     </div>
@@ -272,19 +313,19 @@ function DiagramWrapper({ children }: { children: React.ReactNode }) {
 
 // ── Overview ──────────────────────────────────────────────────────────────
 
-function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSelectedU: (id: string) => void }) {
+function OverviewSection({ selectedD, setSelectedD }: { selectedD: string; setSelectedD: (id: string) => void }) {
   return (
     <>
       <Crumb path="docs / miadi-agent / navigator" />
       <H1>Hermes Navigator</H1>
       <Lede>
-        A multiverse context layer for terminal-heavy development. Three active universes,
-        ~120 terminals, and a fourth universe still <em className="text-neutral-100">unborn</em> — designed to learn from
+        A domain context layer for terminal-heavy development. Three active domains,
+        ~120 terminals, and a fourth domain still <em className="text-neutral-100">unborn</em> — designed to learn from
         the three. Transforms an environment where intelligence is buried into one where context surfaces instantly.
       </Lede>
 
       <div className="flex flex-wrap gap-2 mb-8">
-        {[["Issue","jgwill/Miadi#265"],["Phase","1 · R1+R4"],["Mode","observer (default)"],["Daemon","hnavig"]].map(([k,v]) => (
+        {[["Issue","jgwill/Miadi#265"],["Phase","1 · R1+R4"],["Mode","observer (default)"],["CLI","tide"]].map(([k,v]) => (
           <span key={k} className="font-mono text-[11px] px-2.5 py-1 border border-neutral-700 rounded-full text-neutral-400">
             <strong className="text-neutral-200 mr-1">{k}</strong>{v}
           </span>
@@ -300,38 +341,51 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
 
       <Eyebrow text="How the three surfaces sit together" />
       <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">Spatial wireframe</h2>
-      <DemoBox label="surfaces · widget · multiverse · panes" flush>
+      <DemoBox label="surfaces · widget · domain map · panes" flush>
         <DiagramWrapper>
           <MermaidRenderer chart={DIAGRAM_NAVIGATOR_SPATIAL} title="Navigator Spatial Layout" />
         </DiagramWrapper>
       </DemoBox>
       <p className="text-sm text-neutral-500 mb-6 max-w-3xl leading-relaxed">
-        The widget is always present. Peek expands inline; pin opens the multiverse view. Selecting a quadrant drills
+        The widget is always present. Peek expands inline; pin opens the domain map. Selecting a quadrant drills
         into its panes. The phone is a peer attach point, not a separate channel — it reaches the same tmux sessions
         the desktop touches.
       </p>
 
       <Eyebrow text="The four directions of the navigator" />
-      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">One wheel, four universes</h2>
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">One wheel, four domains</h2>
       <DemoBox label="overview · click a quadrant">
-        <MultiverseWheel selected={selectedU} onSelect={setSelectedU} />
+        <DomainWheel selected={selectedD} onSelect={setSelectedD} />
         <div className="text-center mt-3 font-mono text-xs text-neutral-500">
-          selected: <span style={{ color: UNIVERSES.find(u => u.id === selectedU)?.color }}>{selectedU}</span>
+          selected: <span style={{ color: DOMAINS.find(d => d.id === selectedD)?.color }}>{selectedD}</span>
         </div>
       </DemoBox>
       <p className="text-sm text-neutral-500 mb-6 max-w-3xl leading-relaxed">
-        Each quadrant is a development universe. The west quadrant (Epangishmok) is the unborn fourth — drawn dashed.
-        Selecting it reveals the inheritance edges from the three active universes.
+        Each quadrant is a development domain. The west quadrant (Epangishmok) is the unborn fourth — drawn dashed.
+        Selecting it reveals the inheritance edges from the three active domains.
       </p>
-      
+
       <div className="bg-neutral-900 border border-neutral-800 border-l-4 border-l-amber-400 rounded-lg p-4 max-w-3xl mb-6">
         <div className="font-mono text-[10px] tracking-widest uppercase text-amber-400 mb-2">Glossary</div>
         <p className="text-sm text-neutral-300 leading-relaxed">
-          A <em className="text-neutral-100">universe</em> is a development domain that groups related repositories, issues,
-          and ceremonial roles. The word is deliberate — Hermes Navigator treats each one as a world with its own grammar,
-          not just a folder.
+          A <em className="text-neutral-100">domain</em> is an organizing context bucket — a cluster of repos, tmux sessions,
+          and paths that share a common purpose. The word is deliberate: Hermes Navigator uses
+          <InlineCode>DomainConfig</InlineCode> / <InlineCode>DomainMatch</InlineCode> as its core models,
+          not folders or workspaces.
         </p>
       </div>
+
+      <Eyebrow text="Domain relations" />
+      <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">How domains relate</h2>
+      <DemoBox label="domains.yml · relational graph" flush>
+        <DiagramWrapper>
+          <MermaidRenderer chart={DIAGRAM_DOMAIN_RELATIONS} title="Domain Relation Graph" />
+        </DiagramWrapper>
+      </DemoBox>
+      <p className="text-sm text-neutral-500 mb-6 max-w-3xl leading-relaxed">
+        Each domain in <InlineCode>domains.yml</InlineCode> can declare typed relations to other domains
+        (teaches, learns_from, synchronizes_with). The unborn fourth inherits from the three active ones.
+      </p>
 
       <Eyebrow text="What you build with it" />
       <h2 className="font-mono text-xl md:text-2xl font-bold mb-3">The four scenarios</h2>
@@ -340,7 +394,7 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
           ["Morning orientation.", "Sit at the desk, glance at the widget. 14 Miadi terminals, last cwd ~/src/Miadi/rispecs/, 14 hours since last touch. No reconstruction."],
           ["Walking with continuity.", "Name a session. Walk away. Continue on Telegram. Return home to a desktop already prepared."],
           ["Safe active control.", '"Close all Aureon test terminals." Three proposals appear in the queue. Approve in one keystroke. Never drop into a script.'],
-          ["Adopting the unborn.", "When the fourth universe is named, its first context is composed from the patterns it descends from."],
+          ["Adopting the unborn.", "When the fourth domain is named, its first context is composed from the patterns it descends from."],
         ].map(([title, body]) => (
           <p key={title}>
             <strong className="text-neutral-100">{title}</strong> {body}
@@ -351,12 +405,12 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
       <div className="mt-7 p-4 md:p-5 bg-neutral-900 border border-neutral-800 border-l-4 border-l-sky-500 rounded-lg max-w-3xl">
         <div className="font-mono text-[10px] tracking-widest uppercase text-sky-400 mb-2">Step-by-step · walking with continuity</div>
         <ol className="space-y-2 text-sm text-neutral-300 leading-relaxed list-decimal list-inside">
-          <li><strong>14:25 · desk.</strong> Type <InlineCode>hermes new -s miadi-spec-sprint</InlineCode> in the active pane. The widget pulses; the session is named.</li>
+          <li><strong>14:25 · desk.</strong> Type <InlineCode>tide session new -s miadi-spec-sprint</InlineCode> in the active pane. The widget pulses; the session is named.</li>
           <li><strong>14:27 · desk.</strong> Start claude-code inside the session. It runs as the foreground process; the pty <em>is</em> the session.</li>
           <li><strong>14:30 · phone, leaving.</strong> Open the Telegram bot. Send <InlineCode>/attach miadi-spec-sprint</InlineCode>. The bot replies with a tap-to-open URL — HMAC-signed, expires in 10 minutes, scope <InlineCode>rw</InlineCode>.</li>
           <li><strong>14:31 · phone, in the elevator.</strong> Tap the URL. ttyd opens; the byte stream the claude-code agent is emitting fills the screen.</li>
           <li><strong>14:45 · phone.</strong> Type a follow-up instruction. The agent reads it as input on its pty — there is no second agent. Continue thinking in the car.</li>
-          <li><strong>16:02 · desk, returning.</strong> Widget shows the session is active, 1 pending approval. Click pin → multiverse → the same pane. <InlineCode>hermes attach miadi-spec-sprint</InlineCode> joins mid-stream. No replay.</li>
+          <li><strong>16:02 · desk, returning.</strong> Widget shows the session is active, 1 pending approval. Click pin → domain map → the same pane. <InlineCode>tide session attach miadi-spec-sprint</InlineCode> joins mid-stream. No replay.</li>
         </ol>
       </div>
     </>
@@ -365,20 +419,20 @@ function OverviewSection({ selectedU, setSelectedU }: { selectedU: string; setSe
 
 // ── Discreet Widget ───────────────────────────────────────────────────────
 
-function DiscreetSection({ selectedU, peeking, setPeeking }: { selectedU: string; peeking: boolean; setPeeking: (v: boolean) => void }) {
-  const u = UNIVERSES.find(x => x.id === selectedU) || UNIVERSES[0]
+function DiscreetSection({ selectedD, peeking, setPeeking }: { selectedD: string; peeking: boolean; setPeeking: (v: boolean) => void }) {
+  const d = DOMAINS.find(x => x.id === selectedD) || DOMAINS[0]
   return (
     <>
       <Crumb path="surfaces / discreet widget" />
       <Eyebrow text="R6 · the resting state" />
       <H1>Discreet widget</H1>
       <Lede>
-        At rest, ~168×28 pixels. Lives at the corner of your desktop. Tells you which universe the active pane
+        At rest, ~168×28 pixels. Lives at the corner of your desktop. Tells you which domain the active pane
         belongs to and how many siblings it has. Hover to peek; click the pin to expand fullscreen.
       </Lede>
       <DemoBox label="desktop · widget docked bottom-right" flush>
-        <DesktopStage accent={u.color} widget={
-          <HnavigWidget universe={selectedU} peeking={peeking}
+        <DesktopStage accent={d.color} widget={
+          <HnavigWidget domain={selectedD} peeking={peeking}
             onPeek={() => setPeeking(true)}
             onCollapse={() => setPeeking(false)}
             onPin={() => setPeeking(false)} />
@@ -388,12 +442,12 @@ function DiscreetSection({ selectedU, peeking, setPeeking }: { selectedU: string
             { kind: "out", text: "On branch feat/hermes-navigator-docs-265" },
             { kind: "out", text: "Changes not staged for commit:" },
             { kind: "out", text: "  modified:   rispecs/00-master.spec.md" },
-            { prompt: "$", text: "hnavig detect --cwd ." },
+            { prompt: "$", text: "tide detect --cwd ." },
             { kind: "hl",  text: "miadi  EXPLICIT/100" },
             { prompt: "$", text: "" },
           ]} />
           <FauxTerminal title="miadi-spec:0.1" lines={[
-            { prompt: "$", text: "claude --resume miadi-spec-sprint" },
+            { prompt: "$", text: "tide session attach miadi-spec-sprint" },
             { kind: "out", text: "✓ session resumed" },
             { kind: "out", text: "  47 context refs · last 14:30" },
             { kind: "out", text: "  awaiting input…" },
@@ -409,7 +463,7 @@ function DiscreetSection({ selectedU, peeking, setPeeking }: { selectedU: string
       <h2 className="font-mono text-lg md:text-xl font-bold mb-3">What it always tells you</h2>
       <pre className="font-mono text-xs md:text-[13px] leading-relaxed bg-neutral-950 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-neutral-300">
         <span className="text-neutral-600"># the resting state, never bigger than this</span>{"\n"}
-        [<span className="text-sky-400">●</span> <span className="text-amber-400">miadi</span> · <span className="text-green-400">14</span>]   <span className="text-neutral-600">← universe · terminal count</span>{"\n"}
+        [<span className="text-sky-400">●</span> <span className="text-amber-400">miadi</span> · <span className="text-green-400">14</span>]   <span className="text-neutral-600">← domain · terminal count</span>{"\n"}
         [<span className="text-sky-400">●</span> <span className="text-amber-400">miadi</span> · <span className="text-green-400">14</span> <span className="text-amber-400">⚡2</span>]   <span className="text-neutral-600">← + pending approvals (pulses)</span>{"\n"}
         [<span className="text-neutral-600">○</span> <span className="text-neutral-500">unknown</span>]   <span className="text-neutral-600">← below confidence threshold</span>
       </pre>
@@ -417,46 +471,45 @@ function DiscreetSection({ selectedU, peeking, setPeeking }: { selectedU: string
   )
 }
 
-// ── Multiverse ────────────────────────────────────────────────────────────
+// ── Domain Map ────────────────────────────────────────────────────────────
 
-function MultiverseSection({ selectedU, setSelectedU }: { selectedU: string; setSelectedU: (id: string) => void }) {
+function DomainMapSection({ selectedD, setSelectedD }: { selectedD: string; setSelectedD: (id: string) => void }) {
   return (
     <>
-      <Crumb path="surfaces / multiverse view" />
+      <Crumb path="surfaces / domain map" />
       <Eyebrow text="expanded · pin from widget" />
-      <H1>The multiverse view</H1>
+      <H1>Domain map</H1>
       <Lede>
         Medicine Wheel as overview, cards as detail. Click a quadrant to drill in.
-        The west quadrant — Epangishmok — is the <em className="text-neutral-100">unborn</em> fourth universe; its inheritance lines appear when selected.
+        The west quadrant — Epangishmok — is the <em className="text-neutral-100">unborn</em> fourth domain; its inheritance lines appear when selected.
       </Lede>
-      <DemoBox label="multiverse · overview + drill-down" flush>
+      <DemoBox label="domain map · overview + drill-down" flush>
         <div className="p-4 md:p-6">
-          {/* Stack on mobile, side-by-side on larger screens */}
           <div className="flex flex-col lg:flex-row lg:items-start gap-6">
             <div className="flex flex-col items-center gap-4 lg:w-[400px] flex-shrink-0">
-              <MultiverseWheel selected={selectedU} onSelect={setSelectedU} />
+              <DomainWheel selected={selectedD} onSelect={setSelectedD} />
               <div className="grid grid-cols-2 gap-2 w-full max-w-sm">
-                {UNIVERSES.map(u => (
-                  <button key={u.id}
-                    onClick={() => setSelectedU(u.id)}
+                {DOMAINS.map(d => (
+                  <button key={d.id}
+                    onClick={() => setSelectedD(d.id)}
                     className={`p-2.5 md:p-3 rounded-lg text-left transition-colors ${
-                      selectedU === u.id ? "bg-white/5" : "bg-neutral-900"
-                    } ${u.unborn ? "opacity-65" : ""}`}
+                      selectedD === d.id ? "bg-white/5" : "bg-neutral-900"
+                    } ${d.unborn ? "opacity-65" : ""}`}
                     style={{
-                      border: `1px ${u.unborn ? "dashed" : "solid"} ${selectedU === u.id ? u.color : "#404040"}`,
+                      border: `1px ${d.unborn ? "dashed" : "solid"} ${selectedD === d.id ? d.color : "#404040"}`,
                       borderTopWidth: 3,
-                      borderTopColor: u.color,
-                      borderTopStyle: u.unborn ? "dashed" : "solid",
+                      borderTopColor: d.color,
+                      borderTopStyle: d.unborn ? "dashed" : "solid",
                     }}
                   >
-                    <div className="font-bold text-xs md:text-sm" style={{ color: u.color }}>{u.id}</div>
-                    <div className="text-[10px] md:text-[11px] text-neutral-500 mt-0.5">{u.role}</div>
+                    <div className="font-bold text-xs md:text-sm" style={{ color: d.color }}>{d.id}</div>
+                    <div className="text-[10px] md:text-[11px] text-neutral-500 mt-0.5">{d.role}</div>
                   </button>
                 ))}
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <UniversePanel universeId={selectedU} />
+              <DomainPanel domainId={selectedD} />
             </div>
           </div>
         </div>
@@ -475,17 +528,17 @@ function SessionsSection({ onResume }: { onResume: (s: Session) => void }) {
       <H1>Named sessions</H1>
       <Lede>
         A session is a <em className="text-neutral-100">name</em>, not a location.{" "}
-        <InlineCode>new&nbsp;-s&nbsp;name</InlineCode>{" "}
+        <InlineCode>tide session new&nbsp;-s&nbsp;name</InlineCode>{" "}
         creates it once.{" "}
-        <InlineCode>attach&nbsp;name</InlineCode>{" "}
+        <InlineCode>tide session attach&nbsp;name</InlineCode>{" "}
         reaches it from any terminal, any device — the original shell may be buried in window 47 of 120 and you never have to find it.
         Multiple clients can attach the same session simultaneously and see the same live byte stream.
       </Lede>
       <pre className="font-mono text-xs md:text-[13px] leading-relaxed bg-neutral-950 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-neutral-300 mb-5">
         <span className="text-neutral-600"># two verbs, that&apos;s the whole vocabulary</span>{"\n"}
-        $ hermes <span className="text-amber-400">new -s</span> miadi-spec-sprint   <span className="text-neutral-600">← create + claim a name</span>{"\n"}
-        $ hermes <span className="text-amber-400">attach</span> miadi-spec-sprint   <span className="text-neutral-600">← reach it from anywhere</span>{"\n"}
-        $ hermes attach miadi-spec-sprint <span className="text-sky-400">--ro</span>   <span className="text-neutral-600">← read-only mirror (hand to phone)</span>
+        $ tide session <span className="text-amber-400">new -s</span> miadi-spec-sprint   <span className="text-neutral-600">← create + claim a name</span>{"\n"}
+        $ tide session <span className="text-amber-400">attach</span> miadi-spec-sprint   <span className="text-neutral-600">← reach it from anywhere</span>{"\n"}
+        $ tide session attach miadi-spec-sprint <span className="text-sky-400">--ro</span>   <span className="text-neutral-600">← read-only mirror (hand to phone)</span>
       </pre>
       <DemoBox label="sessions · sqlite at ~/.hermes/sessions.db · tmux server at ~/.hermes/hermes.sock" flush>
         <SessionsPanel onResume={onResume} />
@@ -533,7 +586,7 @@ function ApprovalSection() {
   "proposalId": "prop-2026-05-12-014",
   "modeRequired": "active-controller",
   "actionType": "send_terminal_input",       // ← what
-  "universeId": "miadi",
+  "domainId": "miadi",
   "targetTerminalIds": ["pane-47", "pane-48"],
   "commandPreview": "kubectl delete pod test-...",
   "rationale": "test pods orphaned for >24h", // ← why (plain language)
@@ -587,9 +640,17 @@ function SwarmSection() {
       <Eyebrow text="the actual problem" />
       <H1>Visualizing 120 terminals</H1>
       <Lede>
-        Each cell is one tmux pane. Color is universe; brightness is recent activity.
+        Each cell is one tmux pane. Color is domain; brightness is recent activity.
         Hover any cell for cwd, last command, and confidence.
       </Lede>
+      <DemoBox label="domain detection signal chain" flush>
+        <DiagramWrapper>
+          <MermaidRenderer chart={DIAGRAM_DOMAIN_DETECTION} title="Domain Detection Signal Chain" />
+        </DiagramWrapper>
+      </DemoBox>
+      <p className="text-sm text-neutral-500 mb-5 max-w-3xl leading-relaxed">
+        Each pane is scored by the highest-confidence signal found. Confidence gates what the system is allowed to do — display only, report, focus, or act without approval.
+      </p>
       <DemoBox label="swarm · 35 panes rendered · scales to ~120">
         <TerminalSwarm />
       </DemoBox>
