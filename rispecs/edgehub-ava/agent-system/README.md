@@ -3,14 +3,18 @@
 \`\`\`
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                                                          ┃
-┃  ⚠️  WARNING: THIS SYSTEM NEVER WORKED SATISFACTORILY  ⚠️              ┃
+┃  ⛔  DEPRECATED · 2026-05-28  ⛔                                        ┃
 ┃                                                                          ┃
-┃  These specifications document INTENDED design for a system that        ┃
-┃  was never successfully implemented. They serve as reference material   ┃
-┃  for redesign discussions in the next major development cycle.          ┃
+┃  This entire spec family is deprecated and WILL NOT be implemented.     ┃
+┃  The three-pathway Persona × Mode × Capability architecture never       ┃
+┃  delivered satisfactory user-facing functionality and is superseded.    ┃
 ┃                                                                          ┃
-┃  DO NOT USE THESE SPECS AS IMPLEMENTATION GUIDES                        ┃
-┃  STATUS: FOR REDESIGN DISCUSSION ONLY                                   ┃
+┃  Forward path:                                                           ┃
+┃    rispecs/a2a/06-hawk-inspired-next-gen.spec.md                        ┃
+┃    @miadi/episodic-memory-schema  (functional, v0.1.0)                  ┃
+┃    @miadi/a2a-contracts           (functional stub, 16 HAWK interfaces) ┃
+┃                                                                          ┃
+┃  Use this folder ONLY as historical reference. Do not extend.           ┃
 ┃                                                                          ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 \`\`\`

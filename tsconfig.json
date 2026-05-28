@@ -25,6 +25,12 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@miadi/a2a-contracts": [
+        "./packages/a2a-contracts/src/index.ts"
+      ],
+      "@miadi/episodic-memory-schema": [
+        "./packages/episodic-memory-schema/src/index.ts"
       ]
     }
   },
