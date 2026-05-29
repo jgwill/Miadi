@@ -89,9 +89,9 @@ export function PaneGrid({
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      {panes.map(p => (
+      {panes.map((p, i) => (
         <PaneCard
-          key={p.tmux_pane}
+          key={`${p.tmux_pane}-${i}`}
           pane={p}
           selected={selectedPane === p.tmux_pane}
           onClick={() => onSelect(p)}
