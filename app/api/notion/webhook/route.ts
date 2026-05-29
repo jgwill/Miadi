@@ -32,9 +32,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid JSON" }, { status: 400 })
   }
 
-  // Notion sends a verification handshake on subscription — echo it back
+  // Notion sends a verification handshake on subscription — store it and echo it back
   if ("verification_token" in body) {
-    return Response.json({ verification_token: body.verification_token })
+    const token = body.verification_token as string
+    console.log("Notion verification_token:", token)
+    await redis.set("notion:verification_token", token, { ex: 86400 })
+    return Response.json({ verification_token: token })
   }
 
   const eventType = (body.type as string) ?? "unknown"
