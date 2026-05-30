@@ -9,6 +9,8 @@
 #   tide_help                 # list everything
 #   tide_health               # which transport is live (socket vs cli) + daemon ping
 #   tide_context              # full live snapshot
+#   tide_terminals            # current tmux terminal inventory
+#   tide_detect --cwd "$PWD"  # read-only domain detection for a path/pane
 #   tide_peek 56 80           # scrollback for pane %56, 80 lines
 #   tide_steer 56 "continue"  # build a reviewed steer PROPOSAL (no send)
 #   tide_send 56 "continue"   # GUARDED send (controller mode on the runtime side)
@@ -25,6 +27,12 @@ _tide_jq() { if command -v jq >/dev/null 2>&1; then jq .; else cat; fi; }
 _tide_get() {
         # _tide_get <path-with-query>
         curl -sS "${TIDE_API_BASE}$1" | _tide_jq
+}
+
+_tide_get_params() {
+        # _tide_get_params <path> [curl -G params...]
+        local path="$1"; shift
+        curl -sS -G "${TIDE_API_BASE}${path}" "$@" | _tide_jq
 }
 
 _tide_post() {
@@ -79,6 +87,78 @@ EOF
                 return 0
         fi
         _tide_get "/api/tide/context"
+}
+
+# ── tide_terminals → GET /api/tide/terminals ────────────────────────────────
+
+tide_terminals() {
+        if [ "$1" == "--help" ] || [ "$1" == "-h" ]; then
+                cat <<'EOF'
+tide_terminals — read-only tmux terminal inventory for operator recovery.
+  GET /api/tide/terminals[?domain=<id>]
+Usage: tide_terminals [domain]
+  [domain] optional domain id filter, e.g. tide_terminals miadi
+EOF
+                return 0
+        fi
+        local domain="${1:-}"
+        if [ -n "$domain" ]; then
+                _tide_get_params "/api/tide/terminals" --data-urlencode "domain=${domain}"
+        else
+                _tide_get "/api/tide/terminals"
+        fi
+}
+
+# ── tide_detect → GET /api/tide/detect ──────────────────────────────────────
+
+tide_detect() {
+        if [ "$1" == "--help" ] || [ "$1" == "-h" ]; then
+                cat <<'EOF'
+tide_detect — read-only domain detection for a cwd and/or tmux pane.
+  GET /api/tide/detect?cwd=<path>&pane=<n|%n>
+Usage:
+  tide_detect [--cwd <path>] [--pane <n|%n>]
+Examples:
+  tide_detect --cwd "$PWD"
+  tide_detect --pane 56
+  tide_detect --cwd "$PWD" --pane %56
+EOF
+                return 0
+        fi
+
+        local cwd="" pane=""
+        while [ "$#" -gt 0 ]; do
+                case "$1" in
+                        --cwd) cwd="${2:-}"; shift 2 ;;
+                        --pane) pane="${2:-}"; shift 2 ;;
+                        *)
+                                echo "tide_detect: unknown argument '$1'" >&2
+                                tide_detect --help >&2
+                                return 2
+                                ;;
+                esac
+        done
+
+        local params=()
+        [ -n "$cwd" ] && params+=(--data-urlencode "cwd=${cwd}")
+        [ -n "$pane" ] && params+=(--data-urlencode "pane=${pane}")
+        _tide_get_params "/api/tide/detect" "${params[@]}"
+}
+
+# ── planned surfaces: help-complete stubs ───────────────────────────────────
+
+tide_sessions() {
+        cat <<'EOF'
+tide_sessions — planned wrapper for /api/tide/sessions.
+Status: scaffold only. This route is tracked by jgwill/Miadi#384.
+EOF
+}
+
+tide_mode() {
+        cat <<'EOF'
+tide_mode — planned wrapper for /api/tide/mode.
+Status: scaffold only. This route is tracked by jgwill/Miadi#384.
+EOF
 }
 
 # ── tide_peek → GET /api/tide/peek ───────────────────────────────────────────
@@ -157,6 +237,10 @@ fn_tide.sh — wrappers around the Miadi /api/tide/* surface
 
   tide_health             transport status (socket vs cli) + daemon ping
   tide_context            full live snapshot (panes by domain)
+  tide_terminals [domain] read-only tmux terminal inventory
+  tide_detect [opts]      read-only domain detection for cwd/pane
+  tide_sessions           planned sessions wrapper stub
+  tide_mode               planned mode wrapper stub
   tide_peek <pane> [n]    read pane scrollback without attaching
   tide_steer <pane> <msg> build a reviewed proposal (no send)
   tide_send  <pane> <msg> guarded send (controller mode required)
@@ -170,8 +254,8 @@ EOF
 if [ "${BASH_SOURCE[0]}" == "${0}" ]; then
         cmd="${1:-tide_help}"; shift 2>/dev/null
         case "$cmd" in
-                health|context|peek|steer|send|help) "tide_$cmd" "$@" ;;
-                tide_health|tide_context|tide_peek|tide_steer|tide_send|tide_help) "$cmd" "$@" ;;
+                health|context|terminals|detect|sessions|mode|peek|steer|send|help) "tide_$cmd" "$@" ;;
+                tide_health|tide_context|tide_terminals|tide_detect|tide_sessions|tide_mode|tide_peek|tide_steer|tide_send|tide_help) "$cmd" "$@" ;;
                 -h|--help|"") tide_help ;;
                 *) echo "unknown command: $cmd" >&2; tide_help; exit 1 ;;
         esac

@@ -42,6 +42,38 @@ export interface ContextSnapshot {
   editor_buffers?: string[]
 }
 
+/** `tide operator terminals --format json`. Read-only terminal inventory. */
+export interface TideTerminalTarget {
+  terminal_id: string
+  session_id: string
+  session_name: string
+  window_id: string
+  window_name: string
+  pane_id: string
+  cwd: string
+  pane_active: boolean
+  session_attached: number
+  pid: number
+  command: string
+  domain_id: string | null
+  domain_confidence: number
+  attach_command: string
+  switch_command: string
+  select_pane_command: string
+}
+
+export type TideTerminalsResult = TideTerminalTarget[]
+
+/** `tide detect --format json`. Null means no domain match. */
+export interface TideDetectMatch {
+  domain_id: string
+  confidence: number
+  signal_type: string
+  source_detail: string
+}
+
+export type TideDetectResult = TideDetectMatch | null
+
 /** `tide operator peek <pane> --format json`. Shape per runtime; loose pending schema. */
 export interface TidePeekResult {
   pane?: string

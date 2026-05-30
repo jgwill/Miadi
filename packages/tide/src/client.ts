@@ -15,6 +15,7 @@ import { promisify } from "node:util"
 
 import type {
   ContextSnapshot,
+  TideTerminalsResult,
   TidePeekResult,
   TideSendResult,
   TideSteerResult,
@@ -111,6 +112,11 @@ export interface GetContextOptions extends TideRunOptions {
   transport?: TransportMode
 }
 
+export interface GetTerminalsOptions extends TideRunOptions {
+  /** Optional domain filter passed through to `tide operator terminals --domain`. */
+  domain?: string
+}
+
 /** Which transport `getContext()` would use right now — a diagnostic for the operator cockpit. */
 export function describeTransport(): {
   transport: "socket" | "cli"
@@ -154,6 +160,15 @@ export async function getContext(opts: GetContextOptions = {}): Promise<ContextS
     timeoutMs: opts.timeoutMs ?? 10_000,
     cwd: opts.cwd,
   })
+}
+
+/** Operator cockpit — read-only inventory of tmux terminal targets. */
+export function getTerminals(opts: GetTerminalsOptions = {}): Promise<TideTerminalsResult> {
+  const args = ["operator", "terminals"]
+  const domain = opts.domain?.trim()
+  if (domain) args.push("--domain", domain)
+  args.push("--format", "json")
+  return runTideJson<TideTerminalsResult>(args, { timeoutMs: 8_000, ...opts })
 }
 
 /** Operator cockpit — read scrollback for a pane without attaching. `pane` is the numeric index (no `%`). */
