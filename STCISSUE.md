@@ -310,3 +310,135 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #360 - feat: Notion webhook integration stub + deep-research-foundations cherry-pick
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-27T20:25:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/360
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #360 - feat: Notion webhook integration stub + deep-research-foundations cherry-pick
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-27T20:25:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/360
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #361 - packages/ncp-story-studio
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T11:51:33Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/361
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #362 - foundation: HAWK review stub
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T18:40:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/362
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #364 - Publish @miadi/episodic-memory-schema v0.1.x
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:13:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/364
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #365 - Publish @miadi/a2a-contracts v0.1.x
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:13:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/365
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #366 - A2A v2 — HAWK-inspired layered coordination layer
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:15:12Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/366
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #367 - Deprecate rispecs/edgehub-ava/agent-system/ spec family
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:17:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/367
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #368 - Retire root-level A2A docs and audit remaining references
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:18:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/368
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #356 - app/docs/miadi-agent/storyweaver
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-29T14:00:43Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/356
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #370 - miadi-ava-html-visualizer
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-29T17:51:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/370
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
