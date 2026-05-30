@@ -1,10 +1,20 @@
-# Deep-Dive Review: Multiverse Context Spec Recommendations
+# Deep-Dive Review
 
-Date: 2026-04-29
+> **2026-05-30 refresh.** The Tide stack now exists in code (the `@miadi/tide` package, the daemon
+> Unix-socket transport, and the `/api/tide/*` routes, all landed 2026‑05‑29). For *what we have today*,
+> read **[`07-tide-stack-inventory.md`](./07-tide-stack-inventory.md)** — the authoritative, end-to-end
+> Tide inventory. The `01`–`06` files below are the **2026-04-29 spec-recommendation set** for
+> `.mia/multiverse-context-spec.md`; keep them as proposals, but they predate the runtime/package work.
 
-This folder contains recommendation artifacts for evolving `.mia/multiverse-context-spec.md` without directly mutating the draft.
+## Current
 
-## Files
+| File | Purpose |
+| --- | --- |
+| `07-tide-stack-inventory.md` | **What we have, end to end** — runtime (`ironsilk`/`tide`), `@miadi/tide`, `/api/tide/*`, UI, foundations, issues, and what's next. |
+
+## Historical — Multiverse Context Spec Recommendations (2026-04-29)
+
+Recommendation artifacts for evolving `.mia/multiverse-context-spec.md` without directly mutating the draft.
 
 | File | Purpose |
 | --- | --- |

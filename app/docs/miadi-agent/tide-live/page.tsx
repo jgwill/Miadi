@@ -13,6 +13,49 @@ interface ContextSnapshot {
   terminals: PaneData[]
 }
 
+interface HealthData {
+  ok: boolean
+  transport: {
+    selected: "socket" | "cli"
+    effective: "socket" | "cli"
+    fallback: "cli"
+    socketPath: string
+    socketAvailable: boolean
+  }
+  daemon: { pinged: boolean; ok: boolean; error: string | null }
+  timestamp: string
+}
+
+/**
+ * Transport status — surfaces GET /api/tide/health so the operator sees WHICH
+ * transport is serving live context (daemon socket vs CLI fallback) and whether
+ * the daemon is actually answering, before reading context or steering a pane.
+ */
+function TransportBadge({ health }: { health: HealthData | null }) {
+  if (!health) return null
+  const onSocket = health.transport.effective === "socket"
+  const color = onSocket ? "#4a9e5c" : "#d4a843"
+  const label = onSocket ? "socket" : "cli"
+  const detail = onSocket
+    ? `daemon live · ${health.transport.socketPath}`
+    : health.daemon.error ?? `CLI fallback · ${health.transport.socketPath}`
+  return (
+    <span
+      title={`transport: ${health.transport.effective} (selected ${health.transport.selected}, fallback ${health.transport.fallback})\ndaemon ok: ${health.daemon.ok}\n${detail}`}
+      style={{
+        display: "inline-flex", alignItems: "center", gap: 6,
+        padding: "3px 9px", borderRadius: 999,
+        border: `1px solid ${color}55`, background: `${color}12`,
+        fontFamily: "monospace", fontSize: 11, color,
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
+      transport: {label}
+      {!onSocket && <span style={{ color: "#686868", fontSize: 9 }}>daemon down</span>}
+    </span>
+  )
+}
+
 function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
   const entries = Object.entries(summary).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((s, [, n]) => s + n, 0)
@@ -41,6 +84,7 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
 
 export default function TideLivePage() {
   const [snapshot, setSnapshot] = useState<ContextSnapshot | null>(null)
+  const [health, setHealth] = useState<HealthData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedPane, setSelectedPane] = useState<PaneData | null>(null)
@@ -50,6 +94,12 @@ export default function TideLivePage() {
   const loadContext = useCallback(async () => {
     setLoading(true)
     setError(null)
+    // Health and context refresh together: the operator always sees which
+    // transport served this snapshot. Health never blocks the context view.
+    fetch("/api/tide/health")
+      .then(r => r.json())
+      .then((h: HealthData) => setHealth(h))
+      .catch(() => setHealth(null))
     try {
       const r = await fetch("/api/tide/context")
       const data = await r.json()
@@ -103,6 +153,7 @@ export default function TideLivePage() {
           <span style={{ fontFamily: "monospace", fontSize: 14, fontWeight: 700 }}>tide · live context</span>
         </div>
         <div style={{ flex: 1 }} />
+        <TransportBadge health={health} />
         {snapshot && (
           <span style={{ fontFamily: "monospace", fontSize: 10, color: "#444" }}>
             {new Date(snapshot.timestamp).toLocaleTimeString()}

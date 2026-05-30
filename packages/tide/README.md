@@ -7,6 +7,24 @@ Typed client boundary between Miadi and the **ironsilk `tide`** runtime (histori
 Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
 `rispecs/hermes-navigator/05-ui-surface.spec.md` (daemon-socket transport).
 
+## Runtime dependency — install `tide`
+
+This package is a **client**; it does not bundle the runtime. The `tide` CLI is the
+console entry point of the **`ironsilk`** PyPI package (`[project.scripts]`
+`tide = hermes_navigator.cli:main`). Install / upgrade it in the Python env the
+Next.js server can reach:
+
+```bash
+pip install -U ironsilk      # provides the `tide` CLI (currently 0.9.13)
+tide --help                  # verify
+```
+
+Source for the runtime lives at `/usr/local/src/ironsilk/runtime/` (editable:
+`pip install -e .`). `@miadi/tide` resolves the binary via `TIDE_BIN` →
+`which tide` → legacy `/home/jgi/anaconda3/bin/tide`; set `TIDE_BIN` when `tide`
+is outside the server's `PATH`. The daemon socket is resolved separately via
+`TIDE_SOCKET` (see below).
+
 ## Verbs
 
 ```ts

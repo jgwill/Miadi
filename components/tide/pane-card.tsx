@@ -30,7 +30,11 @@ export function PaneCard({
       onClick={onClick}
       style={{
         background: selected ? "#2a2a2a" : "#1e1e1e",
-        border: `1px solid ${selected ? color : "#333"}`,
+        // Longhand sides only — mixing `border` shorthand with `borderLeft`
+        // triggers React's shorthand/non-shorthand rerender warning.
+        borderTop: `1px solid ${selected ? color : "#333"}`,
+        borderRight: `1px solid ${selected ? color : "#333"}`,
+        borderBottom: `1px solid ${selected ? color : "#333"}`,
         borderLeft: `3px solid ${color}`,
         borderRadius: 8,
         padding: "10px 12px",
