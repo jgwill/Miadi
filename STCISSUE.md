@@ -442,3 +442,39 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #371 - feat(operator-cockpit): Branch 1 — consolidate tide routes to typed boundary
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-30T02:01:42Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/371
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #372 - feat(@miadi/tide): typed client package for hermes-navigator boundary
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-30T02:02:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/372
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #374 - feat(@miadi/tide): daemon Unix-socket transport with CLI fallback (operator cockpit Slice 2)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-30T02:53:52Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/374
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
