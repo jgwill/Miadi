@@ -1,0 +1,26 @@
+{
+  "name": "@miadi/tide-contract",
+  "version": "0.1.0",
+  "description": "Schema-first Tide API contract shared by Miadi and the IronSilk tide runtime.",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema/tide-api.schema.json": "./schema/tide-api.schema.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "schema",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
