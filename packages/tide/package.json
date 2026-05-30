@@ -13,7 +13,7 @@
     "src"
   ],
   "scripts": {
-    "test": "rm -rf /tmp/miadi-tide-test && ../../node_modules/.bin/tsc -p tsconfig.test.json && node --test /tmp/miadi-tide-test/test/*.test.js"
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-tide-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
   },
   "keywords": [
     "miadi",

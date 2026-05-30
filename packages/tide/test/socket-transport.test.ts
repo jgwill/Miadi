@@ -109,6 +109,29 @@ test("isSocketAvailable: false when missing, true when a socket is listening", a
   }
 })
 
+test("describeTransport reflects socket availability (the /api/tide/health data source)", async () => {
+  const snap = snapshotEnv()
+  const dir = mkdtempSync(join(tmpdir(), "miadi-tide-"))
+  const sockPath = join(dir, "daemon.sock")
+  let server: Server | undefined
+  try {
+    process.env.TIDE_SOCKET = sockPath
+    let d = describeTransport()
+    assert.equal(d.socketPath, sockPath)
+    assert.equal(d.socketAvailable, false)
+    assert.equal(d.transport, "cli")
+
+    server = await startFakeDaemon(sockPath, (req) => ok(req.request_id, "pong"))
+    d = describeTransport()
+    assert.equal(d.socketAvailable, true)
+    assert.equal(d.transport, "socket")
+  } finally {
+    server?.close()
+    restoreEnv(snap)
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("getContext() uses the daemon socket when it is up", async () => {
   const snap = snapshotEnv()
   const dir = mkdtempSync(join(tmpdir(), "miadi-tide-"))

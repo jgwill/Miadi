@@ -1,5 +1,5 @@
 {
-  "//": "Standalone build for `npm test`: compiles src+test to CJS in /tmp so node --test can run without extension/ESM-resolution friction. Not part of the app build.",
+  "//": "Standalone build for `npm test`: compiles src+test to CJS so node --test can run without extension/ESM-resolution friction. `npm test` overrides outDir with a per-user `mktemp -d` (cross-user safe); the `.tmp-test` default below only applies to a bare `tsc -p` run and is gitignored. Not part of the app build.",
   "compilerOptions": {
     "module": "commonjs",
     "moduleResolution": "node",
@@ -10,7 +10,7 @@
     "strict": true,
     "types": ["node"],
     "rootDir": ".",
-    "outDir": "/tmp/miadi-tide-test",
+    "outDir": "./.tmp-test",
     "noEmit": false,
     "incremental": false
   },
