@@ -52,9 +52,23 @@ All of the above. It is low-risk: additive package + one config line + three dro
 refactors; legacy-path fallback preserves current Gaia behavior; no transport rewrite, no
 install, no lockfile/buildinfo churn.
 
-## Next unimplemented slice (after this)
-The **daemon/Unix-socket transport** behind the same `client.ts` interface: `tide daemon`
-emits a `*.sock`; `client.ts` gains a `SocketTransport` chosen over `execFile` when the socket
-exists (CLI stays as fallback). Then the **schema-first contract** (`tide-api.schema.json` →
-generated `types.ts`) and the **workspace dep + dist build** (replace the tsconfig alias with
-`@miadi/tide: workspace:*`). UI convergence (feed `navigator` with live data) is a separate branch.
+## Slice 2 — Daemon Unix-socket transport ✅ (2026-05-29, Ref jgwill/Miadi#373)
+Implemented behind the same verbs. `packages/tide/src/socket.ts` speaks the runtime's
+`hermes.navigator.daemon.v1` protocol (newline-delimited JSON over the Unix socket at
+`${HNAVIG_HOME|HERMES_HOME|~/.miadi/navigator}/daemon.sock`, override `TIDE_SOCKET`).
+`getContext()` is now `auto`: daemon socket when up, CLI fallback on absence **or** daemon error;
+`socket`/`cli` modes available. `peek`/`steerProposal`/`send` stay CLI (no daemon action for them).
+Added `pingDaemon()` + `describeTransport()` diagnostics. Verified by `packages/tide/test/socket-transport.test.ts`
+(7 tests: fake daemon + fake `tide` bin, no live daemon) via `npm test`.
+
+## Next unimplemented slice (Slice 3)
+1. **`GET /api/tide/health`** — the operator-cockpit surface: return `describeTransport()` +
+   `pingDaemon()` so a Hermes/Ava/Miadi session sees *which transport is live and whether the
+   daemon answers* before reading context or proposing a steer.
+2. **Schema-first contract** — `tide-api.schema.json` as the single source of truth → generated
+   `types.ts` (`openapi-typescript`/`json-schema-to-ts`); CI fails on schema/type drift.
+3. **Daemon actions for operator verbs** — once the runtime exposes `peek`/`steer`/`send` as socket
+   actions, move them off CLI behind the unchanged verb signatures.
+4. **Workspace dep + dist build** — replace the tsconfig alias with `@miadi/tide: workspace:*`.
+
+UI convergence (feed the `navigator` structure with live data) remains a separate branch.

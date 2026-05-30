@@ -1,0 +1,18 @@
+{
+  "//": "Standalone build for `npm test`: compiles src+test to CJS in /tmp so node --test can run without extension/ESM-resolution friction. Not part of the app build.",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "/tmp/miadi-tide-test",
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

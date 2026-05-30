@@ -1,8 +1,8 @@
 {
   "name": "@miadi/tide",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Typed client boundary for the ironsilk `tide` runtime. CLI-fallback transport now; daemon/Unix-socket transport planned (see README).",
+  "description": "Typed client boundary for the ironsilk `tide` runtime. Daemon Unix-socket transport with CLI fallback.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -12,6 +12,9 @@
   "files": [
     "src"
   ],
+  "scripts": {
+    "test": "rm -rf /tmp/miadi-tide-test && ../../node_modules/.bin/tsc -p tsconfig.test.json && node --test /tmp/miadi-tide-test/test/*.test.js"
+  },
   "keywords": [
     "miadi",
     "tide",

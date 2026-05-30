@@ -1,12 +1,14 @@
 // `@miadi/tide` client boundary — the single place Miadi talks to the `tide` runtime.
 //
-// Transport today: one-shot CLI invocation (`tide <verb> --format json`) via
-// `execFile` with ARGUMENT ARRAYS (no shell), which removes the shell-injection
-// surface the old routes had to hand-escape around.
+// Two transports behind one verb surface:
+//   • DAEMON   — newline-delimited JSON over the `tide daemon` Unix socket
+//                (hermes.navigator.daemon.v1). Preferred for `getContext` when up.
+//   • CLI      — one-shot `tide <verb> --format json` via `execFile` with ARGUMENT
+//                ARRAYS (no shell). Always the fallback; the only path for the
+//                operator verbs (`peek`/`steerProposal`/`send`), which the daemon
+//                does not expose as socket actions.
 //
-// Transport tomorrow (documented, NOT built here): a long-lived `tide daemon`
-// over a Unix domain socket. `client.ts` will gain a `SocketTransport` selected
-// when the socket exists, with this CLI path kept as the fallback. See README.md.
+// Verb signatures are the stable surface; transport selection is internal.
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
@@ -17,6 +19,12 @@ import type {
   TideSendResult,
   TideSteerResult,
 } from "./types"
+import {
+  daemonRequest,
+  isSocketAvailable,
+  resolveSocketPath,
+  TideDaemonError,
+} from "./socket"
 
 const pExecFile = promisify(execFile)
 
@@ -91,13 +99,60 @@ export async function runTideJson<T = unknown>(
   }
 }
 
+// ── Transport selection (context) ───────────────────────────────────────────
+
+export type TransportMode = "auto" | "socket" | "cli"
+
+export interface GetContextOptions extends TideRunOptions {
+  /**
+   * "auto" (default): use the daemon socket if it is up, otherwise the CLI.
+   * "socket": daemon only (throws if unavailable). "cli": force the CLI.
+   */
+  transport?: TransportMode
+}
+
+/** Which transport `getContext()` would use right now — a diagnostic for the operator cockpit. */
+export function describeTransport(): {
+  transport: "socket" | "cli"
+  socketPath: string
+  socketAvailable: boolean
+} {
+  const socketPath = resolveSocketPath()
+  const socketAvailable = isSocketAvailable(socketPath)
+  return { transport: socketAvailable ? "socket" : "cli", socketPath, socketAvailable }
+}
+
+/** Liveness probe against the daemon (`ping` → `pong`). False when the socket is down or silent. */
+export async function pingDaemon(timeoutMs = 2_000): Promise<boolean> {
+  if (!isSocketAvailable()) return false
+  try {
+    return (await daemonRequest<string>("ping", {}, { timeoutMs })) === "pong"
+  } catch {
+    return false
+  }
+}
+
 // ── Typed verbs ────────────────────────────────────────────────────────────
 
-/** R2 — full live context snapshot. */
-export function getContext(opts?: TideRunOptions): Promise<ContextSnapshot> {
+/**
+ * R2 — full live context snapshot. Prefers the daemon socket (no Python spawn);
+ * falls back to the CLI when the daemon is down or errors (in "auto" mode).
+ */
+export async function getContext(opts: GetContextOptions = {}): Promise<ContextSnapshot> {
+  const mode = opts.transport ?? "auto"
+  if (mode !== "cli" && isSocketAvailable()) {
+    try {
+      return await daemonRequest<ContextSnapshot>("get_context", {}, { timeoutMs: opts.timeoutMs })
+    } catch (err) {
+      if (mode === "socket") throw err
+      // auto: daemon present but failed — fall through to the CLI transport.
+    }
+  } else if (mode === "socket") {
+    throw new TideDaemonError("daemon socket unavailable", "unavailable")
+  }
   return runTideJson<ContextSnapshot>(["context", "--format", "json"], {
-    timeoutMs: 10_000,
-    ...opts,
+    timeoutMs: opts.timeoutMs ?? 10_000,
+    cwd: opts.cwd,
   })
 }
 
