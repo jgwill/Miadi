@@ -137,10 +137,21 @@ def test_full_example_file_parses(tmp_path: Path) -> None:
     assert len(ironsilk.relations) >= 1
 
 
+def test_miadi_home_overrides_legacy_config_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    override = tmp_path / "miadi-home"
+    monkeypatch.setenv("MIADI_HOME", str(override))
+    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path / "navigator-home"))
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes-home"))
+    assert get_config_dir() == override.resolve()
+
+
 def test_hnavig_home_overrides_default_config_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "navigator-home"
+    monkeypatch.delenv("MIADI_HOME", raising=False)
     monkeypatch.setenv("HNAVIG_HOME", str(override))
     monkeypatch.delenv("HERMES_HOME", raising=False)
     assert get_config_dir() == override.resolve()
@@ -150,33 +161,29 @@ def test_hermes_home_used_when_hnavig_home_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "hermes-home"
+    monkeypatch.delenv("MIADI_HOME", raising=False)
     monkeypatch.delenv("HNAVIG_HOME", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(override))
     assert get_config_dir() == override.resolve()
 
 
-def test_get_config_dir_falls_back_when_default_home_is_unusable(
+def test_get_config_dir_defaults_to_miadi_navigator(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home = tmp_path / "home"
     home.mkdir()
-    blocked = home / ".hermes"
-    blocked.mkdir()
-    blocked.chmod(0)
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("MIADI_HOME", raising=False)
     monkeypatch.delenv("HNAVIG_HOME", raising=False)
     monkeypatch.delenv("HERMES_HOME", raising=False)
-    monkeypatch.delenv("XDG_STATE_HOME", raising=False)
-    try:
-        assert get_config_dir() == home / ".local" / "state" / "hermes-navigator"
-    finally:
-        blocked.chmod(0o700)
+    assert get_config_dir() == home / ".miadi" / "navigator"
 
 
 def test_default_stores_follow_hnavig_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "demo-home"
+    monkeypatch.delenv("MIADI_HOME", raising=False)
     monkeypatch.setenv("HNAVIG_HOME", str(override))
     monkeypatch.delenv("HERMES_HOME", raising=False)
 

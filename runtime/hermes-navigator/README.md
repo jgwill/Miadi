@@ -10,10 +10,10 @@
 > planned.
 > Once the product name is confirmed, `ironsilk` will transition to the canonical name.
 >
-> **State-root note** — `~/.hermes` is also transitional. A product-owned
-> dotfolder such as `~/.ironsilk` or `~/.miadi` must still be chosen before
-> this becomes a durable user-state contract. Workspace/project config now
-> lives at `.miadi/tide.yaml`.
+> **State-root note** — `~/.miadi/navigator` is the canonical default runtime
+> state root. Legacy `~/.hermes`, `HNAVIG_HOME`, and `HERMES_HOME` references are
+> migration debt; `MIADI_HOME` is the preferred override. Workspace/project
+> config lives at `.miadi/tide.yaml`.
 
 ### Naming Migration Debt
 
@@ -22,8 +22,10 @@
 | `hnavig` CLI | Delete/rename now | not published as a console alias |
 | `runtime/hermes-navigator` | Migration debt | repository path/package layout |
 | `hermes_navigator` | Migration debt | Python import/module path |
-| `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | state-root env vars |
-| `~/.hermes` | Migration debt | current default state root; likely Miadi-owned replacement |
+| `MIADI_HOME` | Current contract | preferred state-root env var |
+| `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | legacy state-root env vars |
+| `~/.miadi/navigator` | Current contract | default Navigator state root |
+| `~/.hermes` | Migration debt | legacy state root |
 | `.miadi/tide.yaml` | Current contract | workspace/project config filename |
 | `hermes-navigator.service` | Migration debt | user-service unit name |
 
@@ -54,9 +56,9 @@ cd runtime/hermes-navigator
 pip install -e .
 
 # Configure domains
-mkdir -p ~/.hermes
-cp examples/domains.yml ~/.hermes/domains.yml
-# Edit ~/.hermes/domains.yml to match your domain roots
+mkdir -p ~/.miadi/navigator
+cp examples/domains.yml ~/.miadi/navigator/domains.yml
+# Edit ~/.miadi/navigator/domains.yml to match your domain roots
 
 # Detect domain for current directory
 tide detect
@@ -96,7 +98,7 @@ tide session attach ava-260512
 ## Fast Demo Path For This Branch
 
 Want to try the workspace/context slice without touching your real
-`~/.hermes` state?
+`~/.miadi/navigator` state?
 
 ```bash
 cd runtime/hermes-navigator
@@ -105,7 +107,7 @@ pip install -e .
 ```
 
 What this does:
-- sets `HNAVIG_HOME` to an isolated temp directory
+- sets `HNAVIG_HOME` to an isolated temp directory for legacy compatibility
 - writes a one-domain config pointed at the repo you pass in
 - captures a persisted context snapshot when the demo scene is frozen
 - runs `detect`, `ecf observe`, `scene activate`, `scene list`, `scene snapshot`, and `scene resume`
@@ -118,11 +120,18 @@ export HNAVIG_HOME=/tmp/tide-demo
 tide detect --cwd /usr/local/src/mightyeagle
 ```
 
+Preferred override for new setups:
+
+```bash
+export MIADI_HOME=/tmp/tide-demo
+tide detect --cwd /usr/local/src/mightyeagle
+```
+
 ---
 
 ## Configuration
 
-### `~/.hermes/domains.yml` — Domain Registry
+### `~/.miadi/navigator/domains.yml` — Domain Registry
 
 ```yaml
 domains:
@@ -147,14 +156,14 @@ domains:
 
 See `examples/domains.yml` for a full example.
 
-### `~/.hermes/config.yml` — Navigator Config
+### `~/.miadi/navigator/config.yml` — Navigator Config
 
 ```yaml
 mode: observer           # observer | controller
 daemon_interval: 5.0     # seconds between context polls
-session_db: ~/.hermes/sessions.db
-context_log: ~/.hermes/context/log.ndjson
-domains_config: ~/.hermes/domains.yml
+session_db: ~/.miadi/navigator/sessions.db
+context_log: ~/.miadi/navigator/context/log.ndjson
+domains_config: ~/.miadi/navigator/domains.yml
 ```
 
 See `examples/config.yml` for full options.
@@ -253,7 +262,8 @@ metadata, drift summary, stale/last-seen hints, and safe entry commands. It does
 not capture scrollback unless `--target` is provided.
 
 Add `--write` to save a portable Markdown and JSON handoff under
-`HNAVIG_HOME/operator/checkpoints/`. This serializes the same checkpoint report;
+`MIADI_HOME/operator/checkpoints/` (or the resolved Navigator state directory).
+This serializes the same checkpoint report;
 it does not attach, resume, or mutate terminals.
 
 `operator steer-proposal` creates a reviewed-message artifact for a specific
@@ -344,9 +354,9 @@ tide daemon --interval 10
 tide scene activate /path/to/project --launch
 
 # Daemon writes to:
-#   ~/.hermes/context/latest.json    (last snapshot)
-#   ~/.hermes/context/log.ndjson     (rolling log)
-#   ~/.hermes/daemon.pid             (PID file)
+#   ~/.miadi/navigator/context/latest.json    (last snapshot)
+#   ~/.miadi/navigator/context/log.ndjson     (rolling log)
+#   ~/.miadi/navigator/daemon.pid             (PID file)
 ```
 
 ### User Service
@@ -370,10 +380,10 @@ tide service stop
 tide service uninstall
 ```
 
-If `~/.hermes` exists but is not accessible to your current user, Navigator
-falls back to `~/.local/state/hermes-navigator`. If `systemctl --user` is
-unavailable, keep using `tide daemon` in a terminal or a local process manager
-until the desktop session imports user services.
+If `~/.miadi/navigator` exists but is not accessible to your current user,
+Navigator falls back to `~/.local/state/hermes-navigator`. If `systemctl --user`
+is unavailable, keep using `tide daemon` in a terminal or a local process
+manager until the desktop session imports user services.
 
 ### Desktop App / Overlay
 
@@ -407,7 +417,7 @@ domains.yml ──► DomainDetector ──► ContextEngine ──► Daemon
 **Data flow (Phase 1):**
 1. `DomainDetector` reads `domains.yml` and detects domain identity for tmux panes
 2. `ContextEngine` polls tmux and desktop windows every N seconds and builds `ContextSnapshot`
-3. `Daemon` runs `ContextEngine.start_continuous()` and writes to `~/.hermes/`
+3. `Daemon` runs `ContextEngine.start_continuous()` and writes to `~/.miadi/navigator/`
 4. `tide` commands query the daemon or directly invoke detection/focus
 
 ---
