@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react"
 import Link from "next/link"
-import { DomainGroup, type PaneData } from "@/components/tide/pane-card"
+import { DomainGroup, type PaneData, type PaneDrift } from "@/components/tide/pane-card"
 import { PaneInspector } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 
@@ -82,8 +82,47 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
   )
 }
 
+function panesWithDrift(
+  current: ContextSnapshot | null,
+  previous: ContextSnapshot | null,
+): PaneData[] {
+  if (!current) return []
+
+  const previousByPane = new Map(previous?.terminals.map(pane => [pane.tmux_pane, pane]) ?? [])
+  const currentPaneIds = new Set(current.terminals.map(pane => pane.tmux_pane))
+
+  const livePanes = current.terminals.map(pane => {
+    const prior = previousByPane.get(pane.tmux_pane)
+    let drift: PaneDrift | undefined
+    if (previous) {
+      if (!prior) {
+        drift = "new"
+      } else if (
+        prior.cwd !== pane.cwd ||
+        prior.domain_id !== pane.domain_id ||
+        prior.pid !== pane.pid
+      ) {
+        drift = "moved"
+      }
+    }
+    return drift ? { ...pane, drift } : pane
+  })
+
+  const stalePanes =
+    previous?.terminals
+      .filter(pane => !currentPaneIds.has(pane.tmux_pane))
+      .map(pane => ({ ...pane, is_active: false, drift: "stale" as const })) ?? []
+
+  return [...livePanes, ...stalePanes]
+}
+
 export default function TideLivePage() {
-  const [snapshot, setSnapshot] = useState<ContextSnapshot | null>(null)
+  const [snapshots, setSnapshots] = useState<{
+    current: ContextSnapshot | null
+    previous: ContextSnapshot | null
+  }>({ current: null, previous: null })
+  const snapshot = snapshots.current
+  const previousSnapshot = snapshots.previous
   const [health, setHealth] = useState<HealthData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -104,7 +143,7 @@ export default function TideLivePage() {
       const r = await fetch("/api/tide/context")
       const data = await r.json()
       if (data.error) throw new Error(data.error)
-      setSnapshot(data)
+      setSnapshots(prev => ({ current: data, previous: prev.current }))
     } catch (e) {
       setError(e instanceof Error ? e.message : "failed to load context")
     } finally {
@@ -114,9 +153,11 @@ export default function TideLivePage() {
 
   useEffect(() => { loadContext() }, [loadContext])
 
+  const driftPanes = panesWithDrift(snapshot, previousSnapshot)
+
   const grouped = snapshot
     ? Object.entries(
-        snapshot.terminals.reduce<Record<string, PaneData[]>>((acc, t) => {
+        driftPanes.reduce<Record<string, PaneData[]>>((acc, t) => {
           const key = t.domain_id ?? "unknown"
           if (!acc[key]) acc[key] = []
           acc[key].push(t)
@@ -145,12 +186,12 @@ export default function TideLivePage() {
         display: "flex", alignItems: "center", gap: 16,
         background: "#111",
       }}>
-        <Link href="/docs/miadi-agent" style={{ color: "#555", textDecoration: "none", fontSize: 12, fontFamily: "monospace" }}>
-          ← miadi-agent
+        <Link href="/docs/miadi-agent/tide" style={{ color: "#555", textDecoration: "none", fontSize: 12, fontFamily: "monospace" }}>
+          ← tide docs
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843" }} />
-          <span style={{ fontFamily: "monospace", fontSize: 14, fontWeight: 700 }}>tide · live context</span>
+          <span style={{ fontFamily: "monospace", fontSize: 14, fontWeight: 700 }}>tide · cockpit</span>
         </div>
         <div style={{ flex: 1 }} />
         <TransportBadge health={health} />

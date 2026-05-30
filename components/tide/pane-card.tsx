@@ -2,6 +2,8 @@
 
 import { DomainBadge, ConfidenceBar, domainColor } from "./domain-badge"
 
+export type PaneDrift = "new" | "moved" | "stale"
+
 export interface PaneData {
   tmux_pane: string      // e.g. "%56"
   pid: number
@@ -11,6 +13,7 @@ export interface PaneData {
   is_active: boolean
   recent_commands: string[]
   captured_at: string
+  drift?: PaneDrift
 }
 
 export function PaneCard({
@@ -24,6 +27,11 @@ export function PaneCard({
 }) {
   const color = domainColor(pane.domain_id)
   const lastCmd = pane.recent_commands[pane.recent_commands.length - 1]
+  const drift =
+    pane.drift === "new" ? { label: "new", title: "New since last refresh", color: "#4a9e5c" } :
+    pane.drift === "moved" ? { label: "~ moved", title: "Changed cwd/domain since last refresh", color: "#d4a843" } :
+    pane.drift === "stale" ? { label: "fading", title: "Present in previous snapshot, missing now", color: "#686868" } :
+    null
 
   return (
     <div
@@ -40,7 +48,7 @@ export function PaneCard({
         padding: "10px 12px",
         cursor: onClick ? "pointer" : "default",
         transition: "all .15s",
-        opacity: pane.domain_id ? 1 : 0.6,
+        opacity: pane.drift === "stale" ? 0.35 : pane.domain_id ? 1 : 0.6,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
@@ -53,6 +61,18 @@ export function PaneCard({
             background: "#4a9e5c22", border: "1px solid #4a9e5c60", color: "#4a9e5c",
             fontFamily: "monospace", letterSpacing: ".08em",
           }}>ACTIVE</span>
+        )}
+        {drift && (
+          <span
+            title={drift.title}
+            style={{
+              fontSize: 9, padding: "1px 6px", borderRadius: 999,
+              background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
+              color: drift.color, fontFamily: "monospace",
+            }}
+          >
+            {drift.label}
+          </span>
         )}
         <div style={{ marginLeft: "auto" }}>
           <ConfidenceBar value={pane.domain_confidence} />
