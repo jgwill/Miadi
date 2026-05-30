@@ -31,6 +31,9 @@
       ],
       "@miadi/episodic-memory-schema": [
         "./packages/episodic-memory-schema/src/index.ts"
+      ],
+      "@miadi/tide": [
+        "./packages/tide/src/index.ts"
       ]
     }
   },

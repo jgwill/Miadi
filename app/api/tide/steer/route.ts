@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { exec } from "child_process"
-import { promisify } from "util"
-
-const execAsync = promisify(exec)
+import { send, steerProposal } from "@miadi/tide"
 
 export async function POST(req: NextRequest) {
   let body: { pane?: unknown; message?: unknown; execute?: unknown }
@@ -19,27 +16,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
   }
 
-  // Sanitize: no shell metacharacters in the pane ID (already validated as digits above)
-  const safeMessage = message.replace(/'/g, "'\\''")
-
+  // No manual shell escaping: @miadi/tide invokes via execFile arg-arrays (no shell).
   try {
     if (execute) {
-      // Actually send to the pane
-      const { stdout } = await execAsync(
-        `/home/jgi/anaconda3/bin/tide operator send %${pane} --message '${safeMessage}' --run --format json`,
-        { timeout: 10000 }
-      )
-      return NextResponse.json({ mode: "sent", result: JSON.parse(stdout) })
-    } else {
-      // Dry-run: just build the proposal
-      const { stdout } = await execAsync(
-        `/home/jgi/anaconda3/bin/tide operator steer-proposal %${pane} --message '${safeMessage}' --peek-lines 10 --format json`,
-        { timeout: 10000 }
-      )
-      return NextResponse.json({ mode: "proposal", result: JSON.parse(stdout) })
+      const result = await send(pane, message)
+      return NextResponse.json({ mode: "sent", result })
     }
+    const result = await steerProposal(pane, message, 10)
+    return NextResponse.json({ mode: "proposal", result })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "/home/jgi/anaconda3/bin/tide operator failed"
+    const msg = err instanceof Error ? err.message : "tide operator failed"
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 }

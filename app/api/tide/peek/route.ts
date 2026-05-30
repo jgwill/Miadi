@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { exec } from "child_process"
-import { promisify } from "util"
-
-const execAsync = promisify(exec)
+import { peek } from "@miadi/tide"
 
 export async function GET(req: NextRequest) {
   const pane = req.nextUrl.searchParams.get("pane")
@@ -14,11 +11,8 @@ export async function GET(req: NextRequest) {
   const linesInt = Math.min(200, Math.max(1, parseInt(lines, 10) || 30))
 
   try {
-    const { stdout } = await execAsync(
-      `/home/jgi/anaconda3/bin/tide operator peek %${pane} --lines ${linesInt} --format json`,
-      { timeout: 8000 }
-    )
-    return NextResponse.json(JSON.parse(stdout))
+    const data = await peek(pane, linesInt)
+    return NextResponse.json(data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide operator peek failed"
     return NextResponse.json({ error: msg }, { status: 500 })

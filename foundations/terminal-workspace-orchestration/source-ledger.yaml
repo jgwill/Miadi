@@ -1,0 +1,355 @@
+meta:
+  packet: terminal-workspace-orchestration
+  generated: 2026-05-29
+  method: deep-research-foundations
+  verification_status: mixed   # most live-web-verified; 3 training-knowledge-only (noted verified:false)
+  lanes:
+    - human-computer-interaction-activity-workspace-model
+    - terminal-multiplexing-and-session-persistence
+    - multi-entity-observability-and-dashboards
+    - runtime-integration-and-api-evolution
+
+sources:
+  # ── HCI — Activity-Based Computing & workspace taxonomy ──────────────────
+  - id: bardram-abc-chi06
+    field: hci
+    title: "Support for Activity-Based Computing in a Personal Computing Operating System"
+    url: https://dl.acm.org/doi/10.1145/1124772.1124930
+    doi: 10.1145/1124772.1124930
+    supports: "workspace = ABC 'activity' — suspendable/resumable resource bundle"
+    verified: true
+  - id: bardram-acc-cacm19
+    field: hci
+    title: "Activity-Centric Computing Systems (CACM 62(8))"
+    url: https://dl.acm.org/doi/10.1145/3325901
+    doi: 10.1145/3325901
+    supports: "activity as HCI primitive; roaming; suspend/resume taxonomy"
+    verified: true
+  - id: henderson-card-rooms-86
+    field: hci
+    title: "Rooms: Multiple Virtual Workspaces to Reduce Space Contention"
+    url: https://dl.acm.org/doi/10.1145/24054.24056
+    doi: 10.1145/24054.24056
+    supports: "spatial/room metaphor; users orient by 'where'; reduces window thrashing"
+    verified: true
+  - id: kersten-murphy-mylyn-06
+    field: hci
+    title: "Using Task Contexts to Improve Programmer Productivity (Mylyn)"
+    url: https://www.semanticscholar.org/paper/7e19fe0cd5bd7730302b9ce4c046fb0712493dd5
+    doi: 10.1145/1181775.1181777
+    supports: "degree-of-interest task context; profile = DOI filter on one project"
+    verified: true
+  - id: voida-reframing-uist08
+    field: hci
+    title: "Re-framing the Desktop Interface Around the Activities of Knowledge Work (Giornata)"
+    url: https://ecl.cc.gatech.edu/sites/default/files/publications/C.69-Voida-UIST-2008.pdf
+    doi: 10.1145/1449715.1449731
+    supports: "activity as organizing principle for the desktop"
+    verified: true
+  - id: vetter-dedicated-workspaces-chb16
+    field: hci
+    title: "Dedicated Workspaces: Faster Resumption Times and Reduced Cognitive Load"
+    url: https://www.sciencedirect.com/science/article/abs/pii/S0747563216302308
+    doi: 10.1016/j.chb.2016.05.030
+    supports: "empirical: ~10s faster resumption with dedicated per-task workspaces"
+    verified: true
+  - id: jeuris-laevo-uist14
+    field: hci
+    title: "Laevo: A Temporal Desktop Interface for Integrated Knowledge Work"
+    url: https://dl.acm.org/doi/10.1145/2642918.2647391
+    doi: 10.1145/2642918.2647391
+    supports: "activity lifecycle created→active→suspended→archived = Scene.status mapping"
+    verified: true
+  - id: robertson-scalable-fabric-avi04
+    field: hci
+    title: "Scalable Fabric: Flexible Task Management"
+    url: https://www.patrickbaudisch.com/publications/2004-Robertson-AVI04-ScalableFabric.pdf
+    doi: 10.1145/989863.989887
+    supports: "named task groups; spatial memory accelerates task switching"
+    verified: true
+  - id: ringel-virtual-desktop-chi03
+    field: hci
+    title: "When One Isn't Enough: Virtual Desktop Usage Strategies"
+    url: https://www.microsoft.com/en-us/research/publication/one-isnt-enough-analysis-virtual-desktop-usage-strategies-implications-design/
+    doi: 10.1145/765891.766022
+    supports: "taxonomy of desktop-organization strategies; supports dedicated-per-task"
+    verified: true
+  - id: nng-consistency-21
+    field: hci
+    title: "Maintain Consistency and Adhere to Standards (NN/g)"
+    url: https://www.nngroup.com/articles/consistency-and-standards/
+    doi: null
+    supports: "dual vocabulary (scene≡workspace) is a cognitive tax; retire it"
+    verified: true
+  - id: vscode-workspaces-docs
+    field: hci
+    title: "What is a VS Code workspace?"
+    url: https://code.visualstudio.com/docs/editing/workspaces/workspaces
+    doi: null
+    supports: "product nesting: folder ≈ workspace; no separate 'project'"
+    verified: true
+  - id: jetbrains-workspaces-24
+    field: hci
+    title: "Workspaces in IntelliJ IDEA"
+    url: https://blog.jetbrains.com/idea/2024/08/workspaces-in-intellij-idea/
+    doi: null
+    supports: "product nesting: workspace > project (opposite of VS Code) — keep Miadi's stable"
+    verified: true
+  - id: arc-spaces
+    field: hci
+    title: "Arc Browser — Spaces: Distinct Browsing Areas"
+    url: https://resources.arc.net/hc/en-us/articles/19228064149143-Spaces-Distinct-Browsing-Areas
+    doi: null
+    supports: "Space vs Profile split = workspace vs profile parameterization"
+    verified: false   # page 403; vocabulary confirmed via secondary UX analyses
+  - id: leontiev-activity-78
+    field: hci
+    title: "Activity, Consciousness, and Personality (Leontiev)"
+    url: null
+    doi: null
+    supports: "activity/action/operation three-tier hierarchy underpinning ABC"
+    verified: false   # training knowledge
+
+  # ── Terminal multiplexing & session persistence (inspiration) ────────────
+  - id: tmux-wiki-getting-started
+    field: terminal-persistence
+    title: "tmux Wiki — Getting Started"
+    url: https://github.com/tmux/tmux/wiki/Getting-Started
+    doi: null
+    supports: "server→session→window→pane; grouped sessions for observers"
+    verified: true
+  - id: zellij-session-resurrection
+    field: terminal-persistence
+    title: "Zellij — Session Resurrection"
+    url: https://zellij.dev/documentation/session-resurrection.html
+    doi: null
+    supports: "1s serialization; 'Press ENTER to run' consent-before-replay"
+    verified: true
+  - id: zellij-039-release
+    field: terminal-persistence
+    title: "Zellij 0.39.0 — Session Resurrection & UI components"
+    url: https://zellij.dev/news/session-resurrection-ui-components/
+    doi: null
+    supports: "built-in resurrection shipped Nov 2023"
+    verified: true
+  - id: tmux-resurrect
+    field: terminal-persistence
+    title: "tmux-resurrect"
+    url: https://github.com/tmux-plugins/tmux-resurrect
+    doi: null
+    supports: "explicit restore; program allowlist (an anti-pattern to avoid)"
+    verified: true
+  - id: tmux-continuum
+    field: terminal-persistence
+    title: "tmux-continuum"
+    url: https://github.com/tmux-plugins/tmux-continuum
+    doi: null
+    supports: "automatic save / invisible-save, intentional-restore pattern"
+    verified: true
+  - id: waveterm-workspaces
+    field: terminal-persistence
+    title: "Wave Terminal — Workspaces"
+    url: https://docs.waveterm.dev/workspaces
+    doi: null
+    supports: "SQLite-versioned state; block-as-typed-widget; ephemeral vs saved"
+    verified: true
+  - id: wezterm-workspaces
+    field: terminal-persistence
+    title: "WezTerm — Workspaces recipe"
+    url: https://wezterm.org/recipes/workspaces.html
+    doi: null
+    supports: "workspace = label grouping windows; in-process (no durable persistence — caution)"
+    verified: true
+  - id: sesh
+    field: terminal-persistence
+    title: "sesh — smart tmux session manager"
+    url: https://github.com/joshmedeski/sesh
+    doi: null
+    supports: "TOML workspace-as-file; zoxide frecency; auto-name from git remote"
+    verified: true
+  - id: tmux-vs-zellij-2026
+    field: terminal-persistence
+    title: "Terminal Multiplexers: tmux vs Zellij (2026)"
+    url: https://dasroot.net/posts/2026/02/terminal-multiplexers-tmux-vs-zellij-comparison/
+    doi: null
+    supports: "persistence/config/plugin tradeoffs"
+    verified: true
+  - id: warp-features
+    field: terminal-persistence
+    title: "Warp — all features"
+    url: https://www.warp.dev/all-features
+    doi: null
+    supports: "block-as-atomic-output; Warp Drive workflow-as-artifact (cloud lock-in caution)"
+    verified: true
+  - id: wezterm-session-mgmt-blog
+    field: terminal-persistence
+    title: "Session management in WezTerm (without tmux)"
+    url: https://fredrikaverpil.github.io/blog/2024/10/20/session-management-in-wezterm-without-tmux/
+    doi: null
+    supports: "workspace-switch workflow"
+    verified: true
+  - id: abduco
+    field: terminal-persistence
+    title: "abduco — session attach/detach"
+    url: https://www.brain-dump.org/projects/abduco/
+    doi: null
+    supports: "minimal viable session = name → process + socket"
+    verified: true
+
+  # ── Multi-entity observability & dashboard design ────────────────────────
+  - id: shneiderman-eyes-have-it-96
+    field: observability
+    title: "The Eyes Have It: A Task by Data Type Taxonomy (Visual Info-Seeking Mantra)"
+    url: https://infovis-wiki.net/wiki/Visual_Information-Seeking_Mantra
+    doi: 10.1109/VL.1996.545307
+    supports: "overview first, zoom & filter, details on demand"
+    verified: true
+  - id: munzner-vad-2014
+    field: observability
+    title: "Visualization Analysis and Design (Munzner)"
+    url: https://www.cs.ubc.ca/~tmm/vadbook/
+    doi: 10.1201/b17511
+    supports: "encoding must match data type; confidence = quantitative ordered channel"
+    verified: true
+  - id: grafana-dashboard-best-practices
+    field: observability
+    title: "Grafana — Dashboard Best Practices"
+    url: https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/
+    doi: null
+    supports: "single-pane-of-glass; signal-vs-noise; the 'unknown' bucket is noise"
+    verified: true
+  - id: smashing-realtime-dashboards-25
+    field: observability
+    title: "UX Strategies for Real-Time Dashboards"
+    url: https://www.smashingmagazine.com/2025/09/ux-strategies-real-time-dashboards/
+    doi: null
+    supports: "optimistic render; flicker prevention; 'what changed'; staleness; skeletons"
+    verified: true
+  - id: agentic-design-confidence
+    field: observability
+    title: "Confidence Visualization UI Patterns"
+    url: https://agentic-design.ai/patterns/ui-ux-patterns/confidence-visualization-patterns
+    doi: null
+    supports: "tiered confidence (low/med/high); show the driver; avoid false precision"
+    verified: true
+  - id: sentry-agent-observability
+    field: observability
+    title: "AI Agent Observability: The Developer's Guide"
+    url: https://blog.sentry.io/ai-agent-observability-developers-guide-to-agent-monitoring/
+    doi: null
+    supports: "fleet surfacing: sort by activity; group by role; header-level anomaly"
+    verified: true
+  - id: k9s
+    field: observability
+    title: "k9s — Kubernetes CLI TUI"
+    url: https://k9scli.io/
+    doi: null
+    supports: "group-by-domain + color health + in-place filter + keypress drill-down; diff-render"
+    verified: true
+  - id: lazydocker
+    field: observability
+    title: "lazydocker — terminal UI for Docker"
+    url: https://github.com/jesseduffield/lazydocker
+    doi: null
+    supports: "list + context panel; every command one keypress away"
+    verified: true
+  - id: btop
+    field: observability
+    title: "btop — resource monitor TUI"
+    url: https://github.com/aristocratos/btop
+    doi: null
+    supports: "cpu_lazy activity-smoothed sort prevents list thrash; per-row sparkline"
+    verified: true
+  - id: ms-research-confidence-thresholds
+    field: observability
+    title: "Define Your Threshold: Communicating Confidence in UX Scorecards"
+    url: https://www.microsoft.com/en-us/research/group/customer-insights-research/articles/define-your-threshold-communicating-confidence-in-ux-scorecards/
+    doi: null
+    supports: "confidence threshold communication"
+    verified: false   # not re-confirmed live this session
+
+  # ── Runtime integration architecture & API evolution ─────────────────────
+  - id: semver-2
+    field: integration
+    title: "Semantic Versioning 2.0.0"
+    url: https://semver.org
+    doi: null
+    supports: "MAJOR/MINOR/PATCH; deprecate in MINOR, remove in MAJOR"
+    verified: true
+  - id: git-plumbing-porcelain
+    field: integration
+    title: "Pro Git — Plumbing and Porcelain"
+    url: https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain
+    doi: null
+    supports: "CLI-as-stable-contract (plumbing) = the daemon-down fallback philosophy"
+    verified: true
+  - id: stripe-api-versioning
+    field: integration
+    title: "Stripe API Versioning"
+    url: https://docs.stripe.com/api/versioning
+    doi: null
+    supports: "date-pinned API epoch + SemVer SDK split (model for schema vs package)"
+    verified: true
+  - id: pep-387
+    field: integration
+    title: "PEP 387 — Backwards Compatibility Policy"
+    url: https://peps.python.org/pep-0387/
+    doi: null
+    supports: "≥2-release deprecation window minimum"
+    verified: true
+  - id: pep-702
+    field: integration
+    title: "PEP 702 — Marking deprecations using the type system"
+    url: https://peps.python.org/pep-0702/
+    doi: null
+    supports: "@warnings.deprecated() typed deprecation for the scene alias"
+    verified: true
+  - id: nodejs-releases
+    field: integration
+    title: "Node.js Releases / lifecycle"
+    url: https://nodejs.org/en/about/previous-releases
+    doi: null
+    supports: "deprecation list + runtime warning lifecycle"
+    verified: true
+  - id: pnpm-workspaces
+    field: integration
+    title: "pnpm Workspaces"
+    url: https://pnpm.io/workspaces
+    doi: null
+    supports: "workspace:* protocol; single lockfile; publish-time semver conversion"
+    verified: true
+  - id: uds-nodevibe
+    field: integration
+    title: "The Node.js Developer's Guide to Unix Domain Sockets"
+    url: https://nodevibe.substack.com/p/the-nodejs-developers-guide-to-unix
+    doi: null
+    supports: "UDS ~130µs vs TCP loopback ~334µs (50% lower latency)"
+    verified: true
+  - id: grpc-intro
+    field: integration
+    title: "gRPC — Introduction"
+    url: https://grpc.io/docs/what-is-grpc/introduction/
+    doi: null
+    supports: "protobuf IDL; polyglot codegen; future multi-host option"
+    verified: true
+  - id: protobuf-reserved
+    field: integration
+    title: "Protocol Buffers: Reserved and Deprecated Fields"
+    url: https://medium.com/@sanhdoan/protocol-buffers-the-importance-of-reserved-and-deprecated-fields-bbb8d7d3211d
+    doi: null
+    supports: "reserve removed field names (scene) to prevent reuse"
+    verified: true
+  - id: openapi-typescript
+    field: integration
+    title: "openapi-typescript"
+    url: https://openapi-ts.dev/
+    doi: null
+    supports: "runtime-free TS type generation from the schema (single source of truth)"
+    verified: true
+  - id: baeldung-ipc-perf
+    field: integration
+    title: "IPC Performance Comparison (Baeldung on Linux)"
+    url: https://www.baeldung.com/linux/ipc-performance-comparison
+    doi: null
+    supports: "relative IPC latency ranking: UDS < pipe < TCP < HTTP ≈ gRPC"
+    verified: true
