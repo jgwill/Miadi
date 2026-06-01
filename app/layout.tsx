@@ -3,11 +3,8 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
 import "./globals.css"
-import Navbar from "@/components/navbar"
-import AutoRefreshScript from "@/components/auto-refresh-script"
 import { Redis } from "@upstash/redis"
-// Import the ThemeProvider
-import { ThemeProvider } from "@/components/theme-provider"
+import { SiteChrome } from "@/components/site-chrome"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -149,13 +146,7 @@ export default async function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: darkReaderHydrationGuard }}
         />
-        <ThemeProvider>
-          <Navbar forgeState={forgeState} />
-          <div className="flex-1 overflow-y-auto">
-            <AutoRefreshScript forgeState={forgeState} />
-            {children}
-          </div>
-        </ThemeProvider>
+        <SiteChrome forgeState={forgeState}>{children}</SiteChrome>
       </body>
     </html>
   )
