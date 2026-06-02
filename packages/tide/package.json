@@ -1,6 +1,6 @@
 {
   "name": "@miadi/tide",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Typed client boundary for the ironsilk `tide` runtime. Daemon Unix-socket transport with CLI fallback.",
   "publishConfig": {
     "access": "public"
