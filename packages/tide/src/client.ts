@@ -16,6 +16,7 @@ import { promisify } from "node:util"
 import type {
   ContextSnapshot,
   TideTerminalsResult,
+  TideDetectResult,
   TidePeekResult,
   TideSendResult,
   TideSteerResult,
@@ -117,6 +118,13 @@ export interface GetTerminalsOptions extends TideRunOptions {
   domain?: string
 }
 
+export interface DetectOptions extends TideRunOptions {
+  /** tmux pane id to detect against (with or without the leading `%`). */
+  pane?: string
+  /** Working directory to detect against (defaults to the runtime's own cwd). */
+  detectCwd?: string
+}
+
 /** Which transport `getContext()` would use right now — a diagnostic for the operator cockpit. */
 export function describeTransport(): {
   transport: "socket" | "cli"
@@ -169,6 +177,20 @@ export function getTerminals(opts: GetTerminalsOptions = {}): Promise<TideTermin
   if (domain) args.push("--domain", domain)
   args.push("--format", "json")
   return runTideJson<TideTerminalsResult>(args, { timeoutMs: 8_000, ...opts })
+}
+
+/**
+ * R1 — domain detection for a pane or cwd without mutating state. Returns the
+ * best match (`null` when nothing clears the confidence threshold). The read-only
+ * half of manual terminal → domain assignment (F5).
+ */
+export function detect(opts: DetectOptions = {}): Promise<TideDetectResult> {
+  const args = ["detect", "--format", "json"]
+  const pane = opts.pane?.trim()
+  if (pane) args.push("--pane", pane.startsWith("%") ? pane : `%${pane}`)
+  const cwd = opts.detectCwd?.trim()
+  if (cwd) args.push("--cwd", cwd)
+  return runTideJson<TideDetectResult>(args, { timeoutMs: 8_000, ...opts })
 }
 
 /** Operator cockpit — read scrollback for a pane without attaching. `pane` is the numeric index (no `%`). */

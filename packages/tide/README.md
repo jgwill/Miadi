@@ -28,16 +28,23 @@ is outside the server's `PATH`. The daemon socket is resolved separately via
 ## Verbs
 
 ```ts
-import { getContext, peek, steerProposal, send, pingDaemon, describeTransport, TideError } from "@miadi/tide"
+import { getContext, getTerminals, detect, peek, steerProposal, send, pingDaemon, describeTransport, TideError } from "@miadi/tide"
 
-const snapshot = await getContext()          // R2 live context (daemon socket → CLI fallback)
-const scroll   = await peek("56", 80)        // operator peek %56  (CLI)
-const proposal = await steerProposal("56", "continue from checkpoint")  // (CLI)
-const sent     = await send("56", "continue") // guarded --run, controller mode (CLI)
+const snapshot  = await getContext()          // R2 live context (daemon socket → CLI fallback)
+const terminals = await getTerminals()        // operator terminals inventory (CLI, read-only)
+const match     = await detect({ pane: "56" })// R1 domain detection for a pane/cwd → match | null (CLI)
+const scroll    = await peek("56", 80)        // operator peek %56  (CLI)
+const proposal  = await steerProposal("56", "continue from checkpoint")  // (CLI)
+const sent      = await send("56", "continue") // guarded --run, controller mode (CLI)
 
 const up   = await pingDaemon()              // daemon liveness (ping → pong)
 const how  = describeTransport()             // { transport: "socket"|"cli", socketPath, socketAvailable }
 ```
+
+`getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
+and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
+domain assignment (jgwill/Miadi#382). The write-back half (assign a pane to a domain)
+is deferred to the runtime + a guarded route.
 
 ## Transport status
 
