@@ -187,17 +187,40 @@ fallback becomes observable, not silent.
 
 ---
 
-## 8. Related issues
+## 8. Related issues — the maturation tree
+
+The Tide work is now planned as an **issue tree** on `jgwill/Miadi`: one Epic, seven Feature issues,
+three Phase-delegation issues (agent-pickup units). Each issue's `## Related` section points back to
+*this* inventory and the spec area it advances — the relationship is bidirectional.
+
+**Prior threads (the foundation that already landed):**
 
 | Issue | Title |
 | --- | --- |
 | jgwill/Miadi#265 | Specify Hermes Navigator v1: Multiverse Focus Contract |
 | jgwill/Miadi#344 | hnavig 0.9.0 user experience expectations |
 | jgwill/Miadi#359 | Ironsilk Python Package naming and CLI |
-| jgwill/Miadi#371 | feat(operator-cockpit): Branch 1 — consolidate tide routes to typed boundary |
-| jgwill/Miadi#372 | feat(@miadi/tide): typed client package for hermes-navigator boundary |
-| jgwill/Miadi#373 | docs(foundations): operator cockpit — Branch 1 design + intent |
-| jgwill/Miadi#374 | feat(@miadi/tide): daemon Unix-socket transport with CLI fallback (Slice 2) |
+| jgwill/Miadi#371 | Branch 1 — consolidate tide routes to typed boundary |
+| jgwill/Miadi#372 | typed client package for hermes-navigator boundary |
+| jgwill/Miadi#373 | foundations: operator cockpit — Branch 1 design + intent |
+| jgwill/Miadi#374 | daemon Unix-socket transport with CLI fallback (Slice 2) |
+| jgwill/Miadi#376 | refresh deep-dive inventory + wire health + fn_tide.sh + ironsilk docs |
+
+**The maturation tree (Epic → Features → Phases):**
+
+| Issue | Title | Advances (spec / foundation area) |
+| --- | --- | --- |
+| **#377** | **Epic — Tide operator-cockpit maturation** | this inventory (07) · `foundations/terminal-workspace-orchestration/synthesis.md` |
+| #378 | F1 — `@miadi/tide-contract`: schema-first contract | Decision C · 07 §9.1 · `runtime-integration-and-api-evolution.md` |
+| #379 | F2 — Daemon parity for operator verbs | Decision C · 07 §3 (daemon protocol) · 07 §9.2 |
+| #380 | F3 — `@miadi/tide` as workspace dep + dist build | Decision C · 07 §9.3 |
+| #381 | F4 — Tide cockpit page: promote, stabilize, enrich | Decision B · `05-ui-surface.spec` · 07 §6 |
+| #382 | F5 — Manual terminal → domain assignment | R1 domain detection · Decision B (unattached triage) · 07 §6 |
+| #383 | F6 — State-root `~/.miadi` finish | `paths.py:get_config_dir` · naming table (07 §1) |
+| #384 | F7 — Expand `/api/tide` surface + `@miadi/tide` + `fn_tide.sh` | 07 §5 (routes) · 07 §9 · `named-sessions-first-class-surface.proposal.md` |
+| #385 | P1 — Foundation & Surface (advances F6, F7, F1) | unblocks the tree |
+| #386 | P2 — Runtime & Build parity (advances F2, F3) | blockedBy P1 |
+| #387 | P3 — Operator Experience (advances F4, F5) | blockedBy P1 |
 
 ---
 
@@ -206,11 +229,17 @@ fallback becomes observable, not silent.
 **Done:** typed client boundary · daemon UDS transport with CLI fallback · `/api/tide/health` ·
 cross-user-safe tests · live `tide-live` page · foundations packet + executed branch-1 plan.
 
-**Next (unimplemented slices):**
-1. **Schema-first contract** — `tide-api.schema.json` as single source of truth → generated `types.ts`
-   (`openapi-typescript`/`json-schema-to-ts`); CI fails on schema/type drift.
-2. **Daemon actions for operator verbs** — once the runtime exposes `peek`/`steer`/`send` on the socket,
-   move them off CLI behind the unchanged verb signatures.
-3. **Workspace dep + dist build** — replace the tsconfig alias with `@miadi/tide: workspace:*`.
-4. **UI convergence** — feed the `navigator` structure with live `tide` data (separate branch).
-5. **Naming/state-root resolution** — settle the product name and the `~/.hermes` → `~/.miadi` move.
+**Scaffolded (first-part landing, the maturation tree's starter beads):**
+- `packages/tide-contract/` (`@miadi/tide-contract` v0.1.0 — `schema/tide-api.schema.json` + `src/index.ts`) → **F1 #378**
+- `app/api/tide/terminals` + `app/api/tide/detect` read routes · `fn_tide.sh` wrappers → **F7 #384**
+- cockpit promoted to `app/tide/page.tsx` with drift (▲ new / ~ moved / fade-out) + `TransportBadge`;
+  doc page at `app/docs/miadi-agent/tide` → **F4 #381**
+
+**Next (the open work, mapped to the tree):**
+1. **Schema-first codegen** — `tide-api.schema.json` → generated `types.ts`; CI fails on drift → **F1 #378**.
+2. **Daemon actions for operator verbs** — expose `peek`/`steer`/`send` on the socket behind the
+   unchanged verb signatures → **F2 #379**.
+3. **Workspace dep + dist build** — replace the tsconfig alias with `@miadi/tide: workspace:*` → **F3 #380**.
+4. **Manual domain assignment** — `domains.yml`/registry write-back + UI "Detect / assign" → **F5 #382**.
+5. **State-root finish** — retire `~/.hermes` docs + `HERMES_HOME`/`HNAVIG_HOME` debt to `MIADI_*`-first → **F6 #383**.
+6. **Widen the surface** — `sessions`/`mode`/`checkpoint`/`registry` routes + wrappers → **F7 #384**.
