@@ -1,6 +1,7 @@
 import path from "node:path"
 import { MarkdownContent } from "@/app/components/markdown-content"
 import { loadViewFile } from "./file-loader"
+import { rewriteFileLinksInHtml } from "./rewrite-file-links"
 
 export async function ViewFilePage({ requestedPath }: { requestedPath?: string }) {
   const file = await loadViewFile(requestedPath)
@@ -44,9 +45,9 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
       ) : file.kind === "html" ? (
         <iframe
           title={path.basename(file.filePath)}
-          srcDoc={file.content}
+          srcDoc={rewriteFileLinksInHtml(file.content)}
           className="h-[calc(100vh-58px)] w-full border-0 bg-white"
-          sandbox="allow-forms allow-modals allow-popups allow-same-origin allow-scripts"
+          sandbox="allow-forms allow-modals allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
         />
       ) : (
         <article className="mx-auto max-w-5xl px-4 py-8">
