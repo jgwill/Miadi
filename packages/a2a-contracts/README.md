@@ -2,13 +2,13 @@
 
 TypeScript contract types for the **16 standardized interfaces** of Miadi-A2A v2, modeled on the HAWK hierarchical agent workflow framework (Cheng et al. 2025, arXiv:2507.04067).
 
-This is a functional stub at v0.1.0: **types only, zero runtime dependencies**. The actual transport remains A2A v1's Redis broker; this package gives every message a typed contract so v2 modules can be built independently and still interoperate.
+This package provides the core **contract layer**: every message is a typed envelope so v2 modules can be built independently and still interoperate with full type safety.
 
 ---
 
 ## Why
 
-Miadi-A2A v1 is a working Redis-backed transport, but it carries untyped JSON. v2's structural ambition — separating Workflow, Operator, Agent, and Resource layers (per HAWK §3.1) — needs a contract surface that every layer can compile against.
+Miadi-A2A v2 separates Workflow, Operator, Agent, and Resource layers (per HAWK §3.1). This architecture requires a shared contract surface that every component can compile against, moving away from untyped message patterns to a structured coordination plane.
 
 See `rispecs/a2a/06-hawk-inspired-next-gen.spec.md` for the architectural direction this package implements.
 
@@ -80,11 +80,11 @@ type I9Req = RequestOf<"I9">  // = I9_ReasoningRequest
 
 ---
 
-## What this package does NOT do
+## Design Principles
 
-- **No runtime validation.** Validators (Zod / Valibot) will land in a separate package or in a future minor version. For v0.1.0 the goal is structural type correctness at compile time.
-- **No transport.** Transport stays in A2A v1 (`lib/a2a-message-broker.ts`) and any future replacement.
-- **No business logic.** Every interface is a pure data contract.
+- **Pure Contracts.** Types only, zero runtime dependencies.
+- **Implementation Agnostic.** Framing the message shape without enforcing a specific transport logic in this package.
+- **Zero Logic.** Every interface is a pure data contract.
 
 ---
 
