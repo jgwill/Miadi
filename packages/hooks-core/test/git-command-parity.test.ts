@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 
 import { validateGitCommand } from "../src/validators/gitCommand";
@@ -52,7 +53,14 @@ function runLegacy(command: string): number {
   return result.status;
 }
 
-test("TypeScript git validator matches legacy shell verdicts", () => {
+test("TypeScript git validator matches legacy shell verdicts", (t) => {
+  if (!existsSync(legacyValidator)) {
+    t.skip(
+      `legacy validator not found at ${legacyValidator}; set LEGACY_GIT_COMMAND_VALIDATOR to run parity check`
+    );
+    return;
+  }
+
   for (const fixture of fixtures) {
     const legacyExitCode = runLegacy(fixture.command);
     const tsVerdict = validateGitCommand(fixture.command);

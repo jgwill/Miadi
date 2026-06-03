@@ -68,3 +68,6 @@ mcp_server/tst_claude/WillWrite-Miadi-Integration-Session.md
 output/
 
 scripts/logs/
+
+# @miadi/hooks-core: default tsc -p outDir (npm test uses a mktemp dir instead)
+packages/hooks-core/.tmp-test/
