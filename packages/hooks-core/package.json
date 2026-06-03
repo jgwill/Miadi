@@ -1,0 +1,27 @@
+{
+  "name": "@miadi/hooks-core",
+  "version": "0.1.0",
+  "description": "Core hook taxonomy and validators for Miadi multi-agent hook suites.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "docs"
+  ],
+  "scripts": {
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-hooks-core-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
+  },
+  "keywords": [
+    "miadi",
+    "hooks",
+    "agents",
+    "sessiondata"
+  ]
+}

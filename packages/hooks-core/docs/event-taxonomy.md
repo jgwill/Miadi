@@ -1,0 +1,86 @@
+# Hooks Core Event Taxonomy
+
+Phase 0 inventory source:
+
+- `/src/scripts/claude_hooks`
+- `/src/scripts/codex_hooks`
+- `/src/scripts/gemini_hooks`
+- `/src/scripts/hermes_hooks`
+- `/src/scripts/copilot_hooks`
+
+This document names the canonical "mother-tongue" event set for `@miadi/hooks-core`
+and maps each agent's native event names onto it. It is an inventory artifact only:
+no legacy hook suite is modified by this work.
+
+## Canonical Event Matrix
+
+| Canonical event | Claude native | Codex native | Gemini native | Hermes native | Copilot native | Notes |
+|---|---|---|---|---|---|---|
+| `session.start` | `SessionStart` | `SessionStart` | `SessionStart` | `on_session_start` | `sessionStart` | Opens or resumes a hook-visible session. |
+| `session.end` | `SessionEnd` | - | `SessionEnd` | `on_session_end` | `sessionEnd` | Codex has `Stop`, but no configured session-end event in this suite. |
+| `prompt.submit` | `UserPromptSubmit` | `UserPromptSubmit` | `BeforeAgent` | `pre_llm_call` | `userPromptSubmitted` | Gemini and Hermes expose this as "before agent/model" rather than a literal user-submit name. |
+| `tool.before` | `PreToolUse` | `PreToolUse` | `BeforeTool` | `pre_tool_call` | `preToolUse` | Tool proposal / pre-execution gate. |
+| `approval.request` | `PermissionRequest` | `PermissionRequest` | unconfigured `permission_request_hook.sh` | `pre_approval_request` | - | Gemini has a script but no entry in `hooks.json`; Copilot suite has no equivalent. |
+| `approval.accepted_redirection` | synthetic `AcceptedRedirection` under `UserPromptSubmit` | synthetic `AcceptedRedirection` under `UserPromptSubmit` | synthetic `AcceptedRedirection` under `BeforeAgent` | `post_approval_response` | - | Ledger event, not a first-class native event for Claude/Codex/Gemini. |
+| `tool.after` | `PostToolUse` | `PostToolUse` | `AfterTool` | `post_tool_call` | `postToolUse` | Tool result capture after execution. |
+| `tool.after_failure` | `PostToolUseFailure` | synthetic alias from `PostToolUse` when tool status is non-zero | - | - | `postToolUseFailure` | Codex approximates failure from the post-tool payload. |
+| `assistant.stop` | `Stop` | `Stop` | `AfterAgent` | - | - | Gemini's `AfterAgent` is the closest "assistant turn complete" event. |
+| `notification` | `Notification` | - | `Notification` | `agent:start` | - | Hermes `agent:start` is an outlier: it is wired to `notification_hook.sh`, but its native name sounds like lifecycle start. |
+| `subagent.start` | `SubagentStart` | - | - | - | - | Claude-only in the inventoried suites. |
+| `subagent.stop` | `SubagentStop` | - | - | `subagent_stop` | - | Hermes has a native stop event but no start pair in this config. |
+| `context.pre_compact` | `PreCompact` | - | - | - | - | Claude-only in the inventoried suites. |
+| `error.occurred` | - | - | - | - | `errorOccurred` | Copilot-only in the inventoried suites. |
+| `feedback.corrective` | synthetic `CorrectiveFeedback` under `UserPromptSubmit` | synthetic `CorrectiveFeedback` under `UserPromptSubmit` | synthetic `CorrectiveFeedback` under `BeforeAgent` | synthetic `corrective_feedback` under `pre_llm_call` | - | Ledger event derived from transcript/tool feedback review. |
+| `plan_or_pde.proposed` | inferred from `ExitPlanMode` tool use | inferred from `ExitPlanMode` tool use | inferred from plan-like tool use if present | unknown | unknown | Open question: should this canonical event be a plan-event or a PDE-event? Human decision required before API wiring. |
+
+## Hermes Outliers
+
+`pre_llm_call` maps to canonical `prompt.submit`, but the native event is not a
+literal user prompt submission. It means "before the model call", so it may fire
+for contexts that are broader than a new user message.
+
+`agent:start` is wired to `notification_hook.sh` and maps to canonical
+`notification` for the current suite. The native name reads like lifecycle start,
+so it should be reviewed before any generated templates treat it as equivalent to
+Claude/Gemini `Notification`.
+
+## Open Question: PDE Event vs Plan Event
+
+The legacy plan-insight reaction is triggered by `ExitPlanMode` appearing inside
+a tool event, not by a native hook event. The canonical taxonomy needs a human
+decision before Phase 4:
+
+- `plan.proposed`: treats `ExitPlanMode` as a plan lifecycle event.
+- `pde.proposed` or `pde.plan_exit`: treats the event as part of PDE ceremony.
+
+Phase 1 does not wire `ExitPlanMode` to any API.
+
+## Shared `lib.sh` Inventory
+
+Claude has no `lib.sh` in `/src/scripts/claude_hooks`; its hooks inline the read,
+session-dir, and JSONL-write behavior. The other four suites share this helper
+shape:
+
+| Helper surface | Codex | Gemini | Hermes | Copilot | Diff notes |
+|---|---|---|---|---|---|
+| read stdin | `codex_read_input` | `gemini_read_input` | `hermes_read_input` | `copilot_read_input` | Codex/Gemini/Copilot exit on invalid JSON; Hermes wraps non-JSON as `{raw}`. Copilot exits on empty stdin. |
+| stamp payload | `captured_at`, `captured_by: "codex_hooks"` | `captured_at`, `captured_by: "gemini_hooks"` | `captured_at`, `captured_by: "hermes_hooks"` | `captured_at`, `captured_by: "copilot_hooks"` | Same invariant across the four libraries. |
+| JSON accessor | `codex_json_value`, `codex_json_compact` | `gemini_json_value` | `hermes_json_value` | `copilot_json_value` | Only Codex has `json_compact`. Hermes reads from the stamped JSON, not the raw input. |
+| session id | `.session_id` | env `GEMINI_SESSION_ID`, then `.session_id` | env `HERMES_SESSION_ID`, `.session_id`, then `.context.session_id` | env `COPILOT_SESSION_ID`, `.sessionId`, then `.session_id` | Fallbacks differ: Codex/Gemini/Copilot use `unknown-session`; Hermes uses `unknown-hermes-session`. |
+| session root | `/src/_sessiondata` | `/src/_sessiondata` | `/src/_sessiondata` | `/a/src/_sessiondata` | Copilot root is the only path outlier. |
+| event write | `_agent_EVENT.jsonl`, `last_agent_EVENT.json`, `_agent_hooks_all.jsonl` | same shape | same shape plus global `data/hermes_hooks_all.jsonl` | same shape | Hermes writes an additional global ledger line. |
+| alias write | yes | yes | no | yes | Hermes lacks `record_alias`. |
+| trace helper | yes | yes | yes | yes | Same timestamped append pattern. |
+| transcript capture | full Codex transcript copy plus assistant extraction | latest transcript copy only | none | none | Codex has the richest transcript handling. |
+| tool artifacts | Bash command stream, proposed edit artifacts, `ExitPlanMode` plan file | plan files from tool hooks | none in `lib.sh` | none in `lib.sh` | Codex helper includes Phase 4-adjacent plan capture; this Phase 1 work does not port it. |
+| latest tool lookup | `codex_latest_tool_json` | none | none | none | Used by Codex corrective/accepted-redirection hooks. |
+
+## Native Event Names Observed
+
+| Agent | Native names from config |
+|---|---|
+| Claude | `Stop`, `UserPromptSubmit`, `SessionStart`, `PreToolUse`, `PostToolUse`, `Notification`, `SubagentStop`, `PreCompact`, `SessionEnd`, `PermissionRequest`, `PostToolUseFailure`, `SubagentStart` |
+| Codex | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop` |
+| Gemini | `SessionStart`, `BeforeAgent`, `BeforeTool`, `AfterTool`, `AfterAgent`, `Notification`, `SessionEnd` |
+| Hermes | `on_session_start`, `on_session_end`, `pre_tool_call`, `post_tool_call`, `subagent_stop`, `pre_approval_request`, `post_approval_response`, `pre_llm_call`, `agent:start` |
+| Copilot | `sessionStart`, `sessionEnd`, `userPromptSubmitted`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `errorOccurred` |
