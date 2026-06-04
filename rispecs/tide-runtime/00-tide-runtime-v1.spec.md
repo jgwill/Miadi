@@ -1,6 +1,6 @@
 # Multiverse Context Management — Structured Spec
 
-**Codename:** TBD (working: *Hermes Navigator* / *Multiverse Context Layer*)
+**Codename:** TBD (working: *Tide Runtime* / *Multiverse Context Layer*)
 **Author:** William (Guillaume D-Isabelle)
 **Status:** Draft v0.1
 **Date:** 2026-04-29

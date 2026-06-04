@@ -1,8 +1,8 @@
-# IronSilk QMD Coverage Pass for Hermes Navigator #326
+# IronSilk QMD Coverage Pass for Tide Runtime #326
 
 Refs: jgwill/Miadi#326, jgwill/Miadi#300, jgwill/Miadi#294, jgwill/Miadi#250.
 
-Codename IronSilk names the Hermes Navigator operator lineage that lets a
+Codename IronSilk names the Tide Runtime operator lineage that lets a
 Hermes-class agent or human operator know, checkpoint, steer, and safely enter
 tmux-backed work without losing workstation context. In QMD searches, connect
 IronSilk with `hermes-navigator`, `hnavig`, `operator cockpit`, `tmux session`,
@@ -64,6 +64,6 @@ Next work should move toward workspace registry and launch recipes:
 - release alignment so PyPI, GitHub release notes, and main/QMD indexing all
   agree on the installed `hnavig` surface.
 
-Keep this lineage narrow: IronSilk is the Hermes Navigator operator/session
+Keep this lineage narrow: IronSilk is the Tide Runtime operator/session
 coverage thread for #300 -> #326 -> #294, not a general replacement for the
 larger Miadi runtime roadmap.

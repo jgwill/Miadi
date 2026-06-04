@@ -1,20 +1,20 @@
-# R8 — Hermes Skill Interface Contract RISE Spec
+# R8 — Tide Skill Interface Contract RISE Spec
 <!-- Ref: jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 1.0
 **Status:** Draft
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Date:** 2026-04-29
 
 ---
 
 ## Core Creative Intent
 
-The Hermes Skill Interface enables William to **create a composable, ecosystem-compatible capability surface** for Hermes Navigator — a surface that any Hermes-class agent can call without knowing the implementation details of universe detection, context collection, or session storage.
+The Tide Skill Interface enables William to **create a composable, ecosystem-compatible capability surface** for Tide Runtime — a surface that any Hermes-class agent can call without knowing the implementation details of domain detection, context collection, or session storage.
 
-Skills are the unit of capability composition in the Hermes ecosystem. The Navigator skill makes multiverse context management a first-class, reusable, provider-neutral capability.
+Skills are the unit of capability composition in the Hermes ecosystem. The Tide Runtime skill makes domain/workspace context management a first-class, reusable, provider-neutral capability.
 
 ---
 
@@ -22,14 +22,14 @@ Skills are the unit of capability composition in the Hermes ecosystem. The Navig
 
 ### R — Reverse-engineer Current Reality
 
-- Navigator capabilities are currently only accessible via `hnavig` CLI (local shell only)
-- No standard interface exists for agents to query universe context
+- Tide Runtime capabilities are currently only accessible via `tide` CLI (local shell only)
+- No standard interface exists for agents to query domain context
 - Action proposals have no structured approval surface
 - Session continuity has no agent-callable API
 
 ### I — Intent-extract
 
-William wants Navigator capabilities to be **callable from any Hermes-class agent**, including Claude, Gemini, Copilot, and local scripts, through a uniform skill interface. The skill manifest is the contract that makes this possible without coupling to any specific agent implementation.
+William wants Tide Runtime capabilities to be **callable from any Hermes-class agent**, including Claude, Gemini, Copilot, and local scripts, through a uniform skill interface. The skill manifest is the contract that makes this possible without coupling to any specific agent implementation.
 
 ### S — Specify
 
@@ -43,13 +43,13 @@ Skills are defined in YAML. The manifest is the machine-readable contract.
 
 ```yaml
 skill_id: hermes.navigator.v1
-name: Hermes Navigator
+name: Tide Runtime
 version: "1.0.0"
 compatible_with: ["hermes.navigator.daemon.v1"]
-description: "Multiverse context management — universe detection, focus, and session continuity"
+description: "Domain/Workspace context management — domain detection, focus, and session continuity"
 issue: "jgwill/Miadi#265"
 runtime: "hermes_navigator.cli"
-entry_point: "runtime/hermes-navigator"
+entry_point: "runtime/tide-runtime"
 
 mode_gated:
   observer:
@@ -88,42 +88,42 @@ execution. Approval and execution remain active-controller gated.
 
 ## Action Definitions
 
-### `navigator.focus(universe_name)` — R4 Minimum Primitive
+### `navigator.focus(domain_name)` — R4 Minimum Primitive
 
 ```yaml
 focus.report:
-  description: "List terminals for a named universe (observer mode)"
+  description: "List terminals for a named domain (observer mode)"
   input:
-    universe: {type: string, required: true, description: "Universe name or alias"}
+    domain: {type: string, required: true, description: "Domain name or alias"}
   output:
     terminals: {type: array, items: TerminalContext}
-    universe_id: {type: string}
+    domain_id: {type: string}
     confidence_min: {type: integer}
   errors:
-    - universe_not_found
+    - domain_not_found
     - no_terminals_detected
 
 focus.activate:
-  description: "Switch tmux focus to terminal group for universe"
+  description: "Switch tmux focus to terminal group for domain"
   input:
-    universe: {type: string, required: true}
+    domain: {type: string, required: true}
   output:
     activated: {type: boolean}
     pane_ids: {type: array, items: string}
   approval_required: true
   errors:
-    - universe_not_found
+    - domain_not_found
     - tmux_unavailable
     - approval_denied
 ```
 
-### `navigator.context(universe_name?, format?)` — R2 Surface
+### `navigator.context(domain_name?, format?)` — R2 Surface
 
 ```yaml
 context.get:
-  description: "Return current context snapshot, optionally filtered by universe"
+  description: "Return current context snapshot, optionally filtered by domain"
   input:
-    universe: {type: string, required: false}
+    domain: {type: string, required: false}
     format: {type: string, enum: [json, table, summary], default: summary}
     since: {type: string, required: false, description: "ISO-8601 timestamp"}
   output:
@@ -143,7 +143,7 @@ propose.send:
       type: object
       properties:
         description: {type: string, required: true}
-        target_universe: {type: string}
+        target_domain: {type: string}
         terminal_id: {type: string}
         command: {type: string, required: true}
   output:
@@ -151,13 +151,13 @@ propose.send:
     status: {type: string, enum: [pending]}
   approval_required: false
   errors:
-    - universe_not_found
+    - domain_not_found
     - invalid_action_type
 
 propose.list:
   description: "List pending proposed actions"
   input:
-    target_universe: {type: string, required: false}
+    target_domain: {type: string, required: false}
   output:
     actions: {type: array, items: ProposedAction}
   errors:
@@ -220,7 +220,7 @@ session.list:
 class ProposedAction:
     id: str                   # UUID
     description: str          # human-readable: "Close all Aureon test terminals"
-    target_universe: str      # "aureon"
+    target_domain: str      # "aureon"
     terminal_id: str | None   # tmux pane id, if known
     command: str              # shell command to execute
     status: str               # "pending" | "approved" | "rejected" | "executed" | "failed"
@@ -253,7 +253,7 @@ changing their status back to pending.
 | Mode | Available Actions | How to activate |
 |------|------------------|-----------------|
 | `OBSERVER` (default) | `focus.report`, `context.get`, `session.resume`, `session.list`, `propose.send`, `propose.list`, `propose.reject` | Default on install |
-| `ACTIVE_CONTROLLER` | All observer actions + `focus.activate`, `propose.approve` | `hnavig mode controller` |
+| `ACTIVE_CONTROLLER` | All observer actions + `focus.activate`, `propose.approve` | `tide mode controller` |
 
 **Safety rule:** `ACTIVE_CONTROLLER` mode must be explicitly enabled. It does not activate automatically, even if a skill call requests it. A mode error is returned to the caller.
 
@@ -269,7 +269,7 @@ Controller mode may also carry a TTL.
 
 ### Scenario A — Agent Skill Call
 
-A Claude agent receives a task: "focus my terminal on the Miadi universe". It calls `navigator.focus` with `{universe: "miadi"}`. In observer mode, it receives the terminal list and reports them. William approves an activation, the agent calls `focus.activate`, and the pane switch happens.
+A Claude agent receives a task: "focus my terminal on the Miadi domain". It calls `navigator.focus` with `{domain: "miadi"}`. In observer mode, it receives the terminal list and reports them. William approves an activation, the agent calls `focus.activate`, and the pane switch happens.
 
 ### Scenario B — Cross-Provider Parity
 
@@ -277,7 +277,7 @@ The same `navigator.skill.yml` manifest is loaded by a Gemini-based Hermes agent
 
 ### Scenario C — Approval Queue as Safety Net
 
-An agent proposes 5 terminal cleanup actions. All 5 enter the approval queue. William reviews with `hnavig propose list`. He approves 3 and rejects 2. Only the approved actions execute. The rejected ones are logged with his rejection reason for agent learning.
+An agent proposes 5 terminal cleanup actions. All 5 enter the approval queue. William reviews with `tide propose list`. He approves 3 and rejects 2. Only the approved actions execute. The rejected ones are logged with his rejection reason for agent learning.
 
 ### Scenario D — Cross-Provider Fixture
 

@@ -4,7 +4,7 @@
 **Version:** 0.1
 **Status:** Draft / safety-critical
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Framework:** RISE (Reverse-engineer -> Intent-extract -> Specify -> Export)
 **Date:** 2026-04-29
 
@@ -92,10 +92,10 @@ Controller actions are typed before they enter the approval queue.
 | `send_keys` | send text to a tmux pane | Allowed with approval |
 | `spawn_terminal` | create tmux window/pane/session | Allowed with approval |
 | `run_local_command` | run subprocess outside tmux | Denied unless configured |
-| `filesystem_write` | edit/delete/move files | Out of scope for Navigator v1 |
+| `filesystem_write` | edit/delete/move files | Out of scope for Tide Runtime v1 |
 | `network_send` | send data to remote service | Out of scope except Telegram bridge |
 
-Navigator v1 is primarily a terminal focus and terminal message layer. It does
+Tide Runtime v1 is primarily a terminal focus and terminal message layer. It does
 not replace the Miadi-Agent runtime policy for coding-file writes.
 
 ---
@@ -124,7 +124,7 @@ class ProposedAction:
     id: str
     description: str
     action_type: str              # focus | send_keys | spawn_terminal | run_local_command
-    target_universe: str
+    target_domain: str
     terminal_id: str | None
     command: str
     command_preview: str
@@ -162,7 +162,7 @@ Example:
 {
   "event": "proposal.approved",
   "action_id": "uuid",
-  "target_universe": "miadi",
+  "target_domain": "miadi",
   "terminal_id": "%42",
   "command_sha256": "hex",
   "approved_by": "local-user",
@@ -198,7 +198,7 @@ approves specific proposal cards.
 
 **Desired Outcome:** Rejected proposals improve future agent behavior.
 **Current Reality:** A rejection can disappear as a UI event.
-**Natural Progression:** Rejections record action type, reason, universe, and
+**Natural Progression:** Rejections record action type, reason, domain, and
 command hash.
 **Resolution:** Future agents can avoid patterns William has rejected.
 

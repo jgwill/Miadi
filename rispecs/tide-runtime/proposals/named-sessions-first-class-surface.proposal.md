@@ -7,11 +7,11 @@
 
 ---
 
-**Title:** Hermes Navigator: named sessions as first-class surface — tmux-style attach, simultaneous multi-attach, location-agnostic reach
+**Title:** Tide Runtime: named sessions as first-class surface — tmux-style attach, simultaneous multi-attach, location-agnostic reach
 
 ## Context
 
-The Hermes Navigator spec at `rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md` already mentions named sessions and cross-channel continuity, but the *defining* properties live as implicit subtext. The operational scaffolding around it — ECF (jgwill/Miadi#279), daemon install (jgwill/Miadi#290), overlay reads (jgwill/Miadi#291), universe mapping (jgwill/Miadi#292), polling cost (jgwill/Miadi#293), workspace registry (jgwill/Miadi#294), Terminator-first proof slice (jgwill/Miadi#300) — has been built without the four shaping properties being named in one place. They need to be central, not inferred.
+The Tide Runtime spec at `rispecs/tide-runtime/00-tide-runtime-master.spec.md` already mentions named sessions and cross-channel continuity, but the *defining* properties live as implicit subtext. The operational scaffolding around it — ECF (jgwill/Miadi#279), daemon install (jgwill/Miadi#290), overlay reads (jgwill/Miadi#291), universe mapping (jgwill/Miadi#292), polling cost (jgwill/Miadi#293), workspace registry (jgwill/Miadi#294), Terminator-first proof slice (jgwill/Miadi#300) — has been built without the four shaping properties being named in one place. They need to be central, not inferred.
 
 ## Desired State
 
@@ -25,7 +25,7 @@ A claude-code run that takes forty minutes survives me closing the laptop, walki
 
 ## Action Steps
 
-1. Promote the four properties (tmux-style named verbs, simultaneous multi-attach with live mirroring, location-agnostic attach, agent-process durability) to a top-level section in `rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md` titled **Session Surface Properties**, each property numbered and stated in user-felt language.
+1. Promote the four properties (tmux-style named verbs, simultaneous multi-attach with live mirroring, location-agnostic attach, agent-process durability) to a top-level section in `rispecs/tide-runtime/00-tide-runtime-master.spec.md` titled **Session Surface Properties**, each property numbered and stated in user-felt language.
 2. Add an **Architecture: Named Session Runtime** section specifying: dedicated tmux server on `~/.hermes/hermes.sock`; `~/.hermes/sessions.db` registry; `hermes attach <name>` thin wrapper; ttyd + auth proxy for phone/Telegram; agent runs *inside* the tmux session.
 3. Cross-reference the operational issues: ECF (jgwill/Miadi#279) owns the daemon lifecycle, jgwill/Miadi#290 installs it, jgwill/Miadi#291 lets the overlay read from it, jgwill/Miadi#294 holds the workspace→session mapping, jgwill/Miadi#300 is where the Terminator proof slice tests properties (1) and (3) end-to-end.
 4. Spec the auth model: short-lived HMAC-signed attach URLs with `ro|rw` scope, issued via Telegram control commands; document the trust boundary explicitly.
@@ -34,9 +34,9 @@ A claude-code run that takes forty minutes survives me closing the laptop, walki
 
 ## Structural Tension
 
-**Current reality:** Hermes Navigator's name-and-attach behavior is described as continuity *features*, scattered across docs, with the operational issues racing ahead of the conceptual frame. The properties that make the system feel like one river are inferred, not declared.
+**Current reality:** Tide Runtime's name-and-attach behavior is described as continuity *features*, scattered across docs, with the operational issues racing ahead of the conceptual frame. The properties that make the system feel like one river are inferred, not declared.
 
-**Desired outcome:** The four properties are the spec's spine. Every operational issue resolves to one of them. A new contributor reading `00-hermes-navigator-v1.spec.md` understands in five minutes that this is tmux-attach reimagined for many devices and long-running agents.
+**Desired outcome:** The four properties are the spec's spine. Every operational issue resolves to one of them. A new contributor reading `00-tide-runtime-master.spec.md` understands in five minutes that this is tmux-attach reimagined for many devices and long-running agents.
 
 The tension between these states resolves by editing the spec to make the properties first-class and threading the existing operational issues through them.
 
@@ -49,7 +49,7 @@ The tension between these states resolves by editing the spec to make the proper
 - jgwill/Miadi#293 — polling cost (must derive from properties 2 and 4)
 - jgwill/Miadi#294 — workspace registry (the `sessions.db` adjacent layer)
 - jgwill/Miadi#300 — Terminator-first proof slice (validates 1 and 3 first)
-- `rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md` — target of this edit
+- `rispecs/tide-runtime/00-tide-runtime-master.spec.md` — target of this edit
 
 ---
 
@@ -85,4 +85,4 @@ The tension between these states resolves by editing the spec to make the proper
 | `claude --resume` | conversation only | — | — | logical only |
 | Termius / Blink | client-side | needs server | inherits | needs server |
 
-**Conclusion:** tmate is closest to all four. Hermes Navigator is the self-hosted, auth-aware, agent-aware equivalent.
+**Conclusion:** tmate is closest to all four. Tide Runtime is the self-hosted, auth-aware, agent-aware equivalent.

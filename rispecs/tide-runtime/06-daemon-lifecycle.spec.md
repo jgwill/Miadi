@@ -4,7 +4,7 @@
 **Version:** 0.1
 **Status:** Draft / implementation-facing
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Framework:** RISE (Reverse-engineer -> Intent-extract -> Specify -> Export)
 **Date:** 2026-04-29
 
@@ -12,8 +12,8 @@
 
 ## Core Creative Intent
 
-The Navigator daemon enables William to **create a dependable context hearth**:
-a local process that keeps universe context warm, queryable, and recoverable
+The Tide Runtime daemon enables William to **create a dependable context hearth**:
+a local process that keeps domain context warm, queryable, and recoverable
 without turning Miadi routes or agent providers into hidden runtime code.
 
 The daemon is not the agent runtime. It is the local context service that
@@ -26,7 +26,7 @@ query through one narrow contract.
 
 ### R - Reverse-engineer Current Reality
 
-- The current implementation has `hnavig daemon`, a Unix socket server, a PID
+- The current implementation has `tide daemon`, a Unix socket server, a PID
   file, and a continuous `ContextEngine` polling loop.
 - The specs mention the daemon from several directions but no document owns its
   lifecycle, socket permissions, recovery behavior, or supervisor story.
@@ -34,7 +34,7 @@ query through one narrow contract.
   service layered over tmux/WezTerm/tmuxp-style session definitions rather than
   replacing the terminal substrate.
 - The Miadi-Agent runtime boundary still belongs to `runtime/hermes-agent`; the
-  Navigator daemon must not become the provider runtime.
+  Tide Runtime daemon must not become the provider runtime.
 
 ### I - Intent-extract
 
@@ -48,10 +48,10 @@ See sections below.
 
 ### E - Export
 
-- Python daemon: `runtime/hermes-navigator/hermes_navigator/daemon.py`
-- CLI entrypoint: `hnavig daemon`
+- Python daemon: `runtime/tide-runtime/hermes_navigator/daemon.py`
+- CLI entrypoint: `tide daemon`
 - Socket contract: newline-delimited JSON over Unix domain socket
-- Supervisor templates: future `runtime/hermes-navigator/supervisors/`
+- Supervisor templates: future `runtime/tide-runtime/supervisors/`
 
 ---
 
@@ -62,7 +62,7 @@ See sections below.
 **v1 shape:** one user-local daemon process per host.
 
 ```text
-hnavig daemon
+tide daemon
   -> write ~/.hermes/daemon.pid
   -> bind ~/.hermes/daemon.sock
   -> start ContextEngine polling loop
@@ -125,7 +125,7 @@ and continue. Stale cleanup must be logged.
   "request_id": "uuid",
   "action": "get_context",
   "payload": {
-    "universe": "miadi"
+    "domain": "miadi"
   }
 }
 ```
@@ -167,7 +167,7 @@ Errors are structured:
 | Action | Mode | Purpose |
 |--------|------|---------|
 | `ping` | observer | Health check |
-| `detect` | observer | Detect universe for cwd or tmux pane |
+| `detect` | observer | Detect domain for cwd or tmux pane |
 | `get_context` | observer | Return latest context snapshot |
 | `session.create` | observer | Create named session |
 | `session.resume` | observer | Resume named session |
@@ -176,11 +176,11 @@ Errors are structured:
 | `proposal.list` | observer | List pending actions |
 | `proposal.approve` | active-controller | Execute approved action |
 | `proposal.reject` | observer | Reject action |
-| `focus.report` | observer | Report terminals in a universe |
+| `focus.report` | observer | Report terminals in a domain |
 | `focus.activate` | active-controller | Switch tmux focus after approval |
 
-The daemon may delegate implementation to `UniverseDetector`, `ContextEngine`,
-`SessionStore`, `ApprovalQueue`, and `UniverseFocus`, but the socket response
+The daemon may delegate implementation to `DomainDetector`, `ContextEngine`,
+`SessionStore`, `ApprovalQueue`, and `DomainFocus`, but the socket response
 shape stays stable.
 
 ---
@@ -194,7 +194,7 @@ shape stays stable.
   daemon.pid
   daemon.sock
   config.yml
-  universes.yml
+  domains.yml
   sessions.db
   context/
     latest.json
@@ -235,7 +235,7 @@ counts and last activity.
 **Current Reality:** A PID file can remain after a crash.
 **Natural Progression:** Startup checks live process ownership, removes stale
 PID/socket files, logs the cleanup, and starts fresh.
-**Resolution:** `hnavig daemon` becomes predictable enough for launchd/systemd.
+**Resolution:** `tide daemon` becomes predictable enough for launchd/systemd.
 
 ### Scenario C - Interface Parity
 
@@ -249,7 +249,7 @@ same response envelope.
 
 ## Acceptance Criteria
 
-- `hnavig daemon` refuses a second live instance with a structured error.
+- `tide daemon` refuses a second live instance with a structured error.
 - Socket and parent directory permissions are user-only.
 - `ping`, `detect`, and `get_context` work through the versioned envelope.
 - Context writes use atomic `latest.json` replacement.

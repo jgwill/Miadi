@@ -5,16 +5,16 @@
 **Status:** Draft
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 **PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Date:** 2026-04-29
 
 ---
 
 ## Core Creative Intent
 
-The Context Engine enables William to **create a living memory of his environment** — a continuously updated, queryable record of what is happening in each universe, so he can ask "what was I doing in Miadi 20 minutes ago?" and receive a structured, honest answer instead of reconstructing from memory.
+The Context Engine enables William to **create a living memory of his environment** — a continuously updated, queryable record of what is happening in each domain, so he can ask "what was I doing in Miadi 20 minutes ago?" and receive a structured, honest answer instead of reconstructing from memory.
 
-The engine transforms terminal activity from ephemeral noise into **persistent, universe-scoped context**.
+The engine transforms terminal activity from ephemeral noise into **persistent, domain-scoped context**.
 
 ---
 
@@ -23,7 +23,7 @@ The engine transforms terminal activity from ephemeral noise into **persistent, 
 ### R — Reverse-engineer Current Reality
 
 - Terminal history lives in shell session memory — lost on close, inaccessible remotely
-- tmux scrollback exists but is unstructured and pane-scoped (no universe aggregation)
+- tmux scrollback exists but is unstructured and pane-scoped (no domain aggregation)
 - Editor state is known to the editor only; no external observer
 - Browser state is fully opaque to any local agent
 - Context reconstruction requires: `tmux ls`, reading pane titles, recalling what each session was doing
@@ -60,7 +60,7 @@ layouts are out of scope until they can be represented through the same
 - `pane_id`: tmux pane identifier (`%42`)
 - `cwd`: current working directory (`tmux display-message -p "#{pane_current_path}"`)
 - `pid`: foreground process PID (`tmux display-message -p "#{pane_pid}"`)
-- `universe_id`: from `UniverseDetector.detect(cwd=cwd, tmux_pane=pane_id)`
+- `domain_id`: from `DomainDetector.detect(cwd=cwd, tmux_pane=pane_id)`
 - `recent_commands`: last N lines from pane scrollback (via `tmux capture-pane -p -S -20`)
 - `is_active`: whether this is the currently selected pane
 
@@ -83,8 +83,8 @@ Watches filesystem events on configured editor working directories.
 
 ```python
 class EditorCollector:
-    def get_open_buffers(self, universe_id: str | None = None) -> list[str]:
-        """Return list of recently modified file paths, optionally filtered by universe."""
+    def get_open_buffers(self, domain_id: str | None = None) -> list[str]:
+        """Return list of recently modified file paths, optionally filtered by domain."""
 ```
 
 Deferred implementation. API defined to prevent breaking interface changes.
@@ -105,8 +105,8 @@ class TerminalContext:
     pid: int
     cwd: str
     tmux_pane: str               # "%42"
-    universe_id: str | None
-    universe_confidence: int
+    domain_id: str | None
+    domain_confidence: int
     recent_commands: list[str]   # last 20 commands extracted from scrollback
     is_active: bool
     captured_at: str             # ISO-8601 timestamp
@@ -121,7 +121,7 @@ class ContextSnapshot:
     timestamp: str               # ISO-8601
     terminals: list[TerminalContext]
     editor_buffers: list[str]    # file paths (Phase 2)
-    universe_summary: dict[str, int]  # {"miadi": 12, "aureon": 4, "unknown": 6}
+    domain_summary: dict[str, int]  # {"miadi": 12, "aureon": 4, "unknown": 6}
 ```
 
 ### ContextDelta
@@ -136,7 +136,7 @@ class ContextDelta:
     timestamp: str
     new_panes: list[str]         # pane_ids added
     removed_panes: list[str]     # pane_ids removed
-    universe_changes: dict[str, str]  # pane_id → new universe_id
+    domain_changes: dict[str, str]  # pane_id → new domain_id
     cwd_changes: dict[str, str]  # pane_id → new cwd
 ```
 
@@ -181,9 +181,9 @@ produce normalized events:
 ```python
 class ContextEvent:
     event_id: str
-    event_type: str  # pane_seen | cwd_changed | command_seen | universe_changed
+    event_type: str  # pane_seen | cwd_changed | command_seen | domain_changed
     snapshot_id: str
-    universe_id: str | None
+    domain_id: str | None
     pane_id: str | None
     occurred_at: str
     payload: dict
@@ -201,11 +201,11 @@ export vocabulary.
 class ContextEngine:
     def get_context(
         self,
-        universe_id: str | None = None,
+        domain_id: str | None = None,
         since: str | None = None,        # ISO-8601 timestamp
     ) -> ContextSnapshot:
         """
-        Return latest snapshot, optionally filtered to a specific universe.
+        Return latest snapshot, optionally filtered to a specific domain.
         If since is provided, returns the most recent snapshot after that time.
         """
 
@@ -233,7 +233,7 @@ class ContextEngine:
 Phase 1 implements `TerminalCollector` only. The engine:
 
 1. Polls tmux panes every 5 seconds
-2. Calls `UniverseDetector.detect()` for each pane
+2. Calls `DomainDetector.detect()` for each pane
 3. Writes `ContextSnapshot` to `~/.hermes/context/latest.json`
 4. Appends to `~/.hermes/context/log.ndjson`
 5. Responds to `get_context()` queries from CLI or daemon socket
@@ -244,21 +244,21 @@ EditorCollector and BrowserCollector are not implemented in Phase 1. Their APIs 
 
 ## Creative Advancement Scenarios
 
-### Scenario A — Instant Universe Summary
+### Scenario A — Instant Domain Summary
 
-William runs `hnavig context`. The engine reads `~/.hermes/context/latest.json` (written 3 seconds ago by the daemon). Output: "miadi: 14 terminals, last cwd: `~/src/Miadi/runtime/hermes-navigator/`, aureon: 5 terminals, 3 unknown." Context reconstruction: 0 seconds.
+William runs `tide context`. The engine reads `~/.hermes/context/latest.json` (written 3 seconds ago by the daemon). Output: "miadi: 14 terminals, last cwd: `~/src/Miadi/runtime/tide-runtime/`, aureon: 5 terminals, 3 unknown." Context reconstruction: 0 seconds.
 
 ### Scenario B — Historical Lookup
 
 William asks: "what was happening in Miadi 30 minutes ago?" The engine reads `log.ndjson`, filters snapshots with `since=now-30m`, and returns the closest snapshot. He sees that 8 panes were open in Miadi and the last commands included `git commit` in `rispecs/`.
 
-### Scenario C — Universe-Filtered Context for Agent
+### Scenario C — Domain-Filtered Context for Agent
 
-A Hermes agent call arrives with `universe_id=aureon`. The engine returns only the `TerminalContext` objects with `universe_id=aureon`. The agent doesn't see Miadi terminals. Cross-universe noise is eliminated.
+A Hermes agent call arrives with `domain_id=aureon`. The engine returns only the `TerminalContext` objects with `domain_id=aureon`. The agent doesn't see Miadi terminals. Cross-domain noise is eliminated.
 
 ### Scenario D — Relation Export Seed
 
-William defines `fourth-universe` as learning from Miadi, Aureon, and Medicine
+William defines `fourth-domain` as learning from Miadi, Aureon, and Medicine
 Wheel. The context engine emits `pane_seen` and `command_seen` events tagged by
-universe. Later, R10 can query those events as evidence without changing R2
+domain. Later, R10 can query those events as evidence without changing R2
 storage.

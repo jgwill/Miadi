@@ -42,7 +42,7 @@ name** and the durable **state-root**. Everything else in the stack is determine
 ## 2. Layer map (the whole stack)
 
 ```
-┌─ Python runtime  ironsilk 0.9.13 · CLI `tide` · /usr/local/src/ironsilk/runtime/hermes-navigator
+┌─ Python runtime  ironsilk 0.9.14 · CLI `tide` · /usr/local/src/ironsilk/runtime/tide-runtime
 │    domain_detector(R1) · context_engine(R2) · focus(R4) · approval_queue(R5)
 │    session_store(R7) · daemon · service · scene/workspace · telegram_bridge(R9)
 │    zellij_bridge · tmux_session · terminal_{registry,checkpoint,steer,send,inventory}
@@ -73,7 +73,7 @@ name** and the durable **state-root**. Everything else in the stack is determine
 
 ## 3. Python runtime — `ironsilk` / `tide`
 
-**Location:** `/usr/local/src/ironsilk/runtime/hermes-navigator/` · **Version:** `ironsilk 0.9.13` ·
+**Location:** `/usr/local/src/ironsilk/runtime/tide-runtime/` · **Version:** `ironsilk 0.9.14` ·
 **Import path:** `hermes_navigator` (27 modules) · **Issue:** jgwill/Miadi#265
 
 ### Capabilities (RISE-spec requirement IDs)
@@ -180,10 +180,10 @@ fallback becomes observable, not silent.
     contract as the next layer.
   - **`branch-1-operator-cockpit.plan.md`** — the executed plan (Slice 1 typed client ✅, Slice 2 daemon
     socket ✅, Slice 3 `/api/tide/health` ✅).
-- **`rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md`** — v1 multiverse focus contract (this repo).
+- **`rispecs/tide-runtime/00-tide-runtime-master.spec.md`** — v1 multiverse focus contract (this repo).
 - Full RISE spec family (`01`–`10`: domain detection, context engine, session store, skill contract,
   UI surface, daemon lifecycle, mode & safety, threat model, telegram bridge, domain relational graph)
-  lives in the **runtime** repo under its own `rispecs/hermes-navigator/`.
+  lives in the **runtime** repo under its own `rispecs/tide-runtime/`.
 
 ---
 
@@ -197,7 +197,7 @@ three Phase-delegation issues (agent-pickup units). Each issue's `## Related` se
 
 | Issue | Title |
 | --- | --- |
-| jgwill/Miadi#265 | Specify Hermes Navigator v1: Multiverse Focus Contract |
+| jgwill/Miadi#265 | Specify Tide Runtime v1: Multiverse Focus Contract |
 | jgwill/Miadi#344 | hnavig 0.9.0 user experience expectations |
 | jgwill/Miadi#359 | Ironsilk Python Package naming and CLI |
 | jgwill/Miadi#371 | Branch 1 — consolidate tide routes to typed boundary |

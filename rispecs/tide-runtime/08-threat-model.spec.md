@@ -1,11 +1,11 @@
-# Hermes Navigator Threat Model RISE Spec
+# Tide Runtime Threat Model RISE Spec
 <!-- Ref: jgwill/Miadi#263, jgwill/Miadi#265; PR: jgwill/Miadi#267 -->
 
 **Version:** 0.1
 **Status:** Draft / security review input
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 **Security Anchors:** [jgwill/Miadi#263](https://github.com/jgwill/Miadi/issues/263), [jgwill/Miadi#264](https://github.com/jgwill/Miadi/issues/264)
-**Parent:** `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
+**Parent:** `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 **Framework:** RISE (Reverse-engineer -> Intent-extract -> Specify -> Export)
 **Date:** 2026-04-29
 
@@ -26,13 +26,13 @@ Exploit details and local secrets belong in private review artifacts.
 
 | Asset | Why it matters |
 |-------|----------------|
-| Terminal focus | Wrong focus can route commands into the wrong universe |
+| Terminal focus | Wrong focus can route commands into the wrong domain |
 | Shell command bytes | Misleading proposal text can hide destructive commands |
 | `~/.hermes/sessions.db` | Stores session continuity and pending action state |
 | `~/.hermes/context/log.ndjson` | Reveals working directories and recent commands |
 | `~/.hermes/daemon.sock` | Local control plane for every interface |
 | Telegram bot token | Remote channel access to session and proposal surfaces |
-| Universe registry | Determines where actions and context are scoped |
+| Domain registry | Determines where actions and context are scoped |
 | Audit logs | Evidence for review and recovery |
 
 ---
@@ -47,8 +47,8 @@ Human UI boundary
 Daemon socket boundary (~/.hermes/daemon.sock, local user only)
       |
       v
-Navigator service boundary
-  ContextEngine / SessionStore / ApprovalQueue / UniverseFocus
+Tide Runtime service boundary
+  ContextEngine / SessionStore / ApprovalQueue / DomainFocus
       |
       v
 Terminal boundary
@@ -64,15 +64,15 @@ but must terminate into a same-host bridge process that calls the local socket.
 
 | Threat | Scenario | Required control |
 |--------|----------|------------------|
-| Wrong-universe action | Ambiguous path routes a command to Aureon instead of Miadi | Confidence thresholds, visible target universe, approval shows pane and cwd |
+| Wrong-domain action | Ambiguous path routes a command to Aureon instead of Miadi | Confidence thresholds, visible target domain, approval shows pane and cwd |
 | Misleading proposal | Agent says "rerun tests" but command deletes files | Approval shows exact command bytes; command type classification; audit hash |
 | Local socket spoofing | Another same-user process sends approve requests | `0600` socket, request IDs, active-controller human enable, audit all approvals |
 | Replay of rejected action | Old action ID is resubmitted after rejection | Terminal states are one-way; rejected/expired IDs cannot return to pending |
 | Token compromise | Telegram token leaks and attacker resumes sessions | Token stored outside repo, allowlisted Telegram user IDs, revoke/pairing process |
 | Context leakage | Recent commands expose secrets in logs | Redaction rules, configurable command capture, private `0700` data directory |
-| Silent privilege creep | Navigator starts writing files or using network | Permission vocabulary; deny unknown action types by default |
+| Silent privilege creep | Tide Runtime starts writing files or using network | Permission vocabulary; deny unknown action types by default |
 | Crash corruption | Partial `log.ndjson` write breaks context reads | Ignore malformed final line, log recovery, atomic `latest.json` replacement |
-| Provider overreach | Hermes/Copilot/Gemini asks Navigator to enable controller | Agents cannot enable active-controller mode |
+| Provider overreach | Hermes/Copilot/Gemini asks Tide Runtime to enable controller | Agents cannot enable active-controller mode |
 
 ---
 
@@ -83,7 +83,7 @@ but must terminate into a same-host bridge process that calls the local socket.
 Observer mode may:
 
 - read context snapshots
-- detect universes
+- detect domains
 - list sessions
 - create proposals
 - reject proposals
@@ -112,7 +112,7 @@ Active-controller mode may execute approved actions only when:
 
 - Single-user v1: only allowlisted Telegram user IDs can call the bridge.
 - Bot token lives in `~/.hermes/secrets/telegram.env` or equivalent local secret
-  storage; it never appears in `universes.yml`, specs, commits, or PR comments.
+  storage; it never appears in `domains.yml`, specs, commits, or PR comments.
 - Pairing is explicit: first-run CLI command prints the authorized user ID flow;
   unauthenticated messages receive no session data.
 - Telegram can create proposals and resume sessions; executing proposals from
@@ -138,7 +138,7 @@ Audit records must include:
 - timestamp
 - actor (`local-cli`, `desktop-overlay`, `telegram:<user-id>`, `agent:<provider>`)
 - request ID
-- target universe
+- target domain
 - target terminal ID when available
 - action type
 - result status
