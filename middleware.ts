@@ -1,8 +1,28 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
+function safeDecodePath(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const raw = request.nextUrl.searchParams.get("raw")
+
+  if ((pathname === "/v" || pathname.startsWith("/v/")) && (raw === "1" || raw === "true")) {
+    const rewriteUrl = request.nextUrl.clone()
+    rewriteUrl.pathname = "/api/v/raw"
+
+    if (pathname.startsWith("/v/") && !rewriteUrl.searchParams.has("path")) {
+      rewriteUrl.searchParams.set("path", safeDecodePath(pathname.slice(2)))
+    }
+
+    return NextResponse.rewrite(rewriteUrl)
+  }
 
   // Skip authentication for API routes
   if (pathname.startsWith("/api/")) {

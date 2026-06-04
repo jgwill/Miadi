@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.dev/schemas/tide-api.schema.json",
+  "title": "Tide API Contract",
+  "description": "Schema-first contract for the Miadi Tide operator cockpit boundary.",
+  "type": "object",
+  "$defs": {
+    "terminalContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tmux_pane",
+        "pid",
+        "cwd",
+        "domain_id",
+        "domain_confidence",
+        "is_active",
+        "recent_commands",
+        "captured_at"
+      ],
+      "properties": {
+        "tmux_pane": { "type": "string", "pattern": "^%?[0-9]+$" },
+        "pid": { "type": "integer" },
+        "cwd": { "type": "string" },
+        "domain_id": { "type": ["string", "null"] },
+        "domain_confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "is_active": { "type": "boolean" },
+        "recent_commands": { "type": "array", "items": { "type": "string" } },
+        "captured_at": { "type": "string" }
+      }
+    },
+    "windowEvent": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "window_id": { "type": "string" },
+        "app": { "type": "string" },
+        "title": { "type": "string" },
+        "domain_id": { "type": ["string", "null"] },
+        "domain_confidence": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "contextSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot_id", "timestamp", "domain_summary", "terminals"],
+      "properties": {
+        "snapshot_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "domain_summary": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "terminals": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/terminalContext" }
+        },
+        "desktop_windows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/windowEvent" }
+        },
+        "editor_buffers": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "healthResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "transport", "daemon", "timestamp"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "transport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selected",
+            "effective",
+            "fallback",
+            "socketPath",
+            "socketAvailable"
+          ],
+          "properties": {
+            "selected": { "enum": ["socket", "cli"] },
+            "effective": { "enum": ["socket", "cli"] },
+            "fallback": { "const": "cli" },
+            "socketPath": { "type": "string" },
+            "socketAvailable": { "type": "boolean" }
+          }
+        },
+        "daemon": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pinged", "ok", "error"],
+          "properties": {
+            "pinged": { "type": "boolean" },
+            "ok": { "type": "boolean" },
+            "error": { "type": ["string", "null"] }
+          }
+        },
+        "timestamp": { "type": "string" }
+      }
+    },
+    "terminalTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "terminal_id",
+        "session_id",
+        "session_name",
+        "window_id",
+        "window_name",
+        "pane_id",
+        "cwd",
+        "pane_active",
+        "session_attached",
+        "pid",
+        "command",
+        "domain_id",
+        "domain_confidence",
+        "attach_command",
+        "switch_command",
+        "select_pane_command"
+      ],
+      "properties": {
+        "terminal_id": { "type": "string" },
+        "session_id": { "type": "string" },
+        "session_name": { "type": "string" },
+        "window_id": { "type": "string" },
+        "window_name": { "type": "string" },
+        "pane_id": { "type": "string", "pattern": "^%?[0-9]+$" },
+        "cwd": { "type": "string" },
+        "pane_active": { "type": "boolean" },
+        "session_attached": { "type": "integer", "minimum": 0 },
+        "pid": { "type": "integer" },
+        "command": { "type": "string" },
+        "domain_id": { "type": ["string", "null"] },
+        "domain_confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "attach_command": { "type": "string" },
+        "switch_command": { "type": "string" },
+        "select_pane_command": { "type": "string" }
+      }
+    },
+    "terminalsResult": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/terminalTarget" }
+    },
+    "detectMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain_id", "confidence", "signal_type", "source_detail"],
+      "properties": {
+        "domain_id": { "type": "string" },
+        "confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "signal_type": { "type": "string" },
+        "source_detail": { "type": "string" }
+      }
+    },
+    "detectResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/detectMatch" },
+        { "type": "null" }
+      ]
+    },
+    "looseOperatorResult": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "properties": {
+    "context": { "$ref": "#/$defs/contextSnapshot" },
+    "health": { "$ref": "#/$defs/healthResult" },
+    "terminals": { "$ref": "#/$defs/terminalsResult" },
+    "detect": { "$ref": "#/$defs/detectResult" },
+    "peek": { "$ref": "#/$defs/looseOperatorResult" },
+    "steer": { "$ref": "#/$defs/looseOperatorResult" },
+    "send": { "$ref": "#/$defs/looseOperatorResult" }
+  }
+}

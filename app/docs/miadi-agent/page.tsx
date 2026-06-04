@@ -16,7 +16,7 @@ flowchart TD
     TG["Telegram bot<br/>(mobile / remote)"]
   end
   Agent{{"Miadi-Agent<br/>orchestrator · session handles"}}
-  subgraph Universes["Universes (project domains)"]
+  subgraph Universes["Domains (project contexts)"]
     direction LR
     Repos[("GitHub repos")]
     Issues[("Issues · project boards")]
@@ -115,8 +115,10 @@ const OWNERSHIP = [
 ]
 
 const NAV_ITEMS = [
-  { href: "/docs/miadi-agent/navigator", label: "Hermes Navigator", badge: "UI", desc: "Multiverse context surface — 8-section interactive docs" },
+  { href: "/docs/miadi-agent/navigator", label: "Hermes Navigator", badge: "UI", desc: "Domain context surface — 8-section interactive docs" },
+  { href: "/docs/miadi-agent/tide", label: "Tide Cockpit", badge: "Live", desc: "Operator room for tide context, terminal inventory, peek, and reviewed steering" },
   { href: "/docs/miadi-agent/terminal-ios", label: "Terminal iOS Compatibility", badge: "Mobile", desc: "xterm.js iOS fixes — keyboard, viewport, paste, renderer fallback" },
+  { href: "/docs/miadi-agent/storyweaver", label: "Storyweaver Portal", badge: "Kit", desc: "13 agents · 9 skills · RISE pipeline — narrative orchestration kit" },
 ]
 
 const TENSIONS = [
@@ -143,14 +145,14 @@ const TASK_REQUEST_SCHEMA = `{
   "taskId": "task-2026-05-12-08c4",
   "intent": "string",
   "instructions": "string",
-  "universeId": "miadi",
+  "domainId": "miadi",
   "continuity": { /* SessionContinuity */ },
   "constraints": {
     "allowedActions": [
       "read_files","write_files",
       "run_commands","spawn_subagents",
       "send_terminal_input",
-      "focus_universe","use_mcp_tools"
+      "focus_domain","use_mcp_tools"
     ],
     "requiresApprovalFor": [
       "write_files","run_commands",
@@ -170,13 +172,13 @@ const SESSION_CONTINUITY_SCHEMA = `{
   "parentSessionId": "string",
   "childSessionId": "string",
   "traceId": "string",
-  "activeUniverseId": "miadi",
+  "activeDomainId": "miadi",
   "conversationSummary": "string",
   "openWork": [{
     "id": "w-1",
     "description": "string",
     "status": "pending|in_progress|blocked",
-    "universeId": "miadi"
+    "domainId": "miadi"
   }],
   "rispecRefs": [
     "rispecs/hermes-navigator/..."
@@ -269,15 +271,15 @@ export default function MiadiAgentDocsPage() {
           <p className="text-base text-neutral-300 leading-relaxed mb-5">
             One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
             The agent holds <em className="text-neutral-100">session handles</em> — the gold-weighted threads — and
-            routes them into the universes (project domains: repositories, issues, and runtimes).
+            routes them into the domains (repositories, issues, and runtimes grouped by project context).
             The agent is the bridge, not the destination.
           </p>
           <DiagramCard>
             <MermaidRenderer chart={DIAGRAM_SYSTEM_LANDSCAPE} title="System Landscape" />
           </DiagramCard>
           <p className="text-sm text-neutral-500 mt-4 leading-relaxed">
-            One session can target multiple universes over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
-            Universe = project domain (see the glossary on the Navigator page).
+            One session can target multiple domains over its lifetime — that&apos;s the &quot;walking with continuity&quot; promise.
+            See the glossary on the Navigator page for the full domain vocabulary.
           </p>
         </Section>
 

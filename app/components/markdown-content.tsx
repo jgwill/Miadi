@@ -4,6 +4,7 @@
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
+import { fileHrefToViewerUrl } from "@/app/v/rewrite-file-links"
 
 interface MarkdownContentProps {
   content: string
@@ -12,6 +13,14 @@ interface MarkdownContentProps {
 export function MarkdownContent({ content }: MarkdownContentProps) {
   // Custom components for ReactMarkdown
   const components = {
+    a({ href, children, ...props }: any) {
+      const viewerUrl = href ? fileHrefToViewerUrl(href) : null
+      return (
+        <a href={viewerUrl ?? href} {...props}>
+          {children}
+        </a>
+      )
+    },
     code({ node, inline, className, children, ...props }: any) {
       const match = /language-(\w+)/.exec(className || "")
       const language = match && match[1] ? match[1] : ""

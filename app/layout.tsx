@@ -3,11 +3,8 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
 import "./globals.css"
-import Navbar from "@/components/navbar"
-import AutoRefreshScript from "@/components/auto-refresh-script"
 import { Redis } from "@upstash/redis"
-// Import the ThemeProvider
-import { ThemeProvider } from "@/components/theme-provider"
+import { SiteChrome } from "@/components/site-chrome"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -26,6 +23,7 @@ export const metadata: Metadata = {
 const darkReaderHydrationGuard = `
 (() => {
   const selector = [
+    "[__gcruniqueid]",
     "[style*='--darkreader-inline']",
     "[data-darkreader-inline-bgcolor]",
     "[data-darkreader-inline-border]",
@@ -35,6 +33,7 @@ const darkReaderHydrationGuard = `
     "[data-darkreader-inline-stroke]"
   ].join(",");
   const attributeFilter = [
+    "__gcruniqueid",
     "style",
     "data-darkreader-inline-bgcolor",
     "data-darkreader-inline-border",
@@ -48,7 +47,7 @@ const darkReaderHydrationGuard = `
     if (!(node instanceof Element) || !node.matches(selector)) return;
 
     Array.from(node.attributes).forEach((attr) => {
-      if (attr.name.startsWith("data-darkreader")) {
+      if (attr.name === "__gcruniqueid" || attr.name.startsWith("data-darkreader")) {
         node.removeAttribute(attr.name);
       }
     });
@@ -147,13 +146,7 @@ export default async function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: darkReaderHydrationGuard }}
         />
-        <ThemeProvider>
-          <Navbar forgeState={forgeState} />
-          <div className="flex-1 overflow-y-auto">
-            <AutoRefreshScript forgeState={forgeState} />
-            {children}
-          </div>
-        </ThemeProvider>
+        <SiteChrome forgeState={forgeState}>{children}</SiteChrome>
       </body>
     </html>
   )

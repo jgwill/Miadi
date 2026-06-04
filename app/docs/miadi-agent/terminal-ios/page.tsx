@@ -138,13 +138,22 @@ export default function TerminalIOSPage() {
           </div>
         </div>
         {/* Demo link bar */}
-        <Link 
-          href="/docs/miadi-agent/terminal-ios/demo"
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 transition-colors"
-        >
-          <Play className="h-4 w-4 text-white" />
-          <span className="text-sm font-medium text-white">Try Interactive Demo</span>
-        </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2">
+          <Link
+            href="/docs/miadi-agent/terminal-ios/demo"
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 transition-colors"
+          >
+            <Play className="h-4 w-4 text-white" />
+            <span className="text-sm font-medium text-white">Try Interactive Demo</span>
+          </Link>
+          <Link
+            href="/docs/miadi-agent/terminal-ios/tmux"
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 transition-colors"
+          >
+            <Monitor className="h-4 w-4 text-white" />
+            <span className="text-sm font-medium text-white">Attach tmux Session</span>
+          </Link>
+        </div>
       </header>
 
       <main className="px-4 py-6 max-w-3xl mx-auto space-y-4">
@@ -194,6 +203,21 @@ export default function TerminalIOSPage() {
             </div>
             <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
               <Play className="h-6 w-6 text-white" />
+            </div>
+          </div>
+        </Link>
+
+        <Link
+          href="/docs/miadi-agent/terminal-ios/tmux"
+          className="block p-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 transition-all active:scale-[0.98] shadow-lg"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-white mb-1">Attach an existing tmux session</h3>
+              <p className="text-sm text-blue-100">Choose from live <code>tmux ls</code> targets over secure WebSocket</p>
+            </div>
+            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+              <Monitor className="h-6 w-6 text-white" />
             </div>
           </div>
         </Link>

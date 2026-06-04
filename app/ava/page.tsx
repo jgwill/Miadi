@@ -107,6 +107,12 @@ export default function AvaPage() {
         <div className="mb-6">
           <h1 className="text-2xl font-bold">✨ Ava</h1>
           <p className="text-sm text-slate-400">Sacred Dialogue</p>
+          <a
+            href="/ava/consultations"
+            className="inline-block mt-2 text-xs text-purple-300 hover:text-purple-200"
+          >
+            🔗 Consultations →
+          </a>
         </div>
 
         {/* Thread Selector */}
