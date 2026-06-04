@@ -1,7 +1,7 @@
 # Synthesis — Terminal / Workspace Orchestration
 
 **Packet:** `terminal-workspace-orchestration` · **Date:** 2026-05-29
-**Method:** Research Diamond — 4 parallel field lanes (HCI, terminal-persistence, observability, integration), gap-analysed and synthesized against the live `ironsilk`/`tide` runtime, the Miadi web surfaces, and `rispecs/hermes-navigator`.
+**Method:** Research Diamond — 4 parallel field lanes (HCI, terminal-persistence, observability, integration), gap-analysed and synthesized against the live `ironsilk`/`tide` runtime, the Miadi web surfaces, and `rispecs/tide-runtime`.
 **Confidence:** High. The four lanes converge; the only divergence is a naming decision, resolved below. 3 of ~40 sources are training-knowledge-only (non-load-bearing).
 
 ---

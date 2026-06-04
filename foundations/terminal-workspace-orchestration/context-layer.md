@@ -32,7 +32,7 @@ This packet exists to ground three coupled decisions in recognized fields:
 ## 2. Canonical terms (current contract, as built)
 
 Read directly from `runtime/hermes-navigator/hermes_navigator/{models,scene,cli}.py` and
-`rispecs/hermes-navigator/STATUS.md`.
+`rispecs/tide-runtime/STATUS.md`.
 
 | Term | Definition (as implemented) | Source of truth |
 |------|------------------------------|-----------------|
@@ -68,7 +68,7 @@ domain  →  workspace / project  →  session  →  pane
 | API routes | `app/api/tide/{context,peek,steer}/route.ts` | Thin `exec()` wrappers around `tide … --format json` with a **hardcoded** `/home/jgi/anaconda3/bin/tide` path. |
 | Components | `components/tide/{pane-card,pane-inspector,domain-badge}.tsx` | `PaneData` model; `ConfidenceBar` (note: treats confidence as a number — verify 0–1 vs 0–100 against CLI output). |
 | Package stub | `packages/tide/AGENTS.md` (`@miadi/tide`) | **Stub only** — points at the ironsilk source; no client/types/transport yet. |
-| Specs | `rispecs/hermes-navigator/00–12 + STATUS.md` (ironsilk); condensed mirror in Miadi-18 `rispecs/hermes-navigator/` and `rispecs/hermes-agent-runtime/` | UI surface (05) is authoritative R6a direction; overlay impl "not started"; architecture mandates **Unix-socket → daemon**, not `exec()`. |
+| Specs | `rispecs/tide-runtime/00–12 + STATUS.md` (ironsilk); condensed mirror in Miadi-18 `rispecs/tide-runtime/` and `rispecs/hermes-agent-runtime/` | UI surface (05) is authoritative R6a direction; overlay impl "not started"; architecture mandates **Unix-socket → daemon**, not `exec()`. |
 
 **Key structural observation:** the intended structured UI already exists (the `navigator` mock),
 and live data already exists (`tide-live`). They have not yet been joined, and the transport

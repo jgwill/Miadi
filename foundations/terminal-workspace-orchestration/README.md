@@ -43,7 +43,7 @@ package instead of `exec()`.
   and knowledge-organization/provenance fields — crosslink, do not duplicate.
 - Steward registry: `/usr/local/src/mightyeagle/foundations` may add a crosswalk entry once stable.
 - Medicine-Wheel domain relational graph (R10) is grounded in
-  `rispecs/hermes-navigator/10-domain-relational-graph.spec.md` + Storyweaver `ritual-design-*`.
+  `rispecs/tide-runtime/10-domain-relational-graph.spec.md` + Storyweaver `ritual-design-*`.
 
 ## Closure
 
