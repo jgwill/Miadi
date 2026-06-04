@@ -8,7 +8,7 @@
         "@medicine-wheel/mcp@4.3.0"
       ],
       "env": {
-        "MW_API_URL": "http://gaia.jgwill.com:3339"
+        "MW_API_URL": "https://mw.tail3b11eb.ts.net"
       }
     }
   }
