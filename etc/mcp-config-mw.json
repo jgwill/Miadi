@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "medicine-wheel": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/workspace/repos/jgwill/medicine-wheel/mcp/dist/index.js"
+      ],
+      "env": {
+        "MW_DATA_DIR": "/src/Miadi/.mw/store",
+        "MW_STORAGE_PROVIDER": "jsonl"
+      }
+    }
+  }
+}

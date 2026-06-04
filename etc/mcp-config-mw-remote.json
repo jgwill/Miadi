@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "medicine-wheel": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@medicine-wheel/mcp@4.3.0"
+      ],
+      "env": {
+        "MW_API_URL": "http://gaia.jgwill.com:3339"
+      }
+    }
+  }
+}
