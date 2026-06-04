@@ -1,0 +1,253 @@
+# Tide Runtime — Status
+<!-- Ref: jgwill/Miadi#265; jgwill/Miadi#250; PR: jgwill/Miadi#267 -->
+
+**Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+**Naming Issue:** [jgwill/Miadi#401](https://github.com/jgwill/Miadi/issues/401)
+**ECF Issue:** [jgwill/Miadi#250](https://github.com/jgwill/Miadi/issues/250)
+**Service Issue:** [jgwill/Miadi#290](https://github.com/jgwill/Miadi/issues/290)
+**Overlay Issue:** [jgwill/Miadi#291](https://github.com/jgwill/Miadi/issues/291)
+**Mapping Issue:** [jgwill/Miadi#292](https://github.com/jgwill/Miadi/issues/292)
+**Polling Cost Issue:** [jgwill/Miadi#293](https://github.com/jgwill/Miadi/issues/293)
+**Workspace Registry Issue:** [jgwill/Miadi#294](https://github.com/jgwill/Miadi/issues/294)
+**0.7.0 Release Issue:** [jgwill/Miadi#326](https://github.com/jgwill/Miadi/issues/326)
+**PR:** [jgwill/Miadi#267](https://github.com/jgwill/Miadi/pull/267)
+**Branch:** `copilot/develop-domain/workspace-context-management`
+**Last Updated:** 2026-06-04
+
+---
+
+## Naming And Taxonomy Status
+
+`Tide Runtime` is the current runtime/spec label. Current packaging uses
+the transitional `ironsilk` codename, and `tide` is the canonical product CLI.
+No `hnavig` console entry point is preserved for theoretical backward
+compatibility.
+
+Tide Runtime organization is `domain -> workspace/project -> session -> pane`.
+`Universe` is no longer a Tide Runtime organizing term; it remains relevant only in
+narrative-domain specs outside this surface. `~/.hermes` is likewise
+transitional state-root language pending a deliberate Miadi-owned state-root
+decision, likely `~/.miadi` or equivalent. The repository runtime path is now
+`runtime/tide-runtime`. `HNAVIG_HOME`, `HERMES_HOME`, `hermes_navigator`, and
+`hermes-navigator.service` remain explicit migration debt. Workspace/project
+config now lives at `.miadi/tide.yaml`.
+
+---
+
+## Current Phase: Phase 1/2 — ECF Prototype + Minimum Useful Slice
+
+Phase 1 implementation exists as a greenfield Python package under
+`runtime/tide-runtime/`. The ECF (Environment Context Fabric) prototype
+has been implemented, adding desktop window observation, workspace scene
+management, and a scene launcher (controller mode) to the existing tmux-based
+domain detection substrate.
+
+**ECF additions (jgwill/Miadi#250):**
+- `DesktopObserver` — `tide ecf observe` (wmctrl + /proc fallback)
+- `SceneStore` — `tide scene activate/snapshot/resume/list` (SQLite backend)
+- `SceneLauncher` — opens terminals/editors/browsers for a scene (ACTIVE_CONTROLLER)
+- `WindowEvent`, `Scene`, `SceneProfile`, `SceneWindow` models
+- isolated demo/state root via `HNAVIG_HOME` / `HERMES_HOME` for safe local try-runs
+- scene snapshots now capture a persisted `context_snapshot_id` so the demo proves scene↔context linkage
+- context snapshots now persist `desktop_windows`, so daemon polling captures workstation window state
+- `tide service` writes and controls a user-level systemd service for the daemon
+- runtime state falls back to `~/.local/state/hermes-navigator` when `~/.hermes` is inaccessible
+- live Gaia service is installed with a 15-second interval; polling-cost follow-up is tracked in #293
+- `tide doctor` provides a v0.7.0 release/install smoke gate for package version, tmux, daemon, service, context, operator CLI, and named session CLI readiness
+- `tide session new` and `tide session attach` provide tmux-backed named session verbs with dry-run defaults and controller-gated execution
+- 200 tests pass, including the isolated workspace-snapshot/context smoke path, desktop-window context fusion, user-service helpers, release gate, domain detection, and tmux-backed named sessions
+
+---
+
+## Source Inputs For Current Review
+
+| Source | Role |
+|--------|------|
+| `.mia/domain/workspace-context-spec.md` | Original R1-R8 intent and open questions |
+| `.mia/domain/workspace-context--deep-search--report--perplexity--2604291402--28ec34ab-0855-4d51-b381-011b6e34253e.md` | Research grounding for MCM, Hermes/OpenClaw, safety, relation graph |
+| `.mia/260429191911.claude-pr-267-review-01.txt` | Claude review identifying spec gaps |
+| `.mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md` | Imported survey on terminal/session/agent building blocks |
+| `.mia/miadi-265-270-conceptual-survey-of-potential-opensource-projects--260430.md` | Conceptual survey of tmux/Zellij/session-manager/product patterns for intent-driven workspace orchestration |
+| `.mia/2604291951--miadi-pr-267_rispecs_hermes-navigator_______Produc.perplexity.md` | Perplexity spec review against the original five Tide Runtime specs |
+| `.mia/deep-search--HCI--proactive-workspace--context-aware-environment-orchestration--2604290849--a3113fdd.perplexity--d2b42ce7-13e4-4ca7-891f-06ab092a944c.Product-Platform-Whatitgivesyou-Price.csv` | Product/platform comparison naming WezTerm + custom Lua as a free/OSS programmable workspace substrate candidate |
+| `llms/llms-rise-framework.txt` | RISE language, structural tension, and creative advancement framing |
+
+The last four `.mia/` documents were added to PR #267 after the previous
+Copilot session and should be treated as new context for the next one.
+
+---
+
+## Component Status
+
+| Component | Requirement | File | Status |
+|-----------|-------------|------|--------|
+| Models | All | `hermes_navigator/models.py` | Implemented scaffold + ECF models |
+| Config | All | `hermes_navigator/config.py` | Implemented scaffold + scene_db_path |
+| Domain Detector | R1 | `hermes_navigator/domain_detector.py` | Implemented and tested |
+| Domain Focus | R4 | `hermes_navigator/focus.py` | Implemented and tested |
+| Context Engine | R2 | `hermes_navigator/context_engine.py` | Implemented tmux + desktop-window snapshots with tests |
+| Session Store | R7 | `hermes_navigator/session_store.py` | Implemented and tested |
+| Named Session CLI | R7 / #320 / #326 | `hermes_navigator/tmux_session.py`, `hermes_navigator/cli.py` | Implemented tmux-backed `session new/attach` dry-run + guarded execution |
+| Approval Queue | R5 | `hermes_navigator/approval_queue.py` | Implemented and tested |
+| Mode Gating | R3 | `config.py`, `cli.py`, `07-mode-and-safety.spec.md` | Implemented basic toggle; spec upgraded |
+| Daemon | R9 | `hermes_navigator/daemon.py`, `service.py`, `06-daemon-lifecycle.spec.md` | Implemented socket daemon + user-level service helper; lifecycle spec added |
+| **Desktop Observer** | **R-ECF** | **`hermes_navigator/desktop_observer.py`** | **Implemented (wmctrl + /proc fallback)** |
+| **Scene Store** | **R-ECF** | **`hermes_navigator/scene.py`** | **Implemented (activate/snapshot/resume)** |
+| **Scene Launcher** | **R-ECF** | **`hermes_navigator/scene.py`** | **Implemented (ACTIVE_CONTROLLER mode)** |
+| Desktop UI | R6a | `05-ui-surface.spec.md` | Specified; implementation not started |
+| Telegram Bridge | R6b | `09-telegram-bridge.spec.md` | Specified; implementation not started |
+| Domain Relational Graph | R10 | `10-domain-relational-graph.spec.md` | Schema-compatible spec; implementation not started |
+| Tmux Focus Tracking | R12 / #265 / #250 | `12-tmux-focus-tracking.spec.md` | Draft specified from live tmux/Claude resume warning; implementation not started |
+| Threat Model | — | `08-threat-model.spec.md` | Added; review required before controller production use |
+| Skill Manifest | R8 | `skills/navigator.skill.yml`, `04-skill-contract.spec.md` | Written; versioning/audit policy needs code follow-up |
+| Example Config | — | `examples/domains.yml` | Written; relation fields + isolated demo config now exercised |
+| Tests | — | `runtime/tide-runtime/tests/` | **200 tests** covering ECF, follow-up hardening, isolated state roots, workspace-snapshot/context demo path, desktop-window context fusion, user-service helpers, release gate, domain detection, and named session CLI |
+| Release Gate | #326 | `hermes_navigator/release_gate.py`, `tide doctor` | Implemented package/tmux/daemon/service/context/CLI smoke report |
+
+---
+
+## Spec Status
+
+| Spec | File | Status |
+|------|------|--------|
+| Master Spec | `rispecs/tide-runtime/00-tide-runtime-master.spec.md` | Upgraded to v1.1 completion contract |
+| Domain Detection | `rispecs/tide-runtime/01-domain-detection.spec.md` | Upgraded with tmux-only v1 substrate and relation fields |
+| Context Engine | `rispecs/tide-runtime/02-context-engine.spec.md` | Upgraded with event model and write-integrity requirements |
+| Session Store | `rispecs/tide-runtime/03-session-store.spec.md` | Upgraded with partial unique index and same-host Telegram boundary |
+| Skill Contract | `rispecs/tide-runtime/04-skill-contract.spec.md` | Upgraded with versioning, proposal freedom, and audit policy |
+| UI Surface | `rispecs/tide-runtime/05-ui-surface.spec.md` | Draft; authoritative R6a desktop UI direction |
+| Daemon Lifecycle | `rispecs/tide-runtime/06-daemon-lifecycle.spec.md` | New draft |
+| Mode And Safety | `rispecs/tide-runtime/07-mode-and-safety.spec.md` | New draft |
+| Threat Model | `rispecs/tide-runtime/08-threat-model.spec.md` | New draft |
+| Telegram Bridge | `rispecs/tide-runtime/09-telegram-bridge.spec.md` | New draft |
+| Domain Relational Graph | `rispecs/tide-runtime/10-domain-relational-graph.spec.md` | New draft |
+| Tmux Focus Tracking | `rispecs/tide-runtime/12-tmux-focus-tracking.spec.md` | New draft |
+
+---
+
+## Decision Log
+
+### Original Question Reconciliation
+
+| # | Original question | Decision | Status |
+|---|-------------------|----------|--------|
+| OQ1 | Fork base: OpenClaw or Hermes-agent? | **PR #267 is neither fork.** It is a greenfield `tide` package implementing a Hermes-style skill manifest. | Decided/documented |
+| OQ2 | Domain-detection signal priority? | Env > tmux name > git remote > path prefix > heuristic. | Implemented |
+| OQ3 | Persistence across reboot? | Local SQLite + files under `~/.hermes` for v1; Redis/graph later. | Implemented basic |
+| OQ4 | Permission scaffolding? | Observer default; active-controller human-enabled; approval/audit required. | Spec upgraded; code follow-up |
+| OQ5 | Browser context observer? | Deferred post-v1. | Decided |
+| OQ6 | NCP relationship? | Tide Runtime is a sibling context layer with future NCP event export. | Decided/documented |
+| OQ7 | Fourth domain learning from three? | Explicit relational graph; v1 schema-compatible, v2 queryable. | Decided/documented |
+
+### Implementation Decisions
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| D1 | Single binary or daemon+CLI? | Daemon + thin CLI client. | Implemented basic |
+| D2 | Domain config format? | Flat YAML at `~/.hermes/domains.yml`. | Implemented basic |
+| D3 | Session storage backend? | SQLite v1 at `~/.hermes/sessions.db`, Redis option in v2. | Implemented |
+| D4 | Observer vs active-controller mode? | Config flag stored in `~/.hermes/config.yml`, toggled by human. | Implemented basic |
+| D5 | Desktop vs Telegram priority? | Desktop overlay is R6a primary; Telegram is R6b walking surface. | Specified |
+| D6 | Browser context collection? | Deferred. | Decided |
+| D7 | Confidence thresholds? | >=40 display, >=50 observer focus, >=70 active focus, >=80 auto-action. | Implemented constants |
+
+---
+
+## Phase Exit Criteria
+
+### Phase 0 — Spec Completion
+
+- [x] Fork-base pivot documented
+- [x] R6 split into R6a desktop and R6b Telegram
+- [x] Daemon lifecycle spec added
+- [x] Mode/safety spec added
+- [x] Threat model added
+- [x] Telegram bridge spec added
+- [x] Relational graph spec added
+- [ ] Code/config follow-up generated by Copilot from these specs
+
+### Phase 1 — Minimum Useful Slice
+
+- [x] `pip install -e runtime/tide-runtime` succeeds on a clean checkout
+- [x] isolated branch demo path exists via `examples/demo-miadi-workspace.sh`
+- [x] `tide detect --cwd ~/src/Miadi` returns a domain match
+- [x] `tide focus miadi` in OBSERVER mode prints a terminal list when tmux exists
+- [x] `tide context` reads from `~/.hermes/context/latest.json` (or isolated `HNAVIG_HOME`) after a snapshot-producing run
+- [ ] `tide focus miadi` in OBSERVER mode gives a graceful no-tmux/no-context message when tmux is absent
+- [x] `~/.hermes/domains.yml` is the single config source
+- [x] **`tide ecf observe` enumerates open windows (wmctrl + /proc fallback)**
+- [x] **`tide focus miadi --desktop` indexes existing Terminator/Konsole windows by domain**
+- [x] **`tide scene activate <path>` creates/updates a workspace scene**
+- [x] **`tide scene snapshot` freezes the current scene**
+- [x] **`tide scene resume <name>` restores a scene**
+
+### Phase 2 — Safe Always-On Controller
+
+- [ ] Versioned daemon socket envelope implemented
+- [ ] Socket and `~/.hermes` data permissions checked
+- [x] User-level daemon service install/start/stop/status command exists
+- [x] Atomic `latest.json` write implemented and tested
+- [x] Active-controller mode TTL/downgrade policy implemented
+- [x] `~/.hermes/audit/actions.ndjson` implemented
+- [ ] Unknown action types fail closed
+
+### Phase 3 — Interfaces
+
+- [ ] Desktop overlay prototype reads daemon context
+- [ ] Desktop overlay shows approval cards with exact command bytes
+- [ ] Telegram bridge supports allowlisted `/resume`, `/sessions`, `/context`, `/proposals`, `/reject`
+- [ ] Telegram token storage is outside repo config
+- [ ] Remote approval remains disabled until threat model review
+
+### Phase 4 — Relational Domain/Workspace
+
+- [x] `domains.yml` parser accepts optional `direction` and `relations`
+- [ ] `relation.list(domain)` exposed through daemon/skill
+- [ ] Fourth domain learning scenario documented in UI and CLI examples
+- [ ] NCP export path prototyped for session/action events
+
+---
+
+## Recommendations For Next Copilot Session
+
+1. Validate and land the user-level daemon service path in #290: editable
+   install, `tide service install --now`, status, and context freshness.
+2. Build the first real desktop overlay in #291; the docs UI is a mock/prototype,
+   not the running interaction surface.
+3. Improve desktop-window domain identity in #292 so captured windows become
+   mapped windows across symlinks, alternate roots, and terminal-title paths.
+4. Reduce always-on polling cost in #293 before keeping the service at high
+   frequency on large workstations.
+5. Add a declarative workspace registry/launcher path in #294 so Tide Runtime can
+   launch or resume known project layouts, not only observe already-open windows.
+6. Add daemon lifecycle hardening: versioned request envelope, socket permission
+   checks, single-instance PID handling, and structured errors.
+7. Add audit logging for mode transitions and approval lifecycle events before
+   expanding active-controller behavior.
+8. Align `03-session-store.spec.md` schema with the implemented partial unique
+   index and add a `session show`/rehydration detail path.
+9. Add skill manifest versioning semantics and parity tests for one non-Claude
+   Hermes-class caller path, even if the second caller is a fixture.
+10. Keep Telegram same-host and single-user for v1; do not add remote bridge
+   networking in this PR.
+11. Do not broaden beyond tmux until the current tmux contract is measured and
+   stable. Treat WezTerm + custom Lua as a concrete `jgwill/Miadi#294` adapter
+   candidate for programmable workspace restore, while tmuxp/Zellij remain
+   adjacent future substrate adapters.
+12. Address Perplexity's remaining original-spec findings now that the blockers
+   are named: context snapshot indexing/retention, timestamped channel events,
+   enum/literal typing for status fields, `action_expired` surfaces, and prompt
+   parsing noise guards.
+
+---
+
+## Known Gaps / Future Work
+
+- Desktop overlay implementation not started.
+- Telegram bridge implementation not started.
+- Relation graph is specified but not implemented.
+- NCP export adapter is future work.
+- BrowserCollector intentionally deferred.
+- EditorCollector API exists but implementation remains future work.
+- Supervisor templates for systemd/launchd not yet written.
+- Threat model needs review before active-controller is described as production-safe.

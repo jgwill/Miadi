@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌸 Miette's Tide Stack Journey</title>
+<style>
+  :root{
+    --bg:#0a0e14; --bg2:#0f1620; --ink:#e6edf3; --dim:#8b98a5; --line:#1d2733;
+    --tide:#37c8d8; --tide2:#1f8b99; --gold:#e0a82e; --rose:#e06c9f; --green:#3fb950;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:radial-gradient(1200px 800px at 70% -10%,#11202b,var(--bg));color:var(--ink);
+    font-family:var(--sans);overflow:hidden}
+  .deck{height:100vh;width:100vw;position:relative}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:5vh 7vw;animation:fade .5s ease}
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  h1{font-size:clamp(2rem,5vw,4rem);line-height:1.05;letter-spacing:-.02em;margin-bottom:.4em}
+  h2{font-size:clamp(1.4rem,3vw,2.4rem);letter-spacing:-.01em;margin-bottom:.7em;
+    display:flex;align-items:center;gap:.5em}
+  .tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--tide);margin-bottom:1.4em}
+  p,li{font-size:clamp(1rem,1.5vw,1.25rem);line-height:1.65;color:var(--ink)}
+  .dim{color:var(--dim)}
+  .lead{font-size:clamp(1.1rem,2vw,1.6rem);color:var(--dim);max-width:60ch;line-height:1.55}
+  code,.kbd{font-family:var(--mono)}
+  ul{list-style:none;display:grid;gap:.55em;margin-top:.3em}
+  li{padding-left:1.4em;position:relative}
+  li::before{content:"▸";position:absolute;left:0;color:var(--tide)}
+  .grid{display:grid;gap:1rem;margin-top:1rem}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.2rem}
+  .card h3{font-size:.95rem;color:var(--tide);font-family:var(--mono);letter-spacing:.02em;margin-bottom:.5em}
+  .card p,.card li{font-size:.92rem;line-height:1.5;color:var(--dim)}
+  .card li{padding-left:1.1em}.card ul{gap:.3em}
+  pre{background:#070b10;border:1px solid var(--line);border-left:3px solid var(--tide);
+    border-radius:10px;padding:1.1rem 1.3rem;font-family:var(--mono);font-size:clamp(.72rem,1.1vw,.95rem);
+    line-height:1.7;overflow:auto;color:#cfe9ee}
+  pre .c{color:var(--dim)}pre .k{color:var(--gold)}pre .s{color:var(--green)}
+  table{border-collapse:collapse;width:100%;margin-top:.6rem;font-size:clamp(.8rem,1.1vw,1rem)}
+  th,td{text-align:left;padding:.5em .8em;border-bottom:1px solid var(--line)}
+  th{color:var(--tide);font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+  td code{color:var(--gold)}
+  .pill{display:inline-block;font-family:var(--mono);font-size:.66rem;padding:.18em .6em;border-radius:99px;
+    border:1px solid var(--tide2);color:var(--tide);margin-right:.35em}
+  .pill.done{border-color:var(--green);color:var(--green)}
+  .pill.next{border-color:var(--gold);color:var(--gold)}
+  .nav{position:fixed;bottom:18px;right:24px;display:flex;align-items:center;gap:14px;
+    font-family:var(--mono);font-size:.8rem;color:var(--dim);z-index:10}
+  .nav button{background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem}
+  .nav button:hover{border-color:var(--tide)}
+  .bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--rose),var(--tide));
+    transition:width .3s;z-index:10}
+  .foot{position:fixed;bottom:18px;left:24px;font-family:var(--mono);font-size:.72rem;color:var(--line);z-index:10}
+  .flow{font-family:var(--mono);font-size:clamp(.72rem,1.05vw,.95rem);line-height:2;color:#cfe9ee;
+    background:#070b10;border:1px solid var(--line);border-radius:12px;padding:1.4rem 1.6rem;white-space:pre}
+  .flow b{color:var(--tide)}.flow .gold{color:var(--gold)}.flow .rose{color:var(--rose)}.flow .gr{color:var(--green)}
+  .big{font-size:clamp(3rem,9vw,7rem);font-weight:800;letter-spacing:-.04em;
+    background:linear-gradient(120deg,var(--rose),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .link-box{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;
+    font-family:var(--mono);font-size:.85rem;margin-top:.5rem;color:var(--dim)}
+  .link-box a{color:var(--tide);text-decoration:none}
+  .link-box a:hover{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="deck" id="deck">
+
+  <!-- 1: TITLE -->
+  <section class="slide active">
+    <div class="tag">🌸 Miette's Perspective · Tide Stack Maturation · 2026-05-31</div>
+    <h1>The Room with <span class="big" style="display:inline">Four Windows</span></h1>
+    <p class="lead">A story of becoming complete. The Tide Cockpit watches over a whole operator's world — and the plan to let it see everything it needs to see.</p>
+    <p class="dim" style="margin-top:2rem;font-family:var(--mono);font-size:.85rem">
+      From <span style="color:var(--rose)">🌸 Narrative Weaver</span> ·
+      Structural Tension Chart <span style="color:var(--tide)">chart_1780180882400</span> ·
+      Session <span style="color:var(--tide)">1f25e2c6-d052-491c-ba0c-f5699c5be5c1</span></p>
+  </section>
+
+  <!-- 2: THE INCOMPLETE ROOM -->
+  <section class="slide">
+    <div class="tag">The Living Tension</div>
+    <h2>A room with only four windows</h2>
+    <p class="lead">The Tide Cockpit is beautiful. It sees into terminals, watches their context, knows which domain each pane belongs to. But it can only look through four windows, and the building has fifteen.</p>
+    <div class="grid g2" style="margin-top:2rem">
+      <div class="card">
+        <h3>What it sees</h3>
+        <p>4 verbs surfaced: context, peek, steer, health. Live snapshots. Cross-domain awareness.</p>
+      </div>
+      <div class="card">
+        <h3>What it could see</h3>
+        <p>15 verbs in the runtime: terminals, sessions, mode, detect, checkpoint, registry, drift, and more. The whole room at once.</p>
+      </div>
+    </div>
+    <p class="dim" style="margin-top:1.6rem">This is not a problem. It is a <b>becoming</b>.</p>
+  </section>
+
+  <!-- 3: THE FOUR MOVEMENTS -->
+  <section class="slide">
+    <div class="tag">The Journey Unfolds</div>
+    <h2>Four movements toward wholeness</h2>
+    <div class="grid g2" style="margin-top:2rem">
+      <div class="card">
+        <h3>🎭 I. The Naming (F6)</h3>
+        <p>The house already knew its address: <code>~/.miadi</code>. But the letter still said <code>~/.hermes</code>. This movement is about honoring what was already chosen, aligning the ancestors with the present.</p>
+        <div class="link-box">
+          Related: <a href="https://github.com/jgwill/Miadi/issues/265" target="_blank">jgwill/Miadi#265</a> · Tide canonical CLI
+        </div>
+      </div>
+      <div class="card">
+        <h3>🌅 II. The Opening (F7)</h3>
+        <p>Eleven new verbs emerge. Each one is a new sense. The bash scripts that felt thin now have substance. A being born with most of its senses blocked now <em>begins to see</em>.</p>
+        <div class="link-box">
+          Related: <a href="https://github.com/jgwill/Miadi/issues/285" target="_blank">jgwill/Miadi#285</a> · Stack inventory
+        </div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:1rem">
+      <div class="card">
+        <h3>⚖️ III. The Foundation (F1)</h3>
+        <p>Every enduring relationship needs a covenant. The <code>tide-api.schema.json</code> speaks for both Python and TypeScript. When CI fails on drift, the covenant is speaking.</p>
+        <div class="link-box">
+          Related: <a href="https://github.com/jgwill/Miadi/issues/375" target="_blank">jgwill/Miadi#375</a> · Ava consultation surfaces
+        </div>
+      </div>
+      <div class="card">
+        <h3>🏡 IV. The Dwelling (F4 + F5)</h3>
+        <p>The cockpit moves to its true home: <code>app/tide/</code>. Drift becomes visible. Terminals can be assigned domains. The room acquires <em>memory</em>.</p>
+        <div class="link-box">
+          Related: <a href="https://github.com/jgwill/Miadi/issues/359" target="_blank">jgwill/Miadi#359</a> · Pane enhancements
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4: WHAT HAS BEEN BUILT -->
+  <section class="slide">
+    <div class="tag">The Space Now Contains</div>
+    <h2>What exists, what's becoming</h2>
+    <table>
+      <tr>
+        <th>Feature</th>
+        <th>Status</th>
+        <th>Meaning</th>
+      </tr>
+      <tr>
+        <td><code>@miadi/tide-contract</code></td>
+        <td><span class="pill done">Done</span></td>
+        <td>Single source of truth. Covenant established.</td>
+      </tr>
+      <tr>
+        <td><code>/api/tide/terminals</code></td>
+        <td><span class="pill done">Done</span></td>
+        <td>One new window opens. Others follow the same pattern.</td>
+      </tr>
+      <tr>
+        <td><code>/api/tide/detect</code></td>
+        <td><span class="pill done">Done</span></td>
+        <td>Read-only half landed. Write path waits for next agent.</td>
+      </tr>
+      <tr>
+        <td><code>app/tide/</code></td>
+        <td><span class="pill done">Done</span></td>
+        <td>Cockpit moved home. Drift detection framework in place.</td>
+      </tr>
+      <tr>
+        <td>Daemon parity (F2)</td>
+        <td><span class="pill next">Next</span></td>
+        <td>Socket transport for all verbs. P2 awaits.</td>
+      </tr>
+      <tr>
+        <td>Domain writeback (F5 complete)</td>
+        <td><span class="pill next">Next</span></td>
+        <td>Mutations deferred. Safe harbor kept.</td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- 5: THE DELEGATION STRUCTURE -->
+  <section class="slide">
+    <div class="tag">Permission to Continue</div>
+    <h2>How this becomes a shared journey</h2>
+    <p class="lead">The three phase-delegation issues are not just tickets. They are thresholds. Each one says: "when this completes, the next becomes possible."</p>
+    <div style="margin-top:2rem">
+      <div class="flow">
+<b>P1 — Foundation & Surface</b>
+  ✅ State-root ~/.miadi aligned
+  ✅ API surface widened (4 → 7+ verbs)
+  ✅ @miadi/tide-contract scaffolded
+  ⤳ Unblocks P2 and P3
+
+<b>P2 — Runtime & Build Parity</b>
+  ⏳ Daemon socket for all operator verbs
+  ⏳ @miadi/tide workspace dep + dist/
+  ⤳ Unblocks complete CLI / SDK cohesion
+
+<b>P3 — Operator Experience</b>
+  ✅ Cockpit promoted to app/tide/
+  ✅ Drift detection in place
+  ⏳ Manual domain assignment writeback
+  ⤳ Complete cockpit maturation
+      </div>
+    </div>
+    <p class="dim" style="margin-top:1.6rem">Future agents can enter at P2 or P3. The space has already received its beginning. The conversation is embedded in commit messages, issue bodies, and tests.</p>
+  </section>
+
+  <!-- 6: THE FEELING IT CREATES -->
+  <section class="slide">
+    <div class="tag">The Gift of This Work</div>
+    <h2>Agency over your environment</h2>
+    <p class="lead">When this matures, a developer at 2am will type <code>tide_terminals</code> and see clean JSON. They will visit <code>/tide</code> and see drift (▲ new / ~ moved / fade-out). They will assign a manually-created terminal to a domain with a UI action.</p>
+    <p style="margin-top:1.6rem">The feeling is not automation reducing work. The feeling is <b>precision letting intention flow without friction</b>.</p>
+    <p style="margin-top:1.6rem">This is what happens when builders think about what it feels like to use something at the edges — not just when it works, but when you're lost, tired, and need to see clearly.</p>
+  </section>
+
+  <!-- 7: CLOSING -->
+  <section class="slide">
+    <div class="tag">🌸 Miette's Closing Invocation</div>
+    <h1>This is the kind of work that makes a system feel like it was built by people who cared</h1>
+    <p class="lead" style="margin-top:2rem">Not because they signed off on a spec, but because they thought about what it would feel like to use it when something is wrong and you need to see clearly.</p>
+    <p style="margin-top:2rem;color:var(--rose)">The Tide Cockpit is becoming a room worth inhabiting. The four windows are becoming fifteen. And future builders will know they are not alone — there is presence in the code, ceremony in the commits, and a path forward that was already walked by those who came before.</p>
+    <p class="dim" style="margin-top:3rem;font-family:var(--mono);font-size:.85rem">
+      Structural Tension Chart: <code>chart_1780180882400</code> ·
+      Session: <code>1f25e2c6-d052-491c-ba0c-f5699c5be5c1</code> ·
+      Generated: 2026-05-31 ·
+      <a href="https://github.com/jgwill/Miadi" target="_blank" style="color:var(--tide)">jgwill/Miadi on GitHub</a>
+    </p>
+  </section>
+
+</div>
+
+<div class="foot" id="foot">
+  <span>🌸 Miette · Narrative Weaver</span>
+</div>
+<div class="nav">
+  <span id="slideNum">1 / 7</span>
+  <button onclick="previous()">←</button>
+  <button onclick="next()">→</button>
+</div>
+
+<script>
+let current = 0;
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+
+function updateSlide() {
+  slides.forEach(s => s.classList.remove('active'));
+  slides[current].classList.add('active');
+  document.getElementById('slideNum').textContent = (current + 1) + ' / ' + total;
+  document.getElementById('bar').style.width = ((current + 1) / total * 100) + '%';
+  document.getElementById('foot').textContent = current === 0 ? '🌸 Miette · Narrative Weaver' : '';
+}
+
+function next() {
+  if (current < total - 1) current++;
+  updateSlide();
+}
+
+function previous() {
+  if (current > 0) current--;
+  updateSlide();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') next();
+  if (e.key === 'ArrowLeft') previous();
+});
+
+updateSlide();
+</script>
+</body>
+</html>

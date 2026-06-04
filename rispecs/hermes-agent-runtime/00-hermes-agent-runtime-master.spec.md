@@ -1,7 +1,7 @@
 # Hermes Agent Runtime
 
-**Framework**: RISE v1.0  
-**Status**: Sketch  
+**Framework**: RISE v1.0
+**Status**: Sketch
 **Scope**: Runtime boundary for the forked Hermes-agent execution environment inside Miadi
 
 ---
@@ -104,27 +104,27 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 ## Creative Advancement Scenarios
 
 ### 1. Stable runtime invocation
-**Desired Outcome**: Miadi can launch Hermes-agent tasks from a fixed path and a fixed contract.  
-**Current Reality**: The runtime boundary is not yet named.  
-**Natural Progression**: A dedicated `runtime/hermes-agent` envelope exposes one launch surface and one config surface.  
+**Desired Outcome**: Miadi can launch Hermes-agent tasks from a fixed path and a fixed contract.
+**Current Reality**: The runtime boundary is not yet named.
+**Natural Progression**: A dedicated `runtime/hermes-agent` envelope exposes one launch surface and one config surface.
 **Resolution**: Miadi orchestrates the runtime without owning the upstream internals.
 
 ### 2. Upstream upgrade without app churn
-**Desired Outcome**: Hermes-agent can be upgraded without rewriting Miadi integration code.  
-**Current Reality**: Integration details are still conceptual.  
-**Natural Progression**: The adapter translates Miadi expectations into runtime calls and absorbs upstream API changes.  
+**Desired Outcome**: Hermes-agent can be upgraded without rewriting Miadi integration code.
+**Current Reality**: Integration details are still conceptual.
+**Natural Progression**: The adapter translates Miadi expectations into runtime calls and absorbs upstream API changes.
 **Resolution**: The main app stays stable while the runtime evolves.
 
 ### 3. Forked customization with clean exit path
-**Desired Outcome**: Local changes remain maintainable if the fork diverges.  
-**Current Reality**: A fork could easily become too entangled with the app.  
-**Natural Progression**: The runtime is treated as a replaceable artifact with a narrow contract.  
+**Desired Outcome**: Local changes remain maintainable if the fork diverges.
+**Current Reality**: A fork could easily become too entangled with the app.
+**Natural Progression**: The runtime is treated as a replaceable artifact with a narrow contract.
 **Resolution**: Miadi can later swap to a published package or container image without changing its orchestration shape.
 
 ### 4. ACP-backed editor presence
-**Desired Outcome**: Miadi-Agent can be discussed, steered, and observed from an editor-native surface in Mighty Eagle and IronSilk.  
-**Current Reality**: `/workspace/repos/miadisabelle/hermes-vscode` already demonstrates that Hermes can serve an IDE sidebar by launching `hermes acp`.  
-**Natural Progression**: Miadi adopts ACP as the first operator-facing session protocol while keeping product-specific orchestration in the adapter layer.  
+**Desired Outcome**: Miadi-Agent can be discussed, steered, and observed from an editor-native surface in Mighty Eagle and IronSilk.
+**Current Reality**: `/workspace/repos/miadisabelle/hermes-vscode` already demonstrates that Hermes can serve an IDE sidebar by launching `hermes acp`.
+**Natural Progression**: Miadi adopts ACP as the first operator-facing session protocol while keeping product-specific orchestration in the adapter layer.
 **Resolution**: the editor surface becomes a thin client over the runtime rather than a second agent implementation.
 
 ---

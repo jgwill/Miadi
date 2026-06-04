@@ -856,8 +856,8 @@ EOF
     else
         _args+=(
             --add-dir
-            /usr/local/src/ironsilk/runtime/hermes-navigator
-            /usr/local/src/ironsilk/rispecs/hermes-navigator
+            /usr/local/src/ironsilk/runtime/tide-runtime
+            /usr/local/src/ironsilk/rispecs/tide-runtime
             /usr/local/src/ironsilk/rispecs/miadi-code/miadi-agent
         )
     fi

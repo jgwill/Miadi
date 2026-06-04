@@ -114,7 +114,7 @@ runtime/hermes-navigator-plugin/
 
 ## Related
 
-- `rispecs/hermes-navigator/11-zellij-augmentation.spec.md` — full R11 RISE spec
-- `runtime/hermes-navigator/hermes_navigator/zellij_bridge.py` — Python bridge
-- `runtime/hermes-navigator/hermes_navigator/domain_detector.py` — detection engine
+- `rispecs/tide-runtime/11-zellij-augmentation.spec.md` — full R11 RISE spec
+- `runtime/tide-runtime/hermes_navigator/zellij_bridge.py` — Python bridge
+- `runtime/tide-runtime/hermes_navigator/domain_detector.py` — detection engine
 - Survey artefact `f44563e6-c4fd-49ab-a12f-2d72a5c9028c`
