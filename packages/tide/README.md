@@ -5,7 +5,7 @@ Typed client boundary between Miadi and the **ironsilk `tide`** runtime (histori
 `exec("/home/jgi/anaconda3/bin/tide …")` calls.
 
 Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
-`rispecs/hermes-navigator/05-ui-surface.spec.md` (daemon-socket transport).
+`rispecs/tide-runtime/05-ui-surface.spec.md` (daemon-socket transport).
 
 ## Runtime dependency — install `tide`
 

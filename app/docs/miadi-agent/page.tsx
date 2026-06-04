@@ -181,7 +181,7 @@ const SESSION_CONTINUITY_SCHEMA = `{
     "domainId": "miadi"
   }],
   "rispecRefs": [
-    "rispecs/hermes-navigator/..."
+    "rispecs/tide-runtime/..."
   ],
   "approvalState": {
     "mode": "observer|active-controller",
@@ -373,7 +373,7 @@ export default function MiadiAgentDocsPage() {
           </div>
           <p className="text-sm text-neutral-500 mt-2 mb-5 leading-relaxed">
             Two excerpts from the canonical JSON schemas in{" "}
-            <Code size="sm">rispecs/hermes-navigator/deep-dive-review/schemas/</Code>.
+            <Code size="sm">rispecs/tide-runtime/deep-dive-review/schemas/</Code>.
             These are the shapes the runtime accepts and emits.
           </p>
           

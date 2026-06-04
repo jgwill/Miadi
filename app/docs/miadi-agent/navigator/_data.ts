@@ -55,7 +55,7 @@ export const DOMAINS: Domain[] = [
     id: "miadi", direction: "east", color: "#FFD700", ojibwe: "Waabinong",
     role: "Vision · the wheel-bearer",
     terminals: 14, activeSession: "miadi-spec-sprint",
-    lastActivity: "2 min ago", lastCwd: "~/src/Miadi/rispecs/hermes-navigator/",
+    lastActivity: "2 min ago", lastCwd: "~/src/Miadi/rispecs/tide-runtime/",
     repos: ["jgwill/Miadi", "jgwill/miadi-orchestration-kit", "jgwill/coaia-narrative"],
     dependsOn: ["medicine-wheel"],
   },

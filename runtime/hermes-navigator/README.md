@@ -355,7 +355,7 @@ are:
   intended overlay, approval queue, sessions, and Telegram continuity story
 
 The desktop overlay is specified in
-`rispecs/hermes-navigator/05-ui-surface.spec.md`, but implementation remains the
+`rispecs/tide-runtime/05-ui-surface.spec.md`, but implementation remains the
 next product step.
 
 ---
@@ -390,7 +390,7 @@ The navigator is packaged as a Hermes skill at `skills/navigator.skill.yml`. Any
 - `navigator.session.resume(name)` — rehydrate a named session
 - `navigator.session.list()` — list all sessions
 
-See `rispecs/hermes-navigator/04-skill-contract.spec.md` for full action definitions.
+See `rispecs/tide-runtime/04-skill-contract.spec.md` for full action definitions.
 
 ---
 
@@ -432,15 +432,15 @@ runtime/hermes-navigator/
 
 ## Specs
 
-- Master: `rispecs/hermes-navigator/00-hermes-navigator-master.spec.md`
-- Universe Detection: `rispecs/hermes-navigator/01-universe-detection.spec.md`
-- Context Engine: `rispecs/hermes-navigator/02-context-engine.spec.md`
-- Session Store: `rispecs/hermes-navigator/03-session-store.spec.md`
-- Skill Contract: `rispecs/hermes-navigator/04-skill-contract.spec.md`
-- UI Surface: `rispecs/hermes-navigator/05-ui-surface.spec.md`
-- Daemon Lifecycle: `rispecs/hermes-navigator/06-daemon-lifecycle.spec.md`
-- Mode And Safety: `rispecs/hermes-navigator/07-mode-and-safety.spec.md`
-- Threat Model: `rispecs/hermes-navigator/08-threat-model.spec.md`
-- Telegram Bridge: `rispecs/hermes-navigator/09-telegram-bridge.spec.md`
-- Universe Relational Graph: `rispecs/hermes-navigator/10-universe-relational-graph.spec.md`
-- Status: `rispecs/hermes-navigator/STATUS.md`
+- Master: `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
+- Universe Detection: `rispecs/tide-runtime/01-universe-detection.spec.md`
+- Context Engine: `rispecs/tide-runtime/02-context-engine.spec.md`
+- Session Store: `rispecs/tide-runtime/03-session-store.spec.md`
+- Skill Contract: `rispecs/tide-runtime/04-skill-contract.spec.md`
+- UI Surface: `rispecs/tide-runtime/05-ui-surface.spec.md`
+- Daemon Lifecycle: `rispecs/tide-runtime/06-daemon-lifecycle.spec.md`
+- Mode And Safety: `rispecs/tide-runtime/07-mode-and-safety.spec.md`
+- Threat Model: `rispecs/tide-runtime/08-threat-model.spec.md`
+- Telegram Bridge: `rispecs/tide-runtime/09-telegram-bridge.spec.md`
+- Universe Relational Graph: `rispecs/tide-runtime/10-universe-relational-graph.spec.md`
+- Status: `rispecs/tide-runtime/STATUS.md`
