@@ -1,0 +1,270 @@
+{
+  "id": "9c66bbfe-8d40-4a71-86a2-d85d3ca9989c",
+  "timestamp": "2026-05-31T18:38:20.001Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "# Child PDE 2 — Domain/workspace lifecycle and Tide capability surface\n\nParent PDE: `8a3d8445-19de-4826-8d16-d210fed23f1c`\nPrimary source: `/src/Miadi/cliboards/followup-tide-260531.md`\nRelevant upstream context:\n- `/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/session_1f25e2c6-d052-491c-ba0c-f5699c5be5c1_2605301837.md`\n- `/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/fifteen_window_cockpit_handoff.md`\n\nFocus only on follow-up section 2 and closely related architecture tensions.\n\nQuestions to decompose:\n1. What is Guillaume really asking for when he says the app should handle terminals that were not born through `tide init` or a formal domain/workspace flow?\n2. Which capability belongs inside Tide itself, which belongs in `@packages/tide` / `@packages/tide-contract`, and which belongs in a Hermes Navigator MCP surface?\n3. What read-first discovery capabilities are needed before any create/manage mutations are safe?\n4. How should manually created tmux sessions become legible as domains/workspaces without breaking trust boundaries?\n5. What future issue, PDE, or toolchain slices should exist to support an Intention Analyst path for architecture-facing follow-ups like this?\n\nExpected shape:\n- intention summary\n- capability partition (runtime / contract / api / mcp / ui)\n- resolved vs unresolved tensions\n- risks and ambiguities\n- phased next actions for a future implementing agent\n",
+  "result": {
+    "primary": {
+      "action": "decompose",
+      "target": "the follow-up spin-off Child PDE 2 - Domain/workspace lifecycle and Tide capability surface focused on follow-up section 2 and closely related architecture tensions",
+      "urgency": "session",
+      "confidence": 0.97
+    },
+    "secondary": [
+      {
+        "action": "infer",
+        "target": "the real requirement behind Tide handling terminals that were not born through `tide init` or a formal domain/workspace flow",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.92
+      },
+      {
+        "action": "compare",
+        "target": "this child PDE against the parent PDE intent to identify what it advances versus what it diverges from",
+        "implicit": false,
+        "dependency": "the parent PDE context",
+        "confidence": 0.93
+      },
+      {
+        "action": "partition",
+        "target": "capability ownership across runtime, `@packages/tide`, `@packages/tide-contract`, Hermes Navigator MCP, and UI surfaces",
+        "implicit": false,
+        "dependency": "the inferred requirement and upstream architecture context",
+        "confidence": 0.95
+      },
+      {
+        "action": "identify",
+        "target": "read-first discovery capabilities required before any create/manage mutations are safe",
+        "implicit": false,
+        "dependency": "capability partitioning",
+        "confidence": 0.89
+      },
+      {
+        "action": "model",
+        "target": "how manually created tmux sessions can become legible as domains/workspaces",
+        "implicit": false,
+        "dependency": "read-first discovery capabilities",
+        "confidence": 0.9
+      },
+      {
+        "action": "separate",
+        "target": "resolved architecture tensions from unresolved ones in the section 2 follow-up",
+        "implicit": false,
+        "dependency": "the upstream session and handoff context",
+        "confidence": 0.88
+      },
+      {
+        "action": "seed",
+        "target": "future issue, PDE, and toolchain slices that support an Intention Analyst path for architecture-facing follow-ups",
+        "implicit": true,
+        "dependency": "the capability and tension analysis",
+        "confidence": 0.84
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/src/Miadi/cliboards/followup-tide-260531.md",
+        "/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/miette_perspective.md",
+        "/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/session_1f25e2c6-d052-491c-ba0c-f5699c5be5c1_2605301837.md",
+        "/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/fifteen_window_cockpit_handoff.md",
+        "/src/Miadi/.pde"
+      ],
+      "tools_required": [
+        "local file read access",
+        "local filesystem write access",
+        "PDE decomposition/child-lane tooling"
+      ],
+      "assumptions": [
+        "The upstream session and handoff docs provide the architecture context needed to ground this slice.",
+        "The term domain/workspace refers to a lifecycle and provenance model that can be made explicit.",
+        "Hermes Navigator MCP is a valid boundary surface for some Tide capabilities.",
+        "Ad hoc tmux sessions are expected to be discoverable or adoptable rather than rejected outright.",
+        "The requested output is a decomposition and planning artifact, not immediate code changes.",
+        "The Intention Analyst path is intended to be reusable for future architecture-facing follow-ups.",
+        "Follow-up section 2 is the relevant slice and other follow-up sections are out of scope."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "intention summary for follow-up section 2",
+        "capability partition matrix across runtime / contract / api / mcp / ui",
+        "parent-intent advancement vs divergence note",
+        "resolved vs unresolved tensions ledger",
+        "risks and ambiguities ledger",
+        "read-first discovery checklist",
+        "phased next actions for a future implementing agent",
+        "future issue / PDE / toolchain slice proposals"
+      ],
+      "updates": [],
+      "communications": [
+        "architecture follow-up issue for ad hoc terminal provenance and trust boundaries",
+        "handoff note for the future implementing agent",
+        "Intention Analyst toolchain proposal doc"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Clarify what Tide handling terminals outside formal birth flows should mean in practice.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Define the desired end state for ad hoc tmux sessions becoming first-class domains/workspaces.",
+          "confidence": 0.94,
+          "implicit": false
+        },
+        {
+          "text": "Frame the Intention Analyst path as a reusable architecture-follow-up pattern.",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read the parent and upstream plans to ground the architecture slice.",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Partition capability across runtime, contract, API, MCP, and UI.",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Identify read-first discovery capabilities before mutation.",
+          "confidence": 0.93,
+          "implicit": false
+        },
+        {
+          "text": "Compare this child PDE against the parent intent to separate advance from divergence.",
+          "confidence": 0.92,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that the proposed mapping preserves provenance and trust boundaries.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Check that no create/manage mutation is proposed before discovery is sufficient.",
+          "confidence": 0.94,
+          "implicit": false
+        },
+        {
+          "text": "Verify that the capability split keeps source-of-truth ownership clear.",
+          "confidence": 0.93,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Produce the intention summary and capability partition output.",
+          "confidence": 0.96,
+          "implicit": false
+        },
+        {
+          "text": "Draft phased next actions for a future implementing agent.",
+          "confidence": 0.94,
+          "implicit": false
+        },
+        {
+          "text": "Propose future issue, PDE, and toolchain slices for the Intention Analyst path.",
+          "confidence": 0.92,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read the parent and upstream plans to ground the architecture slice.",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Infer the real requirement behind handling ad hoc terminals outside formal Tide flows.",
+        "direction": "east",
+        "dependency": "Read the parent and upstream plans to ground the architecture slice.",
+        "completed": false
+      },
+      {
+        "text": "Compare this child PDE against the parent intent to separate advance from divergence.",
+        "direction": "east",
+        "dependency": "Infer the real requirement behind handling ad hoc terminals outside formal Tide flows.",
+        "completed": false
+      },
+      {
+        "text": "Partition capability across runtime, contract, API, MCP, and UI.",
+        "direction": "south",
+        "dependency": "Compare this child PDE against the parent intent to separate advance from divergence.",
+        "completed": false
+      },
+      {
+        "text": "Identify read-first discovery capabilities before any mutation.",
+        "direction": "south",
+        "dependency": "Partition capability across runtime, contract, API, MCP, and UI.",
+        "completed": false
+      },
+      {
+        "text": "Model how manually created tmux sessions can become legible as domains/workspaces.",
+        "direction": "south",
+        "dependency": "Identify read-first discovery capabilities before any mutation.",
+        "completed": false
+      },
+      {
+        "text": "Separate resolved from unresolved tensions and validate provenance and trust boundaries.",
+        "direction": "west",
+        "dependency": "Model how manually created tmux sessions can become legible as domains/workspaces.",
+        "completed": false
+      },
+      {
+        "text": "Draft phased next actions and future issue/PDE/toolchain slices.",
+        "direction": "north",
+        "dependency": "Separate resolved from unresolved tensions and validate provenance and trust boundaries.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What does 'handle terminals that were not born through `tide init`' specifically mean: detect, adopt, migrate, register, or manage them?",
+        "suggestion": "Define the exact behavior and the allowed lifecycle transitions for ad hoc terminals."
+      },
+      {
+        "text": "The phrase 'formal domain/workspace flow' is underspecified.",
+        "suggestion": "Name the lifecycle states, provenance rules, and transition constraints explicitly."
+      },
+      {
+        "text": "The boundary between Tide runtime, `@packages/tide`, `@packages/tide-contract`, Hermes Navigator MCP, and UI is not defined.",
+        "suggestion": "State which layer owns source of truth, validation, persistence, and presentation."
+      },
+      {
+        "text": "The needed 'read-first discovery capabilities' are not enumerated.",
+        "suggestion": "List the exact read operations, metadata, and preconditions required before any mutation."
+      },
+      {
+        "text": "How manually created tmux sessions map to domains/workspaces and what trust model applies is unclear.",
+        "suggestion": "Specify the identity mapping and the trust boundary rules for those sessions."
+      },
+      {
+        "text": "The phrase 'future issue, PDE, or toolchain slices' leaves the artifact type and scope open.",
+        "suggestion": "Choose the preferred artifact kind and the intended number of slices."
+      },
+      {
+        "text": "The exact text of follow-up section 2 is not included here, so the architecture tensions are inferred from the summary rather than the original wording.",
+        "suggestion": "Include the section 2 body or a verbatim excerpt if a more precise decomposition is needed."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605311438--9c66bbfe-8d40-4a71-86a2-d85d3ca9989c",
+  "pde_dir": "/src/Miadi/.pde/2605311434--8a3d8445-19de-4826-8d16-d210fed23f1c/2605311438--9c66bbfe-8d40-4a71-86a2-d85d3ca9989c",
+  "parent_pde_id": "8a3d8445-19de-4826-8d16-d210fed23f1c",
+  "child_kind": "follow-up"
+}

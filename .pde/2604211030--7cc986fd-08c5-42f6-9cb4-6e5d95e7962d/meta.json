@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "root_pde_id": "7cc986fd-08c5-42f6-9cb4-6e5d95e7962d",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "session_id": "019db073-2de4-76a1-8342-6c4b8a65edc5",
+  "session_id_source": "engine",
+  "created_at": "2026-04-21T14:30:41.890Z",
+  "updated_at": "2026-04-21T14:30:41.893Z"
+}

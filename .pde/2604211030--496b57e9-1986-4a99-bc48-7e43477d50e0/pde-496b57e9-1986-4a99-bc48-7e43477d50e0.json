@@ -1,0 +1,99 @@
+{
+  "id": "496b57e9-1986-4a99-bc48-7e43477d50e0",
+  "timestamp": "2026-04-21T14:30:51.259Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "test probe json2",
+  "result": {
+    "primary": {
+      "action": "test",
+      "target": "probe json2",
+      "urgency": "immediate",
+      "confidence": 0.86
+    },
+    "secondary": [
+      {
+        "action": "probe",
+        "target": "json2",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.92
+      }
+    ],
+    "context": {
+      "files_needed": [],
+      "tools_required": [],
+      "assumptions": [
+        "The prompt is a minimal test request rather than a substantive task.",
+        "json2 refers to a target, artifact, or test case identifier."
+      ]
+    },
+    "outputs": {
+      "artifacts": [],
+      "updates": [],
+      "communications": []
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Identify the request as a test probe directed at json2.",
+          "confidence": 0.94,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "No external research or analysis appears necessary beyond interpreting the phrase.",
+          "confidence": 0.81,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate whether the probe succeeded by checking the resulting interpretation.",
+          "confidence": 0.74,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Produce a decomposition output for the test probe request.",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Interpret the prompt as a test probe request.",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Map 'json2' as the target of the probe.",
+        "direction": "east",
+        "dependency": "Interpret the prompt as a test probe request.",
+        "completed": false
+      },
+      {
+        "text": "Return the structured decomposition JSON.",
+        "direction": "north",
+        "dependency": "Map 'json2' as the target of the probe.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The meaning of 'json2' is unspecified.",
+        "suggestion": "Clarify whether json2 is a file, schema, test case, or internal label."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604211030--496b57e9-1986-4a99-bc48-7e43477d50e0",
+  "pde_dir": "/a/src/Miadi-18/.pde/2604211030--496b57e9-1986-4a99-bc48-7e43477d50e0"
+}

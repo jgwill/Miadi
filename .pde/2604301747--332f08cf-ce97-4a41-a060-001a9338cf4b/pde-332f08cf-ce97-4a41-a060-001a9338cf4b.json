@@ -3,7 +3,7 @@
   "timestamp": "2026-04-30T21:47:01.469Z",
   "engine": "claude",
   "model": "sonnet",
-  "prompt": "Issue #275: feat(ecf): implement Environment Context Fabric prototype — scene management + desktop observation\n\nPR #274 defined the ECF architecture (observation → context graph → orchestration → actuation planes) but left implementation to a follow-up. This PR delivers the working prototype on top of Hermes Navigator v1.\n\n## New modules\n\n**`hermes_navigator/desktop_observer.py`** — observation plane\n- `DesktopObserver.enumerate_windows()`: wmctrl (`-l -G -p`) primary path, `/proc` fallback when no window manager available\n- Auto-classifies PIDs as `terminal | editor | browser | other` by comm name\n- Detects `repo_root` (nearest `.git` ancestor), focused window via `xdotool`\n- `WindowEvent` schema matches ECF spec: `window_id`, `app`, `cwd`, `repo_root`, `focus_state`, `context_confidence`\n\n**`hermes_navigator/scene.py`** — actuation plane\n- `SceneStore`: async SQLite (`~/.hermes/scenes.db`, same aiosqlite pattern as `SessionStore`) implementing the three scene contracts:\n  - `scene.activate(project_path, profile, name, issue_ref)` — create or upsert active scene\n  - `scene.snapshot(scene_id|name)` — freeze to snapshot status\n  - `scene.resume(name)` — restore to active\n- `SceneLauncher`: opens terminals/editors/browsers in ACTIVE_CONTROLLER mode; URL scheme validated before `xdg-open`, path existence validated before editor launch, terminal uses `cwd=` parameter (no shell string construction)\n- Default window sets per profile: `coding`/`review`/`incident` → terminal + editor; `research` → terminal + browser\n\n## Model additions (`models.py`)\n`WindowEvent`, `SceneProfile` enum, `SceneWindow`, `Scene` with full `to_dict()` for JSON output.\n\n## CLI additions (`cli.py`)\n\n```bash\nhnavig ecf observe [--stream] [--format json|table]\nhnavig scene activate <path> [--profile coding|review|incident|research] [--name] [--issue] [--launch]\nhnavig scene snapshot [name] [--scene-id]\nhnavig scene resume <name> [--launch]\nhnavig scene list [--archived]\n```\n\n`--launch` gates on `ACTIVE_CONTROLLER` mode; observer mode prints the proposed layout without acting.\n\n## Config\n`NavigatorConfig` gains `scene_db_path` (default `~/.hermes/scenes.db`).\n\n## Spec\n`rispecs/hermes-navigator/11-ecf-prototype.spec.md` — authoritative ECF plane/contract/gap reference. `STATUS.md` updated with Phase 1 ECF checkboxes.\n\n98 tests pass (22 new: 14 scene store, 8 desktop observer).",
+  "prompt": "Issue #275: feat(ecf): implement Environment Context Fabric prototype — scene management + desktop observation\n\nPR #274 defined the ECF architecture (observation → context graph → orchestration → actuation planes) but left implementation to a follow-up. This PR delivers the working prototype on top of Hermes Navigator v1.\n\n## New modules\n\n**`hermes_navigator/desktop_observer.py`** — observation plane\n- `DesktopObserver.enumerate_windows()`: wmctrl (`-l -G -p`) primary path, `/proc` fallback when no window manager available\n- Auto-classifies PIDs as `terminal | editor | browser | other` by comm name\n- Detects `repo_root` (nearest `.git` ancestor), focused window via `xdotool`\n- `WindowEvent` schema matches ECF spec: `window_id`, `app`, `cwd`, `repo_root`, `focus_state`, `context_confidence`\n\n**`hermes_navigator/scene.py`** — actuation plane\n- `SceneStore`: async SQLite (`~/.hermes/scenes.db`, same aiosqlite pattern as `SessionStore`) implementing the three scene contracts:\n  - `scene.activate(project_path, profile, name, issue_ref)` — create or upsert active scene\n  - `scene.snapshot(scene_id|name)` — freeze to snapshot status\n  - `scene.resume(name)` — restore to active\n- `SceneLauncher`: opens terminals/editors/browsers in ACTIVE_CONTROLLER mode; URL scheme validated before `xdg-open`, path existence validated before editor launch, terminal uses `cwd=` parameter (no shell string construction)\n- Default window sets per profile: `coding`/`review`/`incident` → terminal + editor; `research` → terminal + browser\n\n## Model additions (`models.py`)\n`WindowEvent`, `SceneProfile` enum, `SceneWindow`, `Scene` with full `to_dict()` for JSON output.\n\n## CLI additions (`cli.py`)\n\n```bash\nhnavig ecf observe [--stream] [--format json|table]\nhnavig scene activate <path> [--profile coding|review|incident|research] [--name] [--issue] [--launch]\nhnavig scene snapshot [name] [--scene-id]\nhnavig scene resume <name> [--launch]\nhnavig scene list [--archived]\n```\n\n`--launch` gates on `ACTIVE_CONTROLLER` mode; observer mode prints the proposed layout without acting.\n\n## Config\n`NavigatorConfig` gains `scene_db_path` (default `~/.hermes/scenes.db`).\n\n## Spec\n`rispecs/tide-runtime/11-ecf-prototype.spec.md` — authoritative ECF plane/contract/gap reference. `STATUS.md` updated with Phase 1 ECF checkboxes.\n\n98 tests pass (22 new: 14 scene store, 8 desktop observer).",
   "result": {
     "primary": {
       "action": "implement",
@@ -91,7 +91,7 @@
       },
       {
         "action": "create",
-        "target": "rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "target": "rispecs/tide-runtime/11-ecf-prototype.spec.md",
         "implicit": false,
         "dependency": null,
         "confidence": 0.9
@@ -100,7 +100,7 @@
         "action": "update",
         "target": "STATUS.md with Phase 1 ECF checkboxes",
         "implicit": false,
-        "dependency": "create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "dependency": "create rispecs/tide-runtime/11-ecf-prototype.spec.md",
         "confidence": 0.85
       },
       {
@@ -139,7 +139,7 @@
         "hermes_navigator/cli.py",
         "hermes_navigator/config.py",
         "hermes_navigator/session_store.py",
-        "rispecs/hermes-navigator/STATUS.md",
+        "rispecs/tide-runtime/STATUS.md",
         "tests/test_desktop_observer.py",
         "tests/test_scene.py"
       ],
@@ -166,7 +166,7 @@
       "artifacts": [
         "hermes_navigator/desktop_observer.py",
         "hermes_navigator/scene.py",
-        "rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "rispecs/tide-runtime/11-ecf-prototype.spec.md",
         "tests/test_desktop_observer.py",
         "tests/test_scene.py"
       ],
@@ -174,7 +174,7 @@
         "hermes_navigator/models.py",
         "hermes_navigator/cli.py",
         "hermes_navigator/config.py",
-        "rispecs/hermes-navigator/STATUS.md"
+        "rispecs/tide-runtime/STATUS.md"
       ],
       "communications": [
         "PR #275 with full implementation details and test coverage"
@@ -269,7 +269,7 @@
           "implicit": false
         },
         {
-          "text": "Create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+          "text": "Create rispecs/tide-runtime/11-ecf-prototype.spec.md",
           "confidence": 0.9,
           "implicit": false
         },
@@ -396,15 +396,15 @@
         "completed": false
       },
       {
-        "text": "Create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "text": "Create rispecs/tide-runtime/11-ecf-prototype.spec.md",
         "direction": "north",
         "dependency": null,
         "completed": false
       },
       {
-        "text": "Update rispecs/hermes-navigator/STATUS.md with Phase 1 ECF checkboxes",
+        "text": "Update rispecs/tide-runtime/STATUS.md with Phase 1 ECF checkboxes",
         "direction": "north",
-        "dependency": "Create rispecs/hermes-navigator/11-ecf-prototype.spec.md",
+        "dependency": "Create rispecs/tide-runtime/11-ecf-prototype.spec.md",
         "completed": false
       }
     ],

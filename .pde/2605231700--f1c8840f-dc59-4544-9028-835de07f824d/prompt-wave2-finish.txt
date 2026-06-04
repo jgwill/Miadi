@@ -1,0 +1,93 @@
+# Prompt Wave 2 — Finish jgwill/Miadi#354 adequately and repair orchestration preparation
+
+Workdir: /a/src/Miadi-18
+Primary PDE folder: .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d
+Issue: jgwill/Miadi#354
+MMOT source: .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/mmot/README.md
+
+Read first, in this order:
+1. .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/mmot/README.md
+2. .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/POST-WAVE1-AUDIT.md
+3. .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/COPILOT-WAVE1-REPORT.md
+4. .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/copilot-wave1-session.md
+5. /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/contracts/02-orchestration-contract.spec.md
+6. /usr/local/src/mightyeagle/rispecs/miadi-code/miadi-agent/contracts/05-copilot-payload-preparation-contract.spec.md
+7. /workspace/repos/miadisabelle/mia-awesome-copilot/plugins/rug-agentic-workflow/README.md
+8. /workspace/repos/jgwill/miadi-orchestration-kit/copilot/stckin-orchestration-kit/README.md
+9. /workspace/repos/jgwill/miadi-orchestration-kit/copilot/miadi-adversarial-review-kit/README.md
+10. app/api/session/plan-insight/route.ts
+11. app/api/session/plan-insight/[job_id]/route.ts
+12. lib/plan-insight/types.ts
+13. lib/plan-insight/readSessionContext.ts
+14. lib/plan-insight/generatePerspective.ts
+
+Managerial Moment of Truth:
+Wave 1 is not adequate. It shipped useful code but failed the orchestration expectation: it simulated lanes instead of using true subagents/plugin skills, left operational risks, and stopped with deferred pieces. Your job is to finish the work adequately and produce evidence for how Copilot orchestration preparation must improve next time.
+
+Hard requirements:
+- Do not commit, push, create GitHub issues, or mutate /src/Miadi, /src/scripts, /src/miette.
+- Allowed implementation paths: /a/src/Miadi-18/app/api/session/plan-insight, /a/src/Miadi-18/lib/plan-insight, /a/src/Miadi-18/scripts/test-plan-insight*, and this PDE folder.
+- You may update the existing Wave 1 files only where needed to fix the audit findings.
+- Do not claim plugin/subagent use unless the transcript shows actual plugin/subagent execution. If this Copilot CLI cannot truly dispatch plugin subagents, say so plainly and implement a durable orchestration contract/proposal artifact instead of pretending.
+
+Must-fix implementation items:
+1. Atomic idempotency:
+   - Replace read-then-write idempotency with an atomic Redis claim using SET NX or equivalent supported by the installed Redis client.
+   - The idempotency key must include plan content hash, not only session_id + filename.
+   - Duplicate responses must still return HTTP 409 with existing_job_id.
+2. Validation-quality gate:
+   - Add a machine-readable validation/quality result to PlanInsightResult or an adjacent type.
+   - At minimum include pass/rework, confidence, checked_dimensions, and warnings.
+   - Validate deterministic Mia/Miette output for basic completeness and contradictions; do not fake LLM validation.
+3. STC robustness:
+   - Add explicit timeout handling to the STC best-effort fetch path.
+   - Failure must remain non-blocking and be represented in the result.
+4. Test/smoke harness:
+   - Add a local test/smoke script under scripts/ named test-plan-insight-wave2.mjs or similar.
+   - It must document/run the key checks that can run without production secrets: content-hash idempotency behavior, duplicate handling contract, quality result shape, and generatePerspective behavior with a sample session folder.
+   - If live Redis/API cannot be exercised in this environment, include a clear mock/fallback mode and document what still needs live verification.
+5. Finish/handoff report:
+   - Write .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/COPILOT-WAVE2-FINISH-REPORT.md.
+   - Include: changed files, exact audit findings addressed, validation commands/output, what remains blocked by secrets/runtime, and whether true subagents/plugins were actually used.
+
+Orchestration preparation improvement items:
+1. Write .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/COPILOT-ORCHESTRATION-PREP-LESSONS.md.
+2. It must answer:
+   - Why pto_orchestration_plugins_recommender() / Gemini prep was insufficient.
+   - Why prompt-wave1 did not make Copilot use true subagents.
+   - What a future miadi-agent/Hermes runtime must prepare before launching Copilot: lane payloads, explicit acceptance criteria, transcript audit hooks, validation scripts, and a follow-up prompt if the first wave is partial.
+   - How to detect and prevent simulated lanes.
+3. Propose changes for /a/src/scripts/fn_llm.sh::pto_orchestration_plugins_recommender(), but do not edit that external file in this wave. Write a patch/proposal artifact instead if useful.
+
+Actual lane/subagent discipline:
+- You are launched with `--agent rug-agentic-workflow:rug-orchestrator`. Your first duty is orchestration, not direct implementation.
+- Explicitly use these exact namespace-qualified Copilot plugin agents when the CLI/provider surface supports dispatch:
+  1. `rug-agentic-workflow:swe-subagent` for implementation fixes.
+  2. `rug-agentic-workflow:qa-subagent` for independent QA/validation.
+  3. `stckin-orchestration-kit:miadi-orchestration-architect` for orchestration-preparation lessons.
+  4. `stckin-orchestration-kit:miadi-deep-search-synthesizer` for transcript/evidence synthesis.
+  5. `miadi-adversarial-review-kit:miadi-adversarial-reviewer` for dissenting audit.
+  6. `miadi-adversarial-review-kit:context-outcome-auditor` for context-layer outcome checking.
+- The final report must include an `Actual named agents used` section listing each named agent, whether it was dispatched, and transcript evidence.
+- If Copilot cannot actually dispatch one of these agents, do not fake it. Record `dispatch_failed` for that agent and explain what Copilot CLI/provider capability is missing.
+- Loading a `--plugin-dir` is not evidence of agent use.
+- Main-lane named headings are not evidence of agent use.
+- If true agent dispatch is impossible, still finish the code and write the orchestration-prep improvement artifact that says exactly how the launcher/prompt/plugin packaging must change.
+
+Validation loop:
+Run without asking a human:
+1. inspect current implementation and audit findings,
+2. implement fixes,
+3. run `pnpm type-check`, capture baseline and plan-insight-specific output,
+4. run lint/targeted lint if available,
+5. run the new smoke/test script,
+6. fix issues in new/changed files and repeat targeted checks,
+7. write the finish report.
+
+Completion definition:
+The job is not complete until:
+- code-level audit findings 1, 2, and 3 are addressed or explicitly proven blocked,
+- the smoke/test harness exists and has been run,
+- the finish report exists,
+- the orchestration prep lessons artifact exists,
+- the report states whether true subagents/plugins were actually used.
