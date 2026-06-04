@@ -478,3 +478,51 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #397 - Medicine Wheel: remote MCP-over-HTTP config + docker image refresh in mwsrv-manager
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T07:59:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/397
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #398 - Episode 030 branch map: agent event runtime propositions
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T11:10:28Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/398
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #400 - Present & visualize the Tide Stack — the narrative operator deck (beside the maturation tree)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T12:30:27Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/400
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #401 - Tide runtime naming convergence: runtime/tide-runtime, ironsilk PyPI, tide CLI
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T12:53:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/401
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
