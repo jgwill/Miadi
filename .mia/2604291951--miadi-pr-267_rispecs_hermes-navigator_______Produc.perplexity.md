@@ -1,6 +1,6 @@
 <img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
 
-# miadi-pr-267/rispecs/hermes-navigator/
+# miadi-pr-267/rispecs/tide-runtime/
 
 Produce a review with recommendations on these specs that were written by the preparation of the jgwill/Miadi\#267 PR
 
@@ -87,7 +87,7 @@ The rotation policy triggers at 10 MB or 1,000 entries.  At 120 panes × 5-secon
 
 [^1]: STATUS.md
 
-[^2]: 00-hermes-navigator-master.spec.md
+[^2]: 00-tide-runtime-master.spec.md
 
 [^3]: 03-session-store.spec.md
 
