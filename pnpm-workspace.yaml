@@ -1,15 +1,21 @@
+packages:
+  - '.'
+  - 'packages/*'
+  - 'mcp_server'
+
 allowBuilds:
-  '@google/genai': set this to true or false
-  '@scarf/scarf': set this to true or false
-  '@tree-sitter-grammars/tree-sitter-yaml': set this to true or false
-  core-js-pure: set this to true or false
-  esbuild: set this to true or false
-  koffi: set this to true or false
-  node-pty: set this to true or false
-  protobufjs: set this to true or false
-  sharp: set this to true or false
-  tree-sitter: set this to true or false
-  tree-sitter-json: set this to true or false
+  '@google/genai': true
+  '@scarf/scarf': true
+  '@tree-sitter-grammars/tree-sitter-yaml': true
+  core-js-pure: true
+  esbuild: true
+  koffi: true
+  node-pty: true
+  protobufjs: true
+  sharp: true
+  tree-sitter: true
+  tree-sitter-json: true
+
 onlyBuiltDependencies:
   - '@scarf/scarf'
   - '@tree-sitter-grammars/tree-sitter-yaml'
@@ -18,3 +24,7 @@ onlyBuiltDependencies:
   - sharp
   - tree-sitter
   - tree-sitter-json
+  - '@google/genai'
+  - esbuild
+  - koffi
+  - protobufjs
