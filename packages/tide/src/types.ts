@@ -90,3 +90,27 @@ export interface TideSteerResult {
 export interface TideSendResult {
   [key: string]: unknown
 }
+
+/**
+ * Result of a direct `tmux send-keys` performed by `sendKeys()`/`buildSendKeysPlan()`.
+ * This is the simple, robust transport the operator cockpit uses to steer a pane
+ * without the heavier reviewed-proposal pipeline.
+ *
+ * `submitted` reflects the "send Enter after content" toggle: when false, the
+ * literal text is typed into the pane but NOT submitted (no trailing `C-m`),
+ * leaving it on the prompt for the human to review and press Enter themselves.
+ */
+export interface TideSendKeysResult {
+  /** Resolved tmux pane target, always `%`-prefixed (e.g. "%56"). */
+  target: string
+  /** The literal text typed into the pane. */
+  message: string
+  /** Whether a trailing Enter (`C-m`) was sent after the literal text. */
+  submitted: boolean
+  /** Exact `tmux send-keys -l` argv used to type the literal text (no shell). */
+  literal_command: string[]
+  /** Exact `tmux send-keys … C-m` argv used to submit, or null when `submitted` is false. */
+  submit_command: string[] | null
+  /** ISO timestamp the keys were sent (omitted on a dry-run plan). */
+  sent_at?: string
+}

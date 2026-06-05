@@ -28,7 +28,7 @@ is outside the server's `PATH`. The daemon socket is resolved separately via
 ## Verbs
 
 ```ts
-import { getContext, getTerminals, detect, peek, steerProposal, send, pingDaemon, describeTransport, TideError } from "@miadi/tide"
+import { getContext, getTerminals, detect, peek, steerProposal, send, sendKeys, buildSendKeysPlan, pingDaemon, describeTransport, TideError } from "@miadi/tide"
 
 const snapshot  = await getContext()          // R2 live context (daemon socket → CLI fallback)
 const terminals = await getTerminals()        // operator terminals inventory (CLI, read-only)
@@ -37,9 +37,24 @@ const scroll    = await peek("56", 80)        // operator peek %56  (CLI)
 const proposal  = await steerProposal("56", "continue from checkpoint")  // (CLI)
 const sent      = await send("56", "continue") // guarded --run, controller mode (CLI)
 
+// Direct, simple steer transport — `tmux send-keys` via execFile (no shell, no Python):
+const keyed     = await sendKeys("56", "continue")                 // types text + Enter
+const noEnter   = await sendKeys("56", "ls -la", { submit: false })// types text, leaves it unsubmitted
+const plan      = buildSendKeysPlan("56", "ls -la", false)         // pure dry-run plan (no execution)
+
 const up   = await pingDaemon()              // daemon liveness (ping → pong)
 const how  = describeTransport()             // { transport: "socket"|"cli", socketPath, socketAvailable }
 ```
+
+### `sendKeys` — the operator cockpit's primary steer path
+
+`sendKeys(pane, message, { submit })` drives **`tmux send-keys` directly** through `execFile`
+with argument arrays (no shell, no escaping, no Python spawn, no reviewed-proposal artifact) —
+the simple, robust transport behind `POST /api/tide/steer`. `submit` (default `true`) controls
+the trailing Enter (`C-m`): set it `false` to type content into the pane and leave it on the
+prompt for a human to review and submit. `buildSendKeysPlan(...)` returns the exact `tmux` argv
+pair without executing — used for the cockpit's inline command preview. The tmux binary is
+resolved via `TIDE_TMUX_BIN` -> `tmux` on `PATH`.
 
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
@@ -65,7 +80,7 @@ is deferred to the runtime + a guarded route.
 - **`cli`**: force the CLI.
 
 `peek` / `steerProposal` / `send` are **CLI-only**: the daemon exposes `get_context` / `ping` /
-`detect`, not the operator mutation verbs. They join the socket path when the runtime adds those
+`detect`, not the operator mutation verbs. `sendKeys` is independent of both — it talks to `tmux` directly. They join the socket path when the runtime adds those
 actions — verb signatures are the stable surface; only the transport underneath changes.
 
 ### Wire protocol (mirrors `hermes_navigator/daemon.py`)
