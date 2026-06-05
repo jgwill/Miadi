@@ -3,10 +3,10 @@
 
 > **Naming note** — `ironsilk` is the PyPI codename for this package during the
 > active refactoring phase of the platform. The underlying runtime was developed
-> as `hermes-navigator` (now deprecated → https://pypi.org/project/hermes-navigator/).
+> as `tide-runtime` (now deprecated → https://pypi.org/project/tide-runtime/).
 > The repository runtime path is now `runtime/tide-runtime`, while the published
 > PyPI distribution remains `ironsilk` for this release line. `tide` is the
-> canonical CLI entry point. The Python import path (`hermes_navigator`) is
+> canonical CLI entry point. The Python import path (`tide_runtime`) is
 > unchanged until a deliberate import migration is planned.
 > Once the product name is confirmed, `ironsilk` will transition to the canonical name.
 >
@@ -23,14 +23,14 @@
 | `ironsilk` | Current release name | PyPI distribution name |
 | `tide` CLI | Current contract | canonical console entry point |
 | `hnavig` CLI | Delete/rename now | not published as a console alias |
-| `runtime/hermes-navigator` | Migrated legacy name | historical repository path |
-| `hermes_navigator` | Migration debt | Python import/module path |
+| `runtime/tide-runtime` | Migrated legacy name | historical repository path |
+| `tide_runtime` | Migration debt | Python import/module path |
 | `MIADI_HOME` | Current contract | preferred state-root env var |
 | `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | legacy state-root env vars |
 | `~/.miadi/navigator` | Current contract | default Navigator state root |
 | `~/.hermes` | Migration debt | legacy state root |
 | `.miadi/tide.yaml` | Current contract | workspace/project config filename |
-| `hermes-navigator.service` | Migration debt | user-service unit name |
+| `tide-runtime.service` | Migration debt | user-service unit name |
 
 
 ## description
@@ -367,14 +367,14 @@ tide scene activate /path/to/project --launch
 The ironsilk daemon should run as a **user service**, not a root/system service.
 It observes your user terminals, desktop windows, tmux panes, and user-owned
 state. The service writes a systemd user unit at
-`~/.config/systemd/user/hermes-navigator.service`.
+`~/.config/systemd/user/tide-runtime.service`.
 
 ```bash
 # Install and start immediately
 tide service install --interval 15 --now
 
 # If you want an explicit isolated runtime state:
-tide service install --interval 15 --state-home ~/.local/state/hermes-navigator --now
+tide service install --interval 15 --state-home ~/.local/state/tide-runtime --now
 
 # Control it later
 tide service status
@@ -384,7 +384,7 @@ tide service uninstall
 ```
 
 If `~/.miadi/navigator` exists but is not accessible to your current user,
-Navigator falls back to `~/.local/state/hermes-navigator`. If `systemctl --user`
+Navigator falls back to `~/.local/state/tide-runtime`. If `systemctl --user`
 is unavailable, keep using `tide daemon` in a terminal or a local process
 manager until the desktop session imports user services.
 
@@ -446,7 +446,7 @@ See `rispecs/tide-runtime/04-skill-contract.spec.md` for full action definitions
 pip install -e ".[dev]"
 
 # Run directly
-python -m hermes_navigator.cli --help
+python -m tide_runtime.cli --help
 
 # Use the installed console entry point.
 tide --help
@@ -456,7 +456,7 @@ tide --help
 
 ```
 runtime/tide-runtime/
-├── hermes_navigator/
+├── tide_runtime/
 │   ├── __init__.py         # package init
 │   ├── models.py           # data models
 │   ├── config.py           # config management

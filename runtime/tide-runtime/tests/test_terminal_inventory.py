@@ -11,14 +11,14 @@ from unittest.mock import MagicMock, patch
 import yaml
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.terminal_inventory import (
+from tide_runtime.cli import main
+from tide_runtime.terminal_inventory import (
     TerminalInventory,
     TerminalTarget,
     attach_commands,
     capture_target,
 )
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.domain_detector import DomainDetector
 
 
 def _target() -> TerminalTarget:
@@ -60,7 +60,7 @@ def test_terminal_inventory_lists_tmux_targets_with_domain(tmp_path: Path) -> No
         ]
     )
 
-    with patch("hermes_navigator.terminal_inventory.subprocess.run") as run:
+    with patch("tide_runtime.terminal_inventory.subprocess.run") as run:
         run.return_value = MagicMock(returncode=0, stdout=stdout + "\n")
         targets = TerminalInventory(DomainDetector(config)).list_targets()
 
@@ -80,7 +80,7 @@ def test_attach_commands_support_unresolved_targets() -> None:
 
 
 def test_capture_target_uses_resolved_pane() -> None:
-    with patch("hermes_navigator.terminal_inventory.subprocess.run") as run:
+    with patch("tide_runtime.terminal_inventory.subprocess.run") as run:
         run.return_value = MagicMock(returncode=0, stdout="recent output\n")
         output = capture_target(_target(), "7", lines=40)
 
@@ -102,7 +102,7 @@ def test_cli_operator_terminals_json(tmp_path: Path, monkeypatch) -> None:
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(main, ["operator", "terminals", "--format", "json"])
@@ -119,7 +119,7 @@ def test_cli_operator_attach_prints_commands(tmp_path: Path, monkeypatch) -> Non
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(main, ["operator", "attach", "7"])
@@ -138,7 +138,7 @@ def test_cli_operator_attach_run_requires_controller_mode(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(main, ["operator", "attach", "7", "--run"])
@@ -167,7 +167,7 @@ def test_cli_operator_attach_run_requires_interactive_tty(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(main, ["operator", "attach", "7", "--run"])
@@ -182,9 +182,9 @@ def test_cli_operator_peek_prints_scrollback(tmp_path: Path, monkeypatch) -> Non
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target()],
-    ), patch("hermes_navigator.cli.capture_target", return_value="scrollback"):
+    ), patch("tide_runtime.cli.capture_target", return_value="scrollback"):
         result = runner.invoke(main, ["operator", "peek", "7", "--lines", "20"])
 
     assert result.exit_code == 0

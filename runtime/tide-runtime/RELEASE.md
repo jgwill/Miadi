@@ -87,11 +87,11 @@ tide doctor --release-target 0.9.7 --strict
 - **PyPI package name**: `ironsilk`
 - **Repository runtime path**: `runtime/tide-runtime`
 - **CLI command**: `tide`
-- **Import**: `import hermes_navigator`
-- **Python module**: `hermes_navigator`
+- **Import**: `import tide_runtime`
+- **Python module**: `tide_runtime`
 - **Deleted/renamed now**: `hnavig` is not published as a console-script alias.
-- **Moved now**: `runtime/hermes-navigator` is now `runtime/tide-runtime`.
-- **Deliberate migration decisions**: `hermes_navigator`, `HNAVIG_HOME`,
+- **Moved now**: `runtime/tide-runtime` is now `runtime/tide-runtime`.
+- **Deliberate migration decisions**: `tide_runtime`, `HNAVIG_HOME`,
   `HERMES_HOME`, and `~/.hermes` are not
   silently renamed in this release. Workspace/project config now writes to
   `.miadi/tide.yaml`; legacy root project configs remain compatibility inputs
@@ -102,5 +102,5 @@ The CLI entry point is defined in `pyproject.toml`:
 
 ```toml
 [project.scripts]
-tide = "hermes_navigator.cli:main"
+tide = "tide_runtime.cli:main"
 ```

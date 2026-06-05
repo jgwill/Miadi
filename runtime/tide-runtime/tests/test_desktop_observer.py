@@ -9,13 +9,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hermes_navigator.desktop_observer import (
+from tide_runtime.desktop_observer import (
     DesktopObserver,
     _classify_app,
     _cwd_from_terminal_title,
     _find_git_root,
 )
-from hermes_navigator.models import WindowEvent
+from tide_runtime.models import WindowEvent
 
 
 # ---------------------------------------------------------------------------
@@ -75,7 +75,7 @@ def test_find_git_root_no_repo(tmp_path) -> None:
             return tuple()
 
     fake = _NoGitPath(str(scratch))
-    with patch("hermes_navigator.desktop_observer.Path", _NoGitPath):
+    with patch("tide_runtime.desktop_observer.Path", _NoGitPath):
         root = _find_git_root(str(fake))
     assert root is None
 
@@ -99,7 +99,7 @@ def test_find_git_root_skips_unreadable_ancestors(tmp_path) -> None:
         def exists(self, *args, **kwargs):  # type: ignore[override]
             raise PermissionError("blocked")
 
-    with patch("hermes_navigator.desktop_observer.Path", _PermissionPath):
+    with patch("tide_runtime.desktop_observer.Path", _PermissionPath):
         assert _find_git_root(str(tmp_path)) is None
 
 
@@ -109,7 +109,7 @@ def test_find_git_root_skips_unreadable_ancestors(tmp_path) -> None:
 
 
 def test_cwd_from_terminator_title_local_host(tmp_path) -> None:
-    with patch("hermes_navigator.desktop_observer._local_hostnames",
+    with patch("tide_runtime.desktop_observer._local_hostnames",
                return_value={"gaia"}):
         cwd = _cwd_from_terminal_title(f"mia@gaia: {tmp_path}")
 
@@ -117,7 +117,7 @@ def test_cwd_from_terminator_title_local_host(tmp_path) -> None:
 
 
 def test_cwd_from_terminator_title_ignores_remote_host(tmp_path) -> None:
-    with patch("hermes_navigator.desktop_observer._local_hostnames",
+    with patch("tide_runtime.desktop_observer._local_hostnames",
                return_value={"gaia"}):
         cwd = _cwd_from_terminal_title(f"mia@eury: {tmp_path}")
 
@@ -130,9 +130,9 @@ def test_cwd_from_terminator_title_ignores_unreadable_path(tmp_path) -> None:
             raise PermissionError("blocked")
 
     with (
-        patch("hermes_navigator.desktop_observer._local_hostnames",
+        patch("tide_runtime.desktop_observer._local_hostnames",
               return_value={"gaia"}),
-        patch("hermes_navigator.desktop_observer.Path", _PermissionPath),
+        patch("tide_runtime.desktop_observer.Path", _PermissionPath),
     ):
         cwd = _cwd_from_terminal_title(f"mia@gaia: {tmp_path}")
 
@@ -171,10 +171,10 @@ def test_enumerate_windows_via_wmctrl(tmp_path) -> None:
         return m
 
     with (
-        patch("hermes_navigator.desktop_observer.subprocess.run", side_effect=fake_run),
-        patch("hermes_navigator.desktop_observer._proc_cwd",
+        patch("tide_runtime.desktop_observer.subprocess.run", side_effect=fake_run),
+        patch("tide_runtime.desktop_observer._proc_cwd",
               return_value=str(tmp_path)),
-        patch("hermes_navigator.desktop_observer._proc_comm",
+        patch("tide_runtime.desktop_observer._proc_comm",
               return_value="konsole"),
     ):
         observer = DesktopObserver()
@@ -190,7 +190,7 @@ def test_enumerate_windows_via_wmctrl(tmp_path) -> None:
 
 def test_enumerate_windows_wmctrl_unavailable() -> None:
     """Falls back to /proc when wmctrl is not installed."""
-    with patch("hermes_navigator.desktop_observer.subprocess.run",
+    with patch("tide_runtime.desktop_observer.subprocess.run",
                side_effect=FileNotFoundError):
         observer = DesktopObserver()
         # _from_wmctrl returns [] → _from_proc is called
@@ -217,12 +217,12 @@ def test_enumerate_windows_uses_terminator_title_cwd(tmp_path) -> None:
         return m
 
     with (
-        patch("hermes_navigator.desktop_observer.subprocess.run", side_effect=fake_run),
-        patch("hermes_navigator.desktop_observer._proc_cwd",
+        patch("tide_runtime.desktop_observer.subprocess.run", side_effect=fake_run),
+        patch("tide_runtime.desktop_observer._proc_cwd",
               return_value=str(parent_cwd)),
-        patch("hermes_navigator.desktop_observer._proc_comm",
+        patch("tide_runtime.desktop_observer._proc_comm",
               return_value="terminator"),
-        patch("hermes_navigator.desktop_observer._local_hostnames",
+        patch("tide_runtime.desktop_observer._local_hostnames",
               return_value={"gaia"}),
     ):
         observer = DesktopObserver()
@@ -249,9 +249,9 @@ def test_from_proc_filters_unknown_apps() -> None:
         return {1: "konsole", 2: "unknown-daemon", 3: "code"}.get(pid, "")
 
     with (
-        patch("hermes_navigator.desktop_observer.os.listdir", side_effect=fake_listdir),
-        patch("hermes_navigator.desktop_observer._proc_comm", side_effect=fake_comm),
-        patch("hermes_navigator.desktop_observer._proc_cwd", return_value=None),
+        patch("tide_runtime.desktop_observer.os.listdir", side_effect=fake_listdir),
+        patch("tide_runtime.desktop_observer._proc_comm", side_effect=fake_comm),
+        patch("tide_runtime.desktop_observer._proc_cwd", return_value=None),
     ):
         observer = DesktopObserver()
         events = observer._from_proc()

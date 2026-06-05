@@ -21,22 +21,22 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
-from hermes_navigator.audit import AuditLogger
-from hermes_navigator.cli import main
-from hermes_navigator.config import NavigatorConfig, load_config
-from hermes_navigator.context_engine import ContextEngine
-from hermes_navigator.daemon import NavigatorDaemon
-from hermes_navigator.models import (
+from tide_runtime.audit import AuditLogger
+from tide_runtime.cli import main
+from tide_runtime.config import NavigatorConfig, load_config
+from tide_runtime.context_engine import ContextEngine
+from tide_runtime.daemon import NavigatorDaemon
+from tide_runtime.models import (
     FocusResult,
     NavigatorMode,
     TerminalContext,
     DomainConfig,
     DomainRelation,
 )
-from hermes_navigator.paths import get_config_dir
-from hermes_navigator.scene import SceneStore
-from hermes_navigator.session_store import SessionStore
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.paths import get_config_dir
+from tide_runtime.scene import SceneStore
+from tide_runtime.session_store import SessionStore
+from tide_runtime.domain_detector import DomainDetector
 
 
 # ---------------------------------------------------------------------------
@@ -372,7 +372,7 @@ def test_cli_focus_controller_requires_interactive_approval(
     )
 
     runner = CliRunner()
-    with patch("hermes_navigator.cli.DomainFocus.focus_domain", return_value=proposed):
+    with patch("tide_runtime.cli.DomainFocus.focus_domain", return_value=proposed):
         result = runner.invoke(main, ["focus", "miadi"])
 
     assert result.exit_code == 2
@@ -602,9 +602,9 @@ async def test_get_session_does_not_append_channel(store: SessionStore) -> None:
 
 def test_atomic_latest_json_write(tmp_path: Path) -> None:
     """_persist_snapshot must result in a valid latest.json and no .tmp leftover."""
-    from hermes_navigator.models import ContextSnapshot
-    from hermes_navigator.context_engine import ContextEngine
-    from hermes_navigator.domain_detector import DomainDetector
+    from tide_runtime.models import ContextSnapshot
+    from tide_runtime.context_engine import ContextEngine
+    from tide_runtime.domain_detector import DomainDetector
 
     config = tmp_path / "domains.yml"
     config.write_text("domains: []\n")

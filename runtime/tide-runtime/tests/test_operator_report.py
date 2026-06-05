@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.models import WindowEvent
-from hermes_navigator.operator_report import OperatorReporter
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.cli import main
+from tide_runtime.models import WindowEvent
+from tide_runtime.operator_report import OperatorReporter
+from tide_runtime.domain_detector import DomainDetector
 
 
 class StubObserver:
@@ -93,7 +93,7 @@ def test_cli_operator_report_prints_readable_report(tmp_path: Path, monkeypatch)
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.operator_report.DesktopObserver.enumerate_windows",
+        "tide_runtime.operator_report.DesktopObserver.enumerate_windows",
         return_value=[win],
     ):
         result = runner.invoke(main, ["operator", "report"])
@@ -118,7 +118,7 @@ def test_cli_operator_report_json_output(tmp_path: Path, monkeypatch) -> None:
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.operator_report.DesktopObserver.enumerate_windows",
+        "tide_runtime.operator_report.DesktopObserver.enumerate_windows",
         return_value=[win],
     ):
         result = runner.invoke(main, ["operator", "report", "--format", "json"])

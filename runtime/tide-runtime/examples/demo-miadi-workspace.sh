@@ -13,7 +13,7 @@ state_root=${HNAVIG_HOME:-$(mktemp -d)}
 export HNAVIG_HOME="$state_root"
 TIDE_CMD=${TIDE_CMD:-$(command -v tide || true)}
 if [ -z "$TIDE_CMD" ]; then
-  TIDE_CMD="python -m hermes_navigator.cli"
+  TIDE_CMD="python -m tide_runtime.cli"
 fi
 
 mkdir -p "$HNAVIG_HOME"

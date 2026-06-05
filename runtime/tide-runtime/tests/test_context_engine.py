@@ -9,13 +9,13 @@ from unittest.mock import patch
 
 import pytest
 
-from hermes_navigator.context_engine import (
+from tide_runtime.context_engine import (
     ContextEngine,
     _parse_since,
     _snapshot_before_cutoff,
 )
-from hermes_navigator.models import ContextSnapshot, TerminalContext, WindowEvent
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
+from tide_runtime.domain_detector import DomainDetector
 
 
 class StubDesktopObserver:
@@ -202,7 +202,7 @@ def test_log_ndjson_appended(engine: ContextEngine, tmp_path) -> None:
 
 
 def test_log_rotation_on_size(engine: ContextEngine, tmp_path) -> None:
-    from hermes_navigator.context_engine import _LOG_MAX_BYTES
+    from tide_runtime.context_engine import _LOG_MAX_BYTES
 
     log = tmp_path / "ctx" / "log.ndjson"
     log.parent.mkdir(parents=True, exist_ok=True)

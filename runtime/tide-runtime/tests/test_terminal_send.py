@@ -11,14 +11,14 @@ from unittest.mock import MagicMock, patch
 import yaml
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.terminal_inventory import TerminalTarget
-from hermes_navigator.terminal_send import (
+from tide_runtime.cli import main
+from tide_runtime.terminal_inventory import TerminalTarget
+from tide_runtime.terminal_send import (
     build_operator_send_plan,
     execute_operator_send,
     load_reviewed_send_message,
 )
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.domain_detector import DomainDetector
 
 
 def _target() -> TerminalTarget:
@@ -80,7 +80,7 @@ def test_build_operator_send_plan_uses_resolved_pane_and_proposal_target(tmp_pat
     proposal_file = _proposal_file(tmp_path)
     message, source = load_reviewed_send_message(proposal_file=proposal_file)
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=_target(),
     ):
         plan = build_operator_send_plan(
@@ -117,7 +117,7 @@ def test_cli_operator_send_json_dry_run(tmp_path: Path, monkeypatch) -> None:
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=_target(),
     ):
         result = runner.invoke(
@@ -148,7 +148,7 @@ def test_cli_operator_send_rejects_mismatched_proposal_target(tmp_path: Path, mo
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=_target(),
     ):
         result = runner.invoke(
@@ -166,7 +166,7 @@ def test_cli_operator_send_run_requires_controller_mode(tmp_path: Path, monkeypa
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=_target(),
     ):
         result = runner.invoke(
@@ -184,7 +184,7 @@ def test_cli_operator_send_run_requires_resolved_target(tmp_path: Path, monkeypa
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=None,
     ):
         result = runner.invoke(
@@ -214,7 +214,7 @@ def test_cli_operator_send_run_requires_interactive_tty(tmp_path: Path, monkeypa
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=_target(),
     ):
         result = runner.invoke(
@@ -228,7 +228,7 @@ def test_cli_operator_send_run_requires_interactive_tty(tmp_path: Path, monkeypa
 
 def test_execute_operator_send_uses_literal_flag_then_submit(tmp_path: Path) -> None:
     with patch(
-        "hermes_navigator.terminal_send.TerminalInventory.find_target",
+        "tide_runtime.terminal_send.TerminalInventory.find_target",
         return_value=_target(),
     ):
         plan = build_operator_send_plan(
@@ -239,7 +239,7 @@ def test_execute_operator_send_uses_literal_flag_then_submit(tmp_path: Path) -> 
             source_command="source",
         )
 
-    with patch("hermes_navigator.terminal_send.subprocess.run") as mock_run:
+    with patch("tide_runtime.terminal_send.subprocess.run") as mock_run:
         mock_run.return_value = MagicMock()
         execute_operator_send(plan)
         calls = [call.args[0] for call in mock_run.call_args_list]

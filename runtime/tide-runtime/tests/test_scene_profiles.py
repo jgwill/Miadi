@@ -8,9 +8,9 @@ from pathlib import Path
 
 import yaml
 
-from hermes_navigator.models import SceneProfile, SceneProfileTemplate, SceneWindow
-from hermes_navigator.scene import SceneProfileLoader, get_current_branch, resolve_profile_template
-from hermes_navigator.tui.project import legacy_project_config_path
+from tide_runtime.models import SceneProfile, SceneProfileTemplate, SceneWindow
+from tide_runtime.scene import SceneProfileLoader, get_current_branch, resolve_profile_template
+from tide_runtime.tui.project import legacy_project_config_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TEST_WORK_ROOT = Path(__file__).resolve().parent / ".test-work"

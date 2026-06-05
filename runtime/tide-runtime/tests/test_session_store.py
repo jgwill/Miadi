@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_navigator.session_store import SessionStore
+from tide_runtime.session_store import SessionStore
 
 
 @pytest.fixture

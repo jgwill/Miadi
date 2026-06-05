@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hermes_navigator.tui.project import (
+from tide_runtime.tui.project import (
     LEGACY_PROJECT_CONFIG_DISPLAY,
     ProjectConfig,
     legacy_project_config_path,
@@ -87,7 +87,7 @@ def test_project_save_redirects_legacy_path_to_current_config(tmp_path: Path) ->
 
 def test_studio_app_imports(tmp_path: Path) -> None:
     pytest.importorskip("textual", reason="studio extra not installed")
-    from hermes_navigator.tui.app import HermesStudio
+    from tide_runtime.tui.app import HermesStudio
 
     app = HermesStudio(start_path=tmp_path)
 

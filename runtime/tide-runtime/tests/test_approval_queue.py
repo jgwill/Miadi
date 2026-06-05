@@ -7,9 +7,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hermes_navigator.audit import AuditLogger
-from hermes_navigator.approval_queue import ApprovalQueue
-from hermes_navigator.models import ProposedAction
+from tide_runtime.audit import AuditLogger
+from tide_runtime.approval_queue import ApprovalQueue
+from tide_runtime.models import ProposedAction
 
 
 @pytest.fixture

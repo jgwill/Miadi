@@ -11,8 +11,8 @@ from unittest.mock import MagicMock, patch
 import yaml
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.tmux_session import (
+from tide_runtime.cli import main
+from tide_runtime.tmux_session import (
     build_named_tmux_session_plan,
     execute_named_tmux_new,
 )
@@ -24,7 +24,7 @@ def _has_session_missing(*args, **kwargs) -> MagicMock:
 
 def test_build_named_tmux_session_plan_quotes_cwd_and_command(tmp_path: Path) -> None:
     with patch(
-        "hermes_navigator.tmux_session.subprocess.run",
+        "tide_runtime.tmux_session.subprocess.run",
         side_effect=_has_session_missing,
     ):
         plan = build_named_tmux_session_plan(
@@ -63,7 +63,7 @@ def test_build_named_tmux_session_plan_rejects_ambiguous_name() -> None:
 
 def test_execute_named_tmux_new_uses_exact_create_command(tmp_path: Path) -> None:
     with patch(
-        "hermes_navigator.tmux_session.subprocess.run",
+        "tide_runtime.tmux_session.subprocess.run",
         side_effect=[MagicMock(returncode=1), MagicMock(returncode=0)],
     ) as run:
         plan = build_named_tmux_session_plan(
@@ -90,7 +90,7 @@ def test_cli_session_new_json_dry_run(tmp_path: Path, monkeypatch) -> None:
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.tmux_session.subprocess.run",
+        "tide_runtime.tmux_session.subprocess.run",
         side_effect=_has_session_missing,
     ):
         result = runner.invoke(
@@ -119,7 +119,7 @@ def test_cli_session_attach_prints_dry_run(tmp_path: Path, monkeypatch) -> None:
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.tmux_session.subprocess.run",
+        "tide_runtime.tmux_session.subprocess.run",
         return_value=MagicMock(returncode=0, stdout="", stderr=""),
     ):
         result = runner.invoke(main, ["session", "attach", "ava-260512"])
@@ -135,7 +135,7 @@ def test_cli_session_new_run_requires_controller_mode(tmp_path: Path, monkeypatc
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.tmux_session.subprocess.run",
+        "tide_runtime.tmux_session.subprocess.run",
         side_effect=_has_session_missing,
     ):
         result = runner.invoke(main, ["session", "new", "ava-260512", "--run"])
@@ -167,7 +167,7 @@ def test_cli_session_attach_run_requires_interactive_tty(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.tmux_session.subprocess.run",
+        "tide_runtime.tmux_session.subprocess.run",
         return_value=MagicMock(returncode=0, stdout="", stderr=""),
     ):
         result = runner.invoke(main, ["session", "attach", "ava-260512", "--run"])

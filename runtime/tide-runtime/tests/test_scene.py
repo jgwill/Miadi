@@ -7,8 +7,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hermes_navigator.models import SceneProfile
-from hermes_navigator.scene import SceneLauncher, SceneStore, SceneWindow, WorkspaceStore
+from tide_runtime.models import SceneProfile
+from tide_runtime.scene import SceneLauncher, SceneStore, SceneWindow, WorkspaceStore
 
 
 @pytest.fixture
@@ -207,9 +207,9 @@ async def test_research_profile_has_browser(store: SceneStore, tmp_path) -> None
 def test_scene_launcher_prefers_terminator_for_terminal(tmp_path) -> None:
     launcher = SceneLauncher()
     with (
-        patch("hermes_navigator.scene.shutil.which",
+        patch("tide_runtime.scene.shutil.which",
               side_effect=lambda cmd: f"/usr/bin/{cmd}" if cmd == "terminator" else None),
-        patch("hermes_navigator.scene.subprocess.Popen") as popen,
+        patch("tide_runtime.scene.subprocess.Popen") as popen,
     ):
         popen.return_value = MagicMock()
         err = launcher._open_terminal(str(tmp_path))

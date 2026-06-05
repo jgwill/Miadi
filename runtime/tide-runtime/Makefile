@@ -1,6 +1,6 @@
 .PHONY: install install-dev test build wheel sdist upload upload-test test-release bump clean prepare-data clean-data
 
-PKG_DATA = hermes_navigator/data
+PKG_DATA = tide_runtime/data
 
 # ---------------------------------------------------------------------------
 # dev
@@ -61,6 +61,6 @@ bump:
 # ---------------------------------------------------------------------------
 
 clean: clean-data
-	rm -rf build/ dist/ *.egg-info hermes_navigator.egg-info __pycache__ .pytest_cache .hatch
+	rm -rf build/ dist/ *.egg-info tide_runtime.egg-info __pycache__ .pytest_cache .hatch
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 	find . -type f -name "*.pyc" -delete

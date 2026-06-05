@@ -9,14 +9,14 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.terminal_inventory import TerminalTarget
-from hermes_navigator.terminal_steer import (
+from tide_runtime.cli import main
+from tide_runtime.terminal_inventory import TerminalTarget
+from tide_runtime.terminal_steer import (
     build_operator_steer_proposal,
     format_operator_steer_proposal,
     write_operator_steer_proposal,
 )
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.domain_detector import DomainDetector
 
 
 def _target() -> TerminalTarget:
@@ -40,9 +40,9 @@ def test_steer_proposal_inline_message_resolves_target_without_peek(
     tmp_path: Path,
 ) -> None:
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[_target()],
-    ), patch("hermes_navigator.terminal_steer.capture_target") as capture:
+    ), patch("tide_runtime.terminal_steer.capture_target") as capture:
         proposal = build_operator_steer_proposal(
             DomainDetector(tmp_path / "missing.yml"),
             target="7",
@@ -64,7 +64,7 @@ def test_steer_proposal_inline_message_resolves_target_without_peek(
 
 def test_steer_proposal_text_marks_manual_suggestion(tmp_path: Path) -> None:
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         proposal = build_operator_steer_proposal(
@@ -87,7 +87,7 @@ def test_steer_proposal_unresolved_target_still_suggests_manual_raw_target(
     tmp_path: Path,
 ) -> None:
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[],
     ):
         proposal = build_operator_steer_proposal(
@@ -113,7 +113,7 @@ def test_cli_steer_proposal_message_file_json(tmp_path: Path, monkeypatch) -> No
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(
@@ -143,10 +143,10 @@ def test_cli_steer_proposal_with_peek_json(tmp_path: Path, monkeypatch) -> None:
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[_target()],
     ), patch(
-        "hermes_navigator.terminal_steer.capture_target",
+        "tide_runtime.terminal_steer.capture_target",
         return_value="recent scrollback",
     ) as capture:
         result = runner.invoke(
@@ -180,7 +180,7 @@ def test_cli_steer_proposal_write_markdown_and_json(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(
@@ -236,7 +236,7 @@ def test_cli_steer_proposal_rejects_missing_or_duplicate_message(
 
 def test_write_steer_proposal_does_not_call_tmux_send_keys(tmp_path: Path) -> None:
     with patch(
-        "hermes_navigator.terminal_steer.TerminalInventory.list_targets",
+        "tide_runtime.terminal_steer.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         proposal = build_operator_steer_proposal(

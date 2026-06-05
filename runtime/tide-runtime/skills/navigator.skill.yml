@@ -6,7 +6,7 @@ issue: "jgwill/Miadi#265"
 related_issues:
   - "jgwill/Miadi#250"
   - "jgwill/Miadi#265"
-runtime: "hermes_navigator.cli"
+runtime: "tide_runtime.cli"
 entry_point: "runtime/tide-runtime"
 schema_version: "hermes.navigator.daemon.v1"
 

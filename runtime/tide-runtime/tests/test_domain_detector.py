@@ -10,8 +10,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
-from hermes_navigator.domain_detector import DomainDetector, _CONFIDENCE
-from hermes_navigator.models import THRESHOLD_DISPLAY
+from tide_runtime.domain_detector import DomainDetector, _CONFIDENCE
+from tide_runtime.models import THRESHOLD_DISPLAY
 
 
 # ---------------------------------------------------------------------------

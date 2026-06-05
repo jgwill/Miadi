@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock, patch
 
 from click.testing import CliRunner
 
-from hermes_navigator import __version__
-from hermes_navigator.cli import main
+from tide_runtime import __version__
+from tide_runtime.cli import main
 
 
 def test_cli_doctor_json_reports_release_gate_surfaces(
@@ -26,13 +26,13 @@ def test_cli_doctor_json_reports_release_gate_surfaces(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.release_gate.installed_package_version",
+        "tide_runtime.release_gate.installed_package_version",
         return_value="0.9.10",
     ), patch(
-        "hermes_navigator.release_gate.shutil.which",
+        "tide_runtime.release_gate.shutil.which",
         return_value="/usr/bin/tmux",
     ), patch(
-        "hermes_navigator.release_gate.query_daemon",
+        "tide_runtime.release_gate.query_daemon",
         new=AsyncMock(return_value={"ok": True, "data": "pong"}),
     ):
         result = runner.invoke(
@@ -59,10 +59,10 @@ def test_cli_doctor_strict_fails_on_version_mismatch(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.release_gate.installed_package_version",
+        "tide_runtime.release_gate.installed_package_version",
         return_value="0.1.6",
     ), patch(
-        "hermes_navigator.release_gate.shutil.which",
+        "tide_runtime.release_gate.shutil.which",
         return_value="/usr/bin/tmux",
     ):
         result = runner.invoke(
@@ -86,8 +86,8 @@ def test_source_version_and_cli_help_are_reconciled(
     pyproject = tomllib.loads(
         Path(__file__).resolve().parents[1].joinpath("pyproject.toml").read_text()
     )
-    assert pyproject["project"]["version"] == __version__ == "0.9.14"
-    assert pyproject["project"]["scripts"]["tide"] == "hermes_navigator.cli:main"
+    assert pyproject["project"]["version"] == __version__ == "0.9.15"
+    assert pyproject["project"]["scripts"]["tide"] == "tide_runtime.cli:main"
     assert "hnavig" not in pyproject["project"]["scripts"]
 
     result = CliRunner().invoke(main, ["--help"])

@@ -11,10 +11,10 @@ from unittest.mock import MagicMock, patch
 import yaml
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.desktop_focus import DesktopFocus
-from hermes_navigator.models import WindowEvent
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.cli import main
+from tide_runtime.desktop_focus import DesktopFocus
+from tide_runtime.models import WindowEvent
+from tide_runtime.domain_detector import DomainDetector
 
 
 class StubObserver:
@@ -78,7 +78,7 @@ def test_desktop_focus_lists_windows_for_domain(tmp_path: Path) -> None:
 
 def test_desktop_focus_activate_uses_wmctrl() -> None:
     focus = DesktopFocus(DomainDetector(Path("/missing/domains.yml")))
-    with patch("hermes_navigator.desktop_focus.subprocess.run") as run:
+    with patch("tide_runtime.desktop_focus.subprocess.run") as run:
         run.return_value = MagicMock(returncode=0)
         assert focus.activate_window("0x123") is True
 
@@ -105,7 +105,7 @@ def test_cli_desktop_focus_lists_windows(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
+        "tide_runtime.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(main, ["focus", "miadi", "--desktop"])
@@ -134,7 +134,7 @@ def test_cli_desktop_focus_json_output(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
+        "tide_runtime.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(
@@ -166,7 +166,7 @@ def test_cli_desktop_activation_reports_unknown_window(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
+        "tide_runtime.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(
@@ -208,7 +208,7 @@ def test_cli_desktop_activation_requires_interactive_approval(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.DesktopFocus.list_domain_windows",
+        "tide_runtime.cli.DesktopFocus.list_domain_windows",
         return_value=[win],
     ):
         result = runner.invoke(main, ["focus", "miadi", "--desktop", "--activate"])

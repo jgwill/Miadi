@@ -9,15 +9,15 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.terminal_checkpoint import (
+from tide_runtime.cli import main
+from tide_runtime.terminal_checkpoint import (
     build_operator_checkpoint,
     format_operator_checkpoint,
     write_operator_checkpoint,
 )
-from hermes_navigator.terminal_inventory import TerminalTarget
-from hermes_navigator.terminal_registry import TerminalRegistry
-from hermes_navigator.domain_detector import DomainDetector
+from tide_runtime.terminal_inventory import TerminalTarget
+from tide_runtime.terminal_registry import TerminalRegistry
+from tide_runtime.domain_detector import DomainDetector
 
 
 def _target(
@@ -49,9 +49,9 @@ def test_checkpoint_report_includes_inventory_last_known_drift_and_commands(
     registry.append_snapshot([_target(cwd="/old", command="node")])
 
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target(cwd="/new", command="bash")],
-    ), patch("hermes_navigator.terminal_checkpoint.capture_target") as capture:
+    ), patch("tide_runtime.terminal_checkpoint.capture_target") as capture:
         report = build_operator_checkpoint(
             DomainDetector(tmp_path / "missing.yml"),
             registry=registry,
@@ -75,7 +75,7 @@ def test_checkpoint_text_mentions_safe_entry_and_drift(tmp_path: Path) -> None:
     registry.append_snapshot([_target(cwd="/old")])
 
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target(cwd="/new")],
     ):
         report = build_operator_checkpoint(
@@ -97,10 +97,10 @@ def test_checkpoint_with_target_includes_peek_excerpt(tmp_path: Path) -> None:
     target = _target()
 
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[target],
     ), patch(
-        "hermes_navigator.terminal_checkpoint.capture_target",
+        "tide_runtime.terminal_checkpoint.capture_target",
         return_value="recent output",
     ) as capture:
         report = build_operator_checkpoint(
@@ -131,9 +131,9 @@ def test_cli_checkpoint_json_without_target_does_not_capture(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target()],
-    ), patch("hermes_navigator.terminal_checkpoint.capture_target") as capture:
+    ), patch("tide_runtime.terminal_checkpoint.capture_target") as capture:
         result = runner.invoke(main, ["operator", "checkpoint", "--format", "json"])
 
     capture.assert_not_called()
@@ -153,10 +153,10 @@ def test_cli_checkpoint_target_text_includes_peek(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target()],
     ), patch(
-        "hermes_navigator.terminal_checkpoint.capture_target",
+        "tide_runtime.terminal_checkpoint.capture_target",
         return_value="scrollback",
     ):
         result = runner.invoke(
@@ -175,7 +175,7 @@ def test_write_operator_checkpoint_writes_markdown_and_json(tmp_path: Path) -> N
     registry.append_snapshot([_target()])
 
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         report = build_operator_checkpoint(
@@ -216,7 +216,7 @@ def test_cli_checkpoint_write_prints_paths_and_uses_hnavig_home(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(main, ["operator", "checkpoint", "--write"])
@@ -243,10 +243,10 @@ def test_cli_checkpoint_write_with_target_includes_peek_artifact(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.terminal_checkpoint.TerminalInventory.list_targets",
+        "tide_runtime.terminal_checkpoint.TerminalInventory.list_targets",
         return_value=[_target()],
     ), patch(
-        "hermes_navigator.terminal_checkpoint.capture_target",
+        "tide_runtime.terminal_checkpoint.capture_target",
         return_value="peeked output",
     ):
         result = runner.invoke(

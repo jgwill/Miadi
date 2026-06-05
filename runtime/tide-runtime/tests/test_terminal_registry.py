@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from hermes_navigator.cli import main
-from hermes_navigator.terminal_inventory import TerminalTarget
-from hermes_navigator.terminal_registry import TerminalRegistry
+from tide_runtime.cli import main
+from tide_runtime.terminal_inventory import TerminalTarget
+from tide_runtime.terminal_registry import TerminalRegistry
 
 
 def _target(
@@ -105,7 +105,7 @@ def test_cli_registry_save_writes_hnavig_home_jsonl(
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target()],
     ):
         result = runner.invoke(main, ["operator", "registry", "save", "--format", "json"])
@@ -147,7 +147,7 @@ def test_cli_registry_drift_reports_changes(tmp_path: Path, monkeypatch) -> None
 
     runner = CliRunner()
     with patch(
-        "hermes_navigator.cli.TerminalInventory.list_targets",
+        "tide_runtime.cli.TerminalInventory.list_targets",
         return_value=[_target(cwd="/new")],
     ):
         result = runner.invoke(

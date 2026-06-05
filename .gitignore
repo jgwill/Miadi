@@ -69,3 +69,5 @@ mcp_server/tst_claude/WillWrite-Miadi-Integration-Session.md
 output/
 
 scripts/logs/
+runtime/tide-runtime-plugin/target/debug/
+runtime/tide-runtime-plugin/target/
