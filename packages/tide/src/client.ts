@@ -281,6 +281,11 @@ export function buildSendKeysPlan(
  * Operator cockpit — steer a pane by typing `message` into it via `tmux send-keys`.
  * Robust and simple: no shell, no Python spawn, no reviewed-proposal artifact.
  * Set `submit: false` to type the content without pressing Enter.
+ *
+ * Two tmux invocations when submitting: the literal text is typed first, then a
+ * separate `C-m` submits it. If the literal step succeeds but the submit step
+ * fails, the text is already on the pane's prompt (unsubmitted) — the thrown
+ * `TideError` names which step failed so the caller can surface that partial state.
  */
 export async function sendKeys(
   pane: string,
@@ -293,12 +298,20 @@ export async function sendKeys(
   const runOpts = { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd }
   try {
     await pExecFile(bin, plan.literal_command, runOpts)
-    if (plan.submit_command) {
-      await pExecFile(bin, plan.submit_command, runOpts)
-    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    throw new TideError(`tmux send-keys to ${plan.target} failed: ${msg}`, err)
+    throw new TideError(`tmux send-keys to ${plan.target} failed (typing literal text): ${msg}`, err)
+  }
+  if (plan.submit_command) {
+    try {
+      await pExecFile(bin, plan.submit_command, runOpts)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      throw new TideError(
+        `tmux send-keys to ${plan.target} failed (submitting Enter; literal text was typed but left unsubmitted): ${msg}`,
+        err,
+      )
+    }
   }
   return { ...plan, sent_at: new Date().toISOString() }
 }

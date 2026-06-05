@@ -14,11 +14,15 @@ import { join } from "node:path"
 
 import { sendKeys, buildSendKeysPlan, normalizePaneTarget } from "../src/client"
 
-/** Write a fake `tmux` that appends its argv (tab-joined, one line per call) to `logPath`. */
-function writeFakeTmux(dir: string, logPath: string): string {
+/**
+ * Write a fake `tmux` that appends its argv (tab-joined, one line per call) to the
+ * file named by the `TIDE_TEST_LOG` env var. The path is passed via the environment
+ * (inherited by the spawned child), never interpolated into the script body, so a
+ * temp path with shell metacharacters cannot affect the script.
+ */
+function writeFakeTmux(dir: string): string {
   const binPath = join(dir, "fake-tmux.sh")
-  // `printf '%s\t' "$@"` records each arg; trailing newline separates invocations.
-  writeFileSync(binPath, `#!/bin/sh\nprintf '%s\\t' "$@" >> '${logPath}'\nprintf '\\n' >> '${logPath}'\n`)
+  writeFileSync(binPath, `#!/bin/sh\nprintf '%s\\t' "$@" >> "$TIDE_TEST_LOG"\nprintf '\\n' >> "$TIDE_TEST_LOG"\n`)
   chmodSync(binPath, 0o755)
   return binPath
 }
@@ -57,7 +61,8 @@ test("sendKeys(submit:true) types the literal text and then sends Enter (C-m)", 
   const logPath = join(dir, "calls.log")
   const prev = process.env.TIDE_TMUX_BIN
   try {
-    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir, logPath)
+    process.env.TIDE_TEST_LOG = logPath
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
     const result = await sendKeys("56", "deploy now", { submit: true })
 
     const calls = readCalls(logPath)
@@ -70,6 +75,7 @@ test("sendKeys(submit:true) types the literal text and then sends Enter (C-m)", 
   } finally {
     if (prev === undefined) delete process.env.TIDE_TMUX_BIN
     else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
     rmSync(dir, { recursive: true, force: true })
   }
 })
@@ -79,7 +85,8 @@ test("sendKeys(submit:false) types the text but never sends Enter", async () => 
   const logPath = join(dir, "calls.log")
   const prev = process.env.TIDE_TMUX_BIN
   try {
-    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir, logPath)
+    process.env.TIDE_TEST_LOG = logPath
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
     const result = await sendKeys("56", "ls -la", { submit: false })
 
     const calls = readCalls(logPath)
@@ -90,6 +97,7 @@ test("sendKeys(submit:false) types the text but never sends Enter", async () => 
   } finally {
     if (prev === undefined) delete process.env.TIDE_TMUX_BIN
     else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
     rmSync(dir, { recursive: true, force: true })
   }
 })
@@ -99,7 +107,8 @@ test("sendKeys defaults to submitting Enter when no option is given", async () =
   const logPath = join(dir, "calls.log")
   const prev = process.env.TIDE_TMUX_BIN
   try {
-    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir, logPath)
+    process.env.TIDE_TEST_LOG = logPath
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
     await sendKeys("7", "echo hi")
     const calls = readCalls(logPath)
     assert.equal(calls.length, 2)
@@ -107,6 +116,7 @@ test("sendKeys defaults to submitting Enter when no option is given", async () =
   } finally {
     if (prev === undefined) delete process.env.TIDE_TMUX_BIN
     else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
     rmSync(dir, { recursive: true, force: true })
   }
 })

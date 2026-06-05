@@ -148,7 +148,10 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
 
   const resolved = peek?.resolved ?? null
 
-  // Client-side command preview — instant, no server round-trip.
+  // Client-side command preview — instant, no server round-trip. Intentionally
+  // mirrors @miadi/tide's buildSendKeysPlan rather than importing it: that helper
+  // lives alongside execFile/node:child_process in the package client, which must
+  // not be pulled into this browser ("use client") bundle.
   const previewCommands = (() => {
     const target = pane.tmux_pane
     const literal = `tmux send-keys -l -t ${target} ${JSON.stringify(message || "…")}`
