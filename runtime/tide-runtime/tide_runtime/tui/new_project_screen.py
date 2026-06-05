@@ -1,4 +1,4 @@
-"""Modal screen for creating Hermes Navigator Studio projects."""
+"""Modal screen for creating Tide Runtime Studio projects."""
 # Ref: jgwill/Miadi#265
 
 from __future__ import annotations

@@ -1,2 +1,2 @@
-"""Textual studio package for Hermes Navigator."""
+"""Textual studio package for Tide Runtime."""
 # Ref: jgwill/Miadi#265

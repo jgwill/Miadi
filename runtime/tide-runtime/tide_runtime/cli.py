@@ -2593,9 +2593,9 @@ def project_activate(ctx: click.Context, path: Path) -> None:
 @main.command("studio")
 @click.option("--cwd", default=".", type=click.Path(exists=True), help="Working directory to open studio in.")
 def studio_cmd(cwd: str) -> None:
-    """Launch ironsilk Studio (Textual TUI)."""
+    """Launch Tide Runtime Studio (Textual TUI)."""
     try:
-        from tide_runtime.tui.app import HermesStudio
+        from tide_runtime.tui.app import TideStudio
     except ImportError:
         click.echo(
             "Studio requires the [studio] extra: pip install ironsilk[studio]",
@@ -2603,10 +2603,10 @@ def studio_cmd(cwd: str) -> None:
         )
         raise SystemExit(1)
     # chdir so that load_config() resolves relative config paths correctly;
-    # also pass start_path explicitly so HermesStudio does not rely on the
+    # also pass start_path explicitly so TideStudio does not rely on the
     # global cwd side effect for its own Path initialisation.
     os.chdir(cwd)
-    app = HermesStudio(start_path=cwd)
+    app = TideStudio(start_path=cwd)
     app.run()
 
 

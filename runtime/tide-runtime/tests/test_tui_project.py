@@ -1,4 +1,4 @@
-"""Tests for Hermes Navigator Studio project metadata."""
+"""Tests for Tide Runtime Studio project metadata."""
 # Ref: jgwill/Miadi#265
 
 from __future__ import annotations
@@ -87,8 +87,8 @@ def test_project_save_redirects_legacy_path_to_current_config(tmp_path: Path) ->
 
 def test_studio_app_imports(tmp_path: Path) -> None:
     pytest.importorskip("textual", reason="studio extra not installed")
-    from tide_runtime.tui.app import HermesStudio
+    from tide_runtime.tui.app import TideStudio
 
-    app = HermesStudio(start_path=tmp_path)
+    app = TideStudio(start_path=tmp_path)
 
     assert app.cwd == tmp_path.resolve()

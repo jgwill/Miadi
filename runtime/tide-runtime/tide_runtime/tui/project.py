@@ -1,4 +1,4 @@
-"""Project file format for Hermes Navigator Studio.
+"""Project file format for Tide Runtime Studio.
 
 The current project config lives at ``.miadi/tide.yaml`` inside the workspace
 root. During migration, legacy root project config files remain load-only
