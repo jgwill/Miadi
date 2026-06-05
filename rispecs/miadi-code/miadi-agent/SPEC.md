@@ -84,6 +84,16 @@ Miadi-Agent can run inside the Miadi service boundary and provide a durable agen
 - keep parity with Miadi-Code features
 - later move the runtime behind a clearer package/container boundary if needed
 
+## Architecture & Governance: The MAPE-K Loop
+
+The transition from a virtualized utility to a primary host process is governed by the MAPE-K architecture (Monitor, Analyze, Plan, Execute over Knowledge). In this model, Miadi-Agent acts as the central nervous system, orchestrating classical deterministic tools as co-processors.
+
+For the structural decomposition and implementation-facing guidance of this loop, refer to the following artifacts:
+- **MAPE-K Architecture spec**: `./ARCHITECTURE_MAPE-K.md`
+- **Governance PDE**: `.pde/2605221303--e5f2797c-8248-4eb9-b63a-81ad6ff84d8f/AGENTS.md`
+
+This PDE provides the structural roadmap for the self-adaptive execution boundary, detailing how the agent senses project state (Monitor) and actuators (Execute) work through context-aware launch configurations.
+
 ---
 
 ## Phase 1 Contract Surface
