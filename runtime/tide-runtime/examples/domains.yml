@@ -1,0 +1,88 @@
+# ironsilk / Navigator - Domain Registry
+# Ref: jgwill/Miadi#265, jgwill/Miadi#337
+# Current default location: ~/.hermes/domains.yml
+# State-root naming is transitional pending the ironsilk/Miadi decision.
+#
+# Domain detection signal priority (highest confidence wins):
+#   1. HERMES_DOMAIN env var    (confidence: 100)
+#   2. tmux_pattern match       (confidence:  90)
+#   3. git remote URL match     (confidence:  80)
+#   4. path roots prefix match  (confidence:  70)
+#   5. process heuristic        (confidence:  50, planned)
+#
+# Vocabulary:
+#   domain    -> organizing context bucket
+#   workspace -> concrete repo/project path inside a domain
+#   session   -> named work continuation
+#   pane      -> terminal/window surface
+
+domains:
+  - name: ironsilk
+    aliases: [is, navigator]
+    roots:
+      - /usr/local/src/ironsilk
+    remotes:
+      - "github.com/jgwill/Miadi"
+    env_var: "IRONSILK_DOMAIN"
+    tmux_pattern: "ironsilk-*"
+    direction: east
+    relations:
+      - type: synchronizes_with
+        target: mighty-eagle
+        rationale: "Agent runtime and orchestration contract parity"
+      - type: teaches
+        target: miadi-orchestration-kit
+        rationale: "Reusable operator workflow patterns"
+
+  - name: mighty-eagle
+    aliases: [me, eagle]
+    roots:
+      - /usr/local/src/mightyeagle
+    remotes:
+      - "github.com/jgwill/MightyEagle"
+      - "github.com/jgwill/mightyeagle"
+    env_var: "MIGHTYEAGLE_DOMAIN"
+    tmux_pattern: "mightyeagle-*"
+    direction: west
+    relations:
+      - type: synchronizes_with
+        target: ironsilk
+        rationale: "Shared Miadi-Agent promotion path"
+
+  - name: miadi-orchestration-kit
+    aliases: [mok, orchestration]
+    roots:
+      - /workspace/repos/jgwill/miadi-orchestration-kit
+    remotes:
+      - "github.com/jgwill/miadi-orchestration-kit"
+    env_var: "MIADI_ORCHESTRATION_DOMAIN"
+    tmux_pattern: "mok-*"
+    direction: south
+    relations:
+      - type: learns_from
+        target: ironsilk
+        rationale: "Navigator operator recipes and handoff templates"
+
+  - name: medicine-wheel
+    aliases: [mw, wheel]
+    roots:
+      - /workspace/repos/jgwill/medicine-wheel
+    remotes:
+      - "github.com/jgwill/medicine-wheel"
+    env_var: "MEDICINE_WHEEL_DOMAIN"
+    tmux_pattern: "medicine-wheel-*"
+    direction: north
+    relations:
+      - type: teaches
+        target: ironsilk
+        rationale: "Direction-based protocol and relational accountability"
+
+  - name: coaia-visualizer
+    aliases: [coaia, visualizer]
+    roots:
+      - /a/src/coaia-visualizer
+    remotes:
+      - "github.com/jgwill/coaia-visualizer"
+    env_var: "COAIA_VISUALIZER_DOMAIN"
+    tmux_pattern: "coaia-*"
+    direction: east

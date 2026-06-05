@@ -1,2 +1,0 @@
-# build-time staging only — populated by `make prepare-data`, removed by `make clean-data`
-hermes_navigator/data/
