@@ -13,7 +13,7 @@ Issues: `#250`, `#265`
   - `scene snapshot`
   - `scene resume`
 - hardened the `test_find_git_root_no_repo` case so it no longer depends on whether an unrelated ancestor directory is itself a git repo
-- refreshed `rispecs/hermes-navigator/STATUS.md` to reflect the new demo-slice proof and current test count
+- refreshed `rispecs/tide-runtime/STATUS.md` to reflect the new demo-slice proof and current test count
 
 ## Verified now
 - `python3 -m pytest runtime/hermes-navigator/tests -q` → `105 passed`

@@ -53,7 +53,7 @@ export const UNIVERSES: Universe[] = [
     id: "miadi", direction: "east", color: "#FFD700", ojibwe: "Waabinong",
     role: "Vision · the wheel-bearer",
     terminals: 14, activeSession: "miadi-spec-sprint",
-    lastActivity: "2 min ago", lastCwd: "~/src/Miadi/rispecs/hermes-navigator/",
+    lastActivity: "2 min ago", lastCwd: "~/src/Miadi/rispecs/tide-runtime/",
   },
   {
     id: "aureon", direction: "south", color: "#DC143C", ojibwe: "Zhaawanong",
