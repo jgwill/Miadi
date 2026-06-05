@@ -1,0 +1,553 @@
+# Ref: jgwill/Miadi#265
+"""
+Context Engine — R2 of Hermes Navigator.
+
+Always-on background collector. Phase 1: TerminalCollector (tmux panes)
+plus read-only desktop window observation. Phase 2: EditorCollector.
+BrowserCollector: deferred.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+import sqlite3
+import subprocess
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from tide_runtime.desktop_observer import DesktopObserver
+from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
+from tide_runtime.paths import get_config_dir
+from tide_runtime.domain_detector import DomainDetector
+
+_ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
+_PROMPT_PATTERNS = re.compile(r"^[\$❯%#>]\s+")
+_LOG_MAX_BYTES = 10 * 1024 * 1024  # 10 MB before rotation
+_INDEX_SCHEMA = """
+CREATE TABLE IF NOT EXISTS context_snapshots (
+    snapshot_id     TEXT PRIMARY KEY,
+    timestamp       TEXT NOT NULL,
+    timestamp_epoch REAL NOT NULL,
+    payload         TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_context_snapshots_timestamp_epoch
+    ON context_snapshots(timestamp_epoch);
+"""
+
+
+def _strip_ansi(text: str) -> str:
+    return _ANSI_ESCAPE.sub("", text)
+
+
+def _extract_commands(scrollback: str, limit: int = 20) -> list[str]:
+    """Extract command lines from tmux pane scrollback."""
+    commands: list[str] = []
+    for line in reversed(scrollback.splitlines()):
+        clean = _strip_ansi(line).strip()
+        if _PROMPT_PATTERNS.match(clean):
+            cmd = _PROMPT_PATTERNS.sub("", clean).strip()
+            if cmd:
+                commands.append(cmd)
+        if len(commands) >= limit:
+            break
+    return list(reversed(commands))
+
+
+def _parse_since(since: str) -> datetime | None:
+    """Parse a relative time string like '30m', '2h', '1d' into a UTC cutoff datetime."""
+    m = re.fullmatch(r"(\d+)([mhd])", since.strip())
+    if not m:
+        return None
+    value, unit = int(m.group(1)), m.group(2)
+    delta = {"m": timedelta(minutes=value), "h": timedelta(hours=value), "d": timedelta(days=value)}[unit]
+    return datetime.now(timezone.utc) - delta
+
+
+def _parse_timestamp(timestamp: str) -> datetime | None:
+    """Parse a snapshot timestamp as an aware UTC datetime."""
+    if not timestamp:
+        return None
+    try:
+        ts = datetime.fromisoformat(timestamp)
+    except ValueError:
+        return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts.astimezone(timezone.utc)
+
+
+def _timestamp_epoch(timestamp: str) -> float:
+    """Return a sortable epoch for snapshot index queries."""
+    ts = _parse_timestamp(timestamp)
+    if ts is None:
+        return 0.0
+    return ts.timestamp()
+
+
+def _snapshot_before_cutoff(snapshot: "ContextSnapshot", cutoff: datetime) -> bool:
+    """Return True if snapshot.timestamp is earlier than the cutoff."""
+    ts = _parse_timestamp(snapshot.timestamp)
+    if ts is None:
+        return True
+    return ts < cutoff
+
+
+def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
+    """Deserialize a snapshot dict (from JSON) back to a ContextSnapshot."""
+    terminals = [
+        TerminalContext(
+            pid=t["pid"],
+            cwd=t["cwd"],
+            tmux_pane=t["tmux_pane"],
+            domain_id=t.get("domain_id"),
+            domain_confidence=t.get("domain_confidence", 0),
+            recent_commands=t.get("recent_commands", []),
+            is_active=t.get("is_active", False),
+            captured_at=t.get("captured_at", ""),
+        )
+        for t in raw.get("terminals", [])
+    ]
+    desktop_windows = [
+        WindowEvent(
+            timestamp=w.get("timestamp", ""),
+            window_id=w.get("window_id", ""),
+            app=w.get("app", ""),
+            title=w.get("title", ""),
+            pid=w.get("pid", 0),
+            cwd=w.get("cwd"),
+            repo_root=w.get("repo_root"),
+            domain_id=w.get("domain_id"),
+            domain_confidence=w.get("domain_confidence", 0),
+            activity_id=w.get("activity_id"),
+            desktop_id=w.get("desktop_id"),
+            focus_state=w.get("focus_state", "background"),
+            context_confidence=w.get("context_confidence", 0),
+        )
+        for w in raw.get("desktop_windows", [])
+    ]
+    return ContextSnapshot(
+        snapshot_id=raw.get("snapshot_id", ""),
+        timestamp=raw.get("timestamp", ""),
+        terminals=terminals,
+        desktop_windows=desktop_windows,
+        domain_summary=raw.get("domain_summary", {}),
+    )
+
+
+class ContextEngine:
+    """
+    Collects and stores environment context snapshots.
+
+    Phase 1 scope: tmux pane polling plus DesktopObserver window snapshots.
+    EditorCollector and BrowserCollector are Phase 2+.
+    """
+
+    def __init__(
+        self,
+        detector: DomainDetector,
+        store_path: Path | None = None,
+        desktop_observer: DesktopObserver | None = None,
+    ) -> None:
+        self._detector = detector
+        self._store_path = store_path or (get_config_dir() / "context")
+        self._store_path.mkdir(parents=True, exist_ok=True)
+        self._desktop_observer = desktop_observer or DesktopObserver()
+        self._latest_snapshot: ContextSnapshot | None = None
+
+    @property
+    def _index_path(self) -> Path:
+        return self._store_path / "snapshots.sqlite3"
+
+    # ------------------------------------------------------------------
+    # Terminal collection
+    # ------------------------------------------------------------------
+
+    def get_recent_commands(self, pane_id: str, limit: int = 20) -> list[str]:
+        """Return recent commands from a tmux pane's scrollback."""
+        try:
+            result = subprocess.run(
+                ["tmux", "capture-pane", "-p", "-t", pane_id, "-S", f"-{limit * 3}"],
+                capture_output=True,
+                text=True,
+                timeout=1,
+            )
+            return _extract_commands(result.stdout, limit)
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+            return []
+
+    def _get_pane_info(self, pane_id: str) -> dict | None:
+        """Get pid, cwd, and is_active for a pane."""
+        try:
+            result = subprocess.run(
+                [
+                    "tmux", "display-message", "-p", "-t", pane_id,
+                    "#{pane_pid}|#{pane_current_path}|#{pane_active}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=1,
+            )
+            parts = result.stdout.strip().split("|")
+            if len(parts) < 3:
+                return None
+            pid_str, cwd, active = parts[0], parts[1], parts[2]
+            return {
+                "pid": int(pid_str) if pid_str.isdigit() else -1,
+                "cwd": cwd,
+                "is_active": active == "1",
+            }
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError, ValueError):
+            return None
+
+    def _collect_pane(self, pane_id: str, captured_at: str) -> TerminalContext | None:
+        """Collect context for a single pane (runs in thread pool)."""
+        info = self._get_pane_info(pane_id)
+        if not info:
+            return None
+        match = self._detector.detect(cwd=info["cwd"], tmux_pane=pane_id)
+        return TerminalContext(
+            pid=info["pid"],
+            cwd=info["cwd"],
+            tmux_pane=pane_id,
+            domain_id=match.domain_id if match else None,
+            domain_confidence=match.confidence if match else 0,
+            recent_commands=self.get_recent_commands(pane_id),
+            is_active=info["is_active"],
+            captured_at=captured_at,
+        )
+
+    def collect_terminal_snapshot(self) -> list[TerminalContext]:
+        """Collect current state of all tmux panes (parallel per-pane)."""
+        try:
+            result = subprocess.run(
+                ["tmux", "list-panes", "-a", "-F", "#{pane_id}"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            pane_ids = [p.strip() for p in result.stdout.splitlines() if p.strip()]
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+            return []
+
+        captured_at = datetime.now(timezone.utc).isoformat()
+        terminals: list[TerminalContext] = []
+
+        with ThreadPoolExecutor(max_workers=min(len(pane_ids), 64)) as pool:
+            futures = {pool.submit(self._collect_pane, pid, captured_at): pid for pid in pane_ids}
+            try:
+                for future in as_completed(futures, timeout=12):
+                    try:
+                        tc = future.result()
+                        if tc is not None:
+                            terminals.append(tc)
+                    except Exception:
+                        pass
+            except TimeoutError:
+                # Return whatever completed within the deadline rather than blocking forever.
+                for future, _pid in futures.items():
+                    if future.done():
+                        try:
+                            tc = future.result()
+                            if tc is not None and tc not in terminals:
+                                terminals.append(tc)
+                        except Exception:
+                            pass
+
+        return terminals
+
+    def collect_desktop_snapshot(self) -> list[WindowEvent]:
+        """Collect current desktop windows and attach domain matches."""
+        try:
+            windows = self._desktop_observer.enumerate_windows()
+        except (OSError, PermissionError):
+            return []
+
+        for window in windows:
+            path = window.repo_root or window.cwd
+            if not path:
+                continue
+            try:
+                match = self._detector.detect(cwd=path)
+            except (OSError, PermissionError):
+                continue
+            if match:
+                window.domain_id = match.domain_id
+                window.domain_confidence = match.confidence
+        return windows
+
+    def take_snapshot(self) -> ContextSnapshot:
+        """Full environment snapshot."""
+        terminals = self.collect_terminal_snapshot()
+        desktop_windows = self.collect_desktop_snapshot()
+
+        domain_summary: dict[str, int] = {}
+        for t in terminals:
+            key = t.domain_id or "unknown"
+            domain_summary[key] = domain_summary.get(key, 0) + 1
+        for w in desktop_windows:
+            key = w.domain_id or "unknown"
+            domain_summary[key] = domain_summary.get(key, 0) + 1
+
+        snapshot = ContextSnapshot(
+            terminals=terminals,
+            desktop_windows=desktop_windows,
+            domain_summary=domain_summary,
+        )
+        self._latest_snapshot = snapshot
+        self._persist_snapshot(snapshot)
+        return snapshot
+
+    def _persist_snapshot(self, snapshot: ContextSnapshot) -> None:
+        """Write snapshot to latest.json (atomic) and append to log.ndjson (with size-based rotation)."""
+        latest = self._store_path / "latest.json"
+        log = self._store_path / "log.ndjson"
+
+        data = snapshot.to_dict()
+        payload = json.dumps(data)
+
+        # Atomic write: write to a temp file then rename into place so readers
+        # never see a partial write of latest.json.
+        tmp = latest.with_suffix(".json.tmp")
+        try:
+            with tmp.open("w") as fh:
+                json.dump(data, fh, indent=2)
+                fh.flush()
+                os.fsync(fh.fileno())
+            tmp.replace(latest)
+        except OSError:
+            # Fall back to direct write if rename fails (cross-device edge case)
+            with latest.open("w") as fh:
+                json.dump(data, fh, indent=2)
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+        # Rotate log if it exceeds the size limit before appending
+        if log.exists() and log.stat().st_size >= _LOG_MAX_BYTES:
+            rotated = self._store_path / "log.ndjson.1"
+            log.rename(rotated)
+
+        with log.open("a") as fh:
+            fh.write(payload + "\n")
+
+        self._index_snapshot(data, payload)
+
+    def _index_snapshot(self, data: dict, payload: str) -> None:
+        """Record a durable snapshot lookup by id and timestamp."""
+        snapshot_id = data.get("snapshot_id")
+        timestamp = data.get("timestamp")
+        if not snapshot_id or not timestamp:
+            return
+
+        try:
+            with sqlite3.connect(self._index_path) as conn:
+                conn.executescript(_INDEX_SCHEMA)
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO context_snapshots
+                        (snapshot_id, timestamp, timestamp_epoch, payload)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        snapshot_id,
+                        timestamp,
+                        _timestamp_epoch(timestamp),
+                        payload,
+                    ),
+                )
+        except (OSError, sqlite3.Error):
+            # latest.json and log.ndjson remain the authoritative write path.
+            # Index failures should degrade lookup, not collection.
+            return
+
+    def _snapshot_from_index_payload(self, payload: str) -> ContextSnapshot | None:
+        try:
+            raw = json.loads(payload)
+        except json.JSONDecodeError:
+            return None
+        return _dict_to_snapshot(raw)
+
+    def get_snapshot(
+        self,
+        snapshot_id: str,
+        domain_id: str | None = None,
+    ) -> ContextSnapshot | None:
+        """
+        Resolve a persisted snapshot by id without scanning log.ndjson.
+
+        This is the stable lookup surface for session continuity flows that store
+        snapshot ids in ``NamedSession.context_refs``.
+        """
+        if not snapshot_id:
+            return None
+
+        snapshot: ContextSnapshot | None = None
+        row = None
+        if self._index_path.exists():
+            try:
+                with sqlite3.connect(self._index_path) as conn:
+                    conn.executescript(_INDEX_SCHEMA)
+                    row = conn.execute(
+                        """
+                        SELECT payload FROM context_snapshots
+                        WHERE snapshot_id = ?
+                        """,
+                        (snapshot_id,),
+                    ).fetchone()
+            except (OSError, sqlite3.Error):
+                row = None
+
+        if row is not None:
+            snapshot = self._snapshot_from_index_payload(row[0])
+
+        if snapshot is None:
+            latest = self._store_path / "latest.json"
+            if latest.exists():
+                try:
+                    with latest.open() as fh:
+                        raw = json.load(fh)
+                except (OSError, json.JSONDecodeError):
+                    raw = {}
+                if raw.get("snapshot_id") == snapshot_id:
+                    snapshot = _dict_to_snapshot(raw)
+
+        if snapshot is None:
+            return None
+        if domain_id:
+            return snapshot.for_domain(domain_id)
+        return snapshot
+
+    # ------------------------------------------------------------------
+    # Query API
+    # ------------------------------------------------------------------
+
+    def get_context(
+        self,
+        domain_id: str | None = None,
+        since: str | None = None,
+    ) -> ContextSnapshot:
+        """
+        Return the latest snapshot, optionally filtered.
+
+        ``domain_id``: if set, only terminals in that domain are returned.
+        ``since``: relative time string like "30m", "2h", "1d". If the cached
+            snapshot is older than this window, the snapshot index is queried
+            before falling back to log.ndjson.
+        """
+        cutoff: datetime | None = _parse_since(since) if since else None
+        snapshot = self._latest_snapshot
+
+        if snapshot is None or (cutoff and _snapshot_before_cutoff(snapshot, cutoff)):
+            # Try to satisfy the request from disk
+            latest = self._store_path / "latest.json"
+            if latest.exists():
+                with latest.open() as fh:
+                    raw = json.load(fh)
+                snapshot = _dict_to_snapshot(raw)
+
+        # If latest.json is missing or still too old, query the index before
+        # falling back to the linear NDJSON path used by pre-index stores.
+        if cutoff and (snapshot is None or _snapshot_before_cutoff(snapshot, cutoff)):
+            from_index = self._get_latest_snapshot_since_from_index(cutoff)
+            if from_index is not None:
+                snapshot = from_index
+            else:
+                from_log = self._scan_log_since(cutoff)
+                if from_log is not None:
+                    snapshot = from_log
+
+        if snapshot is None:
+            snapshot = ContextSnapshot()
+
+        if domain_id:
+            return snapshot.for_domain(domain_id)
+
+        return snapshot
+
+    def _get_latest_snapshot_since_from_index(
+        self, cutoff: datetime
+    ) -> ContextSnapshot | None:
+        """Return the most-recent indexed snapshot at or after cutoff."""
+        if not self._index_path.exists():
+            return None
+
+        try:
+            with sqlite3.connect(self._index_path) as conn:
+                conn.executescript(_INDEX_SCHEMA)
+                row = conn.execute(
+                    """
+                    SELECT payload FROM context_snapshots
+                    WHERE timestamp_epoch >= ?
+                    ORDER BY timestamp_epoch DESC, snapshot_id DESC
+                    LIMIT 1
+                    """,
+                    (cutoff.astimezone(timezone.utc).timestamp(),),
+                ).fetchone()
+        except (OSError, sqlite3.Error):
+            return None
+
+        if row is None:
+            return None
+        return self._snapshot_from_index_payload(row[0])
+
+    def _scan_log_since(self, cutoff: datetime) -> ContextSnapshot | None:
+        """Return the most-recent snapshot from log.ndjson that is >= cutoff."""
+        log = self._store_path / "log.ndjson"
+        if not log.exists():
+            return None
+        best: ContextSnapshot | None = None
+        try:
+            with log.open() as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        raw = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    ts_str = raw.get("timestamp", "")
+                    ts = _parse_timestamp(ts_str)
+                    if ts is None:
+                        continue
+                    if ts >= cutoff:
+                        best = _dict_to_snapshot(raw)
+        except OSError:
+            pass
+        return best
+
+    # ------------------------------------------------------------------
+    # Continuous collection
+    # ------------------------------------------------------------------
+
+    async def start_continuous(self, interval: float = 5.0) -> None:
+        """Background polling loop. Runs until task is cancelled."""
+        while True:
+            try:
+                self.take_snapshot()
+            except Exception as exc:  # noqa: BLE001
+                import sys
+                print(f"[context_engine] collection error: {exc}", file=sys.stderr)
+            await asyncio.sleep(interval)
+
+    def ingest_external_match(self, match: "DomainMatch") -> None:
+        """Accept a DomainMatch from an external source (e.g. Zellij bridge).
+
+        Phase 2 seam: the match is merged into the live context snapshot.
+        Currently a stub — Phase 2 will integrate with _update_snapshot().
+        # Ref: jgwill/Miadi#265
+        """
+        # Phase 2: merge match into live snapshot
+        # For now, emit a debug log so the bridge call is not silent
+        import logging
+
+        logging.getLogger(__name__).debug(
+            "ingest_external_match: source=%s confidence=%s",
+            getattr(match, "source", "unknown"),
+            getattr(match, "confidence", "?"),
+        )

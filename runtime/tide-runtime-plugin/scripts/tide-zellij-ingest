@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Ref: jgwill/Miadi#265
+# tide-zellij-ingest — ironsilk Zellij event ingest bridge
+#
+# PURPOSE
+# -------
+# This script is the host-side half of the Zellij plugin IPC contract.
+# The WASM plugin cannot write files directly in a portable way, so it calls:
+#
+#   run_command(["tide-zellij-ingest", "<json-line>"], ...)
+#
+# Zellij spawns this script as a regular host process (login user, outside WASM
+# sandbox). The script appends the JSON line to the NDJSON event log and ensures
+# the Hermes Python bridge (zellij_bridge.py) can tail it.
+#
+# IPC CONTRACT
+# ------------
+# Input:  argv[1]  — one JSON object, contract_version "hermes.navigator.zellij.v1"
+# Output: appends one line to $HERMES_EVENTS_FILE (default ~/.hermes/zellij-events.ndjson)
+# Exit:   0 on success, 1 on usage error, 2 on write failure
+#
+# The file is append-only. Rotation is NOT performed by this script — the daemon
+# is responsible for truncation/rotation policy (Phase 2).
+#
+# USAGE
+# -----
+# Called exclusively by the Zellij WASM plugin via run_command.
+# Manual test:
+#   tide-zellij-ingest '{"contract_version":"hermes.navigator.zellij.v1","event_type":"PaneUpdate",...}'
+
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+HERMES_DIR="${HERMES_HOME:-${HOME}/.hermes}"
+HERMES_EVENTS_FILE="${HERMES_EVENTS_FILE:-${HERMES_DIR}/zellij-events.ndjson}"
+HERMES_LOCK_FILE="${HERMES_DIR}/.zellij-events.lock"
+
+# Maximum number of lines to retain in the NDJSON file before truncation.
+# 0 = unlimited (default; daemon manages rotation).
+MAX_LINES="${HERMES_ZELLIJ_MAX_LINES:-0}"
+
+# ---------------------------------------------------------------------------
+# Argument validation
+# ---------------------------------------------------------------------------
+
+if [[ $# -lt 1 ]] || [[ -z "${1:-}" ]]; then
+    echo "usage: tide-zellij-ingest <json-line>" >&2
+    exit 1
+fi
+
+JSON_LINE="$1"
+
+# Basic sanity check: the line must start with '{' (JSON object).
+if [[ "${JSON_LINE:0:1}" != "{" ]]; then
+    echo "tide-zellij-ingest: argument is not a JSON object (got: ${JSON_LINE:0:40}...)" >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# Ensure target directory exists
+# ---------------------------------------------------------------------------
+
+if [[ ! -d "${HERMES_DIR}" ]]; then
+    mkdir -p "${HERMES_DIR}" || {
+        echo "tide-zellij-ingest: cannot create ${HERMES_DIR}" >&2
+        exit 2
+    }
+fi
+
+# ---------------------------------------------------------------------------
+# Append with advisory lock (prevents interleaved writes from parallel Zellij
+# windows both running the plugin at the same time).
+# ---------------------------------------------------------------------------
+
+# flock is available on Linux; on macOS use a fallback.
+if command -v flock >/dev/null 2>&1; then
+    (
+        flock -x 200
+        printf '%s\n' "${JSON_LINE}" >> "${HERMES_EVENTS_FILE}"
+    ) 200>"${HERMES_LOCK_FILE}"
+else
+    # macOS fallback: no flock, accept the rare interleave.
+    printf '%s\n' "${JSON_LINE}" >> "${HERMES_EVENTS_FILE}"
+fi
+
+# ---------------------------------------------------------------------------
+# Optional truncation (disabled by default; MAX_LINES=0 means unlimited).
+# The daemon's zellij_bridge.py reads from the end of the file (seek 0,2)
+# so old lines are not re-processed on restart.
+# ---------------------------------------------------------------------------
+
+if [[ "${MAX_LINES}" -gt 0 ]]; then
+    line_count="$(wc -l < "${HERMES_EVENTS_FILE}" 2>/dev/null || echo 0)"
+    if [[ "${line_count}" -gt "${MAX_LINES}" ]]; then
+        # Keep the last MAX_LINES lines in-place.
+        tmp_file="${HERMES_EVENTS_FILE}.tmp.$$"
+        tail -n "${MAX_LINES}" "${HERMES_EVENTS_FILE}" > "${tmp_file}" \
+            && mv "${tmp_file}" "${HERMES_EVENTS_FILE}"
+    fi
+fi
+
+exit 0

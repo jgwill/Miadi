@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ironsilk Runtime Focus Fabric</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f4;
+      --paper: #ffffff;
+      --ink: #17212b;
+      --muted: #5c6670;
+      --line: #d8ded9;
+      --navy: #1b3a57;
+      --teal: #0d7f75;
+      --green: #467a3c;
+      --amber: #b56a16;
+      --rose: #a33b4e;
+      --violet: #6d4aa0;
+      --blue: #2368a2;
+      --shadow: 0 16px 42px rgba(23, 33, 43, 0.12);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(90deg, rgba(27, 58, 87, 0.08), transparent 36%),
+        linear-gradient(180deg, #fbfcfa 0%, var(--bg) 42%, #edf3f1 100%);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 2.3vw, 2rem);
+      line-height: 1.08;
+      font-weight: 780;
+      color: var(--navy);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-size: 0.86rem;
+      color: var(--rose);
+      font-weight: 700;
+      border: 1px solid rgba(163, 59, 78, 0.28);
+      padding: 7px 10px;
+      border-radius: var(--radius);
+      background: rgba(163, 59, 78, 0.08);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--rose);
+      box-shadow: 0 0 0 4px rgba(163, 59, 78, 0.14);
+      flex: 0 0 auto;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 22px 48px;
+    }
+
+    section {
+      margin-top: 26px;
+    }
+
+    .intro {
+      min-height: 360px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .panel,
+    .aspect,
+    .lane,
+    .rise-box,
+    .node {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .mission {
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+      background:
+        linear-gradient(135deg, rgba(35, 104, 162, 0.12), rgba(13, 127, 117, 0.06)),
+        var(--paper);
+    }
+
+    .mission h2 {
+      font-size: clamp(2.1rem, 5vw, 4.9rem);
+      line-height: 0.96;
+      color: var(--ink);
+      max-width: 760px;
+    }
+
+    .mission p {
+      max-width: 760px;
+      color: #344250;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+      line-height: 1.5;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid rgba(27, 58, 87, 0.18);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .metric b {
+      display: block;
+      color: var(--navy);
+      font-size: 1.08rem;
+      margin-bottom: 4px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .signal {
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      font-size: clamp(1.45rem, 2.5vw, 2.15rem);
+      color: var(--navy);
+    }
+
+    .section-title p {
+      max-width: 560px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .codebox {
+      background: #111b24;
+      color: #eaf7f4;
+      border-radius: var(--radius);
+      padding: 14px;
+      font: 0.88rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-x: auto;
+      white-space: pre;
+      border: 1px solid #22313d;
+    }
+
+    .finding-table {
+      display: grid;
+      gap: 8px;
+    }
+
+    .finding-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .finding-row:last-child {
+      border-bottom: 0;
+    }
+
+    .finding-row b {
+      color: var(--navy);
+      font-size: 0.88rem;
+    }
+
+    .finding-row span {
+      color: #33414d;
+      line-height: 1.42;
+      overflow-wrap: anywhere;
+    }
+
+    .filterbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--navy);
+      padding: 8px 11px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 720;
+    }
+
+    button.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .aspects {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .aspect {
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+      box-shadow: none;
+      min-height: 156px;
+      border-top: 5px solid var(--blue);
+    }
+
+    .aspect[data-audience="academic"] {
+      border-top-color: var(--violet);
+    }
+
+    .aspect[data-audience="engineering"] {
+      border-top-color: var(--teal);
+    }
+
+    .aspect[data-audience="storytelling"] {
+      border-top-color: var(--amber);
+    }
+
+    .aspect h3 {
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    .aspect p {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+
+    .tag {
+      width: max-content;
+      max-width: 100%;
+      border-radius: var(--radius);
+      padding: 4px 7px;
+      background: rgba(27, 58, 87, 0.08);
+      color: var(--navy);
+      font-size: 0.76rem;
+      font-weight: 750;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      position: relative;
+    }
+
+    .node {
+      padding: 18px;
+      min-height: 180px;
+      box-shadow: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .node:before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: var(--teal);
+    }
+
+    .node:nth-child(2):before {
+      background: var(--blue);
+    }
+
+    .node:nth-child(3):before {
+      background: var(--green);
+    }
+
+    .node:nth-child(4):before {
+      background: var(--amber);
+    }
+
+    .node .index {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-bottom: 22px;
+    }
+
+    .node h3 {
+      font-size: 1.08rem;
+      margin-bottom: 9px;
+      color: var(--navy);
+    }
+
+    .node p {
+      color: var(--muted);
+      line-height: 1.44;
+      font-size: 0.91rem;
+    }
+
+    .rise-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .rise-box {
+      padding: 16px;
+      box-shadow: none;
+    }
+
+    .rise-letter {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--navy);
+      font-weight: 820;
+      margin-bottom: 14px;
+    }
+
+    .rise-box:nth-child(2) .rise-letter {
+      background: var(--teal);
+    }
+
+    .rise-box:nth-child(3) .rise-letter {
+      background: var(--green);
+    }
+
+    .rise-box:nth-child(4) .rise-letter {
+      background: var(--amber);
+    }
+
+    .rise-box h3 {
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-size: 1.02rem;
+    }
+
+    .rise-box p {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+
+    .lanes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .coverage-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .coverage-item {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      min-height: 122px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .coverage-item.primary {
+      border-top: 5px solid var(--teal);
+    }
+
+    .coverage-item.gap {
+      border-top: 5px solid var(--rose);
+    }
+
+    .coverage-item h3 {
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .coverage-item p {
+      color: var(--muted);
+      line-height: 1.35;
+      font-size: 0.82rem;
+    }
+
+    .pill {
+      width: max-content;
+      max-width: 100%;
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: rgba(13, 127, 117, 0.1);
+      color: var(--teal);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .coverage-item.gap .pill {
+      background: rgba(163, 59, 78, 0.09);
+      color: var(--rose);
+    }
+
+    .lane {
+      padding: 16px;
+      box-shadow: none;
+    }
+
+    .lane h3 {
+      margin-bottom: 10px;
+      color: var(--navy);
+    }
+
+    .lane ul,
+    .timeline ul {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .lane li,
+    .timeline li {
+      color: var(--muted);
+      line-height: 1.42;
+      padding-left: 18px;
+      position: relative;
+    }
+
+    .lane li:before,
+    .timeline li:before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.62em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .bars {
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr) 42px;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #e7ebe8;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--blue));
+      border-radius: 999px;
+    }
+
+    .footer-note {
+      margin-top: 32px;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.48;
+    }
+
+    @media (max-width: 980px) {
+      .intro,
+      .timeline,
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .status {
+        justify-self: start;
+      }
+
+      .aspects,
+      .flow,
+      .rise-grid,
+      .lanes,
+      .coverage-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: 18px 14px 36px;
+      }
+
+      .mission,
+      .signal {
+        padding: 18px;
+      }
+
+      .metric-grid,
+      .aspects,
+      .flow,
+      .rise-grid,
+      .lanes,
+      .coverage-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .finding-row,
+      .bar-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <img src="../../public/icon.svg" alt="">
+        <div>
+          <h1>Ironsilk Runtime Focus Fabric</h1>
+          <p class="subtitle">tmux observation as Navigator learning material for Miadi-Agent sessions</p>
+        </div>
+      </div>
+      <div class="status"><span class="dot"></span> tmux focus-events: off</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="mission panel">
+        <div>
+          <h2>The terminal warning becomes runtime memory.</h2>
+          <p>
+            A resumed Claude pane surfaced a focus tracking warning. Ironsilk turns that
+            small signal into a Navigator contract: observe tmux, explain readiness,
+            feed launch context, and preserve the story of why the runtime needed this sense.
+          </p>
+        </div>
+        <div class="metric-grid">
+          <div class="metric">
+            <b>tmux 3.2a</b>
+            <span>Observed local substrate for current Navigator proving work.</span>
+          </div>
+          <div class="metric">
+            <b>global off</b>
+            <span>`tmux show-options -g focus-events` reports off.</span>
+          </div>
+          <div class="metric">
+            <b>server off</b>
+            <span>`tmux show-options -s focus-events` reports off.</span>
+          </div>
+          <div class="metric">
+            <b>pane %18</b>
+            <span>Storyweaver Claude session is the live exemplar.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="signal panel">
+        <div class="section-title">
+          <h2>Observed Signal</h2>
+        </div>
+        <div class="codebox">tmux focus-events off
+add 'set -g focus-events on' to ~/.tmux.conf
+reattach for focus tracking</div>
+        <div class="finding-table">
+          <div class="finding-row">
+            <b>Session</b>
+            <span>st-miadi-orchestration-kit-storytelling-rispecs-HTML-18:0.0</span>
+          </div>
+          <div class="finding-row">
+            <b>Pane</b>
+            <span>%18, active, command claude</span>
+          </div>
+          <div class="finding-row">
+            <b>Working Dir</b>
+            <span>/workspace/repos/jgwill/miadi-orchestration-kit</span>
+          </div>
+          <div class="finding-row">
+            <b>Boundary</b>
+            <span>Report and recommend. Do not silently edit tmux config or reattach clients.</span>
+          </div>
+          <div class="finding-row">
+            <b>Next Workload</b>
+            <span>Deep-research orchestration with five agents, foundations/ artifacts, HTML reports, issues, commits, and push.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Core Aspects</h2>
+        <p>Each aspect is a development direction for Ironsilk, kept short enough to become launch context, issue text, or chronicle material.</p>
+      </div>
+      <div class="filterbar" aria-label="Audience filter">
+        <button class="active" data-filter="all">All</button>
+        <button data-filter="engineering">Engineering</button>
+        <button data-filter="academic">Academic</button>
+        <button data-filter="storytelling">Storytelling</button>
+      </div>
+      <div class="aspects">
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Runtime Mirror</h3>
+          <p>Every tmux command run by the operator is a manual prototype for Navigator. The shell session shows what later becomes typed collection, diagnostics, launch metadata, and tests.</p>
+        </article>
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Focus Signal</h3>
+          <p>`focus-events off` is not just a provider warning. It is a capability signal that Navigator should detect, normalize, and explain before a resumed session depends on it.</p>
+        </article>
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Launch Contract</h3>
+          <p>Session launch context should carry tmux version, focus-events state, target pane, cwd, command, provider session ID, and safe remediation notes.</p>
+        </article>
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Safety Boundary</h3>
+          <p>Navigator can report and prepare. It must not edit `~/.tmux.conf`, reattach clients, or send keys unless active-controller policy and human approval are explicit.</p>
+        </article>
+        <article class="aspect" data-audience="academic">
+          <span class="tag">academic</span>
+          <h3>Situated Awareness</h3>
+          <p>The runtime does not float above its environment. It acts inside a terminal ecology, and focus tracking is one way the environment becomes legible.</p>
+        </article>
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Session Continuity</h3>
+          <p>Resume flows need more than provider session IDs. They need terminal substrate state so a resumed agent knows whether focus tracking is trustworthy.</p>
+        </article>
+        <article class="aspect" data-audience="storytelling">
+          <span class="tag">storytelling</span>
+          <h3>Chronicle Seed</h3>
+          <p>A tiny warning reveals a missing sense organ. Ironsilk learns to notice the room, then carries that awareness into story, launch, and return.</p>
+        </article>
+        <article class="aspect" data-audience="academic">
+          <span class="tag">academic</span>
+          <h3>Relational Continuity</h3>
+          <p>The focus report ties human attention, terminal state, provider behavior, and session memory into one accountable relation instead of scattered console text.</p>
+        </article>
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Research Orchestration</h3>
+          <p>The Storyweaver deep-research run will spawn agents, request web approval, create foundations artifacts, open HTML pages, then create issues and push commits.</p>
+        </article>
+        <article class="aspect" data-audience="engineering">
+          <span class="tag">engineering</span>
+          <h3>Approval Awareness</h3>
+          <p>Navigator should distinguish idle panes from approval prompts, active subagents, and post-run handoff states so the operator can re-enter the right moment.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Academic Coverage Radar</h2>
+        <p>Primary fields are already named in the deep-research prompt. Gap fields are the places the next orchestration script should audit or launch as a follow-up wave.</p>
+      </div>
+      <div class="coverage-grid">
+        <div class="coverage-item primary">
+          <span class="pill">primary</span>
+          <h3>Narrative theory</h3>
+          <p>Story structure, narratology, plot, voice, genre, and agency.</p>
+        </div>
+        <div class="coverage-item primary">
+          <span class="pill">primary</span>
+          <h3>AI-assisted writing</h3>
+          <p>LLM co-writing, revision, authorship, evaluation, and writer agency.</p>
+        </div>
+        <div class="coverage-item primary">
+          <span class="pill">primary</span>
+          <h3>Multi-agent systems</h3>
+          <p>Specialized agents, orchestration, handoffs, and state preservation.</p>
+        </div>
+        <div class="coverage-item primary">
+          <span class="pill">primary</span>
+          <h3>Storyteller practice</h3>
+          <p>Writer communities, game writers, creative workflows, and search patterns.</p>
+        </div>
+        <div class="coverage-item primary">
+          <span class="pill">primary</span>
+          <h3>Local vault</h3>
+          <p>Existing Miadi notes, specs, chronicles, and narrative intelligence context.</p>
+        </div>
+        <div class="coverage-item gap">
+          <span class="pill">gap</span>
+          <h3>Digital humanities</h3>
+          <p>Computational interpretation, archives, editions, and scholarly tooling.</p>
+        </div>
+        <div class="coverage-item gap">
+          <span class="pill">gap</span>
+          <h3>HCI / CSCW</h3>
+          <p>Creative tool evaluation, attention, collaboration, trust, and handoffs.</p>
+        </div>
+        <div class="coverage-item gap">
+          <span class="pill">gap</span>
+          <h3>Computational creativity</h3>
+          <p>Novelty, value, surprise, co-creation, and creative system assessment.</p>
+        </div>
+        <div class="coverage-item gap">
+          <span class="pill">gap</span>
+          <h3>Indigenous methodologies</h3>
+          <p>Relational accountability, OCAP, consent, story sovereignty, and protocol.</p>
+        </div>
+        <div class="coverage-item gap">
+          <span class="pill">gap</span>
+          <h3>Law and IP</h3>
+          <p>Authorship, derivative work, licensing, attribution, and training-data anxiety.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Runtime Translation Flow</h2>
+        <p>Manual observation becomes code only after the ownership split is clear.</p>
+      </div>
+      <div class="flow">
+        <div class="node">
+          <div class="index">01 / manual substrate</div>
+          <h3>tmux command evidence</h3>
+          <p>Read version, focus-events options, target pane, cwd, command, and scrollback without mutating the session.</p>
+        </div>
+        <div class="node">
+          <div class="index">02 / Navigator</div>
+          <h3>TmuxFocusReport</h3>
+          <p>Normalize the signal into a typed report that `hnavig doctor`, terminal inventory, and session commands can expose.</p>
+        </div>
+        <div class="node">
+          <div class="index">03 / Miadi-Agent</div>
+          <h3>Launch metadata</h3>
+          <p>Carry terminal readiness into runtime launch requests without embedding Claude-specific UI behavior into Miadi persistence.</p>
+        </div>
+        <div class="node">
+          <div class="index">04 / chronicle</div>
+          <h3>Story and review</h3>
+          <p>Preserve why the capability mattered so later engineering, academic, and storytelling audiences can recover the context.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Storyweaver Deep-Research Enablement</h2>
+        <p>The live Claude pane shows the kind of workload this focus fabric must support.</p>
+      </div>
+      <div class="flow">
+        <div class="node">
+          <div class="index">A / research agents</div>
+          <h3>Parallel foundations</h3>
+          <p>Narrative theory, AI-assisted writing, multi-agent systems, storyteller communities, and vault knowledge run as parallel research strands.</p>
+        </div>
+        <div class="node">
+          <div class="index">B / artifacts</div>
+          <h3>foundations/ outputs</h3>
+          <p>Academic-field folders hold Markdown surveys, compact topic summaries, source notes, and reusable context for later specs.</p>
+        </div>
+        <div class="node">
+          <div class="index">C / visual review</div>
+          <h3>HTML reflection pages</h3>
+          <p>Plain HTML pages open in Chrome so the operator can scroll, inspect diagrams, and choose which issues deserve creation.</p>
+        </div>
+        <div class="node">
+          <div class="index">D / traceability</div>
+          <h3>issues and commits</h3>
+          <p>Once reviewed, the run creates GitHub issues, commits scoped files, and pushes work with the narrative and engineering trail intact.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>RISE Map</h2>
+        <p>The spec path keeps Ironsilk in creative orientation: current reality, desired outcome, contract, and export.</p>
+      </div>
+      <div class="rise-grid">
+        <div class="rise-box">
+          <div class="rise-letter">R</div>
+          <h3>Reverse-engineer</h3>
+          <p>Capture the actual warning, tmux option state, live pane, command, and current script pattern.</p>
+        </div>
+        <div class="rise-box">
+          <div class="rise-letter">I</div>
+          <h3>Intent-extract</h3>
+          <p>Create runtime awareness so session resume does not depend on hidden terminal assumptions.</p>
+        </div>
+        <div class="rise-box">
+          <div class="rise-letter">S</div>
+          <h3>Specify</h3>
+          <p>Define `TmuxFocusReport`, CLI exposure, launch metadata, acceptance criteria, and safety constraints.</p>
+        </div>
+        <div class="rise-box">
+          <div class="rise-letter">E</div>
+          <h3>Export</h3>
+          <p>Ship a RISE spec, visual page, shell proving function, and later Navigator implementation tasks.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Audience Surfaces</h2>
+        <p>One event, three forms of usefulness.</p>
+      </div>
+      <div class="lanes">
+        <div class="lane">
+          <h3>Academic</h3>
+          <ul>
+            <li>Focus tracking as situated environmental awareness.</li>
+            <li>Terminal substrate as part of the agent relation.</li>
+            <li>Observation before intervention as relational accountability.</li>
+          </ul>
+        </div>
+        <div class="lane">
+          <h3>Engineering</h3>
+          <ul>
+            <li>Typed focus report and parser tests.</li>
+            <li>`hnavig doctor` and terminal inventory integration.</li>
+            <li>Launch metadata for resume-safe runtime sessions.</li>
+          </ul>
+        </div>
+        <div class="lane">
+          <h3>Storytelling</h3>
+          <ul>
+            <li>The warning becomes a scene of runtime self-learning.</li>
+            <li>The agent learns to notice its room.</li>
+            <li>The chronicle preserves why a small setting mattered.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Implementation Feed</h2>
+        <p>Ironsilk can advance from shell proving to runtime code without confusing ownership.</p>
+      </div>
+      <div class="timeline">
+        <div class="panel bars">
+          <div class="bar-row">
+            <span>Current evidence</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 92%"></div></div>
+            <b>92</b>
+          </div>
+          <div class="bar-row">
+            <span>Shell proving</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 78%"></div></div>
+            <b>78</b>
+          </div>
+          <div class="bar-row">
+            <span>Runtime typing</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 28%"></div></div>
+            <b>28</b>
+          </div>
+          <div class="bar-row">
+            <span>Launch integration</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 22%"></div></div>
+            <b>22</b>
+          </div>
+          <div class="bar-row">
+            <span>Chronicle reuse</span>
+            <div class="bar-track"><div class="bar-fill" style="width: 55%"></div></div>
+            <b>55</b>
+          </div>
+        </div>
+        <div class="panel timeline" style="display:block; padding:18px">
+          <ul>
+            <li>Add `tmux_focus.py` under `runtime/tide-runtime/hermes_navigator/`.</li>
+            <li>Parse global/server focus-events state and explicit tmux targets.</li>
+            <li>Add tests for on, off, unknown, missing tmux, and bad target cases.</li>
+            <li>Extend `hnavig doctor` and operator terminal JSON.</li>
+            <li>Detect provider states such as web approval prompts and active subagent orchestration.</li>
+            <li>Run `scripts/orchestrate-storyweaver-foundations-research.sh --audit` to expose academic fields still missing from the research corpus.</li>
+            <li>Carry the report into Miadi-Agent launch metadata when relevant.</li>
+            <li>Keep config edits and reattach actions human-owned.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Operator Commands</h2>
+        <p>These are the manual probes that should become Navigator behavior.</p>
+      </div>
+      <div class="codebox">tmux -V
+tmux show-options -g focus-events
+tmux show-options -s focus-events
+tmux display-message -p -t %18 '#{session_name}:#{window_index}:#{window_name} #{pane_id} #{pane_current_command} #{pane_current_path}'
+tmux capture-pane -p -S -120 -t %18</div>
+      <div class="codebox" style="margin-top:12px">scripts/orchestrate-storyweaver-foundations-research.sh
+scripts/orchestrate-storyweaver-foundations-research.sh --write
+scripts/orchestrate-storyweaver-foundations-research.sh --audit
+scripts/orchestrate-storyweaver-foundations-research.sh --launch-narrative --tmux-target %18</div>
+    </section>
+
+    <p class="footer-note">
+      Artifact path: docs/architecture/ironsilk-runtime-focus-fabric.html.
+      Companion spec: rispecs/tide-runtime/12-tmux-focus-tracking.spec.md.
+      Shell proving function: newsession_with_tmux_focus_narrative in scripts/fn_llm.sh.
+    </p>
+  </main>
+
+  <script>
+    const buttons = Array.from(document.querySelectorAll("[data-filter]"));
+    const aspects = Array.from(document.querySelectorAll(".aspect"));
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const filter = button.dataset.filter;
+        buttons.forEach((item) => item.classList.toggle("active", item === button));
+        aspects.forEach((aspect) => {
+          const show = filter === "all" || aspect.dataset.audience === filter;
+          aspect.style.display = show ? "grid" : "none";
+        });
+      });
+    });
+  </script>
+</body>
+</html>

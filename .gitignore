@@ -35,6 +35,7 @@ scripts/test-api-auth.sh
 
 __pycache__/
 *.egg-info
+.venv/
 package-lock.json
 node_modules
 .mcp.json
@@ -71,3 +72,6 @@ scripts/logs/
 
 # @miadi/hooks-core: default tsc -p outDir (npm test uses a mktemp dir instead)
 packages/hooks-core/.tmp-test/
+
+runtime/tide-runtime-plugin/target/debug/
+runtime/tide-runtime-plugin/target/
