@@ -18,6 +18,10 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 - A2A runtime interpretation: specified under `./a2a/` as historical/reference contract material pending runtime revalidation
 - Phase-1 contracts: specified under `./contracts/`
 - ACP-backed editor surface: specified as the first operator-facing session surface for Mighty Eagle / IronSilk in `./contracts/04-acp-session-preset-contract.spec.md`
+- phase-1 continuity guardrail: chronicle records what happened while the aspiration register remains a separate durable artifact cross-linked by `trace_id`
+- phase-1 lineage guardrail: PDE remains first-class as a typed family inside chronicle lineage
+- phase-1 inbox authority guardrail: orchestration starts append-and-adjudicate only, with low-risk whitelisted transitions such as `receipt`, `ack`, `route`, and `needs-review`
+- visible consultation/peek surface: first local read-model wedge proved at `/consultation-peek` without making the surface authority-bearing
 
 ## What is not yet built
 
@@ -37,4 +41,4 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 
 ## Next step
 
-Review and accept the phase-1 contract bundle, then implement a dry-run ACP preset loader that resolves the Mighty Eagle workspace root, writes Miadi editor-session metadata, injects issue/spec anchors, and keeps the existing `hermes acp` JSON-RPC flow unchanged.
+Fold the accepted phase-1 guardrails into the launch/orchestration/responsibility contract bundle, then implement a dry-run ACP preset loader that resolves the Mighty Eagle workspace root, writes Miadi editor-session metadata, injects issue/spec anchors, preserves chronicle/aspiration separation through `trace_id`, and keeps the existing `hermes acp` JSON-RPC flow unchanged.

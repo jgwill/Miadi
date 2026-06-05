@@ -185,6 +185,15 @@ What remains Miadi-specific:
 
 The implementation-facing contract for this layer is `./contracts/04-acp-session-preset-contract.spec.md`. It defines the Miadi-owned preset and editor-session metadata that sit above the raw ACP `session/new`, `session/load`, `session/prompt`, `session/update`, permission, and cancellation flow already proven by `/workspace/repos/miadisabelle/hermes-vscode`.
 
+## Phase-1 Continuity And Governance Guardrails
+
+These guardrails are now part of the phase-1 runtime shape:
+
+- **Chronicle vs aspiration register**: chronicle artifacts record what happened; aspiration records hold desired states, tensions, hypotheses, and future-facing intent. They must remain separate durable artifacts and cross-link by `trace_id`.
+- **PDE lineage**: PDE stays first-class as a typed family within chronicle lineage; it should not be flattened into a generic note stream prematurely.
+- **Inbox authority**: inbox/event ingestion starts append-and-adjudicate only. Low-risk transitions such as `receipt`, `ack`, `route`, and `needs-review` may be whitelisted first, but semantic or execution state transitions require an explicit authority contract and approved scope.
+- **Visible surfaces**: consultation peek / canvas surfaces are read models built from canonical artifacts. They improve operator visibility but do not become the source of truth for authority or lineage.
+
 ---
 
 ## Creative Advancement Scenarios
@@ -222,6 +231,8 @@ The implementation-facing contract for this layer is `./contracts/04-acp-session
 - A local contracts surface exists under `./contracts/` for launch, orchestration, responsibility ownership, and ACP session presets.
 - Miadi-Agent can receive and execute delegated tasks in the Miadi service context.
 - Miadi-Agent can also be reached through an ACP-backed editor surface that preserves runtime session continuity.
+- Phase-1 artifacts preserve chronicle / aspiration separation while cross-linking through `trace_id`.
+- A visible operator read model can project lane state and linked artifacts without becoming authority-bearing.
 - The runtime supports the same core capabilities as Miadi-Code or a clearly documented equivalent.
 - The old “intelligent agent” idea is replaced by a concrete, inspectable runtime contract.
 
