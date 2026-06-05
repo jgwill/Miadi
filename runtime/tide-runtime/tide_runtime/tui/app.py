@@ -1,4 +1,4 @@
-"""Hermes Navigator Studio — Textual TUI workspace IDE.
+"""Tide Runtime Studio — Textual TUI workspace IDE.
 
 Launch via: tide studio
 """
@@ -336,7 +336,7 @@ class HelpScreen(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         help_text = """
-# Hermes Navigator Studio
+# Tide Runtime Studio
 
 - **n** — create `.miadi/tide.yaml` in the current directory
 - **o** — discover and open the nearest project file
@@ -362,7 +362,7 @@ configs remain read-only compatibility inputs during migration.
         self.dismiss(None)
 
 
-class HermesStudio(App):
+class TideStudio(App):
     """Main Textual application."""
 
     CSS = """
@@ -477,7 +477,7 @@ class HermesStudio(App):
 
     def _update_chrome(self, message: str = "") -> None:
         self.query_one("#topbar", Static).update(
-            f"[bold]🧭 Hermes Navigator Studio[/bold]    "
+            f"[bold]🧭 Tide Runtime Studio[/bold]    "
             f"[reverse]{escape(self.mode_label)}[/reverse] "
             f"[reverse]{escape(self.detected_domain or 'unknown')}[/reverse]"
         )
