@@ -20,6 +20,7 @@ import type {
   TidePeekResult,
   TideSendResult,
   TideSteerResult,
+  TideSendKeysResult,
 } from "./types"
 import {
   daemonRequest,
@@ -225,4 +226,79 @@ export function send(pane: string, message: string, opts?: TideRunOptions): Prom
     ["operator", "send", `%${pane}`, "--message", message, "--run", "--format", "json"],
     { timeoutMs: 10_000, ...opts },
   )
+}
+
+// ── Direct send-keys (simple, robust steer transport) ───────────────────────
+//
+// The operator cockpit's primary steer path. Instead of the heavier reviewed
+// `steer-proposal` → `send --run` pipeline (which always submits Enter and spawns
+// Python), this drives `tmux send-keys` directly via `execFile` with ARGUMENT
+// ARRAYS (no shell, no escaping). One verb, one round-trip, and the caller decides
+// whether to submit Enter — the affordance the cockpit's "send Enter" checkbox needs.
+
+/** Resolve the tmux binary: `TIDE_TMUX_BIN` env → `tmux` (on PATH). */
+function resolveTmuxBin(): string {
+  return process.env.TIDE_TMUX_BIN?.trim() || "tmux"
+}
+
+/** Normalize a pane reference to a `%`-prefixed tmux pane id (e.g. "56" → "%56"). */
+export function normalizePaneTarget(pane: string): string {
+  const trimmed = pane.trim()
+  return trimmed.startsWith("%") ? trimmed : `%${trimmed}`
+}
+
+export interface SendKeysOptions extends TideRunOptions {
+  /**
+   * Append a trailing Enter (`C-m`) after typing the literal text. Default true.
+   * When false the text is left on the pane's prompt unsubmitted, so a human can
+   * review and press Enter — the "send Enter after content" cockpit toggle.
+   */
+  submit?: boolean
+}
+
+/**
+ * Build the exact `tmux send-keys` argv pair for a steer WITHOUT executing it.
+ * Pure — safe for client-side previews and dry-run plans. `submit_command` is
+ * null when `submit` is false (nothing is submitted).
+ */
+export function buildSendKeysPlan(
+  pane: string,
+  message: string,
+  submit = true,
+): TideSendKeysResult {
+  const target = normalizePaneTarget(pane)
+  return {
+    target,
+    message,
+    submitted: submit,
+    // `-l` types the bytes literally (no tmux key-name interpretation).
+    literal_command: ["send-keys", "-l", "-t", target, message],
+    submit_command: submit ? ["send-keys", "-t", target, "C-m"] : null,
+  }
+}
+
+/**
+ * Operator cockpit — steer a pane by typing `message` into it via `tmux send-keys`.
+ * Robust and simple: no shell, no Python spawn, no reviewed-proposal artifact.
+ * Set `submit: false` to type the content without pressing Enter.
+ */
+export async function sendKeys(
+  pane: string,
+  message: string,
+  opts: SendKeysOptions = {},
+): Promise<TideSendKeysResult> {
+  const submit = opts.submit ?? true
+  const plan = buildSendKeysPlan(pane, message, submit)
+  const bin = resolveTmuxBin()
+  const runOpts = { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd }
+  try {
+    await pExecFile(bin, plan.literal_command, runOpts)
+    if (plan.submit_command) {
+      await pExecFile(bin, plan.submit_command, runOpts)
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    throw new TideError(`tmux send-keys to ${plan.target} failed: ${msg}`, err)
+  }
+  return { ...plan, sent_at: new Date().toISOString() }
 }

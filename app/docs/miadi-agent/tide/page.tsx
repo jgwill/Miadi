@@ -61,7 +61,7 @@ export default function TideDocsPage() {
           <ul className="space-y-3 text-sm leading-6 text-neutral-300">
             <li>Live context: <code className="text-amber-300">/api/tide/context</code></li>
             <li>Transport health: <code className="text-amber-300">/api/tide/health</code></li>
-            <li>Pane peek and reviewed steer: <code className="text-amber-300">/api/tide/peek</code>, <code className="text-amber-300">/api/tide/steer</code></li>
+            <li>Pane peek and direct send-keys steer (optional Enter): <code className="text-amber-300">/api/tide/peek</code>, <code className="text-amber-300">/api/tide/steer</code></li>
             <li>Read-only terminal inventory: <code className="text-amber-300">/api/tide/terminals</code></li>
             <li>Read-only domain detection: <code className="text-amber-300">/api/tide/detect</code></li>
           </ul>
