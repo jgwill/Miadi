@@ -614,7 +614,7 @@ class TideStudio(App):
 
     async def _new_session_worker(self, session_name: str) -> None:
         self.notify(f"Creating session {session_name}")
-        result = await self._run_subprocess(["tide", "session", "new", session_name], cwd=self.cwd)
+        result = await self._run_subprocess(["tide", "session", "new", session_name, "--run"], cwd=self.cwd)
 
         local_recorded = False
         if SessionStore is not None and self.config is not None:
