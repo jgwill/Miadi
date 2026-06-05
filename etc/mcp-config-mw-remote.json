@@ -5,7 +5,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@medicine-wheel/mcp@4.3.0"
+        "@medicine-wheel/mcp@4.4.1"
       ],
       "env": {
         "MW_API_URL": "https://mw.tail3b11eb.ts.net"
