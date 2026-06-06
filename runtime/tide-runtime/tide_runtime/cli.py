@@ -146,25 +146,46 @@ def init_config(force: bool) -> None:
     config_dir.mkdir(parents=True, exist_ok=True)
 
     data_pkg = pkg_resources.files("tide_runtime") / "data"
+    
+    # Generic, user-friendly starter templates
+    STARTER_DOMAINS = """# Tide Runtime - Domain Registry
+# Define your organizing context buckets here.
+#
+# Domain detection signal priority (highest confidence wins):
+#   1. TIDE_DOMAIN env var       (confidence: 100)
+#   2. tmux_pattern match        (confidence:  90)
+#   3. git remote URL match      (confidence:  80)
+#   4. path roots prefix match   (confidence:  70)
+
+domains:
+  # - name: my-project
+  #   aliases: [mp]
+  #   roots:
+  #     - ~/src/my-project
+  #   remotes:
+  #     - "github.com/my-user/my-project"
+  #   tmux_pattern: "mp-*"
+"""
+
+    STARTER_CONFIG = """# Tide Runtime - Global Configuration
+mode: observer
+daemon_interval: 5.0
+controller:
+  ttl_minutes: 30
+  persist_across_restart: false
+"""
+
     targets = {
-        "config.yml": config_dir / "config.yml",
-        "domains.yml": config_dir / "domains.yml",
+        "config.yml": (config_dir / "config.yml", STARTER_CONFIG),
+        "domains.yml": (config_dir / "domains.yml", STARTER_DOMAINS),
     }
 
-    def _starter_bytes(src_name: str) -> bytes:
-        packaged = data_pkg / src_name
-        try:
-            return packaged.read_bytes()
-        except FileNotFoundError:
-            source_example = Path(__file__).resolve().parents[1] / "examples" / src_name
-            return source_example.read_bytes()
-
-    for src_name, dst in targets.items():
+    for filename, (dst, content) in targets.items():
         if dst.exists() and not force:
             console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
             continue
-        src_bytes = _starter_bytes(src_name)
-        dst.write_bytes(src_bytes)
+        
+        dst.write_text(content.strip() + "\\n", encoding="utf-8")
         console.print(f"[green]wrote[/green] {dst}")
 
     console.print(
@@ -1417,14 +1438,16 @@ def session_archive(ctx: click.Context, name: str) -> None:
 def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
-            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow]\n"
             "  From your local terminal run:\n"
             "    [bold]tide mode controller[/bold]\n"
             "  Then re-run this command with [bold]--run[/bold].\n"
-            "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself."
+            "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself.\n"
+            f"[yellow]⚠ {action} requires ACTIVE_CONTROLLER mode.[/yellow]"
         )
         sys.exit(2)
-    if not sys.stdin.isatty():
+
+    # Permit non-interactive execution if TIDE_ALLOW_NON_INTERACTIVE_RUN is set (e.g. from Tide Studio)
+    if not sys.stdin.isatty() and os.environ.get("TIDE_ALLOW_NON_INTERACTIVE_RUN") != "1":
         console.print(
             f"[yellow]{action} requires an interactive local terminal.[/yellow] "
             "Run the printed dry-run commands manually from your shell."
