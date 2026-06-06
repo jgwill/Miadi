@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -514,6 +515,8 @@ class TideStudio(App):
         args: list[str],
         cwd: Path | None = None,
     ) -> subprocess.CompletedProcess[str] | None:
+        env = os.environ.copy()
+        env["TIDE_ALLOW_NON_INTERACTIVE_RUN"] = "1"
         try:
             return await asyncio.to_thread(
                 subprocess.run,
@@ -522,6 +525,7 @@ class TideStudio(App):
                 capture_output=True,
                 text=True,
                 check=False,
+                env=env,
             )
         except FileNotFoundError:
             self.notify("`tide` executable not found in PATH.", severity="error")
@@ -543,10 +547,56 @@ class TideStudio(App):
             try:
                 session_store = SessionStore(getattr(self.config, "session_db_path", None))
                 scene_store = SceneStore(getattr(self.config, "scene_db_path", None))
-                sessions, scenes = await asyncio.gather(
+                all_sessions, all_scenes = await asyncio.gather(
                     session_store.list_sessions(),
                     scene_store.list_scenes(),
                 )
+
+                # Filter scenes: only those belonging to this project or path
+                for sc in all_scenes:
+                    # Match by exact path or project name
+                    if self.project_root and str(self.project_root) == str(getattr(sc, "project_path", "")):
+                        scenes.append(sc)
+                    elif self.project and getattr(self.project, "name", "") == getattr(sc, "project_id", ""):
+                        scenes.append(sc)
+                    elif not self.project and not getattr(sc, "project_path", ""):
+                        # Orphaned scenes shown only if no project detected
+                        scenes.append(sc)
+
+                # Filter sessions: show active ones or those matching the project name
+                # or those that were recently active/created
+                project_name = (self.project.name.lower() if self.project else "").strip()
+                now_ts = datetime.now(timezone.utc).timestamp()
+                
+                for s in all_sessions:
+                    s_name = getattr(s, "name", "").lower()
+                    
+                    # 1. Match by project name (if project exists)
+                    if project_name and project_name in s_name:
+                        sessions.append(s)
+                        continue
+                        
+                    # 2. Match by recency (active in last 24 hours)
+                    try:
+                        raw_ts = getattr(s, "last_active", "")
+                        if raw_ts:
+                            dt = datetime.fromisoformat(raw_ts)
+                            if dt.tzinfo is None:
+                                dt = dt.replace(tzinfo=timezone.utc)
+                            # 24 hour window (86400 seconds)
+                            if (now_ts - dt.timestamp()) < 86400:
+                                sessions.append(s)
+                                continue
+                    except (ValueError, TypeError):
+                        pass
+
+                    # 3. Fallback: if we have very few sessions total, show them all
+                    if len(all_sessions) < 15:
+                        sessions.append(s)
+                    elif not project_name:
+                        # If no project is active, show everything
+                        sessions.append(s)
+
             except Exception as exc:
                 self.notify(f"Workspace load failed: {exc}", severity="warning")
 
@@ -614,7 +664,7 @@ class TideStudio(App):
 
     async def _new_session_worker(self, session_name: str) -> None:
         self.notify(f"Creating session {session_name}")
-        result = await self._run_subprocess(["tide", "session", "new", session_name], cwd=self.cwd)
+        result = await self._run_subprocess(["tide", "session", "new", session_name, "--run"], cwd=self.cwd)
 
         local_recorded = False
         if SessionStore is not None and self.config is not None:

@@ -24,7 +24,7 @@ copilot \
 - **miadi-adversarial-reviewer**: Review the architectural boundary to ensure the new layer remains a true complement, avoiding overlapping logic that could lead to oscillating patterns.
 
 ### Phase 3: Specification (SpecLang)
-- **context-architect**: Generate \`./rispecs/hermes-navigator-zellij-augmentation.spec.md\`. Define how the layers synchronize context and share the terminal universe state.
+- **context-architect**: Generate \`./rispecs/tide-runtime-zellij-augmentation.spec.md\`. Define how the layers synchronize context and share the terminal universe state.
 - **rust-mcp-agent**: Detail the Rust-based WASM plugin architecture for the augmentation layer, ensuring it can provide implementation-sufficient blueprints for an autonomous build.
 
 ### Phase 4: Exportation (Solution Execution)
