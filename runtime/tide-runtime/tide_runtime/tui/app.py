@@ -565,29 +565,36 @@ class TideStudio(App):
 
                 # Filter sessions: show active ones or those matching the project name
                 # or those that were recently active/created
-                project_name = self.project.name.lower() if self.project else ""
-                now = datetime.now(timezone.utc)
+                project_name = (self.project.name.lower() if self.project else "").strip()
+                now_ts = datetime.now(timezone.utc).timestamp()
+                
                 for s in all_sessions:
                     s_name = getattr(s, "name", "").lower()
                     
-                    # 1. Match by project name
+                    # 1. Match by project name (if project exists)
                     if project_name and project_name in s_name:
                         sessions.append(s)
                         continue
                         
-                    # 2. Match by recency (created/active in last 4 hours)
+                    # 2. Match by recency (active in last 24 hours)
                     try:
-                        last_active = datetime.fromisoformat(getattr(s, "last_active", ""))
-                        if last_active.tzinfo is None:
-                            last_active = last_active.replace(tzinfo=timezone.utc)
-                        if (now - last_active).total_seconds() < 14400:  # 4 hours
-                            sessions.append(s)
-                            continue
+                        raw_ts = getattr(s, "last_active", "")
+                        if raw_ts:
+                            dt = datetime.fromisoformat(raw_ts)
+                            if dt.tzinfo is None:
+                                dt = dt.replace(tzinfo=timezone.utc)
+                            # 24 hour window (86400 seconds)
+                            if (now_ts - dt.timestamp()) < 86400:
+                                sessions.append(s)
+                                continue
                     except (ValueError, TypeError):
                         pass
 
-                    # 3. Fallback: if we have very few sessions total, just show them
-                    if len(all_sessions) < 10:
+                    # 3. Fallback: if we have very few sessions total, show them all
+                    if len(all_sessions) < 15:
+                        sessions.append(s)
+                    elif not project_name:
+                        # If no project is active, show everything
                         sessions.append(s)
 
             except Exception as exc:
