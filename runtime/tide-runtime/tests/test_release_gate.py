@@ -86,7 +86,7 @@ def test_source_version_and_cli_help_are_reconciled(
     pyproject = tomllib.loads(
         Path(__file__).resolve().parents[1].joinpath("pyproject.toml").read_text()
     )
-    assert pyproject["project"]["version"] == __version__ == "0.9.15"
+    assert pyproject["project"]["version"] == __version__ == "0.9.25"
     assert pyproject["project"]["scripts"]["tide"] == "tide_runtime.cli:main"
     assert "hnavig" not in pyproject["project"]["scripts"]
 

@@ -21,6 +21,7 @@ def test_project_create_and_load(tmp_path: Path) -> None:
     project = ProjectConfig.create(
         project_dir,
         name="Workspace",
+        description="A Tide workspace for Miadi orchestration",
         domain="miadi",
         issue_ref="#265",
     )
@@ -29,9 +30,42 @@ def test_project_create_and_load(tmp_path: Path) -> None:
 
     assert project_config_path(project_dir).exists()
     assert project.name == "Workspace"
+    assert project.description == "A Tide workspace for Miadi orchestration"
     assert loaded.name == "Workspace"
+    assert loaded.description == "A Tide workspace for Miadi orchestration"
     assert loaded.domain == "miadi"
     assert loaded.issue_ref == "#265"
+
+
+def test_project_init_cli_writes_description(tmp_path: Path) -> None:
+    from click.testing import CliRunner
+
+    from tide_runtime.cli import main
+
+    project_dir = tmp_path / "workspace"
+    project_dir.mkdir()
+
+    result = CliRunner().invoke(
+        main,
+        [
+            "project",
+            "init",
+            str(project_dir),
+            "--name",
+            "Workspace",
+            "--description",
+            "Relate Tide runtime work to Miadi Chronicle voice episodes",
+            "--domain",
+            "miadi",
+            "--issue",
+            "#265",
+        ],
+    )
+
+    assert result.exit_code == 0
+    loaded = ProjectConfig.load(project_dir)
+    assert loaded.description == "Relate Tide runtime work to Miadi Chronicle voice episodes"
+    assert loaded.to_dict()["description"] == loaded.description
 
 
 def test_project_discover_walks_up(tmp_path: Path) -> None:

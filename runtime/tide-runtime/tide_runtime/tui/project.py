@@ -161,6 +161,7 @@ class ProjectConfig:
         cls,
         directory: Path,
         name: str | None = None,
+        description: str = "",
         domain: str = "",
         issue_ref: str = "",
     ) -> "ProjectConfig":
@@ -169,8 +170,9 @@ class ProjectConfig:
         target_dir.mkdir(parents=True, exist_ok=True)
         project = cls(
             name=name or target_dir.name,
-            domain=domain,
-            issue_ref=issue_ref,
+            description=description or "",
+            domain=domain or "",
+            issue_ref=issue_ref or "",
         )
         project.save(target_dir)
         return project
