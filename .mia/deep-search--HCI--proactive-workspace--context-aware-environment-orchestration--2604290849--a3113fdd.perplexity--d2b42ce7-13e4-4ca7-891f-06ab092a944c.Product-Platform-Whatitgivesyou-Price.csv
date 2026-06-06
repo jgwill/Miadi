@@ -1,0 +1,4 @@
+"Product","Platform","What it gives you","Price"
+"Warp","Linux ✅ + Mac ✅","AI command generation, Workflows (named runbooks), Drive (shared command library), Agent Mode with MCP","Free tier; Teams plan ~$18/user/mo warp"
+"Termdock","Mac (GUI-native)","Drag-resize multi-agent panes, Git-sync workspace awareness, AI integration","Paid; pricing not public termdock"
+"Wezterm + custom Lua","Linux + Mac","Scriptable in Lua, workspace concept built-in, programmable session restore","Free/OSS; you write the agent layer"

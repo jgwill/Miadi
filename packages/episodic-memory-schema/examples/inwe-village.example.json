@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "episodic-memory.v1.0",
+  "episode": {
+    "sessionId": "sw-2026-05-19-001",
+    "openedAt": "2026-05-19T13:00:00Z",
+    "closedAt": "2026-05-19T17:24:00Z",
+    "charter": {
+      "purpose": "story.bible.from.brief",
+      "protocols": ["wilson-3rs", "OCAP"],
+      "audience": "literary, adult",
+      "authority": "draft"
+    }
+  },
+  "narrative": {
+    "subtext": {
+      "perspectives": [
+        {
+          "id": "perspective_aen",
+          "throughline": "Main Character",
+          "summary": "Aen, who has forgotten how to walk softly.",
+          "storytelling": "A returning protagonist whose body remembers a violence the village has not forgiven."
+        }
+      ],
+      "players": [
+        { "id": "player_aen",   "name": "Aen",                "role": "Main Character",       "perspectiveId": "perspective_aen", "summary": "Must relearn soft-step before first frost." },
+        { "id": "player_beech", "name": "Grandmother Beech",  "role": "Influence Character",  "summary": "Carries the village's footstep-memory." }
+      ],
+      "storypoints": [
+        { "id": "sp_accountability", "appreciation": "Issue", "illustration": "The forest keeps score of every footstep." }
+      ],
+      "storybeats": [
+        {
+          "id": "beat_loses_way",
+          "perspectiveId": "perspective_aen",
+          "sequence": 1,
+          "narrativeFunction": "Catalyst",
+          "illustration": "Aen realizes the forest is keeping score and she no longer remembers how to walk softly.",
+          "stageId": "bible",
+          "tones": { "abstraction": "situation", "spatial": "resistance", "temporal": "expression" }
+        }
+      ],
+      "dynamics": [
+        { "id": "dyn_resolve", "name": "Main Character Resolve", "choice": "Changed" }
+      ]
+    },
+    "storytelling": {
+      "overviews": [
+        { "id": "ov_01", "summary": "A literary fable in present tense, intimate scale, early autumn." }
+      ],
+      "moments": [
+        {
+          "id": "moment_return",
+          "type": "Chapter",
+          "summary": "Aen returns to Inwe-village",
+          "synopsis": "The forest greets her with the memory of her last departure.",
+          "storybeats": [{ "order": 0, "storybeatId": "beat_loses_way" }]
+        }
+      ]
+    }
+  },
+  "world": {
+    "settings": [
+      { "name": "Inwe-village", "type": "invented", "locked": true, "notes": "Default-invented per protocol gate; real placement would require community consent." }
+    ],
+    "rulesIntroduced": [
+      "forest remembers footsteps",
+      "autumn is the season of accounting",
+      "silence is currency"
+    ],
+    "charactersAdvanced": [
+      { "name": "Aen",               "role": "Main Character",       "stake": "must relearn soft-step before first frost", "beatIds": ["beat_loses_way"] },
+      { "name": "Grandmother Beech", "role": "Influence Character",  "stake": "carries the village's footstep-memory" }
+    ],
+    "themes": ["accountability", "return", "the weight of presence"]
+  },
+  "provenance": {
+    "sources": [
+      { "id": "src-01", "title": "Trees-as-witnesses motif (literary)",  "authority": "open", "usedIn": ["bible"] },
+      { "id": "src-02", "title": "Soft-step traditions (cross-cultural)", "authority": "open", "usedIn": ["bible"] }
+    ],
+    "consentDecisions": [
+      {
+        "id": "c-01",
+        "gate": "research.authority",
+        "decision": "default-invented-setting",
+        "decidedBy": "protocol-steward",
+        "confirmedByHuman": true,
+        "at": "2026-05-19T13:42:00Z",
+        "notes": "Village named Inwe; not anchored to a real place."
+      }
+    ],
+    "authorityFlags": []
+  },
+  "continuity": {
+    "promises": [
+      { "id": "p1", "text": "Aen relearns soft-step by first frost",      "status": "open", "beatId": "beat_loses_way" },
+      { "id": "p2", "text": "Grandmother Beech speaks at least once",     "status": "open" }
+    ],
+    "facts": [
+      { "id": "f1", "text": "Season is early autumn" },
+      { "id": "f2", "text": "Village name is Inwe-village" }
+    ],
+    "contradictions": [],
+    "chapterVersions": [
+      { "chapterId": "moment_return", "version": "v1.0", "at": "2026-05-19T16:08:00Z",
+        "environmentDelta": "Inwe-village forest activated; autumn-accounting rule live.",
+        "characterMemoryDelta": "Aen recalls last departure; Beech's awareness of footsteps." }
+    ]
+  },
+  "evaluations": [
+    {
+      "id": "eval-bible-01",
+      "evaluatedAt": "2026-05-19T15:55:00Z",
+      "evaluatedBy": "developmental-editor",
+      "target": { "type": "bible", "id": "story.bible" },
+      "goal": { "coherence": 0.82, "progression": 0.61, "originality": 0.74, "tension": 0.88, "resonance": 0.79 },
+      "plan": { "feasibility": 0.71, "consistency": 0.85, "interactivity": 0.42, "suspense": 0.68, "cohesion": 0.77 },
+      "notes": "Foundation holds. Suspense and interactivity will rise as the outline lands."
+    }
+  ],
+  "followUpCommissions": [
+    {
+      "id": "fc-01",
+      "description": "Expand Aen's backstory into a prequel chapter.",
+      "rationale": "Backstory was implied in the bible but not developed; readers will ask.",
+      "proposedBy": "export-steward"
+    },
+    {
+      "id": "fc-02",
+      "description": "Map the seasonal accounting cycle as a world-building document.",
+      "rationale": "Rule introduced this episode is dense enough to warrant its own document.",
+      "proposedBy": "world-architect"
+    }
+  ]
+}

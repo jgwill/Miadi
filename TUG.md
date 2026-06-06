@@ -46,15 +46,9 @@ also, the """#### ðŸ”§ Pillar 1: Tool Connection (cross-interface)**Status**: âœ
 <input>
 
 </input>
-
-
----
-2605191404--fc39edd8-4d36-443d-b7d8-4e3617fc9835 - @.pde/2605191404--fc39edd8-4d36-443d-b7d8-4e3617fc9835
----
-miadi-storytelling
   
   
 ---
-2605221303--e5f2797c-8248-4eb9-b63a-81ad6ff84d8f - @.pde/2605221303--e5f2797c-8248-4eb9-b63a-81ad6ff84d8f
+2605271623--232924f5-a04b-4ae4-a2fe-ccb530a01360 - @.pde/2605271623--232924f5-a04b-4ae4-a2fe-ccb530a01360
 ---
-claude --mcp-config etc/mcp-config-qmd-remote-eury.json --add-dir /src/coaia-narrative /src/coaia-agent/ /src/coaia-visualizer/ /usr/local/src/ironsilk/
+Notion.so webhooks and deep-research-foundations relationship

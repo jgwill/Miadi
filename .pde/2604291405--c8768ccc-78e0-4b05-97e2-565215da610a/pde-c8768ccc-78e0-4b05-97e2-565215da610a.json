@@ -65,7 +65,7 @@
     },
     "outputs": {
       "artifacts": [
-        "rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md",
+        "rispecs/tide-runtime/00-tide-runtime-v1.spec.md",
         "lib/multiverse/hermes-navigator.ts",
         "components/hermes-navigator/HermesNav.tsx",
         "app/api/hermes/route.ts"

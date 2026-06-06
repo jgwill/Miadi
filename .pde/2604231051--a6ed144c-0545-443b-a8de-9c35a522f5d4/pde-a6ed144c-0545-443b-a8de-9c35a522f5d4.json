@@ -1,0 +1,369 @@
+{
+  "id": "a6ed144c-0545-443b-a8de-9c35a522f5d4",
+  "timestamp": "2026-04-23T14:51:57.363Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Issue #249: Replace Miadi local Medicine Wheel shadow layer with package-backed adapters\n\n## Goal\nMake Miadi consume the real `medicine-wheel-*` packages as the source of truth while preserving current behavior and keeping JSONL/local workflows compatible.\n\n## Why now\nMilestone 3 aims for full Miadi × Medicine Wheel integration. Right now, Miadi still appears to carry local shadow implementations for parts of the visual layer, ontology/types, storage surfaces, and wheel rendering. If we add later feature issues before cleaning this seam, the milestone PDE risks decomposing into duplicated architecture instead of converging on the package ecosystem.\n\n## Scope\n- inventory local shadow implementations related to Medicine Wheel usage\n- map each local implementation to the package or adapter it should come from\n- define thin compatibility adapters where immediate replacement is risky\n- preserve current behavior while reducing drift\n- identify the minimum clean integration seam for follow-up milestone issues\n\n## Deliverables\n1. Shadow-code audit\n2. Package-mapping table\n3. Migration design: replace now / wrap temporarily / keep local for now\n4. Initial implementation slice for the safest high-leverage seam\n5. Validation notes proving Miadi still works after the first convergence step\n\n## Acceptance criteria\n- there is a clear inventory of local Medicine Wheel shadow code\n- each shadow surface has a target package or adapter path\n- at least one high-leverage seam is migrated or wrapped cleanly\n- milestone follow-up issues can decompose on a cleaner package-backed context layer\n- no accidental break of current JSONL/local behavior during the first pass\n\n## Notes\nThis is the foundation issue for recursive milestone decomposition: Miadi uses Miadi to develop Miadi, but does so on top of a cleaner Medicine Wheel source-of-truth boundary.",
+  "result": {
+    "primary": {
+      "action": "replace",
+      "target": "Miadi local Medicine Wheel shadow implementations with package-backed adapters",
+      "urgency": "persistent",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "inventory",
+        "target": "local shadow implementations related to Medicine Wheel usage",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "map",
+        "target": "each local implementation to its target package or adapter",
+        "implicit": false,
+        "dependency": "inventory shadow implementations",
+        "confidence": 0.9
+      },
+      {
+        "action": "define",
+        "target": "thin compatibility adapters for risky replacements",
+        "implicit": false,
+        "dependency": "map implementations to packages",
+        "confidence": 0.85
+      },
+      {
+        "action": "preserve",
+        "target": "current JSONL/local workflow behavior",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "reduce",
+        "target": "architectural drift between local code and Medicine Wheel packages",
+        "implicit": false,
+        "dependency": "define compatibility adapters",
+        "confidence": 0.85
+      },
+      {
+        "action": "identify",
+        "target": "minimum clean integration seam for follow-up issues",
+        "implicit": false,
+        "dependency": "map implementations to packages",
+        "confidence": 0.85
+      },
+      {
+        "action": "implement",
+        "target": "initial slice for safest high-leverage seam",
+        "implicit": false,
+        "dependency": "identify integration seam",
+        "confidence": 0.8
+      },
+      {
+        "action": "validate",
+        "target": "Miadi behavior after first convergence step",
+        "implicit": false,
+        "dependency": "implement initial slice",
+        "confidence": 0.85
+      },
+      {
+        "action": "prevent",
+        "target": "duplicated architecture in future milestone issues",
+        "implicit": true,
+        "dependency": "replace shadow implementations",
+        "confidence": 0.8
+      },
+      {
+        "action": "establish",
+        "target": "package ecosystem as source of truth for milestone follow-ups",
+        "implicit": true,
+        "dependency": "validate behavior",
+        "confidence": 0.85
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "lib/coaia-narrative/**",
+        "app/articles/**",
+        "types/medicine-wheel.ts",
+        "types/live-story-monitor.ts",
+        "components/medicine-wheel/**",
+        "rispecs/narrative-medicine-wheel-bridge.spec.md",
+        "rispecs/article-publishing-pipeline.spec.md",
+        "lib/**/*.ts",
+        "app/**/*.tsx"
+      ],
+      "tools_required": [
+        "Grep",
+        "Glob",
+        "Read",
+        "Edit",
+        "git",
+        "pnpm",
+        "typescript compiler",
+        "testing framework"
+      ],
+      "assumptions": [
+        "local shadow implementations exist that duplicate Medicine Wheel package functionality",
+        "visual layer, ontology/types, storage surfaces, and wheel rendering have shadow code",
+        "migration can be done incrementally without breaking current behavior",
+        "JSONL and local workflows must remain compatible during migration",
+        "medicine-wheel-* packages are mature enough to replace shadow implementations",
+        "at least one high-leverage seam can be safely migrated in first pass",
+        "Miadi uses Miadi for its own development (recursive tooling)",
+        "follow-up milestone issues depend on clean package-backed foundation"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "docs/shadow-code-audit.md",
+        "docs/package-mapping-table.md",
+        "docs/migration-design.md",
+        "lib/adapters/medicine-wheel-adapter.ts",
+        "tests/medicine-wheel-migration.test.ts",
+        "docs/validation-notes.md"
+      ],
+      "updates": [
+        "lib/coaia-narrative/**",
+        "app/articles/**",
+        "components/medicine-wheel/**",
+        "types/medicine-wheel.ts",
+        "package.json",
+        "rispecs/narrative-medicine-wheel-bridge.spec.md",
+        "CLAUDE.md"
+      ],
+      "communications": [
+        "Issue #249 progress updates",
+        "Shadow code audit findings summary",
+        "Migration design review request",
+        "PR for initial migration slice",
+        "Validation notes documenting preserved behavior"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand what constitutes a 'shadow implementation' vs legitimate local code",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Clarify scope boundaries for visual layer, ontology, storage, and rendering concerns",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Envision the clean integration seam that enables milestone follow-up decomposition",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Define what 'safest high-leverage seam' means for initial implementation",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Audit local codebase for Medicine Wheel shadow implementations",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Research which medicine-wheel-* packages exist and their current APIs",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Analyze current JSONL/local workflows to understand preservation requirements",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Investigate architectural drift patterns between local code and packages",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate shadow code inventory completeness",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Test initial migration slice to ensure behavior preservation",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Review package-mapping table for accuracy and coverage",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Verify no JSONL/local workflow breaks during convergence step",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Create shadow code audit document",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Build package-mapping table linking shadow code to target packages",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Design migration strategy: replace now / wrap temporarily / keep local",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Implement initial slice for safest high-leverage integration seam",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Document validation notes proving behavior preservation",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Understand scope of 'shadow implementation' vs legitimate local code",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Research available medicine-wheel-* packages and their APIs",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Audit local codebase for Medicine Wheel shadow implementations",
+        "direction": "south",
+        "dependency": "Understand shadow implementation scope",
+        "completed": false
+      },
+      {
+        "text": "Create shadow code audit document",
+        "direction": "north",
+        "dependency": "Audit local codebase",
+        "completed": false
+      },
+      {
+        "text": "Validate shadow code inventory completeness",
+        "direction": "west",
+        "dependency": "Create audit document",
+        "completed": false
+      },
+      {
+        "text": "Map each shadow implementation to target package or adapter",
+        "direction": "south",
+        "dependency": "Validate inventory",
+        "completed": false
+      },
+      {
+        "text": "Build package-mapping table",
+        "direction": "north",
+        "dependency": "Map implementations to packages",
+        "completed": false
+      },
+      {
+        "text": "Review package-mapping table for accuracy",
+        "direction": "west",
+        "dependency": "Build mapping table",
+        "completed": false
+      },
+      {
+        "text": "Analyze JSONL/local workflows to understand preservation requirements",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Define what constitutes safest high-leverage seam",
+        "direction": "east",
+        "dependency": "Review mapping table",
+        "completed": false
+      },
+      {
+        "text": "Design migration strategy: replace/wrap/keep",
+        "direction": "north",
+        "dependency": "Define high-leverage seam",
+        "completed": false
+      },
+      {
+        "text": "Implement initial migration slice for identified seam",
+        "direction": "north",
+        "dependency": "Design migration strategy",
+        "completed": false
+      },
+      {
+        "text": "Test initial slice for behavior preservation",
+        "direction": "west",
+        "dependency": "Implement initial slice",
+        "completed": false
+      },
+      {
+        "text": "Verify no JSONL/local workflow breaks",
+        "direction": "west",
+        "dependency": "Test initial slice",
+        "completed": false
+      },
+      {
+        "text": "Document validation notes proving behavior preservation",
+        "direction": "north",
+        "dependency": "Verify workflow integrity",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What exactly constitutes a 'shadow implementation' vs legitimate Miadi-specific code?",
+        "suggestion": "Define criteria: duplicate functionality, redundant types, parallel rendering logic, or storage abstractions that mirror package APIs"
+      },
+      {
+        "text": "Which specific files or modules are the 'visual layer, ontology/types, storage surfaces, and wheel rendering' references?",
+        "suggestion": "Provide file path examples or grep patterns to identify shadow code locations"
+      },
+      {
+        "text": "What does 'safest high-leverage seam' mean concretely?",
+        "suggestion": "Define selection criteria: least dependencies, highest code reuse, or most isolated subsystem"
+      },
+      {
+        "text": "What is the scope of 'risky replacement' that requires temporary adapters?",
+        "suggestion": "Specify risk factors: breaking JSONL format, disrupting active workflows, or API mismatch"
+      },
+      {
+        "text": "How should the package-mapping table be structured?",
+        "suggestion": "Define columns: local file/function, target package, migration strategy, risk level, dependencies"
+      },
+      {
+        "text": "What validation approach proves 'Miadi still works' after convergence?",
+        "suggestion": "Specify test scope: unit tests, integration tests, manual workflow verification, or JSONL round-trip validation"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604231051--a6ed144c-0545-443b-a8de-9c35a522f5d4",
+  "pde_dir": "/src/Miadi/.pde/2604231051--a6ed144c-0545-443b-a8de-9c35a522f5d4",
+  "parent_pde_id": "e2a4a449-19c6-4aa2-9475-d4a21ec56565",
+  "child_kind": "issue"
+}

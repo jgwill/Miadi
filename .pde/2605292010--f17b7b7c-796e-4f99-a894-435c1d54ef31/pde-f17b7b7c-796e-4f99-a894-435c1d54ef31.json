@@ -1,0 +1,206 @@
+{
+  "id": "f17b7b7c-796e-4f99-a894-435c1d54ef31",
+  "timestamp": "2026-05-30T00:10:39.067Z",
+  "engine": "codex",
+  "model": "gpt-5.5",
+  "prompt": "# ep023 / Branch 1 parent PDE: Operator cockpit consumes tide correctly\n\nContext:\n- Branch session: 20260529_195626_49fead\n- Active Claude Code tmux: tide-terminal-workspace-orchestration-67, working in /a/src/Miadi-18 (Miadi repo), using /usr/local/src/ironsilk only as reference for the `tide` runtime.\n- Foundation packet: /a/src/Miadi-18/foundations/terminal-workspace-orchestration/\n- Current Claude follow-up asks for Branch 1 operator-cockpit implementation: typed @miadi/tide package/client boundary, remove hardcoded `/home/jgi/anaconda3/bin/tide` route command constructions, keep daemon/socket documented but not overbuilt, no commit/push.\n\nIntention:\nCreate a decomposition that gives Hermes and Claude Code a second viewpoint while Claude works: expose the contradiction between \"operator is lost in many tmux sessions\" and \"tide should make the operator cockpit legible.\" The PDE should help us observe whether the coding session is building the right boundary, not just changing files.\n\nDesired output:\n- A parent milestone framing for Branch 1.\n- Medicine-wheel aspects, each <=55 words if possible: EAST expected outcome, SOUTH context to construct, WEST validation/accountability, NORTH next action.\n- A recommended first child PDE about the typed `@miadi/tide` boundary and route hardcoded-path removal.\n- Explain how this helps the live Claude Code session without taking over its implementation.\n\nConstraints:\n- Planning/decomposition artifact only.\n- Do not instruct code changes here.\n- Keep Ava optional/contextual, not the main frame.\n- Use exact labels: Operator cockpit, tide, @miadi/tide, Branch 1, tmux session legibility.\n",
+  "result": {
+    "primary": {
+      "action": "decompose",
+      "target": "Branch 1 parent milestone: Operator cockpit consumes tide correctly",
+      "urgency": "session",
+      "confidence": 0.99
+    },
+    "secondary": [
+      {
+        "action": "frame",
+        "target": "parent milestone framing for Branch 1",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.98
+      },
+      {
+        "action": "articulate",
+        "target": "medicine-wheel aspects for Operator cockpit, tide, @miadi/tide, Branch 1, and tmux session legibility",
+        "implicit": false,
+        "dependency": "parent milestone framing for Branch 1",
+        "confidence": 0.96
+      },
+      {
+        "action": "recommend",
+        "target": "first child PDE about typed @miadi/tide boundary and hardcoded tide route path removal",
+        "implicit": false,
+        "dependency": "medicine-wheel aspects",
+        "confidence": 0.98
+      },
+      {
+        "action": "explain",
+        "target": "how the decomposition supports the live Claude Code session without taking over implementation",
+        "implicit": false,
+        "dependency": "recommended first child PDE",
+        "confidence": 0.95
+      },
+      {
+        "action": "preserve",
+        "target": "planning-only scope with no code-change instructions, no commit, and no push",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.97
+      },
+      {
+        "action": "keep",
+        "target": "Ava optional and contextual rather than central",
+        "implicit": false,
+        "dependency": "parent milestone framing for Branch 1",
+        "confidence": 0.91
+      },
+      {
+        "action": "use",
+        "target": "exact labels: Operator cockpit, tide, @miadi/tide, Branch 1, tmux session legibility",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 1
+      },
+      {
+        "action": "observe",
+        "target": "whether the coding session is building the right boundary rather than merely changing files",
+        "implicit": true,
+        "dependency": "medicine-wheel aspects",
+        "confidence": 0.88
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/a/src/Miadi-18/foundations/terminal-workspace-orchestration/",
+        "/usr/local/src/ironsilk tide runtime reference, if boundary semantics need context"
+      ],
+      "tools_required": [
+        "PDE reasoning",
+        "milestone decomposition",
+        "medicine-wheel mapping"
+      ],
+      "assumptions": [
+        "Branch session is 20260529_195626_49fead.",
+        "Active Claude Code tmux session is tide-terminal-workspace-orchestration-67.",
+        "Primary working repo is /a/src/Miadi-18.",
+        "/usr/local/src/ironsilk is reference-only for the tide runtime.",
+        "Claude is currently working on Branch 1 operator-cockpit implementation.",
+        "The current implementation risk includes hardcoded /home/jgi/anaconda3/bin/tide route command construction.",
+        "Daemon and socket behavior should remain documented but not overbuilt.",
+        "The output is for Hermes and Claude Code as a second viewpoint during live work.",
+        "No commit or push should happen from this decomposition.",
+        "Ava may be mentioned only as optional context."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Branch 1 parent milestone decomposition",
+        "medicine-wheel aspect summary",
+        "recommended first child PDE for typed @miadi/tide boundary and hardcoded route removal"
+      ],
+      "updates": [],
+      "communications": [
+        "guidance note explaining how the PDE supports the live Claude Code session without directing implementation"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Define the desired state: Operator cockpit consumes tide through a legible typed @miadi/tide boundary so tmux session legibility improves instead of multiplying confusion.",
+          "confidence": 0.97,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Construct context from the Branch 1 session, the foundation packet, the tide runtime reference, and the tension between hardcoded route commands and a durable package/client boundary.",
+          "confidence": 0.94,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate accountability by checking whether the live work documents daemon/socket limits, removes hardcoded tide paths, preserves planning-only scope here, and proves cockpit legibility rather than file churn.",
+          "confidence": 0.93,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Recommend the first child PDE: typed @miadi/tide package/client boundary plus removal of /home/jgi/anaconda3/bin/tide route construction, framed as observation support for Claude, not implementation control.",
+          "confidence": 0.96,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Frame Branch 1 as a parent milestone around Operator cockpit consuming tide correctly.",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "State the core contradiction: operator lost in many tmux sessions versus tide making the Operator cockpit legible.",
+        "direction": "east",
+        "dependency": "Frame Branch 1 as a parent milestone around Operator cockpit consuming tide correctly.",
+        "completed": false
+      },
+      {
+        "text": "Gather the relevant context: session id, tmux session, Miadi repo path, foundation packet, and ironsilk tide runtime reference boundary.",
+        "direction": "south",
+        "dependency": "State the core contradiction: operator lost in many tmux sessions versus tide making the Operator cockpit legible.",
+        "completed": false
+      },
+      {
+        "text": "Map constraints: planning-only artifact, no code instructions, no commit or push, daemon/socket documented but not overbuilt, Ava optional.",
+        "direction": "south",
+        "dependency": "Gather the relevant context: session id, tmux session, Miadi repo path, foundation packet, and ironsilk tide runtime reference boundary.",
+        "completed": false
+      },
+      {
+        "text": "Define validation/accountability signals for tmux session legibility, typed @miadi/tide boundary quality, and hardcoded route path removal.",
+        "direction": "west",
+        "dependency": "Map constraints: planning-only artifact, no code instructions, no commit or push, daemon/socket documented but not overbuilt, Ava optional.",
+        "completed": false
+      },
+      {
+        "text": "Produce the recommended first child PDE focused on typed @miadi/tide boundary and removal of hardcoded /home/jgi/anaconda3/bin/tide route construction.",
+        "direction": "north",
+        "dependency": "Define validation/accountability signals for tmux session legibility, typed @miadi/tide boundary quality, and hardcoded route path removal.",
+        "completed": false
+      },
+      {
+        "text": "Explain how the decomposition helps Claude Code observe the right boundary without taking over implementation.",
+        "direction": "north",
+        "dependency": "Produce the recommended first child PDE focused on typed @miadi/tide boundary and removal of hardcoded /home/jgi/anaconda3/bin/tide route construction.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The expected format of the parent milestone artifact is not specified beyond medicine-wheel aspects and first child PDE.",
+        "suggestion": "Clarify whether the milestone should be prose, structured JSON, issue-ready text, or a PDE packet."
+      },
+      {
+        "text": "The phrase 'keep Ava optional/contextual' implies Ava may be relevant, but no Ava role or decision rule is given.",
+        "suggestion": "Clarify when Ava should be referenced and what contextual purpose Ava serves."
+      },
+      {
+        "text": "The exact boundary expectations for typed @miadi/tide are not detailed in the prompt.",
+        "suggestion": "Clarify whether the child PDE should inspect API shape, package ownership, runtime invocation, route construction, or all of these."
+      },
+      {
+        "text": "The phrase 'daemon/socket documented but not overbuilt' leaves the acceptable documentation depth unspecified.",
+        "suggestion": "Clarify what counts as enough documentation and what would be considered overbuilding."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605292010--f17b7b7c-796e-4f99-a894-435c1d54ef31",
+  "pde_dir": "/a/src/Miadi-18/.pde/2605292010--f17b7b7c-796e-4f99-a894-435c1d54ef31",
+  "child_kind": "milestone"
+}

@@ -3,11 +3,11 @@
   "timestamp": "2026-04-29T18:17:52.731Z",
   "engine": "claude",
   "model": "sonnet",
-  "prompt": "Issue #265: Specify Hermes Navigator v1: Multiverse Focus Contract\n\nCreate `rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md` as the implementation-sufficient RISE spec for Hermes Navigator v1. It defines the desired state: Miadi-agent holds NCP-shaped multiverse context across Engineer, Ceremony, and Story Engine perspectives, maps windows/terminals/editors to universes, and exposes `focus(universe)` so William can bring the windows belonging to one universe forward without hunting. It must name current reality, navigator contracts, confidence signals, Live Story Monitor threading, and acceptance criteria for a fresh agent to build the first slice from the spec alone.",
+  "prompt": "Issue #265: Specify Hermes Navigator v1: Multiverse Focus Contract\n\nCreate `rispecs/tide-runtime/00-tide-runtime-v1.spec.md` as the implementation-sufficient RISE spec for Hermes Navigator v1. It defines the desired state: Miadi-agent holds NCP-shaped multiverse context across Engineer, Ceremony, and Story Engine perspectives, maps windows/terminals/editors to universes, and exposes `focus(universe)` so William can bring the windows belonging to one universe forward without hunting. It must name current reality, navigator contracts, confidence signals, Live Story Monitor threading, and acceptance criteria for a fresh agent to build the first slice from the spec alone.",
   "result": {
     "primary": {
       "action": "create",
-      "target": "rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md",
+      "target": "rispecs/tide-runtime/00-tide-runtime-v1.spec.md",
       "urgency": "immediate",
       "confidence": 0.95
     },
@@ -103,7 +103,7 @@
     },
     "outputs": {
       "artifacts": [
-        "rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md"
+        "rispecs/tide-runtime/00-tide-runtime-v1.spec.md"
       ],
       "updates": [
         "rispecs/README.md"
@@ -169,7 +169,7 @@
       ],
       "north": [
         {
-          "text": "Write rispecs/hermes-navigator/00-hermes-navigator-v1.spec.md",
+          "text": "Write rispecs/tide-runtime/00-tide-runtime-v1.spec.md",
           "confidence": 0.95,
           "implicit": false
         },

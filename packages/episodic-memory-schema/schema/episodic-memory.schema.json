@@ -1,0 +1,357 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miadi.dev/schema/episodic-memory.v1.0.json",
+  "title": "Episodic Memory",
+  "description": "Durable session-to-session memory for the Miadi orchestration kit. Narrative layer is NCP-aligned; provenance layer is W3C PROV-DM and OAIS-informed.",
+  "type": "object",
+  "required": ["schemaVersion", "episode", "provenance", "continuity"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "episodic-memory.v1.0",
+      "description": "Schema version identifier."
+    },
+    "episode":              { "$ref": "#/definitions/EpisodeMetadata" },
+    "narrative":            { "$ref": "#/definitions/NarrativeContribution" },
+    "world":                { "$ref": "#/definitions/WorldStateDelta" },
+    "provenance":           { "$ref": "#/definitions/ProvenanceRecord" },
+    "continuity":           { "$ref": "#/definitions/ContinuityState" },
+    "evaluations": {
+      "type": "array",
+      "description": "HAWK-derived narrative evaluations (Cheng et al. 2025).",
+      "items": { "$ref": "#/definitions/NarrativeEvaluation" }
+    },
+    "followUpCommissions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/FollowUpCommission" }
+    }
+  },
+  "definitions": {
+    "EpisodeMetadata": {
+      "type": "object",
+      "required": ["sessionId", "openedAt", "charter"],
+      "properties": {
+        "sessionId":          { "type": "string" },
+        "openedAt":           { "type": "string", "format": "date-time" },
+        "closedAt":           { "type": "string", "format": "date-time" },
+        "charter":            { "$ref": "#/definitions/SessionCharter" },
+        "parentEpisodeId":    { "type": "string" },
+        "childCommissionIds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "SessionCharter": {
+      "type": "object",
+      "required": ["purpose"],
+      "properties": {
+        "purpose":   { "type": "string" },
+        "protocols": { "type": "array", "items": { "type": "string" } },
+        "audience":  { "type": "string" },
+        "authority": { "type": "string", "enum": ["draft", "review", "final"] }
+      }
+    },
+    "NarrativeContribution": {
+      "type": "object",
+      "description": "NCP-aligned narrative layer.",
+      "properties": {
+        "subtext":      { "$ref": "#/definitions/Subtext" },
+        "storytelling": { "$ref": "#/definitions/Storytelling" }
+      }
+    },
+    "Subtext": {
+      "type": "object",
+      "description": "Authorial intent layer — NCP subtext.",
+      "properties": {
+        "perspectives": { "type": "array", "items": { "$ref": "#/definitions/Perspective" } },
+        "players":      { "type": "array", "items": { "$ref": "#/definitions/Player" } },
+        "storypoints":  { "type": "array", "items": { "$ref": "#/definitions/Storypoint" } },
+        "storybeats":   { "type": "array", "items": { "$ref": "#/definitions/Storybeat" } },
+        "dynamics":     { "type": "array", "items": { "$ref": "#/definitions/Dynamic" } }
+      }
+    },
+    "Storytelling": {
+      "type": "object",
+      "description": "Surface presentation layer — NCP storytelling.",
+      "properties": {
+        "overviews": { "type": "array", "items": { "$ref": "#/definitions/Overview" } },
+        "moments":   { "type": "array", "items": { "$ref": "#/definitions/Moment" } }
+      }
+    },
+    "Perspective": {
+      "type": "object",
+      "required": ["id", "throughline", "summary"],
+      "properties": {
+        "id":           { "type": "string" },
+        "throughline":  { "type": "string", "enum": ["Main Character", "Influence Character", "Objective Story", "Relationship"] },
+        "summary":      { "type": "string" },
+        "storytelling": { "type": "string" }
+      }
+    },
+    "Player": {
+      "type": "object",
+      "required": ["id", "name", "role"],
+      "properties": {
+        "id":            { "type": "string" },
+        "name":          { "type": "string" },
+        "role":          { "type": "string" },
+        "summary":       { "type": "string" },
+        "perspectiveId": { "type": "string" }
+      }
+    },
+    "Storypoint": {
+      "type": "object",
+      "required": ["id", "appreciation"],
+      "properties": {
+        "id":            { "type": "string" },
+        "perspectiveId": { "type": "string" },
+        "appreciation":  { "type": "string" },
+        "illustration":  { "type": "string" },
+        "storytelling":  { "type": "string" }
+      }
+    },
+    "Storybeat": {
+      "type": "object",
+      "required": ["id", "illustration"],
+      "properties": {
+        "id":                { "type": "string" },
+        "perspectiveId":     { "type": "string" },
+        "sequence":          { "type": "integer" },
+        "narrativeFunction": { "type": "string" },
+        "illustration":      { "type": "string" },
+        "summary":           { "type": "string" },
+        "storytelling":      { "type": "string" },
+        "timestamp":         { "type": "string", "format": "date-time" },
+        "stageId":           { "type": "string" },
+        "tones":             { "$ref": "#/definitions/BeatTones" }
+      }
+    },
+    "BeatTones": {
+      "type": "object",
+      "properties": {
+        "abstraction": { "type": "string" },
+        "spatial":     { "type": "string" },
+        "temporal":    { "type": "string" }
+      }
+    },
+    "Dynamic": {
+      "type": "object",
+      "required": ["id", "name", "choice"],
+      "properties": {
+        "id":     { "type": "string" },
+        "name":   { "type": "string" },
+        "choice": { "type": "string" }
+      }
+    },
+    "Overview": {
+      "type": "object",
+      "required": ["id", "summary"],
+      "properties": {
+        "id":           { "type": "string" },
+        "summary":      { "type": "string" },
+        "storytelling": { "type": "string" }
+      }
+    },
+    "Moment": {
+      "type": "object",
+      "required": ["id", "type", "summary"],
+      "properties": {
+        "id":       { "type": "string" },
+        "type":     { "type": "string" },
+        "summary":  { "type": "string" },
+        "synopsis": { "type": "string" },
+        "storybeats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["order", "storybeatId"],
+            "properties": {
+              "order":       { "type": "integer" },
+              "storybeatId": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "WorldStateDelta": {
+      "type": "object",
+      "properties": {
+        "settings":            { "type": "array", "items": { "$ref": "#/definitions/WorldSetting" } },
+        "rulesIntroduced":     { "type": "array", "items": { "type": "string" } },
+        "charactersAdvanced":  { "type": "array", "items": { "$ref": "#/definitions/CharacterAdvancement" } },
+        "themes":              { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "WorldSetting": {
+      "type": "object",
+      "required": ["name", "type", "locked"],
+      "properties": {
+        "name":   { "type": "string" },
+        "type":   { "type": "string", "enum": ["real", "invented", "hybrid"] },
+        "locked": { "type": "boolean" },
+        "notes":  { "type": "string" }
+      }
+    },
+    "CharacterAdvancement": {
+      "type": "object",
+      "required": ["name", "role"],
+      "properties": {
+        "name":     { "type": "string" },
+        "role":     { "type": "string" },
+        "stake":    { "type": "string" },
+        "beatIds":  { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ProvenanceRecord": {
+      "type": "object",
+      "required": ["sources", "consentDecisions", "authorityFlags"],
+      "properties": {
+        "sources":          { "type": "array", "items": { "$ref": "#/definitions/Source" } },
+        "consentDecisions": { "type": "array", "items": { "$ref": "#/definitions/ConsentDecision" } },
+        "authorityFlags":   { "type": "array", "items": { "$ref": "#/definitions/AuthorityFlag" } }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "required": ["id", "title", "authority", "usedIn"],
+      "properties": {
+        "id":          { "type": "string" },
+        "title":       { "type": "string" },
+        "authority":   { "type": "string", "enum": ["open", "restricted", "sacred", "community-controlled"] },
+        "citation":    { "type": "string" },
+        "usedIn":      { "type": "array", "items": { "type": "string" } },
+        "attribution": { "type": "string" }
+      }
+    },
+    "ConsentDecision": {
+      "type": "object",
+      "required": ["id", "gate", "decision", "decidedBy", "confirmedByHuman", "at"],
+      "properties": {
+        "id":               { "type": "string" },
+        "gate":             { "type": "string" },
+        "decision":         { "type": "string" },
+        "decidedBy":        { "type": "string" },
+        "confirmedByHuman": { "type": "boolean" },
+        "at":               { "type": "string", "format": "date-time" },
+        "notes":            { "type": "string" }
+      }
+    },
+    "AuthorityFlag": {
+      "type": "object",
+      "required": ["id", "flag", "raisedBy", "routedTo", "status"],
+      "properties": {
+        "id":       { "type": "string" },
+        "flag":     { "type": "string" },
+        "raisedBy": { "type": "string" },
+        "routedTo": { "type": "string" },
+        "status":   { "type": "string", "enum": ["open", "resolved", "pause"] }
+      }
+    },
+    "ContinuityState": {
+      "type": "object",
+      "required": ["promises", "facts", "contradictions"],
+      "properties": {
+        "promises":         { "type": "array", "items": { "$ref": "#/definitions/StoryPromise" } },
+        "facts":            { "type": "array", "items": { "$ref": "#/definitions/StoryFact" } },
+        "contradictions":   { "type": "array", "items": { "$ref": "#/definitions/Contradiction" } },
+        "chapterVersions": {
+          "type": "array",
+          "description": "HAWK-style versioned audit trail per chapter (Cheng et al. 2025, §4.1.5).",
+          "items": { "$ref": "#/definitions/ChapterVersion" }
+        }
+      }
+    },
+    "ChapterVersion": {
+      "type": "object",
+      "required": ["chapterId", "version", "at"],
+      "properties": {
+        "chapterId":            { "type": "string" },
+        "version":              { "type": "string" },
+        "at":                   { "type": "string", "format": "date-time" },
+        "environmentDelta":     { "type": "string" },
+        "characterMemoryDelta": { "type": "string" }
+      }
+    },
+    "NarrativeEvaluation": {
+      "type": "object",
+      "description": "HAWK 10-predicate Decision Agent rubric (Cheng et al. 2025, Figure 3).",
+      "required": ["id", "evaluatedAt", "evaluatedBy", "target"],
+      "properties": {
+        "id":          { "type": "string" },
+        "evaluatedAt": { "type": "string", "format": "date-time" },
+        "evaluatedBy": { "type": "string" },
+        "target": {
+          "type": "object",
+          "required": ["type", "id"],
+          "properties": {
+            "type": { "type": "string", "enum": ["beat", "chapter", "outline", "draft", "bible"] },
+            "id":   { "type": "string" }
+          }
+        },
+        "goal": { "$ref": "#/definitions/GoalEvaluation" },
+        "plan": { "$ref": "#/definitions/PlanEvaluation" },
+        "notes": { "type": "string" }
+      }
+    },
+    "GoalEvaluation": {
+      "type": "object",
+      "description": "HAWK predicates p1–p5. Each value ∈ [-1, 1].",
+      "properties": {
+        "coherence":   { "type": "number", "minimum": -1, "maximum": 1 },
+        "progression": { "type": "number", "minimum": -1, "maximum": 1 },
+        "originality": { "type": "number", "minimum": -1, "maximum": 1 },
+        "tension":     { "type": "number", "minimum": -1, "maximum": 1 },
+        "resonance":   { "type": "number", "minimum": -1, "maximum": 1 }
+      }
+    },
+    "PlanEvaluation": {
+      "type": "object",
+      "description": "HAWK predicates p6–p10. Each value ∈ [-1, 1].",
+      "properties": {
+        "feasibility":   { "type": "number", "minimum": -1, "maximum": 1 },
+        "consistency":   { "type": "number", "minimum": -1, "maximum": 1 },
+        "interactivity": { "type": "number", "minimum": -1, "maximum": 1 },
+        "suspense":      { "type": "number", "minimum": -1, "maximum": 1 },
+        "cohesion":      { "type": "number", "minimum": -1, "maximum": 1 }
+      }
+    },
+    "StoryPromise": {
+      "type": "object",
+      "required": ["id", "text", "status"],
+      "properties": {
+        "id":     { "type": "string" },
+        "text":   { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "fulfilled", "broken"] },
+        "beatId": { "type": "string" }
+      }
+    },
+    "StoryFact": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id":     { "type": "string" },
+        "text":   { "type": "string" },
+        "source": { "type": "string" }
+      }
+    },
+    "Contradiction": {
+      "type": "object",
+      "required": ["id", "description", "resolved"],
+      "properties": {
+        "id":          { "type": "string" },
+        "description": { "type": "string" },
+        "resolved":    { "type": "boolean" },
+        "resolution":  { "type": "string" }
+      }
+    },
+    "FollowUpCommission": {
+      "type": "object",
+      "required": ["id", "description"],
+      "properties": {
+        "id":          { "type": "string" },
+        "description": { "type": "string" },
+        "rationale":   { "type": "string" },
+        "proposedBy":  { "type": "string" }
+      }
+    }
+  }
+}

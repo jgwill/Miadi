@@ -1,0 +1,22 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "c8768ccc-78e0-4b05-97e2-565215da610a",
+  "parent_pde_id": "c8768ccc-78e0-4b05-97e2-565215da610a",
+  "child_kind": "issue",
+  "provenance": {
+    "repository": "jgwill/Miadi",
+    "milestoneNumber": 5,
+    "issueNumber": 316,
+    "issueUrl": "https://github.com/jgwill/Miadi/issues/316",
+    "milestoneTitle": "Multiverse Context Layer v1: Hermes Navigator",
+    "parentPdeId": "c8768ccc-78e0-4b05-97e2-565215da610a",
+    "childPdeId": "milestone-child-jgwill-Miadi-5-issue-316",
+    "kind": "issue"
+  },
+  "engine": "claude",
+  "model": "sonnet",
+  "session_id": "62d620e6-a4f3-4ab3-bedf-0f54e880240a",
+  "session_id_source": "inherited",
+  "created_at": "2026-05-13T20:56:22.870Z",
+  "updated_at": "2026-05-13T20:56:22.880Z"
+}

@@ -115,11 +115,13 @@ export interface AgentFriendlyGitHubEvent {
       number: number
       title: string
       url: string
+      repo: string
     }
     subIssue: {
       number: number
       title: string
       url: string
+      repo: string
     }
   }
 
@@ -377,16 +379,29 @@ export class GitHubWebhookETL {
     const parentIssue = payload.parent_issue || {}
     const subIssue = payload.sub_issue || {}
 
+    const parentRepo = parentIssue.repository?.full_name || ''
+    const subRepo = subIssue.repository?.full_name || ''
+
+    const numberFromUrl = (url: string) => {
+      const m = url.match(/\/issues\/(\d+)$/)
+      return m ? parseInt(m[1], 10) : 0
+    }
+
+    const parentUrl = parentIssue.html_url || ''
+    const subUrl = subIssue.html_url || ''
+
     return {
       parentIssue: {
-        number: parentIssue.number || 0,
+        number: parentIssue.number || numberFromUrl(parentUrl),
         title: parentIssue.title || '',
-        url: parentIssue.html_url || ''
+        url: parentUrl,
+        repo: parentRepo
       },
       subIssue: {
-        number: subIssue.number || 0,
+        number: subIssue.number || numberFromUrl(subUrl),
         title: subIssue.title || '',
-        url: subIssue.html_url || ''
+        url: subUrl,
+        repo: subRepo
       }
     }
   }

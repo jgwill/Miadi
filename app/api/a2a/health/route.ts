@@ -20,16 +20,25 @@ export async function GET() {
     return NextResponse.json({
       status: "operational",
       redis: pong === "PONG" ? "connected" : "degraded",
+      layer: "v1 (raw transport)",
       components: {
         messageBroker: "lib/a2a-message-broker.ts",
         tracer: "lib/a2a-tracer.ts",
       },
       endpoints: {
-        "POST /api/a2a/message": "Send a message between agents",
-        "GET /api/a2a/messages?agentId=X": "Get unread messages for an agent",
-        "PATCH /api/a2a/messages?messageId=X": "Mark message as read",
-        "DELETE /api/a2a/messages?agentId=X": "Clear agent messages",
-        "POST /api/a2a-test": "Run full A2A demo flow",
+        v1: {
+          "POST /api/a2a/message":        "Send raw message between agents (untyped)",
+          "GET /api/a2a/messages?agentId=X": "Get unread messages for an agent",
+          "PATCH /api/a2a/messages?messageId=X": "Mark message as read",
+          "DELETE /api/a2a/messages?agentId=X": "Clear agent messages",
+          "GET /api/a2a/health":          "This endpoint — v1 transport health",
+        },
+        v2: {
+          "POST /api/a2a/v2/send":  "Send a typed envelope on a HAWK interface (I1–I16)",
+          "GET  /api/a2a/v2/inbox": "Read typed envelopes for a module (?moduleId=&layer=&iface=)",
+          "POST /api/a2a/v2/inbox": "Ack a typed envelope by messageId",
+          "GET  /api/a2a/v2/health": "End-to-end typed round-trip health check",
+        },
       },
       timestamp: new Date().toISOString(),
     })

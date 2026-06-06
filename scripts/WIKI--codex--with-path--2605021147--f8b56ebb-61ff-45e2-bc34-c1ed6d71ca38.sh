@@ -1,0 +1,1 @@
+codex --yolo --add-dir /src/IAIP/prototypes/artefacts/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/ --add-dir /workspace/wikis/Miadi 

@@ -1,0 +1,15 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "parent_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "child_kind": "sub-task",
+  "provenance": {
+    "kind": "sub-task"
+  },
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "session_id": "019df369-9825-7d72-841d-031c8a8a9fdb",
+  "session_id_source": "inherited",
+  "created_at": "2026-05-04T14:43:04.269Z",
+  "updated_at": "2026-05-04T14:43:04.274Z"
+}

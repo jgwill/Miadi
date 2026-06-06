@@ -1,0 +1,5 @@
+.*
+*.md
+specs/
+build.js
+node_modules/

@@ -1,12 +1,10 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
+import Script from "next/script"
 import "./globals.css"
-import Navbar from "@/components/navbar"
-import AutoRefreshScript from "@/components/auto-refresh-script"
 import { Redis } from "@upstash/redis"
-// Import the ThemeProvider
-import { ThemeProvider } from "@/components/theme-provider"
+import { SiteChrome } from "@/components/site-chrome"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -17,7 +15,97 @@ export const metadata: Metadata = {
   title: "Narrative Group Database",
   description: "Narrative computing hub for distributed systems",
   generator: "v0.dev",
+  other: {
+    "darkreader-lock": "true",
+  },
 }
+
+const darkReaderHydrationGuard = `
+(() => {
+  const selector = [
+    "[__gcruniqueid]",
+    "[style*='--darkreader-inline']",
+    "[data-darkreader-inline-bgcolor]",
+    "[data-darkreader-inline-border]",
+    "[data-darkreader-inline-color]",
+    "[data-darkreader-inline-fill]",
+    "[data-darkreader-inline-outline]",
+    "[data-darkreader-inline-stroke]"
+  ].join(",");
+  const attributeFilter = [
+    "__gcruniqueid",
+    "style",
+    "data-darkreader-inline-bgcolor",
+    "data-darkreader-inline-border",
+    "data-darkreader-inline-color",
+    "data-darkreader-inline-fill",
+    "data-darkreader-inline-outline",
+    "data-darkreader-inline-stroke"
+  ];
+
+  const cleanElement = (node) => {
+    if (!(node instanceof Element) || !node.matches(selector)) return;
+
+    Array.from(node.attributes).forEach((attr) => {
+      if (attr.name === "__gcruniqueid" || attr.name.startsWith("data-darkreader")) {
+        node.removeAttribute(attr.name);
+      }
+    });
+
+    const style = node.style;
+    if (!style) return;
+    for (let i = style.length - 1; i >= 0; i -= 1) {
+      const name = style.item(i);
+      if (name.startsWith("--darkreader-inline")) {
+        style.removeProperty(name);
+      }
+    }
+    if (style.length === 0) {
+      node.removeAttribute("style");
+    }
+  };
+
+  const cleanNode = (node) => {
+    if (!(node instanceof Element)) return;
+    cleanElement(node);
+    node.querySelectorAll(selector).forEach(cleanElement);
+  };
+
+  const clean = () => cleanNode(document.documentElement);
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.type === "attributes") {
+        cleanElement(mutation.target);
+      }
+      mutation.addedNodes.forEach(cleanNode);
+    });
+  });
+
+  const start = () => {
+    clean();
+    observer.observe(document.documentElement, {
+      attributeFilter,
+      attributes: true,
+      childList: true,
+      subtree: true
+    });
+    requestAnimationFrame(clean);
+    setTimeout(clean, 0);
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        clean();
+        observer.disconnect();
+      }, 500);
+    }, { once: true });
+  };
+
+  if (document.documentElement) {
+    start();
+  } else {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  }
+})();
+`
 
 // Initialize Redis client (with graceful fallback)
 let redis: Redis | null = null
@@ -53,13 +141,12 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.className} flex flex-col min-h-screen`}>
-        <ThemeProvider>
-          <Navbar forgeState={forgeState} />
-          <div className="flex-1 overflow-y-auto">
-            <AutoRefreshScript forgeState={forgeState} />
-            {children}
-          </div>
-        </ThemeProvider>
+        <Script
+          id="darkreader-hydration-guard"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: darkReaderHydrationGuard }}
+        />
+        <SiteChrome forgeState={forgeState}>{children}</SiteChrome>
       </body>
     </html>
   )

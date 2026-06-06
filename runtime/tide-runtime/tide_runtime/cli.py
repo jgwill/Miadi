@@ -1,0 +1,2614 @@
+# Ref: jgwill/Miadi#265
+"""
+tide — ironsilk CLI.
+
+Commands:
+  detect   — detect domain for current dir or a specific pane/cwd
+  focus    — list or switch to a domain's terminal group
+  context  — show environment context snapshot
+  session  — manage named sessions (create, resume, list, archive)
+  mode     — get or set operating mode (observer/controller)
+  daemon   — start background daemon
+"""
+
+from __future__ import annotations
+
+import asyncio
+import inspect
+import json
+import os
+import subprocess
+import sys
+from fnmatch import fnmatch
+from pathlib import Path
+from typing import Any
+
+import click
+from click.core import ParameterSource
+from rich.console import Console
+from rich.table import Table
+from rich import print as rprint
+
+from tide_runtime.audit import AuditLogger
+from tide_runtime.config import load_config, save_config, NavigatorConfig
+from tide_runtime.context_engine import ContextEngine
+from tide_runtime.daemon import NavigatorDaemon, query_daemon
+from tide_runtime.desktop_focus import DesktopFocus
+from tide_runtime.desktop_observer import DesktopObserver
+from tide_runtime.focus import DomainFocus
+from tide_runtime.models import (
+    NamedSession,
+    NavigatorMode,
+    ProposedAction,
+    SceneProfile,
+    SceneWindow,
+)
+from tide_runtime.operator_report import OperatorReporter, format_operator_report
+from tide_runtime.paths import get_config_dir
+from tide_runtime.release_gate import (
+    ReleaseGateReport,
+    build_release_gate_report,
+)
+from tide_runtime.scene import (
+    SceneProfileLoader,
+    WorkspaceLauncher,
+    WorkspaceStore,
+)
+from tide_runtime.service import (
+    SERVICE_NAME,
+    systemctl_user,
+    user_service_path,
+    write_user_service,
+)
+from tide_runtime.session_store import SessionStore
+from tide_runtime.terminal_checkpoint import (
+    build_operator_checkpoint,
+    format_operator_checkpoint,
+    write_operator_checkpoint,
+)
+from tide_runtime.terminal_inventory import (
+    TerminalInventory,
+    attach_commands,
+    capture_target,
+    run_attach,
+)
+from tide_runtime.tmux_session import (
+    NamedTmuxSessionPlan,
+    build_named_tmux_session_plan,
+    execute_named_tmux_attach,
+    execute_named_tmux_new,
+    format_named_tmux_session_plan,
+    source_command_for_named_session,
+)
+from tide_runtime.terminal_registry import TerminalRegistry
+from tide_runtime.terminal_send import (
+    build_operator_send_plan,
+    execute_operator_send,
+    format_operator_send_plan,
+    load_reviewed_send_message,
+    source_command_for_send,
+)
+from tide_runtime.terminal_steer import (
+    build_operator_steer_proposal,
+    format_operator_steer_proposal,
+    source_command_for_steer_proposal,
+    write_operator_steer_proposal,
+)
+from tide_runtime.domain_detector import DomainDetector
+from tide_runtime.tui.project import (
+    PROJECT_CONFIG_DISPLAY,
+    is_current_project_file,
+    is_legacy_project_file,
+    legacy_project_config_path,
+    project_config_path,
+    project_root_for_config_path,
+)
+
+console = Console()
+
+_MAX_COMMAND_DISPLAY_LENGTH = 50
+
+
+def _get_detector(cfg: NavigatorConfig) -> DomainDetector:
+    return DomainDetector(cfg.domains_config_path)
+
+
+def _get_engine(cfg: NavigatorConfig, detector: DomainDetector) -> ContextEngine:
+    return ContextEngine(detector, cfg.context_log_path.parent)
+
+
+# ---------------------------------------------------------------------------
+# Root group
+# ---------------------------------------------------------------------------
+
+
+@click.group()
+@click.pass_context
+def main(ctx: click.Context) -> None:
+    """tide — ironsilk domain/workspace context management."""
+    ctx.ensure_object(dict)
+    ctx.obj["config"] = load_config()
+
+
+# ---------------------------------------------------------------------------
+# init
+# ---------------------------------------------------------------------------
+
+
+@main.command("init")
+@click.option("--force", is_flag=True, default=False,
+              help="Overwrite existing files in the Navigator config home.")
+def init_config(force: bool) -> None:
+    """Scaffold starter config.yml and domains.yml in the Navigator config home."""
+    import importlib.resources as pkg_resources
+
+    config_dir = get_config_dir()
+    config_dir.mkdir(parents=True, exist_ok=True)
+
+    data_pkg = pkg_resources.files("tide_runtime") / "data"
+    targets = {
+        "config.yml": config_dir / "config.yml",
+        "domains.yml": config_dir / "domains.yml",
+    }
+
+    def _starter_bytes(src_name: str) -> bytes:
+        packaged = data_pkg / src_name
+        try:
+            return packaged.read_bytes()
+        except FileNotFoundError:
+            source_example = Path(__file__).resolve().parents[1] / "examples" / src_name
+            return source_example.read_bytes()
+
+    for src_name, dst in targets.items():
+        if dst.exists() and not force:
+            console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
+            continue
+        src_bytes = _starter_bytes(src_name)
+        dst.write_bytes(src_bytes)
+        console.print(f"[green]wrote[/green] {dst}")
+
+    console.print(
+        f"\n[bold]Next:[/bold] edit [cyan]{config_dir / 'domains.yml'}[/cyan] "
+        "to define your domains, then run [bold]tide detect[/bold]."
+    )
+
+
+# ---------------------------------------------------------------------------
+# doctor / release gate
+# ---------------------------------------------------------------------------
+
+
+@main.command("doctor")
+@click.option("--release-target", default=None,
+              help="Expected package version for release validation, e.g. 0.7.0.")
+@click.option("--require-daemon", is_flag=True, default=False,
+              help="Treat missing daemon ping as a failed check.")
+@click.option("--strict", is_flag=True, default=False,
+              help="Exit non-zero when any required check fails.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def doctor(
+    ctx: click.Context,
+    release_target: str | None,
+    require_daemon: bool,
+    strict: bool,
+    fmt: str,
+) -> None:
+    """Run the ironsilk release/install smoke gate."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    report = build_release_gate_report(
+        cfg,
+        release_target=release_target,
+        require_daemon=require_daemon,
+    )
+    _add_cli_surface_checks(report)
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        _print_release_gate_report(report)
+
+    if strict and not report.ok:
+        sys.exit(1)
+
+
+def _add_cli_surface_checks(report: ReleaseGateReport) -> None:
+    required_paths = [
+        ("operator", "terminals"),
+        ("operator", "checkpoint"),
+        ("operator", "steer-proposal"),
+        ("operator", "send"),
+        ("session", "new"),
+        ("session", "attach"),
+    ]
+    missing = [
+        " ".join(path)
+        for path in required_paths
+        if _get_click_command(path) is None
+    ]
+    if missing:
+        report.add(
+            "cli_surfaces",
+            "fail",
+            "missing: " + ", ".join(missing),
+        )
+        return
+    report.add(
+        "cli_surfaces",
+        "ok",
+        "operator terminals/checkpoint/steer-proposal/send and session new/attach",
+    )
+
+
+def _get_click_command(path: tuple[str, ...]) -> click.Command | None:
+    command: click.Command = main
+    for part in path:
+        if not isinstance(command, click.Group):
+            return None
+        command = command.commands.get(part)  # type: ignore[assignment]
+        if command is None:
+            return None
+    return command
+
+
+def _print_release_gate_report(report: ReleaseGateReport) -> None:
+    title = "ironsilk Doctor"
+    if report.release_target:
+        title += f" — release {report.release_target}"
+    table = Table(title=title)
+    table.add_column("Check")
+    table.add_column("Status")
+    table.add_column("Detail")
+    for check in report.checks:
+        style = {
+            "ok": "green",
+            "warn": "yellow",
+            "fail": "red",
+        }.get(check.status, "white")
+        table.add_row(check.name, f"[{style}]{check.status}[/{style}]", check.detail)
+    console.print(table)
+    console.print(
+        f"[bold]{'READY' if report.ok else 'BLOCKED'}[/bold] "
+        f"package={report.package_version}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# detect
+# ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.option("--pane", default=None, help="tmux pane ID (e.g. %42)")
+@click.option("--cwd", default=None, help="Working directory to test")
+@click.option("--all-panes", "all_panes", is_flag=True, default=False,
+              help="Detect domain for all panes in all tmux sessions")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def detect(ctx: click.Context, pane: str | None, cwd: str | None,
+           all_panes: bool, fmt: str) -> None:
+    """Detect which domain a terminal or path belongs to."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+
+    if not detector.domains:
+        config_root = get_config_dir()
+        console.print(
+            f"[yellow]No domains configured.[/yellow] "
+            f"Create [bold]{config_root / 'domains.yml'}[/bold] — "
+            f"see [bold]runtime/tide-runtime/examples/domains.yml[/bold]."
+        )
+        sys.exit(1)
+
+    if all_panes:
+        results = detector.detect_all_panes()
+        if fmt == "json":
+            data = [
+                {
+                    "pane_id": pid,
+                    "domain_id": m.domain_id if m else None,
+                    "confidence": m.confidence if m else 0,
+                    "signal_type": m.signal_type if m else None,
+                }
+                for pid, m in results
+            ]
+            click.echo(json.dumps(data, indent=2))
+        else:
+            table = Table(title="All Panes - Domain Detection")
+            table.add_column("Pane", style="dim")
+            table.add_column("Domain", style="bold cyan")
+            table.add_column("Confidence", justify="right")
+            table.add_column("Signal")
+            for pid, m in results:
+                if m:
+                    table.add_row(pid, m.domain_id, str(m.confidence), m.signal_type)
+                else:
+                    table.add_row(pid, "[dim]unknown[/dim]", "—", "—")
+            console.print(table)
+        return
+
+    effective_cwd = cwd or os.getcwd()
+    match = detector.detect(cwd=effective_cwd, tmux_pane=pane)
+
+    if fmt == "json":
+        if match:
+            click.echo(json.dumps({
+                "domain_id": match.domain_id,
+                "confidence": match.confidence,
+                "signal_type": match.signal_type,
+                "source_detail": match.source_detail,
+            }, indent=2))
+        else:
+            click.echo(json.dumps(None))
+        return
+
+    if match:
+        console.print(
+            f"[bold cyan]{match.domain_id}[/bold cyan] "
+            f"[dim]confidence={match.confidence} signal={match.signal_type}[/dim]"
+        )
+        console.print(f"  [dim]{match.source_detail}[/dim]")
+    else:
+        console.print("[yellow]No domain detected[/yellow] for "
+                      f"[bold]{effective_cwd}[/bold]")
+
+
+# ---------------------------------------------------------------------------
+# focus
+# ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.argument("domain")
+@click.option("--desktop", is_flag=True, default=False,
+              help="List or activate matching desktop windows instead of tmux panes.")
+@click.option("--activate", is_flag=True, default=False,
+              help="With --desktop, activate the best matching desktop window.")
+@click.option("--window-id", default=None,
+              help="With --desktop --activate, activate a specific window ID.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]),
+              help="Output format for --desktop window listings.")
+@click.pass_context
+def focus(ctx: click.Context, domain: str, desktop: bool, activate: bool,
+          window_id: str | None, fmt: str) -> None:
+    """List or switch to a domain's terminal group (R4)."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+
+    if desktop:
+        _focus_desktop_windows(cfg, detector, domain, activate, window_id, fmt)
+        return
+    if activate:
+        console.print("[yellow]--activate currently applies to --desktop focus.[/yellow]")
+        sys.exit(2)
+    if window_id:
+        console.print("[yellow]--window-id requires --desktop --activate.[/yellow]")
+        sys.exit(2)
+    if fmt != "table":
+        console.print("[yellow]--format currently applies to --desktop focus.[/yellow]")
+        sys.exit(2)
+
+    engine = _get_engine(cfg, detector)
+    focus_op = DomainFocus(detector, engine)
+    result = focus_op.focus_domain(domain, cfg.mode)
+
+    if result.action_taken == "no_terminals":
+        console.print(f"[yellow]No terminals detected[/yellow] for domain "
+                      f"[bold cyan]{result.domain}[/bold cyan]")
+        console.print(
+            "[dim]Run `tide daemon` first so Navigator can collect a fresh "
+            "context snapshot, then try `tide focus` again.[/dim]"
+        )
+        return
+
+    if result.action_taken == "listed":
+        table = Table(title=f"Domain: {result.domain}")
+        table.add_column("Pane", style="dim")
+        table.add_column("CWD", style="bold")
+        table.add_column("PID", justify="right", style="dim")
+        table.add_column("Active")
+        for t in result.terminals_found:
+            active_mark = "●" if t.is_active else " "
+            table.add_row(t.tmux_pane, t.cwd, str(t.pid), active_mark)
+        console.print(table)
+    elif result.action_taken == "proposed" and result.approval_required:
+        # Active-controller: show proposed action and require explicit confirmation
+        target_pane = result.proposed_target_pane
+        console.print(
+            f"[bold]Proposed:[/bold] switch tmux to pane [cyan]{target_pane}[/cyan] "
+            f"in domain [bold cyan]{result.domain}[/bold cyan]"
+        )
+        if not sys.stdin.isatty():
+            console.print(
+                "[yellow]Approval required:[/yellow] active-controller focus "
+                "must be approved from an interactive local terminal."
+            )
+            sys.exit(2)
+        if click.confirm("Approve?", default=False):
+            success = focus_op._switch_to_pane(target_pane)  # type: ignore[arg-type]
+            if success:
+                console.print(f"[green]✓[/green] Switched to [bold cyan]{result.domain}[/bold cyan]")
+            else:
+                console.print("[red]Switch failed[/red] — check tmux pane ID")
+        else:
+            console.print("[dim]Rejected.[/dim]")
+        return
+    elif result.action_taken == "switched":
+        console.print(f"[green]✓[/green] Switched to [bold cyan]{result.domain}[/bold cyan] "
+                      f"({len(result.terminals_found)} terminals)")
+    else:
+        console.print(f"[yellow]Could not switch[/yellow] — {result.action_taken}")
+
+    if cfg.mode == NavigatorMode.OBSERVER and result.terminals_found:
+        console.print(
+            f"[dim]Run `tide mode controller` to enable tmux switching.[/dim]"
+        )
+
+
+def _focus_desktop_windows(
+    cfg: NavigatorConfig,
+    detector: DomainDetector,
+    domain: str,
+    activate: bool,
+    window_id: str | None,
+    fmt: str,
+) -> None:
+    """List or activate desktop windows associated with a domain."""
+    focus_op = DesktopFocus(detector)
+    windows = focus_op.list_domain_windows(domain)
+
+    if not windows:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "domain": domain,
+                "windows": [],
+            }, indent=2))
+            return
+        console.print(
+            f"[yellow]No desktop windows detected[/yellow] for domain "
+            f"[bold cyan]{domain}[/bold cyan]"
+        )
+        console.print(
+            "[dim]Use `tide ecf observe` to inspect visible windows, or "
+            "`tide workspace activate <path> --launch` to open a workspace.[/dim]"
+        )
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "domain": domain,
+            "windows": [win.to_dict() for win in windows],
+        }, indent=2))
+    else:
+        table = Table(title=f"Desktop Windows: {domain}")
+        table.add_column("WinID", style="dim")
+        table.add_column("App", style="bold cyan")
+        table.add_column("Title")
+        table.add_column("CWD")
+        table.add_column("Repo Root", style="green")
+        table.add_column("Focus")
+        for win in windows:
+            table.add_row(
+                win.window_id,
+                win.app,
+                win.title,
+                win.cwd or "-",
+                win.repo_root or "-",
+                win.focus_state,
+            )
+        console.print(table)
+
+    if not activate:
+        if fmt != "json":
+            console.print(
+                "[dim]Add `--activate` from controller mode to raise the first window. "
+                "Use `--window-id` to choose an exact target.[/dim]"
+            )
+        return
+
+    target = (
+        next((win for win in windows if win.window_id == window_id), None)
+        if window_id else windows[0]
+    )
+    if target is None:
+        console.print(f"[yellow]Window not found in domain {domain!r}:[/yellow] {window_id}")
+        sys.exit(1)
+
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Activation requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `tide mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Approval required:[/yellow] desktop activation must be "
+            "approved from an interactive local terminal."
+        )
+        sys.exit(2)
+
+    console.print(
+        f"[bold]Proposed:[/bold] activate window [cyan]{target.window_id}[/cyan] "
+        f"({target.title})"
+    )
+    if not click.confirm("Approve?", default=False):
+        console.print("[dim]Rejected.[/dim]")
+        return
+    if focus_op.activate_window(target.window_id):
+        console.print(f"[green]✓[/green] Activated [cyan]{target.window_id}[/cyan]")
+    else:
+        console.print("[red]Activation failed[/red] — check wmctrl/window id.")
+
+
+# ---------------------------------------------------------------------------
+# operator
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def operator() -> None:
+    """Operator-facing prototype commands."""
+
+
+@operator.command("report")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_report(ctx: click.Context, fmt: str) -> None:
+    """Print a readable live desktop consolidation report."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    report = OperatorReporter(detector).build_report()
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_report(report))
+
+
+@operator.command("checkpoint")
+@click.option("--target", default=None, help="Optional explicit target for peek excerpt.")
+@click.option("--peek-lines", default=80, type=int, help="Scrollback lines for --target.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--write", "write_artifacts", is_flag=True, default=False,
+              help="Write Markdown and JSON handoff artifacts.")
+@click.pass_context
+def operator_checkpoint(
+    ctx: click.Context,
+    target: str | None,
+    peek_lines: int,
+    fmt: str,
+    write_artifacts: bool,
+) -> None:
+    """Read-only operator checkpoint: know before entering."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    report = build_operator_checkpoint(
+        detector,
+        target=target,
+        peek_lines=peek_lines,
+    )
+
+    if write_artifacts:
+        paths = write_operator_checkpoint(
+            report,
+            source_command=_checkpoint_source_command(target, peek_lines, fmt),
+        )
+        if fmt == "json":
+            click.echo(json.dumps(paths.to_dict(), indent=2))
+            return
+        click.echo(f"Markdown: {paths.markdown_path}")
+        click.echo(f"JSON: {paths.json_path}")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_checkpoint(report))
+
+
+@operator.command("steer-proposal")
+@click.argument("target")
+@click.option("--message", default=None, help="Inline proposed steer message.")
+@click.option("--message-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="File containing the proposed steer message.")
+@click.option("--peek-lines", default=0, type=int,
+              help="Include this many recent scrollback lines. 0 disables peek.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--write", "write_artifacts", is_flag=True, default=False,
+              help="Write Markdown and JSON steer proposal artifacts.")
+@click.pass_context
+def operator_steer_proposal(
+    ctx: click.Context,
+    target: str,
+    message: str | None,
+    message_file: Path | None,
+    peek_lines: int,
+    fmt: str,
+    write_artifacts: bool,
+) -> None:
+    """Build a human-reviewable steer proposal without sending anything."""
+    proposed_message = _load_steer_message(message, message_file)
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    source_command = source_command_for_steer_proposal(
+        target,
+        message=message,
+        message_file=message_file,
+        peek_lines=peek_lines,
+        fmt=fmt,
+        write=write_artifacts,
+    )
+    proposal = build_operator_steer_proposal(
+        detector,
+        target=target,
+        message=proposed_message,
+        source_command=source_command,
+        peek_lines=peek_lines,
+    )
+
+    if write_artifacts:
+        paths = write_operator_steer_proposal(proposal)
+        if fmt == "json":
+            click.echo(json.dumps(paths.to_dict(), indent=2))
+            return
+        click.echo(f"Markdown: {paths.markdown_path}")
+        click.echo(f"JSON: {paths.json_path}")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps(proposal.to_dict(), indent=2))
+        return
+
+    click.echo(format_operator_steer_proposal(proposal))
+
+
+@operator.command("send")
+@click.argument("target")
+@click.option("--message", default=None, help="Inline reviewed message to send.")
+@click.option("--message-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="File containing the reviewed message to send.")
+@click.option("--proposal-file", type=click.Path(
+    exists=True,
+    dir_okay=False,
+    path_type=Path,
+), default=None, help="Reviewed steer proposal JSON artifact to apply.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Execute tmux send-keys instead of printing the dry-run plan.")
+@click.pass_context
+def operator_send(
+    ctx: click.Context,
+    target: str,
+    message: str | None,
+    message_file: Path | None,
+    proposal_file: Path | None,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Print or execute a guarded tmux send/apply for one explicit target."""
+    try:
+        reviewed_message, message_source = load_reviewed_send_message(
+            message=message,
+            message_file=message_file,
+            proposal_file=proposal_file,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    if not reviewed_message.strip():
+        raise click.UsageError("Reviewed send message cannot be empty.")
+
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    source_command = source_command_for_send(
+        target,
+        message=message,
+        message_file=message_file,
+        proposal_file=proposal_file,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_operator_send_plan(
+            detector,
+            target=target,
+            message=reviewed_message,
+            message_source=message_source,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_operator_send_plan(plan))
+        return
+
+    if plan.resolution_status != "resolved":
+        console.print(
+            "[yellow]Send/apply execution requires a currently resolved tmux target.[/yellow] "
+            "Run `tide operator terminals` and retry with a visible target."
+        )
+        sys.exit(2)
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Send/apply execution requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `tide mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Send/apply execution requires an interactive local terminal.[/yellow] "
+            "Run the printed dry-run commands manually from your shell."
+        )
+        sys.exit(2)
+
+    try:
+        execute_operator_send(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(f"[green]Sent[/green] reviewed message to [bold]{target}[/bold].")
+
+
+@operator.command("terminals")
+@click.option(
+    "--domain",
+    default=None,
+    help="Filter to one detected domain.",
+)
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_terminals(ctx: click.Context, domain: str | None, fmt: str) -> None:
+    """List tmux terminal targets with attach commands."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    targets = TerminalInventory(detector).list_targets(domain=domain)
+
+    if fmt == "json":
+        click.echo(json.dumps([target.to_dict() for target in targets], indent=2))
+        return
+
+    if not targets:
+        console.print("[dim]No tmux terminals detected.[/dim]")
+        return
+
+    table = Table(title="Operator Terminals")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Domain")
+    table.add_column("Attached", justify="right")
+    table.add_column("Command")
+    table.add_column("CWD")
+    table.add_column("Attach")
+    for target in targets:
+        table.add_row(
+            target.terminal_id,
+            target.pane_id,
+            target.domain_id or "[dim]unknown[/dim]",
+            str(target.session_attached),
+            target.command,
+            target.cwd,
+            target.attach_command,
+        )
+    console.print(table)
+
+
+@operator.command("attach")
+@click.argument("target")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Execute the attach/switch instead of printing commands.")
+@click.pass_context
+def operator_attach(ctx: click.Context, target: str, run_it: bool) -> None:
+    """Print or execute tmux attach commands for a terminal target."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
+    commands = attach_commands(resolved, target)
+
+    if not run_it:
+        if resolved is not None:
+            console.print(
+                f"[bold]Target:[/bold] {resolved.terminal_id} "
+                f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
+            )
+        console.print(commands["attach"])
+        console.print(f"[dim]{commands['switch']}[/dim]")
+        if commands["select_pane"]:
+            console.print(f"[dim]{commands['select_pane']}[/dim]")
+        return
+
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            "[yellow]Attach execution requires ACTIVE_CONTROLLER mode.[/yellow] "
+            "Run `tide mode controller` from a local interactive terminal first."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            "[yellow]Attach execution requires an interactive local terminal.[/yellow] "
+            "Run the printed command manually from your shell."
+        )
+        sys.exit(2)
+    sys.exit(run_attach(resolved, target))
+
+
+@operator.command("peek")
+@click.argument("target")
+@click.option("--lines", default=80, type=int, help="Recent scrollback lines to capture.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.pass_context
+def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None:
+    """Capture recent scrollback for a tmux target without attaching."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
+    content = capture_target(resolved, target, lines=lines)
+
+    if content is None:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "target": target,
+                "resolved": None,
+                "content": None,
+            }, indent=2))
+            return
+        console.print(f"[yellow]Could not capture tmux target:[/yellow] {target}")
+        sys.exit(1)
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "target": target,
+            "resolved": resolved.to_dict() if resolved is not None else None,
+            "content": content,
+        }, indent=2))
+        return
+
+    if resolved is not None:
+        console.print(
+            f"[bold]Target:[/bold] {resolved.terminal_id} "
+            f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
+        )
+    click.echo(content)
+
+
+@operator.group("registry")
+def operator_registry() -> None:
+    """Append-only terminal registry snapshots."""
+
+
+@operator_registry.command("save")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_registry_save(ctx: click.Context, fmt: str) -> None:
+    """Append the current operator terminal snapshot to JSONL."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    targets = TerminalInventory(detector).list_targets()
+    registry = TerminalRegistry()
+    record = registry.append_snapshot(targets)
+
+    if fmt == "json":
+        payload = record.to_dict()
+        payload["path"] = str(registry.path)
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    console.print(
+        f"[green]Saved[/green] {len(record.terminals)} terminal(s) "
+        f"at [bold]{record.recorded_at}[/bold]"
+    )
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+@operator_registry.command("last-known")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+def operator_registry_last_known(fmt: str) -> None:
+    """Show the newest persisted terminal snapshot."""
+    registry = TerminalRegistry()
+    record = registry.last_snapshot()
+    if record is None:
+        if fmt == "json":
+            click.echo(json.dumps({
+                "path": str(registry.path),
+                "record": None,
+            }, indent=2))
+            return
+        console.print("[dim]No terminal registry snapshots found.[/dim]")
+        console.print(f"[dim]{registry.path}[/dim]")
+        return
+
+    if fmt == "json":
+        click.echo(json.dumps({
+            "path": str(registry.path),
+            "record": record.to_dict(),
+        }, indent=2))
+        return
+
+    table = Table(title=f"Last-Known Operator Terminals — {record.recorded_at}")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Domain")
+    table.add_column("Command")
+    table.add_column("CWD")
+    table.add_column("Attach")
+    for entry in record.terminals:
+        table.add_row(
+            str(entry.observed.get("terminal_id", "")),
+            str(entry.observed.get("pane_id", "")),
+            str(
+                entry.inferred.get("domain_id")
+                or "[dim]unknown[/dim]"
+            ),
+            str(entry.observed.get("command", "")),
+            str(entry.observed.get("cwd", "")),
+            str(entry.inferred.get("attach_command", "")),
+        )
+    console.print(table)
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+@operator_registry.command("drift")
+@click.option("--format", "fmt", default="table", type=click.Choice(["table", "json"]))
+@click.pass_context
+def operator_registry_drift(ctx: click.Context, fmt: str) -> None:
+    """Compare current terminals with the last-known registry snapshot."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    current_targets = TerminalInventory(detector).list_targets()
+    registry = TerminalRegistry()
+    report = registry.compare_drift(current_targets)
+
+    if fmt == "json":
+        payload = report.to_dict()
+        payload["path"] = str(registry.path)
+        click.echo(json.dumps(payload, indent=2))
+        return
+
+    console.print(
+        "[bold]Terminal Registry Drift[/bold] "
+        f"current={report.current_count} last_known={report.last_known_count}"
+    )
+    if report.baseline_recorded_at:
+        console.print(f"[dim]baseline: {report.baseline_recorded_at}[/dim]")
+    else:
+        console.print("[dim]baseline: none[/dim]")
+
+    rows = report.added + report.removed + report.changed
+    if not rows:
+        console.print("[green]No drift detected.[/green]")
+        return
+
+    table = Table(title="Drift")
+    table.add_column("Type")
+    table.add_column("ID", style="bold cyan")
+    table.add_column("Pane", style="dim")
+    table.add_column("Changes")
+    for item in rows:
+        table.add_row(
+            item.change_type,
+            item.terminal_id,
+            item.pane_id,
+            _format_registry_drift_changes(item.to_dict()),
+        )
+    console.print(table)
+    console.print(f"[dim]{registry.path}[/dim]")
+
+
+def _format_registry_drift_changes(item: dict) -> str:
+    observed = item.get("observed_changes", {})
+    inferred = item.get("inferred_changes", {})
+    parts: list[str] = []
+    if observed:
+        parts.append("observed:" + ",".join(sorted(observed)))
+    if inferred:
+        parts.append("inferred:" + ",".join(sorted(inferred)))
+    return " ".join(parts) or "-"
+
+
+def _checkpoint_source_command(
+    target: str | None,
+    peek_lines: int,
+    fmt: str,
+) -> str:
+    parts = ["tide", "operator", "checkpoint"]
+    if target:
+        parts.extend(["--target", target, "--peek-lines", str(peek_lines)])
+    if fmt == "json":
+        parts.extend(["--format", "json"])
+    parts.append("--write")
+    return " ".join(parts)
+
+
+def _load_steer_message(
+    message: str | None,
+    message_file: Path | None,
+) -> str:
+    if bool(message) == bool(message_file):
+        raise click.UsageError("Provide exactly one of --message or --message-file.")
+    if message_file is not None:
+        loaded = message_file.read_text().strip()
+    else:
+        loaded = (message or "").strip()
+    if not loaded:
+        raise click.UsageError("Steer proposal message cannot be empty.")
+    return loaded
+
+
+# ---------------------------------------------------------------------------
+# context
+# ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.option(
+    "--domain",
+    default=None,
+    help="Filter by domain name.",
+)
+@click.option("--since", default=None,
+              help="Filter to activity since a relative time (e.g. 30m, 2h, 1d)")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table", "summary"]))
+@click.pass_context
+def context(ctx: click.Context, domain: str | None, since: str | None, fmt: str) -> None:
+    """Show environment context snapshot (R2)."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    detector = _get_detector(cfg)
+    engine = _get_engine(cfg, detector)
+
+    snapshot = engine.get_context(domain_id=domain, since=since)
+
+    if fmt == "json":
+        click.echo(json.dumps(snapshot.to_dict(), indent=2))
+        return
+
+    if fmt == "summary":
+        console.print(f"[bold]Context Snapshot[/bold] — {snapshot.timestamp}")
+        for u, count in snapshot.domain_summary.items():
+            console.print(f"  [cyan]{u}[/cyan]: {count} observed item(s)")
+        return
+
+    # Table view
+    title = f"Context Snapshot — {snapshot.timestamp}"
+    if domain:
+        title += f" (domain: {domain})"
+    table = Table(title=title)
+    table.add_column("Pane", style="dim")
+    table.add_column("Domain", style="bold cyan")
+    table.add_column("Conf", justify="right")
+    table.add_column("CWD")
+    table.add_column("Recent Command", style="dim")
+
+    for t in snapshot.terminals:
+        last_cmd = t.recent_commands[-1] if t.recent_commands else ""
+        table.add_row(
+            t.tmux_pane,
+            t.domain_id or "[dim]unknown[/dim]",
+            str(t.domain_confidence),
+            t.cwd,
+            last_cmd[:_MAX_COMMAND_DISPLAY_LENGTH],
+        )
+
+    console.print(table)
+    if snapshot.desktop_windows:
+        window_table = Table(title="Desktop Windows")
+        window_table.add_column("Window", style="dim")
+        window_table.add_column("App")
+        window_table.add_column("Domain", style="bold cyan")
+        window_table.add_column("Focus")
+        window_table.add_column("CWD")
+        window_table.add_column("Title", style="dim")
+        for w in snapshot.desktop_windows:
+            window_table.add_row(
+                w.window_id,
+                w.app,
+                w.domain_id or "[dim]unknown[/dim]",
+                w.focus_state,
+                w.cwd or "",
+                w.title[:_MAX_COMMAND_DISPLAY_LENGTH],
+            )
+        console.print(window_table)
+
+    if not snapshot.terminals and not snapshot.desktop_windows:
+        console.print("[dim]No context data. Run `tide daemon` to collect context.[/dim]")
+
+
+# ---------------------------------------------------------------------------
+# session group
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def session() -> None:
+    """Manage named sessions (R7)."""
+
+
+@session.command("new")
+@click.argument("name")
+@click.option("--cwd", type=click.Path(
+    exists=True,
+    file_okay=False,
+    path_type=Path,
+), default=None, help="Working directory for the tmux session.")
+@click.option("--command", default=None,
+              help="Optional shell command to start inside the tmux session.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Create the tmux session instead of printing the dry-run plan.")
+@click.pass_context
+def session_new(
+    ctx: click.Context,
+    name: str,
+    cwd: Path | None,
+    command: str | None,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Plan or create a tmux-backed named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    source_command = source_command_for_named_session(
+        "new",
+        name,
+        cwd=cwd,
+        command=command,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_named_tmux_session_plan(
+            name,
+            cwd=cwd,
+            command=command,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_named_tmux_session_plan(plan, action="new"))
+        return
+
+    _require_controller_execution(cfg, "Named session creation")
+    try:
+        execute_named_tmux_new(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+
+    recorded = asyncio.run(_record_named_tmux_session(cfg, plan))
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["session_id"] = recorded.session_id
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[green]Created[/green] tmux session [bold]{plan.name}[/bold] "
+        f"[dim]({recorded.session_id[:8]})[/dim]"
+    )
+
+
+@session.command("attach")
+@click.argument("name")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Attach/switch to the tmux session instead of printing commands.")
+@click.pass_context
+def session_attach(
+    ctx: click.Context,
+    name: str,
+    fmt: str,
+    run_it: bool,
+) -> None:
+    """Plan or enter a tmux-backed named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    source_command = source_command_for_named_session(
+        "attach",
+        name,
+        fmt=fmt,
+        run=run_it,
+    )
+    try:
+        plan = build_named_tmux_session_plan(
+            name,
+            source_command=source_command,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+            return
+        click.echo(format_named_tmux_session_plan(plan, action="attach"))
+        return
+
+    _require_controller_execution(cfg, "Named session attach")
+    try:
+        exit_code = execute_named_tmux_attach(plan)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    if exit_code != 0:
+        console.print(f"[red]tmux attach failed[/red] for session {plan.name!r}")
+        sys.exit(exit_code)
+
+    recorded = asyncio.run(_resume_or_record_named_tmux_session(cfg, plan))
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["session_id"] = recorded.session_id
+        click.echo(json.dumps(payload, indent=2))
+        return
+    console.print(
+        f"[green]Attached[/green] tmux session [bold]{plan.name}[/bold] "
+        f"[dim]({recorded.session_id[:8]})[/dim]"
+    )
+    sys.exit(exit_code)
+
+
+@session.command("create")
+@click.argument("name")
+@click.pass_context
+def session_create(ctx: click.Context, name: str) -> None:
+    """Create a named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SessionStore(cfg.session_db_path)
+
+    async def _run() -> None:
+        try:
+            s = await store.create_session(name)
+            console.print(f"[green]✓[/green] Session created: [bold]{s.name}[/bold] "
+                          f"[dim]({s.session_id[:8]})[/dim]")
+        except ValueError as exc:
+            console.print(f"[red]Error:[/red] {exc}")
+            sys.exit(1)
+
+    asyncio.run(_run())
+
+
+@session.command("resume")
+@click.argument("name")
+@click.option("--channel", default="desktop", help="Channel identifier")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def session_resume(ctx: click.Context, name: str, channel: str, fmt: str) -> None:
+    """Resume a named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SessionStore(cfg.session_db_path)
+
+    async def _run() -> None:
+        s = await store.resume_session(name, channel=channel)
+        if not s:
+            console.print(f"[yellow]Session not found:[/yellow] {name!r}")
+            sys.exit(1)
+
+        if fmt == "json":
+            click.echo(json.dumps({
+                "session_id": s.session_id,
+                "name": s.name,
+                "created_at": s.created_at,
+                "last_active": s.last_active,
+                "channel_history": s.channel_history,
+                "context_refs": s.context_refs,
+                "continuation": s.continuation,
+            }, indent=2))
+            return
+
+        console.print(f"[green]✓ Resumed:[/green] [bold]{s.name}[/bold]")
+        console.print(f"  Created:     {s.created_at}")
+        console.print(f"  Last active: {s.last_active}")
+        console.print(f"  Channels:    {' → '.join(s.channel_history[-5:])}")
+        if s.continuation:
+            console.print(f"  Continuation: {json.dumps(s.continuation, indent=4)}")
+
+    asyncio.run(_run())
+
+
+@session.command("list")
+@click.option("--archived", is_flag=True, default=False, help="Include archived sessions")
+@click.pass_context
+def session_list(ctx: click.Context, archived: bool) -> None:
+    """List named sessions."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SessionStore(cfg.session_db_path)
+
+    async def _run() -> None:
+        sessions = await store.list_sessions(include_archived=archived)
+        if not sessions:
+            console.print("[dim]No sessions found.[/dim]")
+            return
+
+        table = Table(title="Named Sessions")
+        table.add_column("Name", style="bold")
+        table.add_column("Status")
+        table.add_column("Created")
+        table.add_column("Last Active")
+        table.add_column("ID (short)", style="dim")
+
+        for s in sessions:
+            status_style = "green" if s.status == "active" else "dim"
+            table.add_row(
+                s.name,
+                f"[{status_style}]{s.status}[/{status_style}]",
+                s.created_at[:10],
+                s.last_active[:16],
+                s.session_id[:8],
+            )
+        console.print(table)
+
+    asyncio.run(_run())
+
+
+@session.command("show")
+@click.argument("name")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def session_show(ctx: click.Context, name: str, fmt: str) -> None:
+    """Show session details without marking it as resumed (read-only)."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SessionStore(cfg.session_db_path)
+
+    async def _run() -> None:
+        s = await store.get_session(name)
+        if not s:
+            console.print(f"[yellow]Session not found:[/yellow] {name!r}")
+            sys.exit(1)
+
+        if fmt == "json":
+            click.echo(json.dumps({
+                "session_id": s.session_id,
+                "name": s.name,
+                "created_at": s.created_at,
+                "last_active": s.last_active,
+                "status": s.status,
+                "channel_history": s.channel_history,
+                "context_refs": s.context_refs,
+                "continuation": s.continuation,
+            }, indent=2))
+            return
+
+        console.print(f"[bold]{s.name}[/bold] [dim]({s.session_id[:8]})[/dim]")
+        console.print(f"  Status:      {s.status}")
+        console.print(f"  Created:     {s.created_at}")
+        console.print(f"  Last active: {s.last_active}")
+        console.print(f"  Channels:    {' → '.join(s.channel_history[-5:]) or '[none]'}")
+        console.print(f"  Context refs: {len(s.context_refs)}")
+        if s.continuation:
+            console.print(f"  Continuation: {json.dumps(s.continuation, indent=4)}")
+
+    asyncio.run(_run())
+
+
+@session.command("archive")
+@click.argument("name")
+@click.pass_context
+def session_archive(ctx: click.Context, name: str) -> None:
+    """Archive a named session."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = SessionStore(cfg.session_db_path)
+
+    async def _run() -> None:
+        s = await store.resume_session(name)
+        if not s:
+            console.print(f"[yellow]Session not found:[/yellow] {name!r}")
+            sys.exit(1)
+        await store.archive_session(s.session_id)
+        console.print(f"[dim]Archived:[/dim] {name}")
+
+    asyncio.run(_run())
+
+
+def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
+    if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+        console.print(
+            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow]\n"
+            "  From your local terminal run:\n"
+            "    [bold]tide mode controller[/bold]\n"
+            "  Then re-run this command with [bold]--run[/bold].\n"
+            "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself."
+        )
+        sys.exit(2)
+    if not sys.stdin.isatty():
+        console.print(
+            f"[yellow]{action} requires an interactive local terminal.[/yellow] "
+            "Run the printed dry-run commands manually from your shell."
+        )
+        sys.exit(2)
+
+
+async def _record_named_tmux_session(
+    cfg: NavigatorConfig,
+    plan: NamedTmuxSessionPlan,
+) -> NamedSession:
+    store = SessionStore(cfg.session_db_path)
+    existing = await store.get_session(plan.name)
+    if existing is None:
+        session_obj = await store.create_session(plan.name)
+    else:
+        session_obj = existing
+    continuation = {
+        **session_obj.continuation,
+        "runtime": "tmux",
+        "tmux_session": plan.name,
+        "cwd": plan.cwd,
+        "command": plan.command,
+    }
+    await store.update_session(
+        session_obj.session_id,
+        context_refs=session_obj.context_refs,
+        continuation=continuation,
+    )
+    updated = await store.get_session(plan.name)
+    return updated or session_obj
+
+
+async def _resume_or_record_named_tmux_session(
+    cfg: NavigatorConfig,
+    plan: NamedTmuxSessionPlan,
+) -> NamedSession:
+    store = SessionStore(cfg.session_db_path)
+    session_obj = await store.resume_session(plan.name, channel="tmux")
+    if session_obj is not None:
+        return session_obj
+    return await _record_named_tmux_session(cfg, plan)
+
+
+# ---------------------------------------------------------------------------
+# mode
+# ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.argument("new_mode", required=False,
+                type=click.Choice(["observer", "controller"]))
+@click.option("--ttl", default=None, type=int,
+              help="Controller TTL in minutes (overrides config default). 0 = no expiry.")
+@click.pass_context
+def mode(ctx: click.Context, new_mode: str | None, ttl: int | None) -> None:
+    """Get or set operating mode (observer / controller).
+
+    Enabling controller mode requires human confirmation.
+    Agents cannot enable active-controller mode.
+    """
+    cfg: NavigatorConfig = ctx.obj["config"]
+
+    if new_mode is None:
+        console.print(f"Current mode: [bold]{cfg.mode.value}[/bold]")
+        if cfg.mode == NavigatorMode.ACTIVE_CONTROLLER and cfg.controller_ttl_minutes:
+            console.print(
+                f"[dim]Controller TTL: {cfg.controller_ttl_minutes}m "
+                f"(enabled at: {cfg.controller_enabled_at or 'unknown'})[/dim]"
+            )
+        return
+
+    requested = NavigatorMode(new_mode)
+    audit = AuditLogger()
+
+    if requested == NavigatorMode.ACTIVE_CONTROLLER:
+        if cfg.mode == NavigatorMode.ACTIVE_CONTROLLER:
+            console.print("[dim]Already in controller mode.[/dim]")
+            return
+        if not sys.stdin.isatty():
+            console.print(
+                "[yellow]Requires interactive approval:[/yellow] "
+                "only a local human terminal can enable active-controller mode."
+            )
+            sys.exit(2)
+        # Require human confirmation before enabling controller mode
+        console.print(
+            "[yellow]⚠[/yellow]  Active controller mode allows tmux actions after approval.\n"
+            "   Agents and skill calls cannot enable this — only the local user.\n"
+        )
+        if not click.confirm("Enable active-controller mode?", default=False):
+            console.print("[dim]Cancelled.[/dim]")
+            return
+
+        effective_ttl = ttl if ttl is not None else cfg.controller_ttl_minutes
+        from datetime import datetime, timezone
+        cfg.mode = NavigatorMode.ACTIVE_CONTROLLER
+        cfg.controller_ttl_minutes = effective_ttl
+        cfg.controller_enabled_at = datetime.now(timezone.utc).isoformat()
+        save_config(cfg)
+        audit.log_mode_enabled(via="cli", ttl_minutes=effective_ttl if effective_ttl else None)
+        console.print(
+            f"[green]✓[/green] Mode set to [bold]{cfg.mode.value}[/bold]"
+            + (f" (TTL: {effective_ttl}m)" if effective_ttl else " (no TTL)")
+        )
+        console.print(
+            "[yellow]⚠[/yellow]  Active controller mode enabled — "
+            "tmux actions will execute after approval."
+        )
+    else:
+        was_controller = cfg.mode == NavigatorMode.ACTIVE_CONTROLLER
+        cfg.mode = NavigatorMode.OBSERVER
+        cfg.controller_enabled_at = ""
+        save_config(cfg)
+        if was_controller:
+            audit.log_mode_disabled(via="cli", reason="explicit")
+        console.print(f"[green]✓[/green] Mode set to [bold]{cfg.mode.value}[/bold]")
+
+
+# ---------------------------------------------------------------------------
+# daemon
+# ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.option("--interval", default=5.0, show_default=True,
+              help="Polling interval in seconds")
+@click.pass_context
+def daemon(ctx: click.Context, interval: float) -> None:
+    """Start the background context collection daemon."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    console.print(
+        f"[bold green]ironsilk daemon[/bold green] starting "
+        f"(interval={interval}s, mode={cfg.mode.value})"
+    )
+    console.print(f"  Context: {cfg.context_log_path.parent}")
+    console.print(f"  Socket:  {cfg.daemon_socket_path}")
+    console.print(f"  PID file: {cfg.pid_file_path}")
+    console.print("[dim]Press Ctrl+C to stop.[/dim]")
+
+    d = NavigatorDaemon(cfg)
+    asyncio.run(d.run(interval=interval))
+
+
+# ---------------------------------------------------------------------------
+# service
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def service() -> None:
+    """Install and control the user-level ironsilk daemon service."""
+
+
+def _print_service_result(result_stdout: str, result_stderr: str) -> None:
+    if result_stdout.strip():
+        click.echo(result_stdout.rstrip())
+    if result_stderr.strip():
+        click.echo(result_stderr.rstrip(), err=True)
+
+
+@service.command("install")
+@click.option("--interval", default=5.0, show_default=True,
+              help="Polling interval in seconds.")
+@click.option("--state-home", type=click.Path(path_type=Path), default=None,
+              help="Optional HNAVIG_HOME override for this service.")
+@click.option("--now", is_flag=True, default=False,
+              help="Enable and start the service immediately.")
+def service_install(interval: float, state_home: Path | None, now: bool) -> None:
+    """Write the systemd user service file."""
+    path = write_user_service(interval=interval, state_home=state_home)
+    console.print(f"[green]✓[/green] Wrote [cyan]{path}[/cyan]")
+
+    reload_result = systemctl_user("daemon-reload")
+    if not reload_result.ok:
+        console.print(
+            "[yellow]systemctl --user daemon-reload failed.[/yellow] "
+            "The service file was written, but systemd may not be available."
+        )
+        _print_service_result(reload_result.stdout, reload_result.stderr)
+        return
+
+    console.print("[green]✓[/green] Reloaded user systemd manager")
+    if not now:
+        console.print(f"[dim]Start with:[/dim] tide service start")
+        return
+
+    enable_result = systemctl_user("enable", "--now", SERVICE_NAME)
+    _print_service_result(enable_result.stdout, enable_result.stderr)
+    if not enable_result.ok:
+        raise click.ClickException("Failed to enable/start ironsilk service.")
+    console.print(f"[green]✓[/green] Enabled and started [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("start")
+def service_start() -> None:
+    """Start the user-level daemon service."""
+    result = systemctl_user("start", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Failed to start ironsilk service.")
+    console.print(f"[green]✓[/green] Started [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("stop")
+def service_stop() -> None:
+    """Stop the user-level daemon service."""
+    result = systemctl_user("stop", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Failed to stop ironsilk service.")
+    console.print(f"[green]✓[/green] Stopped [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("restart")
+def service_restart() -> None:
+    """Restart the user-level daemon service."""
+    result = systemctl_user("restart", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("Failed to restart ironsilk service.")
+    console.print(f"[green]✓[/green] Restarted [cyan]{SERVICE_NAME}[/cyan]")
+
+
+@service.command("status")
+def service_status() -> None:
+    """Show the user-level daemon service status."""
+    path = user_service_path()
+    console.print(f"[bold]Service file:[/bold] {path}")
+    result = systemctl_user("status", "--no-pager", SERVICE_NAME)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException("ironsilk service is not active.")
+
+
+@service.command("uninstall")
+def service_uninstall() -> None:
+    """Disable and remove the user-level daemon service file."""
+    disable_result = systemctl_user("disable", "--now", SERVICE_NAME)
+    _print_service_result(disable_result.stdout, disable_result.stderr)
+    path = user_service_path()
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        raise click.ClickException(f"Failed to remove {path}: {exc}") from exc
+
+    reload_result = systemctl_user("daemon-reload")
+    _print_service_result(reload_result.stdout, reload_result.stderr)
+    console.print(f"[green]✓[/green] Removed [cyan]{path}[/cyan]")
+
+
+# ---------------------------------------------------------------------------
+# ecf — Environment Context Fabric (R-ECF / jgwill/Miadi#250)
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def ecf() -> None:
+    """Environment Context Fabric commands (ECF observation plane)."""
+
+
+@ecf.command("observe")
+@click.option("--stream", is_flag=True, default=False,
+              help="Emit events continuously (one per line, JSON).")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def ecf_observe(ctx: click.Context, stream: bool, fmt: str) -> None:
+    """Enumerate open windows and processes, emit normalized WindowEvents."""
+    observer = DesktopObserver()
+
+    if stream:
+        # Continuous mode: emit events once per second until interrupted
+        import time
+        console.print("[dim]Streaming window events — Ctrl+C to stop[/dim]")
+        try:
+            while True:
+                events = observer.enumerate_windows()
+                for ev in events:
+                    click.echo(json.dumps(ev.to_dict()))
+                time.sleep(1.0)
+        except KeyboardInterrupt:
+            pass
+        return
+
+    events = observer.enumerate_windows()
+
+    if fmt == "json":
+        click.echo(json.dumps([e.to_dict() for e in events], indent=2))
+        return
+
+    if not events:
+        console.print(
+            "[dim]No windows detected. "
+            "wmctrl / xdotool are optional; falling back to /proc. "
+            "Install wmctrl for richer window metadata.[/dim]"
+        )
+        return
+
+    table = Table(title="Open Windows (ECF Observation)")
+    table.add_column("WinID", style="dim")
+    table.add_column("App", style="bold cyan")
+    table.add_column("PID", justify="right", style="dim")
+    table.add_column("CWD")
+    table.add_column("Repo Root", style="green")
+    table.add_column("Focus")
+    table.add_column("Conf", justify="right")
+
+    for ev in events:
+        table.add_row(
+            ev.window_id,
+            ev.app,
+            str(ev.pid),
+            ev.cwd or "—",
+            ev.repo_root or "—",
+            ev.focus_state,
+            str(ev.context_confidence),
+        )
+    console.print(table)
+
+
+# ---------------------------------------------------------------------------
+# workspace — workspace management (ECF actuation plane)
+# ---------------------------------------------------------------------------
+
+
+@main.group("workspace")
+def workspace() -> None:
+    """Manage workspaces (activate, snapshot, resume, list)."""
+
+
+@workspace.command("activate")
+@click.argument("project_path", default=".", type=click.Path(exists=True))
+@click.option("--profile", "profile_str", default="coding",
+              type=click.Choice([p.value for p in SceneProfile]),
+              help="Work profile for the workspace.")
+@click.option("--name", "name", default=None, help="Workspace name (default: repo dirname).")
+@click.option("--issue", "issue_ref", default=None,
+              help="Issue reference (e.g. jgwill/Miadi#250).")
+@click.option("--branch", default=None,
+              help="Git branch override for profile template resolution.")
+@click.option("--from-project", is_flag=True,
+              help=f"Load windows config from {PROJECT_CONFIG_DISPLAY} in the project path.")
+@click.option("--launch", "do_launch", is_flag=True, default=False,
+              help="Also open windows (requires ACTIVE_CONTROLLER mode).")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def workspace_activate(ctx: click.Context, project_path: str, profile_str: str,
+                       name: str | None, issue_ref: str | None, branch: str | None,
+                       from_project: bool, do_launch: bool, fmt: str) -> None:
+    """Activate a workspace for a project directory.
+
+    Records the workspace in the workspace store. With --launch (controller mode only),
+    also opens terminal/editor/browser windows.
+    """
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = WorkspaceStore(cfg.workspace_db_path)
+    profile = SceneProfile(profile_str)
+
+    async def _run() -> None:
+        if from_project:
+            project, config_path = _load_project_config(Path(project_path), discover_parents=True)
+            requested_profile = None
+            if ctx.get_parameter_source("profile_str") != ParameterSource.DEFAULT:
+                requested_profile = profile
+            requested_name = None if ctx.get_parameter_source("name") == ParameterSource.DEFAULT else name
+            requested_issue = (
+                None
+                if ctx.get_parameter_source("issue_ref") == ParameterSource.DEFAULT
+                else issue_ref
+            )
+            activation_kwargs = _scene_activation_kwargs_from_project(
+                project,
+                config_path,
+                project_path_hint=Path(project_path),
+                profile=requested_profile,
+                name=requested_name,
+                issue_ref=requested_issue,
+                branch=branch,
+            )
+            sc = await store.activate_workspace(**activation_kwargs)
+        else:
+            sc = await store.activate_workspace(
+                project_path=project_path,
+                profile=profile,
+                name=name,
+                issue_ref=issue_ref,
+                branch=branch,
+            )
+
+        if do_launch:
+            if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+                console.print(
+                    "[yellow]⚠[/yellow]  --launch requires ACTIVE_CONTROLLER mode.\n"
+                    "   Run `tide mode controller` first to enable it."
+                )
+            else:
+                launcher = WorkspaceLauncher()
+                errors = launcher.launch(sc)
+                if errors:
+                    for err in errors:
+                        console.print(f"[red]Launch error:[/red] {err}")
+                else:
+                    console.print("[green]✓[/green] All windows launched.")
+
+        if fmt == "json":
+            click.echo(json.dumps(sc.to_dict(), indent=2))
+            return
+
+        console.print(
+            f"[green]✓ Workspace activated:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.workspace_id[:8]})[/dim]"
+        )
+        console.print(f"  Project:  {sc.project_path}")
+        console.print(f"  Profile:  {sc.profile.value}")
+        if sc.issue_ref:
+            console.print(f"  Issue:    {sc.issue_ref}")
+        console.print(f"  Windows:  {len(sc.windows)}")
+        if cfg.mode == NavigatorMode.OBSERVER and not do_launch:
+            console.print(
+                "[dim]  Tip: add --launch and run `tide mode controller` "
+                "to open windows automatically.[/dim]"
+            )
+
+    asyncio.run(_run())
+
+
+@workspace.command("snapshot")
+@click.argument("name", required=False)
+@click.option(
+    "--workspace-id",
+    "--scene-id",
+    "workspace_id",
+    default=None,
+    help="Workspace ID to snapshot. --scene-id is deprecated.",
+)
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def workspace_snapshot(ctx: click.Context, name: str | None, workspace_id: str | None,
+                       fmt: str) -> None:
+    """Snapshot the current (or named) workspace for later resume."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = WorkspaceStore(cfg.workspace_db_path)
+    detector = _get_detector(cfg)
+    engine = _get_engine(cfg, detector)
+
+    async def _run() -> None:
+        snapshot = engine.take_snapshot()
+        sc = await store.snapshot_workspace(
+            workspace_id=workspace_id,
+            name=name,
+            context_snapshot_id=snapshot.snapshot_id,
+        )
+        if not sc:
+            console.print("[yellow]No active workspace found to snapshot.[/yellow]")
+            return
+
+        if fmt == "json":
+            click.echo(json.dumps(sc.to_dict(), indent=2))
+            return
+
+        console.print(
+            f"[green]✓ Snapshot saved:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.workspace_id[:8]})[/dim]"
+        )
+        console.print(f"  Status: {sc.status}")
+        if sc.context_snapshot_id:
+            console.print(f"  Context: {sc.context_snapshot_id}")
+
+    asyncio.run(_run())
+
+
+@workspace.command("resume")
+@click.argument("name")
+@click.option("--launch", "do_launch", is_flag=True, default=False,
+              help="Also re-open windows (requires ACTIVE_CONTROLLER mode).")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def workspace_resume(ctx: click.Context, name: str, do_launch: bool, fmt: str) -> None:
+    """Resume a named workspace (marks it active, optionally re-opens windows)."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = WorkspaceStore(cfg.workspace_db_path)
+
+    async def _run() -> None:
+        sc = await store.resume_workspace(name)
+        if not sc:
+            console.print(f"[yellow]Workspace not found:[/yellow] {name!r}")
+            return
+
+        if do_launch:
+            if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
+                console.print(
+                    "[yellow]⚠[/yellow]  --launch requires ACTIVE_CONTROLLER mode."
+                )
+            else:
+                launcher = WorkspaceLauncher()
+                errors = launcher.launch(sc)
+                for err in errors:
+                    console.print(f"[red]Launch error:[/red] {err}")
+
+        if fmt == "json":
+            click.echo(json.dumps(sc.to_dict(), indent=2))
+            return
+
+        console.print(f"[green]✓ Resumed:[/green] [bold]{sc.name}[/bold]")
+        console.print(f"  Project:  {sc.project_path}")
+        console.print(f"  Profile:  {sc.profile.value}")
+        console.print(f"  Windows:  {len(sc.windows)}")
+
+    asyncio.run(_run())
+
+
+@workspace.command("list")
+@click.option("--archived", is_flag=True, default=False,
+              help="Include archived workspaces.")
+@click.option("--format", "fmt", default="table", type=click.Choice(["json", "table"]))
+@click.pass_context
+def workspace_list(ctx: click.Context, archived: bool, fmt: str) -> None:
+    """List workspaces."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    store = WorkspaceStore(cfg.workspace_db_path)
+
+    async def _run() -> None:
+        scenes = await store.list_workspaces(include_archived=archived)
+
+        if fmt == "json":
+            click.echo(json.dumps([sc.to_dict() for sc in scenes], indent=2))
+            return
+
+        if not scenes:
+            console.print("[dim]No workspaces found.[/dim]")
+            return
+
+        table = Table(title="Workspaces")
+        table.add_column("Name", style="bold")
+        table.add_column("Profile")
+        table.add_column("Status")
+        table.add_column("Project")
+        table.add_column("Issue")
+        table.add_column("Last Activated")
+        table.add_column("ID", style="dim")
+
+        for sc in scenes:
+            status_style = "green" if sc.status == "active" else "dim"
+            table.add_row(
+                sc.name,
+                sc.profile.value,
+                f"[{status_style}]{sc.status}[/{status_style}]",
+                sc.project_path,
+                sc.issue_ref or "—",
+                (sc.last_activated or "")[:16],
+                sc.workspace_id[:8],
+            )
+        console.print(table)
+
+    asyncio.run(_run())
+
+
+scene = click.Group(
+    name="scene",
+    help="Deprecated alias for `workspace`. Use `tide workspace ...`.",
+)
+for _command_name, _command in workspace.commands.items():
+    scene.add_command(_command, _command_name)
+main.add_command(scene)
+
+
+# Ref: jgwill/Miadi#265
+# ---------------------------------------------------------------------------
+# project helpers / project group / studio
+# ---------------------------------------------------------------------------
+
+
+def _import_project_config() -> type[Any]:
+    try:
+        from tide_runtime.tui.project import ProjectConfig
+    except ImportError as exc:
+        raise click.ClickException(
+            "Project support requires tide_runtime.tui.project (# Ref: jgwill/Miadi#265)."
+        ) from exc
+    return ProjectConfig
+
+
+def _call_with_supported_kwargs(func: Any, /, *args: Any, **kwargs: Any) -> Any:
+    try:
+        signature = inspect.signature(func)
+    except (TypeError, ValueError):
+        return func(*args, **kwargs)
+
+    accepts_var_kwargs = any(
+        parameter.kind == inspect.Parameter.VAR_KEYWORD
+        for parameter in signature.parameters.values()
+    )
+    filtered_kwargs = (
+        kwargs
+        if accepts_var_kwargs
+        else {key: value for key, value in kwargs.items() if key in signature.parameters}
+    )
+    return func(*args, **filtered_kwargs)
+
+
+def _resolve_project_config_path(path_hint: Path, *, discover_parents: bool) -> Path:
+    candidate = path_hint.expanduser().resolve()
+    if candidate.is_file():
+        if is_current_project_file(candidate) or is_legacy_project_file(candidate):
+            return candidate
+        candidate = candidate.parent
+
+    cursor = candidate
+    while True:
+        current = project_config_path(cursor)
+        if current.exists():
+            return current
+        legacy = legacy_project_config_path(cursor)
+        if legacy.exists():
+            return legacy
+        if not discover_parents or cursor.parent == cursor:
+            break
+        cursor = cursor.parent
+
+    raise click.ClickException(f"No {PROJECT_CONFIG_DISPLAY} found from {path_hint}.")
+
+
+def _load_project_config(path_hint: Path, *, discover_parents: bool) -> tuple[Any, Path]:
+    project_cls = _import_project_config()
+    config_path = _resolve_project_config_path(path_hint, discover_parents=discover_parents)
+    project = _instantiate_project_config(project_cls, config_path)
+    return project, config_path
+
+
+def _instantiate_project_config(project_cls: type[Any], config_path: Path) -> Any:
+    candidates = [
+        ((config_path,), {
+            "path": config_path,
+            "config_path": config_path,
+            "root": config_path.parent,
+            "cwd": config_path.parent,
+        }),
+        ((config_path.parent,), {
+            "path": config_path.parent,
+            "config_path": config_path,
+            "root": config_path.parent,
+            "cwd": config_path.parent,
+        }),
+        ((), {
+            "path": config_path,
+            "config_path": config_path,
+            "root": config_path.parent,
+            "cwd": config_path.parent,
+        }),
+    ]
+
+    for method_name in ("load", "from_file", "from_path", "read", "discover"):
+        method = getattr(project_cls, method_name, None)
+        if not callable(method):
+            continue
+        for args, kwargs in candidates:
+            try:
+                project = _call_with_supported_kwargs(method, *args, **kwargs)
+            except TypeError:
+                continue
+            if project is not None:
+                return project
+
+    for args, kwargs in candidates:
+        try:
+            project = _call_with_supported_kwargs(project_cls, *args, **kwargs)
+        except TypeError:
+            continue
+        if project is None:
+            continue
+        load_method = getattr(project, "load", None)
+        if callable(load_method):
+            for load_args, load_kwargs in candidates:
+                try:
+                    loaded = _call_with_supported_kwargs(load_method, *load_args, **load_kwargs)
+                except TypeError:
+                    continue
+                if loaded is not None:
+                    return loaded
+        return project
+
+    raise click.ClickException(
+        "Unable to load project config via ProjectConfig (# Ref: jgwill/Miadi#265)."
+    )
+
+
+def _project_field(project: Any, *names: str) -> Any:
+    if isinstance(project, dict):
+        for name in names:
+            if name in project:
+                return project[name]
+        return None
+
+    for name in names:
+        if hasattr(project, name):
+            return getattr(project, name)
+
+    getter = getattr(project, "get", None)
+    if callable(getter):
+        for name in names:
+            value = getter(name)
+            if value is not None:
+                return value
+    return None
+
+
+def _project_to_dict(project: Any) -> dict[str, Any]:
+    if isinstance(project, dict):
+        return dict(project)
+    for method_name in ("to_dict", "model_dump", "dict"):
+        method = getattr(project, method_name, None)
+        if callable(method):
+            data = method()
+            if isinstance(data, dict):
+                return data
+    if hasattr(project, "__dict__"):
+        return {
+            key: value
+            for key, value in vars(project).items()
+            if not key.startswith("_")
+        }
+    return {}
+
+
+def _scene_profile_from_value(value: Any) -> SceneProfile:
+    if isinstance(value, SceneProfile):
+        return value
+    if value is None:
+        return SceneProfile.CODING
+    try:
+        return SceneProfile(str(value))
+    except ValueError:
+        return SceneProfile.CODING
+
+
+def _current_git_branch(project_root: Path) -> str | None:
+    result = subprocess.run(
+        ["git", "-C", str(project_root), "rev-parse", "--abbrev-ref", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    branch = result.stdout.strip()
+    return branch or None
+
+
+def _select_mapping_entry(mapping: dict[str, Any], selector: str | None) -> Any:
+    if selector and selector in mapping:
+        return mapping[selector]
+    if selector:
+        for pattern, value in mapping.items():
+            if pattern == "default":
+                continue
+            if fnmatch(selector, pattern):
+                return value
+    return mapping.get("default")
+
+
+def _select_branch_scene_spec(spec: Any, branch_name: str | None) -> Any:
+    if not isinstance(spec, dict) or "windows" in spec:
+        return spec
+    for key in ("branches", "by_branch", "branch_profiles", "git_branches"):
+        container = spec.get(key)
+        if isinstance(container, dict):
+            selected = _select_mapping_entry(container, branch_name)
+            if selected is not None:
+                return selected
+    if branch_name and branch_name in spec and isinstance(spec[branch_name], (dict, list)):
+        return spec[branch_name]
+    return spec
+
+
+def _select_profile_scene_spec(spec: Any, profile_name: str) -> Any:
+    if not isinstance(spec, dict) or "windows" in spec:
+        return spec
+    for key in ("profiles", "workspace_profiles", "scene_profiles"):
+        container = spec.get(key)
+        if isinstance(container, dict):
+            selected = container.get(profile_name, container.get("default"))
+            if selected is not None:
+                return selected
+    if profile_name in spec and isinstance(spec[profile_name], (dict, list)):
+        return spec[profile_name]
+    if "default" in spec and isinstance(spec["default"], (dict, list)):
+        return spec["default"]
+    return spec
+
+
+def _resolve_project_scene_spec(spec: Any, profile_name: str, branch_name: str | None) -> Any:
+    current = spec
+    for _ in range(8):
+        branch_selected = _select_branch_scene_spec(current, branch_name)
+        if branch_selected is not current:
+            current = branch_selected
+            continue
+        profile_selected = _select_profile_scene_spec(current, profile_name)
+        if profile_selected is not current:
+            current = profile_selected
+            continue
+        break
+    if isinstance(current, dict) and "windows" in current:
+        return current["windows"]
+    return current
+
+
+def _coerce_scene_windows(raw_windows: Any, project_root: Path) -> list[SceneWindow]:
+    if raw_windows is None:
+        return []
+    if isinstance(raw_windows, dict):
+        if "windows" in raw_windows:
+            raw_windows = raw_windows["windows"]
+        elif {"app", "target"}.issubset(raw_windows):
+            raw_windows = [raw_windows]
+
+    if not isinstance(raw_windows, list):
+        raise click.ClickException(
+            "Project scenes config did not resolve to a window list (# Ref: jgwill/Miadi#265)."
+        )
+
+    windows: list[SceneWindow] = []
+    for window in raw_windows:
+        if isinstance(window, SceneWindow):
+            windows.append(window)
+            continue
+
+        if isinstance(window, dict):
+            app = window.get("app")
+            target = window.get("target")
+            role = window.get("role", "main")
+        else:
+            app = _project_field(window, "app")
+            target = _project_field(window, "target")
+            role = _project_field(window, "role") or "main"
+
+        if not app or not target:
+            raise click.ClickException(
+                "Each project scene window needs app and target (# Ref: jgwill/Miadi#265)."
+            )
+
+        target_str = str(target)
+        if str(app) in {"terminal", "editor"}:
+            if target_str == ".":
+                target_str = str(project_root)
+            elif not os.path.isabs(target_str) and "://" not in target_str:
+                target_str = str((project_root / target_str).resolve())
+
+        windows.append(SceneWindow(app=str(app), target=target_str, role=str(role)))
+
+    return windows
+
+
+def _resolve_project_root(project: Any, config_path: Path, project_path_hint: Path | None = None) -> Path:
+    root_value = _project_field(
+        project,
+        "root",
+        "path",
+        "project_path",
+        "workspace_path",
+        "cwd",
+    )
+    if root_value:
+        root_path = Path(str(root_value)).expanduser()
+        if is_current_project_file(root_path) or is_legacy_project_file(root_path):
+            return project_root_for_config_path(root_path).resolve()
+        if root_path.is_absolute():
+            return root_path.resolve()
+        base = config_path.parent if config_path.parent.exists() else Path.cwd()
+        return (base / root_path).resolve()
+    if project_path_hint is not None and project_path_hint.is_dir():
+        return project_path_hint.expanduser().resolve()
+    return config_path.parent.resolve()
+
+
+def _extract_project_scene_windows(
+    project: Any,
+    config_path: Path,
+    profile: SceneProfile,
+    project_root: Path,
+) -> list[SceneWindow]:
+    raw_scenes = _project_field(project, "scenes", "scene", "workspace_profiles", "windows")
+    if raw_scenes is None:
+        return []
+    branch_name = _current_git_branch(project_root)
+    resolved = _resolve_project_scene_spec(raw_scenes, profile.value, branch_name)
+    return _coerce_scene_windows(resolved, project_root)
+
+
+def _scene_activation_kwargs_from_project(
+    project: Any,
+    config_path: Path,
+    *,
+    project_path_hint: Path | None = None,
+    profile: SceneProfile | None = None,
+    name: str | None = None,
+    issue_ref: str | None = None,
+    branch: str | None = None,
+) -> dict[str, Any]:
+    project_root = _resolve_project_root(project, config_path, project_path_hint)
+    resolved_profile = profile or _scene_profile_from_value(
+        _project_field(project, "profile", "scene_profile", "default_profile")
+    )
+    resolved_name = name or _project_field(project, "name", "project_name")
+    resolved_issue = issue_ref or _project_field(project, "issue_ref", "issue")
+    project_id = _project_field(project, "project_id", "domain", "domain_id")
+
+    activation_kwargs: dict[str, Any] = {
+        "project_path": str(project_root),
+        "profile": resolved_profile,
+        "name": str(resolved_name) if resolved_name else None,
+        "issue_ref": str(resolved_issue) if resolved_issue else None,
+        "project_id": str(project_id) if project_id else None,
+        "branch": branch,
+    }
+
+    # Ref: jgwill/Miadi#265
+    loader = SceneProfileLoader()
+    profile_templates = loader.load_from_project(str(project_root)) + loader.load_global()
+    if profile_templates:
+        activation_kwargs["profile_templates"] = profile_templates
+        return activation_kwargs
+
+    windows = _extract_project_scene_windows(project, config_path, resolved_profile, project_root)
+    if windows:
+        activation_kwargs["windows"] = windows
+    return activation_kwargs
+
+
+def _default_project_payload(
+    root: Path,
+    *,
+    name: str | None,
+    domain: str | None,
+    issue: str | None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "name": name or root.name,
+        "project_path": str(root),
+        "domain": domain or root.name,
+        "scenes": {
+            "profiles": {
+                "coding": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "editor", "target": ".", "role": "main"},
+                    ]
+                },
+                "review": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "editor", "target": ".", "role": "secondary"},
+                    ]
+                },
+                "incident": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "terminal", "target": ".", "role": "secondary"},
+                    ]
+                },
+                "research": {
+                    "windows": [
+                        {"app": "terminal", "target": ".", "role": "main"},
+                        {"app": "editor", "target": ".", "role": "secondary"},
+                        {"app": "browser", "target": "https://github.com", "role": "reference"},
+                    ]
+                },
+            }
+        },
+    }
+    if issue:
+        payload["issue"] = issue
+    return payload
+
+
+def _initialize_project_config(
+    project_cls: type[Any],
+    root: Path,
+    *,
+    name: str | None,
+    domain: str | None,
+    issue: str | None,
+) -> Any:
+    config_path = project_config_path(root)
+    keywords = {
+        "path": root,
+        "root": root,
+        "cwd": root,
+        "config_path": config_path,
+        "name": name or root.name,
+        "domain": domain,
+        "issue": issue,
+        "issue_ref": issue,
+    }
+
+    for method_name in ("init", "create", "bootstrap", "new"):
+        method = getattr(project_cls, method_name, None)
+        if not callable(method):
+            continue
+        for args in ((root,), (), (config_path,)):
+            try:
+                project = _call_with_supported_kwargs(method, *args, **keywords)
+            except TypeError:
+                continue
+            if project is not None:
+                return project
+
+    for args in ((root,), (), (config_path,)):
+        try:
+            project = _call_with_supported_kwargs(project_cls, *args, **keywords)
+        except TypeError:
+            continue
+        if project is not None:
+            return project
+
+    return _default_project_payload(root, name=name, domain=domain, issue=issue)
+
+
+def _persist_project_config(
+    project: Any,
+    root: Path,
+    config_path: Path,
+    *,
+    name: str | None,
+    domain: str | None,
+    issue: str | None,
+) -> dict[str, Any]:
+    for method_name in ("save", "write", "dump"):
+        method = getattr(project, method_name, None)
+        if not callable(method):
+            continue
+        for args in ((config_path,), (root,), ()):
+            try:
+                _call_with_supported_kwargs(
+                    method,
+                    *args,
+                    path=config_path,
+                    config_path=config_path,
+                    root=root,
+                    cwd=root,
+                )
+                break
+            except TypeError:
+                continue
+        if config_path.exists():
+            break
+
+    if not config_path.exists():
+        import yaml
+
+        payload = _default_project_payload(root, name=name, domain=domain, issue=issue)
+        payload.update({
+            key: value
+            for key, value in _project_to_dict(project).items()
+            if value not in (None, "", [], {})
+        })
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        with config_path.open("w", encoding="utf-8") as handle:
+            yaml.safe_dump(payload, handle, sort_keys=False)
+        return payload
+
+    try:
+        project_data, _ = _load_project_config(config_path, discover_parents=False)
+    except click.ClickException:
+        project_data = project
+    return _project_to_dict(project_data)
+
+
+@main.group()
+def project() -> None:
+    """Manage .miadi/tide.yaml project configuration."""
+
+
+@project.command("init")
+@click.argument(
+    "path",
+    required=False,
+    default=".",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+)
+@click.option("--name", default=None, help=f"Project name to write into {PROJECT_CONFIG_DISPLAY}.")
+@click.option("--domain", default=None, help="Domain identifier for this project.")
+@click.option("--issue", default=None, help="Default issue reference for this project.")
+def project_init(path: Path, name: str | None, domain: str | None, issue: str | None) -> None:
+    """Create a .miadi/tide.yaml in PATH (default: cwd)."""
+    _import_project_config()
+    root = path.expanduser().resolve()
+    config_path = project_config_path(root)
+    legacy_path = legacy_project_config_path(root)
+    if config_path.exists() or legacy_path.exists():
+        existing = config_path if config_path.exists() else legacy_path
+        raise click.ClickException(f"Project config already exists: {existing}")
+
+    project_cls = _import_project_config()
+    project_data = _initialize_project_config(
+        project_cls,
+        root,
+        name=name,
+        domain=domain,
+        issue=issue,
+    )
+    persisted = _persist_project_config(
+        project_data,
+        root,
+        config_path,
+        name=name,
+        domain=domain,
+        issue=issue,
+    )
+
+    console.print(f"[green]✓ Project initialized:[/green] {config_path}")
+    console.print(f"  Name:     {persisted.get('name', name or root.name)}")
+    console.print(f"  Domain:   {persisted.get('domain', domain or root.name)}")
+    if persisted.get("issue"):
+        console.print(f"  Issue:    {persisted['issue']}")
+
+
+@project.command("show")
+@click.argument(
+    "path",
+    required=False,
+    default=".",
+    type=click.Path(exists=True, path_type=Path),
+)
+def project_show(path: Path) -> None:
+    """Show project config from .miadi/tide.yaml."""
+    project_data, config_path = _load_project_config(path, discover_parents=True)
+    payload = _project_to_dict(project_data)
+    console.print(f"[bold]Project config[/bold] {config_path}")
+    click.echo(json.dumps(payload, indent=2, default=str))
+
+
+@project.command("activate")
+@click.argument(
+    "path",
+    required=False,
+    default=".",
+    type=click.Path(exists=True, path_type=Path),
+)
+@click.pass_context
+def project_activate(ctx: click.Context, path: Path) -> None:
+    """Discover .miadi/tide.yaml in PATH (or parents) and activate its workspace."""
+    cfg: NavigatorConfig = ctx.obj["config"]
+    project_data, config_path = _load_project_config(path, discover_parents=True)
+    activation_kwargs = _scene_activation_kwargs_from_project(
+        project_data,
+        config_path,
+        project_path_hint=path,
+    )
+
+    async def _run() -> None:
+        sc = await WorkspaceStore(cfg.workspace_db_path).activate_workspace(**activation_kwargs)
+        console.print(
+            f"[green]✓ Project workspace activated:[/green] [bold]{sc.name}[/bold] "
+            f"[dim]({sc.workspace_id[:8]})[/dim]"
+        )
+        console.print(f"  Project:  {sc.project_path}")
+        console.print(f"  Profile:  {sc.profile.value}")
+        if sc.issue_ref:
+            console.print(f"  Issue:    {sc.issue_ref}")
+        console.print(f"  Windows:  {len(sc.windows)}")
+
+    asyncio.run(_run())
+
+
+@main.command("studio")
+@click.option("--cwd", default=".", type=click.Path(exists=True), help="Working directory to open studio in.")
+def studio_cmd(cwd: str) -> None:
+    """Launch Tide Runtime Studio (Textual TUI)."""
+    try:
+        from tide_runtime.tui.app import TideStudio
+    except ImportError:
+        click.echo(
+            "Studio requires the [studio] extra: pip install ironsilk[studio]",
+            err=True,
+        )
+        raise SystemExit(1)
+    # chdir so that load_config() resolves relative config paths correctly;
+    # also pass start_path explicitly so TideStudio does not rely on the
+    # global cwd side effect for its own Path initialisation.
+    os.chdir(cwd)
+    app = TideStudio(start_path=cwd)
+    app.run()
+
+
+if __name__ == "__main__":
+    main()

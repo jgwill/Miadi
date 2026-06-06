@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "root_pde_id": "3fe8b9b3-50d1-4d06-8e04-f2f51676820b",
+  "engine": "claude",
+  "model": "opus",
+  "session_id": "8e5fd27c-62be-47de-8399-2f58a4176a5f",
+  "session_id_source": "engine",
+  "created_at": "2026-04-20T12:48:23.847Z",
+  "updated_at": "2026-04-20T12:48:23.861Z"
+}

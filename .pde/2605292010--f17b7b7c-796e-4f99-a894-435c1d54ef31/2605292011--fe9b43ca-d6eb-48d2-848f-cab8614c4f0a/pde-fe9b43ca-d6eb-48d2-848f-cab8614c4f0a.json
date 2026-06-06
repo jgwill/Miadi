@@ -1,0 +1,240 @@
+{
+  "id": "fe9b43ca-d6eb-48d2-848f-cab8614c4f0a",
+  "timestamp": "2026-05-30T00:11:53.988Z",
+  "engine": "codex",
+  "model": "gpt-5.5",
+  "prompt": "# ep023 / Branch 1 child PDE: typed @miadi/tide boundary and route hardcoded-path removal\n\nParent PDE:\n- uuid: f17b7b7c-796e-4f99-a894-435c1d54ef31\n- path: /a/src/Miadi-18/.pde/2605292010--f17b7b7c-796e-4f99-a894-435c1d54ef31\n\nContext:\n- Live Claude Code tmux: tide-terminal-workspace-orchestration-67\n- Branch session: 20260529_195626_49fead\n- Foundation packet says the next safe slice is to make Miadi consume tide through a typed boundary rather than three hardcoded route exec strings.\n- Claude has already started writing: branch plan artifact, packages/tide/package.json, packages/tide/src/types.ts. It may continue with a client/helper and route changes.\n\nContradiction to hold:\nThe operator is lost because many tmux sessions are visible but not structurally legible. The implementation can accidentally repeat that confusion if it only wraps hardcoded CLI calls. The child PDE should ask: does this slice create a durable cockpit boundary that makes tide legible, or just move command strings around?\n\nDesired child decomposition:\n- EAST <=55 words: what this child completes.\n- SOUTH <=55 words: what context/layers must be constructed.\n- WEST <=55 words: validation gates for low-risk correctness.\n- NORTH <=55 words: how Hermes should observe/steer the live Claude session.\n- Exact acceptance signals Hermes should look for after Claude reports done.\n- Anti-goals / overbuild warnings.\n\nConstraints:\n- This is a child PDE planning/reflection artifact; do not directly implement code from this process.\n- Keep /usr/local/src/ironsilk as reference only.\n- Keep Ava contextual only.\n- Do not commit/push.\n",
+  "result": {
+    "primary": {
+      "action": "decompose",
+      "target": "Branch 1 child PDE: typed @miadi/tide boundary and route hardcoded-path removal",
+      "urgency": "session",
+      "confidence": 0.99
+    },
+    "secondary": [
+      {
+        "action": "align",
+        "target": "child issue intent with parent milestone Operator cockpit consumes tide correctly",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.97
+      },
+      {
+        "action": "identify",
+        "target": "drift, alignment, and new sub-intents relative to the parent PDE",
+        "implicit": false,
+        "dependency": "child issue intent analysis",
+        "confidence": 0.94
+      },
+      {
+        "action": "articulate",
+        "target": "EAST, SOUTH, WEST, and NORTH child decomposition sections within 55 words each",
+        "implicit": false,
+        "dependency": "alignment with parent milestone",
+        "confidence": 0.98
+      },
+      {
+        "action": "define",
+        "target": "exact acceptance signals Hermes should look for after Claude reports done",
+        "implicit": false,
+        "dependency": "EAST/SOUTH/WEST/NORTH child decomposition",
+        "confidence": 0.97
+      },
+      {
+        "action": "warn",
+        "target": "anti-goals and overbuild risks for the typed @miadi/tide slice",
+        "implicit": false,
+        "dependency": "acceptance signals",
+        "confidence": 0.95
+      },
+      {
+        "action": "preserve",
+        "target": "planning and reflection scope without direct code implementation",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.99
+      },
+      {
+        "action": "constrain",
+        "target": "/usr/local/src/ironsilk to reference-only use",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.98
+      },
+      {
+        "action": "keep",
+        "target": "Ava contextual only",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.93
+      },
+      {
+        "action": "avoid",
+        "target": "commit or push from this process",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.99
+      },
+      {
+        "action": "observe",
+        "target": "live Claude Code tmux session tide-terminal-workspace-orchestration-67",
+        "implicit": false,
+        "dependency": "child PDE guidance",
+        "confidence": 0.92
+      },
+      {
+        "action": "assess",
+        "target": "whether implementation creates a durable cockpit boundary or merely moves command strings around",
+        "implicit": true,
+        "dependency": "acceptance signals",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/a/src/Miadi-18/.pde/2605292010--f17b7b7c-796e-4f99-a894-435c1d54ef31",
+        "/a/src/Miadi-18/foundations/terminal-workspace-orchestration/",
+        "/a/src/Miadi-18/packages/tide/package.json",
+        "/a/src/Miadi-18/packages/tide/src/types.ts",
+        "route files containing hardcoded /home/jgi/anaconda3/bin/tide exec strings",
+        "future packages/tide client/helper file if Claude creates one"
+      ],
+      "tools_required": [
+        "PDE reasoning",
+        "read-only repository inspection",
+        "ripgrep for hardcoded tide path checks",
+        "Hermes live-session observation",
+        "post-Claude acceptance review"
+      ],
+      "assumptions": [
+        "This artifact is a GitHub issue under parent PDE f17b7b7c-796e-4f99-a894-435c1d54ef31.",
+        "The parent milestone should not be re-decomposed.",
+        "Live Claude Code tmux session tide-terminal-workspace-orchestration-67 exists and is active.",
+        "Branch session is 20260529_195626_49fead.",
+        "The foundation packet identifies a typed boundary as the next safe slice.",
+        "Miadi currently consumes tide through three hardcoded route exec strings.",
+        "Claude has already started branch plan artifact, packages/tide/package.json, and packages/tide/src/types.ts.",
+        "Claude may continue with a client/helper and route changes.",
+        "A durable @miadi/tide boundary is safer than wrapping hardcoded CLI calls.",
+        "/usr/local/src/ironsilk is reference-only.",
+        "Ava is contextual only.",
+        "No commit or push should occur."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "child PDE decomposition for typed @miadi/tide boundary and route hardcoded-path removal",
+        "acceptance signal checklist for Hermes",
+        "anti-goals and overbuild warnings"
+      ],
+      "updates": [],
+      "communications": [
+        "GitHub issue-ready child PDE guidance for Hermes observing Claude Code"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Complete the child slice by defining how Operator cockpit should consume tide through @miadi/tide, replacing hardcoded route command construction with a typed boundary that improves tmux session legibility.",
+          "confidence": 0.97,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Construct context across the parent PDE, foundation packet, current Claude-written package files, expected client/helper layer, route call sites, and the ironsilk tide runtime as reference only.",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate low-risk correctness through typed exports, route path removal, narrow client/helper behavior, documented daemon/socket limits, no overbuilt runtime manager, and clear acceptance signals after Claude reports done.",
+          "confidence": 0.96,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Hermes should observe and steer by asking whether each change makes tide legible to Operator cockpit, then verify acceptance signals without taking over Claude’s implementation or committing.",
+          "confidence": 0.96,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Scope this artifact as a child GitHub issue under parent PDE f17b7b7c-796e-4f99-a894-435c1d54ef31 without re-decomposing the parent milestone.",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "State alignment with the parent: Operator cockpit consumes tide correctly through a durable @miadi/tide boundary that supports tmux session legibility.",
+        "direction": "east",
+        "dependency": "Scope this artifact as a child GitHub issue under parent PDE f17b7b7c-796e-4f99-a894-435c1d54ef31 without re-decomposing the parent milestone.",
+        "completed": false
+      },
+      {
+        "text": "Identify new sub-intents: route hardcoded-path removal, typed package/client boundary, acceptance signals, and anti-overbuild warnings.",
+        "direction": "south",
+        "dependency": "State alignment with the parent: Operator cockpit consumes tide correctly through a durable @miadi/tide boundary that supports tmux session legibility.",
+        "completed": false
+      },
+      {
+        "text": "Map relevant context from the foundation packet, current Claude-started files, possible client/helper work, and route call sites.",
+        "direction": "south",
+        "dependency": "Identify new sub-intents: route hardcoded-path removal, typed package/client boundary, acceptance signals, and anti-overbuild warnings.",
+        "completed": false
+      },
+      {
+        "text": "Define validation gates for low-risk correctness: no hardcoded /home/jgi/anaconda3/bin/tide route exec strings, typed @miadi/tide exports, thin client/helper, documented daemon/socket boundary, and no commit/push.",
+        "direction": "west",
+        "dependency": "Map relevant context from the foundation packet, current Claude-started files, possible client/helper work, and route call sites.",
+        "completed": false
+      },
+      {
+        "text": "Write EAST, SOUTH, WEST, and NORTH child decomposition sections, each concise and centered on the live Claude session.",
+        "direction": "north",
+        "dependency": "Define validation gates for low-risk correctness: no hardcoded /home/jgi/anaconda3/bin/tide route exec strings, typed @miadi/tide exports, thin client/helper, documented daemon/socket boundary, and no commit/push.",
+        "completed": false
+      },
+      {
+        "text": "Produce exact Hermes acceptance signals and anti-goals/overbuild warnings for after Claude reports done.",
+        "direction": "north",
+        "dependency": "Write EAST, SOUTH, WEST, and NORTH child decomposition sections, each concise and centered on the live Claude session.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The route files containing the three hardcoded exec strings are not named.",
+        "suggestion": "Identify the exact route files or allow Hermes to locate them with repository search."
+      },
+      {
+        "text": "The exact expected API shape of the typed @miadi/tide boundary is not specified.",
+        "suggestion": "Clarify whether the boundary should expose command builders, a client object, typed request/response models, or a narrower helper API."
+      },
+      {
+        "text": "The meaning of 'low-risk correctness' is partly implicit.",
+        "suggestion": "Define whether low-risk means typecheck-only, tests, smoke validation, route behavior parity, or no runtime behavior change beyond path removal."
+      },
+      {
+        "text": "The phrase 'Hermes should observe/steer' does not specify the allowed intervention level.",
+        "suggestion": "Clarify whether Hermes may leave comments, ask Claude questions, request diffs, or only record acceptance observations."
+      },
+      {
+        "text": "The anti-goals and overbuild warnings are requested but not enumerated.",
+        "suggestion": "List specific prohibited expansions such as daemon orchestration, socket lifecycle management, tmux UI redesign, broad route refactors, or ironsilk code import."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605292011--fe9b43ca-d6eb-48d2-848f-cab8614c4f0a",
+  "pde_dir": "/a/src/Miadi-18/.pde/2605292010--f17b7b7c-796e-4f99-a894-435c1d54ef31/2605292011--fe9b43ca-d6eb-48d2-848f-cab8614c4f0a",
+  "parent_pde_id": "f17b7b7c-796e-4f99-a894-435c1d54ef31",
+  "child_kind": "issue"
+}

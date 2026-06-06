@@ -1,0 +1,236 @@
+{
+  "id": "d3347e26-4e5d-4e8b-9432-c281badb5f1a",
+  "timestamp": "2026-05-04T14:43:04.262Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "Child PDE: IronSilk AGENTS.md mission contract. From parent input: upgrade and set rules and instructions into ./AGENTS.md for codename IronSilk's mission. Decompose what the local AGENTS.md should say about IronSilk's mission after grounding in system instructions, Mia workspace recognition, QMD/Whispering inquiry, jgwill/Miadi runtime boundaries, commit tracking, and future Hermes runtime autonomy. Keep this as draft content direction only until the PDE tree is presented.",
+  "result": {
+    "primary": {
+      "action": "draft",
+      "target": "the IronSilk mission contract in `./AGENTS.md`",
+      "urgency": "persistent",
+      "confidence": 0.97
+    },
+    "secondary": [
+      {
+        "action": "align",
+        "target": "local `./AGENTS.md` guidance with `/etc/claude-code/CLAUDE.md` rules",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "recognize",
+        "target": "Mia workspace as a related but non-mirrored operational context for IronSilk",
+        "implicit": false,
+        "dependency": "system and workspace grounding",
+        "confidence": 0.92
+      },
+      {
+        "action": "ground",
+        "target": "the local contract in QMD/Whispering inquiry, jgwill/Miadi runtime boundaries, and commit-tracking expectations",
+        "implicit": false,
+        "dependency": "source files reviewed",
+        "confidence": 0.94
+      },
+      {
+        "action": "include",
+        "target": "commit tracking and qmd/embedding update direction as local mission guidance",
+        "implicit": false,
+        "dependency": "runtime boundary grounding",
+        "confidence": 0.9
+      },
+      {
+        "action": "reserve",
+        "target": "future Hermes-runtime autonomy as forward-looking language rather than current implementation",
+        "implicit": true,
+        "dependency": "parent mission context",
+        "confidence": 0.79
+      },
+      {
+        "action": "preserve",
+        "target": "draft-only posture until the PDE tree is presented",
+        "implicit": false,
+        "dependency": "contract draft prepared",
+        "confidence": 0.99
+      },
+      {
+        "action": "scope",
+        "target": "this as a local mission contract, not a re-decomposition of the parent issue",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.96
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "./AGENTS.md",
+        "/etc/claude-code/CLAUDE.md",
+        "/home/mia/workspace/AGENTS.md",
+        "rispecs/miadi-code/miadi-agent/SPEC.md",
+        "rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md"
+      ],
+      "tools_required": [
+        "./scripts/whispering_inquiry.sh",
+        "rg",
+        "sed",
+        "apply_patch",
+        "git"
+      ],
+      "assumptions": [
+        "`./AGENTS.md` is the canonical local mission contract file for IronSilk.",
+        "`/etc/claude-code/CLAUDE.md` is the canonical system-wide instruction file and should constrain local guidance.",
+        "The observed contents of `/home/mia/workspace/AGENTS.md` and the runtime specs are current enough to ground the draft.",
+        "Mia workspace recognition should be described as relation/recognition, not mirroring.",
+        "QMD inquiry and commit tracking are operational expectations for the local mission contract.",
+        "Hermes runtime autonomy is future-facing language, not present implementation.",
+        "Draft-only posture applies until the PDE tree is presented."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "IronSilk mission contract draft"
+      ],
+      "updates": [
+        "./AGENTS.md"
+      ],
+      "communications": [
+        "PDE tree presentation"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Define what the local AGENTS contract must say about IronSilk's mission",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Keep the local file thin and complementary to the system-wide file",
+          "confidence": 0.76,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Inspect system instructions, workspace grounding, and runtime spec references before drafting",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Map which guidance belongs locally versus system-wide",
+          "confidence": 0.94,
+          "implicit": false
+        },
+        {
+          "text": "Review the QMD inquiry, commit-tracking, and runtime-boundary cues that should be carried locally",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate that the draft does not duplicate the system file or over-claim future autonomy",
+          "confidence": 0.93,
+          "implicit": false
+        },
+        {
+          "text": "Confirm the draft-only posture remains intact until the PDE tree is shown",
+          "confidence": 0.99,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Draft the local `./AGENTS.md` mission language",
+          "confidence": 0.97,
+          "implicit": false
+        },
+        {
+          "text": "Encode QMD inquiry, runtime boundaries, commit tracking, and future Hermes direction as local guidance",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Prepare the draft for PDE tree presentation",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Clarify the local mission contract scope for `./AGENTS.md`",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Inspect system-wide and workspace grounding sources",
+        "direction": "south",
+        "dependency": "scope clarified",
+        "completed": false
+      },
+      {
+        "text": "Map local versus system-wide responsibilities",
+        "direction": "south",
+        "dependency": "grounding inspected",
+        "completed": false
+      },
+      {
+        "text": "Validate thin-contract and draft-only posture",
+        "direction": "west",
+        "dependency": "mapping complete",
+        "completed": false
+      },
+      {
+        "text": "Draft the local AGENTS.md mission language",
+        "direction": "north",
+        "dependency": "validation complete",
+        "completed": false
+      },
+      {
+        "text": "Encode QMD inquiry, runtime boundaries, commit tracking, and future Hermes direction",
+        "direction": "north",
+        "dependency": "draft started",
+        "completed": false
+      },
+      {
+        "text": "Present the draft in the PDE tree review step",
+        "direction": "north",
+        "dependency": "draft finalized",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "It is unclear how much of the system-wide CLAUDE.md content should be duplicated locally versus referenced indirectly.",
+        "suggestion": "Specify whether the local contract should summarize, mirror, or merely point to the system-wide rules."
+      },
+      {
+        "text": "The exact form of the Mia workspace relation is not defined.",
+        "suggestion": "Clarify whether the local contract should describe Mia workspace as a peer context, a dependency, or a knowledge source."
+      },
+      {
+        "text": "The future Hermes-runtime autonomy language could be either aspirational or operational.",
+        "suggestion": "State whether this should be a forward-looking note or a concrete near-term requirement."
+      },
+      {
+        "text": "The commit-tracking guidance may need a level-of-detail decision.",
+        "suggestion": "Choose whether it belongs as a policy sentence, a process checklist, or a ledger reference."
+      },
+      {
+        "text": "The draft-only posture is clear, but the endpoint is not.",
+        "suggestion": "Confirm whether the output should end at a contract draft, a patch plan, or a presented PDE tree."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605041043--d3347e26-4e5d-4e8b-9432-c281badb5f1a",
+  "pde_dir": "/usr/local/src/ironsilk/.pde/2605041038--0f14dbde-7621-4dc5-92c1-e67a4ff428b3/2605041043--d3347e26-4e5d-4e8b-9432-c281badb5f1a",
+  "parent_pde_id": "0f14dbde-7621-4dc5-92c1-e67a4ff428b3",
+  "child_kind": "sub-task"
+}

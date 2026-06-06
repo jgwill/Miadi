@@ -1,0 +1,67 @@
+Implement jgwill/Miadi#354 using the prepared PDE artifacts.
+
+Workdir: /a/src/Miadi-18
+Primary PDE folder: .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d
+Read first:
+- .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/INPUT.txt
+- .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/MIGRATION-PLAN-INSIGHT.md
+- .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/orchestration-overview.md
+- .pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/.github/copilot-instructions.md
+
+Mission:
+Create the platform-native plan-insight API/service for the Claude Code ExitPlanMode reaction, preserving the future Mighty Eagle pattern where a plan is created, passed through Miette's perspective, added as trace/STC, and becomes usable for miadi-chronicle/voice-episodes pre-production.
+
+Conflict rule:
+Where MIGRATION-PLAN-INSIGHT.md conflicts with this launch prompt, prefer this launch prompt. In hook proposal examples, use MIADI_API_TOKEN as the bearer-token variable and do not preserve malformed placeholder text.
+
+Required implementation outcomes:
+1. Create POST app/api/session/plan-insight/route.ts.
+   - Accept JSON: plan_content, plan_path, plan_filename, session_id, session_folder, source_agent.
+   - Validate required fields.
+   - Compute idempotency_key = sha256(session_id + plan_filename).
+   - Use Upstash Redis (KV_REST_API_URL / KV_REST_API_TOKEN, already wired in this codebase) for both job-state and idempotency-key storage. Do not use in-memory Maps or local files; those do not survive serverless restarts and will silently break GET polling and deduplication.
+   - Reject duplicates with HTTP 409 and existing_job_id when already accepted.
+   - Return quickly with {status:"processing", job_id, idempotency_key}.
+2. Create GET app/api/session/plan-insight/[job_id]/route.ts.
+   - Return job state/result including miette_perspective content when ready.
+   - Do not require a filesystem mount back into /src/_sessiondata for write-back.
+3. Create lib/plan-insight/types.ts, readSessionContext.ts, generatePerspective.ts.
+   - Read adjacent session context JSONL when available, with graceful fallback when inaccessible.
+   - Integrate with existing STC/coaia/Langfuse patterns if discoverable.
+   - Log/represent both success and failure trace paths. Do not fake external success.
+4. Produce a read-only external hook proposal artifact in the PDE folder for /src/scripts/claude_hooks/pre_tool_use_hook.sh.
+   - Include POST payload with inline plan_content via jq -Rs, plan_path, plan_filename, session_id, session_folder, source_agent.
+   - Include polling GET /api/session/plan-insight/{job_id} and writing miette_perspective.md.
+   - Keep legacy miette_claude_plan_perspective_claude.sh fallback until platform validation passes.
+5. Produce one final concise report in the PDE folder: COPILOT-WAVE1-REPORT.md.
+
+Scope boundaries:
+- Allowed to edit /a/src/Miadi-18 app/lib/test/PDE files needed for issue #354.
+- Do not edit /src/Miadi, /src/scripts, /src/miette, or unrelated dirty files.
+- Do not commit, push, create GitHub issues, install services, or restart long-lived production services.
+
+Evidence/lane requirements:
+- Inspect app/api/session existing route conventions.
+- Inspect app/api/stc existing route conventions.
+- Inspect lib/pde or API job/storage patterns before choosing job state storage.
+- Inspect coaia/langfuse guidance under lib/coaia-narrative/llms if using trace integration.
+- Use structured lanes/subagents for route-pattern review, STC/trace review, job-state/idempotency review, and validation review. In the final report state Execution method, Subagents/lanes used, Evidence surfaces inspected, Context-preservation notes.
+
+Validation:
+- Run the autonomous validation loop without asking a human between steps:
+  1. inspect existing route/storage conventions,
+  2. implement,
+  3. run `pnpm type-check`,
+  4. run `pnpm lint`,
+  5. if baseline repo noise blocks full checks, record the full-check failure output and then run/derive the narrowest targeted checks for the new files,
+  6. fix issues found in new files and repeat targeted validation until the new plan-insight files are clean or a real external blocker is documented.
+- Do not claim completion if validation is only deferred.
+- If any required environment variable for live Redis/Langfuse/STC smoke is missing, record the missing variable and still perform static/type validation and unit-level behavior checks where possible.
+
+Completion report sections:
+- Changed files
+- Implementation choices
+- External hook proposal path
+- Validation commands and outputs
+- Chronicle-readiness notes: what metadata is now available for future miadi-chronicle/voice-episodes pre-production
+- Blockers/follow-ups

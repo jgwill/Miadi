@@ -76,10 +76,15 @@ export default function PdeDetailPage() {
 
   return (
     <div className="space-y-8">
-      {/* Back link */}
-      <Link href="/pde">
-        <Button variant="ghost" size="sm">← Back to dashboard</Button>
-      </Link>
+      {/* Back link + ceremony link */}
+      <div className="flex items-center justify-between">
+        <Link href="/pde">
+          <Button variant="ghost" size="sm">← Back to dashboard</Button>
+        </Link>
+        <Link href={`/pde/${uuid}/ceremony`}>
+          <Button variant="outline" size="sm">View ceremony →</Button>
+        </Link>
+      </div>
 
       {/* Primary Intent */}
       <Card>

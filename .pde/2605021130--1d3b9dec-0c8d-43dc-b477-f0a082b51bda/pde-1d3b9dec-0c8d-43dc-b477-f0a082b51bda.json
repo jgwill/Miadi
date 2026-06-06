@@ -1,0 +1,271 @@
+{
+  "id": "1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "timestamp": "2026-05-02T15:30:17.064Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Milestone: Optimal Prompt-Decomposition-Engine Management inside Miadi (jgwill/Miadi#milestone-6). Due: 2026-05-03T00:00:00Z. State: open.",
+  "result": {
+    "primary": {
+      "action": "design and implement",
+      "target": "optimal Prompt Decomposition Engine (PDE) management system within Miadi",
+      "urgency": "session",
+      "confidence": 0.85
+    },
+    "secondary": [
+      {
+        "action": "audit",
+        "target": "current PDE implementation and usage patterns",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "identify",
+        "target": "gaps between current PDE state and optimal management",
+        "implicit": true,
+        "dependency": "audit current PDE implementation",
+        "confidence": 0.75
+      },
+      {
+        "action": "define",
+        "target": "optimal PDE management criteria and integration points",
+        "implicit": false,
+        "dependency": "identify gaps",
+        "confidence": 0.8
+      },
+      {
+        "action": "design",
+        "target": "PDE workflow integration with MCP, rispecs, and narrative systems",
+        "implicit": true,
+        "dependency": "define optimal criteria",
+        "confidence": 0.7
+      },
+      {
+        "action": "implement",
+        "target": "PDE management enhancements and tooling",
+        "implicit": false,
+        "dependency": "design workflow integration",
+        "confidence": 0.85
+      },
+      {
+        "action": "validate",
+        "target": "PDE integration with Miadi workflows",
+        "implicit": true,
+        "dependency": "implement enhancements",
+        "confidence": 0.8
+      },
+      {
+        "action": "document",
+        "target": "PDE usage patterns and best practices",
+        "implicit": true,
+        "dependency": "validate integration",
+        "confidence": 0.75
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "rispecs/pde/*.md",
+        "lib/pde/*.ts",
+        "app/api/pde/*.ts",
+        ".pde/**/*",
+        "CLAUDE.md",
+        "llms/llms-rise-framework.txt",
+        "mcp_server/src/tools/*pde*.ts"
+      ],
+      "tools_required": [
+        "Glob",
+        "Grep",
+        "Read",
+        "Edit",
+        "Write",
+        "Task"
+      ],
+      "assumptions": [
+        "PDE is already implemented in some form within Miadi",
+        "There exists a .pde/ directory with PDE artifacts",
+        "PDE is related to RISE framework and rispecs",
+        "MCP tools may already expose PDE functionality",
+        "Optimal management implies improvement over current state"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "rispecs/pde/pde-management-optimal.rispec.md",
+        "rispecs/pde/pde-workflow-integration.rispec.md",
+        "docs/pde-usage-guide.md"
+      ],
+      "updates": [
+        "lib/pde/*.ts",
+        "app/api/pde/*.ts",
+        "mcp_server/src/tools/*pde*.ts",
+        "CLAUDE.md",
+        "rispecs/README.md"
+      ],
+      "communications": [
+        "GitHub issue breakdown for milestone-6",
+        "PDE management status documentation"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand what optimal PDE management means in Miadi context",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Envision PDE integration with narrative, MCP, and ceremony workflows",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Clarify PDE role in RISE framework and rispecs generation",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Research current PDE implementation locations and patterns",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Analyze .pde/ directory structure and artifact storage",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Investigate PDE-related MCP tools and API endpoints",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Study RISE framework dependencies on PDE",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate PDE workflow against Medicine Wheel directions",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Test PDE integration with rispecs generation",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Review PDE output quality and structural tension tracking",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Implement PDE management enhancements",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Create PDE usage documentation and best practices",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Integrate PDE with MCP tooling",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Establish PDE workflow automation",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Audit current PDE implementation and usage patterns",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Map PDE file locations and integration points",
+        "direction": "south",
+        "dependency": "Audit current PDE implementation",
+        "completed": false
+      },
+      {
+        "text": "Understand optimal PDE management requirements",
+        "direction": "east",
+        "dependency": "Map PDE file locations",
+        "completed": false
+      },
+      {
+        "text": "Identify gaps between current and optimal state",
+        "direction": "south",
+        "dependency": "Understand optimal requirements",
+        "completed": false
+      },
+      {
+        "text": "Design PDE workflow integration strategy",
+        "direction": "east",
+        "dependency": "Identify gaps",
+        "completed": false
+      },
+      {
+        "text": "Implement PDE management enhancements",
+        "direction": "north",
+        "dependency": "Design workflow integration",
+        "completed": false
+      },
+      {
+        "text": "Create PDE rispecs and documentation",
+        "direction": "north",
+        "dependency": "Implement enhancements",
+        "completed": false
+      },
+      {
+        "text": "Validate PDE integration with Miadi systems",
+        "direction": "west",
+        "dependency": "Create rispecs",
+        "completed": false
+      },
+      {
+        "text": "Document PDE best practices and patterns",
+        "direction": "north",
+        "dependency": "Validate integration",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What constitutes 'optimal' PDE management",
+        "suggestion": "Define success criteria: performance, integration depth, narrative coherence, or ceremony alignment?"
+      },
+      {
+        "text": "Scope boundary between PDE and RISE framework",
+        "suggestion": "Clarify if this focuses on PDE tooling, RISE integration, or both"
+      },
+      {
+        "text": "Priority between enhancement vs documentation",
+        "suggestion": "Determine if immediate improvement or comprehensive documentation is primary goal"
+      },
+      {
+        "text": "Integration depth with MCP vs standalone PDE",
+        "suggestion": "Decide if PDE should be primarily MCP-exposed or independently accessible"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605021130--1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "pde_dir": "/src/Miadi/.pde/2605021130--1d3b9dec-0c8d-43dc-b477-f0a082b51bda",
+  "child_kind": "milestone"
+}
