@@ -514,6 +514,8 @@ class TideStudio(App):
         args: list[str],
         cwd: Path | None = None,
     ) -> subprocess.CompletedProcess[str] | None:
+        env = os.environ.copy()
+        env["TIDE_ALLOW_NON_INTERACTIVE_RUN"] = "1"
         try:
             return await asyncio.to_thread(
                 subprocess.run,
@@ -522,6 +524,7 @@ class TideStudio(App):
                 capture_output=True,
                 text=True,
                 check=False,
+                env=env,
             )
         except FileNotFoundError:
             self.notify("`tide` executable not found in PATH.", severity="error")

@@ -1417,14 +1417,16 @@ def session_archive(ctx: click.Context, name: str) -> None:
 def _require_controller_execution(cfg: NavigatorConfig, action: str) -> None:
     if cfg.mode != NavigatorMode.ACTIVE_CONTROLLER:
         console.print(
-            f"[yellow]{action} requires ACTIVE_CONTROLLER mode.[/yellow]\n"
             "  From your local terminal run:\n"
             "    [bold]tide mode controller[/bold]\n"
             "  Then re-run this command with [bold]--run[/bold].\n"
-            "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself."
+            "  Or omit [bold]--run[/bold] to get a dry-run with the exact tmux commands to run yourself.\n"
+            f"[yellow]⚠ {action} requires ACTIVE_CONTROLLER mode.[/yellow]"
         )
         sys.exit(2)
-    if not sys.stdin.isatty():
+
+    # Permit non-interactive execution if TIDE_ALLOW_NON_INTERACTIVE_RUN is set (e.g. from Tide Studio)
+    if not sys.stdin.isatty() and os.environ.get("TIDE_ALLOW_NON_INTERACTIVE_RUN") != "1":
         console.print(
             f"[yellow]{action} requires an interactive local terminal.[/yellow] "
             "Run the printed dry-run commands manually from your shell."
