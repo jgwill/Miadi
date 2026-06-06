@@ -115,6 +115,11 @@ case "$BOT_NAME" in
         STATE_MEANING="The learning lives well within"
         DIRECTION="NORTH"  # Wisdom, completion
         ;;
+    "stckin")
+        STATE_VAI="bimaadad"  # "it lives" - relation is being held and integrated
+        STATE_MEANING="The relationship pattern is being held in reflection"
+        DIRECTION="WEST"  # Reflection, integration
+        ;;
     *)
         STATE_VAI="bimaadad"  # "it lives" (vii) - Generic existence
         STATE_MEANING="The entity has being"
@@ -130,7 +135,7 @@ echo "   💭 Meaning: $STATE_MEANING" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# DETECT @stcgoal, @stcissue, @stcmastery MENTIONS
+# DETECT @stcgoal, @stcissue, @stcmastery, @stckin MENTIONS
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 CONTENT_TO_SCAN="${ISSUE_TITLE} ${ISSUE_BODY} ${COMMENT_BODY}"
@@ -139,11 +144,13 @@ CONTENT_TO_SCAN="${ISSUE_TITLE} ${ISSUE_BODY} ${COMMENT_BODY}"
 GOAL_MENTIONS=$(echo "$CONTENT_TO_SCAN" | grep -oiE '@stcgoal' | wc -l)
 ISSUE_MENTIONS=$(echo "$CONTENT_TO_SCAN" | grep -oiE '@stcissue' | wc -l)
 MASTERY_MENTIONS=$(echo "$CONTENT_TO_SCAN" | grep -oiE '@stcmastery' | wc -l)
+KIN_MENTIONS=$(echo "$CONTENT_TO_SCAN" | grep -oiE '@stckin' | wc -l)
 
 echo "📊 STC Bot Mentions Detected (Read-Only Analysis):" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "   🎯 @stcgoal: $GOAL_MENTIONS" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "   📋 @stcissue: $ISSUE_MENTIONS" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "   🎓 @stcmastery: $MASTERY_MENTIONS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🤝 @stckin: $KIN_MENTIONS" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -162,7 +169,7 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 LOG_ENTRY=$(jq -n \
   --arg ts "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" \
-  --arg label "hook.mino-bimaadizi-daa" \
+  --arg entryLabel "hook.mino-bimaadizi-daa" \
   --arg bot "$BOT_NAME" \
   --arg repo "$REPO_FULL_NAME" \
   --argjson issue "$ISSUE_NUMBER" \
@@ -172,22 +179,24 @@ LOG_ENTRY=$(jq -n \
   --argjson goalMentions "$GOAL_MENTIONS" \
   --argjson issueMentions "$ISSUE_MENTIONS" \
   --argjson masteryMentions "$MASTERY_MENTIONS" \
+  --argjson kinMentions "$KIN_MENTIONS" \
   '{
-    ts: $ts,
-    label: $label,
-    data: {
-      bot: $bot,
-      repo: $repo,
-      issue: $issue,
-      eventType: $eventType,
-      medicineWheel: {
-        direction: $direction,
-        stateVai: $stateVai
+    "ts": $ts,
+    "label": $entryLabel,
+    "data": {
+      "bot": $bot,
+      "repo": $repo,
+      "issue": $issue,
+      "eventType": $eventType,
+      "medicineWheel": {
+        "direction": $direction,
+        "stateVai": $stateVai
       },
-      mentions: {
-        stcgoal: $goalMentions,
-        stcissue: $issueMentions,
-        stcmastery: $masteryMentions
+      "mentions": {
+        "stcgoal": $goalMentions,
+        "stcissue": $issueMentions,
+        "stcmastery": $masteryMentions,
+        "stckin": $kinMentions
       }
     }
   }')

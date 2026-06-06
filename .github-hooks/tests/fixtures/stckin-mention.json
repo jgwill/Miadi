@@ -1,0 +1,27 @@
+{
+  "eventType": "issue_comment",
+  "action": "created",
+  "repository": {
+    "owner": "jgwill",
+    "name": "Miadi",
+    "fullName": "jgwill/Miadi",
+    "url": "https://github.com/jgwill/Miadi"
+  },
+  "issue": {
+    "number": 243,
+    "title": "Initial STCKin support for Miadi",
+    "body": "We need to add @stckin in the same STC family as @stcgoal, @stcissue, and @stcmastery.",
+    "assignee": "stckin",
+    "labels": ["stc", "kinship"]
+  },
+  "comment": {
+    "author": "copilot-wave2",
+    "body": "@stckin please capture the lineage, siblings, and boundaries for this implementation before we broaden the runtime."
+  },
+  "mention": {
+    "context": "comment"
+  },
+  "sender": {
+    "login": "copilot-wave2"
+  }
+}

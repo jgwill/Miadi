@@ -6,6 +6,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import type { STCBotName } from '@/lib/stc-bot-detector';
 import { resolveWorkspace, STCWorkspace } from './workspace-resolver';
 import { trace } from '../tracer';
 
@@ -638,7 +639,7 @@ export function listFullWorkspaceCharts(repository: string): FullWorkspaceChart[
  */
 export function isAutoCommitEnabled(
   repository: string,
-  botName?: 'stcgoal' | 'stcissue' | 'stcmastery'
+  botName?: STCBotName
 ): boolean {
   const resolved = resolveWorkspace(repository);
   if (!resolved) return false;
@@ -650,7 +651,7 @@ export function isAutoCommitEnabled(
   
   // Default: check if any bot has autoSync enabled
   const bots = resolved.workspace.bots;
-  return bots.stcgoal.autoSync || bots.stcissue.autoSync || bots.stcmastery.autoSync;
+  return bots.stcgoal.autoSync || bots.stcissue.autoSync || bots.stcmastery.autoSync || bots.stckin.autoSync;
 }
 
 /**

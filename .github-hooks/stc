@@ -1,6 +1,6 @@
 #!/bin/bash
 # .github-hooks/stc
-# Common handler for all STC bots (stcgoal, stcissue, stcmastery)
+# Common handler for all STC bots (stcgoal, stcissue, stcmastery, stckin)
 # Processes unified STC bot logic and relational tracking
 # Resolves local workspace and processes STC files
 
@@ -76,6 +76,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   export STC_FILE_STCGOAL_EXISTS=$([ -f "$WORKSPACE_PATH/STCGOAL.md" ] && echo "true" || echo "false")
   export STC_FILE_STCISSUE_EXISTS=$([ -f "$WORKSPACE_PATH/STCISSUE.md" ] && echo "true" || echo "false")
   export STC_FILE_STCMASTERY_EXISTS=$([ -f "$WORKSPACE_PATH/STCMASTERY.md" ] && echo "true" || echo "false")
+  export STC_FILE_STCKIN_EXISTS=$([ -f "$WORKSPACE_PATH/STCKIN.md" ] && echo "true" || echo "false")
 fi
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -96,6 +97,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ]; then
   echo "   🎯 STCGOAL.md: $STC_FILE_STCGOAL_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "   📋 STCISSUE.md: $STC_FILE_STCISSUE_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "   🎓 STCMASTERY.md: $STC_FILE_STCMASTERY_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "   🤝 STCKIN.md: $STC_FILE_STCKIN_EXISTS" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
@@ -247,6 +249,73 @@ STCMASTERY_TEMPLATE
         echo "   ⚠ $STC_FILE not found - autoCreate disabled" | tee -a "$WEBHOOK_OUTPUT_FILE"
       fi
       ;;
+    "stckin")
+      STC_FILE="STCKIN.md"
+      if [ -f "$STC_FILE" ]; then
+        echo "   ✓ Found $STC_FILE - appending kinship observation" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        KINSHIP_ENTRY="
+## Kinship Thread from Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+
+### Identity and Purpose
+- Name: ${REPO_FULL_NAME}
+- Local role in this system: @stckin was asked to clarify or preserve relationship context for this work.
+- What this place tends / protects: ${COMMENT_BODY:-Capture the kinship obligations implied by this issue.}
+- What this place offers (its gifts): replayable relational context for future STC work.
+
+### Lineage and Relations
+- Ancestors: ${REPO_FULL_NAME}, KINSHIP.md, prior STC bot context.
+- Descendants: follow-up issues, charts, or files that should inherit this relation.
+- Siblings: @stcgoal, @stcissue, @stcmastery.
+- Related hubs: /workspace/repos/miadisabelle/mia-awesome-copilot/STCKIN.md, /src/Miadi/KINSHIP.md.
+
+### Responsibilities and Boundaries
+- Responsibilities: keep relational context visible before new structural changes land.
+- Reciprocity: name the relation explicitly so later waves can continue it without guessing.
+- Boundaries and NOs: do not invent ungrounded kinship claims beyond the webhook context and repository docs.
+- Special protocols: review this note alongside KINSHIP.md when a relation becomes long-lived.
+
+### Accountability and Change Log
+- Steward(s): ${COMMENT_AUTHOR}
+- Review rhythm: revisit when the issue, chart, or parent relation changes materially.
+- [$(date -u +%Y-%m-%d)] @stckin - recorded kinship context from ${EVENT_TYPE} on issue #${ISSUE_NUMBER}.
+"
+        echo "$KINSHIP_ENTRY" >> "$STC_FILE"
+        echo "   ✓ Appended kinship observation to $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      elif [ "$WORKSPACE_AUTOCREATE" = "true" ]; then
+        echo "   📝 Creating $STC_FILE (autoCreate enabled)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        cat > "$STC_FILE" <<STCKIN_TEMPLATE
+# STC Kinship
+
+## Kinship Thread from Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+
+### Identity and Purpose
+- Name: ${REPO_FULL_NAME}
+- Local role in this system: @stckin captures relational continuity for this workspace.
+- What this place tends / protects: ${COMMENT_BODY:-Describe the relation or accountability this issue touches.}
+- What this place offers (its gifts): a reusable kinship record for future waves.
+
+### Lineage and Relations
+- Ancestors: ${REPO_FULL_NAME}, /src/Miadi/KINSHIP.md, STC.md.
+- Descendants: follow-up issues, child sessions, or subdirectories inheriting this relation.
+- Siblings: @stcgoal, @stcissue, @stcmastery.
+- Related hubs: /workspace/repos/miadisabelle/mia-awesome-copilot/STCKIN.md.
+
+### Responsibilities and Boundaries
+- Responsibilities: keep relationship context visible when planning or editing.
+- Reciprocity: acknowledge where patterns or teachings came from before reusing them.
+- Boundaries and NOs: do not claim consent, lineage, or responsibilities not grounded in repo evidence.
+- Special protocols: review against KINSHIP.md before publishing or refactoring relation-heavy areas.
+
+### Accountability and Change Log
+- Steward(s): ${COMMENT_AUTHOR}
+- Review rhythm: revisit when issue #${ISSUE_NUMBER} changes state or spawns follow-up work.
+- [$(date -u +%Y-%m-%d)] @stckin - initialized kinship record from ${EVENT_TYPE}.
+STCKIN_TEMPLATE
+        echo "   ✓ Created $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      else
+        echo "   ⚠ $STC_FILE not found - autoCreate disabled" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      fi
+      ;;
   esac
   
   # Also update the master STC.md if it exists
@@ -383,6 +452,11 @@ case "$BOT_NAME" in
     CEREMONY_INTERP="Learning journey honored"
     STORY_INTERP="Development milestone marked"
     ;;
+  "stckin")
+    ENGINEER_INTERP="Kinship mapping engaged"
+    CEREMONY_INTERP="Relationships and boundaries acknowledged"
+    STORY_INTERP="Lineage and bridge scene recorded"
+    ;;
   *)
     ENGINEER_INTERP="STC processing"
     CEREMONY_INTERP="Intention acknowledged"
@@ -446,6 +520,11 @@ case "$BOT_NAME" in
     NARRATIVE_FUNCTION="growth_milestone"
     ACT=3
     PHASE="resolution"
+    ;;
+  "stckin")
+    NARRATIVE_FUNCTION="relationship_mapped"
+    ACT=2
+    PHASE="integration"
     ;;
   *)
     NARRATIVE_FUNCTION="event_processed"

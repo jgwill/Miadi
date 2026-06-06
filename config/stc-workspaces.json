@@ -738,6 +738,112 @@
       },
       "createdAt": "2026-04-17T15:42:16.777Z",
       "updatedAt": "2026-04-17T15:42:16.777Z"
+    },
+    {
+      "id": "jgwill-miadi-orchestration-kit",
+      "repository": "jgwill/miadi-orchestration-kit",
+      "localPath": "/workspace/repos/jgwill/miadi-orchestration-kit",
+      "description": "Will be used as part of jgwill/Miadi#243 which will be a Milestone where we have all that we need to orchestrate sessions from any type of agents.",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-25T12:27:30.233Z",
+      "updatedAt": "2026-04-25T12:27:30.232Z"
+    },
+    {
+      "id": "jgwill-mcp-pde",
+      "repository": "jgwill/mcp-pde",
+      "localPath": "/src/mcp-pde",
+      "description": "Migrated MCP-PDE first generation of the PDE as MCP.  Still used in some context",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md",
+          "STCKIN.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stckin": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-26T09:20:53.686Z",
+      "updatedAt": "2026-04-26T09:20:53.685Z"
+    },
+    {
+      "id": "jgwill-mia-code",
+      "repository": "jgwill/mia-code",
+      "localPath": "/src/mia-code",
+      "description": "Mia-code was migrated to its own repo from jgwill/src#332",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md",
+          "STCKIN.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stckin": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-04-27T16:03:49.850Z",
+      "updatedAt": "2026-04-27T16:03:49.850Z"
     }
   ],
   "defaults": {

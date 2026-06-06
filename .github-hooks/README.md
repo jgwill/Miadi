@@ -6,6 +6,11 @@ Local hook system for GitHub webhook events, analogous to `.git/hooks`.
 
 \`\`\`
 .github-hooks/
+├── stc                       # Shared STC bot handler
+├── stcgoal                   # Goal tracking bot hook
+├── stcissue                  # Current-reality / issue tracking bot hook
+├── stcmastery                # Mastery tracking bot hook
+├── stckin                    # Kinship tracking bot hook
 ├── push                      # Triggered on push events
 ├── issues                    # Triggered on issue events (with narrative analysis)
 ├── issue_comment             # Triggered on issue comment events
@@ -101,6 +106,8 @@ GitHub → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Ex
 
 ### Issue Event Processing with Narrative Intelligence
 
+When issue or comment events mention an STC bot, the webhook flow can invoke `stcgoal`, `stcissue`, `stcmastery`, or `stckin` through `lib/stc-bot-detector.ts`, then delegate into the shared `.github-hooks/stc` handler.
+
 When an issue event occurs, the `issues` hook orchestrates three-universe narrative analysis:
 
 \`\`\`
@@ -121,6 +128,12 @@ issues hook triggered
 - 🔧 **Engineer World (Mia)**: Technical classification, priority assessment
 - 🟣 **Ceremony World (Ava8)**: Relational implications, community impact
 - 🌸 **Story Engine World (Miette)**: Narrative function, story beats
+
+**STC Bot Family:**
+- `@stcgoal` — desired outcomes and directional intent
+- `@stcissue` — current reality and tensions needing care
+- `@stcmastery` — learning and competency progression
+- `@stckin` — kinship, lineage, and relational boundaries
 
 Story beats are created in Redis and traced in Langfuse for agent coordination.
 
