@@ -563,16 +563,31 @@ class TideStudio(App):
                         scenes.append(sc)
 
                 # Filter sessions: show active ones or those matching the project name
+                # or those that were recently active/created
                 project_name = self.project.name.lower() if self.project else ""
+                now = datetime.now(timezone.utc)
                 for s in all_sessions:
                     s_name = getattr(s, "name", "").lower()
+                    
+                    # 1. Match by project name
                     if project_name and project_name in s_name:
                         sessions.append(s)
-                    elif not project_name:
-                        # If no project, show all sessions (fallback)
+                        continue
+                        
+                    # 2. Match by recency (created/active in last 4 hours)
+                    try:
+                        last_active = datetime.fromisoformat(getattr(s, "last_active", ""))
+                        if last_active.tzinfo is None:
+                            last_active = last_active.replace(tzinfo=timezone.utc)
+                        if (now - last_active).total_seconds() < 14400:  # 4 hours
+                            sessions.append(s)
+                            continue
+                    except (ValueError, TypeError):
+                        pass
+
+                    # 3. Fallback: if we have very few sessions total, just show them
+                    if len(all_sessions) < 10:
                         sessions.append(s)
-                    # Also include sessions that were active in this directory
-                    # (Implementation detail: we'd need to check snapshot CWDs here)
 
             except Exception as exc:
                 self.notify(f"Workspace load failed: {exc}", severity="warning")
