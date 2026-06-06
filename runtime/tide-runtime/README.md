@@ -343,6 +343,18 @@ tide mode controller
 tide mode observer
 ```
 
+### Tide Studio
+
+```bash
+tide studio --cwd /path/to/workspace
+```
+
+Tide Studio is the Textual workspace cockpit. The Explorer opens directories,
+opens `.miadi/tide.yaml` project configs, and previews small UTF-8 text files.
+File preview is read-only in observer mode. When the operator has explicitly
+enabled controller mode, the file panel becomes editable and writes only after
+Save or `Ctrl+S`.
+
 ### Daemon
 
 ```bash

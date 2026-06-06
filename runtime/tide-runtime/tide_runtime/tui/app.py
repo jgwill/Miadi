@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
 from textual.message import Message
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static
+from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static, TextArea
 
 from .new_project_screen import NewProjectScreen
 from .project import (
@@ -34,6 +35,7 @@ from .project import (
 )
 
 _RUNTIME_IMPORT_ERROR: Exception | None = None
+_MAX_TEXT_PREVIEW_BYTES = 256 * 1024
 
 try:
     from tide_runtime.config import load_config
@@ -50,6 +52,46 @@ except Exception as exc:  # pragma: no cover - graceful fallback path
 def _mode_value(config: Any) -> str:
     mode = getattr(config, "mode", "observer") if config is not None else "observer"
     return getattr(mode, "value", str(mode))
+
+
+def _is_controller_mode(mode: str) -> bool:
+    return mode == "controller"
+
+
+@dataclass(frozen=True)
+class FileLoadResult:
+    path: Path
+    ok: bool
+    text: str = ""
+    message: str = ""
+
+
+def _load_text_preview(path: Path, max_bytes: int = _MAX_TEXT_PREVIEW_BYTES) -> FileLoadResult:
+    """Load a small UTF-8 text file for Studio preview/editing."""
+    target = path.expanduser().resolve()
+    try:
+        if not target.is_file():
+            return FileLoadResult(target, False, message="Not a regular file.")
+        size = target.stat().st_size
+        if size > max_bytes:
+            return FileLoadResult(
+                target,
+                False,
+                message=f"File is too large for Studio preview ({size} bytes; limit {max_bytes}).",
+            )
+        raw = target.read_bytes()
+    except OSError as exc:
+        return FileLoadResult(target, False, message=f"Unable to read file: {exc}")
+
+    if b"\x00" in raw:
+        return FileLoadResult(target, False, message="Binary-looking file skipped.")
+
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return FileLoadResult(target, False, message="Only UTF-8 text files are previewed.")
+
+    return FileLoadResult(target, True, text=text, message=f"{len(raw)} bytes")
 
 
 class FileExplorerEntry(ListItem):
@@ -69,6 +111,11 @@ class FileExplorer(Static):
             super().__init__()
 
     class ProjectFileSelected(Message):
+        def __init__(self, path: Path) -> None:
+            self.path = path
+            super().__init__()
+
+    class FileSelected(Message):
         def __init__(self, path: Path) -> None:
             self.path = path
             super().__init__()
@@ -140,6 +187,8 @@ class FileExplorer(Static):
             self.post_message(self.DirectoryChanged(item.path))
         elif is_current_project_file(item.path) or is_legacy_project_file(item.path):
             self.post_message(self.ProjectFileSelected(item.path))
+        elif item.path.is_file():
+            self.post_message(self.FileSelected(item.path))
 
 
 class ProjectInfo(Static):
@@ -238,6 +287,132 @@ class WorkspacePanel(Static):
         self.query_one(ProjectInfo).set_project(project, project_root)
 
 
+class FilePreviewPanel(Static):
+    """Preview and controller-gated editing for Explorer text files."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.selected_path: Path | None = None
+        self.mode_label = "observer"
+        self.loaded_ok = False
+        self.original_text = ""
+        self.dirty = False
+        self._loading_text = False
+        self._status_message = "Select a regular UTF-8 text file in Explorer."
+
+    def compose(self) -> ComposeResult:
+        with Vertical():
+            yield Static("", id="file-status")
+            yield TextArea(
+                "",
+                id="file-text",
+                read_only=True,
+                show_line_numbers=True,
+                soft_wrap=False,
+                tab_behavior="indent",
+            )
+            with Horizontal(id="file-actions"):
+                yield Button("Save", variant="success", id="file-save", disabled=True)
+                yield Button("Revert", id="file-revert", disabled=True)
+
+    def on_mount(self) -> None:
+        self.border_title = "📄 File"
+        self._sync_editor_state()
+
+    @property
+    def can_edit(self) -> bool:
+        return self.loaded_ok and _is_controller_mode(self.mode_label)
+
+    def set_mode(self, mode_label: str) -> None:
+        self.mode_label = mode_label
+        self._sync_editor_state()
+
+    def open_file(self, path: Path) -> FileLoadResult:
+        result = _load_text_preview(path)
+        self.selected_path = result.path
+        self.loaded_ok = result.ok
+        self.original_text = result.text if result.ok else ""
+        self.dirty = False
+        self._status_message = result.message
+
+        editor = self.query_one("#file-text", TextArea)
+        self._loading_text = True
+        try:
+            editor.load_text(result.text if result.ok else "")
+        finally:
+            self._loading_text = False
+
+        self._sync_editor_state()
+        return result
+
+    def save_selected_file(self) -> bool:
+        if self.selected_path is None or not self.loaded_ok:
+            self.notify("No editable text file is loaded.", severity="warning")
+            return False
+        if not self.can_edit:
+            self.notify("Saving files requires controller mode.", severity="warning")
+            self._sync_editor_state()
+            return False
+
+        text = self.query_one("#file-text", TextArea).text
+        try:
+            self.selected_path.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            self.notify(f"File save failed: {exc}", severity="error")
+            return False
+
+        self.original_text = text
+        self.dirty = False
+        self._status_message = "saved"
+        self.notify(f"Saved {self.selected_path.name}")
+        self._sync_editor_state()
+        return True
+
+    def revert_selected_file(self) -> bool:
+        if self.selected_path is None:
+            return False
+        result = self.open_file(self.selected_path)
+        if result.ok:
+            self.notify(f"Reverted {self.selected_path.name}")
+        else:
+            self.notify(result.message, severity="warning")
+        return result.ok
+
+    def _sync_editor_state(self) -> None:
+        editor = self.query_one("#file-text", TextArea)
+        editor.read_only = not self.can_edit
+
+        save = self.query_one("#file-save", Button)
+        revert = self.query_one("#file-revert", Button)
+        save.disabled = not (self.can_edit and self.dirty)
+        revert.disabled = not self.loaded_ok
+
+        if self.selected_path is None:
+            status = self._status_message
+        else:
+            access = "editable" if self.can_edit else "read-only"
+            dirty = "dirty" if self.dirty else "clean"
+            status = (
+                f"{escape(str(self.selected_path))}  |  {escape(access)}"
+                f"  |  {escape(dirty)}  |  {escape(self._status_message)}"
+            )
+        self.query_one("#file-status", Static).update(status)
+
+    def on_text_area_changed(self, event: TextArea.Changed) -> None:
+        if event.text_area.id != "file-text" or self._loading_text or not self.loaded_ok:
+            return
+        self.dirty = event.text_area.text != self.original_text
+        self._sync_editor_state()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "file-save":
+            event.stop()
+            self.save_selected_file()
+        elif event.button.id == "file-revert":
+            event.stop()
+            self.revert_selected_file()
+
+
 class StatusBar(Static):
     """Bottom status bar for cwd, domain, mode, and key hints."""
 
@@ -246,7 +421,7 @@ class StatusBar(Static):
         self.update(
             prefix
             + f"cwd: {escape(str(cwd))}  │  domain: [cyan]{escape(domain or 'unknown')}[/cyan]"
-            + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh q=quit ?=help"
+            + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh ctrl+s=save q=quit ?=help"
         )
 
 
@@ -344,11 +519,15 @@ class HelpScreen(ModalScreen[None]):
 - **a** — record the current directory as an active scene
 - **s** — create a named session for this workspace
 - **r** — reload explorer, sessions, scenes, and project metadata
-- **Enter** in the explorer opens directories or a project config file
+- **Ctrl+S** — save the loaded text file when Studio is in controller mode
+- **Enter** in the explorer opens directories, opens project configs, or previews regular UTF-8 text files
 
 Studio reads from `SessionStore`, `SceneStore`, and `.miadi/tide.yaml`
 without failing when those files do not exist yet. Legacy root project
 configs remain read-only compatibility inputs during migration.
+
+Explorer file preview is read-only in observer mode. In controller mode, the
+file panel becomes editable and writes only after an explicit Save.
         """
         with Container(id="help-dialog"):
             with Vertical():
@@ -393,9 +572,22 @@ class TideStudio(App):
         padding: 0 1;
     }
 
-    WorkspacePanel {
+    #main-pane {
         width: 1fr;
         height: 1fr;
+    }
+
+    FilePreviewPanel {
+        width: 1fr;
+        height: 2fr;
+        min-height: 12;
+        border: round $accent;
+        padding: 0 1;
+    }
+
+    WorkspacePanel {
+        width: 1fr;
+        height: 3fr;
         border: round $secondary;
         padding: 0 1;
     }
@@ -408,6 +600,28 @@ class TideStudio(App):
 
     #explorer-list {
         height: 1fr;
+    }
+
+    #file-status {
+        height: auto;
+        color: $text-muted;
+        margin-bottom: 1;
+    }
+
+    #file-text {
+        height: 1fr;
+        border: round $panel;
+    }
+
+    #file-actions {
+        height: auto;
+        margin-top: 1;
+        align-horizontal: right;
+    }
+
+    #file-save,
+    #file-revert {
+        margin-left: 1;
     }
 
     .section-title {
@@ -445,6 +659,7 @@ class TideStudio(App):
         ("a", "activate_scene", "Activate Scene"),
         ("s", "new_session", "New Session"),
         ("r", "refresh", "Refresh"),
+        ("ctrl+s", "save_file", "Save File"),
         ("?", "help", "Help"),
     ]
 
@@ -462,7 +677,9 @@ class TideStudio(App):
         yield Static(id="topbar")
         with Horizontal(id="body"):
             yield FileExplorer(self.cwd)
-            yield WorkspacePanel()
+            with Vertical(id="main-pane"):
+                yield FilePreviewPanel()
+                yield WorkspacePanel()
         yield StatusBar()
 
     def on_mount(self) -> None:
@@ -536,6 +753,7 @@ class TideStudio(App):
     async def _refresh_ui_state(self) -> None:
         self._load_runtime_context()
         workspace = self.query_one(WorkspacePanel)
+        self.query_one(FilePreviewPanel).set_mode(self.mode_label)
         workspace.set_loading(True)
         workspace.set_project(self.project, self.project_root)
         await self.query_one(FileExplorer).refresh_listing(self.cwd)
@@ -695,6 +913,9 @@ class TideStudio(App):
     def action_help(self) -> None:
         self.push_screen(HelpScreen())
 
+    def action_save_file(self) -> None:
+        self.query_one(FilePreviewPanel).save_selected_file()
+
     def on_file_explorer_directory_changed(self, message: FileExplorer.DirectoryChanged) -> None:
         self.cwd = message.path.resolve()
         self.refresh_workspace()
@@ -702,3 +923,10 @@ class TideStudio(App):
     def on_file_explorer_project_file_selected(self, message: FileExplorer.ProjectFileSelected) -> None:
         self.cwd = project_root_for_config_path(message.path).resolve()
         self.action_open_project()
+
+    def on_file_explorer_file_selected(self, message: FileExplorer.FileSelected) -> None:
+        result = self.query_one(FilePreviewPanel).open_file(message.path)
+        if result.ok:
+            self._update_chrome(f"Viewing {message.path.name}")
+        else:
+            self.notify(result.message, severity="warning")
