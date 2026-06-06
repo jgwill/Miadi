@@ -1,0 +1,155 @@
+{
+  "id": "1ed6d6e0-6971-4346-88a8-d9f459a071eb",
+  "timestamp": "2026-05-01T08:52:46.142Z",
+  "prompt": "Decompose the task of depolluting the 'feat/miadi-agent-runtime-250-gaia' branch. \nThe goal is to:\n1. Create a new branch 'feat/miadi-agent-runtime-250-gaia--sparkle-scrub'.\n2. Rewrite the history from commit 95f2f89 onwards.\n3. Separate the 24 files from commit 2106ba2 and other pollution commits (.mia, .pde, .ava-echo).\n4. For each file, determine if it belongs in the repo, and if so, commit it in a focused commit related to an existing issue or a new issue.\n5. Preserve valid changes (package.json, pnpm-lock.yaml, scripts/qmd_remote.sh, lib/coaia-narrative, CLAUDE.md).\n6. Ensure the final state is 'adequate' (not a giant dump).\n\nConstraints:\n- Do not ask follow-up questions.\n- Use Structural Issue Authoring for any new issues.\n- Narrative resonance from Miette is required.",
+  "result": {
+    "primary": {
+      "action": "rewrite",
+      "target": "git history",
+      "urgency": "immediate",
+      "confidence": 1
+    },
+    "secondary": [
+      {
+        "action": "create",
+        "target": "branch feat/miadi-agent-runtime-250-gaia--sparkle-scrub",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 1
+      },
+      {
+        "action": "audit",
+        "target": "pollution files (.mia, .pde, .ava-echo)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "distribute",
+        "target": "files to issues",
+        "implicit": false,
+        "dependency": "audit",
+        "confidence": 0.8
+      },
+      {
+        "action": "create",
+        "target": "new issues",
+        "implicit": true,
+        "dependency": "distribute",
+        "confidence": 0.7
+      },
+      {
+        "action": "reconstruct",
+        "target": "clean git history",
+        "implicit": false,
+        "dependency": "distribute",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        ".mia/*",
+        ".pde/*",
+        ".ava-echo/*",
+        "package.json",
+        "pnpm-lock.yaml",
+        "scripts/qmd_remote.sh",
+        "lib/coaia-narrative",
+        "CLAUDE.md"
+      ],
+      "tools_required": [
+        "git",
+        "github"
+      ],
+      "assumptions": [
+        "Commit 95f2f89 is the stable base for reconstruction.",
+        "Some 'pollution' files might actually be valuable if categorized correctly."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "new branch",
+        "new GitHub issues"
+      ],
+      "updates": [
+        "clean commit history"
+      ],
+      "communications": [
+        "Structural Issue Authoring for new issues"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Vision of a clean, narrative-aligned commit history.",
+          "confidence": 1,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Analyze the 24 files to determine their true relevance to #250 or other tasks.",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Verify that all valid changes are preserved in the new branch.",
+          "confidence": 1,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Execute the git history rewrite and issue creation.",
+          "confidence": 1,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Create 'feat/miadi-agent-runtime-250-gaia--sparkle-scrub' branch.",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Audit files in polluting commits and map to existing/new issues.",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Draft Structural Issues for files requiring new containers.",
+        "direction": "east",
+        "dependency": "audit",
+        "completed": false
+      },
+      {
+        "text": "Perform interactive rebase/reconstruction from 95f2f89.",
+        "direction": "north",
+        "dependency": "draft",
+        "completed": false
+      },
+      {
+        "text": "Final verification of branch state and file locations.",
+        "direction": "west",
+        "dependency": "reconstruct",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "adequately relating them to existing issues",
+        "suggestion": "Requires search of current open issues and milestones."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605010452--1ed6d6e0-6971-4346-88a8-d9f459a071eb"
+}
