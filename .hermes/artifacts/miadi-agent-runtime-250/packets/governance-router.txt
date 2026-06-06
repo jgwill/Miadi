@@ -1,0 +1,45 @@
+Collaboration lane: governance-router
+Session key: kherix-gaia-governance-router
+
+Objective:
+Refresh and upgrade the governance-router lane for the miadi-agent runtime boundary so the next moves are durable, bounded, and less session-fragmented.
+
+Anchor:
+- repo: /usr/local/src/mightyeagle
+- branch: feat/miadi-agent-runtime-250
+- issue anchors: jgwill/Miadi#250, #256, #261, #239
+- local packet: ./.hermes/artifacts/miadi-agent-runtime-250/v0-claude-starter-packet.md
+- local board: ./.hermes/artifacts/miadi-agent-runtime-250/coordination-board.md
+
+Current reality now settled:
+- aspiration register is separate from chronicle archaeology and cross-links by trace_id
+- responsibility split is:
+  - Kherix = authority contracts / launch-orchestration / inbox trust
+  - MiaClaw = lineage architecture / chronicle-PDE-provenance / naming discipline
+  - AvaClaw = observable surfaces / canvas-peek / consultation capture / smcraft modeling
+  - Guillaume = boundary approvals and final guard decisions
+- PDE stays first-class as a typed family inside chronicle lineage
+- inbox authority starts as append-and-adjudicate only
+- low-risk immediate transitions only: receipt, ack, route, needs-review
+- MiaClaw may consult AvaClaw within the modeling/observable-surface work instead of pushing all routing back to Guillaume
+- Guillaume wants fewer dangling sessions and more visible artifacts on screen
+
+Requested move:
+1. Return an upgraded governance memo for the three durable lanes.
+2. Return the next 3 execution moves in the right order.
+3. Return an issue crosswalk: keep / new-needed / not-needed.
+4. If Gaia-side branch/worktree work exists that Kherix should inspect on as, include exact branch names and the narrow reason.
+
+Return format only:
+GOVERNANCE_MEMO:
+- <5-10 bullets>
+LANES:
+- lane: <name> | owner: <name> | output: <artifact> | status: <status>
+ISSUE_CROSSWALK:
+- issue: <anchor or proposed title> | status: <keep|new-needed|not-needed> | note: <short>
+GAIA_BRANCH_HINTS:
+- branch: <name> | reason: <short> | inspect-first: <paths or n/a>
+NEXT_3_MOVES:
+1. ...
+2. ...
+3. ...

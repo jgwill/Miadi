@@ -36,6 +36,7 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | Phase 1 responsibility table | `./contracts/03-responsibility-table.spec.md` | Implementation-ready ownership split across Miadi, runtime, provider shim, and orchestration kit |
 | ACP session preset contract | `./contracts/04-acp-session-preset-contract.spec.md` | Miadi-owned workspace preset, anchors, metadata, and artifact routing above raw ACP |
 | Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific A2A interpretation; historical/reference until revalidated |
+| MAPE-K Architecture spec | `./ARCHITECTURE_MAPE-K.md` | Self-adaptive system breakdown (Monitor, Analyze, Plan, Execute, Knowledge) |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
 | GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |
 | GitHub issue #299 | `jgwill/Miadi#299` | Tracking anchor for the ACP-backed VS Code operator surface |
@@ -82,6 +83,16 @@ Miadi-Agent can run inside the Miadi service boundary and provide a durable agen
 - inspect and evolve the agent’s behavior
 - keep parity with Miadi-Code features
 - later move the runtime behind a clearer package/container boundary if needed
+
+## Architecture & Governance: The MAPE-K Loop
+
+The transition from a virtualized utility to a primary host process is governed by the MAPE-K architecture (Monitor, Analyze, Plan, Execute over Knowledge). In this model, Miadi-Agent acts as the central nervous system, orchestrating classical deterministic tools as co-processors.
+
+For the structural decomposition and implementation-facing guidance of this loop, refer to the following artifacts:
+- **MAPE-K Architecture spec**: `./ARCHITECTURE_MAPE-K.md`
+- **Governance PDE**: `.pde/2605221303--e5f2797c-8248-4eb9-b63a-81ad6ff84d8f/AGENTS.md`
+
+This PDE provides the structural roadmap for the self-adaptive execution boundary, detailing how the agent senses project state (Monitor) and actuators (Execute) work through context-aware launch configurations.
 
 ---
 
@@ -184,6 +195,15 @@ What remains Miadi-specific:
 
 The implementation-facing contract for this layer is `./contracts/04-acp-session-preset-contract.spec.md`. It defines the Miadi-owned preset and editor-session metadata that sit above the raw ACP `session/new`, `session/load`, `session/prompt`, `session/update`, permission, and cancellation flow already proven by `/workspace/repos/miadisabelle/hermes-vscode`.
 
+## Phase-1 Continuity And Governance Guardrails
+
+These guardrails are now part of the phase-1 runtime shape:
+
+- **Chronicle vs aspiration register**: chronicle artifacts record what happened; aspiration records hold desired states, tensions, hypotheses, and future-facing intent. They must remain separate durable artifacts and cross-link by `trace_id`.
+- **PDE lineage**: PDE stays first-class as a typed family within chronicle lineage; it should not be flattened into a generic note stream prematurely.
+- **Inbox authority**: inbox/event ingestion starts append-and-adjudicate only. Low-risk transitions such as `receipt`, `ack`, `route`, and `needs-review` may be whitelisted first, but semantic or execution state transitions require an explicit authority contract and approved scope.
+- **Visible surfaces**: consultation peek / canvas surfaces are read models built from canonical artifacts. They improve operator visibility but do not become the source of truth for authority or lineage.
+
 ---
 
 ## Creative Advancement Scenarios
@@ -221,6 +241,8 @@ The implementation-facing contract for this layer is `./contracts/04-acp-session
 - A local contracts surface exists under `./contracts/` for launch, orchestration, responsibility ownership, and ACP session presets.
 - Miadi-Agent can receive and execute delegated tasks in the Miadi service context.
 - Miadi-Agent can also be reached through an ACP-backed editor surface that preserves runtime session continuity.
+- Phase-1 artifacts preserve chronicle / aspiration separation while cross-linking through `trace_id`.
+- A visible operator read model can project lane state and linked artifacts without becoming authority-bearing.
 - The runtime supports the same core capabilities as Miadi-Code or a clearly documented equivalent.
 - The old “intelligent agent” idea is replaced by a concrete, inspectable runtime contract.
 

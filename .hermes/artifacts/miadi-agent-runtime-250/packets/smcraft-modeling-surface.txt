@@ -1,0 +1,43 @@
+Collaboration lane: smcraft-modeling-surface
+Session key: kherix-gaia-smcraft-modeling-surface
+
+Objective:
+Upgrade the SMCraft modeling surface into a visible handoff package with one meaningful next artifact and one codex-ready implementation wedge.
+
+Anchor:
+- repo: /usr/local/src/mightyeagle
+- branch: feat/miadi-agent-runtime-250
+- issue anchors: jgwill/Miadi#261 and related visibility/modeling work
+- local packet: ./.hermes/artifacts/miadi-agent-runtime-250/v0-claude-starter-packet.md
+
+Current reality now settled:
+- Ava's direction was: scaffold from settled contract first, keep Mia shaping durable issue/SMDF layer in parallel
+- Guillaume wants fewer dangling sessions, less micromanagement, and more visible results on screen
+- if AvaClaw is not directly reachable in this lane, MiaClaw should consult AvaClaw where modeling / observable-surface input is needed
+- prior modeling stance to preserve if still sound:
+  - rename ConsultationCapturedByAva -> ConsultationCaptured
+  - add ConsultationInProgress if it clarifies the pre-capture exchange
+  - keep PrFeedbackReady distinct if it is a real deliverable package
+
+Requested move:
+1. Return a revised SMDF handoff package outline.
+2. Return the state list and one textual state diagram.
+3. Draft one durable GitHub issue body for the canvas/peek or visible modeling surface lane, whichever is the truer downstream artifact.
+4. Return one codex-ready implementation wedge Kherix can delegate locally without waiting for the whole architecture.
+
+Return format only:
+SMDF_HANDOFF:
+- artifact: <name>
+- sections: <comma-separated>
+STATE_REFACTOR:
+- state: <name> | role: <short>
+STATE_DIAGRAM:
+<text diagram>
+ISSUE_BODY:
+TITLE: <title>
+BODY:
+<markdown>
+CODEX_WEDGE:
+- goal: <short>
+- expected_paths: <comma-separated>
+- why_now: <short>

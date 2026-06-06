@@ -319,6 +319,13 @@ The normalized transcript must capture:
 
 Large payloads should be referenced as artifacts rather than embedded inline.
 
+## Phase-1 Lineage, Authority, And Read-Model Guardrails
+
+- Chronicle artifacts record what happened during orchestration; aspiration artifacts hold desired states, tensions, hypotheses, and future-facing intent. They remain separate durable artifacts and cross-link by `trace_id`.
+- PDE stays first-class inside chronicle lineage. A PDE artifact may be one chronicle lens, but orchestration should not flatten it into a generic text note prematurely.
+- Inbox or event ingestion starts append-and-adjudicate only. Phase-1 low-risk transitions such as `receipt`, `ack`, `route`, and `needs-review` may be normalized immediately, but semantic or execution state transitions require an explicit authority contract and approved scope.
+- Consultation peek / canvas surfaces are read models projected from canonical orchestration and launch artifacts. They may summarize state for operators, but they do not become the authority-bearing source of truth.
+
 ---
 
 ## Boundary Rules

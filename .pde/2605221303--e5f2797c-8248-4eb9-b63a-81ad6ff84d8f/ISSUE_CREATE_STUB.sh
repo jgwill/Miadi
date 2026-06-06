@@ -1,0 +1,1 @@
+issue_add "2605221303--e5f2797c-8248-4eb9-b63a-81ad6ff84d8f - " "claude --mcp-config etc/mcp-config-qmd-remote-eury.json --add-dir /src/coaia-narrative /src/coaia-agent/ /src/coaia-visualizer/ /usr/local/src/ironsilk/"
