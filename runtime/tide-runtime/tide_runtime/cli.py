@@ -146,25 +146,46 @@ def init_config(force: bool) -> None:
     config_dir.mkdir(parents=True, exist_ok=True)
 
     data_pkg = pkg_resources.files("tide_runtime") / "data"
+    
+    # Generic, user-friendly starter templates
+    STARTER_DOMAINS = """# Tide Runtime - Domain Registry
+# Define your organizing context buckets here.
+#
+# Domain detection signal priority (highest confidence wins):
+#   1. TIDE_DOMAIN env var       (confidence: 100)
+#   2. tmux_pattern match        (confidence:  90)
+#   3. git remote URL match      (confidence:  80)
+#   4. path roots prefix match   (confidence:  70)
+
+domains:
+  # - name: my-project
+  #   aliases: [mp]
+  #   roots:
+  #     - ~/src/my-project
+  #   remotes:
+  #     - "github.com/my-user/my-project"
+  #   tmux_pattern: "mp-*"
+"""
+
+    STARTER_CONFIG = """# Tide Runtime - Global Configuration
+mode: observer
+daemon_interval: 5.0
+controller:
+  ttl_minutes: 30
+  persist_across_restart: false
+"""
+
     targets = {
-        "config.yml": config_dir / "config.yml",
-        "domains.yml": config_dir / "domains.yml",
+        "config.yml": (config_dir / "config.yml", STARTER_CONFIG),
+        "domains.yml": (config_dir / "domains.yml", STARTER_DOMAINS),
     }
 
-    def _starter_bytes(src_name: str) -> bytes:
-        packaged = data_pkg / src_name
-        try:
-            return packaged.read_bytes()
-        except FileNotFoundError:
-            source_example = Path(__file__).resolve().parents[1] / "examples" / src_name
-            return source_example.read_bytes()
-
-    for src_name, dst in targets.items():
+    for filename, (dst, content) in targets.items():
         if dst.exists() and not force:
             console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
             continue
-        src_bytes = _starter_bytes(src_name)
-        dst.write_bytes(src_bytes)
+        
+        dst.write_text(content.strip() + "\\n", encoding="utf-8")
         console.print(f"[green]wrote[/green] {dst}")
 
     console.print(

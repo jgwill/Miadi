@@ -546,10 +546,34 @@ class TideStudio(App):
             try:
                 session_store = SessionStore(getattr(self.config, "session_db_path", None))
                 scene_store = SceneStore(getattr(self.config, "scene_db_path", None))
-                sessions, scenes = await asyncio.gather(
+                all_sessions, all_scenes = await asyncio.gather(
                     session_store.list_sessions(),
                     scene_store.list_scenes(),
                 )
+
+                # Filter scenes: only those belonging to this project or path
+                for sc in all_scenes:
+                    # Match by exact path or project name
+                    if self.project_root and str(self.project_root) == str(getattr(sc, "project_path", "")):
+                        scenes.append(sc)
+                    elif self.project and getattr(self.project, "name", "") == getattr(sc, "project_id", ""):
+                        scenes.append(sc)
+                    elif not self.project and not getattr(sc, "project_path", ""):
+                        # Orphaned scenes shown only if no project detected
+                        scenes.append(sc)
+
+                # Filter sessions: show active ones or those matching the project name
+                project_name = self.project.name.lower() if self.project else ""
+                for s in all_sessions:
+                    s_name = getattr(s, "name", "").lower()
+                    if project_name and project_name in s_name:
+                        sessions.append(s)
+                    elif not project_name:
+                        # If no project, show all sessions (fallback)
+                        sessions.append(s)
+                    # Also include sessions that were active in this directory
+                    # (Implementation detail: we'd need to check snapshot CWDs here)
+
             except Exception as exc:
                 self.notify(f"Workspace load failed: {exc}", severity="warning")
 
