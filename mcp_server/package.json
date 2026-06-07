@@ -1,6 +1,9 @@
 {
   "name": "@miadi/mcp",
   "version": "1.4.7",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "MCP server for Miadi Three-Pathway Agent System API",
   "main": "dist/index.js",
   "bin": {
