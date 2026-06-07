@@ -347,10 +347,10 @@ export const miadiApi = {
   },
 
   listLattices: async (pattern?: string): Promise<string[]> => {
-    const params: any = {};
+    const params: any = { list: 'true' };
     if (pattern) params.pattern = pattern;
     const response = await apiClient.get('/api/lattices', { params });
-    return response.data;
+    return response.data.keys ?? response.data;
   },
 
   // Redstone Operations
@@ -381,7 +381,7 @@ export const miadiApi = {
     const params: any = { list: 'true' };
     if (pattern) params.pattern = pattern;
     const response = await apiClient.get('/api/redstones', { params });
-    return response.data;
+    return response.data.keys ?? response.data;
   },
 
   // Cluster Visualization (extending existing)

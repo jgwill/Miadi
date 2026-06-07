@@ -62,15 +62,22 @@ This document tracks the known status of each MCP tool based on risp specs and i
 - ✅ `miadi-get-glyph-map`
 
 ### Data Structures Category (Untested ❔)
-- ❔ `miadi-get-lattice` - Implementation exists, needs validation
+- ❔ `miadi-get-lattice` - Uses correct `/api/lattice/{key}` path construction
 - ❔ `miadi-store-lattice`
 - ❔ `miadi-delete-lattice`
-- ❔ `miadi-list-lattices`
-- ❔ `miadi-get-redstone`
+- ❔ `miadi-list-lattices` - **Fixed**: `/api/lattices` GET was a broken single-key getter returning `400 "Please provide a Lattice key in the URL path"`; it is now a proper list/gather collection endpoint (mirrors `/api/redstones`)
+- ❔ `miadi-get-redstone` - Uses correct `/api/redstones/{key}` path construction
 - ❔ `miadi-store-redstone`
 - ❔ `miadi-delete-redstone`
 - ❔ `miadi-list-redstones`
 - ❔ `miadi-get-cluster-visualization`
+
+> **Note (data structures, path parameters)**: The MCP `api-client.ts` already
+> constructs per-key URLs for `get/store/delete` of redstones and lattices, and
+> the `/api/redstones/[key]` and `/api/lattice/[key]` route handlers consume the
+> path parameter correctly. The remaining mismatch — the `/api/lattices`
+> collection endpoint — has been fixed. `list-lattices` / `list-redstones` now
+> return a string array of keys.
 
 ### RAG Category (Untested ❔)
 - ❔ `miadi-rag-execute` - API endpoints exist, needs validation
@@ -82,6 +89,13 @@ This document tracks the known status of each MCP tool based on risp specs and i
 - ❔ `miadi-db-threeways-summary` - Implementation exists
 - ❔ `miadi-db-stats`
 - ❔ `miadi-db-health`
+
+> **Note (database intelligence)**: All three routes exist and are correctly
+> implemented. Reported `500`/`503` responses are runtime/environment failures
+> (e.g. Redis connectivity / credentials), not code defects: `health` returns
+> `503` only when `redis.ping()` fails, and `three-ways-summary` returns `500`
+> only when `redis.keys("*")` throws. Verify `KV_REST_API_URL` /
+> `KV_REST_API_TOKEN` and Redis availability when these errors occur.
 
 ### Integration Category (Untested ❔)
 - ❔ All integration tools - Implementations exist but not validated
@@ -118,5 +132,5 @@ This document tracks the known status of each MCP tool based on risp specs and i
 
 ---
 
-**Last Updated**: 2025-02-12  
+**Last Updated**: 2026-06-07  
 **Source**: Rispecs analysis + code review

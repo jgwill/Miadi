@@ -55,6 +55,15 @@ export function singularFallbackKey(key: string): string {
   return `lattice:${clean}`
 }
 
+// Re-export pure listing helpers (kept in a dependency-free module for testing).
+export {
+  LATTICE_LIST_DEFAULT_PATTERN,
+  normalizeLatticeListPattern,
+  stripLatticeListPrefix,
+  buildLatticeKeyList,
+} from "./lattice-listing"
+export type { LatticeKeyListResult } from "./lattice-listing"
+
 // ============================================================================
 // CONTENT DETECTION & PARSING
 // ============================================================================

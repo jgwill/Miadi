@@ -68,6 +68,13 @@ Roles provide convenient presets for different use cases, automatically enabling
 **Core Tools Added**:
 - `miadi-db-stats`, `miadi-db-threeways-summary`
 
+> **Status (2026-06-07)**: Data-structure tools are functional — the
+> `/api/lattices` listing endpoint was fixed (previously returned `400`).
+> Database-intelligence tools (`db-stats`, `db-threeways-summary`,
+> `db-health`) are implemented; any `500`/`503` is a Redis/runtime
+> environment issue, not a missing route. See
+> [`TOOL_STATUS.md`](./TOOL_STATUS.md) for per-tool detail.
+
 ---
 
 ### 4. Operator Role (⚙️)
