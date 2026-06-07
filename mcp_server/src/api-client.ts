@@ -41,7 +41,10 @@ import {
 
 dotenv.config();
 
-const EH_API_URL = process.env.EH_API_URL || 'http://localhost:3335';
+// MIADI_MCP_API_URL is THIS server's own backend portal (local Miadi API on :3335).
+// Named for the Miadi MCP server itself so it never collides with a generic
+// MIADI_API_URL / EH_API_URL that other layers or clients use for a different meaning.
+const MIADI_MCP_API_URL = process.env.MIADI_MCP_API_URL || 'http://localhost:3335';
 const EH_TOKEN = process.env.EH_TOKEN;
 
 if (!EH_TOKEN) {
@@ -49,12 +52,12 @@ if (!EH_TOKEN) {
   process.exit(1);
 }
 
-if (!process.env.EH_API_URL) {
-  console.log('⚠️ EH_API_URL not set. Defaulting to http://localhost:3335');
+if (!process.env.MIADI_MCP_API_URL) {
+  console.log('⚠️ MIADI_MCP_API_URL not set. Defaulting to http://localhost:3335');
 }
 
 const apiClient: AxiosInstance = axios.create({
-  baseURL: EH_API_URL,
+  baseURL: MIADI_MCP_API_URL,
   headers: {
     'Authorization': `Bearer ${EH_TOKEN}`,
     'Content-Type': 'application/json',
@@ -110,7 +113,7 @@ apiClient.interceptors.response.use(
 
 export const miadiApi = {
   // Base URL for direct fetch calls in tool files
-  baseUrl: EH_API_URL as string,
+  baseUrl: MIADI_MCP_API_URL as string,
 
   // Memory Operations
   getMemory: async (
