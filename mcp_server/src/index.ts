@@ -40,8 +40,8 @@ dotenv.config();
 // Validate required environment variables
 try {
   getEnvVar('EH_TOKEN');
-  getEnvVar('EH_API_URL');
-  console.error('✅ Environment variables validated');
+  const apiUrl = getEnvVar('EH_API_URL', 'http://localhost:3335');
+  console.error(`✅ Environment variables validated (API: ${apiUrl})`);
 } catch (error: any) {
   console.error('❌ Environment validation failed:', error.message);
   process.exit(1);

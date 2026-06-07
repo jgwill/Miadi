@@ -12,6 +12,12 @@ This document names the canonical "mother-tongue" event set for `@miadi/hooks-co
 and maps each agent's native event names onto it. It is an inventory artifact only:
 no legacy hook suite is modified by this work.
 
+It now also reserves the terminal-observation event set emitted below
+`hooks-core` by `tide-runtime`. That terminal layer is grounded by
+`/src/Miadi/foundations/tide-runtime-tmuxai/`: tmux pane roles, capture,
+observe->approve->exec->recapture, prepare/watch modes, squash/budget, and risk
+scoring. TmuxAI is treated as a proof pattern for the harness, not a dependency.
+
 ## Canonical Event Matrix
 
 | Canonical event | Claude native | Codex native | Gemini native | Hermes native | Copilot native | Notes |
@@ -32,6 +38,26 @@ no legacy hook suite is modified by this work.
 | `error.occurred` | - | - | - | - | `errorOccurred` | Copilot-only in the inventoried suites. |
 | `feedback.corrective` | synthetic `CorrectiveFeedback` under `UserPromptSubmit` | synthetic `CorrectiveFeedback` under `UserPromptSubmit` | synthetic `CorrectiveFeedback` under `BeforeAgent` | synthetic `corrective_feedback` under `pre_llm_call` | - | Ledger event derived from transcript/tool feedback review. |
 | `plan_or_pde.proposed` | inferred from `ExitPlanMode` tool use | inferred from `ExitPlanMode` tool use | inferred from plan-like tool use if present | unknown | unknown | Open question: should this canonical event be a plan-event or a PDE-event? Human decision required before API wiring. |
+
+## Terminal Observation Event Set
+
+These events are canonical `hooks-core` events, but they are not emitted by the
+provider hook suites above. They are emitted by a terminal sensor/harness such
+as `tide-runtime` after it observes tmux panes and enforces its own risk and
+approval lifecycle.
+
+| Canonical event | Emitting layer | Notes |
+|---|---|---|
+| `terminal.pane.observed` | `tide-runtime` sensor/harness | A tmux pane snapshot was captured with pane role, universe, window, command/output anchors, and redaction metadata when applicable. |
+| `terminal.exec.proposed` | `tide-runtime` sensor/harness | A command or action was proposed for an isolated exec pane after observation and risk scoring. |
+| `terminal.exec.approved` | `tide-runtime` sensor/harness | A human or configured policy approved a proposed terminal action. This should carry approver/policy provenance. |
+| `terminal.exec.completed` | `tide-runtime` sensor/harness | The approved action completed and the exec pane was recaptured with exit status and output anchors. |
+| `terminal.context.squashed` | `tide-runtime` sensor/harness | A budget-driven terminal/session summary was created as a derived read-model, not an authority over the raw event stream. |
+| `agent.handoff.created` | `tide-runtime`, `hooks-interpreter`, or worker | A structured handoff anchor was created for another agent or instance, including observation IDs, exec results, summaries, and next-step intent. |
+
+Terminal events should use the same envelope, idempotency, file sink, and
+optional HTTP sink as agent hook events. `hooks-core` owns their canonical shape;
+`tide-runtime` owns tmux capture, approval UX, command execution, and recapture.
 
 ## Hermes Outliers
 

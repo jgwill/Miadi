@@ -29,8 +29,8 @@ import { integrationTools } from './tools/integration-tools.js';
 // Validate required environment variables
 try {
   getEnvVar('EH_TOKEN');
-  getEnvVar('EH_API_URL');
-  console.log('✅ Environment variables validated');
+  const apiUrl = getEnvVar('EH_API_URL', 'http://localhost:3335');
+  console.log(`✅ Environment variables validated (API: ${apiUrl})`);
 } catch (error: any) {
   console.error('❌ Environment validation failed:', error.message);
   process.exit(1);

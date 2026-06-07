@@ -41,12 +41,16 @@ import {
 
 dotenv.config();
 
-const EH_API_URL = process.env.EH_API_URL;
+const EH_API_URL = process.env.EH_API_URL || 'http://localhost:3335';
 const EH_TOKEN = process.env.EH_TOKEN;
 
-if (!EH_API_URL || !EH_TOKEN) {
-  console.error('Missing EH_API_URL or EH_TOKEN environment variables.');
+if (!EH_TOKEN) {
+  console.error('Missing EH_TOKEN environment variable.');
   process.exit(1);
+}
+
+if (!process.env.EH_API_URL) {
+  console.log('⚠️ EH_API_URL not set. Defaulting to http://localhost:3335');
 }
 
 const apiClient: AxiosInstance = axios.create({

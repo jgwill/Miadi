@@ -95,9 +95,8 @@ load_environment() {
     fi
 
     if [[ -z "$EH_API_URL" ]]; then
-        echo "❌ Error: EH_API_URL environment variable is required"
-        echo "💡 Either export EH_API_URL or add it to $HOME/.env"
-        exit 1
+        echo "⚠️ Warning: EH_API_URL not set. Defaulting to http://localhost:3335"
+        export EH_API_URL="http://localhost:3335"
     fi
 }
 
