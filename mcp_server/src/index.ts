@@ -53,7 +53,7 @@ const toolRegistry = new ToolRegistry(parseToolSelection());
 // Create MCP server instance
 const server = new McpServer(
   {
-    name: "@miadi/mcp",
+    name: "miadi-mcp-server",
     version: "1.4.7",
   },
   {

@@ -1,5 +1,5 @@
 {
-  "name": "@miadi/mcp",
+  "name": "miadi-mcp-server",
   "version": "1.4.7",
   "publishConfig": {
     "access": "public"
@@ -7,8 +7,8 @@
   "description": "MCP server for Miadi Three-Pathway Agent System API",
   "main": "dist/index.js",
   "bin": {
-    "miadi-mcp": "dist/index.js",
-    "miadi-mcp-remote": "dist/index-remote.js"
+    "miadi-mcp-server": "dist/index.js",
+    "miadi-mcp-server-remote": "dist/index-remote.js"
   },
   "scripts": {
     "start": "node dist/index.js",

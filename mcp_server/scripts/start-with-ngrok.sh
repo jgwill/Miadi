@@ -167,7 +167,7 @@ else
     echo ""
     echo "   Claude.ai: Add as Remote MCP Server → URL: $NGROK_URL/mcp"
     echo "   VS Code:   settings.json → mcp.servers → url: $NGROK_URL/mcp"
-    echo "   npx:       miadi-mcp-remote (local mode, no tunnel needed)"
+    echo "   npx:       miadi-mcp-server-remote (local mode, no tunnel needed)"
     echo ""
     echo "🧪 Test:"
     echo "   curl $NGROK_URL/health"
