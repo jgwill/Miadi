@@ -62,6 +62,29 @@ const apiClient: AxiosInstance = axios.create({
   timeout: 30000, // 30 second timeout
 });
 
+const okOrDegradedStatus = (status: number) => (status >= 200 && status < 300) || status === 503;
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function encodeDataStructurePathKey(key: string, prefixes: string[]): string {
+  let cleanKey = safeDecodeURIComponent(String(key || '').trim());
+
+  for (const prefix of prefixes) {
+    if (cleanKey.startsWith(prefix)) {
+      cleanKey = cleanKey.slice(prefix.length);
+      break;
+    }
+  }
+
+  return encodeURIComponent(cleanKey);
+}
+
 // Response interceptor for error handling
 apiClient.interceptors.response.use(
   response => response,
@@ -71,7 +94,10 @@ apiClient.interceptors.response.use(
       const errorData = error.response.data;
       const message = errorData?.message || errorData?.error || `HTTP ${status} error`;
       console.error(`API Error: ${status} - ${message}`);
-      return Promise.reject(new Error(`API Error (${status}): ${message}`));
+      const apiError = new Error(`API Error (${status}): ${message}`);
+      (apiError as any).status = status;
+      (apiError as any).data = errorData;
+      return Promise.reject(apiError);
     } else if (error.request) {
       console.error('No response received from API:', error.request);
       return Promise.reject(new Error('No response received from Miadi API. Check network connectivity.'));
@@ -328,15 +354,17 @@ export const miadiApi = {
 
   // Lattice Operations
   getLattice: async (key: string): Promise<any> => {
-    const response = await apiClient.get(`/api/lattice/${encodeURIComponent(key)}`);
+    const pathKey = encodeDataStructurePathKey(key, ['lattices:', 'lattice:']);
+    const response = await apiClient.get(`/api/lattice/${pathKey}`);
     return response.data;
   },
 
   storeLattice: async (data: any): Promise<any> => {
     if (data.key) {
       // Store via individual key endpoint
-      const response = await apiClient.post(`/api/lattice/${encodeURIComponent(data.key)}`, {
-        value: data.content || data.value,
+      const pathKey = encodeDataStructurePathKey(data.key, ['lattices:', 'lattice:']);
+      const response = await apiClient.post(`/api/lattice/${pathKey}`, {
+        value: data.content ?? data.value,
         metadata: data.metadata
       });
       return response.data;
@@ -346,7 +374,8 @@ export const miadiApi = {
   },
 
   deleteLattice: async (key: string): Promise<any> => {
-    const response = await apiClient.delete(`/api/lattice/${encodeURIComponent(key)}`);
+    const pathKey = encodeDataStructurePathKey(key, ['lattices:', 'lattice:']);
+    const response = await apiClient.delete(`/api/lattice/${pathKey}`);
     return response.data;
   },
 
@@ -359,15 +388,17 @@ export const miadiApi = {
 
   // Redstone Operations
   getRedstone: async (key: string): Promise<any> => {
-    const response = await apiClient.get(`/api/redstones/${encodeURIComponent(key)}`);
+    const pathKey = encodeDataStructurePathKey(key, ['redstones:']);
+    const response = await apiClient.get(`/api/redstones/${pathKey}`);
     return response.data;
   },
 
   storeRedstone: async (data: any): Promise<any> => {
     if (data.key) {
       // Store via individual key endpoint
-      const response = await apiClient.post(`/api/redstones/${encodeURIComponent(data.key)}`, {
-        value: data.content || data.value,
+      const pathKey = encodeDataStructurePathKey(data.key, ['redstones:']);
+      const response = await apiClient.post(`/api/redstones/${pathKey}`, {
+        value: data.content ?? data.value,
         metadata: data.metadata
       });
       return response.data;
@@ -377,7 +408,8 @@ export const miadiApi = {
   },
 
   deleteRedstone: async (key: string): Promise<any> => {
-    const response = await apiClient.delete(`/api/redstones/${encodeURIComponent(key)}`);
+    const pathKey = encodeDataStructurePathKey(key, ['redstones:']);
+    const response = await apiClient.delete(`/api/redstones/${pathKey}`);
     return response.data;
   },
 
@@ -414,17 +446,23 @@ export const miadiApi = {
 
   // Database Intelligence
   getThreeWaysSummary: async (): Promise<any> => {
-    const response = await apiClient.get('/api/database-intelligence/three-ways-summary');
+    const response = await apiClient.get('/api/database-intelligence/three-ways-summary', {
+      validateStatus: okOrDegradedStatus
+    });
     return response.data;
   },
 
   getDatabaseStats: async (): Promise<any> => {
-    const response = await apiClient.get('/api/database-intelligence/stats');
+    const response = await apiClient.get('/api/database-intelligence/stats', {
+      validateStatus: okOrDegradedStatus
+    });
     return response.data;
   },
 
   analyzeDatabaseHealth: async (): Promise<any> => {
-    const response = await apiClient.get('/api/database-intelligence/health');
+    const response = await apiClient.get('/api/database-intelligence/health', {
+      validateStatus: okOrDegradedStatus
+    });
     return response.data;
   },
 

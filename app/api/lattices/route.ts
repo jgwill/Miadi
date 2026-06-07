@@ -12,9 +12,14 @@ function validateToken(request: Request, requireWriter = false): boolean {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return false
   const token = authHeader.substring(7)
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER
+    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
   }
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+  return (
+    token === process.env.ITERAX_TOKEN ||
+    token === process.env.ITERAX_TOKEN_READER ||
+    token === process.env.ITERAX_TOKEN_WRITER ||
+    token === process.env.THREEWAY_TOKEN
+  )
 }
 
 // GET endpoint to retrieve Lattice content via gather/list operations
