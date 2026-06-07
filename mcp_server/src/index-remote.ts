@@ -156,8 +156,8 @@ if (HIDE_UNACCEPTABLE) console.log(`🛡️ Hiding broken/partial tools`);
 
 // Create MCP server instance
 const server = new McpServer({
-  name: 'miadi-mcp-server',
-  version: '1.4.7'
+  name: '@miadi/mcp',
+  version: '1.4.8'
 }, {
   capabilities: {
     tools: {},
@@ -757,8 +757,8 @@ app.use(express.json({ limit: '10mb' }));
 app.get('/health', (req, res) => {
   res.json({
     status: 'healthy',
-    server: 'miadi-mcp-server',
-    version: '1.4.7',
+    server: '@miadi/mcp',
+    version: '1.4.8',
     tools: registeredCount,
     timestamp: new Date().toISOString()
   });
@@ -767,8 +767,8 @@ app.get('/health', (req, res) => {
 // Root info endpoint
 app.get('/', (req, res) => {
   res.json({
-    name: 'miadi-mcp-server',
-    version: '1.4.7',
+    name: '@miadi/mcp',
+    version: '1.4.8',
     description: 'Miadi Three-Pathway Agent System MCP Server (Official SDK)',
     tools: registeredCount,
     endpoints: {

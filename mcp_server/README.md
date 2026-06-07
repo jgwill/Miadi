@@ -1,20 +1,8 @@
-# 🛑 DEPRECATED: miadi-mcp-server
-
-> **Notice**: This package has been renamed to **[@miadi/mcp](https://www.npmjs.com/package/@miadi/mcp)**.
-> Please migrate to the new package to receive future updates.
->
-> ```bash
-> npm uninstall miadi-mcp-server
-> npm install @miadi/mcp
-> ```
-
----
-
 # Miadi MCP Server
 
 A **Model Context Protocol (MCP) server** that exposes the **Miadi Three-Pathway Agent System** as tools for Claude, VS Code, Copilot, and any MCP-compatible client.
 
-**Version**: 1.4.7 | **Tools**: 103 across 17 categories | **SDK**: Official MCP TypeScript SDK
+**Version**: 1.4.8 | **Tools**: 103 across 17 categories | **SDK**: Official MCP TypeScript SDK
 
 ---
 
@@ -23,7 +11,7 @@ A **Model Context Protocol (MCP) server** that exposes the **Miadi Three-Pathway
 ### Install & Run Locally
 
 \`\`\`bash
-npx miadi-mcp-server
+npx @miadi/mcp
 \`\`\`
 
 Or clone and build:
