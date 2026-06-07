@@ -123,10 +123,16 @@ EOF
     if [ -n "$BEAT_RESULT" ] && [ "$BEAT_RESULT" != "null" ]; then
       BEAT_ID=$(echo "$BEAT_RESULT" | jq -r '.beat_id // "unknown"')
       BEAT_MESSAGE=$(echo "$BEAT_RESULT" | jq -r '.message // "Beat created"')
-      
+      BEAT_STORAGE_KEY=$(echo "$BEAT_RESULT" | jq -r '.storage_keys.beat_hash // ""')
+      BEAT_LIST_KEY=$(echo "$BEAT_RESULT" | jq -r '.storage_keys.list_key // ""')
+
       if [ "$BEAT_ID" != "unknown" ] && [ "$BEAT_ID" != "null" ]; then
         echo "✅ Story Beat Created: $BEAT_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
         echo "   $BEAT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        if [ -n "$BEAT_STORAGE_KEY" ]; then
+          echo "   📦 Storage: Redis hash key: $BEAT_STORAGE_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+          echo "   📋 List: $BEAT_LIST_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        fi
       else
         echo "⚠️ Beat creation returned but no ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
       fi
