@@ -796,11 +796,20 @@ app.get('/mcp', handleMcpRequest);
 app.delete('/mcp', handleMcpRequest);
 
 // Start server
-app.listen(PORT, '0.0.0.0', () => {
+const httpServer = app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Miadi MCP Official Server listening on http://0.0.0.0:${PORT}`);
   console.log(`📡 MCP endpoint: http://0.0.0.0:${PORT}/mcp`);
   console.log(`🔧 Tools registered per session (first connection triggers count)`);
 });
+
+// Node's default keepAliveTimeout is 5s, which drops idle HTTP/SSE sockets while
+// a remote agent sits between MCP calls. Hold connections far longer so the agent
+// doesn't perceive a "connection dropped". headersTimeout must exceed keepAlive.
+const KEEPALIVE_MS = Number(process.env.MCP_KEEPALIVE_TIMEOUT_MS) || 120000;
+httpServer.keepAliveTimeout = KEEPALIVE_MS;
+httpServer.headersTimeout = KEEPALIVE_MS + 5000;
+httpServer.requestTimeout = 0; // no hard cap on long-lived SSE streams
+console.log(`⏱️  keepAliveTimeout=${KEEPALIVE_MS}ms headersTimeout=${KEEPALIVE_MS + 5000}ms requestTimeout=0`);
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
