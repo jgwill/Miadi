@@ -16,6 +16,9 @@ allowBuilds:
   tree-sitter: true
   tree-sitter-json: true
 
+minimumReleaseAgeExclude:
+  - mia-co@0.12.5
+
 onlyBuiltDependencies:
   - '@scarf/scarf'
   - '@tree-sitter-grammars/tree-sitter-yaml'
