@@ -14,7 +14,7 @@ routes import its typed verbs instead of each `exec()`-ing a hardcoded binary pa
 - `src/client.ts` — `resolveTideBin` (`TIDE_BIN` → `which tide` → legacy path), `runTideJson`
   (`execFile` arg-arrays, no shell), verbs `getContext` / `peek` / `steerProposal` / `send`,
   diagnostics `pingDaemon` / `describeTransport`, `TideError`.
-- `src/socket.ts` — daemon Unix-socket transport (`hermes.navigator.daemon.v1`): `resolveSocketPath`,
+- `src/socket.ts` — daemon Unix-socket transport (`miadi.tide.daemon.v2`): `resolveSocketPath`,
   `isSocketAvailable`, `daemonRequest`, `TideDaemonError`.
 - `src/index.ts` — re-exports.
 - `test/socket-transport.test.ts` — selection + fallback proof (fake daemon + fake bin); `npm test`.

@@ -7,7 +7,7 @@
     "cliCommand": "tide",
     "stateRootEnv": "MIADI_HOME",
     "defaultStateRoot": "~/.miadi/navigator",
-    "daemonContractVersion": "hermes.navigator.daemon.v1"
+    "daemonContractVersion": "miadi.tide.daemon.v2"
   },
   "type": "object",
   "$defs": {

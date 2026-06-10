@@ -3,7 +3,7 @@
 // without paying a Python interpreter spawn per request.
 //
 // Wire protocol (mirrors tide_runtime/daemon.py):
-//   contract: "hermes.navigator.daemon.v1"
+//   contract: "miadi.tide.daemon.v2"
 //   transport: newline-delimited JSON over a Unix domain socket
 //   request:  {contract_version, request_id, action, payload}
 //   response: {contract_version, request_id, ok, data}        (success)
@@ -23,7 +23,7 @@ import { statSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
-export const DAEMON_CONTRACT_VERSION = "hermes.navigator.daemon.v1"
+export const DAEMON_CONTRACT_VERSION = "miadi.tide.daemon.v2"
 
 const DEFAULT_DAEMON_TIMEOUT_MS = 5_000
 

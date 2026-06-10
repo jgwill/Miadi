@@ -5,7 +5,7 @@ export const TIDE_API_SCHEMA_ID = "https://miadi.dev/schemas/tide-api.schema.jso
 export const TIDE_CLI_COMMAND = "tide"
 export const TIDE_STATE_ROOT_ENV = "MIADI_HOME"
 export const TIDE_DEFAULT_STATE_ROOT = "~/.miadi/navigator"
-export const TIDE_DAEMON_CONTRACT_VERSION = "hermes.navigator.daemon.v1"
+export const TIDE_DAEMON_CONTRACT_VERSION = "miadi.tide.daemon.v2"
 
 export interface TerminalContext {
   tmux_pane: string
