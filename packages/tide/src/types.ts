@@ -1,6 +1,6 @@
 // Typed contract for the ironsilk `tide` runtime (`--format json` output).
 //
-// Source of truth today: runtime/hermes-navigator/hermes_navigator/models.py
+// Source of truth today: runtime/tide-runtime/tide_runtime/models.py
 //   (`ContextSnapshot.to_dict()`, `TerminalContext`). When the schema-first
 //   contract lands (`tide-api.schema.json`), these types are regenerated, not
 //   hand-edited. See README.md.

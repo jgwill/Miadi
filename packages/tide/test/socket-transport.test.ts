@@ -18,7 +18,7 @@ import { join } from "node:path"
 import { resolveSocketPath, isSocketAvailable } from "../src/socket"
 import { getContext, pingDaemon, describeTransport, resetTideBinCache } from "../src/client"
 
-const ENV_KEYS = ["TIDE_SOCKET", "TIDE_BIN", "HNAVIG_HOME", "HERMES_HOME"] as const
+const ENV_KEYS = ["TIDE_SOCKET", "TIDE_BIN", "MIADI_HOME"] as const
 type EnvSnapshot = Record<(typeof ENV_KEYS)[number], string | undefined>
 
 function snapshotEnv(): EnvSnapshot {
@@ -82,12 +82,11 @@ test("resolveSocketPath honors TIDE_SOCKET, else defaults under ~/.miadi/navigat
     assert.equal(resolveSocketPath(), "/tmp/explicit-test.sock")
 
     delete process.env.TIDE_SOCKET
-    delete process.env.HNAVIG_HOME
-    delete process.env.HERMES_HOME
+    delete process.env.MIADI_HOME
     assert.ok(resolveSocketPath().endsWith("/.miadi/navigator/daemon.sock"))
 
     delete process.env.TIDE_SOCKET
-    process.env.HNAVIG_HOME = "/tmp/state-x"
+    process.env.MIADI_HOME = "/tmp/state-x"
     assert.equal(resolveSocketPath(), "/tmp/state-x/daemon.sock")
   } finally {
     restoreEnv(snap)

@@ -2,7 +2,7 @@
 // versioned Unix-domain-socket protocol so the web layer can read live context
 // without paying a Python interpreter spawn per request.
 //
-// Wire protocol (mirrors hermes_navigator/daemon.py):
+// Wire protocol (mirrors tide_runtime/daemon.py):
 //   contract: "hermes.navigator.daemon.v1"
 //   transport: newline-delimited JSON over a Unix domain socket
 //   request:  {contract_version, request_id, action, payload}
@@ -12,7 +12,7 @@
 //
 // Socket path resolution mirrors the runtime's get_config_dir():
 //   TIDE_SOCKET (explicit full path)
-//   else  ${HNAVIG_HOME || HERMES_HOME || ~/.miadi/navigator}/daemon.sock
+//   else  ${MIADI_HOME || ~/.miadi/navigator}/daemon.sock
 //
 // This module never throws synchronously for "daemon absent" — callers test
 // `isSocketAvailable()` and fall back to the CLI transport (see client.ts).
@@ -33,11 +33,11 @@ function expandHome(p: string): string {
   return p
 }
 
-/** Resolve the daemon socket path: `TIDE_SOCKET` → `${HNAVIG_HOME|HERMES_HOME|~/.miadi/navigator}/daemon.sock`. */
+/** Resolve the daemon socket path: `TIDE_SOCKET` -> `${MIADI_HOME|~/.miadi/navigator}/daemon.sock`. */
 export function resolveSocketPath(): string {
   const explicit = process.env.TIDE_SOCKET?.trim()
   if (explicit) return expandHome(explicit)
-  const home = process.env.HNAVIG_HOME?.trim() || process.env.HERMES_HOME?.trim()
+  const home = process.env.MIADI_HOME?.trim()
   const dir = home ? expandHome(home) : join(homedir(), ".miadi", "navigator")
   return join(dir, "daemon.sock")
 }

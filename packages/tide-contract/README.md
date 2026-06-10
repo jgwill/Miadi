@@ -13,6 +13,7 @@ This package is the shared covenant between:
 
 - `schema/tide-api.schema.json` is the planned source of truth.
 - `src/index.ts` carries hand-written TypeScript types for this scaffold.
+- Runtime identity constants are exported from `src/index.ts` and mirrored in the schema `x-tide` metadata: `tide`, `MIADI_HOME`, `~/.miadi/navigator`, and `hermes.navigator.daemon.v1`.
 - Future work should generate the TypeScript types from the schema and validate IronSilk runtime payloads with Python `jsonschema`.
 
 ## Drift posture

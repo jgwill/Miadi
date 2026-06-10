@@ -15,6 +15,7 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 
 - `TIDE_BIN` env var → `which tide` → `LEGACY_TIDE_BIN` fallback (`/home/jgi/anaconda3/bin/tide`)
 - `TIDE_SOCKET` env var for socket path override
+- Socket default mirrors runtime state root: `${MIADI_HOME || ~/.miadi/navigator}/daemon.sock`
 - Operator verbs (`peek`, `steerProposal`, `send`) are CLI-only — daemon does not expose them
 
 ## Key Files
