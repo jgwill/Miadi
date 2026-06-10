@@ -54,7 +54,7 @@ const toolRegistry = new ToolRegistry(parseToolSelection());
 const server = new McpServer(
   {
     name: "@miadi/mcp",
-    version: "1.4.12",
+    version: "1.4.13",
   },
   {
     capabilities: {

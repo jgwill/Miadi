@@ -133,7 +133,7 @@ let sharedToolCount = 0;
 function createConfiguredServer(): McpServer {
   const server = new McpServer({
     name: '@miadi/mcp',
-    version: '1.4.12'
+    version: '1.4.13'
   }, {
     capabilities: {
       tools: {},
@@ -705,7 +705,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'healthy',
     server: '@miadi/mcp',
-    version: '1.4.12',
+    version: '1.4.13',
     tools: sharedToolCount,
     timestamp: new Date().toISOString()
   });
@@ -715,7 +715,7 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
   res.json({
     name: '@miadi/mcp',
-    version: '1.4.12',
+    version: '1.4.13',
     description: 'Miadi Three-Pathway Agent System MCP Server (Official SDK)',
     tools: sharedToolCount,
     endpoints: {
