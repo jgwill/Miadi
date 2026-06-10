@@ -8,7 +8,7 @@ related_issues:
   - "jgwill/Miadi#265"
 runtime: "tide_runtime.cli"
 entry_point: "runtime/tide-runtime"
-schema_version: "hermes.navigator.daemon.v1"
+schema_version: "miadi.tide.daemon.v2"
 
 # Semver versioning semantics:
 #   MAJOR — breaking contract change (skill_id increment required)

@@ -12,7 +12,7 @@ from typing import Any
 
 from tide_runtime import __version__
 from tide_runtime.config import NavigatorConfig
-from tide_runtime.daemon import query_daemon
+from tide_runtime.daemon import DAEMON_CONTRACT_VERSION, query_daemon
 from tide_runtime.paths import get_config_dir
 from tide_runtime.service import user_service_path
 
@@ -86,7 +86,7 @@ def _path_writable(path: Path) -> bool:
 
 def _check_daemon(cfg: NavigatorConfig) -> dict | None:
     request = {
-        "contract_version": "hermes.navigator.daemon.v1",
+        "contract_version": DAEMON_CONTRACT_VERSION,
         "request_id": "release-gate",
         "action": "ping",
     }
