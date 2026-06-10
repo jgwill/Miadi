@@ -1,8 +1,8 @@
 // Ref: jgwill/Miadi#265
-// Zellij KDL layout — Hermes Navigator status-bar configuration.
+// Zellij KDL layout — Tide Runtime status-bar configuration.
 //
 // This layout creates a workspace with a 2-row borderless plugin pane at the
-// bottom that renders the Hermes Navigator status bar.
+// bottom that renders the Tide Runtime status bar.
 //
 // Usage:
 //   zellij --layout layouts/hermes-status.kdl
@@ -10,7 +10,7 @@
 // Prerequisites:
 //   1. tide_runtime_plugin.wasm installed at ~/.config/zellij/plugins/
 //   2. tide-zellij-ingest script on PATH
-//   3. Hermes Navigator daemon running: tide daemon start
+//   3. Tide Runtime daemon running: tide daemon start
 //
 // Plugin permissions (prompted on first run):
 //   - RunCommands       — write events via tide-zellij-ingest
@@ -24,7 +24,7 @@ layout {
     // Main workspace pane — takes all available space above the status bar.
     pane
 
-    // Hermes Navigator status bar — 2 rows, no border, not selectable.
+    // Tide Runtime status bar — 2 rows, no border, not selectable.
     // The plugin pane sits at the bottom of the terminal without stealing
     // keyboard focus (set_selectable(false) is called in plugin load()).
     pane size=2 borderless=true {

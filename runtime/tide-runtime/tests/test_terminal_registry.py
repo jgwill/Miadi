@@ -96,12 +96,11 @@ def test_registry_drift_detects_added_removed_and_changed(tmp_path: Path) -> Non
     assert changed["command"] == {"before": "node", "after": "bash"}
 
 
-def test_cli_registry_save_writes_hnavig_home_jsonl(
+def test_cli_registry_save_writes_miadi_home_jsonl(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -119,8 +118,7 @@ def test_cli_registry_save_writes_hnavig_home_jsonl(
 
 
 def test_cli_registry_last_known_reads_snapshot(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     TerminalRegistry(tmp_path / "operator" / "terminal-registry.jsonl").append_snapshot(
         [_target()]
     )
@@ -139,8 +137,7 @@ def test_cli_registry_last_known_reads_snapshot(tmp_path: Path, monkeypatch) -> 
 
 
 def test_cli_registry_drift_reports_changes(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     TerminalRegistry(tmp_path / "operator" / "terminal-registry.jsonl").append_snapshot(
         [_target(cwd="/old")]
     )

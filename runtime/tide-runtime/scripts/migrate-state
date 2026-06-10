@@ -14,7 +14,7 @@ def main() -> int:
     legacy = Path.home() / ".hermes"
     target = Path.home() / ".miadi" / "navigator"
 
-    print("Hermes Navigator state-root migration plan")
+    print("Tide Runtime state-root migration plan")
     print(f"legacy: {legacy}")
     print(f"target: {target}")
     print()

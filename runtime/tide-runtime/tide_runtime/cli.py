@@ -1614,7 +1614,7 @@ def _print_service_result(result_stdout: str, result_stderr: str) -> None:
 @click.option("--interval", default=5.0, show_default=True,
               help="Polling interval in seconds.")
 @click.option("--state-home", type=click.Path(path_type=Path), default=None,
-              help="Optional HNAVIG_HOME override for this service.")
+              help="Optional MIADI_HOME override for this service.")
 @click.option("--now", is_flag=True, default=False,
               help="Enable and start the service immediately.")
 def service_install(interval: float, state_home: Path | None, now: bool) -> None:

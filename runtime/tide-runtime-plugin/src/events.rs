@@ -1,5 +1,5 @@
 // Ref: jgwill/Miadi#265
-//! Serialisable event types emitted by the Hermes Navigator Zellij plugin.
+//! Serialisable event types emitted by the Tide Runtime Zellij plugin.
 //!
 //! Each `HermesEvent` is serialised to a JSON line and passed to
 //! `tide-zellij-ingest` via `run_command`.  The Python bridge

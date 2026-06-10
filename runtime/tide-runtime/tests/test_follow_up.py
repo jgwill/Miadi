@@ -137,33 +137,20 @@ def test_full_example_file_parses(tmp_path: Path) -> None:
     assert len(ironsilk.relations) >= 1
 
 
-def test_miadi_home_overrides_legacy_config_dir(
+def test_miadi_home_overrides_process_env(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "miadi-home"
     monkeypatch.setenv("MIADI_HOME", str(override))
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path / "navigator-home"))
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes-home"))
     assert get_config_dir() == override.resolve()
 
 
-def test_hnavig_home_overrides_default_config_dir(
+def test_miadi_home_overrides_default_config_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "navigator-home"
     monkeypatch.delenv("MIADI_HOME", raising=False)
-    monkeypatch.setenv("HNAVIG_HOME", str(override))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
-    assert get_config_dir() == override.resolve()
-
-
-def test_hermes_home_used_when_hnavig_home_missing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    override = tmp_path / "hermes-home"
-    monkeypatch.delenv("MIADI_HOME", raising=False)
-    monkeypatch.delenv("HNAVIG_HOME", raising=False)
-    monkeypatch.setenv("HERMES_HOME", str(override))
+    monkeypatch.setenv("MIADI_HOME", str(override))
     assert get_config_dir() == override.resolve()
 
 
@@ -174,18 +161,15 @@ def test_get_config_dir_defaults_to_miadi_navigator(
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("MIADI_HOME", raising=False)
-    monkeypatch.delenv("HNAVIG_HOME", raising=False)
-    monkeypatch.delenv("HERMES_HOME", raising=False)
     assert get_config_dir() == home / ".miadi" / "navigator"
 
 
-def test_default_stores_follow_hnavig_home(
+def test_default_stores_follow_miadi_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "demo-home"
     monkeypatch.delenv("MIADI_HOME", raising=False)
-    monkeypatch.setenv("HNAVIG_HOME", str(override))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(override))
 
     session_store = SessionStore()
     scene_store = SceneStore()
@@ -215,12 +199,11 @@ def test_load_config_uses_defaults_when_state_dir_is_unreadable(tmp_path: Path) 
     assert cfg.mode == NavigatorMode.OBSERVER
 
 
-def test_cli_detect_uses_isolated_hnavig_home(
+def test_cli_detect_uses_isolated_miadi_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "demo-home"
-    monkeypatch.setenv("HNAVIG_HOME", str(override))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(override))
     override.mkdir(parents=True, exist_ok=True)
 
     repo_root = tmp_path / "Miadi"
@@ -299,8 +282,7 @@ def test_load_config_keeps_unexpired_controller_mode(tmp_path: Path) -> None:
 def test_daemon_startup_downgrades_non_persistent_controller(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     cfg = NavigatorConfig(
         mode=NavigatorMode.ACTIVE_CONTROLLER,
         controller_enabled_at=datetime.now(timezone.utc).isoformat(),
@@ -327,8 +309,7 @@ def test_daemon_startup_downgrades_non_persistent_controller(
 def test_cli_mode_controller_requires_interactive_terminal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     result = runner.invoke(main, ["mode", "controller"])
@@ -340,8 +321,7 @@ def test_cli_mode_controller_requires_interactive_terminal(
 def test_cli_focus_controller_requires_interactive_approval(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     (tmp_path / "config.yml").write_text(
         yaml.safe_dump(
             {
@@ -383,8 +363,7 @@ def test_scene_snapshot_captures_context_snapshot_id(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     override = tmp_path / "demo-home"
-    monkeypatch.setenv("HNAVIG_HOME", str(override))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(override))
     override.mkdir(parents=True, exist_ok=True)
 
     repo_root = tmp_path / "mightyeagle"

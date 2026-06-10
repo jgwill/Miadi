@@ -1,7 +1,7 @@
 // Ref: jgwill/Miadi#265
-//! Hermes Navigator — Zellij WASM plugin (R11)
+//! Tide Runtime — Zellij WASM plugin (R11)
 //!
-//! This plugin acts as an ambient sidecar to the Hermes Navigator Python daemon.
+//! This plugin acts as an ambient sidecar to the Tide Runtime Python daemon.
 //! It subscribes to Zellij's native pane/tab/session events, serialises them,
 //! and forwards them to the daemon via the host-side `tide-zellij-ingest`
 //! script (called through Zellij's `run_command` API — the WASM-safe write path).
@@ -53,7 +53,7 @@ use crate::events::{FocusedPaneSummary, HermesEvent};
 // Compact snapshot model (read from ~/.hermes/context-snapshot.json)
 // ---------------------------------------------------------------------------
 
-/// Minimal subset of the Hermes daemon's compact UI snapshot.
+/// Minimal subset of the Tide daemon's compact UI snapshot.
 ///
 /// Written by the daemon to `~/.hermes/context-snapshot.json`.
 /// The plugin reads this file on each `Timer` tick (Phase 3) or on every

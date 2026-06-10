@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-Telegram Bridge — R6b of Hermes Navigator.
+Telegram Bridge — R6b of Tide Runtime.
 
 Same-host, single-user interface for walking context (09-telegram-bridge.spec.md).
 
@@ -70,7 +70,7 @@ def _is_allowed(user_id: int, allowlist: list[str]) -> bool:
 
 class TelegramBridge:
     """
-    Hermes Navigator Telegram interface — same-host, single-user, allowlisted.
+    Tide Runtime Telegram interface — same-host, single-user, allowlisted.
 
     All handlers share the same NavigatorConfig and talk to the local daemon
     socket (or call the store/engine directly if the daemon is not running).
@@ -102,7 +102,7 @@ class TelegramBridge:
             await self._deny(update, context)
             return
         text = (
-            "🧭 *Hermes Navigator* — same-host walking bridge\n\n"
+            "🧭 *Tide Runtime* — same-host walking bridge\n\n"
             "Commands:\n"
             "/sessions — list active sessions\n"
             "/resume \\<name\\> — rehydrate a session\n"

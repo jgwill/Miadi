@@ -3,7 +3,7 @@
 name = "tide-runtime-plugin"
 version = "0.1.0"
 edition = "2021"
-description = "Hermes Navigator — Zellij WASM plugin sidecar (R11)"
+description = "Tide Runtime — Zellij WASM plugin sidecar (R11)"
 license = "MIT"
 
 # Zellij plugins must be compiled as a C-compatible dynamic library

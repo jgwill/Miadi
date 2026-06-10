@@ -1,6 +1,6 @@
 # ironsilk Release Guide
 
-Publishing the Hermes Navigator-derived runtime to PyPI as the transitional
+Publishing the Tide Runtime-derived runtime to PyPI as the transitional
 `ironsilk` package. The final product identity is not settled yet.
 
 ## Prerequisites
@@ -89,14 +89,11 @@ tide doctor --release-target 0.9.7 --strict
 - **CLI command**: `tide`
 - **Import**: `import tide_runtime`
 - **Python module**: `tide_runtime`
-- **Deleted/renamed now**: `hnavig` is not published as a console-script alias.
+- **Canonical CLI**: `tide` is the only published console-script alias.
 - **Moved now**: `runtime/tide-runtime` is now `runtime/tide-runtime`.
-- **Deliberate migration decisions**: `tide_runtime`, `HNAVIG_HOME`,
-  `HERMES_HOME`, and `~/.hermes` are not
-  silently renamed in this release. Workspace/project config now writes to
-  `.miadi/tide.yaml`; legacy root project configs remain compatibility inputs
-  only. State-root direction is likely Miadi-owned (`~/.miadi` or equivalent),
-  but the exact contract is still a decision surface.
+- **Deliberate migration decisions**: `tide_runtime` remains the Python import
+  path for this release. Workspace/project config writes to `.miadi/tide.yaml`.
+  `MIADI_HOME` and `~/.miadi/navigator` are the state-root contract.
 
 The CLI entry point is defined in `pyproject.toml`:
 

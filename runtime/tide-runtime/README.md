@@ -11,9 +11,8 @@
 > Once the product name is confirmed, `ironsilk` will transition to the canonical name.
 >
 > **State-root note** — `~/.miadi/navigator` is the canonical default runtime
-> state root. Legacy `~/.hermes`, `HNAVIG_HOME`, and `HERMES_HOME` references are
-> migration debt; `MIADI_HOME` is the preferred override. Workspace/project
-> config lives at `.miadi/tide.yaml`.
+> state root. `MIADI_HOME` is the preferred override. Workspace/project config
+> lives at `.miadi/tide.yaml`.
 
 ### Naming Migration Debt
 
@@ -22,20 +21,16 @@
 | `runtime/tide-runtime` | Current contract | repository path/package layout |
 | `ironsilk` | Current release name | PyPI distribution name |
 | `tide` CLI | Current contract | canonical console entry point |
-| `hnavig` CLI | Delete/rename now | not published as a console alias |
-| `runtime/tide-runtime` | Migrated legacy name | historical repository path |
 | `tide_runtime` | Migration debt | Python import/module path |
 | `MIADI_HOME` | Current contract | preferred state-root env var |
-| `HNAVIG_HOME` / `HERMES_HOME` | Migration debt | legacy state-root env vars |
 | `~/.miadi/navigator` | Current contract | default Navigator state root |
-| `~/.hermes` | Migration debt | legacy state root |
 | `.miadi/tide.yaml` | Current contract | workspace/project config filename |
 | `tide-runtime.service` | Migration debt | user-service unit name |
 
 
 ## description
-`ironsilk` currently ships the historical Hermes Navigator implementation behind
-the `tide` CLI. It gives William (and any local Hermes-class agent) instant
+`ironsilk` currently ships the Tide Runtime implementation behind
+the `tide` CLI. It gives William and local agents instant
 orientation across active development domains and many terminal surfaces.
 
 ## What It Does
@@ -45,7 +40,7 @@ orientation across active development domains and many terminal surfaces.
 - **R2 — Context Engine:** Always-on background collector that builds a queryable snapshot of all terminal activity, scoped by domain
 - **R5 — Approval Queue:** Proposed terminal actions flow through a review queue before execution
 - **R7 — Session Store:** Named persistent sessions resumable from desktop or Telegram (`/resume <name>`)
-- **R8 — Skill Interface:** Packaged as a Hermes skill, callable from any Hermes-class agent
+- **R8 — Skill Interface:** Packaged as a Tide skill, callable from agent workflows
 
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 
@@ -110,7 +105,7 @@ pip install -e .
 ```
 
 What this does:
-- sets `HNAVIG_HOME` to an isolated temp directory for legacy compatibility
+- sets `MIADI_HOME` to an isolated temp directory
 - writes a one-domain config pointed at the repo you pass in
 - captures a persisted context snapshot when the demo scene is frozen
 - runs `detect`, `ecf observe`, `scene activate`, `scene list`, `scene snapshot`, and `scene resume`
@@ -119,7 +114,7 @@ What this does:
 You can also point the runtime at any alternate state directory yourself:
 
 ```bash
-export HNAVIG_HOME=/tmp/tide-demo
+export MIADI_HOME=/tmp/tide-demo
 tide detect --cwd /usr/local/src/mightyeagle
 ```
 
@@ -439,7 +434,7 @@ domains.yml ──► DomainDetector ──► ContextEngine ──► Daemon
 
 ## Integration with Hermes Skill Ecosystem
 
-The navigator is packaged as a Hermes skill at `skills/navigator.skill.yml`. Any Hermes-class agent can load this manifest and call:
+The navigator is packaged as a Tide skill at `skills/navigator.skill.yml`. Any Hermes-class agent can load this manifest and call:
 
 - `navigator.focus(domain)` — list or activate domain terminal group
 - `navigator.context(domain?, format?)` — get context snapshot
@@ -480,7 +475,7 @@ runtime/tide-runtime/
 │   ├── daemon.py           # background daemon
 │   └── cli.py              # tide CLI
 ├── skills/
-│   └── navigator.skill.yml  # Hermes skill manifest
+│   └── navigator.skill.yml  # Tide skill manifest
 ├── examples/
 │   ├── domains.yml        # example domain config
 │   └── config.yml           # example navigator config

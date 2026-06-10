@@ -130,6 +130,7 @@ def test_studio_app_imports(tmp_path: Path) -> None:
 
 
 def test_file_preview_loads_small_utf8_text(tmp_path: Path) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
     from tide_runtime.tui.app import _load_text_preview
 
     target = tmp_path / "note.md"
@@ -143,6 +144,7 @@ def test_file_preview_loads_small_utf8_text(tmp_path: Path) -> None:
 
 
 def test_file_preview_rejects_binary_content(tmp_path: Path) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
     from tide_runtime.tui.app import _load_text_preview
 
     target = tmp_path / "image.bin"
@@ -155,6 +157,7 @@ def test_file_preview_rejects_binary_content(tmp_path: Path) -> None:
 
 
 def test_file_preview_rejects_oversized_files(tmp_path: Path) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
     from tide_runtime.tui.app import _load_text_preview
 
     target = tmp_path / "large.txt"

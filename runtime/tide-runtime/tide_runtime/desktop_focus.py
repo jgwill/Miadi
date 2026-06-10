@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#250, jgwill/Miadi#265
-"""Desktop window focus helpers for Hermes Navigator."""
+"""Desktop window focus helpers for Tide Runtime."""
 
 from __future__ import annotations
 

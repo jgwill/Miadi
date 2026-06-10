@@ -78,7 +78,7 @@ tide operator checkpoint --target 7 --peek-lines 20 --write
 ```
 
 `--write` saves Markdown and JSON under
-`HNAVIG_HOME/operator/checkpoints/<timestamp>-operator-checkpoint.*`. The
+`MIADI_HOME/operator/checkpoints/<timestamp>-operator-checkpoint.*`. The
 artifacts include provenance, the source command, and the no-attach/no-resume
 safety note. It does not create a new storage schema or mutate terminals.
 
@@ -114,10 +114,10 @@ pip install -U ironsilk
 tide --help
 tide operator --help
 
-HNAVIG_HOME=/tmp/tide-agent-smoke tide operator terminals --format json
-HNAVIG_HOME=/tmp/tide-agent-smoke tide operator checkpoint --format json
-HNAVIG_HOME=/tmp/tide-agent-smoke tide operator checkpoint --write
-HNAVIG_HOME=/tmp/tide-agent-smoke tide operator steer-proposal 0 --message "Please summarize your current state and wait for human confirmation." --write
+MIADI_HOME=/tmp/tide-agent-smoke tide operator terminals --format json
+MIADI_HOME=/tmp/tide-agent-smoke tide operator checkpoint --format json
+MIADI_HOME=/tmp/tide-agent-smoke tide operator checkpoint --write
+MIADI_HOME=/tmp/tide-agent-smoke tide operator steer-proposal 0 --message "Please summarize your current state and wait for human confirmation." --write
 ```
 
 Use the visible `terminal_id` from `operator terminals` in place of `0` when the

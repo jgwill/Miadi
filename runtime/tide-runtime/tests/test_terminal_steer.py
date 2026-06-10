@@ -76,7 +76,7 @@ def test_steer_proposal_text_marks_manual_suggestion(tmp_path: Path) -> None:
 
     text = format_operator_steer_proposal(proposal)
 
-    assert "Hermes Navigator Operator Steer Proposal" in text
+    assert "Tide Runtime Operator Steer Proposal" in text
     assert "resolution: resolved" in text
     assert "Manual send suggestion only" in text
     assert "tmux send-keys -l -t %7 'please summarize status'" in text
@@ -106,8 +106,7 @@ def test_steer_proposal_unresolved_target_still_suggests_manual_raw_target(
 
 
 def test_cli_steer_proposal_message_file_json(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     message_file = tmp_path / "prompt.md"
     message_file.write_text("review this terminal\n")
 
@@ -138,8 +137,7 @@ def test_cli_steer_proposal_message_file_json(tmp_path: Path, monkeypatch) -> No
 
 
 def test_cli_steer_proposal_with_peek_json(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -175,8 +173,7 @@ def test_cli_steer_proposal_write_markdown_and_json(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -201,15 +198,14 @@ def test_cli_steer_proposal_write_markdown_and_json(
     assert payload["proposal"]["generated_at"] in markdown
     assert payload["proposal"]["proposed_message"] == "continue"
     assert payload["proposal"]["manual_send_suggestion"]["note"].startswith("manual")
-    assert "Navigator did not execute these commands" in markdown
+    assert "Tide did not execute these commands" in markdown
 
 
 def test_cli_steer_proposal_rejects_missing_or_duplicate_message(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     message_file = tmp_path / "prompt.md"
     message_file.write_text("message")
     runner = CliRunner()
@@ -254,4 +250,3 @@ def test_write_steer_proposal_does_not_call_tmux_send_keys(tmp_path: Path) -> No
     assert "manual suggestion only" in json.loads(
         paths.json_path.read_text()
     )["proposal"]["manual_send_suggestion"]["note"]
-

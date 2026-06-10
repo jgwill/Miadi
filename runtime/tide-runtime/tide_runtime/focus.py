@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-Domain Focus — R4 of Hermes Navigator (minimum useful primitive).
+Domain Focus — R4 of Tide Runtime (minimum useful primitive).
 
 OBSERVER mode: lists terminals for a domain.
 ACTIVE_CONTROLLER mode: switches tmux focus to the domain's pane group.

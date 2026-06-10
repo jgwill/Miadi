@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#265
-"""Tests for Hermes Navigator user-service helpers."""
+"""Tests for Tide Runtime user-service helpers."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def test_render_user_service_uses_python_module_entrypoint() -> None:
     )
 
     assert "ExecStart=/usr/bin/python3 -m tide_runtime.cli daemon --interval 2.5" in unit
-    assert "Environment=HNAVIG_HOME=/tmp/tide-home" in unit
+    assert "Environment=MIADI_HOME=/tmp/tide-home" in unit
     assert "Restart=on-failure" in unit
 
 
@@ -38,7 +38,7 @@ def test_cli_service_install_writes_unit_and_reloads_systemd(
     tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path / "hermes"))
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "hermes"))
     calls: list[tuple[str, ...]] = []
 
     def fake_systemctl(*args: str) -> ServiceResult:

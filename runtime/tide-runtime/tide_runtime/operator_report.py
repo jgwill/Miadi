@@ -187,7 +187,7 @@ class OperatorReporter:
 def format_operator_report(report: OperatorReport) -> str:
     """Return a plain text report suitable for a terminal operator."""
     lines = [
-        "Hermes Navigator Operator Report",
+        "Tide Runtime Operator Report",
         f"generated: {report.generated_at}",
         f"current focus: {report.current_focus or 'unknown'}",
         "",

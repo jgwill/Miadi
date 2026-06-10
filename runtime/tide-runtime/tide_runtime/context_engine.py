@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-Context Engine — R2 of Hermes Navigator.
+Context Engine — R2 of Tide Runtime.
 
 Always-on background collector. Phase 1: TerminalCollector (tmux panes)
 plus read-only desktop window observation. Phase 2: EditorCollector.

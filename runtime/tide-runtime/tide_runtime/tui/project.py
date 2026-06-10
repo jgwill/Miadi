@@ -16,7 +16,7 @@ import yaml
 PROJECT_CONFIG_DIRNAME = ".miadi"
 PROJECT_CONFIG_FILENAME = "tide.yaml"
 PROJECT_CONFIG_DISPLAY = f"{PROJECT_CONFIG_DIRNAME}/{PROJECT_CONFIG_FILENAME}"
-LEGACY_PROJECT_CONFIG_DISPLAY = ".hnavig.yaml"
+LEGACY_PROJECT_CONFIG_DISPLAY = ".tide.yaml"
 
 
 def project_config_path(root: Path) -> Path:
