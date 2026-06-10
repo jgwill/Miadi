@@ -97,8 +97,7 @@ def test_capture_target_uses_resolved_pane() -> None:
 
 
 def test_cli_operator_terminals_json(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -114,8 +113,7 @@ def test_cli_operator_terminals_json(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_cli_operator_attach_prints_commands(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -133,8 +131,7 @@ def test_cli_operator_attach_prints_commands(tmp_path: Path, monkeypatch) -> Non
 def test_cli_operator_attach_run_requires_controller_mode(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -150,8 +147,7 @@ def test_cli_operator_attach_run_requires_controller_mode(
 def test_cli_operator_attach_run_requires_interactive_tty(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     (tmp_path / "config.yml").write_text(
         yaml.safe_dump(
             {
@@ -177,8 +173,7 @@ def test_cli_operator_attach_run_requires_interactive_tty(
 
 
 def test_cli_operator_peek_prints_scrollback(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(

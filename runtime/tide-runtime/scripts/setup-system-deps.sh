@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Hermes Navigator — System Dependencies Setup
+# Tide Runtime — System Dependencies Setup
 # Ref: jgwill/Miadi#267
 
 set -euo pipefail
 
-echo "== Hermes Navigator: System Dependencies Setup =="
+echo "== Tide Runtime: System Dependencies Setup =="
 
 # Check for apt (Debian/Ubuntu/KUbuntu)
 if ! command -v apt-get &> /dev/null; then

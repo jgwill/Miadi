@@ -54,7 +54,7 @@ def _command_repr(command: str) -> str:
 
 class AuditLogger:
     """
-    Append-only event log for the Hermes Navigator audit trail.
+    Append-only event log for the Tide Runtime audit trail.
 
     Thread-safe for single-process use (appends under the GIL).
     """

@@ -112,8 +112,7 @@ def test_build_operator_send_plan_uses_resolved_pane_and_proposal_target(tmp_pat
 
 
 def test_cli_operator_send_json_dry_run(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -142,8 +141,7 @@ def test_cli_operator_send_json_dry_run(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_cli_operator_send_rejects_mismatched_proposal_target(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     proposal_file = _proposal_file(tmp_path, target="4")
 
     runner = CliRunner()
@@ -161,8 +159,7 @@ def test_cli_operator_send_rejects_mismatched_proposal_target(tmp_path: Path, mo
 
 
 def test_cli_operator_send_run_requires_controller_mode(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -179,8 +176,7 @@ def test_cli_operator_send_run_requires_controller_mode(tmp_path: Path, monkeypa
 
 
 def test_cli_operator_send_run_requires_resolved_target(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -197,8 +193,7 @@ def test_cli_operator_send_run_requires_resolved_target(tmp_path: Path, monkeypa
 
 
 def test_cli_operator_send_run_requires_interactive_tty(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     (tmp_path / "config.yml").write_text(
         yaml.safe_dump(
             {

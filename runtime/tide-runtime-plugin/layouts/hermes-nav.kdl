@@ -1,4 +1,4 @@
-// hermes-nav.kdl — Zellij layout for Hermes Navigator augmentation layer
+// hermes-nav.kdl — Zellij layout for Tide Runtime augmentation layer
 // Launch with: zellij --layout runtime/tide-runtime-plugin/layouts/hermes-nav.kdl
 // Ref: jgwill/Miadi#265
 layout {

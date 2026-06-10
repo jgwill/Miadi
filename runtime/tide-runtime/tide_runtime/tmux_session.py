@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#326
-"""Named tmux session helpers for Hermes Navigator session verbs."""
+"""Named tmux session helpers for Tide Runtime session verbs."""
 
 from __future__ import annotations
 
@@ -141,7 +141,7 @@ def format_named_tmux_session_plan(
     """Return compact operator text for a named tmux session plan."""
     commands = plan.shell_commands()
     lines = [
-        "Hermes Navigator Named Session Plan",
+        "Tide Runtime Named Session Plan",
         f"action: {action}",
         f"name: {plan.name}",
         f"exists: {str(plan.exists).lower()}",

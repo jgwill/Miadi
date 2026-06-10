@@ -121,8 +121,8 @@ def build_operator_steer_proposal(
         proposed_message=message,
         manual_send_suggestion=_manual_send_suggestion(suggestion_target, message),
         provenance={
-            "hnavig_home": str(get_config_dir()),
-            "hnavig_home_env": os.environ.get("HNAVIG_HOME", ""),
+            "miadi_home": str(get_config_dir()),
+            "miadi_home_env": os.environ.get("MIADI_HOME", ""),
             "source_command": source_command,
             "boundary": NO_SEND_BOUNDARY,
         },
@@ -134,7 +134,7 @@ def format_operator_steer_proposal(proposal: OperatorSteerProposal) -> str:
     """Return compact terminal text for a steer proposal."""
     metadata = proposal.target_metadata or {}
     lines = [
-        "Hermes Navigator Operator Steer Proposal",
+        "Tide Runtime Operator Steer Proposal",
         f"generated: {proposal.generated_at}",
         f"target: {proposal.target}",
         f"resolution: {proposal.resolution_status}",
@@ -206,12 +206,12 @@ def format_operator_steer_proposal_markdown(
     """Return a portable Markdown handoff for a steer proposal."""
     metadata = proposal.target_metadata or {}
     lines = [
-        "# Hermes Navigator Operator Steer Proposal",
+        "# Tide Runtime Operator Steer Proposal",
         "",
         f"- timestamp: `{proposal.generated_at}`",
         f"- target: `{proposal.target}`",
         f"- resolution: `{proposal.resolution_status}`",
-        f"- HNAVIG_HOME: `{proposal.provenance['hnavig_home']}`",
+        f"- MIADI_HOME: `{proposal.provenance['miadi_home']}`",
         f"- source command: `{proposal.provenance['source_command']}`",
         f"- boundary: {proposal.provenance['boundary']}",
         "",
@@ -243,7 +243,7 @@ def format_operator_steer_proposal_markdown(
             "",
             "## Manual Send Suggestion Only",
             "",
-            "Review before sending. Navigator did not execute these commands.",
+            "Review before sending. Tide did not execute these commands.",
             "",
             "```bash",
             *proposal.manual_send_suggestion.commands,

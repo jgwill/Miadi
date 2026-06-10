@@ -4,7 +4,7 @@ Python package for domain/workspace context management. Published to PyPI as `ir
 
 ## How to Work Here
 
-Naming is in flux — use the table below as the source of truth. When you see `HNAVIG_HOME`, `HERMES_HOME`, or `hnavig` CLI references in code, they are migration debt to be cleaned up, not patterns to follow. `MIADI_HOME` and `~/.miadi/navigator` are the canonical targets.
+Naming is in flux — use the table below as the source of truth. `tide` is the only console entry point in this package. `MIADI_HOME` and `~/.miadi/navigator` are the canonical state-root targets.
 
 ## Naming Migration Debt Table
 
@@ -12,12 +12,9 @@ Naming is in flux — use the table below as the source of truth. When you see `
 |-----------|--------|-------------|
 | `ironsilk` | Current PyPI name | (keep until renamed) |
 | `tide` CLI | ✅ Current | canonical entry point |
-| `hnavig` CLI | ❌ Delete/rename | `tide` |
 | `tide_runtime` (import) | ⚠️ Debt | future: `ironsilk`/new name |
 | `MIADI_HOME` | ✅ Current | preferred state-root env var |
-| `HNAVIG_HOME` / `HERMES_HOME` | ❌ Debt | `MIADI_HOME` |
 | `~/.miadi/navigator` | ✅ Current | default state root |
-| `~/.hermes` | ❌ Debt | `~/.miadi/navigator` |
 | `.miadi/tide.yaml` | ✅ Current | workspace config filename |
 
 ## Key Modules
@@ -43,6 +40,5 @@ python bump.py            # Version bump
 
 | Mistake | Fix |
 |---------|-----|
-| Using `HNAVIG_HOME` in new code | Use `MIADI_HOME` |
-| Creating new `hnavig` CLI alias | `tide` only |
-| Hardcoding `~/.hermes` paths | Use `MIADI_HOME` or `~/.miadi/navigator` default |
+| Creating a second CLI alias | `tide` only |
+| Hardcoding alternate state roots | Use `MIADI_HOME` or `~/.miadi/navigator` default |

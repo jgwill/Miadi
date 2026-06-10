@@ -89,8 +89,7 @@ def test_desktop_focus_activate_uses_wmctrl() -> None:
 def test_cli_desktop_focus_lists_windows(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     repo = tmp_path / "Miadi"
     repo.mkdir()
     _write_domains(tmp_path, repo)
@@ -118,8 +117,7 @@ def test_cli_desktop_focus_lists_windows(
 def test_cli_desktop_focus_json_output(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     repo = tmp_path / "Miadi"
     repo.mkdir()
     _write_domains(tmp_path, repo)
@@ -151,8 +149,7 @@ def test_cli_desktop_focus_json_output(
 def test_cli_desktop_activation_reports_unknown_window(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     repo = tmp_path / "Miadi"
     repo.mkdir()
     _write_domains(tmp_path, repo)
@@ -181,8 +178,7 @@ def test_cli_desktop_activation_reports_unknown_window(
 def test_cli_desktop_activation_requires_interactive_approval(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     repo = tmp_path / "Miadi"
     repo.mkdir()
     _write_domains(tmp_path, repo)

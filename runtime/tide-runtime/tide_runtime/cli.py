@@ -170,6 +170,7 @@ domains:
     STARTER_CONFIG = """# Tide Runtime - Global Configuration
 mode: observer
 daemon_interval: 5.0
+domains_config: domains.yml
 controller:
   ttl_minutes: 30
   persist_across_restart: false
@@ -1613,7 +1614,7 @@ def _print_service_result(result_stdout: str, result_stderr: str) -> None:
 @click.option("--interval", default=5.0, show_default=True,
               help="Polling interval in seconds.")
 @click.option("--state-home", type=click.Path(path_type=Path), default=None,
-              help="Optional HNAVIG_HOME override for this service.")
+              help="Optional MIADI_HOME override for this service.")
 @click.option("--now", is_flag=True, default=False,
               help="Enable and start the service immediately.")
 def service_install(interval: float, state_home: Path | None, now: bool) -> None:
@@ -2381,11 +2382,13 @@ def _default_project_payload(
     root: Path,
     *,
     name: str | None,
+    description: str | None,
     domain: str | None,
     issue: str | None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "name": name or root.name,
+        "description": description or "",
         "project_path": str(root),
         "domain": domain or root.name,
         "scenes": {
@@ -2428,6 +2431,7 @@ def _initialize_project_config(
     root: Path,
     *,
     name: str | None,
+    description: str | None,
     domain: str | None,
     issue: str | None,
 ) -> Any:
@@ -2438,6 +2442,7 @@ def _initialize_project_config(
         "cwd": root,
         "config_path": config_path,
         "name": name or root.name,
+        "description": description or "",
         "domain": domain,
         "issue": issue,
         "issue_ref": issue,
@@ -2463,7 +2468,13 @@ def _initialize_project_config(
         if project is not None:
             return project
 
-    return _default_project_payload(root, name=name, domain=domain, issue=issue)
+    return _default_project_payload(
+        root,
+        name=name,
+        description=description,
+        domain=domain,
+        issue=issue,
+    )
 
 
 def _persist_project_config(
@@ -2472,6 +2483,7 @@ def _persist_project_config(
     config_path: Path,
     *,
     name: str | None,
+    description: str | None,
     domain: str | None,
     issue: str | None,
 ) -> dict[str, Any]:
@@ -2498,7 +2510,13 @@ def _persist_project_config(
     if not config_path.exists():
         import yaml
 
-        payload = _default_project_payload(root, name=name, domain=domain, issue=issue)
+        payload = _default_project_payload(
+            root,
+            name=name,
+            description=description,
+            domain=domain,
+            issue=issue,
+        )
         payload.update({
             key: value
             for key, value in _project_to_dict(project).items()
@@ -2529,9 +2547,16 @@ def project() -> None:
     type=click.Path(exists=True, file_okay=False, path_type=Path),
 )
 @click.option("--name", default=None, help=f"Project name to write into {PROJECT_CONFIG_DISPLAY}.")
+@click.option("--description", default=None, help="Project description/purpose to write into the project config.")
 @click.option("--domain", default=None, help="Domain identifier for this project.")
 @click.option("--issue", default=None, help="Default issue reference for this project.")
-def project_init(path: Path, name: str | None, domain: str | None, issue: str | None) -> None:
+def project_init(
+    path: Path,
+    name: str | None,
+    description: str | None,
+    domain: str | None,
+    issue: str | None,
+) -> None:
     """Create a .miadi/tide.yaml in PATH (default: cwd)."""
     _import_project_config()
     root = path.expanduser().resolve()
@@ -2546,6 +2571,7 @@ def project_init(path: Path, name: str | None, domain: str | None, issue: str | 
         project_cls,
         root,
         name=name,
+        description=description,
         domain=domain,
         issue=issue,
     )
@@ -2554,15 +2580,19 @@ def project_init(path: Path, name: str | None, domain: str | None, issue: str | 
         root,
         config_path,
         name=name,
+        description=description,
         domain=domain,
         issue=issue,
     )
 
     console.print(f"[green]✓ Project initialized:[/green] {config_path}")
     console.print(f"  Name:     {persisted.get('name', name or root.name)}")
+    if persisted.get("description"):
+        console.print(f"  Description: {persisted['description']}")
     console.print(f"  Domain:   {persisted.get('domain', domain or root.name)}")
-    if persisted.get("issue"):
-        console.print(f"  Issue:    {persisted['issue']}")
+    persisted_issue = persisted.get("issue_ref") or persisted.get("issue")
+    if persisted_issue:
+        console.print(f"  Issue:    {persisted_issue}")
 
 
 @project.command("show")

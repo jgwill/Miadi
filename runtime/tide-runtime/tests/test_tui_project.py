@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -21,6 +22,7 @@ def test_project_create_and_load(tmp_path: Path) -> None:
     project = ProjectConfig.create(
         project_dir,
         name="Workspace",
+        description="A Tide workspace for Miadi orchestration",
         domain="miadi",
         issue_ref="#265",
     )
@@ -29,9 +31,42 @@ def test_project_create_and_load(tmp_path: Path) -> None:
 
     assert project_config_path(project_dir).exists()
     assert project.name == "Workspace"
+    assert project.description == "A Tide workspace for Miadi orchestration"
     assert loaded.name == "Workspace"
+    assert loaded.description == "A Tide workspace for Miadi orchestration"
     assert loaded.domain == "miadi"
     assert loaded.issue_ref == "#265"
+
+
+def test_project_init_cli_writes_description(tmp_path: Path) -> None:
+    from click.testing import CliRunner
+
+    from tide_runtime.cli import main
+
+    project_dir = tmp_path / "workspace"
+    project_dir.mkdir()
+
+    result = CliRunner().invoke(
+        main,
+        [
+            "project",
+            "init",
+            str(project_dir),
+            "--name",
+            "Workspace",
+            "--description",
+            "Relate Tide runtime work to Miadi Chronicle voice episodes",
+            "--domain",
+            "miadi",
+            "--issue",
+            "#265",
+        ],
+    )
+
+    assert result.exit_code == 0
+    loaded = ProjectConfig.load(project_dir)
+    assert loaded.description == "Relate Tide runtime work to Miadi Chronicle voice episodes"
+    assert loaded.to_dict()["description"] == loaded.description
 
 
 def test_project_discover_walks_up(tmp_path: Path) -> None:
@@ -92,3 +127,112 @@ def test_studio_app_imports(tmp_path: Path) -> None:
     app = TideStudio(start_path=tmp_path)
 
     assert app.cwd == tmp_path.resolve()
+
+
+def test_file_preview_loads_small_utf8_text(tmp_path: Path) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
+    from tide_runtime.tui.app import _load_text_preview
+
+    target = tmp_path / "note.md"
+    target.write_text("line one\nline two\n", encoding="utf-8")
+
+    result = _load_text_preview(target)
+
+    assert result.ok is True
+    assert result.text == "line one\nline two\n"
+    assert result.path == target.resolve()
+
+
+def test_file_preview_rejects_binary_content(tmp_path: Path) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
+    from tide_runtime.tui.app import _load_text_preview
+
+    target = tmp_path / "image.bin"
+    target.write_bytes(b"text\x00binary")
+
+    result = _load_text_preview(target)
+
+    assert result.ok is False
+    assert "Binary-looking" in result.message
+
+
+def test_file_preview_rejects_oversized_files(tmp_path: Path) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
+    from tide_runtime.tui.app import _load_text_preview
+
+    target = tmp_path / "large.txt"
+    target.write_text("abcdef", encoding="utf-8")
+
+    result = _load_text_preview(target, max_bytes=5)
+
+    assert result.ok is False
+    assert "too large" in result.message
+
+
+@pytest.mark.asyncio
+async def test_studio_previews_text_files_in_observer_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
+    from textual.widgets import Button, TextArea
+
+    from tide_runtime.tui import app as app_module
+
+    target = tmp_path / "notes.txt"
+    target.write_text("observer preview\n", encoding="utf-8")
+    monkeypatch.setattr(app_module, "load_config", lambda: SimpleNamespace(mode="observer"))
+    monkeypatch.setattr(app_module, "SessionStore", None)
+    monkeypatch.setattr(app_module, "SceneStore", None)
+    monkeypatch.setattr(app_module, "DomainDetector", None)
+
+    app = app_module.TideStudio(start_path=tmp_path)
+
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        app.on_file_explorer_file_selected(app_module.FileExplorer.FileSelected(target))
+        await pilot.pause()
+
+        preview = app.query_one(app_module.FilePreviewPanel)
+        editor = preview.query_one("#file-text", TextArea)
+        save = preview.query_one("#file-save", Button)
+
+        assert preview.selected_path == target.resolve()
+        assert editor.text == "observer preview\n"
+        assert editor.read_only is True
+        assert save.disabled is True
+
+
+@pytest.mark.asyncio
+async def test_studio_saves_text_files_only_in_controller_mode(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
+    from textual.widgets import Button, TextArea
+
+    from tide_runtime.tui import app as app_module
+
+    target = tmp_path / "notes.txt"
+    target.write_text("before\n", encoding="utf-8")
+    monkeypatch.setattr(app_module, "load_config", lambda: SimpleNamespace(mode="controller"))
+    monkeypatch.setattr(app_module, "SessionStore", None)
+    monkeypatch.setattr(app_module, "SceneStore", None)
+    monkeypatch.setattr(app_module, "DomainDetector", None)
+
+    app = app_module.TideStudio(start_path=tmp_path)
+
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        app.on_file_explorer_file_selected(app_module.FileExplorer.FileSelected(target))
+        await pilot.pause()
+
+        preview = app.query_one(app_module.FilePreviewPanel)
+        editor = preview.query_one("#file-text", TextArea)
+        save = preview.query_one("#file-save", Button)
+
+        assert editor.read_only is False
+        editor.load_text("after\n")
+        await pilot.pause()
+
+        assert save.disabled is False
+        assert preview.save_selected_file() is True
+        assert target.read_text(encoding="utf-8") == "after\n"
+        assert save.disabled is True

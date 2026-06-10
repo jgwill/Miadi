@@ -1,5 +1,5 @@
 skill_id: hermes.navigator.v1
-name: Hermes Navigator
+name: Tide Runtime
 version: "1.2.0"
 description: "Domain/workspace context management — domain detection, focus, session continuity, and approval queue"
 issue: "jgwill/Miadi#265"
