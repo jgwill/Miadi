@@ -1,5 +1,82 @@
+// Public barrel for @miadi/hooks-core.
+
+// Safety validator (Phase 1)
 export {
   GIT_COMMAND_VETO_EXIT_CODE,
   validateGitCommand,
   type GitCommandVerdict
 } from "./validators/gitCommand";
+
+// Canonical event taxonomy (Phase 0 → code)
+export {
+  AGENT_KINDS,
+  CANONICAL_EVENTS,
+  NATIVE_EVENT_MAP,
+  isCanonicalEvent,
+  toCanonicalEvent,
+  type AgentKind,
+  type CanonicalEvent
+} from "./events";
+
+// Event envelope + idempotency
+export {
+  SCHEMA_VERSION,
+  buildAgentEnvelope,
+  deriveIdempotencyKey,
+  stableStringify,
+  type HookEventEnvelope,
+  type HookEventSource,
+  type PaneRole,
+  type BuildEnvelopeInput,
+  type IdempotencyParts
+} from "./envelope";
+
+// Payload reading + stamping
+export {
+  defaultNow,
+  parsePayload,
+  readStdinText,
+  stampPayload,
+  type ParsePayloadOptions,
+  type ParsePayloadResult,
+  type StampedPayload
+} from "./payload";
+
+// Sessiondata writers
+export {
+  appendJsonl,
+  ensureSessionDirs,
+  recordAlias,
+  recordEvent,
+  resolveSessionDir,
+  writeLastJson,
+  type RecordEventInput,
+  type RecordEventResult
+} from "./sessiondata";
+
+// Sinks
+export { fileSink } from "./sinks/fileSink";
+export type { HookSink, SinkContext } from "./sinks/types";
+
+// Adapters
+export {
+  ADAPTERS,
+  claudeAdapter,
+  codexAdapter,
+  copilotAdapter,
+  defineAdapter,
+  geminiAdapter,
+  getAdapter,
+  hermesAdapter,
+  type AgentAdapter,
+  type AgentAdapterConfig,
+  type SessionIdSource
+} from "./adapters/index";
+
+// Runtime + CLI
+export {
+  processHookEvent,
+  type ProcessOptions,
+  type ProcessResult
+} from "./runtime";
+export { runCli, type CliStreams } from "./cli";

@@ -1,16 +1,23 @@
 # @miadi/hooks-core
 
-Core package scaffold for the multi-agent hook migration. This Phase 1 surface
-contains the canonical event taxonomy documentation and the TypeScript git
-command validator port with parity tests against the legacy shell validator.
+Core package for the multi-agent hook system. This package provides the 
+canonical event taxonomy, event envelope structures, payload normalization, 
+sessiondata management, and per-agent adapters.
 
 Architecture intent: `hooks-core` is the local-first canonical event package for
 agent hooks and terminal observations. `tide-runtime` owns tmux observation and
 approval harness behavior beneath it; an optional future `hooks-gateway` owns
 HTTP receiver, ledger, queue, and worker boundaries above it.
 
-Root workspace registration is intentionally not changed in this pass because
-the requested file boundary is limited to `packages/hooks-core/`.
+## Features
+
+- **Canonical Event Taxonomy**: Unified event names across Claude, Codex, Gemini, Hermes, and Copilot.
+- **Event Envelope**: Standardized `HookEventEnvelope` with idempotency and trace support.
+- **Adapters**: Built-in adapters for all 5 major agents to normalize native events.
+- **Runtime**: A unified `processHookEvent` pipeline for normalization, validation, and storage.
+- **CLI**: `miadi-hooks <agent> <native-event>` for easy hook integration.
+- **Git Safety**: TypeScript port of the git command validator with parity tests.
+- **Sinks**: File-based storage (JSONL) with support for pluggable sinks.
 
 Docs:
 - [`docs/event-taxonomy.md`](./docs/event-taxonomy.md) — canonical event set; how each harness emits it.

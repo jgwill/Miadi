@@ -1,7 +1,7 @@
 {
   "name": "@miadi/hooks-core",
-  "version": "0.1.0",
-  "description": "Core hook taxonomy and validators for Miadi multi-agent hook suites.",
+  "version": "0.2.1",
+  "description": "Core hook taxonomy, event envelope, payload/sessiondata runtime, validators and per-agent adapters for Miadi multi-agent hook suites.",
   "publishConfig": {
     "access": "public"
   },
@@ -10,6 +10,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "bin": {
+    "miadi-hooks": "./src/cli.ts"
   },
   "files": [
     "src",

@@ -1,6 +1,6 @@
 # `@miadi/hooks-core` — Multi-Agent Hook Migration Plan
 
-> Status: **DRAFT for revision** · Authored 2026-06-02 · Mia 🧠 & Miette 🌸
+> Status: **In Progress** · Updated 2026-06-10 · Mia 🧠 & Miette 🌸
 > Tracking issue: `jgwill/Miadi#392`
 > Parent issues: `jgwill/Miadi#349` (provider-native extension surface matrix),
 > `jgwill/Miadi#354` (plan-insight reaction migration), `jgwill/Miadi#390` (plan-insight hardening),
@@ -120,24 +120,15 @@ packages/hooks-core/
 
 ## 🌊 West — Action Steps (resolving the tension toward desired state)
 
-- **Phase 0 — Inventory & taxonomy.** Build the cross-agent event matrix (feeds #349):
+- [x] **Phase 0 — Inventory & taxonomy.** Build the cross-agent event matrix (feeds #349):
   map each agent's native event names → canonical taxonomy. Diff the 4 `lib.sh` files to
-  extract the shared helper surface. Reserve the terminal-observation event set:
-  `terminal.pane.observed`, `terminal.exec.proposed`,
-  `terminal.exec.approved`, `terminal.exec.completed`,
-  `terminal.context.squashed`, and `agent.handoff.created`.
-- **Phase 1 — Scaffold.** Create `packages/hooks-core` with package.json/tsconfig/README,
-  register in `pnpm-workspace.yaml`. Port `git_command_validator.sh` → `validators/gitCommand.ts`
-  with parity tests against the existing bash rules.
-- **Phase 2 — Core runtime.** Implement the agent/terminal envelope, sink interfaces,
-  `payload.ts` + `sessiondata.ts` from the shared `lib.sh` helpers
-  (read/normalize/stamp/append-JSONL). Include file-sink tests for terminal
-  event fixtures, without implementing tmux capture here.
-- **Phase 3 — Adapters + CLI.** Implement `adapters/*` + `cli.ts` dispatcher; generate
-  `templates/` (per-agent config) and `shims/` (bridge bash wrappers). Add a
-  terminal adapter contract that `tide-runtime` can call once its harness emits
-  canonical events.
-- **Phase 4 — Fold in plan-insight.** Absorb `lib/plan-insight`; wire `ExitPlanMode`
+  extract the shared helper surface. Reserve the terminal-observation event set.
+- [x] **Phase 1 — Scaffold.** Create `packages/hooks-core` with package.json/tsconfig/README.
+  Port `git_command_validator.sh` → `validators/gitCommand.ts` with parity tests.
+- [x] **Phase 2 — Core runtime.** Implement the agent/terminal envelope, sink interfaces,
+  `payload.ts` + `sessiondata.ts` from the shared `lib.sh` helpers.
+- [x] **Phase 3 — Adapters + CLI.** Implement `adapters/*` + `cli.ts` dispatcher.
+- [ ] **Phase 4 — Fold in plan-insight.** Absorb `lib/plan-insight`; wire `ExitPlanMode`
   adapter to the existing `app/api/session/plan-insight` route (#354/#390).
 - **Phase 5 — Dual-run validation → cutover.** Run package path alongside legacy scripts
   behind `MIADI_HOOKS_CORE`. Validate JSONL/STC/Langfuse parity per agent, then flip

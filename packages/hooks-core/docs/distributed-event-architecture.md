@@ -14,19 +14,19 @@ full event platform before the event contract exists.
 
 `@miadi/hooks-core` currently contains:
 
-- event taxonomy documentation
-- observer/interpreter role documentation
-- a TypeScript git-command validator with parity tests against the legacy shell
-  validator
+- **Canonical Event Taxonomy**: Unified event names across agents.
+- **CLI entry point**: `miadi-hooks` CLI for hook integration.
+- **Event Envelope**: Standardized `HookEventEnvelope` with idempotency.
+- **Adapters**: Normalization for all 5 major agents.
+- **Payload Normalization**: JSON validation and metadata stamping.
+- **Sessiondata helpers**: Logic to resolve session directories and append JSONL.
+- **Sink abstraction**: `HookSink` interface with `fileSink` implementation.
+- **Git Validator**: TypeScript port of the git command safety rules.
 
 It does not yet contain:
 
-- a CLI entry point
-- canonical event envelope types
-- payload normalization
-- sessiondata append helpers
-- a sink abstraction for file, HTTP, queue, or external event gateway delivery
-- plan-insight integration
+- full plan-insight integration (Phase 4)
+- HTTP/Queue gateway implementation (Phase 6)
 
 The important architectural constraint from the repository contract is that
 Miadi platform code owns routing, persistence, product state, and launch policy,
