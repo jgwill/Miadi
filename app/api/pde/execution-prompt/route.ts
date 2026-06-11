@@ -25,7 +25,7 @@ function validateToken(request: NextRequest): boolean {
   const token = authHeader.substring(7)
   const expectedToken = process.env.THREEWAY_EH_TOKEN || process.env.EH_TOKEN
   if (!expectedToken) {
-    console.warn("Auth token not configured, skipping auth in non-production")
+    console.warn(`Auth token not configured for PDE execution prompt endpoint in ${process.env.NODE_ENV}`)
     return process.env.NODE_ENV !== "production"
   }
   return token === expectedToken
@@ -33,13 +33,14 @@ function validateToken(request: NextRequest): boolean {
 
 function resolveQmdConfig(bodyQmd: unknown): PdeQmdRetrievalConfig | undefined {
   const qmd = bodyQmd && typeof bodyQmd === "object" ? (bodyQmd as Partial<PdeQmdRetrievalConfig>) : undefined
-  const dbPath = process.env.QMD_DB_PATH || (process.env.NODE_ENV !== "production" ? qmd?.dbPath : undefined)
+  const allowBodyPaths = process.env.NODE_ENV !== "production" && process.env.QMD_ALLOW_BODY_PATHS === "true"
+  const dbPath = process.env.QMD_DB_PATH || (allowBodyPaths ? qmd?.dbPath : undefined)
 
   if (!dbPath) return undefined
 
   return {
     dbPath,
-    configPath: process.env.QMD_CONFIG_PATH || (process.env.NODE_ENV !== "production" ? qmd?.configPath : undefined),
+    configPath: process.env.QMD_CONFIG_PATH || (allowBodyPaths ? qmd?.configPath : undefined),
     collection: qmd?.collection,
     collections: qmd?.collections,
     limit: qmd?.limit,

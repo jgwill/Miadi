@@ -31,6 +31,10 @@ const STOP_WORDS = new Set([
   "via",
 ])
 
+const MAX_LEXICAL_TERMS = 24
+const MAX_NAMED_ENTITIES = 16
+const MAX_HYPOTHETICAL_QUERIES = 12
+
 export interface PrepareExecutionPromptInput {
   prompt: string
   decomposition?: StoredDecomposition
@@ -50,13 +54,13 @@ function extractLexicalTerms(prompt: string): string[] {
       .match(/[\p{L}\p{N}_-]{3,}/gu) ?? [],
   )
     .filter((term) => !STOP_WORDS.has(term))
-    .slice(0, 24)
+    .slice(0, MAX_LEXICAL_TERMS)
 }
 
 function extractNamedEntities(prompt: string): string[] {
   return unique(prompt.match(/\b[A-ZÀ-ÖØ-Þ][\p{L}\p{N}_-]*(?:\/[A-ZÀ-ÖØ-Þa-zà-öø-ÿ\p{N}_-]+)?/gu) ?? [])
     .filter((entity) => entity.length > 2)
-    .slice(0, 16)
+    .slice(0, MAX_NAMED_ENTITIES)
 }
 
 function deriveIntention(prompt: string, decomposition?: StoredDecomposition): string {
@@ -93,7 +97,7 @@ function buildHypotheticalQueries(intention: string, ambiguities: PdeAmbiguityFo
     `Documentation that explains how to execute: ${intention}`,
     `Existing specs and prior decisions related to: ${intention}`,
     ...ambiguities.map((ambiguity) => ambiguity.clarificationQuery),
-  ]).slice(0, 12)
+  ]).slice(0, MAX_HYPOTHETICAL_QUERIES)
 }
 
 function formatQmdDocument(document: PdeQmdDocument, index: number): string {

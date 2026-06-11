@@ -12,22 +12,24 @@ export interface PdeQmdRetrievalConfig {
 }
 
 function hybridToDocument(result: HybridQueryResult): PdeQmdDocument {
+  const path = result.displayPath || result.file || "unknown"
   return {
     id: result.docid,
     title: result.title,
-    path: result.displayPath || result.file,
-    citation: result.displayPath || result.file,
+    path,
+    citation: path,
     excerpt: result.bestChunk || result.body,
     score: result.score,
   }
 }
 
 function searchToDocument(result: SearchResult): PdeQmdDocument {
+  const path = result.displayPath || result.filepath || "unknown"
   return {
     id: result.docid,
     title: result.title,
-    path: result.displayPath || result.filepath,
-    citation: result.displayPath || result.filepath,
+    path,
+    citation: path,
     excerpt: result.body ?? result.title,
     score: result.score,
   }
