@@ -79,6 +79,16 @@ export default function PdeDashboard() {
         </CardContent>
       </Card>
 
+      <Card className="border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950">
+        <CardContent className="pt-6">
+          <p className="font-semibold text-blue-900 dark:text-blue-200">Execution-layer prompt handoff</p>
+          <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
+            Use <code className="font-mono">POST /api/pde/execution-prompt</code> to separate explicit lexical signal,
+            implicit semantic intent, QMD retrieval context, ambiguity resolution, and the final downstream prompt.
+          </p>
+        </CardContent>
+      </Card>
+
       <Separator />
 
       {/* Content */}

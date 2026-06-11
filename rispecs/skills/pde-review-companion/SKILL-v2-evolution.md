@@ -2,7 +2,7 @@
 
 **Date**: 2026-03-06
 **Parent**: [SKILL.md](./SKILL.md) (v1)
-**Related**: [PDE SPEC v2.0](../../miadi-code/pde/SPEC.md) · [Structural-Thinking Rispec](../../miadi-code/pde/pde-structural-thinking-automation.rispec.md)
+**Related**: [PDE SPEC v2.1](../../miadi-code/pde/SPEC.md) · [Structural-Thinking Rispec](../../miadi-code/pde/pde-structural-thinking-automation.rispec.md)
 
 ---
 
@@ -23,6 +23,10 @@
 ### Sub-Agent Dispatch
 - **v1**: Single-agent review only. The companion works alone with the human.
 - **v2**: Can dispatch focused sub-agents for specific review tasks (e.g., "verify these file paths exist", "check if this rispec naming follows convention") using the validation context already in Redis. No separate MCP tool calls needed to provide context.
+
+### QMD Ambiguity Review
+- **v2.1**: Companion reviews the QMD grounding packet before execution, checking whether ambiguity flags are resolved, cited, or deliberately left open.
+- **v2.1**: Companion should treat missing QMD excerpts as an execution-readiness gap when the prompt depends on local repository memory.
 
 ### Annotation Persistence
 - **v1**: Edits happen directly to `.pde/*.md` files — visible only via `git diff`.

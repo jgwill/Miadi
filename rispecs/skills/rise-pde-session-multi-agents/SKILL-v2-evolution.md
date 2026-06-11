@@ -2,7 +2,7 @@
 
 **Date**: 2026-03-06
 **Parent**: [SKILL.md](./SKILL.md) (v1)
-**Related**: [PDE SPEC v2.0](../../miadi-code/pde/SPEC.md) · [Structural-Thinking Rispec](../../miadi-code/pde/pde-structural-thinking-automation.rispec.md) · [rise-pde-session v2](../rise-pde-session/SKILL-v2-evolution.md)
+**Related**: [PDE SPEC v2.1](../../miadi-code/pde/SPEC.md) · [Structural-Thinking Rispec](../../miadi-code/pde/pde-structural-thinking-automation.rispec.md) · [rise-pde-session v2](../rise-pde-session/SKILL-v2-evolution.md)
 
 ---
 
@@ -24,6 +24,7 @@
 - **v2**: Additionally integrates `StructuralValidation.structuralObservation.questions` — information, clarification, implication, and discrepancy questions become explicit inputs to the action stack assignment.
 
 ### Phase 7: NORTH — Parallel Execution (Pre-Loaded)
+- **v2.1**: Executor agents receive a Context/Intention-separated execution prompt generated from PDE + QMD retrieval artifacts.
 - **v1**: Executor agents receive plan context + deep-search findings.
 - **v2**: Executor agents additionally receive `StructuralValidation` and `threeUniverseAnalysis` for their assigned work stream. When authoring rispecs, the `ceremony` and `storyEngine` assessments inform the creative orientation framing. When writing code, the `engineer` assessment and `overallConfidence` score calibrate scope.
 

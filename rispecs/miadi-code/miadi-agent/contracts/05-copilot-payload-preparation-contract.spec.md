@@ -33,11 +33,12 @@ Before launching Copilot, Miadi-Agent produces a complete orchestration payload 
 
 1. **Intent packet** — originating user ask, issue anchor, desired outcome, current reality, scope boundaries.
 2. **Lane packet** — explicit lanes with inputs, outputs, schema, acceptance criteria, and proof requirements.
-3. **Provider payload** — exact Copilot command, plugin dirs, add-dir mounts, prompt file, share/export path, model/effort, and policy flags.
-4. **Validation packet** — commands/scripts that Copilot must run and the reviewer must rerun.
-5. **Transcript audit packet** — questions that must be answered from the exported session transcript, not from final summary claims.
-6. **Recovery packet** — follow-up prompt template to send automatically if the first wave is partial or simulated.
-7. **Chronicle packet** — value questions and narrative hooks so implementation evidence can become Miadi Chronicle material.
+3. **QMD grounding packet** — explicit lexical signal, implicit semantic need, retrieved context excerpts, and ambiguity resolutions from PDE preparation.
+4. **Provider payload** — exact Copilot command, plugin dirs, add-dir mounts, prompt file, share/export path, model/effort, and policy flags.
+5. **Validation packet** — commands/scripts that Copilot must run and the reviewer must rerun.
+6. **Transcript audit packet** — questions that must be answered from the exported session transcript, not from final summary claims.
+7. **Recovery packet** — follow-up prompt template to send automatically if the first wave is partial or simulated.
+8. **Chronicle packet** — value questions and narrative hooks so implementation evidence can become Miadi Chronicle material.
 
 ---
 
@@ -80,6 +81,14 @@ interface CopilotPreparationPayloadV1 {
   };
 
   lanes: CopilotLaneContractV1[];
+
+  qmd_grounding?: {
+    explicit_terms: string[];
+    semantic_need: string;
+    ambiguity_resolutions: { text: string; status: "open" | "resolved"; resolved_as?: string }[];
+    context_citations: string[];
+    execution_prompt_path?: string;
+  };
 
   validation: {
     required_commands: string[];

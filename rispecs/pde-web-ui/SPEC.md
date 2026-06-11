@@ -2,10 +2,10 @@
 
 ## Status: 📋 PROPOSED
 
-**Version**: 0.1.0
+**Version**: 0.2.0
 **Module**: `app/pde/` + `components/pde/`
-**Last Updated**: 2026-03-06
-**Parent Spec**: [PDE SPEC v2.0](../miadi-code/pde/SPEC.md)
+**Last Updated**: 2026-06-11
+**Parent Spec**: [PDE SPEC v2.1](../miadi-code/pde/SPEC.md)
 
 ---
 
@@ -55,12 +55,25 @@ Provide a web interface for browsing and inspecting PDE decompositions, making t
 - [ ] Structural validation gauges: confidence, reactivity, coherence
 - [ ] Responsive layout
 - [ ] API integration: `GET /api/pde/list`, `GET /api/pde/{uuid}`
+- [ ] Execution handoff visibility for `POST /api/pde/execution-prompt`
 
 ---
 
 ## S - Specification
 
 ### Page Structure
+
+#### QMD-Grounded Execution Handoff
+
+The `/pde` surface should expose the final handoff boundary without becoming the execution runtime. The UI should make it clear that the preparation flow is:
+
+1. decompose the user prompt,
+2. formulate QMD lexical and semantic retrieval queries,
+3. attach exact QMD document excerpts/citations,
+4. resolve or mark open ambiguities,
+5. export a Context/Intention separated prompt for the execution layer.
+
+The dashboard may initially show this as an endpoint affordance; the workbench can later render the prepared `finalPrompt` as a copyable artifact.
 
 **Dashboard** (`app/pde/page.tsx`):
 - Header: "PDE Decompositions" with count and filter controls
@@ -144,6 +157,7 @@ components/pde/               — All PDE UI components (see list above)
 ### Dependencies
 
 - Requires v2 API routes operational (`app/api/pde/`)
+- Uses `POST /api/pde/execution-prompt` for execution-layer prompt packets
 - Requires `lib/pde-types.ts` for shared TypeScript interfaces
 - Uses existing Radix UI + Tailwind CSS patterns from the codebase
 - Four Directions colors align with `medicine-wheel-ontology-core` direction types

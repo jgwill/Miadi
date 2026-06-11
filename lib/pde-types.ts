@@ -245,3 +245,47 @@ export interface PdeSummary {
   ambiguityCount: number
   hasValidation: boolean
 }
+
+// ---------------------------------------------------------------------------
+// Execution-layer prompt preparation — QMD-grounded handoff
+// ---------------------------------------------------------------------------
+
+export interface PdeExplicitSignal {
+  lexicalTerms: string[]
+  namedEntities: string[]
+}
+
+export interface PdeImplicitSignal {
+  semanticNeed: string
+  hypotheticalDocumentQueries: string[]
+}
+
+export interface PdeAmbiguityForQmd {
+  text: string
+  clarificationQuery: string
+  resolvedAs?: string
+  status: "open" | "resolved"
+}
+
+export interface PdeQmdDocument {
+  id?: string
+  title?: string
+  path?: string
+  citation?: string
+  excerpt: string
+  score?: number
+}
+
+export interface PdeExecutionPromptPacket {
+  prompt: string
+  intention: string
+  context: {
+    explicit: PdeExplicitSignal
+    implicit: PdeImplicitSignal
+    qmdDocuments: PdeQmdDocument[]
+    additionalContext: string[]
+  }
+  ambiguities: PdeAmbiguityForQmd[]
+  finalPrompt: string
+  generatedAt: string
+}

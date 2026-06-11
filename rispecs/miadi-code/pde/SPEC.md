@@ -2,9 +2,9 @@
 
 ## Status: IN PROGRESS 🔧
 
-**Version**: 2.0.0
+**Version**: 2.1.0
 **Module**: `miadi-code/src/pde/` + `app/api/pde/` + `lib/pde-*.ts`
-**Last Updated**: 2026-03-06
+**Last Updated**: 2026-06-11
 
 ---
 
@@ -96,6 +96,7 @@ Partner Agent / Web UI / API Consumers
 | `/api/pde/list` | GET | List decompositions (`?session=&limit=`) |
 | `/api/pde/validate` | POST | Re-run structural validation on existing decomposition |
 | `/api/pde/review/:uuid` | GET | Partner review package |
+| `/api/pde/execution-prompt` | POST | Prepare QMD-grounded final prompt for downstream execution layer |
 
 **Redis Schema** (v2):
 
@@ -161,10 +162,25 @@ Transform complex, multi-intent user prompts into structured, actionable workflo
 - [ ] Validation results stored alongside decomposition
 - [ ] Partner notification via `pde:events:queue`
 - [ ] Web UI at `/pde` with Four Directions layout
+- [ ] QMD-grounded ambiguity resolution packet before downstream execution
+- [ ] Final execution-layer prompt separates Context from Intention
 
 ---
 
 ## S - Specification
+
+### Layer 0.5: Pragmatic Signal Split For QMD
+
+**Input**: Raw prompt string before execution
+**Output**: `PdeExecutionPromptPacket.context`
+
+The first preparation pass splits the prompt into three sidecar-friendly signals before any downstream execution prompt is produced:
+
+1. **Explicit signal** — raw keywords and named entities used for QMD lexical/BM25 search.
+2. **Implicit signal** — the underlying need restated as semantic intent and hypothetical-document queries for QMD embedding search/reranking.
+3. **Ambiguities** — vague terms, missing variables, or scope forks that must be clarified or marked open before execution.
+
+This layer is intentionally pragmatic: it prepares QMD retrieval, not final action. It must preserve the original wording alongside the cleaned semantic need so the execution layer can audit how the final prompt was formed.
 
 ### Layer 1: Intent Extraction
 
@@ -319,6 +335,12 @@ miadi-pde-export-for-partner({ id: string }) → PartnerPackage
 
 ### API Route Specifications (v2)
 
+**POST `/api/pde/execution-prompt`**
+- Body: `{ prompt: string, decomposition?: StoredDecomposition, qmdDocuments?: PdeQmdDocument[], resolvedAmbiguities?: Record<string,string>, additionalContext?: string[] }`
+- Response: `PdeExecutionPromptPacket` with `intention`, `context.explicit`, `context.implicit`, `ambiguities`, and `finalPrompt`
+- Pipeline: raw prompt → explicit/implicit/ambiguity split → QMD document injection → Context/Intention separated prompt
+- Boundary: does not run QMD itself and does not execute; it packages retrieved QMD evidence for the runtime/execution layer.
+
 **POST `/api/pde/decompose`**
 - Body: `{ prompt: string, options?: DecomposeOptions, sessionId?: string }`
 - Response: `{ id, decomposition, validation, storagePaths }`
@@ -351,6 +373,7 @@ app/api/pde/[uuid]/route.ts     — GET single decomposition
 app/api/pde/list/route.ts       — GET list endpoint
 app/api/pde/validate/route.ts   — POST re-validate endpoint
 app/api/pde/review/[uuid]/route.ts — GET partner review package
+app/api/pde/execution-prompt/route.ts — POST QMD-grounded execution prompt packet
 \`\`\`
 
 ---
@@ -447,6 +470,7 @@ Based on PDE Generalization literature survey:
 - [x] ~~LLM-powered intent extraction~~ → Achieved via `miadi-pde-decompose-and-store` atomic pipeline
 - [x] ~~Persistent decomposition storage~~ → Redis schema (`pde:decompositions:{uuid}`)
 - [ ] Integration with workflow execution engine
+- [ ] Connect `/api/pde/execution-prompt` to live QMD retrieval results from `miaco qmd-inquiry-decompose`
 - [ ] Interactive workflow editing (via web UI — see [pde-web-ui SPEC](../../pde-web-ui/SPEC.md))
 - [ ] LLM-powered reframing: auto-apply `reframingSuggestions` from structural validation
 - [ ] Cross-session decomposition lineage (parent-child decomposition chains)

@@ -2,7 +2,7 @@
 
 **Date**: 2026-03-06
 **Parent**: [SKILL.md](./SKILL.md) (v1)
-**Related**: [PDE SPEC v2.0](../../miadi-code/pde/SPEC.md) · [Structural-Thinking Rispec](../../miadi-code/pde/pde-structural-thinking-automation.rispec.md)
+**Related**: [PDE SPEC v2.1](../../miadi-code/pde/SPEC.md) · [Structural-Thinking Rispec](../../miadi-code/pde/pde-structural-thinking-automation.rispec.md)
 
 ---
 
@@ -26,6 +26,7 @@
 - **v2**: Merges human file edits + partner Redis annotations into the revised plan.
 
 ### Phase 4: Execute
+- **v2.1**: Before execution, prepare a QMD-grounded execution prompt packet that separates explicit lexical signal, implicit semantic intent, retrieved context, and ambiguity resolution.
 - **Unchanged** — incremental execution with commits.
 
 ---
