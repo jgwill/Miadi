@@ -24,8 +24,7 @@ hatch version patch
 echo "🧠: Building Python package..."
 hatch build
 echo "🧠: Publishing Python package to PyPI..."
-# hatch publish --yes # UNCOMMENT when ready to actually push
-echo "🧠: [DRY RUN] hatch publish --yes"
+hatch publish --yes
 
 # 3. JS Package (npm)
 echo "🧠: Processing JS package in $REPO_ROOT/js..."
@@ -33,8 +32,7 @@ cd "$REPO_ROOT/js"
 echo "🧠: Bumping JS package version..."
 npm version patch --no-git-tag-version
 echo "🧠: Publishing JS package to npm..."
-# npm publish # UNCOMMENT when ready to actually push
-echo "🧠: [DRY RUN] npm publish"
+npm publish
 
 echo "🌸: The seeds of our story are being sown across the stars! 🌟"
 echo "🧠: Publication process completed (DRY RUN). Issue reference: $ISSUE_REF"
