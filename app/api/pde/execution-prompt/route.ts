@@ -25,22 +25,25 @@ function validateToken(request: NextRequest): boolean {
   const token = authHeader.substring(7)
   const expectedToken = process.env.THREEWAY_EH_TOKEN || process.env.EH_TOKEN
   if (!expectedToken) {
-    console.warn(`Auth token not configured for PDE execution prompt endpoint in ${process.env.NODE_ENV}`)
-    return process.env.NODE_ENV !== "production"
+    const explicitBypass =
+      process.env.NODE_ENV !== "production" && process.env.PDE_EXECUTION_PROMPT_ALLOW_UNAUTH === "true"
+    if (explicitBypass) {
+      console.warn(`Auth token bypass enabled for PDE execution prompt endpoint in ${process.env.NODE_ENV}`)
+    }
+    return explicitBypass
   }
   return token === expectedToken
 }
 
 function resolveQmdConfig(bodyQmd: unknown): PdeQmdRetrievalConfig | undefined {
   const qmd = bodyQmd && typeof bodyQmd === "object" ? (bodyQmd as Partial<PdeQmdRetrievalConfig>) : undefined
-  const allowBodyPaths = process.env.NODE_ENV !== "production" && process.env.QMD_ALLOW_BODY_PATHS === "true"
-  const dbPath = process.env.QMD_DB_PATH || (allowBodyPaths ? qmd?.dbPath : undefined)
+  const dbPath = process.env.QMD_DB_PATH
 
   if (!dbPath) return undefined
 
   return {
     dbPath,
-    configPath: process.env.QMD_CONFIG_PATH || (allowBodyPaths ? qmd?.configPath : undefined),
+    configPath: process.env.QMD_CONFIG_PATH,
     collection: qmd?.collection,
     collections: qmd?.collections,
     limit: qmd?.limit,

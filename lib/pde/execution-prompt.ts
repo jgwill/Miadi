@@ -6,6 +6,9 @@ import type {
   StoredDecomposition,
 } from "@/lib/pde-types"
 
+// The PDE prompt surface is currently bilingual in practice: English project
+// instructions plus French RISE/QMD working notes. Keep this intentionally small
+// so it removes connector words without hiding domain terms from QMD lexical search.
 const STOP_WORDS = new Set([
   "the",
   "and",
@@ -109,7 +112,7 @@ function formatQmdDocument(document: PdeQmdDocument, index: number): string {
 function buildFinalPrompt(packet: Omit<PdeExecutionPromptPacket, "finalPrompt">): string {
   const qmdDocs = packet.context.qmdDocuments.length
     ? packet.context.qmdDocuments.map(formatQmdDocument).join("\n")
-    : "- No QMD documents were supplied. Treat this as an ungrounded preparation packet and ask for retrieval before execution if ambiguity remains."
+    : "- No QMD documents were supplied. Consider adding retrieval context if ambiguity exists."
 
   const ambiguities = packet.ambiguities.length
     ? packet.ambiguities

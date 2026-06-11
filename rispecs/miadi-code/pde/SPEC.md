@@ -339,7 +339,7 @@ miadi-pde-export-for-partner({ id: string }) → PartnerPackage
 - Body: `{ prompt: string, decomposition?: StoredDecomposition, qmdDocuments?: PdeQmdDocument[], qmd?: PdeQmdRetrievalConfig, resolvedAmbiguities?: Record<string,string>, additionalContext?: string[] }`
 - Response: `PdeExecutionPromptPacket` with `intention`, `context.explicit`, `context.implicit`, `ambiguities`, and `finalPrompt`
 - Pipeline: raw prompt → explicit/implicit/ambiguity split → QMD document injection → Context/Intention separated prompt
-- Boundary: can retrieve through `@miadisabelle/qmd@2.0.2` when `QMD_DB_PATH` is configured, accepts pre-supplied QMD documents, and does not execute downstream work. Body-supplied QMD paths are disabled unless non-production explicitly sets `QMD_ALLOW_BODY_PATHS=true`.
+- Boundary: can retrieve through `@miadisabelle/qmd@2.0.2` when `QMD_DB_PATH` is configured, accepts pre-supplied QMD documents, and does not execute downstream work. QMD database/config paths come only from `QMD_DB_PATH` and `QMD_CONFIG_PATH`; request bodies may select retrieval mode and collection but not filesystem paths.
 
 **POST `/api/pde/decompose`**
 - Body: `{ prompt: string, options?: DecomposeOptions, sessionId?: string }`
