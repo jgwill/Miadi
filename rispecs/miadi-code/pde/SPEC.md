@@ -336,10 +336,10 @@ miadi-pde-export-for-partner({ id: string }) → PartnerPackage
 ### API Route Specifications (v2)
 
 **POST `/api/pde/execution-prompt`**
-- Body: `{ prompt: string, decomposition?: StoredDecomposition, qmdDocuments?: PdeQmdDocument[], resolvedAmbiguities?: Record<string,string>, additionalContext?: string[] }`
+- Body: `{ prompt: string, decomposition?: StoredDecomposition, qmdDocuments?: PdeQmdDocument[], qmd?: PdeQmdRetrievalConfig, resolvedAmbiguities?: Record<string,string>, additionalContext?: string[] }`
 - Response: `PdeExecutionPromptPacket` with `intention`, `context.explicit`, `context.implicit`, `ambiguities`, and `finalPrompt`
 - Pipeline: raw prompt → explicit/implicit/ambiguity split → QMD document injection → Context/Intention separated prompt
-- Boundary: does not run QMD itself and does not execute; it packages retrieved QMD evidence for the runtime/execution layer.
+- Boundary: can retrieve through `@miadisabelle/qmd@2.0.2` when `QMD_DB_PATH` is configured, accepts pre-supplied QMD documents, and does not execute downstream work.
 
 **POST `/api/pde/decompose`**
 - Body: `{ prompt: string, options?: DecomposeOptions, sessionId?: string }`
@@ -470,7 +470,7 @@ Based on PDE Generalization literature survey:
 - [x] ~~LLM-powered intent extraction~~ → Achieved via `miadi-pde-decompose-and-store` atomic pipeline
 - [x] ~~Persistent decomposition storage~~ → Redis schema (`pde:decompositions:{uuid}`)
 - [ ] Integration with workflow execution engine
-- [ ] Connect `/api/pde/execution-prompt` to live QMD retrieval results from `miaco qmd-inquiry-decompose`
+- [ ] Connect `/api/pde/execution-prompt` to live QMD retrieval results from `miaco qmd-inquiry-decompose` and `@miadisabelle/qmd@2.0.2`
 - [ ] Interactive workflow editing (via web UI — see [pde-web-ui SPEC](../../pde-web-ui/SPEC.md))
 - [ ] LLM-powered reframing: auto-apply `reframingSuggestions` from structural validation
 - [ ] Cross-session decomposition lineage (parent-child decomposition chains)

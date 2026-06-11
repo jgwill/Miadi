@@ -157,7 +157,7 @@ components/pde/               — All PDE UI components (see list above)
 ### Dependencies
 
 - Requires v2 API routes operational (`app/api/pde/`)
-- Uses `POST /api/pde/execution-prompt` for execution-layer prompt packets
+- Uses `POST /api/pde/execution-prompt` for execution-layer prompt packets backed by `@miadisabelle/qmd@2.0.2` when configured
 - Requires `lib/pde-types.ts` for shared TypeScript interfaces
 - Uses existing Radix UI + Tailwind CSS patterns from the codebase
 - Four Directions colors align with `medicine-wheel-ontology-core` direction types

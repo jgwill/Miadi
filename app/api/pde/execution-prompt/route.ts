@@ -7,6 +7,7 @@
  *     prompt: string,
  *     decomposition?: StoredDecomposition,
  *     qmdDocuments?: PdeQmdDocument[],
+ *     qmd?: { collection?: string, collections?: string[], limit?: number, mode?: "hybrid" | "lex" | "vector", rerank?: boolean },
  *     resolvedAmbiguities?: Record<string, string>,
  *     additionalContext?: string[]
  *   }
@@ -15,6 +16,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { trace } from "@/lib/tracer"
 import { preparePdeExecutionPrompt } from "@/lib/pde/execution-prompt"
+import { retrievePdeQmdDocuments, type PdeQmdRetrievalConfig } from "@/lib/pde/qmd-memory"
 import type { PdeQmdDocument, StoredDecomposition } from "@/lib/pde-types"
 
 function validateToken(request: NextRequest): boolean {
@@ -27,6 +29,23 @@ function validateToken(request: NextRequest): boolean {
     return process.env.NODE_ENV !== "production"
   }
   return token === expectedToken
+}
+
+function resolveQmdConfig(bodyQmd: unknown): PdeQmdRetrievalConfig | undefined {
+  const qmd = bodyQmd && typeof bodyQmd === "object" ? (bodyQmd as Partial<PdeQmdRetrievalConfig>) : undefined
+  const dbPath = process.env.QMD_DB_PATH || (process.env.NODE_ENV !== "production" ? qmd?.dbPath : undefined)
+
+  if (!dbPath) return undefined
+
+  return {
+    dbPath,
+    configPath: process.env.QMD_CONFIG_PATH || (process.env.NODE_ENV !== "production" ? qmd?.configPath : undefined),
+    collection: qmd?.collection,
+    collections: qmd?.collections,
+    limit: qmd?.limit,
+    mode: qmd?.mode,
+    rerank: qmd?.rerank,
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -48,14 +67,37 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const qmdDocuments = Array.isArray(body.qmdDocuments)
+    const suppliedQmdDocuments = Array.isArray(body.qmdDocuments)
       ? (body.qmdDocuments as PdeQmdDocument[]).filter((document) => typeof document?.excerpt === "string")
+      : []
+
+    const retrievalConfig = resolveQmdConfig(body.qmd)
+
+    const seedPacket = preparePdeExecutionPrompt({
+      prompt,
+      decomposition: body.decomposition as StoredDecomposition | undefined,
+      qmdDocuments: suppliedQmdDocuments,
+      resolvedAmbiguities:
+        body.resolvedAmbiguities && typeof body.resolvedAmbiguities === "object"
+          ? body.resolvedAmbiguities
+          : undefined,
+      additionalContext: Array.isArray(body.additionalContext) ? body.additionalContext : undefined,
+    })
+
+    const retrievedQmdDocuments = retrievalConfig
+      ? await retrievePdeQmdDocuments(
+          [
+            ...seedPacket.context.explicit.lexicalTerms,
+            ...seedPacket.context.implicit.hypotheticalDocumentQueries,
+          ],
+          retrievalConfig,
+        )
       : []
 
     const packet = preparePdeExecutionPrompt({
       prompt,
       decomposition: body.decomposition as StoredDecomposition | undefined,
-      qmdDocuments,
+      qmdDocuments: [...suppliedQmdDocuments, ...retrievedQmdDocuments],
       resolvedAmbiguities:
         body.resolvedAmbiguities && typeof body.resolvedAmbiguities === "object"
           ? body.resolvedAmbiguities
@@ -65,7 +107,8 @@ export async function POST(request: NextRequest) {
 
     trace("pde.execution_prompt.prepared", {
       hasDecomposition: !!body.decomposition,
-      qmdDocumentCount: qmdDocuments.length,
+      suppliedQmdDocumentCount: suppliedQmdDocuments.length,
+      retrievedQmdDocumentCount: retrievedQmdDocuments.length,
       ambiguityCount: packet.ambiguities.length,
     })
 

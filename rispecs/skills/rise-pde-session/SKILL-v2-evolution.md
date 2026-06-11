@@ -43,6 +43,7 @@
 
 | Dependency | Source | v1 Status |
 |------------|--------|-----------|
+| `@miadisabelle/qmd@2.0.2` | npm package / QMD SDK | Did not exist |
 | `miadi-pde-decompose-and-store` MCP tool | Miadi MCP server (category 18) | Did not exist |
 | Redis `pde:decompositions:{uuid}` | Miadi Redis schema | Did not exist |
 | Redis `pde:validations:{uuid}` | Miadi Redis schema | Did not exist |

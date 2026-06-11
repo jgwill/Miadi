@@ -46,6 +46,7 @@
 
 | Dependency | Source | v1 Status |
 |------------|--------|-----------|
+| `@miadisabelle/qmd@2.0.2` | npm package / QMD SDK | Did not exist |
 | Redis `pde:decompositions:{uuid}` | Miadi Redis schema | Did not exist |
 | Redis `pde:validations:{uuid}` | Miadi Redis schema | Did not exist |
 | Redis `pde:reviews:{uuid}` (write) | Miadi Redis schema | Did not exist |
