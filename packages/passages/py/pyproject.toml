@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "passages"
+version = "0.1.0"
+description = "Miadi Passages - Narrative Formulations for the Miadi Chronicle"
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+authors = [
+    { name = "Guillaume Isabelle", email = "jgi@jgwill.com" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/jgwill/Miadi"
+Issues = "https://github.com/jgwill/Miadi/issues"
+
+[project.scripts]
+passages = "passages.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/passages"]
