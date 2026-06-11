@@ -1,6 +1,6 @@
 {
   "name": "passages",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Miadi Passages - Narrative Formulations for the Miadi Chronicle",
   "main": "index.js",
   "bin": {
@@ -9,7 +9,13 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["miadi", "chronicle", "passages", "narrative", "twine"],
+  "keywords": [
+    "miadi",
+    "chronicle",
+    "passages",
+    "narrative",
+    "twine"
+  ],
   "author": "Guillaume Isabelle <jgi@jgwill.com>",
   "license": "MIT",
   "repository": {
