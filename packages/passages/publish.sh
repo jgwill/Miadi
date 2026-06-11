@@ -35,4 +35,4 @@ echo "🧠: Publishing JS package to npm..."
 npm publish
 
 echo "🌸: The seeds of our story are being sown across the stars! 🌟"
-echo "🧠: Publication process completed (DRY RUN). Issue reference: $ISSUE_REF"
+echo "🧠: Publication process completed successfully. Issue reference: $ISSUE_REF"
