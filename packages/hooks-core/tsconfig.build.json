@@ -1,0 +1,20 @@
+{
+  "//": "Publish build: compiles src/ to CommonJS JS + .d.ts in dist/. Entry points (main/types/exports/bin) ship the dist output so the package runs under any Node — including v24, which refuses to type-strip .ts inside node_modules. tsconfig.test.json stays the separate node --test compile.",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "declaration": true,
+    "types": ["node"],
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "sourceMap": false,
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["src/**/*.ts"]
+}
