@@ -45,6 +45,16 @@ export const CANONICAL_EVENTS = [
 
 export type CanonicalEvent = (typeof CANONICAL_EVENTS)[number];
 
+// Routing metadata distilled from a provider payload: where the turn came from.
+// Lets a consumer tell telegram / cli / discord apart without re-parsing the
+// agent-specific payload shape. Every field is optional — absent when neither
+// the payload nor the environment carries it.
+export type RoutingInfo = {
+  platform?: string;
+  source?: string;
+  model?: string;
+};
+
 const CANONICAL_EVENT_SET = new Set<string>(CANONICAL_EVENTS);
 
 export function isCanonicalEvent(value: string): value is CanonicalEvent {

@@ -21,5 +21,10 @@ export function getAdapter(agent: string): AgentAdapter | undefined {
 }
 
 export { claudeAdapter, codexAdapter, geminiAdapter, hermesAdapter, copilotAdapter };
-export type { AgentAdapter, AgentAdapterConfig, SessionIdSource } from "./types";
-export { defineAdapter } from "./types";
+export type {
+  AgentAdapter,
+  AgentAdapterConfig,
+  RoutingSources,
+  SessionIdSource
+} from "./types";
+export { DEFAULT_SESSION_INDEX_PATH, defineAdapter } from "./types";

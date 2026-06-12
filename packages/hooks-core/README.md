@@ -46,7 +46,9 @@ if (result.status === 'recorded') {
 ## ✨ Key Features
 
 - **Canonical Event Taxonomy**: Unified event names (`session.start`, `tool.before`, etc.) across Claude, Codex, Gemini, Hermes, and Copilot.
-- **Event Envelope**: Standardized `HookEventEnvelope` with deterministic idempotency keys and trace support.
+- **Routing Metadata**: Each adapter can declare `platform` / `source` / `model` sources, resolved like session IDs. The envelope carries a `routing` block so a consumer can tell a `telegram` turn from a `cli` or `discord` turn without re-parsing provider payloads.
+- **Session Index**: Opt-in `sessionIndexSink` appends one compact line per session to `data/session_index.jsonl` on `session.start` — browse a sessiondata root without opening every per-session ledger.
+- **Event Envelope**: Standardized `HookEventEnvelope` with deterministic idempotency keys and trace support (routing is excluded from the idempotency key, so replays stay stable).
 - **Adapters**: Built-in adapters for all 5 major agents to normalize native events and resolve session IDs from environment variables (e.g., `GEMINI_SESSION_ID`, `COPILOT_SESSION_ID`).
 - **Runtime**: A unified `processHookEvent` pipeline for normalization, validation, and storage.
 - **Git Safety Veto**: TypeScript port of the Miadi git command validator. Blocks aggressive patterns like `git add .` or `git commit -a` with clear narrative feedback.
@@ -57,6 +59,25 @@ if (result.status === 'recorded') {
 Adapters automatically resolve where to store event data based on the agent's specific conventions. By default, most agents root at `/src/_sessiondata/`. 
 
 You can override the root directory globally via the `MIADI_SESSIONDATA_ROOT` environment variable.
+
+## 🧭 Routing & Session Index
+
+The Hermes adapter ships routing sources out of the box — `platform` resolves from `.platform`, `.extra.platform`, then `.context.platform` (source/model similarly). When an adapter sets `writesSessionIndex: true`, `session.start` appends a line to `data/session_index.jsonl`:
+
+```json
+{"session_id":"20260611_…","agent":"hermes","platform":"telegram","source":null,"model":"gpt-5.5","captured_at":"…"}
+```
+
+```typescript
+import { processHookEvent, getAdapter } from '@miadi/hooks-core';
+
+const result = processHookEvent(getAdapter('hermes')!, 'on_session_start', raw);
+if (result.status === 'recorded') {
+  console.log(result.routing); // { platform: 'telegram', model: 'gpt-5.5' }
+}
+```
+
+This mirrors the upgraded Hermes `lib.sh` (platform extraction + `hermes_write_session_index`), so the TS normalizer and the shell hooks stay aligned for dual-run.
 
 ## 📚 Documentation
 
