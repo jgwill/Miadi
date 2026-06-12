@@ -2,12 +2,16 @@
 // CLI and tests. One adapter + one native event + raw stdin → recorded result.
 
 import { buildAgentEnvelope, type HookEventEnvelope } from "./envelope";
+import type { RoutingInfo } from "./events";
 import { parsePayload } from "./payload";
 import { fileSink } from "./sinks/fileSink";
+import { sessionIndexSink } from "./sinks/sessionIndexSink";
 import type { HookSink, SinkContext } from "./sinks/types";
 import { ensureSessionDirs } from "./sessiondata";
 import { GIT_COMMAND_VETO_EXIT_CODE, validateGitCommand, type GitCommandVerdict } from "./validators/gitCommand";
-import type { AgentAdapter } from "./adapters/types";
+import { DEFAULT_SESSION_INDEX_PATH, type AgentAdapter } from "./adapters/types";
+
+const DEFAULT_SINKS: HookSink[] = [fileSink, sessionIndexSink];
 
 export type ProcessOptions = {
   env?: Record<string, string | undefined>;
@@ -29,6 +33,7 @@ export type ProcessResult =
       canonicalEvent: string;
       stamped: Record<string, unknown>;
       envelope: HookEventEnvelope;
+      routing: RoutingInfo;
       gitVerdict?: GitCommandVerdict;
     };
 
@@ -55,7 +60,7 @@ export function processHookEvent(
   options: ProcessOptions = {}
 ): ProcessResult {
   const env = options.env ?? process.env;
-  const sinks = options.sinks ?? [fileSink];
+  const sinks = options.sinks ?? DEFAULT_SINKS;
 
   const parsed = parsePayload(raw, {
     capturedBy: adapter.capturedBy,
@@ -70,6 +75,7 @@ export function processHookEvent(
   const sessionRoot =
     options.sessionRootOverride ?? adapter.resolveSessionRoot(env);
   const sessionId = adapter.resolveSessionId(parsed.parsed, env);
+  const routing = adapter.resolveRouting(parsed.parsed, env);
   const sessionDir = ensureSessionDirs(sessionRoot, sessionId);
   const canonicalEvent = adapter.toCanonical(nativeEvent) ?? nativeEvent;
 
@@ -82,7 +88,8 @@ export function processHookEvent(
     capturedAt: parsed.stamped.captured_at,
     payload: parsed.parsed,
     branchSessionId: options.branchSessionId,
-    traceId: options.traceId
+    traceId: options.traceId,
+    routing
   });
 
   const context: SinkContext = {
@@ -95,7 +102,10 @@ export function processHookEvent(
     stamped: parsed.stamped,
     envelope,
     writesAllLedger: adapter.writesAllLedger,
-    globalLedgerPath: adapter.globalLedgerPath
+    globalLedgerPath: adapter.globalLedgerPath,
+    routing,
+    writesSessionIndex: adapter.writesSessionIndex ?? false,
+    sessionIndexPath: adapter.sessionIndexPath ?? DEFAULT_SESSION_INDEX_PATH
   };
 
   for (const sink of sinks) {
@@ -118,6 +128,7 @@ export function processHookEvent(
     canonicalEvent,
     stamped: parsed.stamped,
     envelope,
+    routing,
     gitVerdict
   };
 }

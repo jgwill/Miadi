@@ -15,7 +15,8 @@ export {
   isCanonicalEvent,
   toCanonicalEvent,
   type AgentKind,
-  type CanonicalEvent
+  type CanonicalEvent,
+  type RoutingInfo
 } from "./events";
 
 // Event envelope + idempotency
@@ -56,6 +57,7 @@ export {
 
 // Sinks
 export { fileSink } from "./sinks/fileSink";
+export { sessionIndexSink } from "./sinks/sessionIndexSink";
 export type { HookSink, SinkContext } from "./sinks/types";
 
 // Adapters
@@ -68,8 +70,10 @@ export {
   geminiAdapter,
   getAdapter,
   hermesAdapter,
+  DEFAULT_SESSION_INDEX_PATH,
   type AgentAdapter,
   type AgentAdapterConfig,
+  type RoutingSources,
   type SessionIdSource
 } from "./adapters/index";
 

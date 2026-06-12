@@ -3,6 +3,7 @@
 // sinks consume the same context without changing local file behavior.
 
 import type { HookEventEnvelope } from "../envelope";
+import type { RoutingInfo } from "../events";
 
 export type SinkContext = {
   agent: string;
@@ -15,6 +16,9 @@ export type SinkContext = {
   envelope: HookEventEnvelope;
   writesAllLedger: boolean;
   globalLedgerPath?: string;
+  routing: RoutingInfo;
+  writesSessionIndex: boolean;
+  sessionIndexPath: string;
 };
 
 export interface HookSink {
