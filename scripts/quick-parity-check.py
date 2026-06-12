@@ -9,7 +9,11 @@ import aiohttp
 import os
 
 class QuickParityChecker:
-    def __init__(self, nodejs_base="http://localhost:3333", python_base="http://localhost:8000"):
+    def __init__(
+        self,
+        nodejs_base=os.getenv("NODE_BASE_URL", "http://localhost:3335"),
+        python_base=os.getenv("PYTHON_BASE_URL", "http://localhost:8000"),
+    ):
         self.nodejs_base = nodejs_base
         self.python_base = python_base
         self.auth_token = os.getenv('ITERAX_TOKEN_WRITER', 'test-token')
