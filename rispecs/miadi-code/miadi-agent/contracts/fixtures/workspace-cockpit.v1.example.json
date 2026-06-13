@@ -1,0 +1,46 @@
+{
+  "schema_version": "workspace-cockpit.v1",
+  "workspace_id": "miadi-agent-runtime-250-gaia",
+  "source": "miadi-agent.contracts.workspace-cockpit.v1",
+  "runtime_truth": {
+    "provider": "tide",
+    "session_id": "tide-context-snapshot-example",
+    "resume_handle": null,
+    "status": "idle",
+    "truth_source": "packages/tide src/types.ts ContextSnapshot plus tide-api.schema.json contextSnapshot definition",
+    "last_verified_at": "2026-06-13T00:00:00Z"
+  },
+  "operator_projection": {
+    "layout": "workspace-cockpit-contract-review",
+    "focus": "Second-wave RISE runtime/cockpit contract review for jgwill/Miadi#428",
+    "breadcrumbs": [
+      "rispecs/rise-framework/00-rise-framework-operating-contract.spec.md",
+      "rispecs/miadi-code/miadi-agent/contracts/06-workspace-cockpit-runtime-composition-contract.spec.md",
+      "packages/tide-contract/schema/tide-api.schema.json"
+    ],
+    "visible_boundaries": ["runtime", "provider", "repo", "issue", "package", "safety-gate"]
+  },
+  "lineage": {
+    "issues": ["jgwill/Miadi#428", "jgwill/Miadi#250", "jgwill/Miadi#265"],
+    "pde_paths": [],
+    "chronicle_refs": [],
+    "artifacts": [
+      {
+        "path": "rispecs/miadi-code/miadi-agent/contracts/schemas/workspace-cockpit.v1.schema.json",
+        "role": "schema"
+      },
+      {
+        "path": "rispecs/miadi-code/miadi-agent/contracts/fixtures/workspace-cockpit.v1.example.json",
+        "role": "fixture"
+      },
+      {
+        "path": "rispecs/miadi-code/miadi-agent/contracts/06-workspace-cockpit-runtime-composition-contract.spec.md",
+        "role": "spec"
+      }
+    ]
+  },
+  "gates": {
+    "requires_human": false,
+    "reason": null
+  }
+}

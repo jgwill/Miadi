@@ -11,7 +11,7 @@ The first three contracts were ported from IronSilk so Mighty Eagle can carry th
 | `03-responsibility-table.spec.md` | Ownership split across Miadi platform, adapter, runtime, provider shim, and orchestration kit. |
 | `04-acp-session-preset-contract.spec.md` | Miadi-owned context, metadata, artifact routing, and policy above raw ACP editor sessions. |
 | `05-copilot-payload-preparation-contract.spec.md` | Copilot delegation payload preparation and traceability boundary. |
-| `06-workspace-cockpit-runtime-composition-contract.spec.md` | WorkspaceCockpit runtime composition: registry, sessions, layouts, focus, provider boundaries, and gates grounded by `rise-framework/01-gastown-bridgemind-runtime-crosswalk-428.md`. |
+| `06-workspace-cockpit-runtime-composition-contract.spec.md` | WorkspaceCockpit runtime composition: registry, sessions, layouts, focus, provider boundaries, and gates grounded by `rise-framework/01-gastown-bridgemind-runtime-crosswalk-428.md`; v1 schema and fixture live under `schemas/` and `fixtures/`. |
 
 ## Tracking Anchors
 
@@ -22,4 +22,4 @@ The first three contracts were ported from IronSilk so Mighty Eagle can carry th
 
 ## Next Smallest Action
 
-Use `06-workspace-cockpit-runtime-composition-contract.spec.md` as the next implementation gate: create a `workspace-cockpit.v1` schema and one real session fixture before building a visual cockpit surface.
+Use `06-workspace-cockpit-runtime-composition-contract.spec.md` plus `schemas/workspace-cockpit.v1.schema.json` as the next implementation gate: validate one emitted cockpit payload before building a visual cockpit surface.

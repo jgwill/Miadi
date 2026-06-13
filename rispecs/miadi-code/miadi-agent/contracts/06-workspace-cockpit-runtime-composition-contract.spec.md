@@ -61,9 +61,17 @@ A WorkspaceCockpit implementation needs these inputs as file-backed or schema-ba
 
 ## Minimal Data Shape
 
+The normative v1 draft lives beside this contract:
+
+- schema: `schemas/workspace-cockpit.v1.schema.json`
+- fixture: `fixtures/workspace-cockpit.v1.example.json`
+
+The inline object below is a readable summary of the schema, not a replacement for validation.
+
 ```json
 {
   "workspace_id": "miadi-agent-runtime",
+  "schema_version": "workspace-cockpit.v1",
   "source": "miadi-agent.contracts.workspace-cockpit.v1",
   "runtime_truth": {
     "provider": "tide|hermes|claude-code|copilot|gemini|other",
@@ -90,7 +98,7 @@ A WorkspaceCockpit implementation needs these inputs as file-backed or schema-ba
 }
 ```
 
-This shape is intentionally minimal. Package-specific schemas can refine it later.
+This shape is intentionally minimal. Package-specific schemas can refine it later, but they should not remove the v1 separation between runtime truth, operator projection, lineage, and safety gates.
 
 ---
 
@@ -112,11 +120,13 @@ For a docs/spec pass:
 
 ```bash
 git diff --check -- rispecs/rise-framework rispecs/miadi-code/miadi-agent/contracts
+python3 -m json.tool rispecs/miadi-code/miadi-agent/contracts/schemas/workspace-cockpit.v1.schema.json >/dev/null
+python3 -m json.tool rispecs/miadi-code/miadi-agent/contracts/fixtures/workspace-cockpit.v1.example.json >/dev/null
 ```
 
 For a future implementation pass:
 
-- validate the cockpit data shape with a JSON schema;
+- validate the fixture and any emitted cockpit payloads against `schemas/workspace-cockpit.v1.schema.json`;
 - prove one named session can be opened, resumed, and displayed;
 - prove a provider boundary is visible for at least two provider lanes;
 - verify issue/PDE lineage survives a session restart.
@@ -125,4 +135,4 @@ For a future implementation pass:
 
 ## Next Smallest Action
 
-Create a schema file for `workspace-cockpit.v1` and a tiny fixture generated from one real Tide/Hermes/Claude session. Then use it to decide whether WorkspaceCockpit belongs first in `packages/tide`, a Miadi-Agent adapter package, or a Hermes Navigator projection surface.
+Use the new `workspace-cockpit.v1` schema and fixture as the review gate for the first implementation slice. The next implementation decision is whether WorkspaceCockpit belongs first in `packages/tide`, a Miadi-Agent adapter package, or a Hermes Navigator projection surface.
