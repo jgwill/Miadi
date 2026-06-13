@@ -36,6 +36,8 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | Phase 1 responsibility table | `./contracts/03-responsibility-table.spec.md` | Implementation-ready ownership split across Miadi, runtime, provider shim, and orchestration kit |
 | ACP session preset contract | `./contracts/04-acp-session-preset-contract.spec.md` | Miadi-owned workspace preset, anchors, metadata, and artifact routing above raw ACP |
 | Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific A2A interpretation; historical/reference until revalidated |
+| RISE operating contract | `../../rise-framework/00-rise-framework-operating-contract.spec.md` | Local method contract for turning RISE into package/runtime acceptance criteria |
+| Gas Town / BridgeMind crosswalk | `../../rise-framework/01-gastown-bridgemind-runtime-crosswalk-428.md` | Issue #428 translation layer for cockpit/runtime inspiration without vocabulary/runtime copying |
 | MAPE-K Architecture spec | `./ARCHITECTURE_MAPE-K.md` | Self-adaptive system breakdown (Monitor, Analyze, Plan, Execute, Knowledge) |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
 | GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |

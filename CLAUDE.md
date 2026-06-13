@@ -30,6 +30,7 @@ This branch is about shaping **Hermes-agent** into the runtime that becomes **Mi
 - `jgwill/Miadi#258` - git sync safety around untracked files
 - `jgwill/Miadi#263` / `jgwill/Miadi#264` - security review and remediation orchestration
 - `jgwill/Miadi#265` - Hermes Navigator v1 focus contract
+- `jgwill/Miadi#428` - Gas Town / BridgeMind runtime inspiration, translated into Miadi-owned RISE/cockpit contracts
 - `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain orchestration
 - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
 - `jgwill/Miadi#262` - self-referential loop survey and context discipline

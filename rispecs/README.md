@@ -19,6 +19,11 @@ This folder contains **RISE framework specifications** for the Miadi platform—
 
 ## Specification Folders
 
+### 🧭 [rise-framework/](./rise-framework/)
+**RISE Framework Operating Surface** — local method contract for applying RISE to Miadi runtime/package work
+
+Use this first when a task says “make RISE usable,” when a spec spans packages/runtimes/adapters, or when an external runtime idea must be translated into Miadi-owned terms. It points back to the canonical framework source in `/workspace/repos/jgwill/llms-txt/llms-rise-framework.txt`, then adds local acceptance criteria, vocabulary guardrails, and a `jgwill/Miadi#428` Gas Town / BridgeMind runtime crosswalk.
+
 ### 🔍 [edgehub-ava/](./edgehub-ava/)
 **EdgeHub Core Systems** - The most up-to-date specifications
 
@@ -186,12 +191,14 @@ Potential integration point for Live Story Monitor.
 ## RISE Framework Principles
 
 All specifications follow:
-- **Creative Orientation**: Focus on what users create, not problems solved
-- **Structural Tension Dynamics**: Natural progression toward desired outcomes
-- **Advancing Patterns**: Inevitable movement toward goals
-- **Codebase Agnosticism**: Specs sufficient for re-implementation
+- **Desired Outcome first**: name what Miadi is trying to create before implementation details
+- **Current Reality from repo evidence**: cite packages, runtime contracts, issues, or source artifacts
+- **Structural Tension Dynamics**: natural progression from current reality toward desired outcomes
+- **Advancing Patterns**: the next action should reduce future reinterpretation, not create maintenance oscillation
+- **Codebase Agnosticism with ownership**: specs should be portable, but still name the Miadi-owned package/runtime/adapter surface
+- **Acceptance + verification**: every actionable RISE spec needs observable acceptance criteria and a cheap validation path
 
-See `edgehub-ava/README.md` for full RISE framework guidance.
+Start with `rise-framework/README.md` for local operating guidance. Use `/workspace/repos/jgwill/llms-txt/llms-rise-framework.txt` as the conceptual authority, and use `rise-framework/00-rise-framework-operating-contract.spec.md` for how this repo applies it.
 
 ---
 
