@@ -308,11 +308,10 @@ class FilePreviewPanel(Static):
         self.original_text = ""
         self.dirty = False
         self._loading_text = False
-        self._status_message = "Select a regular UTF-8 text file in Explorer."
+        self._status_message = ""
 
     def compose(self) -> ComposeResult:
         with Vertical():
-            yield Static("", id="file-status")
             yield TextArea(
                 "",
                 id="file-text",
@@ -322,8 +321,21 @@ class FilePreviewPanel(Static):
                 tab_behavior="indent",
             )
             with Horizontal(id="file-actions"):
-                yield Button("Save", variant="success", id="file-save", disabled=True)
-                yield Button("Revert", id="file-revert", disabled=True)
+                yield Button(
+                    "Save",
+                    variant="success",
+                    id="file-save",
+                    disabled=True,
+                    compact=True,
+                    flat=True,
+                )
+                yield Button(
+                    "Revert",
+                    id="file-revert",
+                    disabled=True,
+                    compact=True,
+                    flat=True,
+                )
 
     def on_mount(self) -> None:
         self.border_title = "📄 File"
@@ -396,17 +408,6 @@ class FilePreviewPanel(Static):
         revert = self.query_one("#file-revert", Button)
         save.disabled = not (self.can_edit and self.dirty)
         revert.disabled = not self.loaded_ok
-
-        if self.selected_path is None:
-            status = self._status_message
-        else:
-            access = "editable" if self.can_edit else "read-only"
-            dirty = "dirty" if self.dirty else "clean"
-            status = (
-                f"{escape(str(self.selected_path))}  |  {escape(access)}"
-                f"  |  {escape(dirty)}  |  {escape(self._status_message)}"
-            )
-        self.query_one("#file-status", Static).update(status)
 
     def on_text_area_changed(self, event: TextArea.Changed) -> None:
         if event.text_area.id != "file-text" or self._loading_text or not self.loaded_ok:
@@ -687,25 +688,22 @@ class TideStudio(App):
         height: 1fr;
     }
 
-    #file-status {
-        height: auto;
-        color: $text-muted;
-        margin-bottom: 1;
-    }
-
     #file-text {
         height: 1fr;
         border: round $panel;
     }
 
     #file-actions {
-        height: auto;
-        margin-top: 1;
+        height: 2;
+        margin-top: 0;
         align-horizontal: right;
     }
 
     #file-save,
     #file-revert {
+        width: 10;
+        min-width: 8;
+        height: 2;
         margin-left: 1;
     }
 
