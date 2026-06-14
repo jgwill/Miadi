@@ -14,7 +14,7 @@
     "layout": "workspace-cockpit-contract-review",
     "focus": "Second-wave RISE runtime/cockpit contract review for jgwill/Miadi#428",
     "breadcrumbs": [
-      "rispecs/rise-framework/00-rise-framework-operating-contract.spec.md",
+      "rispecs/rise-operating-surface/00-rise-framework-operating-contract.spec.md",
       "rispecs/miadi-code/miadi-agent/contracts/06-workspace-cockpit-runtime-composition-contract.spec.md",
       "packages/tide-contract/schema/tide-api.schema.json"
     ],

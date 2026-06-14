@@ -3,7 +3,7 @@
 **Status:** Proposed next contract, first drafted from Episode 033 and `jgwill/Miadi#428`
 **Contract slot:** `06` in Miadi-Agent phase-1 contracts
 **Related anchors:** `jgwill/Miadi#250`, `jgwill/Miadi#265`, `jgwill/Miadi#428`
-**Grounding:** `../../../rise-framework/01-gastown-bridgemind-runtime-crosswalk-428.md`, `../../../rise-framework/00-rise-framework-operating-contract.spec.md`, Tide runtime specs
+**Grounding:** `../../../rise-operating-surface/01-gastown-bridgemind-runtime-crosswalk-428.md`, `../../../rise-operating-surface/00-rise-framework-operating-contract.spec.md`, Tide runtime specs
 
 ---
 
@@ -119,7 +119,7 @@ This shape is intentionally minimal. Package-specific schemas can refine it late
 For a docs/spec pass:
 
 ```bash
-git diff --check -- rispecs/rise-framework rispecs/miadi-code/miadi-agent/contracts
+git diff --check -- rispecs/rise-operating-surface rispecs/miadi-code/miadi-agent/contracts
 python3 -m json.tool rispecs/miadi-code/miadi-agent/contracts/schemas/workspace-cockpit.v1.schema.json >/dev/null
 python3 -m json.tool rispecs/miadi-code/miadi-agent/contracts/fixtures/workspace-cockpit.v1.example.json >/dev/null
 ```

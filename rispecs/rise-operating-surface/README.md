@@ -1,6 +1,6 @@
-# RISE Framework Operating Surface
+# RISE Operating Surface
 
-This family turns the repo's RISE material into an operating contract agents can actually use.
+This family is a repo-local operating surface for RISE specs. It is not a second copy of the RISE framework; the framework source remains the external `llms-rise-framework.txt` file named below.
 
 RISE still means **Reverse-engineer → Intent-extract → Specify → Export**, but in this repo it must produce reviewable runtime contracts, not only poetic intent. Use this folder when a feature crosses package, runtime, adapter, or human/operator boundaries.
 
