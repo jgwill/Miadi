@@ -10,6 +10,9 @@ RISE still means **Reverse-engineer → Intent-extract → Specify → Export**,
 | --- | --- |
 | `00-rise-framework-operating-contract.spec.md` | Canonical local usage contract for applying RISE in Miadi runtime/package work. |
 | `01-gastown-bridgemind-runtime-crosswalk-428.md` | Issue `jgwill/Miadi#428` crosswalk: what Gas Town / BridgeMind inspire, and what Miadi must not copy. |
+| `04-rise-operating-surface-cockpit-plan-428.md` | Export plan for a minimal runnable RISE Operating Surface Cockpit: intent decomposition, placement options, smallest runnable path, validation commands, and lane handoffs grounded by the `06-` cockpit contract and the existing `cockpit-prototype/`. |
+
+> Sibling parallel-lane artifacts also live in this folder and are being numbered by their own lanes: a **Gas Town adaptation playbook** (`*-gastown-adaptation-playbook-428.md`) and a runnable **`cockpit-prototype/`** (`render.mjs` + `index.html`). Consolidate the numeric sequence once the lanes converge.
 
 ## Fast path for agents
 
