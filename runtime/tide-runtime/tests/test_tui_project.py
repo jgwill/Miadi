@@ -236,3 +236,128 @@ async def test_studio_saves_text_files_only_in_controller_mode(
         assert preview.save_selected_file() is True
         assert target.read_text(encoding="utf-8") == "after\n"
         assert save.disabled is True
+
+
+@pytest.mark.asyncio
+async def test_studio_resizes_panels_with_mouse_handles(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pytest.importorskip("textual", reason="studio extra not installed")
+    from textual import events
+
+    from tide_runtime.tui import app as app_module
+
+    monkeypatch.setattr(app_module, "load_config", lambda: SimpleNamespace(mode="observer"))
+    monkeypatch.setattr(app_module, "SessionStore", None)
+    monkeypatch.setattr(app_module, "SceneStore", None)
+    monkeypatch.setattr(app_module, "DomainDetector", None)
+
+    app = app_module.TideStudio(start_path=tmp_path)
+
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+
+        column_handle = app.query_one("#column-resize-handle", app_module.PanelResizeHandle)
+        row_handle = app.query_one("#row-resize-handle", app_module.PanelResizeHandle)
+        initial_explorer_width = app._explorer_width_percent
+        initial_file_height = app._file_preview_height_percent
+
+        column_handle.on_mouse_down(
+            events.MouseDown(
+                column_handle,
+                0,
+                0,
+                0,
+                0,
+                1,
+                False,
+                False,
+                False,
+                screen_x=30,
+                screen_y=10,
+            )
+        )
+        column_handle.on_mouse_move(
+            events.MouseMove(
+                column_handle,
+                0,
+                0,
+                0,
+                0,
+                1,
+                False,
+                False,
+                False,
+                screen_x=18,
+                screen_y=10,
+            )
+        )
+        column_handle.on_mouse_up(
+            events.MouseUp(
+                column_handle,
+                0,
+                0,
+                0,
+                0,
+                1,
+                False,
+                False,
+                False,
+                screen_x=18,
+                screen_y=10,
+            )
+        )
+        await pilot.pause()
+
+        row_handle.on_mouse_down(
+            events.MouseDown(
+                row_handle,
+                0,
+                0,
+                0,
+                0,
+                1,
+                False,
+                False,
+                False,
+                screen_x=50,
+                screen_y=12,
+            )
+        )
+        row_handle.on_mouse_move(
+            events.MouseMove(
+                row_handle,
+                0,
+                0,
+                0,
+                0,
+                1,
+                False,
+                False,
+                False,
+                screen_x=50,
+                screen_y=20,
+            )
+        )
+        row_handle.on_mouse_up(
+            events.MouseUp(
+                row_handle,
+                0,
+                0,
+                0,
+                0,
+                1,
+                False,
+                False,
+                False,
+                screen_x=50,
+                screen_y=20,
+            )
+        )
+        await pilot.pause()
+
+        assert app._explorer_width_percent < initial_explorer_width
+        assert str(app.query_one(app_module.FileExplorer).styles.width).endswith("w")
+        assert app._file_preview_height_percent > initial_file_height
+        assert str(app.query_one(app_module.FilePreviewPanel).styles.height).endswith("h")

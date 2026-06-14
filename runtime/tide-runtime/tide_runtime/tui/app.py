@@ -12,11 +12,11 @@ import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from rich.markup import escape
 from rich.text import Text
-from textual import work
+from textual import events, work
 from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
 from textual.message import Message
@@ -36,6 +36,12 @@ from .project import (
 
 _RUNTIME_IMPORT_ERROR: Exception | None = None
 _MAX_TEXT_PREVIEW_BYTES = 256 * 1024
+_DEFAULT_EXPLORER_WIDTH_PERCENT = 25.0
+_MIN_EXPLORER_WIDTH_PERCENT = 14.0
+_MAX_EXPLORER_WIDTH_PERCENT = 45.0
+_DEFAULT_FILE_PREVIEW_HEIGHT_PERCENT = 40.0
+_MIN_FILE_PREVIEW_HEIGHT_PERCENT = 25.0
+_MAX_FILE_PREVIEW_HEIGHT_PERCENT = 75.0
 
 try:
     from tide_runtime.config import load_config
@@ -56,6 +62,10 @@ def _mode_value(config: Any) -> str:
 
 def _is_controller_mode(mode: str) -> bool:
     return mode == "controller"
+
+
+def _clamp(value: float, minimum: float, maximum: float) -> float:
+    return max(minimum, min(maximum, value))
 
 
 @dataclass(frozen=True)
@@ -413,6 +423,57 @@ class FilePreviewPanel(Static):
             self.revert_selected_file()
 
 
+class PanelResizeHandle(Static):
+    """Mouse drag handle for resizing adjacent Studio panels."""
+
+    class ResizeRequested(Message):
+        def __init__(self, axis: Literal["x", "y"], delta: float) -> None:
+            self.axis = axis
+            self.delta = delta
+            super().__init__()
+
+    def __init__(self, axis: Literal["x", "y"], **kwargs: Any) -> None:
+        label = "|" if axis == "x" else "-"
+        super().__init__(label, **kwargs)
+        self.axis = axis
+        self._dragging = False
+        self._last_position: float | None = None
+
+    def _event_position(self, event: events.MouseEvent) -> float:
+        if self.axis == "x":
+            return float(event.screen_x if event.screen_x is not None else event.x)
+        return float(event.screen_y if event.screen_y is not None else event.y)
+
+    def on_mouse_down(self, event: events.MouseDown) -> None:
+        if event.button != 1:
+            return
+        self._dragging = True
+        self._last_position = self._event_position(event)
+        self.capture_mouse()
+        event.stop()
+
+    def on_mouse_move(self, event: events.MouseMove) -> None:
+        if not self._dragging:
+            return
+        position = self._event_position(event)
+        if self._last_position is None:
+            self._last_position = position
+            return
+        delta = position - self._last_position
+        self._last_position = position
+        if delta:
+            self.post_message(self.ResizeRequested(self.axis, delta))
+        event.stop()
+
+    def on_mouse_up(self, event: events.MouseUp) -> None:
+        if not self._dragging:
+            return
+        self._dragging = False
+        self._last_position = None
+        self.release_mouse()
+        event.stop()
+
+
 class StatusBar(Static):
     """Bottom status bar for cwd, domain, mode, and key hints."""
 
@@ -421,7 +482,7 @@ class StatusBar(Static):
         self.update(
             prefix
             + f"cwd: {escape(str(cwd))}  │  domain: [cyan]{escape(domain or 'unknown')}[/cyan]"
-            + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh ctrl+s=save q=quit ?=help"
+            + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh ctrl+s=save q=quit ?=help drag dividers=resize"
         )
 
 
@@ -521,6 +582,8 @@ class HelpScreen(ModalScreen[None]):
 - **r** — reload explorer, sessions, scenes, and project metadata
 - **Ctrl+S** — save the loaded text file when Studio is in controller mode
 - **Enter** in the explorer opens directories, opens project configs, or previews regular UTF-8 text files
+- Drag the vertical divider to resize Explorer vs. the editor/workspace area
+- Drag the horizontal divider to resize the file editor vs. Workspace panel
 
 Studio reads from `SessionStore`, `SceneStore`, and `.miadi/tide.yaml`
 without failing when those files do not exist yet. Legacy root project
@@ -566,10 +629,27 @@ class TideStudio(App):
 
     FileExplorer {
         width: 25%;
-        min-width: 28;
+        min-width: 18;
         height: 1fr;
         border: round $primary;
         padding: 0 1;
+    }
+
+    PanelResizeHandle {
+        background: $boost;
+        color: $text-muted;
+        content-align: center middle;
+        text-style: bold;
+    }
+
+    PanelResizeHandle:hover {
+        background: $accent;
+        color: $surface;
+    }
+
+    #column-resize-handle {
+        width: 1;
+        height: 1fr;
     }
 
     #main-pane {
@@ -579,15 +659,20 @@ class TideStudio(App):
 
     FilePreviewPanel {
         width: 1fr;
-        height: 2fr;
+        height: 40%;
         min-height: 12;
         border: round $accent;
         padding: 0 1;
     }
 
+    #row-resize-handle {
+        width: 1fr;
+        height: 1;
+    }
+
     WorkspacePanel {
         width: 1fr;
-        height: 3fr;
+        height: 1fr;
         border: round $secondary;
         padding: 0 1;
     }
@@ -672,17 +757,22 @@ class TideStudio(App):
         self.detected_domain = ""
         self.mode_label = "observer"
         self._runtime_warning_sent = False
+        self._explorer_width_percent = _DEFAULT_EXPLORER_WIDTH_PERCENT
+        self._file_preview_height_percent = _DEFAULT_FILE_PREVIEW_HEIGHT_PERCENT
 
     def compose(self) -> ComposeResult:
         yield Static(id="topbar")
         with Horizontal(id="body"):
             yield FileExplorer(self.cwd)
+            yield PanelResizeHandle("x", id="column-resize-handle")
             with Vertical(id="main-pane"):
                 yield FilePreviewPanel()
+                yield PanelResizeHandle("y", id="row-resize-handle")
                 yield WorkspacePanel()
         yield StatusBar()
 
     def on_mount(self) -> None:
+        self._apply_panel_layout()
         self._update_chrome()
         if _RUNTIME_IMPORT_ERROR is not None and not self._runtime_warning_sent:
             self.notify(
@@ -692,6 +782,41 @@ class TideStudio(App):
             self._runtime_warning_sent = True
         self.refresh_workspace()
         self.query_one(FileExplorer).focus_list()
+
+    def _apply_panel_layout(self) -> None:
+        self.query_one(FileExplorer).styles.width = f"{self._explorer_width_percent}%"
+        self.query_one(FilePreviewPanel).styles.height = f"{self._file_preview_height_percent}%"
+        self.query_one(WorkspacePanel).styles.height = "1fr"
+
+    def _resize_columns(self, delta_columns: float) -> None:
+        body_width = max(1, self.query_one("#body", Horizontal).size.width)
+        delta_percent = (delta_columns / body_width) * 100.0
+        self._explorer_width_percent = _clamp(
+            self._explorer_width_percent + delta_percent,
+            _MIN_EXPLORER_WIDTH_PERCENT,
+            _MAX_EXPLORER_WIDTH_PERCENT,
+        )
+        self._apply_panel_layout()
+        self._update_chrome(
+            f"Explorer {self._explorer_width_percent:.0f}% / editor {100 - self._explorer_width_percent:.0f}%"
+        )
+
+    def _resize_rows(self, delta_rows: float) -> None:
+        main_height = max(1, self.query_one("#main-pane", Vertical).size.height)
+        delta_percent = (delta_rows / main_height) * 100.0
+        self._file_preview_height_percent = _clamp(
+            self._file_preview_height_percent + delta_percent,
+            _MIN_FILE_PREVIEW_HEIGHT_PERCENT,
+            _MAX_FILE_PREVIEW_HEIGHT_PERCENT,
+        )
+        self._apply_panel_layout()
+        self._update_chrome(f"File panel {self._file_preview_height_percent:.0f}%")
+
+    def on_panel_resize_handle_resize_requested(self, message: PanelResizeHandle.ResizeRequested) -> None:
+        if message.axis == "x":
+            self._resize_columns(message.delta)
+        else:
+            self._resize_rows(message.delta)
 
     def _update_chrome(self, message: str = "") -> None:
         self.query_one("#topbar", Static).update(
