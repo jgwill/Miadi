@@ -194,9 +194,13 @@ async def test_studio_previews_text_files_in_observer_mode(tmp_path: Path, monke
         editor = preview.query_one("#file-text", TextArea)
         save = preview.query_one("#file-save", Button)
 
+        assert list(preview.query("#file-status")) == []
         assert preview.selected_path == target.resolve()
         assert editor.text == "observer preview\n"
         assert editor.read_only is True
+        assert save.compact is True
+        assert save.flat is True
+        assert save.region.height <= 2
         assert save.disabled is True
 
 
