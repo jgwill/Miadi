@@ -19,13 +19,20 @@ Miadi-Agent:
 - first concrete surface: launch contract, orchestration contract, and
   responsibility table
 
-Prefer the current runtime specs over old repository prose:
+**Canonical component specs:**
 
-- `CLAUDE.md`
-- `rispecs/miadi-code/miadi-agent/SPEC.md`
-- `rispecs/miadi-code/miadi-agent/STATUS.md`
-- `rispecs/miadi-code/miadi-agent/contracts/`
-- `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
+| Component | Specification |
+|-----------|---------------|
+| **Runtime Boundary** | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` |
+| **Miadi-Agent Identity** | `/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md` |
+| **Miadi-Agent Status** | `/src/Miadi/rispecs/miadi-code/miadi-agent/STATUS.md` |
+| **Launch Contract** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/01-launch-contract.spec.md` |
+| **Orchestration Contract** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/02-orchestration-contract.spec.md` |
+| **Responsibility Table** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/03-responsibility-table.spec.md` |
+| **A2A Master Spec** | `/src/Miadi/rispecs/a2a/00-a2a-master.spec.md` |
+| **A2A Runtime Extension** | `/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md` |
+| **PDE Orchestration** | `/src/Miadi/rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md` |
+| **MAPE-K Architecture** | `/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md` |
 
 ## GitHub Issue Anchors
 
