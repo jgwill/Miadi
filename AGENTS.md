@@ -118,6 +118,18 @@ several explicit inquiries and record the useful findings in the final response
 or a project artifact. For instruction work, ten focused inquiries is the
 minimum research bar when the user asks for EURY grounding.
 
+## Packages to Consume
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory types & JSON Schema for narrative state |
+| `@miadi/a2a-contracts` | 0.1.1 | HAWK-inspired A2A v2 contract types |
+| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
+| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
+| `@miadi/hooks-core` | 0.3.0 | Hook taxonomy, event envelope, validators |
+
+Consume from `/a/src/Miadi-18/packages/` workspace via pnpm workspace resolution.
+
 ## Runtime Boundaries
 
 Miadi platform code owns routing, issue/spec traceability, persistence, product
