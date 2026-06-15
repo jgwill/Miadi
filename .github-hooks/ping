@@ -11,6 +11,7 @@ REPO_NAME=$(echo "$PAYLOAD" | jq -r '.repository.name // "unknown"')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
 REPO_URL=$(echo "$PAYLOAD" | jq -r '.repository.url // ""')
 REPO_PRIVATE=$(echo "$PAYLOAD" | jq -r '.repository.isPrivate // false')
+REPO_DESCRIPTION=$(echo "$PAYLOAD" | jq -r '.repository.description // ""')
 DEFAULT_BRANCH=$(echo "$PAYLOAD" | jq -r '.repository.defaultBranch // "main"')
 HOOK_ID=$(echo "$PAYLOAD" | jq -r '.hook.id // "unknown"')
 
@@ -27,6 +28,7 @@ echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_F
 echo "📍 Path: '$CLONE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Owner: $REPO_OWNER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📦 Name: $REPO_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "📝 Description: ${REPO_DESCRIPTION:-<none>}" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 URL: $REPO_URL" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔒 Private: $REPO_PRIVATE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🌿 Default Branch: $DEFAULT_BRANCH" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -41,7 +43,15 @@ echo "   🌸 Story Engine World: New protagonist entering the narrative" | tee 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 LOG_FILE="/a/src/logs.miadi.log"
-echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.ping\",\"data\":{\"repo\":\"$REPO_FULL_NAME\",\"owner\":\"$REPO_OWNER\",\"hookId\":\"$HOOK_ID\",\"private\":$REPO_PRIVATE,\"defaultBranch\":\"$DEFAULT_BRANCH\"}}" >> "$LOG_FILE"
+jq -nc \
+  --arg ts "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" \
+  --arg repo "$REPO_FULL_NAME" \
+  --arg owner "$REPO_OWNER" \
+  --arg hookId "$HOOK_ID" \
+  --argjson private "$REPO_PRIVATE" \
+  --arg defaultBranch "$DEFAULT_BRANCH" \
+  --arg description "$REPO_DESCRIPTION" \
+  '{ts:$ts,label:"hook.ping",data:{repo:$repo,owner:$owner,hookId:$hookId,private:$private,defaultBranch:$defaultBranch,description:$description}}' >> "$LOG_FILE"
 
 # Ceremonial welcome message
 echo "🙏 Migwech - Gratitude for joining the narrative lattice" | tee -a "$WEBHOOK_OUTPUT_FILE"
