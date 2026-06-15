@@ -5,10 +5,10 @@
       "command": "npx",
       "args": [
         "-y",
-        "@medicine-wheel/mcp@4.4.1"
+        "${MWCV}"
       ],
       "env": {
-        "MW_API_URL": "https://mw.tail3b11eb.ts.net"
+        "MW_API_URL": "${MW_API_URL}"
       }
     }
   }
