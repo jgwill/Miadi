@@ -25,6 +25,18 @@ This folder is a specification bridge, not an implementation branch. It separate
 - `packages/ncp-story-studio/AGENTS.md` was clarified as a package direction document, but no package implementation was added.
 - The related Miadi Chronicle packet is Episode 057 in `/srv/miadi/episodes/miadi-chronicle/2026-06-15-episode-057-miadi-wampum-narrative-engine-foundations/`.
 
+### Episode 057 enrichment (2026-06-16, on top of `d43bdb6`)
+
+- **Beacon package** `packages/foundations-wampum-narrative-engine/` — installable, offline, zero-dep
+  carrier of the foundation (manifest + bundled prose + governance). Type-checks clean. `pnpm sync`
+  re-bundles it from the canonical packet as the foundation advances.
+- **Android presentation app spec** `android-presentation-app.spec.md` — on-the-land, place-anchored
+  access to the foundation, consuming the beacon offline.
+- **Two-Eyed perspective exploration** `two-eyed-perspective-engine.spec.md` — Mia/Miette as registered
+  reading positions, governance-gated out of the sacred register (exploratory).
+- **Episode map** `/srv/miadi/.../episode-057-.../FOUNDATIONS-MAP.md` + that episode's
+  `rispecs/wampum-narrative-engine/` index — the on-the-land door to all paths, commits, PR #440, issues.
+
 ## Next good transition
 
 Start with issue jgwill/Miadi#439 only after reviewing jgwill/Miadi#437 and jgwill/Miadi#438. The first implementation slice should likely be a small schema/fixture PR, not a UI rewrite:
