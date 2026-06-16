@@ -36,6 +36,17 @@
 #   MW_IMAGE      Docker image                        (default: jgwill/medicine-wheel:app)
 #   MW_CONTAINER  Docker container name               (default: mw-miadi)
 #   MW_REPO       Source checkout (local mode)        (default: /workspace/repos/jgwill/medicine-wheel)
+#   MW_TS_SERVICE Tailscale VIP service name          (default: svc:mw)
+#   MW_TS_HOST    Tailnet hostname for the service    (default: mw.tail3b11eb.ts.net)
+#   MW_TS_CERT_DIR Where `tailscale cert` writes files (default: /etc/jgwill/mw)
+#
+# Tailscale commands (make the service reachable on the tailnet, reboot-durable):
+#   tailscale-up               Provision cert + serve MW_TS_SERVICE → :MW_PORT
+#   tailscale-down             Clear the serve config for MW_TS_SERVICE
+#   tailscale-ensure           Idempotent self-heal: re-apply serve only if the
+#                              VIP refuses :443 (the post-reboot split-brain)
+#   install-tailscale [--user|--system]    Install boot unit + self-heal timer
+#   uninstall-tailscale [--user|--system]  Remove the tailscale units
 #
 set -euo pipefail
 
@@ -46,6 +57,10 @@ MW_MODE="${MW_MODE:-docker}"
 MW_IMAGE="${MW_IMAGE:-jgwill/medicine-wheel:app}"
 MW_CONTAINER="${MW_CONTAINER:-mw-miadi}"
 MW_REPO="${MW_REPO:-/workspace/repos/jgwill/medicine-wheel}"
+MW_TS_SERVICE="${MW_TS_SERVICE:-svc:mw}"
+MW_TS_HOST="${MW_TS_HOST:-mw.tail3b11eb.ts.net}"
+MW_TS_CERT_DIR="${MW_TS_CERT_DIR:-/etc/jgwill/mw}"
+TS_SERVICE_NAME="mwsrv-tailscale"
 
 CONTAINER_PORT=3940
 STORE_DIR="$MW_DIR/.mw/store"
@@ -301,6 +316,122 @@ do_uninstall() {
   ok "removed systemd unit ($scope)"
 }
 
+# ── Tailscale VIP service integration ─────────────────────────────────
+# Expose the running MW server on the tailnet as a Tailscale VIP Service
+# (MW_TS_SERVICE → MW_TS_HOST), decoupled from any other service's lifecycle.
+ts_bin() { command -v tailscale >/dev/null || die "tailscale not found on PATH"; }
+
+# Provision the TLS cert (best-effort) and apply the serve proxy mapping.
+ts_up() {
+  ts_bin
+  mkdir -p "$MW_TS_CERT_DIR" 2>/dev/null || true
+  tailscale cert \
+    --cert-file "$MW_TS_CERT_DIR/$MW_TS_HOST.crt" \
+    --key-file  "$MW_TS_CERT_DIR/$MW_TS_HOST.key" \
+    "$MW_TS_HOST" >/dev/null 2>&1 || true
+  tailscale serve --service="$MW_TS_SERVICE" --bg --https=443 "127.0.0.1:$MW_PORT"
+  ok "tailscale serve: $MW_TS_HOST → 127.0.0.1:$MW_PORT ($MW_TS_SERVICE)"
+}
+
+ts_down() { ts_bin; tailscale serve clear "$MW_TS_SERVICE" 2>/dev/null && ok "cleared $MW_TS_SERVICE" || warn "nothing to clear"; }
+
+# Idempotent self-heal. The VIP refusing :443 (curl code 000) means the serve
+# handler was wiped while the node still advertises the service — re-apply.
+# Any HTTP code (incl. 502) means the handler is present; leave it alone.
+# http_code for a URL, "000" when there is no response. `|| true` keeps a
+# non-zero curl exit (timeout=28, refused=7) from tripping `set -e`.
+http_code_of() { local c; c="$(curl -s -o /dev/null -w '%{http_code}' --max-time "${2:-8}" "$1" 2>/dev/null)" || true; printf '%s' "${c:-000}"; }
+
+ts_ensure() {
+  ts_bin
+  command -v curl >/dev/null || die "curl required for tailscale-ensure"
+  # 1) Backend: own container, own lifecycle (decoupled from miadi/others).
+  if [ "$(http_code_of "http://127.0.0.1:$MW_PORT/" 6)" = "000" ]; then
+    warn "backend :$MW_PORT down — starting MW server"
+    do_start || true
+    sleep 3
+  fi
+  # 2) Serve handler: "000" on the VIP means the node still advertises the
+  #    service but the proxy mapping was wiped (post-reboot split-brain).
+  local code; code="$(http_code_of "https://$MW_TS_HOST/" 8)"
+  if [ "$code" = "000" ]; then
+    warn "$MW_TS_HOST refused :443 — serve handler missing, re-applying"
+    ts_up
+  else
+    ok "$MW_TS_HOST reachable (HTTP $code) — serve handler present"
+  fi
+}
+
+do_install_tailscale() {
+  local scope; scope="$(systemd_scope "$@")"
+  [ "$scope" = system ] && local SUDO=sudo || local SUDO=""
+  local dir; [ "$scope" = system ] && dir=/etc/systemd/system || dir="$HOME/.config/systemd/user"
+  mkdir -p "$dir"
+  local after; [ "$scope" = system ] && after="network-online.target tailscaled.service docker.service" || after="network-online.target"
+  local wanted; [ "$scope" = system ] && wanted="multi-user.target" || wanted="default.target"
+
+  # Boot unit: ensure container is up, then apply the serve mapping.
+  $SUDO tee "$dir/${TS_SERVICE_NAME}.service" >/dev/null <<UNIT
+[Unit]
+Description=Medicine Wheel Tailscale Service ($MW_TS_HOST → :$MW_PORT)
+After=$after
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=MW_DIR=$MW_DIR MW_PORT=$MW_PORT MW_TS_SERVICE=$MW_TS_SERVICE MW_TS_HOST=$MW_TS_HOST MW_TS_CERT_DIR=$MW_TS_CERT_DIR
+ExecStartPre=$SELF start
+ExecStart=$SELF tailscale-up
+ExecStop=$SELF tailscale-down
+
+[Install]
+WantedBy=$wanted
+UNIT
+
+  # Self-heal watchdog: re-apply the serve mapping if the VIP goes silent.
+  $SUDO tee "$dir/${TS_SERVICE_NAME}-ensure.service" >/dev/null <<UNIT
+[Unit]
+Description=Medicine Wheel Tailscale self-heal (re-apply serve if VIP silent)
+After=$after
+
+[Service]
+Type=oneshot
+Environment=MW_DIR=$MW_DIR MW_PORT=$MW_PORT MW_TS_SERVICE=$MW_TS_SERVICE MW_TS_HOST=$MW_TS_HOST MW_TS_CERT_DIR=$MW_TS_CERT_DIR
+ExecStart=$SELF tailscale-ensure
+UNIT
+
+  $SUDO tee "$dir/${TS_SERVICE_NAME}-ensure.timer" >/dev/null <<UNIT
+[Unit]
+Description=Re-check Medicine Wheel tailnet reachability every 2 minutes
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+  sysctl "$scope" daemon-reload
+  sysctl "$scope" enable --now "${TS_SERVICE_NAME}.service"
+  sysctl "$scope" enable --now "${TS_SERVICE_NAME}-ensure.timer"
+  ok "installed tailscale units ($scope): ${TS_SERVICE_NAME}.service + ${TS_SERVICE_NAME}-ensure.timer"
+  [ "$scope" = user ] && warn "for start-at-boot without login:  loginctl enable-linger $USER"
+}
+
+do_uninstall_tailscale() {
+  local scope; scope="$(systemd_scope "$@")"
+  local dir; [ "$scope" = system ] && dir=/etc/systemd/system || dir="$HOME/.config/systemd/user"
+  [ "$scope" = system ] && local SUDO=sudo || local SUDO=""
+  sysctl "$scope" disable --now "${TS_SERVICE_NAME}-ensure.timer" 2>/dev/null || true
+  sysctl "$scope" disable --now "${TS_SERVICE_NAME}.service" 2>/dev/null || true
+  $SUDO rm -f "$dir/${TS_SERVICE_NAME}.service" "$dir/${TS_SERVICE_NAME}-ensure.service" "$dir/${TS_SERVICE_NAME}-ensure.timer"
+  sysctl "$scope" daemon-reload 2>/dev/null || true
+  ok "removed tailscale units ($scope)"
+}
+
 # ── Help ──────────────────────────────────────────────────────────────
 # Print the contiguous comment header (lines after the shebang, up to the
 # first non-comment line) so help stays in sync with the docs above.
@@ -320,6 +451,11 @@ case "$cmd" in
   validate|val) do_validate "$@" ;;
   install)      do_install "$@" ;;
   uninstall)    do_uninstall "$@" ;;
+  tailscale-up|ts-up)          ts_up ;;
+  tailscale-down|ts-down)      ts_down ;;
+  tailscale-ensure|ts-ensure)  ts_ensure ;;
+  install-tailscale)           do_install_tailscale "$@" ;;
+  uninstall-tailscale)         do_uninstall_tailscale "$@" ;;
   _foreground)  do_foreground ;;
   help|-h|--help) do_help ;;
   *) err "unknown command: $cmd"; do_help; exit 1 ;;

@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-Session Store — R7 of Hermes Navigator.
+Session Store — R7 of Tide Runtime.
 
 Named, persistent sessions with SQLite backend.
 Compatible with launch-contract continuation_payload format.

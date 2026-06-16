@@ -1,7 +1,6 @@
 # `@miadi/tide`
 
-Typed client boundary between Miadi and the **ironsilk `tide`** runtime (historically
-`hermes-navigator`). The single place the web app talks to `tide` — replacing the per-route
+Typed client boundary between Miadi and the **ironsilk `tide`** runtime. The single place the web app talks to `tide` — replacing the per-route
 `exec("/home/jgi/anaconda3/bin/tide …")` calls.
 
 Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
@@ -11,11 +10,11 @@ Grounded in `foundations/terminal-workspace-orchestration/` (Decision C) and
 
 This package is a **client**; it does not bundle the runtime. The `tide` CLI is the
 console entry point of the **`ironsilk`** PyPI package (`[project.scripts]`
-`tide = hermes_navigator.cli:main`). Install / upgrade it in the Python env the
+`tide = tide_runtime.cli:main`). Install / upgrade it in the Python env the
 Next.js server can reach:
 
 ```bash
-pip install -U ironsilk      # provides the `tide` CLI (currently 0.9.13)
+pip install -U ironsilk      # provides the `tide` CLI (0.9.27+)
 tide --help                  # verify
 ```
 
@@ -66,7 +65,7 @@ is deferred to the runtime + a guarded route.
 | Layer | Status |
 |---|---|
 | One-shot CLI (`tide … --format json`, `execFile` arg-arrays, no shell) | **implemented** |
-| Daemon + Unix-domain-socket transport (`hermes.navigator.daemon.v1`) | **implemented** (`src/socket.ts`) |
+| Daemon + Unix-domain-socket transport (`miadi.tide.daemon.v2`) | **implemented** (`src/socket.ts`) |
 | Schema-first contract (`tide-api.schema.json` → generated types) | planned |
 
 ### How transport selection works
@@ -83,15 +82,15 @@ is deferred to the runtime + a guarded route.
 `detect`, not the operator mutation verbs. `sendKeys` is independent of both — it talks to `tmux` directly. They join the socket path when the runtime adds those
 actions — verb signatures are the stable surface; only the transport underneath changes.
 
-### Wire protocol (mirrors `hermes_navigator/daemon.py`)
+### Wire protocol (mirrors `tide_runtime/daemon.py`)
 
 Newline-delimited JSON over a Unix socket. Request
-`{contract_version:"hermes.navigator.daemon.v1", request_id, action, payload}` →
+`{contract_version:"miadi.tide.daemon.v2", request_id, action, payload}` →
 `{contract_version, request_id, ok:true, data}` (or `ok:false, error:{code,message,retryable}}`).
 
 ### Socket path resolution
 
-`TIDE_SOCKET` (explicit) → `${HNAVIG_HOME || HERMES_HOME || ~/.miadi/navigator}/daemon.sock`
+`TIDE_SOCKET` (explicit) → `${MIADI_HOME || ~/.miadi/navigator}/daemon.sock`
 (mirrors the runtime's `get_config_dir()`). Binary resolution for the CLI fallback:
 `TIDE_BIN` → `which tide` → legacy `/home/jgi/anaconda3/bin/tide`.
 

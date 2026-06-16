@@ -94,9 +94,8 @@ load_environment() {
     fi
 
     if [[ -z "$EH_API_URL" ]]; then
-        echo "❌ Error: EH_API_URL environment variable is required"
-        echo "💡 Either export EH_API_URL or add it to $HOME/.env"
-        exit 1
+        echo "⚠️ Warning: EH_API_URL not set. Defaulting to http://localhost:3335"
+        export EH_API_URL="http://localhost:3335"
     fi
 }
 
@@ -167,7 +166,7 @@ else
     echo ""
     echo "   Claude.ai: Add as Remote MCP Server → URL: $NGROK_URL/mcp"
     echo "   VS Code:   settings.json → mcp.servers → url: $NGROK_URL/mcp"
-    echo "   npx:       miadi-mcp-server-remote (local mode, no tunnel needed)"
+    echo "   npx:       miadi-mcp-remote (local mode, no tunnel needed)"
     echo ""
     echo "🧪 Test:"
     echo "   curl $NGROK_URL/health"

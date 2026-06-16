@@ -1,0 +1,32 @@
+# Packages
+
+Independently publishable workspace packages — TypeScript/JavaScript (npm) and Python. Each has its own `package.json` or `pyproject.toml`, versioning, and public API surface.
+
+## How to Work Here
+
+Packages are shared contracts, not app utilities. Breaking a type or export here breaks every consumer. Treat changes to `src/index.ts` exports as API changes — think twice before removing or renaming. When in doubt, add rather than modify.
+
+## Package Index
+
+| Package | Type | Purpose |
+|---------|------|---------|
+| `hooks-core` | npm | Git command validator + agent event taxonomy |
+| `tide` | npm | TypeScript client for ironsilk/tide runtime |
+| `tide-contract` | npm | Schema-first contract for the Tide cockpit boundary |
+| `a2a-contracts` | npm | TypeScript types for A2A v2 (16 interfaces, HAWK-based) |
+| `episodic-memory-schema` | npm | Episodic memory schema + types |
+| `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
+| `miadi` | Python | Python package (see `pyproject.toml`) |
+
+## Key Decisions
+
+- `hello-world` and `miette-echo` are scaffolds — not production packages
+- `ncp-story-studio` is spec-only for now (only `AGENTS.md`)
+- Each package builds independently — do not reach across package boundaries without proper imports
+
+## Pitfalls
+
+| Mistake | Fix |
+|---------|-----|
+| App-specific logic in a package | Move to `app/` or `lib/` |
+| Mutating public exports without checking consumers | `grep` for all usages first |

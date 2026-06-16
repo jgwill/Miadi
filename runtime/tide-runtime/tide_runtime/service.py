@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#265
-"""User-service helpers for running Hermes Navigator continuously."""
+"""User-service helpers for running Tide Runtime continuously."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def user_service_dir() -> Path:
 
 
 def user_service_path() -> Path:
-    """Return the Hermes Navigator user service path."""
+    """Return the Tide Runtime user service path."""
     return user_service_dir() / SERVICE_NAME
 
 
@@ -60,11 +60,11 @@ def render_user_service(
     )
     environment = ""
     if state_home is not None:
-        environment = f"Environment=HNAVIG_HOME={shlex.quote(str(state_home.expanduser()))}\n"
+        environment = f"Environment=MIADI_HOME={shlex.quote(str(state_home.expanduser()))}\n"
 
     return (
         "[Unit]\n"
-        "Description=Hermes Navigator user daemon\n"
+        "Description=Tide Runtime user daemon\n"
         "Documentation=https://github.com/jgwill/Miadi/issues/265\n"
         "After=graphical-session.target\n"
         "\n"

@@ -11,7 +11,7 @@
 #
 # Zellij spawns this script as a regular host process (login user, outside WASM
 # sandbox). The script appends the JSON line to the NDJSON event log and ensures
-# the Hermes Python bridge (zellij_bridge.py) can tail it.
+# the Tide Python bridge (zellij_bridge.py) can tail it.
 #
 # IPC CONTRACT
 # ------------

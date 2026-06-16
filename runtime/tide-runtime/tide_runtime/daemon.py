@@ -9,21 +9,21 @@ Protocol (versioned envelope, newline-delimited JSON over Unix domain socket):
 
 Request:
   {
-    "contract_version": "hermes.navigator.daemon.v1",
+    "contract_version": "miadi.tide.daemon.v2",
     "request_id": "<uuid>",
     "action": "get_context",
     "payload": {"domain": "miadi"}
   }
 
-Backward-compatible: the old minimal shape {"action": "..."} is still accepted
-for Phase 1 CLI compatibility.
+Backward-compatible: older versioned envelopes and the old minimal shape
+{"action": "..."} are still accepted during the v2 migration.
 
 Response:
-  {"contract_version": "hermes.navigator.daemon.v1", "request_id": "<uuid>",
+  {"contract_version": "miadi.tide.daemon.v2", "request_id": "<uuid>",
    "ok": true, "data": {...}}
 
 Error:
-  {"contract_version": "hermes.navigator.daemon.v1", "request_id": null,
+  {"contract_version": "miadi.tide.daemon.v2", "request_id": null,
    "ok": false, "error": {"code": "unknown_action", "message": "...", "retryable": false}}
 """
 
@@ -43,7 +43,8 @@ from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
 from tide_runtime.domain_detector import DomainDetector
 
-_CONTRACT_VERSION = "hermes.navigator.daemon.v1"
+DAEMON_CONTRACT_VERSION = "miadi.tide.daemon.v2"
+_CONTRACT_VERSION = DAEMON_CONTRACT_VERSION
 _MAX_REQUEST_BYTES = 64 * 1024  # 64 KiB
 
 

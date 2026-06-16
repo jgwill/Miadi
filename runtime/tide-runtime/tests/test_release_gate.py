@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#326
-"""Tests for the Hermes Navigator doctor/release gate."""
+"""Tests for the Tide Runtime doctor/release gate."""
 
 from __future__ import annotations
 
@@ -12,19 +12,20 @@ from click.testing import CliRunner
 
 from tide_runtime import __version__
 from tide_runtime.cli import main
+from tide_runtime.daemon import DAEMON_CONTRACT_VERSION
 
 
 def test_cli_doctor_json_reports_release_gate_surfaces(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     (tmp_path / "domains.yml").write_text("domains: []\n")
     (tmp_path / "context").mkdir()
     (tmp_path / "context" / "latest.json").write_text("{}")
 
     runner = CliRunner()
+    daemon_query = AsyncMock(return_value={"ok": True, "data": "pong"})
     with patch(
         "tide_runtime.release_gate.installed_package_version",
         return_value="0.9.10",
@@ -33,7 +34,7 @@ def test_cli_doctor_json_reports_release_gate_surfaces(
         return_value="/usr/bin/tmux",
     ), patch(
         "tide_runtime.release_gate.query_daemon",
-        new=AsyncMock(return_value={"ok": True, "data": "pong"}),
+        new=daemon_query,
     ):
         result = runner.invoke(
             main,
@@ -48,14 +49,16 @@ def test_cli_doctor_json_reports_release_gate_surfaces(
     assert checks["tmux_binary"]["status"] == "ok"
     assert checks["daemon_ping"]["status"] == "ok"
     assert checks["cli_surfaces"]["status"] == "ok"
+    daemon_query.assert_awaited_once()
+    daemon_request = daemon_query.await_args.args[0]
+    assert daemon_request["contract_version"] == DAEMON_CONTRACT_VERSION
 
 
 def test_cli_doctor_strict_fails_on_version_mismatch(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -80,15 +83,14 @@ def test_source_version_and_cli_help_are_reconciled(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     pyproject = tomllib.loads(
         Path(__file__).resolve().parents[1].joinpath("pyproject.toml").read_text()
     )
-    assert pyproject["project"]["version"] == __version__ == "0.9.15"
+    assert pyproject["project"]["version"] == __version__ == "0.9.28"
     assert pyproject["project"]["scripts"]["tide"] == "tide_runtime.cli:main"
-    assert "hnavig" not in pyproject["project"]["scripts"]
+    assert set(pyproject["project"]["scripts"]) == {"tide"}
 
     result = CliRunner().invoke(main, ["--help"])
 
@@ -107,8 +109,7 @@ def test_init_writes_domains_registry(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     result = CliRunner().invoke(main, ["init"])
 

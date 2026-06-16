@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#265
-"""Data models for Hermes Navigator."""
+"""Data models for Tide Runtime."""
 
 from __future__ import annotations
 

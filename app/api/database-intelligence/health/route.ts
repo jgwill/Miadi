@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
+import { boundedRedisKeyScan, intelligenceErrorMessage } from "@/lib/database-intelligence"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL || "",
@@ -14,8 +15,8 @@ export async function GET() {
     const latencyMs = Date.now() - startTime
 
     // Count keys to verify data access
-    const allKeys = await redis.keys("*")
-    const keyCount = allKeys.length
+    const keyScan = await boundedRedisKeyScan(redis)
+    const keyCount = keyScan.keys.length
 
     const issues: string[] = []
     const recommendations: string[] = []
@@ -30,8 +31,9 @@ export async function GET() {
       recommendations.push("Verify data has been ingested")
     }
 
-    if (keyCount > 10000) {
-      recommendations.push("Consider implementing key expiration policies for unused data")
+    if (keyScan.truncated) {
+      issues.push(`Database intelligence scan reached its ${keyScan.scanLimit} key limit`)
+      recommendations.push("Raise DATABASE_INTELLIGENCE_SCAN_LIMIT for broader aggregate health checks")
     }
 
     return NextResponse.json({
@@ -40,14 +42,23 @@ export async function GET() {
       keyCount,
       issues,
       recommendations,
+      scan: {
+        scanned: keyCount,
+        scanLimit: keyScan.scanLimit,
+        truncated: keyScan.truncated,
+        rounds: keyScan.rounds,
+      },
       timestamp: new Date().toISOString(),
     })
   } catch (error: any) {
     console.error("Database health check error:", error)
+    const message = intelligenceErrorMessage(error)
+
     return NextResponse.json({
       status: "unhealthy",
-      issues: [`Redis connection failed: ${error.message}`],
+      issues: [`Redis connection failed: ${message}`],
       recommendations: ["Check Redis credentials and connectivity"],
+      degraded: true,
       timestamp: new Date().toISOString(),
     }, { status: 503 })
   }

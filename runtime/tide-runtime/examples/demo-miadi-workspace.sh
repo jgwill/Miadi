@@ -9,15 +9,15 @@ fi
 
 repo_root=$(cd "$1" && pwd)
 issue_ref=${2:-jgwill/Miadi#250}
-state_root=${HNAVIG_HOME:-$(mktemp -d)}
-export HNAVIG_HOME="$state_root"
+state_root=${MIADI_HOME:-$(mktemp -d)}
+export MIADI_HOME="$state_root"
 TIDE_CMD=${TIDE_CMD:-$(command -v tide || true)}
 if [ -z "$TIDE_CMD" ]; then
   TIDE_CMD="python -m tide_runtime.cli"
 fi
 
-mkdir -p "$HNAVIG_HOME"
-cat > "$HNAVIG_HOME/domains.yml" <<EOF
+mkdir -p "$MIADI_HOME"
+cat > "$MIADI_HOME/domains.yml" <<EOF
 domains:
   - name: miadi
     aliases: [main, mia]
@@ -28,14 +28,14 @@ domains:
     tmux_pattern: "miadi-*"
 EOF
 
-cat > "$HNAVIG_HOME/config.yml" <<EOF
+cat > "$MIADI_HOME/config.yml" <<EOF
 mode: observer
-domains_config: $HNAVIG_HOME/domains.yml
-session_db: $HNAVIG_HOME/sessions.db
-context_log: $HNAVIG_HOME/context/log.ndjson
+domains_config: $MIADI_HOME/domains.yml
+session_db: $MIADI_HOME/sessions.db
+context_log: $MIADI_HOME/context/log.ndjson
 EOF
 
-echo "HNAVIG_HOME=$HNAVIG_HOME"
+echo "MIADI_HOME=$MIADI_HOME"
 echo "TIDE_CMD=$TIDE_CMD"
 echo "Repo root: $repo_root"
 
@@ -65,4 +65,4 @@ $TIDE_CMD context --format json
 $TIDE_CMD scene resume "$repo_name" --format json
 
 echo
-echo "Demo state left in: $HNAVIG_HOME"
+echo "Demo state left in: $MIADI_HOME"

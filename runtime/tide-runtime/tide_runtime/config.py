@@ -1,5 +1,5 @@
 # Ref: jgwill/Miadi#265
-"""Configuration management for Hermes Navigator."""
+"""Configuration management for Tide runtime."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _default_workspace_db_path() -> Path:
 
 @dataclass
 class NavigatorConfig:
-    """Runtime configuration for Hermes Navigator."""
+    """Runtime configuration for Tide."""
 
     mode: NavigatorMode = NavigatorMode.OBSERVER
     daemon_interval: float = 5.0

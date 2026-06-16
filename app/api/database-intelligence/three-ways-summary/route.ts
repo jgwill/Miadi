@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
+import {
+  boundedRedisKeyScan,
+  categorizeDatabaseKeys,
+  intelligenceErrorMessage,
+} from "@/lib/database-intelligence"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -10,17 +15,11 @@ const redis = new Redis({
 export async function GET() {
   try {
     // Get database keys for analysis
-    const allKeys = await redis.keys("*")
+    const keyScan = await boundedRedisKeyScan(redis)
+    const allKeys = keyScan.keys
     
     // Categorize keys
-    const categories = {
-      workspace_activity: allKeys.filter(key => key.match(/^Workspace\./)),
-      github_events: allKeys.filter(key => key.match(/^github:/)),
-      agent_sessions: allKeys.filter(key => key.match(/^session:|^agent:/)),
-      redstones: allKeys.filter(key => key.match(/^redstones:/)),
-      lattices: allKeys.filter(key => key.match(/^lattices:/)),
-      forge_data: allKeys.filter(key => key.match(/^Forge:/))
-    }
+    const categories = categorizeDatabaseKeys(allKeys)
     
     const totalItems = allKeys.length
     const integrationLevel = Math.min(
@@ -44,15 +43,17 @@ export async function GET() {
       ],
       current_state: {
         integration_maturity: `${Math.round(integrationLevel * 100)}%`,
-        system_health: totalItems > 50 ? "healthy" : "developing",
+        system_health: keyScan.truncated ? "sampled" : totalItems > 50 ? "healthy" : "developing",
         data_diversity: Object.values(categories).filter(cat => cat.length > 0).length
       },
       recommendations: [
         {
-          priority: "high",
+          priority: keyScan.truncated ? "medium" : "high",
           category: "Integration",
-          title: "Enhance Cross-System Coordination",
-          description: "Multiple systems actively integrated - opportunity for enhanced coordination"
+          title: keyScan.truncated ? "Use Bounded Intelligence Sampling" : "Enhance Cross-System Coordination",
+          description: keyScan.truncated
+            ? `Summary is based on the first ${keyScan.scanLimit} scanned keys; raise DATABASE_INTELLIGENCE_SCAN_LIMIT for a wider view.`
+            : "Multiple systems actively integrated - opportunity for enhanced coordination"
         }
       ]
     }
@@ -60,14 +61,50 @@ export async function GET() {
     return NextResponse.json({
       message: "ThreeWays Database Change summary generated",
       summary: threeWaysSummary,
+      scan: {
+        scanned: allKeys.length,
+        scanLimit: keyScan.scanLimit,
+        truncated: keyScan.truncated,
+        rounds: keyScan.rounds,
+      },
+      degraded: keyScan.truncated,
       generated_at: new Date().toISOString()
     })
     
   } catch (error) {
     console.error("Database analysis error:", error)
-    return NextResponse.json(
-      { error: "Failed to generate ThreeWays summary" },
-      { status: 500 }
-    )
+    const message = intelligenceErrorMessage(error)
+
+    return NextResponse.json({
+      message: "ThreeWays Database Change summary generated from degraded endpoint state",
+      summary: {
+        what_changed: "Database intelligence could not reach Redis for live analysis",
+        how_to_contribute: [
+          "Check Redis credentials and network connectivity",
+          "Use memory and scan MCP tools to verify whether targeted reads still work",
+          "Retry after the backing API reports healthy connectivity",
+        ],
+        mastery_opportunities: [
+          "Improve database intelligence resilience",
+          "Add cached intelligence snapshots for outage windows",
+        ],
+        current_state: {
+          integration_maturity: "unknown",
+          system_health: "unavailable",
+          data_diversity: 0,
+        },
+        recommendations: [
+          {
+            priority: "high",
+            category: "Reliability",
+            title: "Restore Redis Connectivity",
+            description: "Live ThreeWays analysis is degraded because Redis access failed.",
+          },
+        ],
+      },
+      degraded: true,
+      issues: [`Redis analysis failed: ${message}`],
+      generated_at: new Date().toISOString(),
+    })
   }
 }

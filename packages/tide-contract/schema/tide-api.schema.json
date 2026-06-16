@@ -3,6 +3,12 @@
   "$id": "https://miadi.dev/schemas/tide-api.schema.json",
   "title": "Tide API Contract",
   "description": "Schema-first contract for the Miadi Tide operator cockpit boundary.",
+  "x-tide": {
+    "cliCommand": "tide",
+    "stateRootEnv": "MIADI_HOME",
+    "defaultStateRoot": "~/.miadi/navigator",
+    "daemonContractVersion": "miadi.tide.daemon.v2"
+  },
   "type": "object",
   "$defs": {
     "terminalContext": {

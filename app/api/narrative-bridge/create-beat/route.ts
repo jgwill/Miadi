@@ -238,8 +238,13 @@ export async function POST(request: NextRequest) {
       // Continue even if storage fails
     }
     
-    return NextResponse.json({ 
-      beat_id: beatId, 
+    return NextResponse.json({
+      beat_id: beatId,
+      storage_keys: {
+        beat_hash: `ncp:beat:${beatId}`,
+        list_key: beatsListKey,
+        current_pointer: 'ncp:beats:current:latest'
+      },
       beat,
       message: `Story beat created: ${beat.narrative_function} (Act ${beat.act}, ${beat.phase})`,
     });

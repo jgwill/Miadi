@@ -162,8 +162,8 @@ def build_operator_send_plan(
         message_source=message_source,
         command_plan=command_plan,
         provenance={
-            "hnavig_home": str(get_config_dir()),
-            "hnavig_home_env": os.environ.get("HNAVIG_HOME", ""),
+            "miadi_home": str(get_config_dir()),
+            "miadi_home_env": os.environ.get("MIADI_HOME", ""),
             "source_command": source_command,
             "boundary": SEND_BOUNDARY,
         },
@@ -174,7 +174,7 @@ def format_operator_send_plan(plan: OperatorSendPlan) -> str:
     """Return compact terminal text for a guarded send/apply plan."""
     metadata = plan.target_metadata or {}
     lines = [
-        "Hermes Navigator Operator Send Plan",
+        "Tide Runtime Operator Send Plan",
         f"generated: {plan.generated_at}",
         f"target: {plan.target}",
         f"resolution: {plan.resolution_status}",

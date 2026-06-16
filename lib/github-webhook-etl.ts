@@ -20,6 +20,7 @@ export interface AgentFriendlyGitHubEvent {
     url: string
     isPrivate: boolean
     defaultBranch?: string
+    description?: string
   }
   
   // Event-specific data
@@ -245,7 +246,8 @@ export class GitHubWebhookETL {
       fullName: repo.full_name || 'unknown/unknown',
       url: repo.html_url || '',
       isPrivate: repo.private || false,
-      defaultBranch: repo.default_branch
+      defaultBranch: repo.default_branch,
+      description: repo.description || ''
     }
   }
 

@@ -2,6 +2,8 @@
 pytest configuration for Miadi Python API tests
 """
 
+import os
+
 import pytest
 import httpx
 import asyncio
@@ -18,7 +20,7 @@ async def http_client() -> AsyncGenerator[httpx.AsyncClient, None]:
 @pytest.fixture(scope="session")
 def node_base_url() -> str:
     """Base URL for Node.js implementation."""
-    return "http://localhost:3333"
+    return os.environ.get("NODE_BASE_URL", "http://localhost:3335")
 
 
 @pytest.fixture(scope="session") 

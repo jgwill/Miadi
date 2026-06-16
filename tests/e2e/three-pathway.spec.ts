@@ -7,7 +7,7 @@
 
 import { test, expect } from '@playwright/test';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3333';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3335';
 
 test.describe('Three-Pathway Agent System', () => {
   

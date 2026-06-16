@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
+import {
+  boundedRedisKeyScan,
+  intelligenceErrorMessage,
+  keyCategoryCounts,
+} from "@/lib/database-intelligence"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL || "",
@@ -8,19 +13,9 @@ const redis = new Redis({
 
 export async function GET() {
   try {
-    const allKeys = await redis.keys("*")
-
-    // Categorize keys by prefix
-    const keysByCategory: Record<string, number> = {}
-    for (const key of allKeys) {
-      const prefix = key.split(/[:.]/)[0] || "other"
-      keysByCategory[prefix] = (keysByCategory[prefix] || 0) + 1
-    }
-
-    // Sort categories by count
-    const sortedCategories = Object.fromEntries(
-      Object.entries(keysByCategory).sort((a, b) => b[1] - a[1])
-    )
+    const keyScan = await boundedRedisKeyScan(redis)
+    const allKeys = keyScan.keys
+    const sortedCategories = keyCategoryCounts(allKeys)
 
     // Sample recent keys for activity indicator
     const recentActivity = allKeys
@@ -34,16 +29,35 @@ export async function GET() {
       recentActivity,
       healthMetrics: {
         availability: 1.0,
-        performance: "healthy",
+        performance: keyScan.truncated ? "sampled" : "healthy",
         dataIntegrity: true,
       },
+      scan: {
+        scanned: allKeys.length,
+        scanLimit: keyScan.scanLimit,
+        truncated: keyScan.truncated,
+        rounds: keyScan.rounds,
+      },
+      degraded: keyScan.truncated,
       timestamp: new Date().toISOString(),
     })
   } catch (error) {
     console.error("Database stats error:", error)
-    return NextResponse.json(
-      { error: "Failed to get database stats" },
-      { status: 500 }
-    )
+    const message = intelligenceErrorMessage(error)
+
+    return NextResponse.json({
+      totalKeys: 0,
+      keysByCategory: {},
+      recentActivity: [],
+      healthMetrics: {
+        availability: 0,
+        performance: "unavailable",
+        dataIntegrity: false,
+      },
+      degraded: true,
+      issues: [`Redis stats failed: ${message}`],
+      recommendations: ["Check Redis credentials and connectivity before relying on aggregate counts"],
+      timestamp: new Date().toISOString(),
+    })
   }
 }

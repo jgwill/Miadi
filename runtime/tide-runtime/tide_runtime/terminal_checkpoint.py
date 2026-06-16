@@ -133,7 +133,7 @@ def build_operator_checkpoint(
 def format_operator_checkpoint(report: OperatorCheckpoint) -> str:
     """Return compact text output for an operator checkpoint."""
     lines = [
-        "Hermes Navigator Operator Checkpoint",
+        "Tide Runtime Operator Checkpoint",
         f"generated: {report.generated_at}",
         f"registry: {report.registry_path}",
         "",
@@ -228,11 +228,11 @@ def format_operator_checkpoint_markdown(
     """Return a portable Markdown handoff for an operator checkpoint."""
     provenance = _artifact_provenance(source_command)
     lines = [
-        "# Hermes Navigator Operator Checkpoint",
+        "# Tide Runtime Operator Checkpoint",
         "",
         f"- timestamp: `{report.generated_at}`",
         f"- registry: `{report.registry_path}`",
-        f"- HNAVIG_HOME: `{provenance['hnavig_home']}`",
+        f"- MIADI_HOME: `{provenance['miadi_home']}`",
         f"- source command: `{source_command}`",
         f"- safety: {provenance['safety_note']}",
         "",
@@ -410,8 +410,8 @@ def _peek_resolved_text(peek: CheckpointPeek) -> str:
 
 def _artifact_provenance(source_command: str) -> dict[str, str]:
     return {
-        "hnavig_home": str(get_config_dir()),
-        "hnavig_home_env": os.environ.get("HNAVIG_HOME", ""),
+        "miadi_home": str(get_config_dir()),
+        "miadi_home_env": os.environ.get("MIADI_HOME", ""),
         "source_command": source_command,
         "safety_note": "no attach, no resume automation, no terminal mutation",
     }

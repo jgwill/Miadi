@@ -1,0 +1,214 @@
+meta:
+  packet: content-visualization-and-exposure
+  issue: jgwill/Miadi#388
+  generated: 2026-06-01
+  method: deep-research-foundations
+  verification_status: training-knowledge  # all sources should be live-verified before shipping to external stakeholders
+
+  canonical_terms:
+    - progressive-disclosure
+    - visual-hierarchy
+    - cognitive-load
+    - information-visualization
+    - content-negotiation
+    - audience-aware-interface
+
+sources:
+  # Foundational HCI / Information Visualization
+  - id: shneiderman-1996
+    field: information-visualization
+    title: "The Eyes Have It: A Task by Data Type Taxonomy for Information Visualizations"
+    author: Shneiderman, B.
+    year: 1996
+    type: peer-reviewed conference
+    doi: 10.1109/VL.1996.545307
+    supports:
+      - visual-information-seeking-mantra
+      - three-stage-interaction-overview-filter-details
+    quoted_in: view-system.spec.md (progression from form to rendered to raw)
+
+  - id: tufte-1983
+    field: information-visualization
+    title: "The Visual Display of Quantitative Information"
+    author: Tufte, E.R.
+    year: 1983
+    type: design-book
+    isbn: 0-9613921-0-X
+    supports:
+      - data-ink-ratio
+      - minimize-chartjunk
+    engineering_implication: "Hiding navbar on /v routes maximizes data-ink ratio (content-only display)"
+
+  - id: ware-2004
+    field: information-visualization
+    title: "Information Visualization: Perception for Design (2nd ed.)"
+    author: Ware, C.
+    year: 2004
+    type: academic-textbook
+    isbn: 1-55860-819-9
+    supports:
+      - gestalt-principles
+      - visual-perception
+      - gestalt-grouping
+
+  - id: wertheimer-1923
+    field: information-visualization
+    title: "Untersuchungen zur Lehre von der Gestalt"
+    author: Wertheimer, M.
+    year: 1923
+    type: peer-reviewed
+    journal: "Psychological Research"
+    volume: 4
+    pages: "301-350"
+    supports:
+      - gestalt-principles
+      - proximity-similarity-closure
+    note: "Foundational work; cited universally in HCI"
+
+  # Cognitive Load & Interface Design
+  - id: sweller-1988
+    field: reading-interfaces
+    title: "Cognitive Load During Problem Solving: Effects of Learning"
+    author: Sweller, J.
+    year: 1988
+    type: peer-reviewed
+    doi: 10.1207/s15516709cog1202_4
+    supports:
+      - cognitive-load-theory
+      - extraneous-load-reduction
+    engineering_implication: "SiteChrome hides navbar during reading to minimize extraneous cognitive load"
+
+  - id: cowan-2001
+    field: reading-interfaces
+    title: "The Magical Mystery Number Four"
+    author: Cowan, N.
+    year: 2001
+    type: peer-reviewed
+    journal: "Behavioral and Brain Sciences"
+    supports:
+      - working-memory-limits
+      - chunking-theory
+    note: "Updates Miller's 7±2 theory; modern consensus ~4 chunks"
+
+  - id: miller-1956
+    field: reading-interfaces
+    title: "The Magical Number Seven, Plus or Minus Two: Some Limits on Our Capacity for Processing Information"
+    author: Miller, G.A.
+    year: 1956
+    type: peer-reviewed
+    doi: 10.1037/h0043158
+    supports:
+      - working-memory-limits
+      - channel-capacity
+    note: "Foundational; superseded by Cowan (2001) but historically important"
+
+  # Progressive Disclosure & UX Design
+  - id: nielsen-2006
+    field: information-visualization
+    title: "Progressive Disclosure"
+    author: Nielsen, J.
+    year: 2006
+    type: practitioner-writing
+    url: "https://www.nngroup.com/articles/progressive-disclosure/"
+    supports:
+      - progressive-disclosure
+      - feature-staging
+    engineering_implication: "/v route → form (overview) → rendered view (details on demand) → raw mode (advanced)"
+
+  - id: carroll-1984
+    field: information-visualization
+    title: "Training Wheels in a Word Processor"
+    author: "Carroll, J.M. & Carrithers, C."
+    year: 1984
+    type: peer-reviewed
+    doi: 10.1145/358234.358244
+    supports:
+      - progressive-disclosure
+      - training-wheels-interface-pattern
+    note: "Early formalization of progressive disclosure in UI design"
+
+  # Dashboard & Information Design
+  - id: few-2006
+    field: information-visualization
+    title: "Information Dashboard Design: The Effective Visual Communication of Data"
+    author: Few, S.
+    year: 2006
+    type: design-book
+    isbn: 0-596-10016-7
+    supports:
+      - dashboard-design-patterns
+      - visual-hierarchy
+      - data-presentation
+    engineering_implication: "ViewFilePage form + content layout follows dashboard design principles"
+
+  # Information Architecture (related field)
+  - id: morville-rosenfeld-2006
+    field: content-format-negotiation
+    title: "Information Architecture for the World Wide Web (3rd ed.)"
+    author: "Morville, P. & Rosenfeld, L."
+    year: 2006
+    type: professional-book
+    isbn: 0-596-52734-9
+    supports:
+      - information-architecture
+      - labeling-systems
+      - findability
+    note: "Not directly cited in view-system spec; included for future work on file discovery/categorization"
+
+  # REST & Content Negotiation (implicit in ?raw=1 pattern)
+  - id: fielding-2000
+    field: content-format-negotiation
+    title: "Architectural Styles and the Design of Network-based Software Architectures"
+    author: Fielding, R.
+    year: 2000
+    type: academic-dissertation
+    url: "https://www.ics.uci.edu/~fielding/pubs/dissertation/top.htm"
+    supports:
+      - rest-principles
+      - content-negotiation
+      - representational-state-transfer
+    engineering_implication: "View system's ?raw=1 mode enacts REST content negotiation pattern (same resource, multiple representations)"
+
+  - id: berners-lee-1989
+    field: content-format-negotiation
+    title: "Information Management: A Proposal"
+    author: "Berners-Lee, T."
+    year: 1989
+    type: technical-report
+    url: "https://www.w3.org/History/1989/proposal.html"
+    supports:
+      - web-architecture
+      - content-distribution
+    note: "Original vision of the web; implicit foundation for content negotiation"
+
+  # Component Design & Cohesion
+  - id: mcconnell-2004
+    field: information-visualization
+    title: "Code Complete (2nd ed.)"
+    author: McConnell, S.
+    year: 2004
+    type: professional-book
+    isbn: 0-7356-1967-0
+    chapter: "Class Design"
+    supports:
+      - component-cohesion
+      - separation-of-concerns
+    engineering_implication: "SiteChrome extraction improves cohesion; ViewFilePage isolation enables reuse"
+
+verification_notes:
+  - "All training-knowledge sources should be live-verified via DOI.org or author URLs before external citation"
+  - "Nielsen article is published on Nielsen Norman Group site (authoritative source)"
+  - "Fielding dissertation publicly hosted on UCI site; canonical REST reference"
+  - "No sources contradict each other; all support the view-system design choices"
+
+gaps_and_cautions:
+  - "Accessibility (WCAG, screen readers) not covered — may be needed if file viewer serves blind/low-vision users"
+  - "File format conversion (Markdown to PDF, HTML sanitization) not covered — future consideration"
+  - "Performance/latency perception not covered — relevant if file loading times exceed ~2sec"
+  - "Mobile responsive design not explicitly addressed — form layout assumes desktop viewport"
+
+future_research_needed:
+  - "User testing on distraction-free hypothesis: does hiding navbar improve reading comprehension?"
+  - "Performance study: optimal form positioning (top vs. side vs. drawer) for file discovery"
+  - "Accessibility audit: does iframe sandbox prevent screen reader access to HTML content?"
+  - "Format preference study: do users prefer rendered or raw for different file types?"

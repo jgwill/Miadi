@@ -6,6 +6,10 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
+type RedstoneRouteContext = {
+  params: Promise<{ key: string }>
+}
+
 // Reuse the validateToken function from memory API
 function validateToken(request: Request, requireWriter = false): boolean {
   // Get the Authorization header
@@ -43,7 +47,7 @@ function formatRedstoneKey(key: string): string {
 // GET endpoint to retrieve individual RedStone content
 export async function GET(
   request: Request,
-  { params }: { params: { key: string } }
+  { params }: RedstoneRouteContext
 ) {
   try {
     // Validate the token (either reader or writer)
@@ -63,7 +67,7 @@ export async function GET(
       )
     }
 
-    const key = params.key
+    const { key } = await params
 
     // If no key is provided, return an error
     if (!key) {
@@ -133,7 +137,7 @@ export async function GET(
 // DELETE endpoint to remove individual RedStone
 export async function DELETE(
   request: Request,
-  { params }: { params: { key: string } }
+  { params }: RedstoneRouteContext
 ) {
   try {
     if (!validateToken(request, true)) {
@@ -152,7 +156,7 @@ export async function DELETE(
       )
     }
 
-    const key = params.key
+    const { key } = await params
     if (!key) {
       return new Response(
         JSON.stringify({
@@ -212,7 +216,7 @@ export async function DELETE(
 // POST endpoint to create/update individual RedStone content
 export async function POST(
   request: Request,
-  { params }: { params: { key: string } }
+  { params }: RedstoneRouteContext
 ) {
   try {
     // Validate the token with writer permission required
@@ -232,7 +236,7 @@ export async function POST(
       )
     }
 
-    const key = params.key
+    const { key } = await params
 
     // If no key is provided, return an error
     if (!key) {

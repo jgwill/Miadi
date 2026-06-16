@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#265
 """
-Approval Queue — R5 of Hermes Navigator.
+Approval Queue — R5 of Tide Runtime.
 
 Proposed terminal actions are queued, reviewed, and approved before execution.
 Backed by SQLite for persistence across daemon restarts.

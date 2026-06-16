@@ -85,7 +85,7 @@ def test_checkpoint_text_mentions_safe_entry_and_drift(tmp_path: Path) -> None:
 
     text = format_operator_checkpoint(report)
 
-    assert "Hermes Navigator Operator Checkpoint" in text
+    assert "Tide Runtime Operator Checkpoint" in text
     assert "tmux attach -t 7" in text
     assert "tmux switch-client -t 7" in text
     assert "tmux select-pane -t %7" in text
@@ -123,8 +123,7 @@ def test_cli_checkpoint_json_without_target_does_not_capture(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     TerminalRegistry(tmp_path / "operator" / "terminal-registry.jsonl").append_snapshot(
         [_target()]
     )
@@ -148,8 +147,7 @@ def test_cli_checkpoint_target_text_includes_peek(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
@@ -204,12 +202,11 @@ def test_write_operator_checkpoint_writes_markdown_and_json(tmp_path: Path) -> N
     assert "- added: `0`" in markdown
 
 
-def test_cli_checkpoint_write_prints_paths_and_uses_hnavig_home(
+def test_cli_checkpoint_write_prints_paths_and_uses_miadi_home(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     TerminalRegistry(tmp_path / "operator" / "terminal-registry.jsonl").append_snapshot(
         [_target()]
     )
@@ -230,7 +227,7 @@ def test_cli_checkpoint_write_prints_paths_and_uses_hnavig_home(
     assert markdown_path.exists()
     assert json_path.exists()
     payload = json.loads(json_path.read_text())
-    assert payload["provenance"]["hnavig_home"] == str(tmp_path)
+    assert payload["provenance"]["miadi_home"] == str(tmp_path)
     assert payload["checkpoint"]["generated_at"] in markdown_path.read_text()
 
 
@@ -238,8 +235,7 @@ def test_cli_checkpoint_write_with_target_includes_peek_artifact(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(

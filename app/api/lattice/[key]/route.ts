@@ -1,11 +1,16 @@
 import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
+import { formatLatticeKey, singularFallbackKey } from "@/lib/lattice"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
+
+type LatticeRouteContext = {
+  params: Promise<{ key: string }>
+}
 
 // Validate authentication token
 function validateToken(request: Request, requireWriter = false): boolean {
@@ -20,12 +25,17 @@ function validateToken(request: Request, requireWriter = false): boolean {
   if (requireWriter) {
     return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
   } else {
-    return token === process.env.ITERAX_TOKEN_READER || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return (
+      token === process.env.ITERAX_TOKEN ||
+      token === process.env.ITERAX_TOKEN_READER ||
+      token === process.env.ITERAX_TOKEN_WRITER ||
+      token === process.env.THREEWAY_TOKEN
+    )
   }
 }
 
 // GET endpoint for individual lattice
-export async function GET(request: Request, { params }: { params: { key: string } }) {
+export async function GET(request: Request, { params }: LatticeRouteContext) {
   try {
     if (!validateToken(request)) {
       return NextResponse.json(
@@ -34,13 +44,21 @@ export async function GET(request: Request, { params }: { params: { key: string 
       )
     }
 
-    const { key } = params
-    const redisKey = `lattice:${key}`
+    const { key } = await params
+
+    if (!key) {
+      return NextResponse.json(
+        { error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" },
+        { status: 400 }
+      )
+    }
+
+    const redisKey = formatLatticeKey(key)
     
-    // Try singular first, then plural
+    // Try canonical plural first, then singular legacy storage.
     let value = await redis.get(redisKey)
     if (value === null) {
-      value = await redis.get(`lattices:${key}`)
+      value = await redis.get(singularFallbackKey(key))
     }
 
     if (value === null) {
@@ -66,7 +84,7 @@ export async function GET(request: Request, { params }: { params: { key: string 
 }
 
 // DELETE endpoint for individual lattice
-export async function DELETE(request: Request, { params }: { params: { key: string } }) {
+export async function DELETE(request: Request, { params }: LatticeRouteContext) {
   try {
     if (!validateToken(request, true)) {
       return NextResponse.json(
@@ -75,11 +93,17 @@ export async function DELETE(request: Request, { params }: { params: { key: stri
       )
     }
 
-    const { key } = params
+    const { key } = await params
+
+    if (!key) {
+      return NextResponse.json(
+        { error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" },
+        { status: 400 }
+      )
+    }
     
-    // Try both prefixes
-    const deleted1 = await redis.del(`lattice:${key}`)
-    const deleted2 = await redis.del(`lattices:${key}`)
+    const deleted1 = await redis.del(formatLatticeKey(key))
+    const deleted2 = await redis.del(singularFallbackKey(key))
 
     if (!deleted1 && !deleted2) {
       return NextResponse.json(
@@ -105,7 +129,7 @@ export async function DELETE(request: Request, { params }: { params: { key: stri
 }
 
 // POST endpoint for individual lattice
-export async function POST(request: Request, { params }: { params: { key: string } }) {
+export async function POST(request: Request, { params }: LatticeRouteContext) {
   try {
     if (!validateToken(request, true)) {
       return NextResponse.json(
@@ -114,7 +138,15 @@ export async function POST(request: Request, { params }: { params: { key: string
       )
     }
 
-    const { key } = params
+    const { key } = await params
+
+    if (!key) {
+      return NextResponse.json(
+        { error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" },
+        { status: 400 }
+      )
+    }
+
     const body = await request.json()
 
     if (body.value === undefined) {
@@ -124,7 +156,7 @@ export async function POST(request: Request, { params }: { params: { key: string
       )
     }
 
-    const redisKey = `lattice:${key}`
+    const redisKey = formatLatticeKey(key)
     await redis.set(redisKey, body.value)
 
     return NextResponse.json({

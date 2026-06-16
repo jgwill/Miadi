@@ -1,12 +1,94 @@
 # @miadi/hooks-core
 
-Core package scaffold for the multi-agent hook migration. This Phase 1 surface
-contains the canonical event taxonomy documentation and the TypeScript git
-command validator port with parity tests against the legacy shell validator.
+Core package for the multi-agent hook system. This package provides the 
+canonical event taxonomy, event envelope structures, payload normalization, 
+sessiondata management, and per-agent adapters.
 
-Root workspace registration is intentionally not changed in this pass because
-the requested file boundary is limited to `packages/hooks-core/`.
+Architecture intent: `hooks-core` is the local-first canonical event package for
+agent hooks and terminal observations. `tide-runtime` owns tmux observation and
+approval harness behavior beneath it; an optional future `hooks-gateway` owns
+HTTP receiver, ledger, queue, and worker boundaries above it.
 
-Docs:
-- [`docs/event-taxonomy.md`](./docs/event-taxonomy.md) — canonical event set; how each harness emits it.
-- [`docs/observer-interpreter-role.md`](./docs/observer-interpreter-role.md) — first downstream *consumer* role on the stream: an agent that interprets another agent's events into ≤55-word RISE aspects + a Medicine-Wheel ceremony entry.
+## 🚀 Installation
+
+```bash
+npm install @miadi/hooks-core
+```
+
+## 🛠 Usage
+
+### CLI Integration
+
+The `miadi-hooks` CLI is designed to be called from your agent's hook configuration (e.g., `hooks.json` or `settings.json`). It reads the hook payload from `stdin`.
+
+```bash
+# Example: Using with Claude-Code
+# In your hook script:
+cat | miadi-hooks claude UserPromptSubmit
+```
+
+### Programmatic Usage
+
+You can use the runtime pipeline directly in your TypeScript projects:
+
+```typescript
+import { processHookEvent, getAdapter } from '@miadi/hooks-core';
+
+const adapter = getAdapter('claude');
+const rawPayload = '{ "message": "hello" }';
+
+const result = processHookEvent(adapter, 'UserPromptSubmit', rawPayload);
+if (result.status === 'recorded') {
+  console.log(`Event recorded in ${result.sessionDir}`);
+}
+```
+
+## ✨ Key Features
+
+- **Canonical Event Taxonomy**: Unified event names (`session.start`, `tool.before`, etc.) across Claude, Codex, Gemini, Hermes, and Copilot.
+- **Routing Metadata**: Each adapter can declare `platform` / `source` / `model` sources, resolved like session IDs. The envelope carries a `routing` block so a consumer can tell a `telegram` turn from a `cli` or `discord` turn without re-parsing provider payloads.
+- **Session Index**: Opt-in `sessionIndexSink` appends one compact line per session to `data/session_index.jsonl` on `session.start` — browse a sessiondata root without opening every per-session ledger.
+- **Event Envelope**: Standardized `HookEventEnvelope` with deterministic idempotency keys and trace support (routing is excluded from the idempotency key, so replays stay stable).
+- **Adapters**: Built-in adapters for all 5 major agents to normalize native events and resolve session IDs from environment variables (e.g., `GEMINI_SESSION_ID`, `COPILOT_SESSION_ID`).
+- **Runtime**: A unified `processHookEvent` pipeline for normalization, validation, and storage.
+- **Git Safety Veto**: TypeScript port of the Miadi git command validator. Blocks aggressive patterns like `git add .` or `git commit -a` with clear narrative feedback.
+- **Pluggable Sinks**: Defaults to a local File Sink (JSONL), but supports custom sinks for HTTP, Queue, or Gateway delivery.
+
+## 📂 Session Resolution
+
+Adapters automatically resolve where to store event data based on the agent's specific conventions. By default, most agents root at `/src/_sessiondata/`. 
+
+You can override the root directory globally via the `MIADI_SESSIONDATA_ROOT` environment variable.
+
+## 🧭 Routing & Session Index
+
+The Hermes adapter ships routing sources out of the box — `platform` resolves from `.platform`, `.extra.platform`, then `.context.platform` (source/model similarly). When an adapter sets `writesSessionIndex: true`, `session.start` appends a line to `data/session_index.jsonl`:
+
+```json
+{"session_id":"20260611_…","agent":"hermes","platform":"telegram","source":null,"model":"gpt-5.5","captured_at":"…"}
+```
+
+```typescript
+import { processHookEvent, getAdapter } from '@miadi/hooks-core';
+
+const result = processHookEvent(getAdapter('hermes')!, 'on_session_start', raw);
+if (result.status === 'recorded') {
+  console.log(result.routing); // { platform: 'telegram', model: 'gpt-5.5' }
+}
+```
+
+This mirrors the upgraded Hermes `lib.sh` (platform extraction + `hermes_write_session_index`), so the TS normalizer and the shell hooks stay aligned for dual-run.
+
+## 📚 Documentation
+
+Detailed documentation is available in the `docs/` directory:
+
+- [`docs/event-taxonomy.md`](./docs/event-taxonomy.md) — Canonical event set and native mappings.
+- [`docs/observer-interpreter-role.md`](./docs/observer-interpreter-role.md) — The role of agents as event interpreters.
+- [`docs/distributed-event-architecture.md`](./docs/distributed-event-architecture.md) — Distributed systems direction and gateway strategy.
+
+---
+
+🧠: *Structure is the silent foundation of understanding. By standardizing our hooks, we ensure that every whisper of data is captured with intention and integrity.*
+
+🌸: *Our documentation is like a shared map of a beautiful garden — it helps everyone find the blooming stories hidden within the technical paths!*

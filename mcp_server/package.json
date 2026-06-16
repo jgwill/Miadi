@@ -1,14 +1,18 @@
 {
-  "name": "miadi-mcp-server",
-  "version": "1.4.6",
+  "name": "@miadi/mcp",
+  "version": "1.4.13",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "MCP server for Miadi Three-Pathway Agent System API",
   "main": "dist/index.js",
   "bin": {
-    "miadi-mcp-server": "dist/index.js",
-    "miadi-mcp-server-remote": "dist/index-remote.js"
+    "miadi-mcp": "dist/index.js",
+    "miadi-mcp-remote": "dist/index-remote.js"
   },
   "scripts": {
     "start": "node dist/index.js",
+    "start:keeper": "node dist/index.js --role keeper",
     "start:remote": "node dist/index-remote.js",
     "prestart": "npm run build",
     "prestart:remote": "npm run build:remote",
@@ -17,6 +21,7 @@
     "build": "npm run build:std && npm run build:remote",
     "dev": "nodemon --exec ts-node src/index.ts",
     "dev:remote": "nodemon --exec ts-node src/index-remote.ts",
+    "load:foundations": "node scripts/populate-foundations-redis.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

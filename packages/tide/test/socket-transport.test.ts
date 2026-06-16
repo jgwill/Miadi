@@ -2,7 +2,7 @@
 //
 // Proves socket SELECTION and CLI FALLBACK without a live `tide daemon` and
 // without a live `tide` binary, using:
-//   • a fake Unix-socket daemon (net.createServer speaking hermes.navigator.daemon.v1)
+//   • a fake Unix-socket daemon (net.createServer speaking miadi.tide.daemon.v2)
 //   • a fake `tide` executable (a shell script that prints a CLI snapshot)
 //
 // Run:  cd packages/tide && npm test
@@ -18,7 +18,7 @@ import { join } from "node:path"
 import { resolveSocketPath, isSocketAvailable } from "../src/socket"
 import { getContext, pingDaemon, describeTransport, resetTideBinCache } from "../src/client"
 
-const ENV_KEYS = ["TIDE_SOCKET", "TIDE_BIN", "HNAVIG_HOME", "HERMES_HOME"] as const
+const ENV_KEYS = ["TIDE_SOCKET", "TIDE_BIN", "MIADI_HOME"] as const
 type EnvSnapshot = Record<(typeof ENV_KEYS)[number], string | undefined>
 
 function snapshotEnv(): EnvSnapshot {
@@ -64,7 +64,7 @@ function startFakeDaemon(
 }
 
 function ok(reqId: string | null, data: unknown): DaemonResponse {
-  return { contract_version: "hermes.navigator.daemon.v1", request_id: reqId, ok: true, data }
+  return { contract_version: "miadi.tide.daemon.v2", request_id: reqId, ok: true, data }
 }
 
 /** Write a fake `tide` binary that prints `snapshot` JSON regardless of args. */
@@ -82,12 +82,11 @@ test("resolveSocketPath honors TIDE_SOCKET, else defaults under ~/.miadi/navigat
     assert.equal(resolveSocketPath(), "/tmp/explicit-test.sock")
 
     delete process.env.TIDE_SOCKET
-    delete process.env.HNAVIG_HOME
-    delete process.env.HERMES_HOME
+    delete process.env.MIADI_HOME
     assert.ok(resolveSocketPath().endsWith("/.miadi/navigator/daemon.sock"))
 
     delete process.env.TIDE_SOCKET
-    process.env.HNAVIG_HOME = "/tmp/state-x"
+    process.env.MIADI_HOME = "/tmp/state-x"
     assert.equal(resolveSocketPath(), "/tmp/state-x/daemon.sock")
   } finally {
     restoreEnv(snap)
@@ -176,7 +175,7 @@ test("getContext() falls back to the CLI when the daemon errors (ok:false)", asy
   let server: Server | undefined
   try {
     server = await startFakeDaemon(sockPath, (req) => ({
-      contract_version: "hermes.navigator.daemon.v1",
+      contract_version: "miadi.tide.daemon.v2",
       request_id: req.request_id,
       ok: false,
       error: { code: "boom", message: "engine not ready", retryable: true },

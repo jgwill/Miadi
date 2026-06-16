@@ -2,7 +2,7 @@
 //
 // Two transports behind one verb surface:
 //   • DAEMON   — newline-delimited JSON over the `tide daemon` Unix socket
-//                (hermes.navigator.daemon.v1). Preferred for `getContext` when up.
+//                (miadi.tide.daemon.v2). Preferred for `getContext` when up.
 //   • CLI      — one-shot `tide <verb> --format json` via `execFile` with ARGUMENT
 //                ARRAYS (no shell). Always the fallback; the only path for the
 //                operator verbs (`peek`/`steerProposal`/`send`), which the daemon

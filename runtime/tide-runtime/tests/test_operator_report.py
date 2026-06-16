@@ -80,8 +80,7 @@ def test_operator_report_groups_priority_worlds_and_duplicates(tmp_path: Path) -
 
 
 def test_cli_operator_report_prints_readable_report(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     win = WindowEvent(
         window_id="0x1",
         app="terminal",
@@ -99,15 +98,14 @@ def test_cli_operator_report_prints_readable_report(tmp_path: Path, monkeypatch)
         result = runner.invoke(main, ["operator", "report"])
 
     assert result.exit_code == 0
-    assert "Hermes Navigator Operator Report" in result.output
+    assert "Tide Runtime Operator Report" in result.output
     assert "IronSilk" in result.output
     assert "current focus: IronSilk" in result.output
     assert "/usr/local/src/ironsilk" in result.output
 
 
 def test_cli_operator_report_json_output(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
     win = WindowEvent(
         window_id="0x4",
         app="terminal",

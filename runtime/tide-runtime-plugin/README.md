@@ -3,8 +3,8 @@
 > **Ref:** jgwill/Miadi#265 — Zellij Augmentation Layer (R11)
 
 A [Zellij](https://zellij.dev) WASM plugin that acts as an ambient sidecar
-to the Hermes Navigator Python daemon. It pushes real-time pane/tab/session
-events into the Hermes context pipeline without replacing tmux support.
+to the Tide Runtime Python daemon. It pushes real-time pane/tab/session
+events into the Tide context pipeline without replacing tmux support.
 
 ---
 

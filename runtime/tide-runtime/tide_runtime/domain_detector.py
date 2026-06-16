@@ -1,6 +1,6 @@
 # Ref: jgwill/Miadi#337
 """
-Domain Detector — R1 of Hermes Navigator.
+Domain Detector — R1 of Tide Runtime.
 
 Preferred taxonomy:
   domain -> workspace -> session -> pane

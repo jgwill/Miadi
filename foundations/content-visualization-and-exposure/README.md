@@ -25,12 +25,18 @@ This packet provides academic grounding for the view system refactoring (SiteChr
 
 ## Packet Contents
 
+**Full Fields**:
 - **`context-layer.md`** — Shared framing, MECE field decomposition, canonical terms
 - **`intent-understanding.md`** — Why the view system refactoring exists, desired outcomes, structural tension
 - **`information-visualization.md`** — Progressive disclosure, visual hierarchy, Shneiderman's mantra
-- **`content-format-negotiation.md`** — Multiple rendering paths, API design, format handling
-- **`reading-interfaces.md`** — Distraction-free design, cognitive load, screen real estate allocation
 - **`source-ledger.yaml`** — Complete source list with DOIs, URLs, verification status
+
+**Stub Fields** (tensions identified, sources scoped, future resolution deferred):
+- **`content-format-negotiation.stub.md`** — REST patterns, HTTP content negotiation, multi-format serving
+- **`reading-interfaces.stub.md`** — Cognitive load theory, distraction-free design, validation gaps
+
+**Strategic Connector** (bridges micro-level and macro-level):
+- **`intent-representation-strategies.md`** — Links view system's three modes to `miaco decompose run`'s three strategies
 
 ---
 
@@ -46,8 +52,16 @@ See `intent-understanding.md` and field documents for full reasoning.
 
 ---
 
+## Design Notes
+
+**Stub Fields**: Rather than resolve all tensions immediately, stub fields (`.stub.md`) identify tensions, reference sources, and defer resolution. This keeps the foundations packet lean while remaining grounded in recognized fields.
+
+**Strategic Connector**: `intent-representation-strategies.md` bridges this micro-level work (view system) to the macro-level CLI (`miaco decompose run`), showing how the same principle—**intent → multiple representations → audience selection**—manifests across contexts.
+
 ## Next Steps
 
-- [ ] Live-verify sources (URLs, DOIs) — currently training-knowledge
-- [ ] Add additional field if API design depth becomes critical: "API Design & HTTP Semantics"
+- [ ] Live-verify sources (URLs, DOIs) in `source-ledger.yaml` — currently training-knowledge
+- [ ] Resolve `content-format-negotiation.stub.md` if REST evolution becomes critical
+- [ ] Resolve `reading-interfaces.stub.md` if user testing reveals comprehension gaps
+- [ ] Explore unification: Can intent representation strategies become a unified language across view system and decomposition tools?
 - [ ] Cross-index with `foundations/knowledge-organization-archives-and-provenance/` if archival becomes relevant

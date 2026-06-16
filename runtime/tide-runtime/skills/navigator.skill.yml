@@ -1,5 +1,5 @@
 skill_id: hermes.navigator.v1
-name: Hermes Navigator
+name: Tide Runtime
 version: "1.2.0"
 description: "Domain/workspace context management — domain detection, focus, session continuity, and approval queue"
 issue: "jgwill/Miadi#265"
@@ -8,7 +8,7 @@ related_issues:
   - "jgwill/Miadi#265"
 runtime: "tide_runtime.cli"
 entry_point: "runtime/tide-runtime"
-schema_version: "hermes.navigator.daemon.v1"
+schema_version: "miadi.tide.daemon.v2"
 
 # Semver versioning semantics:
 #   MAJOR — breaking contract change (skill_id increment required)

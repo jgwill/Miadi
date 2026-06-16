@@ -168,6 +168,7 @@ export class GitHubWebhookHooks {
         WEBHOOK_EVENT_ID: eventId,
         WEBHOOK_STRUCTURED_KEY: structuredKey,
         WEBHOOK_REPOSITORY: agentData.repository.fullName,
+        WEBHOOK_REPOSITORY_DESCRIPTION: agentData.repository.description || '',
         WEBHOOK_TIMESTAMP: agentData.timestamp,
         WEBHOOK_SENDER: agentData.sender.login,
         WEBHOOK_ACTION: agentData.action || '',

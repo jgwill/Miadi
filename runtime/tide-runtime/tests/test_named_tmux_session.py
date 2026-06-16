@@ -85,8 +85,7 @@ def test_execute_named_tmux_new_uses_exact_create_command(tmp_path: Path) -> Non
 
 
 def test_cli_session_new_json_dry_run(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path / "state"))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "state"))
 
     runner = CliRunner()
     with patch(
@@ -114,8 +113,7 @@ def test_cli_session_new_json_dry_run(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_cli_session_attach_prints_dry_run(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path / "state"))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "state"))
 
     runner = CliRunner()
     with patch(
@@ -130,8 +128,7 @@ def test_cli_session_attach_prints_dry_run(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_cli_session_new_run_requires_controller_mode(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("HNAVIG_HOME", str(tmp_path / "state"))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "state"))
 
     runner = CliRunner()
     with patch(
@@ -150,8 +147,7 @@ def test_cli_session_attach_run_requires_interactive_tty(
 ) -> None:
     state = tmp_path / "state"
     state.mkdir()
-    monkeypatch.setenv("HNAVIG_HOME", str(state))
-    monkeypatch.delenv("HERMES_HOME", raising=False)
+    monkeypatch.setenv("MIADI_HOME", str(state))
     (state / "config.yml").write_text(
         yaml.safe_dump(
             {
