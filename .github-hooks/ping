@@ -61,8 +61,12 @@ echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 # This would enable the agent to work with the repo's code
 # Example location: /workspace/repos/$REPO_OWNER/$REPO_NAME
 #
-# Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
-git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+# Configure git to trust workspace repos (handles ownership mismatches).
+# git 2.34 has no path-glob support for safe.directory; only the literal '*' (trust-all)
+# is honored — '/workspace/repos/*' silently matches nothing. The guard avoids duplicate entries.
+if ! git config --global --get-all safe.directory 2>/dev/null | grep -qxF '*'; then
+  git config --global --add safe.directory '*' 2>/dev/null
+fi
 
 if [ ! -d "$CLONE_PATH" ]; then
   echo "📥 Cloning repository to agent workspace via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"

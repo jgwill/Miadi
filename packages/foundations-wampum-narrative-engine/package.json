@@ -1,0 +1,56 @@
+{
+  "name": "@miadi/foundations-wampum-narrative-engine",
+  "version": "0.1.0",
+  "description": "A travelling beacon for the Wampum Narrative Engine academic foundation. Install it to access — without depending on the studio team — the four grounded fields (material rhetoric/hypertext, treaty/relational governance, perspectival narratology/prompt-layering, Indigenous data sovereignty), their cited sources, the NCP second-eye synthesis, and the load-bearing cultural-protocol notice. Foundation content is cited from public Haudenosaunee/Great Lakes teachings and scholarship; handle under CARE/OCAP.",
+  "keywords": [
+    "miadi",
+    "wampum",
+    "narrative-context-protocol",
+    "ncp",
+    "two-eyed-seeing",
+    "indigenous-data-sovereignty",
+    "prompt-layering",
+    "foundations",
+    "beacon"
+  ],
+  "license": "MIT",
+  "author": "Miadi",
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/foundations-wampum-narrative-engine",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jgwill/Miadi.git",
+    "directory": "packages/foundations-wampum-narrative-engine"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./manifest": "./manifest/fields.json",
+    "./foundations/*": "./foundations/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "manifest",
+    "foundations",
+    "README.md",
+    "NOTICE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit",
+    "sync": "node scripts/sync-from-foundation.mjs",
+    "prepublishOnly": "pnpm build"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
