@@ -225,3 +225,8 @@ When unsure, read in this order:
 ## Short status
 
 This repo contains old material. For this branch, treat the **runtime rispecs + branch plans** as the active source of truth.
+
+----
+
+## `BRANCHES.md`                   
+* Contains branches for adequate navigation during this major refactoring

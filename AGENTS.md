@@ -164,3 +164,10 @@ canonical branch.
 For security work, keep exploit details out of public issue bodies. Put detailed
 analysis in local/private review artifacts and reference the high-level tracking
 issue, currently `#263` and follow-up orchestration issue `#264`.
+
+----
+
+## `BRANCHES.md`
+* Contains branches for adequate navigation during this major refactoring
+
+
