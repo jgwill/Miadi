@@ -148,7 +148,7 @@ behavior leak into product persistence. Do not promote A2A from historical
 reference to production substrate without a fresh contract and validation.
 
 ## Multi-Host Discipline
-
+* **STATUS:** I did not really followed these branches bellow to the letter but agents might consider that in merging as mostly now works on gaia was used.
 Use host-local working branches where practical:
 
 - `gaia` -> `feat/miadi-agent-runtime-250-gaia`
