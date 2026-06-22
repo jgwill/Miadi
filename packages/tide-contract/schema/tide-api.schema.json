@@ -11,6 +11,112 @@
   },
   "type": "object",
   "$defs": {
+    "observerControllerPosture": {
+      "type": "string",
+      "enum": ["observer", "controller", "auto"],
+      "description": "Distinguishes read-only observer mode from controller mode where mutations (send/accept) are allowed."
+    },
+    "episodeLaneRole": {
+      "type": "string",
+      "enum": ["planning", "perspective", "delivery", "implementation", "custom"],
+      "description": "Semantic role of an episode lane (extensible via 'custom')."
+    },
+    "episodeLaneVerificationState": {
+      "type": "string",
+      "enum": ["verified", "unverified", "unknown"],
+      "description": "Whether a pane identity for this lane has been verified."
+    },
+    "episodeLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "episode_id",
+        "lane_id",
+        "lane_role",
+        "verification_state",
+        "safe_to_close",
+        "posture"
+      ],
+      "properties": {
+        "episode_id": { "type": "string", "description": "Unique episode identifier." },
+        "lane_id": { "type": "string", "description": "Unique lane identifier within the episode (e.g., 'planning', 'delivery')." },
+        "lane_role": { "$ref": "#/$defs/episodeLaneRole" },
+        "pane_target": { "type": ["string", "null"], "pattern": "^%?[0-9]*$", "description": "Optional tmux pane target (e.g., '%76')." },
+        "verification_state": { "$ref": "#/$defs/episodeLaneVerificationState" },
+        "domain_id": { "type": ["string", "null"] },
+        "safe_to_close": { "type": "boolean", "description": "Whether this lane can be closed without losing work." },
+        "continuation_note": { "type": ["string", "null"], "description": "Path or inline text for resumption context." },
+        "posture": { "$ref": "#/$defs/observerControllerPosture", "description": "Explicit observer/controller boundary." }
+      }
+    },
+    "episodeLaneTopology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episode_id", "session_name", "captured_at", "lanes"],
+      "properties": {
+        "episode_id": { "type": "string" },
+        "session_name": { "type": "string", "description": "tmux session name (e.g., 'miadi-episode-077-52')." },
+        "captured_at": { "type": "string" },
+        "lanes": { "type": "array", "items": { "$ref": "#/$defs/episodeLane" } }
+      }
+    },
+    "tideLaneCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoint_at", "episode_id", "lane_id", "safe_to_close"],
+      "properties": {
+        "checkpoint_at": { "type": "string", "description": "ISO 8601 timestamp." },
+        "episode_id": { "type": "string" },
+        "lane_id": { "type": "string" },
+        "pane_target": { "type": ["string", "null"] },
+        "continuation_note": { "type": ["string", "null"] },
+        "artifact_paths": { "type": "array", "items": { "type": "string" } },
+        "safe_to_close": { "type": "boolean" },
+        "checkpoint_path": { "type": ["string", "null"], "description": "Path to this checkpoint JSON file (for reference)." }
+      }
+    },
+    "tideResumeLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episode_id", "episode_folder", "resume_path"],
+      "properties": {
+        "episode_id": { "type": "string" },
+        "episode_folder": { "type": "string", "description": "Absolute path to episode folder." },
+        "resume_path": { "type": "string", "description": "Absolute path to RESUME.md." },
+        "summary_excerpt": { "type": ["string", "null"], "description": "First ~300 characters of RESUME.md body." },
+        "commit_sha": { "type": ["string", "null"] },
+        "produced_at": { "type": ["string", "null"] }
+      }
+    },
+    "tideAudioManifestLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episode_id", "episode_folder", "manifest_path", "entry_count"],
+      "properties": {
+        "episode_id": { "type": "string" },
+        "episode_folder": { "type": "string" },
+        "manifest_path": { "type": "string", "description": "Absolute path to AUDIO-MANIFEST.md." },
+        "entry_count": { "type": "integer", "minimum": 0 },
+        "last_mp3_path": { "type": ["string", "null"] },
+        "last_telegram_message_id": { "type": ["string", "null"] },
+        "updated_at": { "type": ["string", "null"] }
+      }
+    },
+    "tidePendingApproval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approval_id", "episode_id", "action_type", "requires_controller", "created_at"],
+      "properties": {
+        "approval_id": { "type": "string" },
+        "episode_id": { "type": "string" },
+        "lane_id": { "type": ["string", "null"] },
+        "pane_target": { "type": ["string", "null"] },
+        "action_type": { "type": "string", "description": "e.g., 'steer', 'send', 'close', 'commit'." },
+        "proposal_text": { "type": ["string", "null"] },
+        "requires_controller": { "type": "boolean" },
+        "created_at": { "type": "string" }
+      }
+    },
     "terminalContext": {
       "type": "object",
       "additionalProperties": false,
@@ -181,6 +287,11 @@
     "detect": { "$ref": "#/$defs/detectResult" },
     "peek": { "$ref": "#/$defs/looseOperatorResult" },
     "steer": { "$ref": "#/$defs/looseOperatorResult" },
-    "send": { "$ref": "#/$defs/looseOperatorResult" }
+    "send": { "$ref": "#/$defs/looseOperatorResult" },
+    "episodeLaneTopology": { "$ref": "#/$defs/episodeLaneTopology" },
+    "tideLaneCheckpoint": { "$ref": "#/$defs/tideLaneCheckpoint" },
+    "tideResumeLink": { "$ref": "#/$defs/tideResumeLink" },
+    "tideAudioManifestLink": { "$ref": "#/$defs/tideAudioManifestLink" },
+    "tidePendingApproval": { "$ref": "#/$defs/tidePendingApproval" }
   }
 }

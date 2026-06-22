@@ -96,3 +96,76 @@ export interface TideSteerResult {
 export interface TideSendResult {
   [key: string]: unknown
 }
+
+// ── Episode lane and continuation contracts ────────────────────────────────
+
+export type ObserverControllerPosture = "observer" | "controller" | "auto"
+
+export type EpisodeLaneRole =
+  | "planning"
+  | "perspective"
+  | "delivery"
+  | "implementation"
+  | "custom"
+
+export type EpisodeLaneVerificationState = "verified" | "unverified" | "unknown"
+
+export interface EpisodeLane {
+  episode_id: string
+  lane_id: string
+  lane_role: EpisodeLaneRole
+  pane_target: string | null
+  verification_state: EpisodeLaneVerificationState
+  domain_id: string | null
+  safe_to_close: boolean
+  continuation_note: string | null
+  posture: ObserverControllerPosture
+}
+
+export interface EpisodeLaneTopology {
+  episode_id: string
+  session_name: string
+  captured_at: string
+  lanes: EpisodeLane[]
+}
+
+export interface TideLaneCheckpoint {
+  checkpoint_at: string
+  episode_id: string
+  lane_id: string
+  pane_target: string | null
+  continuation_note: string | null
+  artifact_paths: string[]
+  safe_to_close: boolean
+  checkpoint_path: string | null
+}
+
+export interface TideResumeLink {
+  episode_id: string
+  episode_folder: string
+  resume_path: string
+  summary_excerpt: string | null
+  commit_sha: string | null
+  produced_at: string | null
+}
+
+export interface TideAudioManifestLink {
+  episode_id: string
+  episode_folder: string
+  manifest_path: string
+  entry_count: number
+  last_mp3_path: string | null
+  last_telegram_message_id: string | null
+  updated_at: string | null
+}
+
+export interface TidePendingApproval {
+  approval_id: string
+  episode_id: string
+  lane_id: string | null
+  pane_target: string | null
+  action_type: string
+  proposal_text: string | null
+  requires_controller: boolean
+  created_at: string
+}

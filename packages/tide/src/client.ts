@@ -12,6 +12,9 @@
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { homedir } from "node:os"
 
 import type {
   ContextSnapshot,
@@ -22,6 +25,13 @@ import type {
   TideSteerResult,
   TideSendKeysResult,
 } from "./types"
+import type {
+  EpisodeLaneTopology,
+  TideLaneCheckpoint,
+  TideResumeLink,
+  TideAudioManifestLink,
+  TidePendingApproval,
+} from "@miadi/tide-contract"
 import {
   daemonRequest,
   isSocketAvailable,
@@ -314,4 +324,136 @@ export async function sendKeys(
     }
   }
   return { ...plan, sent_at: new Date().toISOString() }
+}
+
+// ── Episode-aware verbs ────────────────────────────────────────────────────
+
+/** Resolve episode lanes from `.miadi/tide.yaml` or a per-episode `tide-lanes.json`. */
+export async function getEpisodeLanes(
+  episodeId: string,
+  opts: TideRunOptions = {},
+): Promise<EpisodeLaneTopology> {
+  const miadi_home = process.env.MIADI_HOME || join(homedir(), ".miadi", "navigator")
+  const tidesLanesPath = join(miadi_home, "episodes", episodeId, "tide-lanes.json")
+
+  try {
+    const content = await readFile(tidesLanesPath, "utf-8")
+    const data = JSON.parse(content) as EpisodeLaneTopology
+    return data
+  } catch {
+    throw new TideError(
+      `Could not load episode lanes from ${tidesLanesPath}; ensure .miadi/tide.yaml or tide-lanes.json exists for episode ${episodeId}`,
+    )
+  }
+}
+
+/** Load a lane checkpoint (returns null if absent). */
+export async function getLaneCheckpoint(
+  episodeId: string,
+  laneId: string,
+  opts: TideRunOptions = {},
+): Promise<TideLaneCheckpoint | null> {
+  const miadi_home = process.env.MIADI_HOME || join(homedir(), ".miadi", "navigator")
+  const checkpointPath = join(miadi_home, "episodes", episodeId, "checkpoints", `${laneId}.json`)
+
+  try {
+    const content = await readFile(checkpointPath, "utf-8")
+    const data = JSON.parse(content) as TideLaneCheckpoint
+    return data
+  } catch {
+    return null
+  }
+}
+
+/** Load resume link for an episode (returns null if no RESUME.md found). */
+export async function getResumeLink(
+  episodeFolder: string,
+  opts: TideRunOptions = {},
+): Promise<TideResumeLink | null> {
+  const resumePath = join(episodeFolder, "RESUME.md")
+
+  try {
+    const content = await readFile(resumePath, "utf-8")
+    const lines = content.split("\n")
+    const summaryEnd = Math.min(300, content.length)
+    const summaryExcerpt = content.substring(0, summaryEnd).trimEnd()
+
+    const episodeId =
+      episodeFolder.split("/").find((p) => p.startsWith("miadi-episode-")) || "unknown"
+
+    return {
+      episode_id: episodeId,
+      episode_folder: episodeFolder,
+      resume_path: resumePath,
+      summary_excerpt: summaryExcerpt,
+      commit_sha: null,
+      produced_at: new Date().toISOString(),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Load audio manifest link (returns null if no AUDIO-MANIFEST.md found). */
+export async function getAudioManifestLink(
+  episodeFolder: string,
+  opts: TideRunOptions = {},
+): Promise<TideAudioManifestLink | null> {
+  const manifestPath = join(episodeFolder, "AUDIO-MANIFEST.md")
+
+  try {
+    const content = await readFile(manifestPath, "utf-8")
+    const mp3Count = (content.match(/mp3_path:/g) || []).length
+    const lastMp3Match = content.match(/mp3_path:\s*`?([^`\n]+)`?/g)?.pop()
+    const lastMp3Path = lastMp3Match
+      ? lastMp3Match.replace("mp3_path:", "").trim().replace(/[`]/g, "")
+      : null
+    const lastTgMatch = content.match(/telegram_message_id:\s*`?([^\s`\n]+)`?/g)?.pop()
+    const lastTgId = lastTgMatch
+      ? lastTgMatch.replace("telegram_message_id:", "").trim().replace(/[`]/g, "")
+      : null
+
+    const episodeId =
+      episodeFolder.split("/").find((p) => p.startsWith("miadi-episode-")) || "unknown"
+
+    return {
+      episode_id: episodeId,
+      episode_folder: episodeFolder,
+      manifest_path: manifestPath,
+      entry_count: mp3Count,
+      last_mp3_path: lastMp3Path,
+      last_telegram_message_id: lastTgId,
+      updated_at: new Date().toISOString(),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** List pending approvals for an episode (returns [] if absent). */
+export async function listPendingApprovals(
+  episodeId: string,
+  opts: TideRunOptions = {},
+): Promise<TidePendingApproval[]> {
+  const miadi_home = process.env.MIADI_HOME || join(homedir(), ".miadi", "navigator")
+  const approvalsPath = join(miadi_home, "episodes", episodeId, "pending-approvals.json")
+
+  try {
+    const content = await readFile(approvalsPath, "utf-8")
+    const data = JSON.parse(content) as TidePendingApproval[]
+    return data
+  } catch {
+    return []
+  }
+}
+
+/** Build a steer plan with lane context (wraps buildSendKeysPlan, adds lane_id). */
+export function buildEpisodeSteerPlan(
+  laneId: string,
+  pane: string,
+  message: string,
+  submit = true,
+): ReturnType<typeof buildSendKeysPlan> & { lane_id: string } {
+  const plan = buildSendKeysPlan(pane, message, submit)
+  return { ...plan, lane_id: laneId }
 }

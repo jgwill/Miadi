@@ -1,0 +1,40 @@
+{
+  "episode_id": "ep077",
+  "session_name": "miadi-episode-077-branch-b-c-planning-54",
+  "captured_at": "2026-06-21T23:30:00Z",
+  "lanes": [
+    {
+      "episode_id": "ep077",
+      "lane_id": "planning",
+      "lane_role": "planning",
+      "pane_target": "%76",
+      "verification_state": "verified",
+      "domain_id": "tide-contract",
+      "safe_to_close": false,
+      "continuation_note": "Branch B planner session 0.0; focus: @miadi/tide-contract and @miadi/tide integration",
+      "posture": "observer"
+    },
+    {
+      "episode_id": "ep077",
+      "lane_id": "perspective",
+      "lane_role": "perspective",
+      "pane_target": "%77",
+      "verification_state": "verified",
+      "domain_id": "tide-runtime",
+      "safe_to_close": false,
+      "continuation_note": "Branch C planner session 0.1; focus: ironsilk tide-runtime and MightyEagle integration",
+      "posture": "observer"
+    },
+    {
+      "episode_id": "ep077",
+      "lane_id": "delivery",
+      "lane_role": "delivery",
+      "pane_target": null,
+      "verification_state": "unverified",
+      "domain_id": null,
+      "safe_to_close": true,
+      "continuation_note": "Archive: historical session miadi-episode-077-52:0.0 produced ExitPlanMode plan; audio artifacts delivered",
+      "posture": "observer"
+    }
+  ]
+}
