@@ -1,0 +1,18 @@
+
+RUN into ../..
+<prompt>
+@foundations/  was created using @skills/deep-research-foundations/  which derived from @skills/deep-research/  and I want you to create a package into ./packages/foundations called `@miadi/foundations` which will enable audience and package consumer to have access to all our ./foundations/* that we have (you have to bundle that in the package build up to copy or whatever
+  with the related files if needed (ex. they might mentions some @rispecs/ )).
+  It should also bundle the 2 skills so that the audience / consumer package will be capable to view / use / install the skills and be capable to see which foundations we have (show them shortly or the full content, you have to think of making this modulable and flexible.
+
+  Other paths in which there's a ./foundations (not to bundle them but to show you how the /src/gaia/foundations/ and /workspace/repos/jgwill/miadi-orchestration-kit/foundations can look like so that it would help you create the `@miadi/foundations` package.
+  I know that @packages/foundations-wampum-narrative-engine/ was created by another instance which might inspire something relevant.
+
+  I am thinking that it might end up with `@miadi/foundations-gaia` (infrastructure) (gaia) and `@miadi/foundations-orchestration-kit` (jgwill/miadi-orchestration-kit) which will consume the package you'll create.  If that helps you, you can create : /src/gaia/packages/foundations and /workspace/repos/jgwill/miadi-orchestration-kit/packages/foundations which should consume
+  the package you'll have created, commited to the jgwill/Miadi new issue and published to npmjs as `@miadi/foundations`, and then you create these 2 new packages in these location and publish both `@miadi/foundations-orchestration-kit` and `@miadi/foundations-gaia`
+  /src/gaia/ /workspace/repos/jgwill/miadi-orchestration-kit/
+
+  -------
+  Start by creating a structured plan and trigger the ExitPlanMode with your plan for our agents to interpret your plan.
+</prompt>
+
