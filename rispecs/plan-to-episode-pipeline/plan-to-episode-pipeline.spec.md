@@ -46,6 +46,21 @@ Miadi observes a plan-presentation event the moment it happens, weaves Mia's str
 - **Behavior:** Twinery transforms the episode into HTML (jgwill/miadi-passages#3); an MP3 is delivered to a Telegram / podcast channel so participants listen to the plan as an episode.
 - **Provenance:** jgwill/miadi-passages#3 (Twine promotion pipeline). The wiring from Miadi into miadi-passages + MP3 delivery is the part not yet held in Miadi.
 
+## Episode 099 Review-Loop Upgrade
+
+Episode 099 extends this pipeline with a return lane. The plan does not end when audio exists; it ends when Jerry's reply can return to the source plan session as a typed revision or approval event.
+
+See `../episode-099-review-loop/README.md` and implementation issue jgwill/Miadi#456.
+
+The upgrade adds:
+
+- `miadi.plan.audio_review.requested`
+- `miadi.plan.revision.requested`
+- `miadi.plan.approved`
+- `miadi.plan.execution.authorized`
+
+The binding rule is that `miadi.plan.approved` never authorizes execution. Execution requires the later, explicit `miadi.plan.execution.authorized` event.
+
 ## Creative Advancement Scenario: Plan becomes an episode
 
 **User Intent**: Hear an agent's freshly-presented plan as a miadi-chronicle episode.

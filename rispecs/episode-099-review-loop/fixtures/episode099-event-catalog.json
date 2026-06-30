@@ -1,0 +1,111 @@
+{
+  "pack": "episode-099-review-loop",
+  "issue": "jgwill/Miadi#456",
+  "parent": "miadisabelle/workspace#56",
+  "source_sample": "/home/gmusic/miadi-chronicle/episode-099b/sample-events.json",
+  "lane_a_observed_counts": {
+    "miadi.composition.manifest.observed": 2,
+    "miadi.composition.clip.added": 5,
+    "miadi.composition.transcription.added": 9,
+    "miadi.composition.image.added": 3,
+    "miadi.plan.ready_for_review": 1,
+    "miadi.miette.perspective.ready": 1,
+    "miadi.assembly.audio_notification.requested": 1
+  },
+  "event_types": [
+    {
+      "event_type": "miadi.composition.manifest.observed",
+      "lane": "A",
+      "producer": "composition parser",
+      "consumer": "chronicle/event store",
+      "status": "observed in sample"
+    },
+    {
+      "event_type": "miadi.composition.clip.added",
+      "lane": "A",
+      "producer": "composition parser",
+      "consumer": "chronicle/event store",
+      "status": "observed in sample"
+    },
+    {
+      "event_type": "miadi.composition.transcription.added",
+      "lane": "A",
+      "producer": "composition parser",
+      "consumer": "chronicle/event store",
+      "status": "observed in sample"
+    },
+    {
+      "event_type": "miadi.composition.image.added",
+      "lane": "A",
+      "producer": "composition parser",
+      "consumer": "chronicle/event store",
+      "status": "observed in sample"
+    },
+    {
+      "event_type": "miadi.plan.ready_for_review",
+      "lane": "A",
+      "producer": "plan session",
+      "consumer": "Miette perspective generator",
+      "status": "observed in sample"
+    },
+    {
+      "event_type": "miadi.miette.perspective.ready",
+      "lane": "A/B",
+      "producer": "Miette perspective generator",
+      "consumer": "review-pack generator",
+      "status": "observed in sample, expanded by this pack"
+    },
+    {
+      "event_type": "miadi.assembly.audio_notification.requested",
+      "lane": "A",
+      "producer": "review or voice coordinator",
+      "consumer": "G.Music Assembly service",
+      "status": "observed in sample"
+    },
+    {
+      "event_type": "miadi.plan.audio_review.requested",
+      "lane": "B",
+      "producer": "miadi-agent or Hermes review worker",
+      "consumer": "voice/channel adapter",
+      "status": "new in Episode 099 revision"
+    },
+    {
+      "event_type": "miadi.plan.revision.requested",
+      "lane": "B",
+      "producer": "reply interpreter",
+      "consumer": "source plan session or session inbox",
+      "status": "new in Episode 099 revision"
+    },
+    {
+      "event_type": "miadi.plan.approved",
+      "lane": "B",
+      "producer": "reply interpreter after human approval",
+      "consumer": "approved plan ledger",
+      "status": "new in Episode 099 revision",
+      "execution_authorized": false
+    },
+    {
+      "event_type": "miadi.plan.execution.authorized",
+      "lane": "B",
+      "producer": "explicit human authorization channel",
+      "consumer": "execution gatekeeper",
+      "status": "new in Episode 099 revision"
+    }
+  ],
+  "required_provenance_for_review_return": [
+    "source_session_id",
+    "trace_id",
+    "plan_pane_id",
+    "plan_path",
+    "perspective_path",
+    "source_cwd",
+    "repo_root"
+  ],
+  "episode099_known_values": {
+    "source_session_id": "9b575026-6bfc-41f9-8922-947ac8f8923b",
+    "trace_id": "9b575026-6bfc-41f9-8922-947ac8f8923b",
+    "plan_pane_id": "w3:p4",
+    "plan_label": "ep099-plan",
+    "review_mode": "section_pack"
+  }
+}

@@ -38,8 +38,10 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific A2A interpretation; historical/reference until revalidated |
 | MAPE-K Architecture spec | `./ARCHITECTURE_MAPE-K.md` | Self-adaptive system breakdown (Monitor, Analyze, Plan, Execute, Knowledge) |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
+| Episode 099 review loop | `/src/Miadi/rispecs/episode-099-review-loop/README.md` | Concrete webhook-driven review chain for plan perspective, audio review, return-to-session decisions, and execution authorization gates |
 | GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |
 | GitHub issue #299 | `jgwill/Miadi#299` | Tracking anchor for the ACP-backed VS Code operator surface |
+| GitHub issue #456 | `jgwill/Miadi#456` | Tracking anchor for Episode 099 webhook review-loop implementation pack |
 
 ---
 
@@ -140,6 +142,12 @@ Miadi-Agent should be at least capable of the same functional areas as Miadi-Cod
    - run inside Miadi server/service boundaries
    - expose a narrow API or command surface
    - produce logs, traces, and artifacts that the platform can inspect
+
+7. **Webhook review-loop processing**
+   - consume `miadi.*` review events from a platform receiver
+   - prepare sectioned review packs from Miette perspective artifacts
+   - route revision or approval events back to source sessions
+   - preserve the difference between plan approval and execution authorization
 
 ---
 
@@ -243,6 +251,7 @@ These guardrails are now part of the phase-1 runtime shape:
 - Miadi-Agent can also be reached through an ACP-backed editor surface that preserves runtime session continuity.
 - Phase-1 artifacts preserve chronicle / aspiration separation while cross-linking through `trace_id`.
 - A visible operator read model can project lane state and linked artifacts without becoming authority-bearing.
+- Episode 099 review-loop events preserve `source_session_id`, `trace_id`, `plan_pane_id`, and approval/authorization separation.
 - The runtime supports the same core capabilities as Miadi-Code or a clearly documented equivalent.
 - The old “intelligent agent” idea is replaced by a concrete, inspectable runtime contract.
 
