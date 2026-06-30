@@ -39,9 +39,11 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | MAPE-K Architecture spec | `./ARCHITECTURE_MAPE-K.md` | Self-adaptive system breakdown (Monitor, Analyze, Plan, Execute, Knowledge) |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
 | Episode 099 review loop | `/src/Miadi/rispecs/episode-099-review-loop/README.md` | Concrete webhook-driven review chain for plan perspective, audio review, return-to-session decisions, and execution authorization gates |
+| Episode 099 runtime spaces | `/src/Miadi/rispecs/miadi-runtime-episode-099-functional-spaces/README.md` | Functional decomposition of the review loop into runtime spaces for `miadi-agent` / `miadi-runtime` |
 | GitHub issue #250 | `jgwill/Miadi#250` | Tracking anchor for the Hermes/miadi-agent runtime boundary |
 | GitHub issue #299 | `jgwill/Miadi#299` | Tracking anchor for the ACP-backed VS Code operator surface |
 | GitHub issue #456 | `jgwill/Miadi#456` | Tracking anchor for Episode 099 webhook review-loop implementation pack |
+| GitHub issue #457 | `jgwill/Miadi#457` | Tracking anchor for Episode 099 runtime functional spaces |
 
 ---
 

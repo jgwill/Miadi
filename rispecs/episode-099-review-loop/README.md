@@ -36,6 +36,12 @@ The pack preserves one hard invariant:
 - `../hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
 - `../github-hooks/MIGRATION.md`
 
+## Runtime Functional Space Companion
+
+The implementation-facing decomposition lives in `../miadi-runtime-episode-099-functional-spaces/` under issue `jgwill/Miadi#457`.
+
+Use this pack for the event contract and guardrails. Use the runtime functional-space pack to choose which worker, route, adapter, or ledger to implement first.
+
 ## Source Acknowledgment
 
 This RISE pack applies the workspace RISE framework to Episode 099 materials prepared by William and Jerry, including the Salix context note and the Claude plan/Miette perspective trace. Exact local paths are listed in `01-sessiondata-evidence-ledger.md`.

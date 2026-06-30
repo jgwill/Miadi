@@ -60,6 +60,15 @@ Plan perspective -> sectioned audio review -> Jerry reply -> revision/approval e
 - **Evidence Ledger**: `01-sessiondata-evidence-ledger.md`
 - **Event Contract**: `02-event-contract-and-webhook-spine.spec.md`
 
+### 🧭 [miadi-runtime-episode-099-functional-spaces/](./miadi-runtime-episode-099-functional-spaces/)
+**Miadi Runtime Episode 099 Functional Spaces** — 🆕 RISE pack, implementation issue jgwill/Miadi#457
+
+Functional-space map for implementing Jerry's Episode 099 plan inside `miadi-agent` / `miadi-runtime`: event intake, composition eventgen, perspective review packs, voice/channel adapters, human reply return, execution gates, and Herdr observability.
+
+- **Master Spec**: `00-runtime-functional-spaces-master.spec.md`
+- **Space Specs**: `spaces/`
+- **Machine Map**: `fixtures/episode099-functional-space-map.json`
+
 ---
 
 ## Root-Level Specifications

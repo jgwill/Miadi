@@ -1,0 +1,74 @@
+{
+  "pack": "miadi-runtime-episode-099-functional-spaces",
+  "issue": "jgwill/Miadi#457",
+  "builds_on": "jgwill/Miadi#456",
+  "workspace_parent": "miadisabelle/workspace#56",
+  "source_plan": "/src/_sessiondata/9b575026-6bfc-41f9-8922-947ac8f8923b/proposed/jerry-approved-this-plan-effervescent-reddy.md",
+  "source_perspective": "/src/_sessiondata/9b575026-6bfc-41f9-8922-947ac8f8923b/plans/miette_perspective.md",
+  "spaces": [
+    {
+      "space_id": "01",
+      "title": "Event Intake and Schema Parity",
+      "primary_event_types": ["miadi.*"],
+      "authority": "receive_validate_store_route"
+    },
+    {
+      "space_id": "02",
+      "title": "Composition Eventgen",
+      "primary_event_types": [
+        "miadi.composition.manifest.observed",
+        "miadi.composition.clip.added",
+        "miadi.composition.transcription.added",
+        "miadi.composition.image.added"
+      ],
+      "authority": "observation_only"
+    },
+    {
+      "space_id": "03",
+      "title": "Perspective Review-Pack Worker",
+      "primary_event_types": [
+        "miadi.miette.perspective.ready",
+        "miadi.plan.audio_review.requested"
+      ],
+      "authority": "request_review_audio"
+    },
+    {
+      "space_id": "04",
+      "title": "Voice and Channel Adapters",
+      "primary_event_types": [
+        "miadi.plan.audio_review.requested",
+        "assembly.voice.ready"
+      ],
+      "authority": "deliver_review_material"
+    },
+    {
+      "space_id": "05",
+      "title": "Human Reply Return Bridge",
+      "primary_event_types": [
+        "miadi.plan.revision.requested",
+        "miadi.plan.approved"
+      ],
+      "authority": "classify_reply_route_decision"
+    },
+    {
+      "space_id": "06",
+      "title": "Approval and Execution Gates",
+      "primary_event_types": [
+        "miadi.plan.approved",
+        "miadi.plan.execution.authorized"
+      ],
+      "authority": "execution_gate_only_after_authorization"
+    },
+    {
+      "space_id": "07",
+      "title": "Herdr Plan DX and Observability",
+      "primary_event_types": [
+        "miadi.plan.revision.requested",
+        "miadi.plan.approved",
+        "miadi.plan.execution.authorized"
+      ],
+      "authority": "observe_resume_handoff"
+    }
+  ],
+  "guardrail": "Plan approval is not execution authorization."
+}
