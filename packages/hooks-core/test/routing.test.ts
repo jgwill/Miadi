@@ -43,7 +43,7 @@ test("session.start writes a session_index line with routing (hermes)", () => {
       session_id: "tg-1",
       extra: { platform: "telegram", source: "bot", model: "gpt-5.5" }
     }),
-    { sessionRootOverride: root, now: fixedNow }
+    { sessionRootOverride: root, now: fixedNow, env: {} }
   );
   assert.equal(result.status, "recorded");
   const index = readFileSync(join(root, "data", "session_index.jsonl"), "utf8");

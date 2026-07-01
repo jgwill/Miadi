@@ -31,6 +31,10 @@ export const CANONICAL_EVENTS = [
   "context.pre_compact",
   "error.occurred",
   "feedback.corrective",
+  // Dependency wait event — records that one chronicle/package/session is
+  // intentionally awaiting another result before resuming. See
+  // docs/runtime-responsibility-gateway.md and src/dependencies.ts.
+  "episode.dependency.awaiting",
   // Plan/PDE event — taxonomy holds an open human-decision (plan vs pde).
   // Reserved name only; not yet wired to any API. See docs/event-taxonomy.md.
   "plan_or_pde.proposed",

@@ -37,6 +37,7 @@ scoring. TmuxAI is treated as a proof pattern for the harness, not a dependency.
 | `context.pre_compact` | `PreCompact` | - | - | - | - | Claude-only in the inventoried suites. |
 | `error.occurred` | - | - | - | - | `errorOccurred` | Copilot-only in the inventoried suites. |
 | `feedback.corrective` | synthetic `CorrectiveFeedback` under `UserPromptSubmit` | synthetic `CorrectiveFeedback` under `UserPromptSubmit` | synthetic `CorrectiveFeedback` under `BeforeAgent` | synthetic `corrective_feedback` under `pre_llm_call` | - | Ledger event derived from transcript/tool feedback review. |
+| `episode.dependency.awaiting` | derived consumer event | derived consumer event | derived consumer event | derived consumer event | derived consumer event | A chronicle/package/session is intentionally waiting on another endeavor result before resuming; payload contract lives in `src/dependencies.ts`. |
 | `plan_or_pde.proposed` | inferred from `ExitPlanMode` tool use | inferred from `ExitPlanMode` tool use | inferred from plan-like tool use if present | unknown | unknown | Open question: should this canonical event be a plan-event or a PDE-event? Human decision required before API wiring. |
 
 ## Terminal Observation Event Set

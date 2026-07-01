@@ -38,3 +38,7 @@ test("hermes outliers map as documented", () => {
 test("unknown native events return undefined", () => {
   assert.equal(toCanonicalEvent("claude", "NoSuchEvent"), undefined);
 });
+
+test("episode dependency wait is a canonical event", () => {
+  assert.ok(isCanonicalEvent("episode.dependency.awaiting"));
+});

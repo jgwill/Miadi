@@ -32,6 +32,18 @@ export {
   type IdempotencyParts
 } from "./envelope";
 
+// Dependency wait contracts
+export {
+  EPISODE_DEPENDENCY_AWAITING_EVENT,
+  buildEpisodeDependencyAwaitingPayload,
+  type BuildEpisodeDependencyAwaitingInput,
+  type DependencyBundle,
+  type DependencyReference,
+  type DependencyReferenceInput,
+  type DependencyStatus,
+  type EpisodeDependencyAwaitingPayload
+} from "./dependencies";
+
 // Payload reading + stamping
 export {
   defaultNow,
