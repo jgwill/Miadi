@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hooks-core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Core hook taxonomy, event envelope, payload/sessiondata runtime, validators and per-agent adapters for Miadi multi-agent hook suites.",
   "publishConfig": {
     "access": "public"
@@ -15,7 +15,7 @@
     }
   },
   "bin": {
-    "miadi-hooks": "./dist/cli.js"
+    "miadi-hooks": "dist/cli.js"
   },
   "files": [
     "dist",

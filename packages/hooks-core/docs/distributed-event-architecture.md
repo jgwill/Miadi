@@ -284,15 +284,18 @@ An incoming instance should start here:
    plus Claude's inline hook behavior.
 3. Add `envelope.ts`, sink types, and `fileSink.ts`, keeping the envelope able
    to represent both agent hook events and terminal observation events.
-4. Implement `payload.ts` and `sessiondata.ts` with tests that compare emitted
+4. When an endeavor must intentionally wait on another result, use
+   `episode.dependency.awaiting` and `src/dependencies.ts` rather than leaving the
+   dependency only in transcript memory.
+5. Implement `payload.ts` and `sessiondata.ts` with tests that compare emitted
    JSONL shape against legacy fixtures.
-5. Add terminal event fixtures for `terminal.pane.observed`,
+6. Add terminal event fixtures for `terminal.pane.observed`,
    `terminal.exec.proposed`, and `terminal.exec.completed`; do not implement
    tmux capture in `hooks-core`.
-6. Add `cli.ts` but route only one adapter first, preferably Codex or Gemini
+7. Add `cli.ts` but route only one adapter first, preferably Codex or Gemini
    because they already share the `lib.sh` pattern.
-7. Run `pnpm --filter @miadi/hooks-core test`.
-8. Only after file parity passes, add an HTTP sink and plan the event lab.
+8. Run `pnpm --filter @miadi/hooks-core test` or `npm test` from this package.
+9. Only after file parity passes, add an HTTP sink and plan the event lab.
 
 The handoff principle: every implemented phase should leave a runnable test, a
 short README/doc update, and a note naming the next file to touch.

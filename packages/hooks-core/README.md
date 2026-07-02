@@ -49,6 +49,7 @@ if (result.status === 'recorded') {
 - **Routing Metadata**: Each adapter can declare `platform` / `source` / `model` sources, resolved like session IDs. The envelope carries a `routing` block so a consumer can tell a `telegram` turn from a `cli` or `discord` turn without re-parsing provider payloads.
 - **Session Index**: Opt-in `sessionIndexSink` appends one compact line per session to `data/session_index.jsonl` on `session.start` — browse a sessiondata root without opening every per-session ledger.
 - **Event Envelope**: Standardized `HookEventEnvelope` with deterministic idempotency keys and trace support (routing is excluded from the idempotency key, so replays stay stable).
+- **Dependency Wait Contract**: `episode.dependency.awaiting` plus typed builders preserve chronicle/package/session waits as reusable events instead of chat-only context.
 - **Adapters**: Built-in adapters for all 5 major agents to normalize native events and resolve session IDs from environment variables (e.g., `GEMINI_SESSION_ID`, `COPILOT_SESSION_ID`).
 - **Runtime**: A unified `processHookEvent` pipeline for normalization, validation, and storage.
 - **Git Safety Veto**: TypeScript port of the Miadi git command validator. Blocks aggressive patterns like `git add .` or `git commit -a` with clear narrative feedback.
@@ -86,6 +87,7 @@ Detailed documentation is available in the `docs/` directory:
 - [`docs/event-taxonomy.md`](./docs/event-taxonomy.md) — Canonical event set and native mappings.
 - [`docs/observer-interpreter-role.md`](./docs/observer-interpreter-role.md) — The role of agents as event interpreters.
 - [`docs/distributed-event-architecture.md`](./docs/distributed-event-architecture.md) — Distributed systems direction and gateway strategy.
+- [`docs/runtime-responsibility-gateway.md`](./docs/runtime-responsibility-gateway.md) — Safeguard for the Hermes/runtime responsibility gateway endeavor and dependency-wait contract.
 
 ---
 

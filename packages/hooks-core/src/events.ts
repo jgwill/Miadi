@@ -4,6 +4,8 @@
 // canonical "mother-tongue" event names are stable; each agent's native event
 // names map onto them. No legacy hook suite is modified by this code.
 
+import { EPISODE_DEPENDENCY_AWAITING_EVENT } from "./dependencies";
+
 export type AgentKind = "claude" | "codex" | "gemini" | "hermes" | "copilot";
 
 export const AGENT_KINDS: readonly AgentKind[] = [
@@ -31,6 +33,10 @@ export const CANONICAL_EVENTS = [
   "context.pre_compact",
   "error.occurred",
   "feedback.corrective",
+  // Dependency wait event — records that one chronicle/package/session is
+  // intentionally awaiting another result before resuming. See
+  // docs/runtime-responsibility-gateway.md and src/dependencies.ts.
+  EPISODE_DEPENDENCY_AWAITING_EVENT,
   // Plan/PDE event — taxonomy holds an open human-decision (plan vs pde).
   // Reserved name only; not yet wired to any API. See docs/event-taxonomy.md.
   "plan_or_pde.proposed",
