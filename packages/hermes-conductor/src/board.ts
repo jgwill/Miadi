@@ -142,8 +142,7 @@ export class Board extends EventEmitter<BoardEventMap> {
 
     const kind = kindMap[status];
     if (kind) {
-      const channel = kind.startsWith("reviewer") ? "agent" : "agent";
-      this.emit_(channel, kind, `Task ${taskId} → ${status}${agentId ? ` (${agentId})` : ""}`, {
+      this.emit_("agent", kind, `Task ${taskId} → ${status}${agentId ? ` (${agentId})` : ""}`, {
         taskId,
         status,
         agentId
