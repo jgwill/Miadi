@@ -8,9 +8,12 @@
 
 import { getAdapter } from "./adapters/index";
 import { readStdinText } from "./payload";
+import { discoverPlanPerspectives } from "./perspectives";
 import { processHookEvent, GIT_COMMAND_VETO_EXIT_CODE } from "./runtime";
 
-const USAGE = "usage: miadi-hooks <agent> <native-event>";
+const USAGE = "usage: miadi-hooks <agent> <native-event> | miadi-hooks perspectives [sessiondata-root]";
+
+const DEFAULT_SESSIONDATA_ROOT = "/src/_sessiondata";
 
 export type CliStreams = {
   stdout?: (line: string) => void;
@@ -23,6 +26,16 @@ export async function runCli(
   streams: CliStreams = {}
 ): Promise<number> {
   const stderr = streams.stderr ?? ((line: string) => process.stderr.write(`${line}\n`));
+  const stdout = streams.stdout ?? ((line: string) => process.stdout.write(`${line}\n`));
+
+  // Perspective discovery: list every session whose plans/ holds a Miette
+  // perspective, newest first, as JSON — the read surface for agents/APIs.
+  if (argv[0] === "perspectives") {
+    const root =
+      argv[1] || process.env.MIADI_SESSIONDATA_ROOT || DEFAULT_SESSIONDATA_ROOT;
+    stdout(JSON.stringify(discoverPlanPerspectives(root), null, 2));
+    return 0;
+  }
 
   const [agentArg, nativeEvent] = argv;
   if (!agentArg || !nativeEvent) {

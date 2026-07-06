@@ -44,6 +44,44 @@ export {
   type EpisodeDependencyAwaitingPayload
 } from "./dependencies";
 
+// Episode 099 plan-review event contracts
+export {
+  PLAN_REVIEW_EVENT_TYPES,
+  isPlanReviewEventType,
+  buildMiettePerspectiveReadyEvent,
+  buildPlanAudioReviewRequestedEvent,
+  buildPlanRevisionRequestedEvent,
+  buildPlanApprovedEvent,
+  buildPlanExecutionAuthorizedEvent,
+  validatePlanReviewEvent,
+  planReviewIdempotencyKey,
+  type PlanReviewEventType,
+  type PlanReviewEventEnvelope,
+  type PlanReviewSource,
+  type PlanProvenance,
+  type PerspectiveReadyProvenance,
+  type ReviewReturnProvenance,
+  type PlanReviewSection,
+  type PlanReviewBlock,
+  type PlanDecisionBlock,
+  type PlanAuthorizationBlock,
+  type PlanReviewValidation,
+  type BuildMiettePerspectiveReadyInput,
+  type BuildPlanAudioReviewRequestedInput,
+  type BuildPlanRevisionRequestedInput,
+  type BuildPlanApprovedInput,
+  type BuildPlanExecutionAuthorizedInput
+} from "./plans";
+
+// Miette perspective discovery over sessiondata roots
+export {
+  PERSPECTIVE_FILENAME,
+  discoverPlanPerspectives,
+  perspectiveReadyEventFromRecord,
+  type PlanPerspectiveRecord,
+  type PerspectiveReadyFromRecordOptions
+} from "./perspectives";
+
 // Payload reading + stamping
 export {
   defaultNow,
