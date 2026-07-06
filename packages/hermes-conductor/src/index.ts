@@ -29,7 +29,7 @@ export {
 export { Board, type BoardEventMap } from "./board";
 
 // Role modules
-export { conductorCycle, staticPlanner, type ConductorOptions, type ConductorResult } from "./roles/conductor";
+export { conductorCycle, staticPlanner, type ConductorOptions, type ConductorResult, type PartialTaskInput } from "./roles/conductor";
 export { builderCycle, type BuilderOptions, type BuilderResult } from "./roles/builder";
 export { reviewerCycle, type ReviewerOptions, type ReviewerResult } from "./roles/reviewer";
 export { scoutCycle, type ScoutOptions, type ScoutResult } from "./roles/scout";

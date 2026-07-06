@@ -74,13 +74,16 @@ export async function conductorCycle(board: Board, opts: ConductorOptions): Prom
   return { tasksAdded, buildersAssigned };
 }
 
+/** Minimal input accepted by `staticPlanner` — required fields only; optional fields inherit defaults from `makeTask`. */
+export type PartialTaskInput =
+  Pick<TaskContract, "title" | "description" | "priority"> &
+  Partial<Omit<TaskContract, "taskId" | "status" | "createdAt" | "updatedAt" | "completionArtifacts">>;
+
 /**
  * Create a simple static task planner (useful for tests and minimal setups).
  * Returns the provided tasks on the first call, then an empty array.
  */
-export function staticPlanner(
-  tasks: (Pick<TaskContract, "title" | "description" | "priority"> & Partial<Omit<TaskContract, "taskId" | "status" | "createdAt" | "updatedAt" | "completionArtifacts">>)[]
-): ConductorOptions["plan"] {
+export function staticPlanner(tasks: PartialTaskInput[]): ConductorOptions["plan"] {
   let called = false;
   return (_goal, _count) => {
     if (called) return [];

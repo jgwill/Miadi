@@ -68,7 +68,11 @@ export async function scoutCycle(board: Board, opts: ScoutOptions): Promise<Scou
 
   // Scale down: too many idle builders
   if (idleBuilders.length >= scaleDownAt && builders.length > minBuilders) {
-    const toRetire = Math.min(idleBuilders.length - (minBuilders - activeBuilders.length), idleBuilders.length);
+    // Keep enough builders to cover at least minBuilders total (active + idle).
+    // Retire idle builders beyond that minimum headroom.
+    const targetIdleCount = Math.max(0, minBuilders - activeBuilders.length);
+    const excessIdle = idleBuilders.length - targetIdleCount;
+    const toRetire = Math.min(excessIdle, idleBuilders.length);
     if (toRetire > 0) {
       const retiring = idleBuilders.slice(0, toRetire);
       for (const b of retiring) {
