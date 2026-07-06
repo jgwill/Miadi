@@ -1,0 +1,19 @@
+{
+  "//": "Standalone build for `npm test`: compiles src+test to CJS so node --test can run. Mirrors hooks-core tsconfig.test.json pattern.",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "./.tmp-test",
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}
