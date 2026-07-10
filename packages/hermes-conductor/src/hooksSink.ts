@@ -1,11 +1,11 @@
-// hooks-core sink — routes TerminalEventContracts to @******/hooks-core
+// hooks-core sink — routes TerminalEventContracts to @miadi/hooks-core
 // sessiondata files so they appear in the canonical hook event stream.
 //
 // This bridges the conductor's typed board events into the shared Miadi
 // sessiondata format that all agents (Claude, Codex, Gemini, Hermes, Copilot)
 // already consume.
 
-import { appendJsonl, ensureSessionDirs } from "@******/hooks-core";
+import { appendJsonl, ensureSessionDirs } from "@miadi/hooks-core";
 import { join } from "node:path";
 import type { TerminalEventContract } from "./types";
 

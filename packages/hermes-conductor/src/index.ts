@@ -1,4 +1,4 @@
-// Public barrel for @******/hermes-conductor.
+// Public barrel for @miadi/hermes-conductor.
 
 // Core types
 export {

@@ -1,8 +1,8 @@
-# @******/hermes-conductor
+# @miadi/hermes-conductor
 
 **ep114** — Lightweight multi-agent coordinator for Hermes-agent.
 
-`@******/hermes-conductor` sits on top of `@******/hooks-core` to provide a board-level state machine, typed role nodes (Conductor, Builder, Reviewer, Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.
+`@miadi/hermes-conductor` sits on top of `@miadi/hooks-core` to provide a board-level state machine, typed role nodes (Conductor, Builder, Reviewer, Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.
 
 ---
 
@@ -11,7 +11,7 @@
 - **Hermes-agent is the thinker, conductor is the orchestrator.** Hermes-agent remains the core reasoning agent; task routing, multi-agent coordination, and the board lifecycle live here.
 - **A2A contract-first.** All task and board payloads are strongly typed (`TaskContract`, `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the terminal.
 - **Multiplexed terminal UX.** Output is structured for tmux/tide panes with three event channels: `board`, `agent`, and `file`.
-- **hooks-core integration.** Terminal events are recorded into `@******/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
+- **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
 
 ---
 
@@ -19,7 +19,7 @@
 
 ```bash
 # Inside the Miadi pnpm workspace:
-pnpm add @******/hermes-conductor@workspace:*
+pnpm add @miadi/hermes-conductor@workspace:*
 ```
 
 ---
@@ -27,12 +27,12 @@ pnpm add @******/hermes-conductor@workspace:*
 ## Quick start
 
 ```ts
-import { Board, makeAgent, makeTask, conductorCycle, builderCycle, reviewerCycle, staticPlanner } from "@******/hermes-conductor";
+import { Board, makeAgent, makeTask, conductorCycle, builderCycle, reviewerCycle, staticPlanner } from "@miadi/hermes-conductor";
 
 // 1. Create the board
 const board = new Board({
   planId: "plan-1",
-  goal: "Build @******/hermes-conductor",
+  goal: "Build @miadi/hermes-conductor",
   endingCondition: "package published and all tests green",
   createdAt: new Date().toISOString()
 });
@@ -137,10 +137,10 @@ CONDUCTOR_SESSION_ID=my-board hermes-conductor mux | bash
 
 | Package | Relation |
 |---------|----------|
-| `@******/hooks-core` | Event sink: terminal events are recorded as hooks-core JSONL |
-| `@******/a2a-contracts` | Design vocabulary: board/task shapes are inspired by HAWK interfaces |
-| `@******/tide-contract` | Future: board events will be routable via tide runtime |
-| `******-agent` | Consumer: ******-agent uses hermes-conductor as its coordination layer |
+| `@miadi/hooks-core` | Event sink: terminal events are recorded as hooks-core JSONL |
+| `@miadi/a2a-contracts` | Design vocabulary: board/task shapes are inspired by HAWK interfaces |
+| `@miadi/tide-contract` | Future: board events will be routable via tide runtime |
+| `Hermes-agent` | Consumer: Hermes-agent uses hermes-conductor as its coordination layer |
 
 ---
 
