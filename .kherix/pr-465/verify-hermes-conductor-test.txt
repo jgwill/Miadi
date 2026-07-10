@@ -1,0 +1,138 @@
+$ pnpm --filter @miadi/hermes-conductor test
+$ d=$(mktemp -d "${TMPDIR:-/tmp}/hermes-conductor-test.XXXXXX") && trap 'rm -rf "$d"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir "$d" && node --test "$d"/test/*.test.js
+TAP version 13
+# Subtest: Board initializes with running status after start()
+ok 1 - Board initializes with running status after start()
+  ---
+  duration_ms: 18.224449
+  type: 'test'
+  ...
+# Subtest: Board emits terminal event on start()
+ok 2 - Board emits terminal event on start()
+  ---
+  duration_ms: 1.530139
+  type: 'test'
+  ...
+# Subtest: addTasks appends tasks and emits tasks_planned
+ok 3 - addTasks appends tasks and emits tasks_planned
+  ---
+  duration_ms: 1.768564
+  type: 'test'
+  ...
+# Subtest: updateTaskStatus transitions task and emits agent event
+ok 4 - updateTaskStatus transitions task and emits agent event
+  ---
+  duration_ms: 1.210379
+  type: 'test'
+  ...
+# Subtest: assign links agentId → taskId and marks task as assigned
+ok 5 - assign links agentId → taskId and marks task as assigned
+  ---
+  duration_ms: 1.913141
+  type: 'test'
+  ...
+# Subtest: lockFile returns a lock and rejects conflicting locks
+ok 6 - lockFile returns a lock and rejects conflicting locks
+  ---
+  duration_ms: 1.514603
+  type: 'test'
+  ...
+# Subtest: unlockFile releases the lock
+ok 7 - unlockFile releases the lock
+  ---
+  duration_ms: 1.180961
+  type: 'test'
+  ...
+# Subtest: expireFileLocks removes expired locks
+ok 8 - expireFileLocks removes expired locks
+  ---
+  duration_ms: 22.979635
+  type: 'test'
+  ...
+# Subtest: boardMetrics reflect task and builder counts
+ok 9 - boardMetrics reflect task and builder counts
+  ---
+  duration_ms: 2.802715
+  type: 'test'
+  ...
+# Subtest: stop() transitions board to done
+ok 10 - stop() transitions board to done
+  ---
+  duration_ms: 2.327599
+  type: 'test'
+  ...
+# Subtest: snapshot() returns parseable JSON
+ok 11 - snapshot() returns parseable JSON
+  ---
+  duration_ms: 0.937305
+  type: 'test'
+  ...
+# Subtest: defaultLayout creates board-summary pane + per-agent panes + file-events pane
+ok 12 - defaultLayout creates board-summary pane + per-agent panes + file-events pane
+  ---
+  duration_ms: 4.287629
+  type: 'test'
+  ...
+# Subtest: filterEventsForPane filters by channel
+ok 13 - filterEventsForPane filters by channel
+  ---
+  duration_ms: 14.347871
+  type: 'test'
+  ...
+# Subtest: filterEventsForPane filters by agentId
+ok 14 - filterEventsForPane filters by agentId
+  ---
+  duration_ms: 1.093649
+  type: 'test'
+  ...
+# Subtest: tmuxScript produces a shell script with new-session
+ok 15 - tmuxScript produces a shell script with new-session
+  ---
+  duration_ms: 1.698167
+  type: 'test'
+  ...
+# Subtest: conductor cycle plans tasks and assigns idle builder
+ok 16 - conductor cycle plans tasks and assigns idle builder
+  ---
+  duration_ms: 21.236443
+  type: 'test'
+  ...
+# Subtest: builder cycle executes task and marks review_requested
+ok 17 - builder cycle executes task and marks review_requested
+  ---
+  duration_ms: 3.011889
+  type: 'test'
+  ...
+# Subtest: reviewer cycle approves task and marks done
+ok 18 - reviewer cycle approves task and marks done
+  ---
+  duration_ms: 2.250663
+  type: 'test'
+  ...
+# Subtest: reviewer cycle rejects task and resets to pending
+ok 19 - reviewer cycle rejects task and resets to pending
+  ---
+  duration_ms: 1.710679
+  type: 'test'
+  ...
+# Subtest: scout cycle spawns builder when queue is deep
+ok 20 - scout cycle spawns builder when queue is deep
+  ---
+  duration_ms: 2.99189
+  type: 'test'
+  ...
+# Subtest: end-to-end: conductor → builder → reviewer → done
+ok 21 - end-to-end: conductor → builder → reviewer → done
+  ---
+  duration_ms: 2.83629
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 302.904473

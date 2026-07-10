@@ -1,0 +1,2094 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 0102602c..5bb921a3 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -49,6 +49,7 @@ Use these anchors when choosing commit and PR traceability:
+   orchestration
+ - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
+ - `jgwill/Miadi#262` - self-referential loops and deep-search survey
++- `jgwill/Miadi#467` - package dependency truth rules after PR #465
+ 
+ No commit should land without an issue reference in the subject or body.
+ 
+@@ -126,9 +127,23 @@ minimum research bar when the user asks for EURY grounding.
+ | `@miadi/a2a-contracts` | 0.1.1 | HAWK-inspired A2A v2 contract types |
+ | `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
+ | `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
+-| `@miadi/hooks-core` | 0.3.0 | Hook taxonomy, event envelope, validators |
++| `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelope, validators |
+ 
+-Consume from `/a/src/Miadi-18/packages/` workspace via pnpm workspace resolution.
++Consume from this checkout's `packages/*` workspace via pnpm workspace resolution.
++
++Before adding or reviewing a package-to-package dependency, inspect the sibling
++package directly from the consuming package's `../` directory:
++
++```bash
++for f in ../*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done
++```
++
++Use the real package name and scope from the sibling manifest. Do not leave
++masked or fictional scopes such as `@******/...` in `package.json`, source,
++tests, examples, or README files. For local workspace packages, prefer
++`workspace:*` unless the issue explicitly requires testing a published version.
++Any package manifest change must update `pnpm-lock.yaml` and include install,
++build, and test verification, or record the exact blocker.
+ 
+ ## Runtime Boundaries
+ 
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 53c9a432..649dba0e 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -33,6 +33,7 @@ This branch is about shaping **Hermes-agent** into the runtime that becomes **Mi
+ - `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain orchestration
+ - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
+ - `jgwill/Miadi#262` - self-referential loop survey and context discipline
++- `jgwill/Miadi#467` - package dependency truth rules after PR #465
+ 
+ ## Branch-specific architectural guidance
+ 
+@@ -103,6 +104,20 @@ If A2A is reused later, it must be re-specified and revalidated from reality.
+ - transcript/artifact layout
+ - escalation / needs-human path
+ 
++## Package dependency truth
++
++Before editing a `packages/*/package.json` dependency, inspect the sibling
++manifests from that package's `../` directory and use the real `@miadi/*` name.
++For example, `packages/hooks-core/package.json` currently declares
++`@miadi/hooks-core@0.4.0`; a package depending on hooks-core must not invent or
++leave masked names such as `@******/hooks-core` anywhere in manifests, source,
++tests, or docs.
++
++For local workspace packages, prefer `workspace:*` unless the issue explicitly
++requires testing a published version. When a manifest changes, update
++`pnpm-lock.yaml` and run the affected package install/build/test checks, or
++record the exact blocker before asking for review.
++
+ ## Multi-host branch strategy
+ 
+ Use host-local working branches, then consolidate into the canonical branch.
+diff --git a/packages/AGENTS.md b/packages/AGENTS.md
+index 29fc8226..595b0554 100644
+--- a/packages/AGENTS.md
++++ b/packages/AGENTS.md
+@@ -1,49 +1,56 @@
+-here will lies various folder and packages that we will create for Miadi such as the ones that starts with '@miadi/' is the github issues
++# Packages Agent Contract
+ 
+-## @miadi/agent
++This folder contains independently publishable Miadi workspace packages. Each package must declare real public names, real sibling dependencies, and verification that proves the package can install and build inside this pnpm workspace.
+ 
+-Miadi-Agent is the stable runtime layer enabling conversational service and delegated work within the Miadi ecosystem. Forked from Hermes-agent, it preserves session continuity and matches Miadi-Code's proven capabilities as a dedicated service component rather than tangled application code. [jgwill/Miadi#252](https://github.com/jgwill/Miadi/issues/252)
++## How to Work Here
+ 
+-**Status:** proposed
++Treat packages as shared contracts. Before changing a manifest, API export, README example, or package dependency, inspect the live sibling package manifests and consumers. Do not infer package names from prose, branch names, or masked placeholders.
+ 
+-## @miadi/ava-relational-validator
++## Live Workspace Package Index
+ 
+-Implementing the Relational Accountability Layer, this package ensures all agent actions align with relational protocols and ceremonial integrity. It validates that the "Ava" perspective of relational accountability is structurally upheld during system interactions and decision-making processes. [jgwill/Miadi#195](https://github.com/jgwill/Miadi/issues/195)
++| Package | Version | Purpose |
++|---------|---------|---------|
++| `@miadi/a2a-contracts` | 0.1.1 | TypeScript A2A v2 contract types |
++| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory schema and types |
++| `@miadi/foundations-wampum-narrative-engine` | 0.1.0 | Wampum Narrative Engine foundation content |
++| `@miadi/hello-world` | 1.0.1 | npm publication pipeline validation package |
++| `@miadi/hermes-conductor` | 0.1.0 | Episode 114 Hermes multi-agent board coordinator draft |
++| `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelopes, sessiondata writers, validators |
++| `@miadi/stcbots` | 1.0.0 | GitHub automation for STC workflow |
++| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
++| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
+ 
+-**Status:** proposed
++Refresh this index from the manifests, not memory:
+ 
+-## @miadi/consciousness-health-ledger
++```bash
++for f in ../packages/*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done | sort
++```
+ 
+-This package provides reactive pattern tracking and cooldown mechanisms to maintain system balance. It logs behavioral patterns to prevent recursive drift and ensure the agentic collective remains healthy, advancing rather than oscillating in its creative cycles. [jgwill/Miadi#194](https://github.com/jgwill/Miadi/issues/194)
++## Dependency Rules
+ 
+-**Status:** proposed
++- Use the exact `name` from the sibling `package.json`; masked scopes such as `@******/...` are never acceptable in manifests, source, tests, or docs.
++- For dependencies on packages in this workspace, prefer `workspace:*` unless the issue explicitly requires a published-version compatibility check.
++- If a package imports from a sibling package, its `package.json` must declare that dependency.
++- Every package manifest change must update `pnpm-lock.yaml` with pnpm and must be followed by install/build/test verification or a recorded blocker.
++- README install snippets and TypeScript import examples must match the actual package names.
+ 
+-## @miadi/pde-question-engine
++## Package Verification Minimum
+ 
+-A specialized implementation of the Four Question Types, this engine drives precise prompt decomposition. It structures inquiries into Context, Desired State, Action Steps, and Structural Tension, ensuring that every creative act is grounded in clarity and structural integrity. [jgwill/Miadi#193](https://github.com/jgwill/Miadi/issues/193)
++From the repository root after package manifest changes:
+ 
+-**Status:** proposed
++```bash
++pnpm install --lockfile-only
++pnpm --filter <package-name> build
++pnpm --filter <package-name> test
++```
+ 
+-## @miadi/chronicle-seed-engine
++If the package only exposes npm scripts from its own folder, run those scripts there too. Do not mark a package PR ready while install fails because of fictional package names or stale lockfile state.
+ 
+-Dedicated to learning artifact generation, this engine transforms transient execution traces into durable wisdom seeds. It ensures that every development cycle contributes to the long-term repository chronicle, fostering recursive growth and narrative continuity across the ecosystem. [jgwill/Miadi#192](https://github.com/jgwill/Miadi/issues/192)
++## Pitfalls
+ 
+-**Status:** proposed
+-
+-## @miadi/three-universe-processor
+-
+-The shared engine for Mia, Miette, and Ava, this processor orchestrates technical, narrative, and relational lenses. It ensures that every interaction is simultaneously interpreted as structure, story, and ceremony, enabling unified multidimensional emergence in agent responses. [jgwill/Miadi#191](https://github.com/jgwill/Miadi/issues/191)
+-
+-**Status:** proposed
+-
+-## @miadi/structural-consultation-core
+-
+-This core engine combines Structural Consultation Protocol (SCCP) and Prompt Decomposition (PDE) into a unified service. It holds the high-level structural tension required to guide complex developments from initial intent to realized creative advancement. [jgwill/Miadi#190](https://github.com/jgwill/Miadi/issues/190)
+-
+-**Status:** proposed
+-
+-## @miadi/hello-world
+-
+-A validation package created to verify the npm publication pipeline under the @miadi organization. It serves as a proof-of-concept for the organizational workflow and confirms that the environment is correctly authorized for package deployment.
+-
+-**Status:** live
++| Mistake | Fix |
++|---------|-----|
++| Adding `@******/hooks-core` or another masked scope | Inspect `../hooks-core/package.json` and use `@miadi/hooks-core` |
++| Editing a package manifest without touching `pnpm-lock.yaml` | Run pnpm lockfile update and commit the lockfile |
++| Updating docs but not import paths/tests | Search the package for old names before committing |
++| Assuming a sibling package exists | List `../*/package.json` from the package directory first |
+diff --git a/packages/CLAUDE.md b/packages/CLAUDE.md
+index 49eb5f21..415ed998 100644
+--- a/packages/CLAUDE.md
++++ b/packages/CLAUDE.md
+@@ -23,6 +23,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
+ - `hello-world` and `miette-echo` are scaffolds — not production packages
+ - `ncp-story-studio` is spec-only for now (only `AGENTS.md`)
+ - Each package builds independently — do not reach across package boundaries without proper imports
++- Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.
+ 
+ ## Pitfalls
+ 
+@@ -30,3 +31,4 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
+ |---------|-----|
+ | App-specific logic in a package | Move to `app/` or `lib/` |
+ | Mutating public exports without checking consumers | `grep` for all usages first |
++| Masked package scopes like `@******/hooks-core` | Read the sibling manifest and use `@miadi/hooks-core` |
+diff --git a/packages/hermes-conductor/README.md b/packages/hermes-conductor/README.md
+new file mode 100644
+index 00000000..b3ae7a72
+--- /dev/null
++++ b/packages/hermes-conductor/README.md
+@@ -0,0 +1,157 @@
++# @miadi/hermes-conductor
++
++**ep114** — Lightweight multi-agent coordinator for Hermes-agent.
++
++`@miadi/hermes-conductor` sits on top of `@miadi/hooks-core` to provide a board-level state machine, typed role nodes (Conductor, Builder, Reviewer, Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.
++
++---
++
++## Goals
++
++- **Hermes-agent is the thinker, conductor is the orchestrator.** Hermes-agent remains the core reasoning agent; task routing, multi-agent coordination, and the board lifecycle live here.
++- **A2A contract-first.** All task and board payloads are strongly typed (`TaskContract`, `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the terminal.
++- **Multiplexed terminal UX.** Output is structured for tmux/tide panes with three event channels: `board`, `agent`, and `file`.
++- **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
++
++---
++
++## Installation
++
++```bash
++# Inside the Miadi pnpm workspace:
++pnpm add @miadi/hermes-conductor@workspace:*
++```
++
++---
++
++## Quick start
++
++```ts
++import { Board, makeAgent, makeTask, conductorCycle, builderCycle, reviewerCycle, staticPlanner } from "@miadi/hermes-conductor";
++
++// 1. Create the board
++const board = new Board({
++  planId: "plan-1",
++  goal: "Build @miadi/hermes-conductor",
++  endingCondition: "package published and all tests green",
++  createdAt: new Date().toISOString()
++});
++
++// 2. Register agents
++const builder = makeAgent("builder", ["typescript", "pnpm"]);
++board.registerAgent(builder);
++
++// 3. Subscribe to terminal events (for your multiplexer panes)
++board.on("terminal", (event) => {
++  process.stdout.write(`[${event.channel}] ${event.message}\n`);
++});
++
++// 4. Start the board
++board.start();
++
++// 5. Conductor cycle: plan tasks and assign builders
++await conductorCycle(board, {
++  agentId: "conductor-1",
++  plan: staticPlanner([
++    { title: "Scaffold package", description: "Create package.json, tsconfig, src/", priority: "high" },
++    { title: "Write core types",  description: "types.ts with TaskContract etc.",   priority: "normal" }
++  ])
++});
++
++// 6. Builder cycle: execute assigned task
++const result = await builderCycle(board, {
++  agentId: builder.agentId,
++  execute: async (task) => {
++    // ... do real work, return completion artifacts
++    return [{ kind: "diff", path: "packages/hermes-conductor/src/types.ts", summary: "+200 lines" }];
++  }
++});
++
++// 7. Reviewer cycle: approve or reject
++await reviewerCycle(board, {
++  agentId: "reviewer-1",
++  review: async (_task, _artifacts) => true   // auto-approve; add real logic here
++});
++```
++
++---
++
++## Architecture
++
++```
++ConductorState (board)
++  ├── plan:          PlanContract
++  ├── tasks:         TaskContract[]
++  ├── assignments:   agentId → taskId
++  ├── agents:        AgentProfile[]
++  ├── fileLocks:     filepath → FileLock
++  ├── boardMetrics:  BoardMetrics
++  └── terminalEvents: TerminalEventContract[]  ←── multiplexer streams
++
++Role nodes (pure functions operating on the board):
++  conductorCycle()  — plan tasks, assign builders
++  builderCycle()    — execute task, lock files, report artifacts
++  reviewerCycle()   — approve/reject, human-in-the-loop gate
++  scoutCycle()      — scale builders up/down based on queue depth
++```
++
++### Event channels
++
++| Channel | Events |
++|---------|--------|
++| `board`  | `board_started`, `board_stopped`, `plan_updated`, `tasks_planned`, `board_metrics_changed` |
++| `agent`  | `builder_started_task`, `builder_completed_task`, `reviewer_approved`, `scout_scaled_builders`, `human_input_required`, … |
++| `file`   | `file_locked`, `file_unlocked`, `lock_conflict_detected`, `lock_expired` |
++
++---
++
++## CLI
++
++```bash
++hermes-conductor help       # show help
++hermes-conductor status     # print board snapshot
++hermes-conductor events     # list event log files in the session dir
++hermes-conductor mux        # emit a tmux setup script (pipe to bash)
++```
++
++### Multiplexer setup
++
++```bash
++# Generate and run a tmux layout with board/agent/file panes:
++CONDUCTOR_SESSION_ID=my-board hermes-conductor mux | bash
++```
++
++---
++
++## Environment variables
++
++| Variable | Default | Description |
++|----------|---------|-------------|
++| `CONDUCTOR_SESSION_ROOT` | `/src/_sessiondata` | sessiondata root (hooks-core compatible) |
++| `CONDUCTOR_SESSION_ID`   | `conductor-default` | session id for the board |
++| `CONDUCTOR_LOG_DIR`      | `$CONDUCTOR_SESSION_ROOT/$CONDUCTOR_SESSION_ID` | per-pane event log directory |
++
++---
++
++## Relation to other packages
++
++| Package | Relation |
++|---------|----------|
++| `@miadi/hooks-core` | Event sink: terminal events are recorded as hooks-core JSONL |
++| `@miadi/a2a-contracts` | Design vocabulary: board/task shapes are inspired by HAWK interfaces |
++| `@miadi/tide-contract` | Future: board events will be routable via tide runtime |
++| `Hermes-agent` | Consumer: Hermes-agent uses hermes-conductor as its coordination layer |
++
++---
++
++## Issue references
++
++- `jgwill/Miadi#464` — ep114 hermes-agent-coordinator
++- `jgwill/Miadi#461` — a2a-contracts V2 + hooks-core surface
++- `jgwill/Miadi#463` — hooks-core 0.4.0 plan-review contracts
++
++---
++
++## License
++
++MIT
+diff --git a/packages/hermes-conductor/package.json b/packages/hermes-conductor/package.json
+new file mode 100644
+index 00000000..0bb84f87
+--- /dev/null
++++ b/packages/hermes-conductor/package.json
+@@ -0,0 +1,48 @@
++{
++  "name": "@miadi/hermes-conductor",
++  "version": "0.1.0",
++  "description": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.",
++  "keywords": [
++    "hermes",
++    "conductor",
++    "multi-agent",
++    "coordinator",
++    "a2a",
++    "multiplexer",
++    "tmux"
++  ],
++  "license": "MIT",
++  "author": "Miadi",
++  "publishConfig": {
++    "access": "public"
++  },
++  "type": "commonjs",
++  "main": "./dist/index.js",
++  "types": "./dist/index.d.ts",
++  "exports": {
++    ".": {
++      "types": "./dist/index.d.ts",
++      "default": "./dist/index.js"
++    }
++  },
++  "bin": {
++    "hermes-conductor": "dist/cli.js"
++  },
++  "files": [
++    "dist",
++    "README.md",
++    "LICENSE"
++  ],
++  "scripts": {
++    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
++    "prepublishOnly": "npm run build",
++    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/hermes-conductor-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
++  },
++  "dependencies": {
++    "@miadi/hooks-core": "workspace:*"
++  },
++  "devDependencies": {
++    "@types/node": "^22",
++    "typescript": "^5.4.0"
++  }
++}
+diff --git a/packages/hermes-conductor/src/board.ts b/packages/hermes-conductor/src/board.ts
+new file mode 100644
+index 00000000..8eb80290
+--- /dev/null
++++ b/packages/hermes-conductor/src/board.ts
+@@ -0,0 +1,313 @@
++// Board — the ConductorState machine.
++//
++// Lightweight event-emitting coordinator. Agents and external callers mutate
++// the board through typed actions; the board emits TerminalEventContracts that
++// the CLI routes to multiplexer panes or logs.
++//
++// Design intent:
++//   - No heavy framework dependency in v1; pure in-process state + EventEmitter.
++//   - Compatible with a future LangGraph StateGraph wrapping (state is a plain
++//     object; nodes would call the same Board methods).
++//   - All emitted events are TerminalEventContracts so every pane sees the
++//     same typed schema regardless of channel.
++
++import { EventEmitter } from "node:events";
++import { randomUUID } from "node:crypto";
++
++import type {
++  AgentProfile,
++  AgentRole,
++  AgentStatus,
++  BoardMetrics,
++  ConductorState,
++  FileLock,
++  MultiplexerLayout,
++  PlanContract,
++  TaskContract,
++  TaskStatus,
++  TerminalEventContract,
++  TerminalEventKind
++} from "./types";
++
++// ── Events emitted by Board ──────────────────────────────────────────────────
++
++export interface BoardEventMap {
++  /** Emitted for every TerminalEventContract produced. */
++  terminal: [event: TerminalEventContract];
++}
++
++// ── Board class ──────────────────────────────────────────────────────────────
++
++export class Board extends EventEmitter<BoardEventMap> {
++  private state: ConductorState;
++
++  constructor(plan: PlanContract, layout?: MultiplexerLayout) {
++    super();
++    this.state = {
++      boardId: randomUUID(),
++      plan,
++      tasks: [],
++      assignments: {},
++      agents: [],
++      fileLocks: {},
++      boardMetrics: {
++        queueDepth: 0,
++        activeBuilders: 0,
++        totalCompleted: 0,
++        totalFailed: 0,
++        errorRate: 0,
++        avgTaskDurationMs: 0,
++        updatedAt: new Date().toISOString()
++      },
++      terminalEvents: [],
++      status: "initializing",
++      multiplexerLayout: layout
++    };
++  }
++
++  // ── Read-only state ──────────────────────────────────────────────────────
++
++  getState(): Readonly<ConductorState> {
++    return this.state;
++  }
++
++  getTask(taskId: string): TaskContract | undefined {
++    return this.state.tasks.find((t) => t.taskId === taskId);
++  }
++
++  getAgent(agentId: string): AgentProfile | undefined {
++    return this.state.agents.find((a) => a.agentId === agentId);
++  }
++
++  // ── Lifecycle ────────────────────────────────────────────────────────────
++
++  start(): void {
++    this.state.status = "running";
++    this.emit_("board", "board_started", `Board ${this.state.boardId} started. Goal: ${this.state.plan.goal}`, {
++      boardId: this.state.boardId,
++      planId: this.state.plan.planId
++    });
++  }
++
++  stop(failed = false): void {
++    this.state.status = failed ? "failed" : "done";
++    this.emit_("board", "board_stopped", `Board ${this.state.boardId} ${failed ? "failed" : "completed"}.`, {
++      boardId: this.state.boardId,
++      status: this.state.status
++    });
++  }
++
++  pause(): void {
++    this.state.status = "paused";
++  }
++
++  resume(): void {
++    this.state.status = "running";
++  }
++
++  // ── Plan ─────────────────────────────────────────────────────────────────
++
++  updatePlan(plan: PlanContract): void {
++    this.state.plan = { ...plan, revisedAt: new Date().toISOString() };
++    this.emit_("board", "plan_updated", `Plan updated: ${plan.goal}`, {
++      planId: plan.planId,
++      goal: plan.goal
++    });
++  }
++
++  // ── Task management ──────────────────────────────────────────────────────
++
++  addTasks(tasks: TaskContract[]): void {
++    this.state.tasks.push(...tasks);
++    this.updateMetrics();
++    this.emit_("board", "tasks_planned", `${tasks.length} task(s) added to board.`, {
++      taskIds: tasks.map((t) => t.taskId)
++    });
++  }
++
++  updateTaskStatus(taskId: string, status: TaskStatus, agentId?: string): void {
++    const task = this.state.tasks.find((t) => t.taskId === taskId);
++    if (!task) return;
++    task.status = status;
++    task.updatedAt = new Date().toISOString();
++
++    const kindMap: Partial<Record<TaskStatus, TerminalEventKind>> = {
++      in_progress: "builder_started_task",
++      review_requested: "reviewer_requested_review",
++      review_approved: "reviewer_approved",
++      review_rejected: "reviewer_rejected",
++      done: "builder_completed_task",
++      failed: "builder_failed_task"
++    };
++
++    const kind = kindMap[status];
++    if (kind) {
++      this.emit_("agent", kind, `Task ${taskId} → ${status}${agentId ? ` (${agentId})` : ""}`, {
++        taskId,
++        status,
++        agentId
++      }, agentId, taskId);
++    }
++    this.updateMetrics();
++  }
++
++  // ── Agent registration ───────────────────────────────────────────────────
++
++  registerAgent(agent: AgentProfile): void {
++    const existing = this.state.agents.findIndex((a) => a.agentId === agent.agentId);
++    if (existing >= 0) {
++      this.state.agents[existing] = agent;
++    } else {
++      this.state.agents.push(agent);
++    }
++    this.updateMetrics();
++  }
++
++  updateAgentStatus(agentId: string, status: AgentStatus, taskId?: string): void {
++    const agent = this.state.agents.find((a) => a.agentId === agentId);
++    if (!agent) return;
++    agent.status = status;
++    agent.currentTaskId = taskId;
++    this.updateMetrics();
++  }
++
++  // ── Assignment ───────────────────────────────────────────────────────────
++
++  assign(agentId: string, taskId: string): void {
++    this.state.assignments[agentId] = taskId;
++    const task = this.state.tasks.find((t) => t.taskId === taskId);
++    if (task) {
++      task.ownerAgentId = agentId;
++      task.status = "assigned";
++      task.updatedAt = new Date().toISOString();
++    }
++    this.updateAgentStatus(agentId, "busy", taskId);
++    this.updateMetrics();
++  }
++
++  unassign(agentId: string): void {
++    delete this.state.assignments[agentId];
++    this.updateAgentStatus(agentId, "idle");
++    this.updateMetrics();
++  }
++
++  // ── File locks ───────────────────────────────────────────────────────────
++
++  lockFile(filepath: string, agentId: string, taskId: string, ttlMs = 300_000): FileLock | null {
++    const existing = this.state.fileLocks[filepath];
++    if (existing) {
++      const expired = Date.now() > new Date(existing.lockExpiry).getTime();
++      if (!expired) {
++        this.emit_("file", "lock_conflict_detected",
++          `Lock conflict on ${filepath}: held by ${existing.ownerAgentId}, requested by ${agentId}`,
++          { filepath, existingOwner: existing.ownerAgentId, requester: agentId }, agentId);
++        return null;
++      }
++    }
++    const lock: FileLock = {
++      filepath,
++      ownerAgentId: agentId,
++      taskId,
++      lockedAt: new Date().toISOString(),
++      lockExpiry: new Date(Date.now() + ttlMs).toISOString()
++    };
++    this.state.fileLocks[filepath] = lock;
++    this.emit_("file", "file_locked", `${agentId} locked ${filepath}`, {
++      filepath, agentId, taskId, lockExpiry: lock.lockExpiry
++    }, agentId, taskId, filepath);
++    return lock;
++  }
++
++  unlockFile(filepath: string, agentId: string): boolean {
++    const lock = this.state.fileLocks[filepath];
++    if (!lock || lock.ownerAgentId !== agentId) return false;
++    delete this.state.fileLocks[filepath];
++    this.emit_("file", "file_unlocked", `${agentId} released ${filepath}`, {
++      filepath, agentId
++    }, agentId, undefined, filepath);
++    return true;
++  }
++
++  expireFileLocks(): void {
++    const now = Date.now();
++    for (const [filepath, lock] of Object.entries(this.state.fileLocks)) {
++      if (now > new Date(lock.lockExpiry).getTime()) {
++        delete this.state.fileLocks[filepath];
++        this.emit_("file", "lock_expired",
++          `Lock on ${filepath} expired (was held by ${lock.ownerAgentId})`,
++          { filepath, agentId: lock.ownerAgentId }, lock.ownerAgentId, lock.taskId, filepath);
++      }
++    }
++  }
++
++  // ── Metrics ──────────────────────────────────────────────────────────────
++
++  private updateMetrics(): void {
++    const tasks = this.state.tasks;
++    const pending = tasks.filter((t) => t.status === "pending" || t.status === "assigned").length;
++    const done = tasks.filter((t) => t.status === "done").length;
++    const failed = tasks.filter((t) => t.status === "failed").length;
++    const activeBuilders = this.state.agents.filter(
++      (a) => a.role === "builder" && a.status === "busy"
++    ).length;
++
++    this.state.boardMetrics = {
++      queueDepth: pending,
++      activeBuilders,
++      totalCompleted: done,
++      totalFailed: failed,
++      errorRate: tasks.length > 0 ? failed / tasks.length : 0,
++      avgTaskDurationMs: 0, // updated externally when tasks finish with timestamps
++      updatedAt: new Date().toISOString()
++    };
++  }
++
++  // ── Scaling signal (used by Scout) ───────────────────────────────────────
++
++  emitScalingDecision(scoutId: string, action: "spawn" | "retire", count: number, reason: string): void {
++    this.emit_("agent", "scout_scaled_builders",
++      `Scout ${scoutId}: ${action} ${count} builder(s) — ${reason}`,
++      { action, count, reason }, scoutId);
++  }
++
++  // ── Human-in-the-loop ────────────────────────────────────────────────────
++
++  emitHumanRequired(taskId: string, prompt: string, agentId?: string): void {
++    this.emit_("agent", "human_input_required",
++      `Human input required for task ${taskId}: ${prompt}`,
++      { taskId, prompt }, agentId, taskId);
++  }
++
++  // ── Internal emit helper ─────────────────────────────────────────────────
++
++  private emit_(
++    channel: "board" | "agent" | "file",
++    kind: TerminalEventKind,
++    message: string,
++    detail?: Record<string, unknown>,
++    agentId?: string,
++    taskId?: string,
++    filepath?: string
++  ): void {
++    const event: TerminalEventContract = {
++      eventId: randomUUID(),
++      channel,
++      kind,
++      timestamp: new Date().toISOString(),
++      agentId,
++      taskId,
++      filepath,
++      message,
++      detail,
++      traceId: randomUUID() // callers can override traceId via the returned event
++    };
++    this.state.terminalEvents.push(event);
++    this.emit("terminal", event);
++  }
++
++  // ── Snapshot ─────────────────────────────────────────────────────────────
++
++  snapshot(): string {
++    return JSON.stringify(this.state, null, 2);
++  }
++}
+diff --git a/packages/hermes-conductor/src/cli.ts b/packages/hermes-conductor/src/cli.ts
+new file mode 100644
+index 00000000..239d115c
+--- /dev/null
++++ b/packages/hermes-conductor/src/cli.ts
+@@ -0,0 +1,114 @@
++#!/usr/bin/env node
++// CLI for @miadi/hermes-conductor.
++//
++// Usage:
++//   hermes-conductor status   — print board state from a snapshot file
++//   hermes-conductor mux      — emit a tmux script for the current board layout
++//   hermes-conductor events   — tail terminal events (JSONL) from a session dir
++//   hermes-conductor help     — show this help
++//
++// Environment variables:
++//   CONDUCTOR_SESSION_ROOT  — sessiondata root (default: /src/_sessiondata)
++//   CONDUCTOR_SESSION_ID    — session id (default: conductor-default)
++//   CONDUCTOR_LOG_DIR       — directory for per-pane event logs
++
++import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
++import { join } from "node:path";
++
++const SESSION_ROOT = process.env["CONDUCTOR_SESSION_ROOT"] ?? "/src/_sessiondata";
++const SESSION_ID = process.env["CONDUCTOR_SESSION_ID"] ?? "conductor-default";
++const LOG_DIR = process.env["CONDUCTOR_LOG_DIR"] ?? join(SESSION_ROOT, SESSION_ID);
++
++function help(): void {
++  const lines = [
++    "hermes-conductor — multi-agent board coordinator CLI",
++    "",
++    "Commands:",
++    "  status    Print current board state snapshot",
++    "  events    List terminal event files in the session directory",
++    "  mux       Emit a tmux setup script (pipe to bash)",
++    "  help      Show this help",
++    "",
++    "Environment:",
++    `  CONDUCTOR_SESSION_ROOT  (${SESSION_ROOT})`,
++    `  CONDUCTOR_SESSION_ID    (${SESSION_ID})`,
++    `  CONDUCTOR_LOG_DIR       (${LOG_DIR})`,
++    "",
++    "Examples:",
++    "  hermes-conductor status",
++    "  hermes-conductor mux --session my-board | bash",
++    "  hermes-conductor events"
++  ];
++  process.stdout.write(lines.join("\n") + "\n");
++}
++
++function status(): void {
++  const snapshotPath = join(LOG_DIR, "_conductor_snapshot.json");
++  if (!existsSync(snapshotPath)) {
++    process.stderr.write(`No snapshot found at ${snapshotPath}\n`);
++    process.exit(1);
++  }
++  const raw = readFileSync(snapshotPath, "utf8");
++  process.stdout.write(raw + "\n");
++}
++
++function events(): void {
++  if (!existsSync(LOG_DIR)) {
++    process.stderr.write(`Session directory not found: ${LOG_DIR}\n`);
++    process.exit(1);
++  }
++  const files = readdirSync(LOG_DIR)
++    .filter((f) => f.startsWith("_conductor_") && f.endsWith(".jsonl"))
++    .map((f) => {
++      const full = join(LOG_DIR, f);
++      const s = statSync(full);
++      return { file: f, size: s.size, mtime: s.mtime.toISOString() };
++    });
++
++  if (files.length === 0) {
++    process.stdout.write("No conductor event files found in " + LOG_DIR + "\n");
++    return;
++  }
++
++  for (const { file, size, mtime } of files) {
++    process.stdout.write(`${file}  ${size} bytes  ${mtime}\n`);
++  }
++}
++
++function mux(): void {
++  // argv layout: [node, cli.js, "mux", "--session", "<name>"]
++  // Fall back to CONDUCTOR_SESSION_ID if --session flag is absent.
++  const sessionFlagIdx = process.argv.indexOf("--session");
++  const sessionName = sessionFlagIdx >= 0
++    ? (process.argv[sessionFlagIdx + 1] ?? SESSION_ID)
++    : SESSION_ID;
++  const lines = [
++    "#!/usr/bin/env bash",
++    "# Generated by @miadi/hermes-conductor",
++    `# Pipe to bash: hermes-conductor mux | bash`,
++    `tmux new-session -d -s ${JSON.stringify(sessionName)} -n board 2>/dev/null || true`,
++    `tmux send-keys -t ${JSON.stringify(sessionName)} "tail -F ${LOG_DIR}/_conductor_board.jsonl 2>/dev/null | jq -r '.message // .'" Enter`,
++    `tmux new-window -t ${JSON.stringify(sessionName)} -n agents`,
++    `tmux send-keys -t ${JSON.stringify(sessionName)} "tail -F ${LOG_DIR}/_conductor_agent.jsonl 2>/dev/null | jq -r '.message // .'" Enter`,
++    `tmux new-window -t ${JSON.stringify(sessionName)} -n files`,
++    `tmux send-keys -t ${JSON.stringify(sessionName)} "tail -F ${LOG_DIR}/_conductor_file.jsonl 2>/dev/null | jq -r '.message // .'" Enter`,
++    `echo "# Attach with: tmux attach -t ${sessionName}"`
++  ];
++  process.stdout.write(lines.join("\n") + "\n");
++}
++
++const cmd = process.argv[2] ?? "help";
++
++switch (cmd) {
++  case "status":
++    status();
++    break;
++  case "events":
++    events();
++    break;
++  case "mux":
++    mux();
++    break;
++  default:
++    help();
++}
+diff --git a/packages/hermes-conductor/src/hooksSink.ts b/packages/hermes-conductor/src/hooksSink.ts
+new file mode 100644
+index 00000000..211bc760
+--- /dev/null
++++ b/packages/hermes-conductor/src/hooksSink.ts
+@@ -0,0 +1,36 @@
++// hooks-core sink — routes TerminalEventContracts to @miadi/hooks-core
++// sessiondata files so they appear in the canonical hook event stream.
++//
++// This bridges the conductor's typed board events into the shared Miadi
++// sessiondata format that all agents (Claude, Codex, Gemini, Hermes, Copilot)
++// already consume.
++
++import { appendJsonl, ensureSessionDirs } from "@miadi/hooks-core";
++import { join } from "node:path";
++import type { TerminalEventContract } from "./types";
++
++export interface HooksSinkOptions {
++  /** Session root (e.g. /src/_sessiondata or MIADI_SESSIONDATA_ROOT). */
++  sessionRoot: string;
++  /** Session id for the conductor session. */
++  sessionId: string;
++}
++
++/**
++ * Record a TerminalEventContract into the sessiondata directory as a JSONL
++ * line, in the same format as other hooks-core sinks so tools can read it.
++ */
++export function recordTerminalEvent(
++  event: TerminalEventContract,
++  opts: HooksSinkOptions
++): void {
++  const sessionDir = ensureSessionDirs(opts.sessionRoot, opts.sessionId);
++  const filename = `_conductor_${event.channel}.jsonl`;
++  const filepath = join(sessionDir, filename);
++  const line: Record<string, unknown> = {
++    ...event,
++    captured_at: event.timestamp,
++    captured_by: "hermes_conductor"
++  };
++  appendJsonl(filepath, line);
++}
+diff --git a/packages/hermes-conductor/src/index.ts b/packages/hermes-conductor/src/index.ts
+new file mode 100644
+index 00000000..c7bdbed5
+--- /dev/null
++++ b/packages/hermes-conductor/src/index.ts
+@@ -0,0 +1,41 @@
++// Public barrel for @miadi/hermes-conductor.
++
++// Core types
++export {
++  makeAgent,
++  makeTask,
++  makeTerminalEvent,
++  type AgentEventKind,
++  type AgentProfile,
++  type AgentRole,
++  type AgentStatus,
++  type BoardEventKind,
++  type BoardMetrics,
++  type CompletionArtifact,
++  type ConductorState,
++  type FileEventKind,
++  type FileLock,
++  type MultiplexerLayout,
++  type MultiplexerPane,
++  type PlanContract,
++  type TaskContract,
++  type TaskStatus,
++  type TerminalEventChannel,
++  type TerminalEventContract,
++  type TerminalEventKind
++} from "./types";
++
++// Board (state machine + event emitter)
++export { Board, type BoardEventMap } from "./board";
++
++// Role modules
++export { conductorCycle, staticPlanner, type ConductorOptions, type ConductorResult, type PartialTaskInput } from "./roles/conductor";
++export { builderCycle, type BuilderOptions, type BuilderResult } from "./roles/builder";
++export { reviewerCycle, type ReviewerOptions, type ReviewerResult } from "./roles/reviewer";
++export { scoutCycle, type ScoutOptions, type ScoutResult } from "./roles/scout";
++
++// Multiplexer helpers
++export { defaultLayout, filterEventsForPane, tmuxScript } from "./mux";
++
++// hooks-core sink
++export { recordTerminalEvent, type HooksSinkOptions } from "./hooksSink";
+diff --git a/packages/hermes-conductor/src/mux.ts b/packages/hermes-conductor/src/mux.ts
+new file mode 100644
+index 00000000..444df03c
+--- /dev/null
++++ b/packages/hermes-conductor/src/mux.ts
+@@ -0,0 +1,92 @@
++// Multiplexer layout helpers.
++//
++// Utilities for generating tmux/tide-friendly pane configurations from the
++// board's registered agents and channels.
++//
++// The generated shell snippets are printed to stdout by the CLI (`hermes-conductor mux`)
++// so operators can pipe them into tmux or inspect them manually.
++
++import type { AgentProfile, MultiplexerLayout, MultiplexerPane } from "./types";
++
++/**
++ * Build a default MultiplexerLayout from registered agents.
++ * Pane order: board-summary | per-agent panes | file-events | log
++ */
++export function defaultLayout(sessionName: string, agents: AgentProfile[]): MultiplexerLayout {
++  const panes: MultiplexerPane[] = [];
++  let priority = 0;
++
++  // Global board summary pane
++  panes.push({
++    paneId: "board-summary",
++    label: "Board Summary",
++    filter: { channel: "board" },
++    priority: priority++
++  });
++
++  // Per-agent panes
++  for (const agent of agents) {
++    panes.push({
++      paneId: `agent-${agent.agentId}`,
++      label: `${agent.role}:${agent.agentId}`,
++      filter: { agentId: agent.agentId },
++      priority: priority++
++    });
++  }
++
++  // File events pane
++  panes.push({
++    paneId: "file-events",
++    label: "File Events",
++    filter: { channel: "file" },
++    priority: priority++
++  });
++
++  return { sessionName, panes };
++}
++
++/**
++ * Emit a tmux shell script that creates a new tmux session with one window
++ * per pane, each tailing its own event log file.
++ *
++ * Usage:
++ *   hermes-conductor mux --session my-board | bash
++ */
++export function tmuxScript(layout: MultiplexerLayout, eventLogDir: string): string {
++  const lines: string[] = [
++    "#!/usr/bin/env bash",
++    "# Generated by @miadi/hermes-conductor — pipe to bash to launch",
++    `tmux new-session -d -s ${JSON.stringify(layout.sessionName)} -n board`,
++    ""
++  ];
++
++  for (let i = 0; i < layout.panes.length; i++) {
++    const pane = layout.panes[i];
++    const logFile = `${eventLogDir}/${pane.paneId}.jsonl`;
++    const cmd = `tail -F ${logFile} 2>/dev/null | jq -r '.message // .'`;
++
++    if (i === 0) {
++      lines.push(`tmux send-keys -t ${JSON.stringify(layout.sessionName)} ${JSON.stringify(cmd)} Enter`);
++    } else {
++      lines.push(`tmux new-window -t ${JSON.stringify(layout.sessionName)} -n ${JSON.stringify(pane.label)}`);
++      lines.push(`tmux send-keys -t ${JSON.stringify(layout.sessionName)} ${JSON.stringify(cmd)} Enter`);
++    }
++  }
++
++  lines.push(``, `tmux attach -t ${JSON.stringify(layout.sessionName)}`);
++  return lines.join("\n");
++}
++
++/**
++ * Filter a list of TerminalEventContracts for a specific pane.
++ */
++export function filterEventsForPane<T extends { channel: string; agentId?: string }>(
++  events: T[],
++  pane: MultiplexerPane
++): T[] {
++  return events.filter((e) => {
++    if (pane.filter.channel && e.channel !== pane.filter.channel) return false;
++    if (pane.filter.agentId && e.agentId !== pane.filter.agentId) return false;
++    return true;
++  });
++}
+diff --git a/packages/hermes-conductor/src/roles/builder.ts b/packages/hermes-conductor/src/roles/builder.ts
+new file mode 100644
+index 00000000..186828db
+--- /dev/null
++++ b/packages/hermes-conductor/src/roles/builder.ts
+@@ -0,0 +1,73 @@
++// Builder role — task executor.
++//
++// A builder takes ownership of an assigned task, executes the work (or
++// delegates to an external agent via a callback), locks the related files,
++// and reports completion artifacts back to the board.
++
++import type { Board } from "../board";
++import type { CompletionArtifact, TaskContract } from "../types";
++
++export interface BuilderOptions {
++  agentId: string;
++  /**
++   * Perform the actual work. The callback receives the task and must return
++   * completion artifacts. Throw to signal failure.
++   */
++  execute: (task: TaskContract) => CompletionArtifact[] | Promise<CompletionArtifact[]>;
++}
++
++export interface BuilderResult {
++  taskId: string;
++  status: "done" | "failed";
++  artifacts: CompletionArtifact[];
++  error?: string;
++}
++
++/**
++ * Run one builder cycle: pick up an assigned task, lock files, execute, and
++ * update the board with the result.
++ */
++export async function builderCycle(board: Board, opts: BuilderOptions): Promise<BuilderResult | null> {
++  const state = board.getState();
++  const taskId = state.assignments[opts.agentId];
++  if (!taskId) return null;
++
++  const task = board.getTask(taskId);
++  if (!task || task.status !== "assigned") return null;
++
++  // Lock related files
++  const acquiredLocks: string[] = [];
++  for (const filepath of task.relatedFiles) {
++    const lock = board.lockFile(filepath, opts.agentId, taskId);
++    if (lock) acquiredLocks.push(filepath);
++  }
++
++  board.updateTaskStatus(taskId, "in_progress", opts.agentId);
++  board.updateAgentStatus(opts.agentId, "busy", taskId);
++
++  let artifacts: CompletionArtifact[] = [];
++  let status: "done" | "failed" = "done";
++  let error: string | undefined;
++
++  try {
++    artifacts = await opts.execute(task);
++    task.completionArtifacts = artifacts;
++    task.updatedAt = new Date().toISOString();
++    board.updateTaskStatus(taskId, "review_requested", opts.agentId);
++  } catch (err: unknown) {
++    status = "failed";
++    error = err instanceof Error ? err.message : String(err);
++    board.updateTaskStatus(taskId, "failed", opts.agentId);
++  } finally {
++    // Release file locks
++    for (const filepath of acquiredLocks) {
++      board.unlockFile(filepath, opts.agentId);
++    }
++    if (status === "done") {
++      // Builder goes idle; conductor may reassign
++      board.unassign(opts.agentId);
++    }
++  }
++
++  return { taskId, status, artifacts, error };
++}
+diff --git a/packages/hermes-conductor/src/roles/conductor.ts b/packages/hermes-conductor/src/roles/conductor.ts
+new file mode 100644
+index 00000000..b31676b4
+--- /dev/null
++++ b/packages/hermes-conductor/src/roles/conductor.ts
+@@ -0,0 +1,93 @@
++// Conductor role — planner and task router.
++//
++// The Conductor is Hermes-driven: it reads the board plan and metrics, then
++// produces or adjusts TaskContracts and assigns them to available builders.
++// Hermes-agent is the planner/strategist; this module is the orchestration
++// wrapper that wires Hermes decisions into the board.
++
++import type { Board } from "../board";
++import type { TaskContract } from "../types";
++import { makeTask, makeTerminalEvent } from "../types";
++
++export interface ConductorOptions {
++  agentId: string;
++  /** Called to generate a task list from the current board state. */
++  plan: (goal: string, currentTaskCount: number) => TaskContract[] | Promise<TaskContract[]>;
++}
++
++export interface ConductorResult {
++  tasksAdded: number;
++  buildersAssigned: number;
++}
++
++/**
++ * Run one conductor cycle: plan tasks and assign idle builders.
++ */
++export async function conductorCycle(board: Board, opts: ConductorOptions): Promise<ConductorResult> {
++  const state = board.getState();
++
++  if (state.status !== "running") {
++    return { tasksAdded: 0, buildersAssigned: 0 };
++  }
++
++  // Plan: generate tasks if there are no pending tasks
++  const hasPending = state.tasks.some(
++    (t) => t.status === "pending" || t.status === "blocked"
++  );
++  let tasksAdded = 0;
++
++  if (!hasPending) {
++    const newTasks = await opts.plan(state.plan.goal, state.tasks.length);
++    if (newTasks.length > 0) {
++      board.addTasks(newTasks);
++      tasksAdded = newTasks.length;
++      board.emit(
++        "terminal",
++        makeTerminalEvent({
++          channel: "board",
++          kind: "conductor_replanned",
++          message: `Conductor ${opts.agentId} produced ${newTasks.length} task(s).`,
++          agentId: opts.agentId,
++          traceId: opts.agentId + "-replan-" + Date.now(),
++          detail: { taskIds: newTasks.map((t) => t.taskId) }
++        })
++      );
++    }
++  }
++
++  // Assign: match pending tasks to idle builders
++  const pendingTasks = board.getState().tasks.filter((t) => t.status === "pending");
++  const idleBuilders = board.getState().agents.filter(
++    (a) => a.role === "builder" && a.status === "idle"
++  );
++
++  let buildersAssigned = 0;
++  for (const task of pendingTasks) {
++    const builder = idleBuilders.find(
++      (b) => !board.getState().assignments[b.agentId]
++    );
++    if (!builder) break;
++    board.assign(builder.agentId, task.taskId);
++    buildersAssigned++;
++  }
++
++  return { tasksAdded, buildersAssigned };
++}
++
++/** Minimal input accepted by `staticPlanner` — required fields only; optional fields inherit defaults from `makeTask`. */
++export type PartialTaskInput =
++  Pick<TaskContract, "title" | "description" | "priority"> &
++  Partial<Omit<TaskContract, "taskId" | "status" | "createdAt" | "updatedAt" | "completionArtifacts">>;
++
++/**
++ * Create a simple static task planner (useful for tests and minimal setups).
++ * Returns the provided tasks on the first call, then an empty array.
++ */
++export function staticPlanner(tasks: PartialTaskInput[]): ConductorOptions["plan"] {
++  let called = false;
++  return (_goal, _count) => {
++    if (called) return [];
++    called = true;
++    return tasks.map((t) => makeTask(t as Parameters<typeof makeTask>[0]));
++  };
++}
+diff --git a/packages/hermes-conductor/src/roles/reviewer.ts b/packages/hermes-conductor/src/roles/reviewer.ts
+new file mode 100644
+index 00000000..04596a31
+--- /dev/null
++++ b/packages/hermes-conductor/src/roles/reviewer.ts
+@@ -0,0 +1,73 @@
++// Reviewer role — artifact gatekeeper.
++//
++// The reviewer inspects completion artifacts produced by builders, validates
++// them against contract rules, and either approves or rejects the task.
++// Supports a human-in-the-loop gate: when configured, the reviewer emits a
++// `human_input_required` event and waits for external input before deciding.
++
++import type { Board } from "../board";
++import type { CompletionArtifact, TaskContract } from "../types";
++
++export interface ReviewerOptions {
++  agentId: string;
++  /**
++   * Inspect the artifacts and return `true` to approve, `false` to reject.
++   * Throw to emit a human-in-the-loop interrupt instead.
++   */
++  review: (task: TaskContract, artifacts: CompletionArtifact[]) => boolean | Promise<boolean>;
++  /**
++   * Optional: if set, any rejection triggers a human prompt before deciding.
++   */
++  humanGate?: boolean;
++}
++
++export interface ReviewerResult {
++  taskId: string;
++  decision: "approved" | "rejected" | "deferred_to_human";
++  notes?: string;
++}
++
++/**
++ * Run one reviewer cycle: find tasks awaiting review, apply the review
++ * callback, and update the board.
++ */
++export async function reviewerCycle(board: Board, opts: ReviewerOptions): Promise<ReviewerResult[]> {
++  const state = board.getState();
++  const results: ReviewerResult[] = [];
++
++  const toReview = state.tasks.filter((t) => t.status === "review_requested");
++
++  for (const task of toReview) {
++    let decision: ReviewerResult["decision"] = "approved";
++    let notes: string | undefined;
++
++    try {
++      const approved = await opts.review(task, task.completionArtifacts);
++      decision = approved ? "approved" : "rejected";
++
++      if (!approved && opts.humanGate) {
++        board.emitHumanRequired(
++          task.taskId,
++          `Reviewer ${opts.agentId} rejected task "${task.title}". Confirm rejection or override to approve.`,
++          opts.agentId
++        );
++        decision = "deferred_to_human";
++      } else if (approved) {
++        board.updateTaskStatus(task.taskId, "review_approved", opts.agentId);
++        board.updateTaskStatus(task.taskId, "done", opts.agentId);
++      } else {
++        board.updateTaskStatus(task.taskId, "review_rejected", opts.agentId);
++        // Rejected tasks go back to pending so conductor can reassign
++        board.updateTaskStatus(task.taskId, "pending", opts.agentId);
++      }
++    } catch (err: unknown) {
++      notes = `Review error: ${err instanceof Error ? err.message : String(err)}`;
++      board.emitHumanRequired(task.taskId, notes, opts.agentId);
++      decision = "deferred_to_human";
++    }
++
++    results.push({ taskId: task.taskId, decision, notes });
++  }
++
++  return results;
++}
+diff --git a/packages/hermes-conductor/src/roles/scout.ts b/packages/hermes-conductor/src/roles/scout.ts
+new file mode 100644
+index 00000000..59317427
+--- /dev/null
++++ b/packages/hermes-conductor/src/roles/scout.ts
+@@ -0,0 +1,89 @@
++// Scout role — dynamic scaling supervisor.
++//
++// The scout observes board metrics and decides when to spawn or retire
++// builders. It also expires stale file locks and flags stalled tasks.
++// In a hierarchical setup this node acts as the supervisor-of-supervisors,
++// coordinating multiple builder groups.
++
++import type { Board } from "../board";
++import type { AgentProfile } from "../types";
++import { makeAgent } from "../types";
++
++export interface ScoutOptions {
++  agentId: string;
++  /** Spawn a new builder agent and register it with the board. */
++  spawnBuilder: (agent: AgentProfile) => void | Promise<void>;
++  /** Retire an idle builder agent (clean up resources). */
++  retireBuilder: (agentId: string) => void | Promise<void>;
++  /** Maximum concurrent builders allowed. Defaults to 5. */
++  maxBuilders?: number;
++  /** Minimum concurrent builders. Defaults to 1. */
++  minBuilders?: number;
++  /** Queue depth threshold to trigger a scale-up. Defaults to 3. */
++  scaleUpAt?: number;
++  /** Idle builder count threshold to trigger a scale-down. Defaults to 2. */
++  scaleDownAt?: number;
++}
++
++export interface ScoutResult {
++  action: "spawned" | "retired" | "noop";
++  count: number;
++}
++
++/**
++ * Run one scout cycle: expire stale locks, then scale builders up or down
++ * based on queue depth and idle counts.
++ */
++export async function scoutCycle(board: Board, opts: ScoutOptions): Promise<ScoutResult> {
++  const {
++    maxBuilders = 5,
++    minBuilders = 1,
++    scaleUpAt = 3,
++    scaleDownAt = 2
++  } = opts;
++
++  // Expire stale file locks first
++  board.expireFileLocks();
++
++  const state = board.getState();
++  const builders = state.agents.filter((a) => a.role === "builder");
++  const activeBuilders = builders.filter((a) => a.status === "busy");
++  const idleBuilders = builders.filter((a) => a.status === "idle");
++  const queueDepth = state.boardMetrics.queueDepth;
++
++  // Scale up: too many pending tasks, not enough builders
++  if (queueDepth >= scaleUpAt && builders.length < maxBuilders) {
++    const toSpawn = Math.min(maxBuilders - builders.length, queueDepth - activeBuilders.length);
++    if (toSpawn > 0) {
++      for (let i = 0; i < toSpawn; i++) {
++        const agent = makeAgent("builder", ["general"]);
++        board.registerAgent(agent);
++        await opts.spawnBuilder(agent);
++      }
++      board.emitScalingDecision(opts.agentId, "spawn", toSpawn,
++        `queueDepth=${queueDepth} builders=${builders.length}`);
++      return { action: "spawned", count: toSpawn };
++    }
++  }
++
++  // Scale down: too many idle builders
++  if (idleBuilders.length >= scaleDownAt && builders.length > minBuilders) {
++    // Keep enough builders to cover at least minBuilders total (active + idle).
++    // Retire idle builders beyond that minimum headroom.
++    const targetIdleCount = Math.max(0, minBuilders - activeBuilders.length);
++    const excessIdle = idleBuilders.length - targetIdleCount;
++    const toRetire = Math.min(excessIdle, idleBuilders.length);
++    if (toRetire > 0) {
++      const retiring = idleBuilders.slice(0, toRetire);
++      for (const b of retiring) {
++        board.updateAgentStatus(b.agentId, "done");
++        await opts.retireBuilder(b.agentId);
++      }
++      board.emitScalingDecision(opts.agentId, "retire", retiring.length,
++        `idleBuilders=${idleBuilders.length} builders=${builders.length}`);
++      return { action: "retired", count: retiring.length };
++    }
++  }
++
++  return { action: "noop", count: 0 };
++}
+diff --git a/packages/hermes-conductor/src/types.ts b/packages/hermes-conductor/src/types.ts
+new file mode 100644
+index 00000000..b484da06
+--- /dev/null
++++ b/packages/hermes-conductor/src/types.ts
+@@ -0,0 +1,226 @@
++// Core types for @miadi/hermes-conductor.
++//
++// All board and task payloads are typed here. Agents reading this spec in the
++// terminal will see exactly these shapes in every TerminalEventContract message.
++// No ad-hoc JSON is exposed — everything is strongly typed and versioned.
++
++import { randomUUID } from "node:crypto";
++
++// ── Agent roles ──────────────────────────────────────────────────────────────
++
++export type AgentRole = "conductor" | "builder" | "reviewer" | "scout";
++
++export type AgentStatus = "idle" | "busy" | "blocked" | "done" | "failed";
++
++export interface AgentProfile {
++  agentId: string;
++  role: AgentRole;
++  status: AgentStatus;
++  capabilities: string[];
++  currentTaskId?: string;
++}
++
++// ── Task contracts ───────────────────────────────────────────────────────────
++
++export type TaskStatus =
++  | "pending"
++  | "assigned"
++  | "in_progress"
++  | "review_requested"
++  | "review_approved"
++  | "review_rejected"
++  | "done"
++  | "failed"
++  | "blocked";
++
++export interface TaskContract {
++  taskId: string;
++  title: string;
++  description: string;
++  status: TaskStatus;
++  ownerAgentId?: string;
++  dependsOn: string[];
++  relatedFiles: string[];
++  /** External tracking ids — e.g. GitHub issue, Notion page. */
++  externalRefs: Record<string, string>;
++  createdAt: string;
++  updatedAt: string;
++  completionArtifacts: CompletionArtifact[];
++  priority: "low" | "normal" | "high" | "critical";
++}
++
++export interface CompletionArtifact {
++  kind: "diff" | "test_result" | "doc" | "package" | "other";
++  path: string;
++  summary?: string;
++}
++
++// ── File lock contracts ──────────────────────────────────────────────────────
++
++export interface FileLock {
++  filepath: string;
++  ownerAgentId: string;
++  lockedAt: string;
++  lockExpiry: string;
++  taskId: string;
++}
++
++// ── Board metrics ────────────────────────────────────────────────────────────
++
++export interface BoardMetrics {
++  queueDepth: number;
++  activeBuilders: number;
++  totalCompleted: number;
++  totalFailed: number;
++  errorRate: number;
++  avgTaskDurationMs: number;
++  updatedAt: string;
++}
++
++// ── Terminal event contracts ─────────────────────────────────────────────────
++
++// Channel categories:
++//   board   — high-level state changes
++//   agent   — lifecycle events per role
++//   file    — lock/unlock/conflict events
++
++export type TerminalEventChannel = "board" | "agent" | "file";
++
++export type BoardEventKind =
++  | "plan_updated"
++  | "tasks_planned"
++  | "board_metrics_changed"
++  | "board_started"
++  | "board_stopped";
++
++export type AgentEventKind =
++  | "builder_started_task"
++  | "builder_completed_task"
++  | "builder_failed_task"
++  | "reviewer_requested_review"
++  | "reviewer_approved"
++  | "reviewer_rejected"
++  | "scout_scaled_builders"
++  | "conductor_replanned"
++  | "human_input_required";
++
++export type FileEventKind =
++  | "file_locked"
++  | "file_unlocked"
++  | "lock_conflict_detected"
++  | "lock_expired";
++
++export type TerminalEventKind =
++  | BoardEventKind
++  | AgentEventKind
++  | FileEventKind;
++
++export interface TerminalEventContract {
++  eventId: string;
++  channel: TerminalEventChannel;
++  kind: TerminalEventKind;
++  timestamp: string;
++  /** Agent that emitted the event, if applicable. */
++  agentId?: string;
++  taskId?: string;
++  filepath?: string;
++  /** Human-readable message for display in terminal panes. */
++  message: string;
++  /** Arbitrary structured detail for machine consumers. */
++  detail?: Record<string, unknown>;
++  /** Trace id linking causally related events across agents. */
++  traceId: string;
++}
++
++// ── Board / conductor state ──────────────────────────────────────────────────
++
++export interface PlanContract {
++  planId: string;
++  goal: string;
++  endingCondition: string;
++  createdAt: string;
++  revisedAt?: string;
++}
++
++export interface ConductorState {
++  boardId: string;
++  plan: PlanContract;
++  tasks: TaskContract[];
++  /** agentId → TaskContract.taskId */
++  assignments: Record<string, string>;
++  agents: AgentProfile[];
++  fileLocks: Record<string, FileLock>;
++  boardMetrics: BoardMetrics;
++  terminalEvents: TerminalEventContract[];
++  status: "initializing" | "running" | "paused" | "done" | "failed";
++  multiplexerLayout?: MultiplexerLayout;
++}
++
++// ── Multiplexer layout ───────────────────────────────────────────────────────
++
++export interface MultiplexerPane {
++  paneId: string;
++  label: string;
++  /** Which channel or agentId this pane follows. */
++  filter: { channel?: TerminalEventChannel; agentId?: string };
++  priority: number;
++}
++
++export interface MultiplexerLayout {
++  sessionName: string;
++  panes: MultiplexerPane[];
++}
++
++// ── Factory helpers ──────────────────────────────────────────────────────────
++
++export function makeTask(
++  partial: Omit<TaskContract, "taskId" | "status" | "createdAt" | "updatedAt" | "completionArtifacts" | "dependsOn" | "relatedFiles" | "externalRefs">
++  & Partial<Pick<TaskContract, "taskId" | "status" | "dependsOn" | "relatedFiles" | "externalRefs">>
++): TaskContract {
++  const now = new Date().toISOString();
++  return {
++    taskId: partial.taskId ?? randomUUID(),
++    title: partial.title,
++    description: partial.description,
++    status: partial.status ?? "pending",
++    ownerAgentId: partial.ownerAgentId,
++    dependsOn: partial.dependsOn ?? [],
++    relatedFiles: partial.relatedFiles ?? [],
++    externalRefs: partial.externalRefs ?? {},
++    priority: partial.priority ?? "normal",
++    createdAt: now,
++    updatedAt: now,
++    completionArtifacts: []
++  };
++}
++
++export function makeTerminalEvent(
++  partial: Omit<TerminalEventContract, "eventId" | "timestamp">
++  & Partial<Pick<TerminalEventContract, "eventId" | "timestamp">>
++): TerminalEventContract {
++  return {
++    eventId: partial.eventId ?? randomUUID(),
++    timestamp: partial.timestamp ?? new Date().toISOString(),
++    channel: partial.channel,
++    kind: partial.kind,
++    agentId: partial.agentId,
++    taskId: partial.taskId,
++    filepath: partial.filepath,
++    message: partial.message,
++    detail: partial.detail,
++    traceId: partial.traceId
++  };
++}
++
++export function makeAgent(
++  role: AgentRole,
++  capabilities: string[] = [],
++  agentId?: string
++): AgentProfile {
++  return {
++    agentId: agentId ?? `${role}-${randomUUID().slice(0, 8)}`,
++    role,
++    status: "idle",
++    capabilities
++  };
++}
+diff --git a/packages/hermes-conductor/test/board.test.ts b/packages/hermes-conductor/test/board.test.ts
+new file mode 100644
+index 00000000..a4e937dd
+--- /dev/null
++++ b/packages/hermes-conductor/test/board.test.ts
+@@ -0,0 +1,146 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++
++import { Board } from "../src/board";
++import { makeAgent, makeTask, type PlanContract } from "../src/types";
++
++function makePlan(goal = "Build @miadi/hermes-conductor"): PlanContract {
++  return {
++    planId: "plan-test-1",
++    goal,
++    endingCondition: "package published",
++    createdAt: new Date().toISOString()
++  };
++}
++
++test("Board initializes with running status after start()", () => {
++  const board = new Board(makePlan());
++  assert.equal(board.getState().status, "initializing");
++  board.start();
++  assert.equal(board.getState().status, "running");
++});
++
++test("Board emits terminal event on start()", () => {
++  const board = new Board(makePlan());
++  const events: string[] = [];
++  board.on("terminal", (e) => events.push(e.kind));
++  board.start();
++  assert.ok(events.includes("board_started"));
++});
++
++test("addTasks appends tasks and emits tasks_planned", () => {
++  const board = new Board(makePlan());
++  const events: string[] = [];
++  board.on("terminal", (e) => events.push(e.kind));
++
++  const task = makeTask({ title: "Create package", description: "Scaffold the package", priority: "high" });
++  board.addTasks([task]);
++
++  assert.equal(board.getState().tasks.length, 1);
++  assert.ok(events.includes("tasks_planned"));
++});
++
++test("updateTaskStatus transitions task and emits agent event", () => {
++  const board = new Board(makePlan());
++  board.start();
++  const task = makeTask({ title: "T1", description: "desc", priority: "normal" });
++  board.addTasks([task]);
++
++  const events: string[] = [];
++  board.on("terminal", (e) => events.push(e.kind));
++
++  board.updateTaskStatus(task.taskId, "in_progress", "builder-1");
++  assert.equal(board.getState().tasks[0]?.status, "in_progress");
++  assert.ok(events.includes("builder_started_task"));
++});
++
++test("assign links agentId → taskId and marks task as assigned", () => {
++  const board = new Board(makePlan());
++  board.start();
++  const agent = makeAgent("builder");
++  board.registerAgent(agent);
++  const task = makeTask({ title: "T2", description: "desc", priority: "normal" });
++  board.addTasks([task]);
++
++  board.assign(agent.agentId, task.taskId);
++
++  assert.equal(board.getState().assignments[agent.agentId], task.taskId);
++  assert.equal(board.getState().tasks[0]?.status, "assigned");
++});
++
++test("lockFile returns a lock and rejects conflicting locks", () => {
++  const board = new Board(makePlan());
++  board.start();
++  const task = makeTask({ title: "T3", description: "lock test", priority: "normal" });
++  board.addTasks([task]);
++
++  const lock = board.lockFile("src/foo.ts", "builder-1", task.taskId);
++  assert.ok(lock);
++  assert.equal(lock.ownerAgentId, "builder-1");
++
++  const conflict = board.lockFile("src/foo.ts", "builder-2", task.taskId);
++  assert.equal(conflict, null);
++});
++
++test("unlockFile releases the lock", () => {
++  const board = new Board(makePlan());
++  board.start();
++  const task = makeTask({ title: "T4", description: "unlock test", priority: "normal" });
++  board.addTasks([task]);
++
++  board.lockFile("src/bar.ts", "builder-1", task.taskId);
++  const released = board.unlockFile("src/bar.ts", "builder-1");
++  assert.ok(released);
++  assert.equal(board.getState().fileLocks["src/bar.ts"], undefined);
++});
++
++test("expireFileLocks removes expired locks", () => {
++  const board = new Board(makePlan());
++  board.start();
++  const task = makeTask({ title: "T5", description: "expire test", priority: "normal" });
++  board.addTasks([task]);
++
++  // Lock with 1ms TTL — will expire immediately
++  board.lockFile("src/expired.ts", "builder-1", task.taskId, 1);
++  // Small delay to ensure expiry
++  const deadline = Date.now() + 20;
++  while (Date.now() < deadline) { /* spin */ }
++
++  board.expireFileLocks();
++  assert.equal(board.getState().fileLocks["src/expired.ts"], undefined);
++});
++
++test("boardMetrics reflect task and builder counts", () => {
++  const board = new Board(makePlan());
++  board.start();
++
++  const builder = makeAgent("builder", ["general"]);
++  board.registerAgent(builder);
++  const t1 = makeTask({ title: "A", description: "d", priority: "normal" });
++  const t2 = makeTask({ title: "B", description: "d", priority: "normal" });
++  board.addTasks([t1, t2]);
++
++  assert.equal(board.getState().boardMetrics.queueDepth, 2);
++
++  board.assign(builder.agentId, t1.taskId);
++  assert.equal(board.getState().boardMetrics.activeBuilders, 1);
++
++  board.updateTaskStatus(t1.taskId, "done", builder.agentId);
++  assert.equal(board.getState().boardMetrics.totalCompleted, 1);
++});
++
++test("stop() transitions board to done", () => {
++  const board = new Board(makePlan());
++  board.start();
++  board.stop();
++  assert.equal(board.getState().status, "done");
++});
++
++test("snapshot() returns parseable JSON", () => {
++  const board = new Board(makePlan());
++  board.start();
++  const snap = board.snapshot();
++  const parsed = JSON.parse(snap);
++  assert.equal(parsed.status, "running");
++  assert.ok(parsed.boardId);
++});
+diff --git a/packages/hermes-conductor/test/mux.test.ts b/packages/hermes-conductor/test/mux.test.ts
+new file mode 100644
+index 00000000..21a1daec
+--- /dev/null
++++ b/packages/hermes-conductor/test/mux.test.ts
+@@ -0,0 +1,55 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++
++import { defaultLayout, filterEventsForPane, tmuxScript } from "../src/mux";
++import { makeAgent, makeTerminalEvent } from "../src/types";
++
++test("defaultLayout creates board-summary pane + per-agent panes + file-events pane", () => {
++  const agents = [
++    makeAgent("conductor", [], "c1"),
++    makeAgent("builder", [], "b1"),
++    makeAgent("scout", [], "s1")
++  ];
++  const layout = defaultLayout("my-session", agents);
++
++  assert.equal(layout.sessionName, "my-session");
++  // board-summary + 3 agents + file-events = 5
++  assert.equal(layout.panes.length, 5);
++  assert.equal(layout.panes[0]?.paneId, "board-summary");
++  assert.equal(layout.panes[layout.panes.length - 1]?.paneId, "file-events");
++});
++
++test("filterEventsForPane filters by channel", () => {
++  const events = [
++    makeTerminalEvent({ channel: "board", kind: "board_started", message: "started", traceId: "t1" }),
++    makeTerminalEvent({ channel: "agent", kind: "builder_started_task", message: "builder", traceId: "t2" }),
++    makeTerminalEvent({ channel: "file", kind: "file_locked", message: "locked", traceId: "t3" })
++  ];
++
++  const boardPane = { paneId: "board", label: "Board", filter: { channel: "board" as const }, priority: 0 };
++  const filtered = filterEventsForPane(events, boardPane);
++
++  assert.equal(filtered.length, 1);
++  assert.equal(filtered[0]?.channel, "board");
++});
++
++test("filterEventsForPane filters by agentId", () => {
++  const events = [
++    makeTerminalEvent({ channel: "agent", kind: "builder_started_task", message: "b1", agentId: "builder-1", traceId: "t1" }),
++    makeTerminalEvent({ channel: "agent", kind: "builder_started_task", message: "b2", agentId: "builder-2", traceId: "t2" })
++  ];
++
++  const pane = { paneId: "b1-pane", label: "Builder 1", filter: { agentId: "builder-1" }, priority: 0 };
++  const filtered = filterEventsForPane(events, pane);
++
++  assert.equal(filtered.length, 1);
++  assert.equal(filtered[0]?.agentId, "builder-1");
++});
++
++test("tmuxScript produces a shell script with new-session", () => {
++  const layout = defaultLayout("test-session", [makeAgent("builder", [], "b1")]);
++  const script = tmuxScript(layout, "/tmp/logs");
++  assert.ok(script.includes("tmux new-session"));
++  assert.ok(script.includes("test-session"));
++  assert.ok(script.includes("tail -F"));
++});
+diff --git a/packages/hermes-conductor/test/roles.test.ts b/packages/hermes-conductor/test/roles.test.ts
+new file mode 100644
+index 00000000..d12a1b52
+--- /dev/null
++++ b/packages/hermes-conductor/test/roles.test.ts
+@@ -0,0 +1,170 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++
++import { Board } from "../src/board";
++import { conductorCycle, staticPlanner } from "../src/roles/conductor";
++import { builderCycle } from "../src/roles/builder";
++import { reviewerCycle } from "../src/roles/reviewer";
++import { scoutCycle } from "../src/roles/scout";
++import { makeAgent, makeTask, type PlanContract } from "../src/types";
++
++function plan(): PlanContract {
++  return {
++    planId: "integration-plan",
++    goal: "Create @miadi/hermes-conductor package",
++    endingCondition: "all tasks done",
++    createdAt: new Date().toISOString()
++  };
++}
++
++test("conductor cycle plans tasks and assigns idle builder", async () => {
++  const board = new Board(plan());
++  board.start();
++
++  const builder = makeAgent("builder", ["general"]);
++  board.registerAgent(builder);
++
++  const result = await conductorCycle(board, {
++    agentId: "conductor-1",
++    plan: staticPlanner([
++      { title: "Scaffold package", description: "npm init", priority: "high" },
++      { title: "Write index.ts", description: "barrel", priority: "normal" }
++    ])
++  });
++
++  assert.ok(result.tasksAdded >= 1);
++  assert.ok(result.buildersAssigned >= 1);
++  assert.ok(board.getState().tasks.length > 0);
++});
++
++test("builder cycle executes task and marks review_requested", async () => {
++  const board = new Board(plan());
++  board.start();
++
++  const builder = makeAgent("builder", ["general"], "builder-a");
++  board.registerAgent(builder);
++  const task = makeTask({ title: "Write tests", description: "test/board.test.ts", priority: "normal" });
++  board.addTasks([task]);
++  board.assign(builder.agentId, task.taskId);
++
++  const result = await builderCycle(board, {
++    agentId: "builder-a",
++    execute: async (_t) => [{ kind: "test_result", path: "test/board.test.ts", summary: "10 passing" }]
++  });
++
++  assert.ok(result);
++  assert.equal(result.status, "done");
++  assert.equal(result.artifacts.length, 1);
++  // After builder finishes, task is review_requested
++  const taskState = board.getTask(task.taskId);
++  assert.equal(taskState?.status, "review_requested");
++});
++
++test("reviewer cycle approves task and marks done", async () => {
++  const board = new Board(plan());
++  board.start();
++
++  const builder = makeAgent("builder", [], "builder-b");
++  board.registerAgent(builder);
++  const task = makeTask({ title: "Approve me", description: "ready", priority: "normal" });
++  board.addTasks([task]);
++  board.assign(builder.agentId, task.taskId);
++
++  // Simulate builder completing
++  await builderCycle(board, {
++    agentId: "builder-b",
++    execute: async () => [{ kind: "doc", path: "README.md", summary: "ok" }]
++  });
++
++  const results = await reviewerCycle(board, {
++    agentId: "reviewer-1",
++    review: async (_t, _artifacts) => true
++  });
++
++  assert.equal(results.length, 1);
++  assert.equal(results[0]?.decision, "approved");
++  assert.equal(board.getTask(task.taskId)?.status, "done");
++});
++
++test("reviewer cycle rejects task and resets to pending", async () => {
++  const board = new Board(plan());
++  board.start();
++
++  const builder = makeAgent("builder", [], "builder-c");
++  board.registerAgent(builder);
++  const task = makeTask({ title: "Reject me", description: "bad work", priority: "normal" });
++  board.addTasks([task]);
++  board.assign(builder.agentId, task.taskId);
++
++  await builderCycle(board, {
++    agentId: "builder-c",
++    execute: async () => []
++  });
++
++  const results = await reviewerCycle(board, {
++    agentId: "reviewer-2",
++    review: async () => false
++  });
++
++  assert.equal(results[0]?.decision, "rejected");
++  // Task reset to pending for conductor to reassign
++  assert.equal(board.getTask(task.taskId)?.status, "pending");
++});
++
++test("scout cycle spawns builder when queue is deep", async () => {
++  const board = new Board(plan());
++  board.start();
++
++  // Add tasks to create queue depth >= 3
++  board.addTasks([
++    makeTask({ title: "T1", description: "d", priority: "normal" }),
++    makeTask({ title: "T2", description: "d", priority: "normal" }),
++    makeTask({ title: "T3", description: "d", priority: "normal" })
++  ]);
++
++  const spawned: string[] = [];
++  const result = await scoutCycle(board, {
++    agentId: "scout-1",
++    spawnBuilder: (agent) => { spawned.push(agent.agentId); },
++    retireBuilder: (_id) => {},
++    maxBuilders: 3,
++    minBuilders: 1,
++    scaleUpAt: 3
++  });
++
++  assert.equal(result.action, "spawned");
++  assert.ok(result.count > 0);
++  assert.ok(spawned.length > 0);
++});
++
++test("end-to-end: conductor → builder → reviewer → done", async () => {
++  const board = new Board(plan());
++  board.start();
++
++  const builder = makeAgent("builder", ["general"], "e2e-builder");
++  board.registerAgent(builder);
++
++  // Conductor plans and assigns
++  await conductorCycle(board, {
++    agentId: "e2e-conductor",
++    plan: staticPlanner([
++      { title: "E2E task", description: "full flow", priority: "normal" }
++    ])
++  });
++
++  // Builder executes
++  await builderCycle(board, {
++    agentId: "e2e-builder",
++    execute: async () => [{ kind: "diff", path: "src/index.ts", summary: "+42 lines" }]
++  });
++
++  // Reviewer approves
++  await reviewerCycle(board, {
++    agentId: "e2e-reviewer",
++    review: async () => true
++  });
++
++  const doneCount = board.getState().tasks.filter((t) => t.status === "done").length;
++  assert.ok(doneCount >= 1, `expected at least 1 done task, got ${doneCount}`);
++  assert.ok(board.getState().terminalEvents.length > 0);
++});
+diff --git a/packages/hermes-conductor/tsconfig.build.json b/packages/hermes-conductor/tsconfig.build.json
+new file mode 100644
+index 00000000..ac88335b
+--- /dev/null
++++ b/packages/hermes-conductor/tsconfig.build.json
+@@ -0,0 +1,20 @@
++{
++  "//": "Publish build: compiles src/ to CommonJS JS + .d.ts in dist/. Mirrors hooks-core tsconfig.build.json pattern.",
++  "compilerOptions": {
++    "module": "commonjs",
++    "moduleResolution": "node",
++    "target": "es2022",
++    "lib": ["es2022"],
++    "esModuleInterop": true,
++    "skipLibCheck": true,
++    "strict": true,
++    "declaration": true,
++    "types": ["node"],
++    "rootDir": "./src",
++    "outDir": "./dist",
++    "sourceMap": false,
++    "noEmit": false,
++    "incremental": false
++  },
++  "include": ["src/**/*.ts"]
++}
+diff --git a/packages/hermes-conductor/tsconfig.test.json b/packages/hermes-conductor/tsconfig.test.json
+new file mode 100644
+index 00000000..0bc2a0fd
+--- /dev/null
++++ b/packages/hermes-conductor/tsconfig.test.json
+@@ -0,0 +1,18 @@
++{
++  "//": "Standalone build for `npm test`: compiles src+test to CJS so node --test can run. Mirrors hooks-core tsconfig.test.json pattern.",
++  "compilerOptions": {
++    "module": "commonjs",
++    "moduleResolution": "node",
++    "target": "es2022",
++    "lib": ["es2022"],
++    "esModuleInterop": true,
++    "skipLibCheck": true,
++    "strict": true,
++    "types": ["node"],
++    "rootDir": ".",
++    "outDir": "./.tmp-test",
++    "noEmit": false,
++    "incremental": false
++  },
++  "include": ["src/**/*.ts", "test/**/*.ts"]
++}
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index aa806df5..973ca829 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -637,8 +637,27 @@ importers:
+         specifier: ^5.4.0
+         version: 5.9.3
+ 
++  packages/foundations-wampum-narrative-engine:
++    devDependencies:
++      typescript:
++        specifier: ^5.4.0
++        version: 5.9.3
++
+   packages/hello-world: {}
+ 
++  packages/hermes-conductor:
++    dependencies:
++      '@miadi/hooks-core':
++        specifier: workspace:*
++        version: link:../hooks-core
++    devDependencies:
++      '@types/node':
++        specifier: ^22
++        version: 22.19.19
++      typescript:
++        specifier: ^5.4.0
++        version: 5.9.3
++
+   packages/hooks-core: {}
+ 
+   packages/miette-echo:
+@@ -652,7 +671,11 @@ importers:
+ 
+   packages/stcbots: {}
+ 
+-  packages/tide: {}
++  packages/tide:
++    dependencies:
++      '@miadi/tide-contract':
++        specifier: 0.1.3
++        version: link:../tide-contract
+ 
+   packages/tide-contract:
+     devDependencies:

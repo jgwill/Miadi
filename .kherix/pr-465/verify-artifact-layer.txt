@@ -1,0 +1,28 @@
+Artifact root: /a/ws/jgwill/Miadi/466-kherix-pr-465-miette-review/.kherix/pr-465
+KHERIX_REVIEW.md: exists, 4084 bytes, 115 lines
+MIA_PR_OVERVIEW.md: exists, 6459 bytes, 125 lines
+MIETTE_PR_PERSPECTIVE.md: exists, 5209 bytes, 69 lines
+TRACE_OBSERVATIONS.jsonl: exists, 3750 bytes, 7 lines
+TRACE_OBSERVATIONS.jsonl: parsed 7 observations
+pr.json: valid JSON
+issue-comments.json: valid JSON
+reviews.json: valid JSON
+inline-comments.json: valid JSON
+files.txt: 22 changed files
+diff.patch: exists, 77774 bytes
+
+PASS: artifact verification succeeded
+Artifact root: /a/ws/jgwill/Miadi/466-kherix-pr-465-miette-review/.kherix/pr-465
+KHERIX_REVIEW.md: exists, 4084 bytes, 115 lines
+MIA_PR_OVERVIEW.md: exists, 6459 bytes, 125 lines
+MIETTE_PR_PERSPECTIVE.md: exists, 5209 bytes, 69 lines
+TRACE_OBSERVATIONS.jsonl: exists, 3750 bytes, 7 lines
+TRACE_OBSERVATIONS.jsonl: parsed 7 observations
+pr.json: valid JSON
+issue-comments.json: valid JSON
+reviews.json: valid JSON
+inline-comments.json: valid JSON
+files.txt: 22 changed files
+diff.patch: exists, 77774 bytes
+
+PASS: artifact verification succeeded

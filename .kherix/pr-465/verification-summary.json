@@ -1,0 +1,44 @@
+{
+  "additions": 1863,
+  "baseRefName": "main",
+  "baseRefOid": "252e5b475d1fb8c0947d008e472bbad898026d6b",
+  "changedFiles": 22,
+  "deletions": 37,
+  "headRefName": "copilot/ep114a-miadi-hermes-agent-coordinator-260706",
+  "headRefOid": "85a5b85123e49ee925c2e22dbfa05a45ee31c964",
+  "issueAnchors": [
+    466,
+    467
+  ],
+  "pr": 465,
+  "verification": {
+    "fail": 0,
+    "packTotalFiles": 22,
+    "pass": 21,
+    "tests": 21,
+    "verify-diff-check.txt": {
+      "bytes": 19,
+      "passed": true
+    },
+    "verify-hermes-conductor-build.txt": {
+      "bytes": 99,
+      "passed": true
+    },
+    "verify-hermes-conductor-test.txt": {
+      "bytes": 3817,
+      "passed": true
+    },
+    "verify-hooks-core-build.txt": {
+      "bytes": 93,
+      "passed": true
+    },
+    "verify-npm-pack-dry-run.txt": {
+      "bytes": 1306,
+      "passed": true
+    },
+    "verify-pnpm-frozen.txt": {
+      "bytes": 115,
+      "passed": true
+    }
+  }
+}
