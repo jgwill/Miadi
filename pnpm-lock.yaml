@@ -637,7 +637,26 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/foundations-wampum-narrative-engine:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/hello-world: {}
+
+  packages/hermes-conductor:
+    dependencies:
+      '@miadi/hooks-core':
+        specifier: workspace:*
+        version: link:../hooks-core
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.19.19
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
 
   packages/hooks-core: {}
 
@@ -652,7 +671,11 @@ importers:
 
   packages/stcbots: {}
 
-  packages/tide: {}
+  packages/tide:
+    dependencies:
+      '@miadi/tide-contract':
+        specifier: 0.1.3
+        version: link:../tide-contract
 
   packages/tide-contract:
     devDependencies:

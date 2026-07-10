@@ -23,6 +23,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 - `hello-world` and `miette-echo` are scaffolds — not production packages
 - `ncp-story-studio` is spec-only for now (only `AGENTS.md`)
 - Each package builds independently — do not reach across package boundaries without proper imports
+- Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.
 
 ## Pitfalls
 
@@ -30,3 +31,4 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 |---------|-----|
 | App-specific logic in a package | Move to `app/` or `lib/` |
 | Mutating public exports without checking consumers | `grep` for all usages first |
+| Masked package scopes like `@******/hooks-core` | Read the sibling manifest and use `@miadi/hooks-core` |

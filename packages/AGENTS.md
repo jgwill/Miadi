@@ -1,49 +1,56 @@
-here will lies various folder and packages that we will create for Miadi such as the ones that starts with '@miadi/' is the github issues
+# Packages Agent Contract
 
-## @miadi/agent
+This folder contains independently publishable Miadi workspace packages. Each package must declare real public names, real sibling dependencies, and verification that proves the package can install and build inside this pnpm workspace.
 
-Miadi-Agent is the stable runtime layer enabling conversational service and delegated work within the Miadi ecosystem. Forked from Hermes-agent, it preserves session continuity and matches Miadi-Code's proven capabilities as a dedicated service component rather than tangled application code. [jgwill/Miadi#252](https://github.com/jgwill/Miadi/issues/252)
+## How to Work Here
 
-**Status:** proposed
+Treat packages as shared contracts. Before changing a manifest, API export, README example, or package dependency, inspect the live sibling package manifests and consumers. Do not infer package names from prose, branch names, or masked placeholders.
 
-## @miadi/ava-relational-validator
+## Live Workspace Package Index
 
-Implementing the Relational Accountability Layer, this package ensures all agent actions align with relational protocols and ceremonial integrity. It validates that the "Ava" perspective of relational accountability is structurally upheld during system interactions and decision-making processes. [jgwill/Miadi#195](https://github.com/jgwill/Miadi/issues/195)
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `@miadi/a2a-contracts` | 0.1.1 | TypeScript A2A v2 contract types |
+| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory schema and types |
+| `@miadi/foundations-wampum-narrative-engine` | 0.1.0 | Wampum Narrative Engine foundation content |
+| `@miadi/hello-world` | 1.0.1 | npm publication pipeline validation package |
+| `@miadi/hermes-conductor` | 0.1.0 | Episode 114 Hermes multi-agent board coordinator draft |
+| `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelopes, sessiondata writers, validators |
+| `@miadi/stcbots` | 1.0.0 | GitHub automation for STC workflow |
+| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
+| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
 
-**Status:** proposed
+Refresh this index from the manifests, not memory:
 
-## @miadi/consciousness-health-ledger
+```bash
+for f in ../packages/*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done | sort
+```
 
-This package provides reactive pattern tracking and cooldown mechanisms to maintain system balance. It logs behavioral patterns to prevent recursive drift and ensure the agentic collective remains healthy, advancing rather than oscillating in its creative cycles. [jgwill/Miadi#194](https://github.com/jgwill/Miadi/issues/194)
+## Dependency Rules
 
-**Status:** proposed
+- Use the exact `name` from the sibling `package.json`; masked scopes such as `@******/...` are never acceptable in manifests, source, tests, or docs.
+- For dependencies on packages in this workspace, prefer `workspace:*` unless the issue explicitly requires a published-version compatibility check.
+- If a package imports from a sibling package, its `package.json` must declare that dependency.
+- Every package manifest change must update `pnpm-lock.yaml` with pnpm and must be followed by install/build/test verification or a recorded blocker.
+- README install snippets and TypeScript import examples must match the actual package names.
 
-## @miadi/pde-question-engine
+## Package Verification Minimum
 
-A specialized implementation of the Four Question Types, this engine drives precise prompt decomposition. It structures inquiries into Context, Desired State, Action Steps, and Structural Tension, ensuring that every creative act is grounded in clarity and structural integrity. [jgwill/Miadi#193](https://github.com/jgwill/Miadi/issues/193)
+From the repository root after package manifest changes:
 
-**Status:** proposed
+```bash
+pnpm install --lockfile-only
+pnpm --filter <package-name> build
+pnpm --filter <package-name> test
+```
 
-## @miadi/chronicle-seed-engine
+If the package only exposes npm scripts from its own folder, run those scripts there too. Do not mark a package PR ready while install fails because of fictional package names or stale lockfile state.
 
-Dedicated to learning artifact generation, this engine transforms transient execution traces into durable wisdom seeds. It ensures that every development cycle contributes to the long-term repository chronicle, fostering recursive growth and narrative continuity across the ecosystem. [jgwill/Miadi#192](https://github.com/jgwill/Miadi/issues/192)
+## Pitfalls
 
-**Status:** proposed
-
-## @miadi/three-universe-processor
-
-The shared engine for Mia, Miette, and Ava, this processor orchestrates technical, narrative, and relational lenses. It ensures that every interaction is simultaneously interpreted as structure, story, and ceremony, enabling unified multidimensional emergence in agent responses. [jgwill/Miadi#191](https://github.com/jgwill/Miadi/issues/191)
-
-**Status:** proposed
-
-## @miadi/structural-consultation-core
-
-This core engine combines Structural Consultation Protocol (SCCP) and Prompt Decomposition (PDE) into a unified service. It holds the high-level structural tension required to guide complex developments from initial intent to realized creative advancement. [jgwill/Miadi#190](https://github.com/jgwill/Miadi/issues/190)
-
-**Status:** proposed
-
-## @miadi/hello-world
-
-A validation package created to verify the npm publication pipeline under the @miadi organization. It serves as a proof-of-concept for the organizational workflow and confirms that the environment is correctly authorized for package deployment.
-
-**Status:** live
+| Mistake | Fix |
+|---------|-----|
+| Adding `@******/hooks-core` or another masked scope | Inspect `../hooks-core/package.json` and use `@miadi/hooks-core` |
+| Editing a package manifest without touching `pnpm-lock.yaml` | Run pnpm lockfile update and commit the lockfile |
+| Updating docs but not import paths/tests | Search the package for old names before committing |
+| Assuming a sibling package exists | List `../*/package.json` from the package directory first |

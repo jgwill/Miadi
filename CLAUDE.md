@@ -33,6 +33,7 @@ This branch is about shaping **Hermes-agent** into the runtime that becomes **Mi
 - `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain orchestration
 - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
 - `jgwill/Miadi#262` - self-referential loop survey and context discipline
+- `jgwill/Miadi#467` - package dependency truth rules after PR #465
 
 ## Branch-specific architectural guidance
 
@@ -102,6 +103,20 @@ If A2A is reused later, it must be re-specified and revalidated from reality.
 - common lifecycle states
 - transcript/artifact layout
 - escalation / needs-human path
+
+## Package dependency truth
+
+Before editing a `packages/*/package.json` dependency, inspect the sibling
+manifests from that package's `../` directory and use the real `@miadi/*` name.
+For example, `packages/hooks-core/package.json` currently declares
+`@miadi/hooks-core@0.4.0`; a package depending on hooks-core must not invent or
+leave masked names such as `@******/hooks-core` anywhere in manifests, source,
+tests, or docs.
+
+For local workspace packages, prefer `workspace:*` unless the issue explicitly
+requires testing a published version. When a manifest changes, update
+`pnpm-lock.yaml` and run the affected package install/build/test checks, or
+record the exact blocker before asking for review.
 
 ## Multi-host branch strategy
 

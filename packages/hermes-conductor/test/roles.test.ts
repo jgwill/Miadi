@@ -11,7 +11,7 @@ import { makeAgent, makeTask, type PlanContract } from "../src/types";
 function plan(): PlanContract {
   return {
     planId: "integration-plan",
-    goal: "Create @******/hermes-conductor package",
+    goal: "Create @miadi/hermes-conductor package",
     endingCondition: "all tasks done",
     createdAt: new Date().toISOString()
   };

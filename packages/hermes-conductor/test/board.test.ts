@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Board } from "../src/board";
 import { makeAgent, makeTask, type PlanContract } from "../src/types";
 
-function makePlan(goal = "Build @******/hermes-conductor"): PlanContract {
+function makePlan(goal = "Build @miadi/hermes-conductor"): PlanContract {
   return {
     planId: "plan-test-1",
     goal,

@@ -1,4 +1,4 @@
-// Core types for @******/hermes-conductor.
+// Core types for @miadi/hermes-conductor.
 //
 // All board and task payloads are typed here. Agents reading this spec in the
 // terminal will see exactly these shapes in every TerminalEventContract message.
