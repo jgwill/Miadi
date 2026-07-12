@@ -115,6 +115,31 @@ Work the manuscript *implies* but did not complete. Each commission becomes a ca
 
 ---
 
+## Compatibility-first observation
+
+Historical Chronicle sources do not need to satisfy the strict `EpisodicMemory`
+authored schema before they can be inspected. The additive observation API reads
+a source into a deterministic, diagnostic-rich description without rewriting it:
+
+```ts
+import { observeCompositionManifest } from "@miadi/episodic-memory-schema"
+
+const observation = observeCompositionManifest(compositionJson, {
+  relativePath: "ep097-ceremony-agent-skills/composition.json"
+})
+```
+
+The result exposes identity candidates, typed source metadata, source-relative
+artifact references, episode relations, compatibility diagnostics, and fields
+that were not structurally projected. Its identity is derived from the source
+path rather than from an episode number alone.
+
+The first adapter supports `composition.json`. Episode YAML, directory inference,
+and projection into strict `EpisodicMemory` are intentionally separate future
+adapters; observation never silently promotes or modifies source material.
+
+---
+
 ## Versioning
 
 - v0.1.0 (current) — initial schema; expect minor additions before v1.0

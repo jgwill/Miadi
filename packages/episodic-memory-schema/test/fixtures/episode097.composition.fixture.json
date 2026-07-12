@@ -1,0 +1,42 @@
+{
+  "title": "Ep097 — Ceremony Agent Skills",
+  "slug": "ep097-ceremony-agent-skills",
+  "created": "2026-06-26T11:53:16-04:00",
+  "updated": "2026-06-28T21:27:02.386Z",
+  "notes": "Develops reusable agent capabilities from a ceremony recording.",
+  "clips": [
+    {
+      "filename": "260626115316.m4a",
+      "label": "Episode 090 ceremony audio",
+      "sourcePath": "/sdcard/Recordings-nyro/260626115316.m4a",
+      "addedAt": "2026-06-26T12:08:17-04:00"
+    }
+  ],
+  "texts": [
+    {
+      "filename": "transcription_20260628212702_EN.txt",
+      "lang": "en",
+      "label": "Relational perspective transcript",
+      "source": "260626115316.m4a",
+      "content": "Representative fixture content.",
+      "addedAt": "2026-06-28T21:27:02.386Z"
+    }
+  ],
+  "images": [
+    {
+      "filename": "ceremony-map.png",
+      "label": "Ceremony relationship map"
+    }
+  ],
+  "relatedEpisodes": [
+    "ep090-networking-ceremony"
+  ],
+  "branchOf": "ep090-networking-ceremony",
+  "skillSeeds": [
+    "miadi-episode-intake",
+    "miadi-relational-routing"
+  ],
+  "futureConsumerHint": {
+    "readOnly": true
+  }
+}
