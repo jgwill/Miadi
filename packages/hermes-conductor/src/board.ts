@@ -372,9 +372,10 @@ export class Board extends EventEmitter<BoardEventMap> {
   resumeHumanSteering(requestId: string): HumanSteeringRequest {
     const request = this.state.humanSteering[requestId];
     if (!request) throw new Error(`Human steering request not found: ${requestId}`);
-    if (request.status !== "responded" || !request.response) {
-      throw new Error(`Human steering request ${requestId} has no response to resume`);
+    if (request.status !== "responded") {
+      throw new Error(`Human steering request ${requestId} has not been responded to`);
     }
+    if (!request.response) throw new Error(`Human steering request ${requestId} response is missing`);
     const task = this.getTask(request.taskId);
     if (!task) throw new Error(`Task not found: ${request.taskId}`);
 

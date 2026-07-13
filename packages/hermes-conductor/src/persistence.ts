@@ -6,6 +6,7 @@ import {
   rmSync,
   writeFileSync
 } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
 
 import type { ConductorState } from "./types";
@@ -43,7 +44,7 @@ export class FileBoardStateStore implements BoardStateStore {
 
   save(state: Readonly<ConductorState>): void {
     mkdirSync(dirname(this.path), { recursive: true });
-    const temporaryPath = `${this.path}.${process.pid}.tmp`;
+    const temporaryPath = `${this.path}.${process.pid}.${randomUUID()}.tmp`;
     try {
       writeFileSync(temporaryPath, JSON.stringify(state, null, 2), {
         encoding: "utf8",
