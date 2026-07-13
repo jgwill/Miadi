@@ -91,6 +91,33 @@ When recovering from mistakes, prefer non-destructive inspection first:
 - `git reflog --date=local`
 - `git fsck --unreachable --no-reflogs`
 
+## Coordination and Delivery Discipline
+
+For multi-agent, multi-host, tmux-steering, cross-repository, or review-heavy
+work, load and follow `.pi/skills/coordination-grounding/SKILL.md` before
+sending downstream prompts.
+
+Before delegation, state the desired visible result, smallest executable proof,
+current slice, explicit deferrals, and next human checkpoint. Keep the default
+coordination budget to one implementer, one reviewer, one living plan, and one
+review revision.
+
+Plans, issue bodies, Episode records, responsibility tables, and review verdicts
+do not count as implementation progress. After two consecutive coordination
+turns without executable or visible advancement, stop and return to the human
+with the exact state and one recommended next action. A second `REVISE`, third
+plan version, material scope expansion, or new package/service also requires a
+human checkpoint.
+
+If the user expresses confusion, overwhelm, cycling, hopelessness, or loss of
+trust, pause all downstream steering immediately. Do not defend the process or
+create more accountability artifacts. State what works, what remains absent,
+why advancement stopped, and the smallest action that restores visible value.
+
+Accountability must preserve decisions and evidence without duplicating every
+agent turn. Use one current collaboration note where practical; failure reviews
+must produce enforceable rule changes and a next executable action.
+
 ## Knowledge Inquiry
 
 EURY/QMD is part of the intended Miadi-Agent capability surface. Use it when a
