@@ -102,6 +102,13 @@ current slice, explicit deferrals, and next human checkpoint. Keep the default
 coordination budget to one implementer, one reviewer, one living plan, and one
 review revision.
 
+Trace the smallest proof from input to visible output before choosing
+architecture. Classify its trigger, required capability, contract, runtime,
+persistence/trace, and consumer dependencies; distinguish true prerequisites
+from future relationships. Name the weakest required link, the top three likely
+failure modes, and the focused probe or test that will expose them. Run that
+probe before spawning agents or expanding scope.
+
 Plans, issue bodies, Episode records, responsibility tables, and review verdicts
 do not count as implementation progress. After two consecutive coordination
 turns without executable or visible advancement, stop and return to the human

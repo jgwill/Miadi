@@ -25,6 +25,48 @@ Return to human when: <one concrete checkpoint>
 
 If these cannot be stated plainly, stop and ask the human. Do not substitute a PDE tree, issue, episode packet, or agent council for this alignment.
 
+## Failure forecast and dependency preflight
+
+Before choosing architecture or delegating, trace the smallest proof from input to visible output and identify where it can actually fail.
+
+Use one compact table in the working response or current note:
+
+| Link | Required now? | Current evidence | Likely failure | First probe or fallback |
+|---|---|---|---|---|
+| Trigger/input | yes/no | live payload, fixture, or unknown | wrong/missing signal | inspect one real payload or accept explicit input |
+| Interpreter/capability | yes/no | real provider available or absent | fabricated/invalid output | one provider smoke or explicit missing-capability failure |
+| Contract | yes/no | tested type/schema or assumption | shape/provenance mismatch | focused contract test |
+| Runtime/transport | yes/no | running/reachable or deferred | timeout, recursion, unavailable service | bounded health/smoke check |
+| Persistence/trace | yes/no | real write/read path or absent | duplication, loss, false success | idempotent write/read proof |
+| Consumer/UI | yes/no | current read contract | result cannot be found or related | one read-back/view proof |
+
+Inspect only dependencies on the smallest proof. Related future systems are not prerequisites merely because the final vision includes them.
+
+Required failure classes to consider:
+
+1. the native trigger does not emit what the design assumes;
+2. a required capability/provider is absent or would force fake output;
+3. producer and consumer contracts disagree;
+4. runtime, credentials, transport, or host assumptions are unavailable;
+5. persistence, idempotency, or replay can report false success;
+6. provenance or relationship data cannot connect the result to its source;
+7. the user-facing consumer cannot discover or display the result;
+8. the checkout, package, or clean-install path cannot reproduce the behavior.
+
+Name the **weakest required link** and probe it first. The probe should reduce uncertainty with a command, fixture, failing test, or real smoke—not another design document.
+
+Before implementation, state the top three likely failures and which first-slice test catches each. If a required dependency is absent, return to the human with one recommended fallback; do not respond by designing the entire missing platform.
+
+Evidence priority:
+
+1. observed live payload/behavior;
+2. current tracked code and tests;
+3. published package/service contract;
+4. current specifications;
+5. historical Episode prose or handoffs.
+
+When evidence conflicts, use the higher source and record the discrepancy briefly.
+
 ## Default next-time operating plan
 
 ### 1. Align
@@ -171,6 +213,8 @@ Before reporting, answer:
 - Did something executable or visible advance?
 - Can the human explain the current slice in one sentence?
 - Did I introduce a dependency that was not needed now?
+- Did I identify and probe the weakest required link?
+- Did I distinguish a prerequisite from a future relationship?
 - Did I exceed the coordination budget?
 - Am I returning a result, or another promise of a result?
 
