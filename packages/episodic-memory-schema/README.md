@@ -160,8 +160,10 @@ modifies source material.
 
 ## Versioning
 
-- v0.1.0 (current) — initial schema; expect minor additions before v1.0
-- Schema version is encoded in the `schemaVersion` field, not just the package version
+- v0.2.0 (current) — compatibility-first observation adapters for composition manifests, parsed episode YAML, and descriptor-light directory snapshots
+- v0.1.1 — strict authored episodic-memory types and JSON Schema
+- The package release is `0.2.0`; the authored memory schema remains `episodic-memory.v1.0`
+- Schema version is encoded in the `schemaVersion` field, independently of the package version
 
 ---
 
