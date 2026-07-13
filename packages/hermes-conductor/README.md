@@ -10,7 +10,7 @@
 
 - **Hermes-agent is the thinker, conductor is the orchestrator.** Hermes-agent remains the core reasoning agent; task routing, multi-agent coordination, and the board lifecycle live here.
 - **A2A contract-first.** All task and board payloads are strongly typed (`TaskContract`, `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the terminal.
-- **Multiplexed terminal UX.** Output is structured for tmux/tide panes with three event channels: `board`, `agent`, and `file`.
+- **Multiplexed terminal UX.** tmux and Herdr share one backend contract while retaining provider-scoped pane identities.
 - **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
 
 ---
@@ -85,6 +85,7 @@ ConductorState (board)
   ├── assignments:   agentId → taskId
   ├── agents:        AgentProfile[]
   ├── fileLocks:     filepath → FileLock
+  ├── humanSteering: requestId → HumanSteeringRequest
   ├── boardMetrics:  BoardMetrics
   └── terminalEvents: TerminalEventContract[]  ←── multiplexer streams
 
@@ -102,6 +103,31 @@ Role nodes (pure functions operating on the board):
 | `board`  | `board_started`, `board_stopped`, `plan_updated`, `tasks_planned`, `board_metrics_changed` |
 | `agent`  | `builder_started_task`, `builder_completed_task`, `reviewer_approved`, `scout_scaled_builders`, `human_input_required`, … |
 | `file`   | `file_locked`, `file_unlocked`, `lock_conflict_detected`, `lock_expired` |
+
+---
+
+## Durable state and human steering
+
+```ts
+const store = new FileBoardStateStore("/var/lib/hermes-conductor/board.json");
+const board = Board.open(plan, store); // restores an existing run when present
+
+const request = board.requestHumanSteering(taskId, "Approve or revise?", "reviewer-1");
+// The process may stop here. The request, assignments, locks, and events persist.
+const restored = Board.open(plan, store);
+restored.respondToHuman(request.requestId, { decision: "approve" });
+restored.resumeHumanSteering(request.requestId);
+```
+
+Every event carries a stable `runId`; task events also share the task's
+`correlationId`. State files are written atomically with owner-only permissions.
+
+## Multiplexer backends
+
+`createMuxBackend("tmux" | "herdr")` returns the same `MuxBackend` interface.
+Call `launch()` with a `MuxCommandRunner` that executes the supplied executable
+and argument array without a shell. Herdr uses structured JSON returned by
+`workspace create` and `tab create`; IDs are never inferred from labels.
 
 ---
 

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { Board } from "../src/board";
+import { FileBoardStateStore } from "../src/persistence";
 import { conductorCycle, staticPlanner } from "../src/roles/conductor";
 import { builderCycle } from "../src/roles/builder";
 import { reviewerCycle } from "../src/roles/reviewer";
@@ -167,4 +171,63 @@ test("end-to-end: conductor → builder → reviewer → done", async () => {
   const doneCount = board.getState().tasks.filter((t) => t.status === "done").length;
   assert.ok(doneCount >= 1, `expected at least 1 done task, got ${doneCount}`);
   assert.ok(board.getState().terminalEvents.length > 0);
+});
+
+test("end-to-end: plan → assign → lock → review → ask human → restore → resume", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "hermes-conductor-e2e-"));
+  try {
+    const store = new FileBoardStateStore(join(directory, "board.json"));
+    const board = Board.open(plan(), store);
+    board.start();
+    const builder = makeAgent("builder", ["typescript"], "durable-builder");
+    board.registerAgent(builder);
+
+    await conductorCycle(board, {
+      agentId: "durable-conductor",
+      plan: staticPlanner([{
+        title: "Durable flow",
+        description: "prove pause and resume",
+        priority: "high",
+        relatedFiles: ["src/durable.ts"]
+      }])
+    });
+    const task = board.getState().tasks[0]!;
+    await builderCycle(board, {
+      agentId: builder.agentId,
+      execute: async () => {
+        assert.equal(board.getState().fileLocks["src/durable.ts"]?.taskId, task.taskId);
+        return [{ kind: "diff", path: "src/durable.ts", summary: "implemented" }];
+      }
+    });
+
+    const review = await reviewerCycle(board, {
+      agentId: "durable-reviewer",
+      review: async () => false,
+      humanGate: true
+    });
+    const requestId = review[0]?.humanRequestId;
+    assert.ok(requestId);
+    assert.equal(board.getState().status, "paused");
+
+    const restored = Board.open(plan(), store);
+    assert.equal(restored.getState().humanSteering[requestId]?.status, "pending");
+    assert.equal(restored.getTask(task.taskId)?.status, "review_requested");
+
+    restored.respondToHuman(requestId, {
+      decision: "approve",
+      message: "The protected change is acceptable."
+    });
+    restored.resumeHumanSteering(requestId);
+
+    assert.equal(restored.getState().status, "running");
+    assert.equal(restored.getState().humanSteering[requestId]?.status, "resumed");
+    assert.equal(restored.getTask(task.taskId)?.status, "done");
+    const taskEvents = restored.getState().terminalEvents.filter((event) => event.taskId === task.taskId);
+    assert.ok(taskEvents.some((event) => event.kind === "human_input_required"));
+    assert.ok(taskEvents.some((event) => event.kind === "human_input_received"));
+    assert.ok(taskEvents.some((event) => event.kind === "human_input_resumed"));
+    assert.ok(taskEvents.every((event) => event.correlationId === task.correlationId));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

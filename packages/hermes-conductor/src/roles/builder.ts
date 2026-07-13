@@ -51,8 +51,7 @@ export async function builderCycle(board: Board, opts: BuilderOptions): Promise<
 
   try {
     artifacts = await opts.execute(task);
-    task.completionArtifacts = artifacts;
-    task.updatedAt = new Date().toISOString();
+    board.recordCompletionArtifacts(taskId, artifacts);
     board.updateTaskStatus(taskId, "review_requested", opts.agentId);
   } catch (err: unknown) {
     status = "failed";

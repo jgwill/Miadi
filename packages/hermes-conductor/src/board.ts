@@ -14,13 +14,17 @@
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 
+import { parseConductorState, type BoardStateStore } from "./persistence";
 import type {
   AgentProfile,
   AgentRole,
   AgentStatus,
   BoardMetrics,
+  CompletionArtifact,
   ConductorState,
   FileLock,
+  HumanSteeringRequest,
+  HumanSteeringResponse,
   MultiplexerLayout,
   PlanContract,
   TaskContract,
@@ -36,15 +40,25 @@ export interface BoardEventMap {
   terminal: [event: TerminalEventContract];
 }
 
+export interface BoardOptions {
+  runId?: string;
+  store?: BoardStateStore;
+  restoredState?: ConductorState;
+}
+
 // ── Board class ──────────────────────────────────────────────────────────────
 
 export class Board extends EventEmitter<BoardEventMap> {
   private state: ConductorState;
+  private readonly store?: BoardStateStore;
 
-  constructor(plan: PlanContract, layout?: MultiplexerLayout) {
+  constructor(plan: PlanContract, layout?: MultiplexerLayout, options: BoardOptions = {}) {
     super();
-    this.state = {
+    this.store = options.store;
+    this.state = options.restoredState ?? {
+      version: 1,
       boardId: randomUUID(),
+      runId: options.runId ?? randomUUID(),
       plan,
       tasks: [],
       assignments: {},
@@ -60,9 +74,25 @@ export class Board extends EventEmitter<BoardEventMap> {
         updatedAt: new Date().toISOString()
       },
       terminalEvents: [],
+      humanSteering: {},
       status: "initializing",
       multiplexerLayout: layout
     };
+    this.persist_();
+  }
+
+  static restore(snapshot: string | ConductorState, store?: BoardStateStore): Board {
+    const state = parseConductorState(snapshot);
+    return new Board(state.plan, state.multiplexerLayout, {
+      runId: state.runId,
+      store,
+      restoredState: state
+    });
+  }
+
+  static open(plan: PlanContract, store: BoardStateStore, layout?: MultiplexerLayout): Board {
+    const saved = store.load();
+    return saved ? Board.restore(saved, store) : new Board(plan, layout, { store });
   }
 
   // ── Read-only state ──────────────────────────────────────────────────────
@@ -99,10 +129,12 @@ export class Board extends EventEmitter<BoardEventMap> {
 
   pause(): void {
     this.state.status = "paused";
+    this.persist_();
   }
 
   resume(): void {
     this.state.status = "running";
+    this.persist_();
   }
 
   // ── Plan ─────────────────────────────────────────────────────────────────
@@ -151,6 +183,14 @@ export class Board extends EventEmitter<BoardEventMap> {
     this.updateMetrics();
   }
 
+  recordCompletionArtifacts(taskId: string, artifacts: CompletionArtifact[]): void {
+    const task = this.getTask(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    task.completionArtifacts = structuredClone(artifacts);
+    task.updatedAt = new Date().toISOString();
+    this.persist_();
+  }
+
   // ── Agent registration ───────────────────────────────────────────────────
 
   registerAgent(agent: AgentProfile): void {
@@ -161,6 +201,7 @@ export class Board extends EventEmitter<BoardEventMap> {
       this.state.agents.push(agent);
     }
     this.updateMetrics();
+    this.persist_();
   }
 
   updateAgentStatus(agentId: string, status: AgentStatus, taskId?: string): void {
@@ -169,6 +210,7 @@ export class Board extends EventEmitter<BoardEventMap> {
     agent.status = status;
     agent.currentTaskId = taskId;
     this.updateMetrics();
+    this.persist_();
   }
 
   // ── Assignment ───────────────────────────────────────────────────────────
@@ -183,12 +225,14 @@ export class Board extends EventEmitter<BoardEventMap> {
     }
     this.updateAgentStatus(agentId, "busy", taskId);
     this.updateMetrics();
+    this.persist_();
   }
 
   unassign(agentId: string): void {
     delete this.state.assignments[agentId];
     this.updateAgentStatus(agentId, "idle");
     this.updateMetrics();
+    this.persist_();
   }
 
   // ── File locks ───────────────────────────────────────────────────────────
@@ -270,12 +314,91 @@ export class Board extends EventEmitter<BoardEventMap> {
       { action, count, reason }, scoutId);
   }
 
+  emitConductorReplanned(conductorId: string, taskIds: string[]): void {
+    this.emit_("agent", "conductor_replanned",
+      `Conductor ${conductorId} produced ${taskIds.length} task(s).`,
+      { taskIds }, conductorId);
+  }
+
   // ── Human-in-the-loop ────────────────────────────────────────────────────
 
-  emitHumanRequired(taskId: string, prompt: string, agentId?: string): void {
+  requestHumanSteering(taskId: string, prompt: string, agentId?: string): HumanSteeringRequest {
+    const task = this.getTask(taskId);
+    if (!task) throw new Error(`Task not found: ${taskId}`);
+    const existing = Object.values(this.state.humanSteering).find(
+      (request) => request.taskId === taskId && request.status !== "resumed"
+    );
+    if (existing) return existing;
+
+    const request: HumanSteeringRequest = {
+      requestId: randomUUID(),
+      runId: this.state.runId,
+      correlationId: task.correlationId,
+      taskId,
+      reviewerAgentId: agentId,
+      prompt,
+      status: "pending",
+      createdAt: new Date().toISOString()
+    };
+    this.state.humanSteering[request.requestId] = request;
+    this.state.status = "paused";
     this.emit_("agent", "human_input_required",
       `Human input required for task ${taskId}: ${prompt}`,
-      { taskId, prompt }, agentId, taskId);
+      { requestId: request.requestId, taskId, prompt }, agentId, taskId);
+    return request;
+  }
+
+  /** @deprecated Use requestHumanSteering() and persist the returned request id. */
+  emitHumanRequired(taskId: string, prompt: string, agentId?: string): void {
+    this.requestHumanSteering(taskId, prompt, agentId);
+  }
+
+  respondToHuman(requestId: string, response: HumanSteeringResponse): HumanSteeringRequest {
+    const request = this.state.humanSteering[requestId];
+    if (!request) throw new Error(`Human steering request not found: ${requestId}`);
+    if (request.status !== "pending") {
+      throw new Error(`Human steering request ${requestId} is already ${request.status}`);
+    }
+    request.response = { ...response };
+    request.status = "responded";
+    request.respondedAt = new Date().toISOString();
+    this.emit_("agent", "human_input_received",
+      `Human response received for task ${request.taskId}: ${response.decision}`,
+      { requestId, decision: response.decision, message: response.message },
+      request.reviewerAgentId, request.taskId);
+    return request;
+  }
+
+  resumeHumanSteering(requestId: string): HumanSteeringRequest {
+    const request = this.state.humanSteering[requestId];
+    if (!request) throw new Error(`Human steering request not found: ${requestId}`);
+    if (request.status !== "responded" || !request.response) {
+      throw new Error(`Human steering request ${requestId} has no response to resume`);
+    }
+    const task = this.getTask(request.taskId);
+    if (!task) throw new Error(`Task not found: ${request.taskId}`);
+
+    const now = new Date().toISOString();
+    if (request.response.decision === "approve") {
+      task.status = "done";
+    } else {
+      task.status = "pending";
+    }
+    task.updatedAt = now;
+    request.status = "resumed";
+    request.resumedAt = now;
+    this.state.status = "running";
+    this.updateMetrics();
+    this.emit_("agent",
+      request.response.decision === "approve" ? "reviewer_approved" : "reviewer_rejected",
+      `Task ${request.taskId} ${request.response.decision === "approve" ? "approved" : "returned for revision"} by human steering.`,
+      { requestId, decision: request.response.decision },
+      request.reviewerAgentId, request.taskId);
+    this.emit_("agent", "human_input_resumed",
+      `Task ${request.taskId} resumed after human decision: ${request.response.decision}`,
+      { requestId, decision: request.response.decision },
+      request.reviewerAgentId, request.taskId);
+    return request;
   }
 
   // ── Internal emit helper ─────────────────────────────────────────────────
@@ -289,6 +412,9 @@ export class Board extends EventEmitter<BoardEventMap> {
     taskId?: string,
     filepath?: string
   ): void {
+    const correlationId = taskId
+      ? (this.getTask(taskId)?.correlationId ?? this.state.runId)
+      : this.state.runId;
     const event: TerminalEventContract = {
       eventId: randomUUID(),
       channel,
@@ -299,10 +425,17 @@ export class Board extends EventEmitter<BoardEventMap> {
       filepath,
       message,
       detail,
-      traceId: randomUUID() // callers can override traceId via the returned event
+      traceId: correlationId,
+      runId: this.state.runId,
+      correlationId
     };
     this.state.terminalEvents.push(event);
+    this.persist_();
     this.emit("terminal", event);
+  }
+
+  private persist_(): void {
+    this.store?.save(this.state);
   }
 
   // ── Snapshot ─────────────────────────────────────────────────────────────

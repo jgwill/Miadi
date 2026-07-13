@@ -7,7 +7,7 @@
 
 import type { Board } from "../board";
 import type { TaskContract } from "../types";
-import { makeTask, makeTerminalEvent } from "../types";
+import { makeTask } from "../types";
 
 export interface ConductorOptions {
   agentId: string;
@@ -41,17 +41,7 @@ export async function conductorCycle(board: Board, opts: ConductorOptions): Prom
     if (newTasks.length > 0) {
       board.addTasks(newTasks);
       tasksAdded = newTasks.length;
-      board.emit(
-        "terminal",
-        makeTerminalEvent({
-          channel: "board",
-          kind: "conductor_replanned",
-          message: `Conductor ${opts.agentId} produced ${newTasks.length} task(s).`,
-          agentId: opts.agentId,
-          traceId: opts.agentId + "-replan-" + Date.now(),
-          detail: { taskIds: newTasks.map((t) => t.taskId) }
-        })
-      );
+      board.emitConductorReplanned(opts.agentId, newTasks.map((task) => task.taskId));
     }
   }
 

@@ -35,6 +35,8 @@ export type TaskStatus =
 
 export interface TaskContract {
   taskId: string;
+  /** Stable correlation id shared by every event emitted for this task. */
+  correlationId: string;
   title: string;
   description: string;
   status: TaskStatus;
@@ -102,7 +104,9 @@ export type AgentEventKind =
   | "reviewer_rejected"
   | "scout_scaled_builders"
   | "conductor_replanned"
-  | "human_input_required";
+  | "human_input_required"
+  | "human_input_received"
+  | "human_input_resumed";
 
 export type FileEventKind =
   | "file_locked"
@@ -130,6 +134,10 @@ export interface TerminalEventContract {
   detail?: Record<string, unknown>;
   /** Trace id linking causally related events across agents. */
   traceId: string;
+  /** Stable id for the complete conductor run. */
+  runId: string;
+  /** Stable id for the task flow, or the run id for board-wide events. */
+  correlationId: string;
 }
 
 // ── Board / conductor state ──────────────────────────────────────────────────
@@ -142,8 +150,31 @@ export interface PlanContract {
   revisedAt?: string;
 }
 
+export type HumanSteeringDecision = "approve" | "reject" | "revise";
+
+export interface HumanSteeringResponse {
+  decision: HumanSteeringDecision;
+  message?: string;
+}
+
+export interface HumanSteeringRequest {
+  requestId: string;
+  runId: string;
+  correlationId: string;
+  taskId: string;
+  reviewerAgentId?: string;
+  prompt: string;
+  status: "pending" | "responded" | "resumed";
+  response?: HumanSteeringResponse;
+  createdAt: string;
+  respondedAt?: string;
+  resumedAt?: string;
+}
+
 export interface ConductorState {
+  version: 1;
   boardId: string;
+  runId: string;
   plan: PlanContract;
   tasks: TaskContract[];
   /** agentId → TaskContract.taskId */
@@ -152,6 +183,7 @@ export interface ConductorState {
   fileLocks: Record<string, FileLock>;
   boardMetrics: BoardMetrics;
   terminalEvents: TerminalEventContract[];
+  humanSteering: Record<string, HumanSteeringRequest>;
   status: "initializing" | "running" | "paused" | "done" | "failed";
   multiplexerLayout?: MultiplexerLayout;
 }
@@ -174,12 +206,13 @@ export interface MultiplexerLayout {
 // ── Factory helpers ──────────────────────────────────────────────────────────
 
 export function makeTask(
-  partial: Omit<TaskContract, "taskId" | "status" | "createdAt" | "updatedAt" | "completionArtifacts" | "dependsOn" | "relatedFiles" | "externalRefs">
-  & Partial<Pick<TaskContract, "taskId" | "status" | "dependsOn" | "relatedFiles" | "externalRefs">>
+  partial: Omit<TaskContract, "taskId" | "correlationId" | "status" | "createdAt" | "updatedAt" | "completionArtifacts" | "dependsOn" | "relatedFiles" | "externalRefs">
+  & Partial<Pick<TaskContract, "taskId" | "correlationId" | "status" | "dependsOn" | "relatedFiles" | "externalRefs">>
 ): TaskContract {
   const now = new Date().toISOString();
   return {
     taskId: partial.taskId ?? randomUUID(),
+    correlationId: partial.correlationId ?? randomUUID(),
     title: partial.title,
     description: partial.description,
     status: partial.status ?? "pending",
@@ -195,9 +228,11 @@ export function makeTask(
 }
 
 export function makeTerminalEvent(
-  partial: Omit<TerminalEventContract, "eventId" | "timestamp">
-  & Partial<Pick<TerminalEventContract, "eventId" | "timestamp">>
+  partial: Omit<TerminalEventContract, "eventId" | "timestamp" | "traceId" | "runId" | "correlationId">
+  & Partial<Pick<TerminalEventContract, "eventId" | "timestamp" | "traceId" | "runId" | "correlationId">>
 ): TerminalEventContract {
+  const runId = partial.runId ?? randomUUID();
+  const correlationId = partial.correlationId ?? partial.traceId ?? runId;
   return {
     eventId: partial.eventId ?? randomUUID(),
     timestamp: partial.timestamp ?? new Date().toISOString(),
@@ -208,7 +243,9 @@ export function makeTerminalEvent(
     filepath: partial.filepath,
     message: partial.message,
     detail: partial.detail,
-    traceId: partial.traceId
+    traceId: partial.traceId ?? correlationId,
+    runId,
+    correlationId
   };
 }
 

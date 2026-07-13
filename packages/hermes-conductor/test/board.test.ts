@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { Board } from "../src/board";
+import { FileBoardStateStore } from "../src/persistence";
 import { makeAgent, makeTask, type PlanContract } from "../src/types";
 
 function makePlan(goal = "Build @miadi/hermes-conductor"): PlanContract {
@@ -143,4 +147,35 @@ test("snapshot() returns parseable JSON", () => {
   const parsed = JSON.parse(snap);
   assert.equal(parsed.status, "running");
   assert.ok(parsed.boardId);
+});
+
+test("FileBoardStateStore restores assignments, locks, and run correlation", () => {
+  const directory = mkdtempSync(join(tmpdir(), "hermes-conductor-state-"));
+  try {
+    const store = new FileBoardStateStore(join(directory, "board.json"));
+    const board = Board.open(makePlan(), store);
+    const builder = makeAgent("builder", [], "persistent-builder");
+    const task = makeTask({
+      title: "Persistent task",
+      description: "survives restart",
+      priority: "normal",
+      relatedFiles: ["src/persistent.ts"]
+    });
+    board.registerAgent(builder);
+    board.addTasks([task]);
+    board.assign(builder.agentId, task.taskId);
+    board.lockFile("src/persistent.ts", builder.agentId, task.taskId);
+
+    const restored = Board.open(makePlan("ignored because state exists"), store);
+    assert.equal(restored.getState().runId, board.getState().runId);
+    assert.equal(restored.getState().assignments[builder.agentId], task.taskId);
+    assert.equal(restored.getState().fileLocks["src/persistent.ts"]?.taskId, task.taskId);
+
+    const taskEvents = restored.getState().terminalEvents.filter((event) => event.taskId === task.taskId);
+    assert.ok(taskEvents.length > 0);
+    assert.ok(taskEvents.every((event) => event.runId === board.getState().runId));
+    assert.ok(taskEvents.every((event) => event.correlationId === task.correlationId));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

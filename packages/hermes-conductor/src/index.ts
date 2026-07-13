@@ -15,6 +15,9 @@ export {
   type ConductorState,
   type FileEventKind,
   type FileLock,
+  type HumanSteeringDecision,
+  type HumanSteeringRequest,
+  type HumanSteeringResponse,
   type MultiplexerLayout,
   type MultiplexerPane,
   type PlanContract,
@@ -26,7 +29,12 @@ export {
 } from "./types";
 
 // Board (state machine + event emitter)
-export { Board, type BoardEventMap } from "./board";
+export { Board, type BoardEventMap, type BoardOptions } from "./board";
+export {
+  FileBoardStateStore,
+  parseConductorState,
+  type BoardStateStore
+} from "./persistence";
 
 // Role modules
 export { conductorCycle, staticPlanner, type ConductorOptions, type ConductorResult, type PartialTaskInput } from "./roles/conductor";
@@ -36,6 +44,20 @@ export { scoutCycle, type ScoutOptions, type ScoutResult } from "./roles/scout";
 
 // Multiplexer helpers
 export { defaultLayout, filterEventsForPane, tmuxScript } from "./mux";
+export {
+  createMuxBackend,
+  HerdrBackend,
+  TmuxBackend,
+  type MuxBackend,
+  type MuxBackendDescriptor,
+  type MuxBackendName,
+  type MuxCapabilityMatrix,
+  type MuxCommandResult,
+  type MuxCommandRunner,
+  type MuxLaunchSpec,
+  type MuxPane,
+  type MuxSession
+} from "./mux/backends";
 
 // hooks-core sink
 export { recordTerminalEvent, type HooksSinkOptions } from "./hooksSink";

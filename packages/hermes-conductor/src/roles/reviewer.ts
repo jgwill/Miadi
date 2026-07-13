@@ -25,6 +25,7 @@ export interface ReviewerResult {
   taskId: string;
   decision: "approved" | "rejected" | "deferred_to_human";
   notes?: string;
+  humanRequestId?: string;
 }
 
 /**
@@ -40,17 +41,19 @@ export async function reviewerCycle(board: Board, opts: ReviewerOptions): Promis
   for (const task of toReview) {
     let decision: ReviewerResult["decision"] = "approved";
     let notes: string | undefined;
+    let humanRequestId: string | undefined;
 
     try {
       const approved = await opts.review(task, task.completionArtifacts);
       decision = approved ? "approved" : "rejected";
 
       if (!approved && opts.humanGate) {
-        board.emitHumanRequired(
+        const request = board.requestHumanSteering(
           task.taskId,
           `Reviewer ${opts.agentId} rejected task "${task.title}". Confirm rejection or override to approve.`,
           opts.agentId
         );
+        humanRequestId = request.requestId;
         decision = "deferred_to_human";
       } else if (approved) {
         board.updateTaskStatus(task.taskId, "review_approved", opts.agentId);
@@ -62,11 +65,12 @@ export async function reviewerCycle(board: Board, opts: ReviewerOptions): Promis
       }
     } catch (err: unknown) {
       notes = `Review error: ${err instanceof Error ? err.message : String(err)}`;
-      board.emitHumanRequired(task.taskId, notes, opts.agentId);
+      const request = board.requestHumanSteering(task.taskId, notes, opts.agentId);
+      humanRequestId = request.requestId;
       decision = "deferred_to_human";
     }
 
-    results.push({ taskId: task.taskId, decision, notes });
+    results.push({ taskId: task.taskId, decision, notes, humanRequestId });
   }
 
   return results;

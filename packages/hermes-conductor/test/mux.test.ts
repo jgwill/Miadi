@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { defaultLayout, filterEventsForPane, tmuxScript } from "../src/mux";
+import { createMuxBackend, type MuxCommandRunner } from "../src/mux/backends";
 import { makeAgent, makeTerminalEvent } from "../src/types";
 
 test("defaultLayout creates board-summary pane + per-agent panes + file-events pane", () => {
@@ -52,4 +53,57 @@ test("tmuxScript produces a shell script with new-session", () => {
   assert.ok(script.includes("tmux new-session"));
   assert.ok(script.includes("test-session"));
   assert.ok(script.includes("tail -F"));
+});
+
+test("tmux and herdr implement the same backend interface", async () => {
+  const layout = defaultLayout("test-session", [makeAgent("builder", [], "b1")]);
+  const tmuxCalls: string[][] = [];
+  let tmuxPane = 0;
+  const tmuxRunner: MuxCommandRunner = async (command, args) => {
+    tmuxCalls.push([command, ...args]);
+    return { stdout: args[0]?.startsWith("new-") ? `%${++tmuxPane}\n` : "", stderr: "" };
+  };
+  const tmux = createMuxBackend("tmux");
+  const tmuxSession = await tmux.launch({ layout, eventLogDir: "/tmp/logs" }, tmuxRunner);
+  assert.equal(tmuxSession.provider, "tmux");
+  assert.equal(tmuxSession.panes.length, layout.panes.length);
+  assert.equal(tmux.descriptor.capabilities.agentStatus, false);
+  assert.ok(tmuxCalls.some((call) => call[1] === "send-keys"));
+
+  const herdrCalls: string[][] = [];
+  let nextPane = 0;
+  const herdrRunner: MuxCommandRunner = async (command, args) => {
+    herdrCalls.push([command, ...args]);
+    if (args[0] === "workspace" && args[1] === "create") {
+      return {
+        stdout: JSON.stringify({
+          result: {
+            workspace: { workspace_id: "w1" },
+            root_pane: { pane_id: "w1:p1" }
+          }
+        }),
+        stderr: ""
+      };
+    }
+    if (args[0] === "tab" && args[1] === "create") {
+      nextPane++;
+      return {
+        stdout: JSON.stringify({
+          result: {
+            tab: { tab_id: `w1:t${nextPane + 1}` },
+            root_pane: { pane_id: `w1:p${nextPane + 1}` }
+          }
+        }),
+        stderr: ""
+      };
+    }
+    return { stdout: "", stderr: "" };
+  };
+  const herdr = createMuxBackend("herdr");
+  const herdrSession = await herdr.launch({ layout, eventLogDir: "/tmp/logs" }, herdrRunner);
+  assert.equal(herdrSession.provider, "herdr");
+  assert.equal(herdrSession.providerSessionId, "w1");
+  assert.equal(herdrSession.panes.length, layout.panes.length);
+  assert.equal(herdr.descriptor.capabilities.agentStatus, true);
+  assert.ok(herdrCalls.some((call) => call[1] === "pane" && call[2] === "run"));
 });
