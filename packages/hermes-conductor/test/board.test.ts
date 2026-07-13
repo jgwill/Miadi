@@ -197,3 +197,23 @@ test("FileBoardStateStore restores assignments, locks, and run correlation", () 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("board remains paused until every human steering request is resumed", () => {
+  const board = new Board(makePlan());
+  board.start();
+  const first = makeTask({ title: "First gate", description: "one", priority: "normal" });
+  const second = makeTask({ title: "Second gate", description: "two", priority: "normal" });
+  board.addTasks([first, second]);
+
+  const firstRequest = board.requestHumanSteering(first.taskId, "Approve first?");
+  const secondRequest = board.requestHumanSteering(second.taskId, "Approve second?");
+  board.respondToHuman(firstRequest.requestId, { decision: "approve" });
+  board.resumeHumanSteering(firstRequest.requestId);
+
+  assert.equal(board.getState().status, "paused");
+  assert.equal(board.getState().humanSteering[secondRequest.requestId]?.status, "pending");
+
+  board.respondToHuman(secondRequest.requestId, { decision: "revise" });
+  board.resumeHumanSteering(secondRequest.requestId);
+  assert.equal(board.getState().status, "running");
+});

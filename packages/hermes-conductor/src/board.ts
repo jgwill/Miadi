@@ -389,7 +389,9 @@ export class Board extends EventEmitter<BoardEventMap> {
     task.updatedAt = now;
     request.status = "resumed";
     request.resumedAt = now;
-    this.state.status = "running";
+    const hasOutstandingHumanSteering = Object.values(this.state.humanSteering)
+      .some((candidate) => candidate.status !== "resumed");
+    this.state.status = hasOutstandingHumanSteering ? "paused" : "running";
     this.updateMetrics();
     this.emit_("agent",
       request.response.decision === "approve" ? "reviewer_approved" : "reviewer_rejected",

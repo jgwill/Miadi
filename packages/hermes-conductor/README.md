@@ -13,6 +13,12 @@
 - **Multiplexed terminal UX.** tmux and Herdr share one backend contract while retaining provider-scoped pane identities.
 - **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
 
+### v0.1 readiness boundary
+
+This release is a coordination **kernel**, ready to embed and evolve: an in-process board, atomic file-backed snapshots, durable human steering state, typed event correlation, and command-runner-injected tmux/Herdr launch adapters.
+
+It is not yet a hosted orchestration service. It does not launch reasoning agents by itself, provide a database/checkpointer, implement LangGraph, or expose full multiplexer event-subscription APIs. Those remain V2 integration work rather than hidden claims of v0.1.
+
 ---
 
 ## Installation
