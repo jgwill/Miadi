@@ -18,7 +18,7 @@
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/episodic-memory-schema",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jgwill/Miadi.git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/episodic-memory-schema"
   },
   "type": "module",
@@ -43,7 +43,7 @@
     "build": "tsc",
     "type-check": "tsc --noEmit",
     "test": "npm run build && node --test test/*.test.mjs",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
