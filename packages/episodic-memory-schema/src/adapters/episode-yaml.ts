@@ -16,6 +16,7 @@ import {
   isRecord,
   observationId,
   resolveSiblingPath,
+  tryValidateRelativePath,
   validateRelativePath,
 } from "./common.js"
 import type { JsonRecord } from "./common.js"
@@ -290,6 +291,7 @@ function observeLineage(
   }
 
   const relations: EpisodeRelation[] = []
+  const unmappedLineage: Record<string, unknown> = {}
   const mappings: Array<[string, EpisodeRelationKind]> = [
     ["continues_from", "continues-from"],
     ["relates_to", "related-to"],
@@ -305,16 +307,19 @@ function observeLineage(
         message: `Lineage field '${field}' must be an array when present.`,
         path: `lineage.${field}`,
       })
+      unmappedLineage[field] = cloneValue(entries)
       continue
     }
 
+    const rejectedEntries: unknown[] = []
     entries.forEach((entry, index) => {
       const relation = observeRelationEntry(entry, kind, field, index, diagnostics)
       if (relation !== undefined) relations.push(relation)
+      else rejectedEntries.push(cloneValue(entry))
     })
+    if (rejectedEntries.length > 0) unmappedLineage[field] = rejectedEntries
   }
 
-  const unmappedLineage: Record<string, unknown> = {}
   for (const [key, child] of Object.entries(value)) {
     if (!mappings.some(([field]) => field === key)) {
       unmappedLineage[key] = cloneValue(child)
@@ -347,7 +352,17 @@ function observeRelationEntry(
       const remainder = cloneRecordExcept(entry, ["episode"])
       if (Object.keys(remainder).length > 0) metadata = remainder
     } else if (typeof entry.path === "string" && entry.path.length > 0) {
-      target = { kind: "path", value: entry.path }
+      const relativeTargetPath = tryValidateRelativePath(entry.path)
+      if (relativeTargetPath === undefined) {
+        diagnostics.push({
+          level: "warning",
+          code: "episode-yaml.unsafe-lineage-path",
+          message: "Path-only lineage targets must be relative and must not contain traversal.",
+          path: `${path}.path`,
+        })
+        return undefined
+      }
+      target = { kind: "path", value: relativeTargetPath }
       const remainder = cloneRecordExcept(entry, ["path"])
       if (Object.keys(remainder).length > 0) metadata = remainder
     }

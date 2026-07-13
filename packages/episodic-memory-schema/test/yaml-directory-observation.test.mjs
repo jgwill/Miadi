@@ -101,6 +101,40 @@ test("projects Episode 076 continuation and related-episode lineage", async () =
   )
 })
 
+test("validates path-only lineage targets and preserves rejected source values", () => {
+  const observation = observeEpisodeYamlManifest(
+    {
+      lineage: {
+        relates_to: [
+          { path: "episodes/episode-075", role: "relative-target" },
+          { path: "/srv/private/episode-074" },
+          { path: "../episode-068" },
+        ],
+      },
+    },
+    { relativePath: episode076Path },
+  )
+
+  assert.deepEqual(observation.relations, [
+    {
+      id: "relation:related-to:path:episodes%2Fepisode-075:0",
+      kind: "related-to",
+      target: { kind: "path", value: "episodes/episode-075" },
+      metadata: { role: "relative-target" },
+    },
+  ])
+  assert.deepEqual(observation.unmappedFields.lineage, {
+    relates_to: [
+      { path: "/srv/private/episode-074" },
+      { path: "../episode-068" },
+    ],
+  })
+  assert.equal(
+    observation.diagnostics.filter(({ code }) => code === "episode-yaml.unsafe-lineage-path").length,
+    2,
+  )
+})
+
 test("accepts a Date produced by a YAML parser and preserves invalid metadata diagnostically", () => {
   const parsedDate = new Date("2026-06-21T00:00:00.000Z")
   const valid = observeEpisodeYamlManifest(
