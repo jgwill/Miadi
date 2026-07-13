@@ -38,12 +38,13 @@ export interface ArtifactReference {
   metadata: Record<string, unknown>
 }
 
-export type EpisodeRelationKind = "related-to" | "branch-of"
+export type EpisodeRelationKind = "related-to" | "branch-of" | "continues-from"
 
 export interface EpisodeRelation {
   id: string
   kind: EpisodeRelationKind
   target: EpisodeIdentityCandidate
+  metadata?: Record<string, unknown>
 }
 
 export interface CompatibilityDiagnostic {
@@ -60,6 +61,10 @@ export interface EpisodeSourceMetadata {
   updated?: string
   notes?: string
   skillSeeds?: string[]
+  date?: string
+  status?: string
+  sessionTitle?: string
+  primaryIssue?: string
 }
 
 export interface EpisodeObservation {
@@ -78,4 +83,25 @@ export interface EpisodeObservation {
 export interface ObserveCompositionManifestOptions {
   relativePath: string
   zone?: "composition-intake"
+}
+
+export interface ObserveEpisodeYamlManifestOptions {
+  relativePath: string
+  zone?: "chronicle"
+}
+
+export interface EpisodeDirectoryEntry {
+  relativePath: string
+  type?: "file" | "directory"
+  size?: number
+  modifiedAt?: string
+}
+
+export interface EpisodeDirectorySnapshot {
+  entries: readonly (string | EpisodeDirectoryEntry)[]
+}
+
+export interface ObserveEpisodeDirectoryOptions {
+  relativePath: string
+  zone?: "chronicle"
 }

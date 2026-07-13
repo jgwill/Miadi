@@ -8,8 +8,17 @@ import type {
   EpisodeSourceMetadata,
   ObserveCompositionManifestOptions,
 } from "../observation.js"
-
-type JsonRecord = Record<string, unknown>
+import {
+  cloneRecordExcept,
+  cloneValue,
+  extractEpisodeNumber,
+  inferArtifactKind,
+  isRecord,
+  observationId,
+  resolveSiblingPath,
+  validateRelativePath,
+} from "./common.js"
+import type { JsonRecord } from "./common.js"
 
 const STRUCTURALLY_PROJECTED_TOP_LEVEL_FIELDS = new Set([
   "clips",
@@ -30,7 +39,7 @@ export function observeCompositionManifest(
   options: ObserveCompositionManifestOptions,
 ): EpisodeObservation {
   const relativePath = validateRelativePath(options.relativePath)
-  const id = observationId(relativePath)
+  const id = observationId("composition-json", relativePath)
   const base: EpisodeObservation = {
     id,
     zone: options.zone ?? "composition-intake",
@@ -182,7 +191,7 @@ function observeArtifacts(
       })
       return
     }
-    const kind = inferArtifactKind(defaultKind, entry.filename)
+    const kind = inferArtifactKind(entry.filename, defaultKind)
     const metadata = cloneRecordExcept(entry, ["filename", "label", "source"])
     const artifact: ArtifactReference = {
       id: `artifact:${kind}:${encodeURIComponent(relativePath)}:${index}`,
@@ -272,82 +281,4 @@ function preserveUnmappedFields(
     }
   }
   return unmapped
-}
-
-function validateRelativePath(value: string): string {
-  if (typeof value !== "string" || value.length === 0) {
-    throw new TypeError("relativePath must be a non-empty relative path")
-  }
-  if (value.startsWith("/") || value.startsWith("\\") || /^[A-Za-z]:[\\/]/.test(value)) {
-    throw new TypeError("relativePath must not be absolute")
-  }
-  if (value.includes("\\")) {
-    throw new TypeError("relativePath must use forward slashes")
-  }
-  const segments = value.split("/")
-  if (segments.some((segment) => segment === "..")) {
-    throw new TypeError("relativePath must not contain '..' traversal")
-  }
-  const normalized = segments
-    .filter((segment) => segment !== "." && segment !== "")
-    .join("/")
-  if (normalized.length === 0) {
-    throw new TypeError("relativePath must identify a source document")
-  }
-  return normalized
-}
-
-function observationId(relativePath: string): string {
-  return `episode-observation:composition-json:${encodeURIComponent(relativePath)}`
-}
-
-function resolveSiblingPath(
-  sourceDocumentPath: string,
-  artifactPath: string,
-): string | undefined {
-  if (
-    artifactPath.length === 0 ||
-    artifactPath.startsWith("/") ||
-    artifactPath.startsWith("\\") ||
-    /^[A-Za-z]:[\\/]/.test(artifactPath) ||
-    artifactPath.includes("\\") ||
-    artifactPath.split("/").some((segment) => segment === "..")
-  ) {
-    return undefined
-  }
-  const directoryEnd = sourceDocumentPath.lastIndexOf("/")
-  const directory = directoryEnd === -1 ? "" : sourceDocumentPath.slice(0, directoryEnd + 1)
-  return `${directory}${artifactPath}`
-}
-
-function inferArtifactKind(defaultKind: ArtifactKind, filename: string): ArtifactKind {
-  if (defaultKind !== "transcript") return defaultKind
-  return /(?:transcript|transcription)/i.test(filename) ? "transcript" : "text"
-}
-
-function extractEpisodeNumber(value: string): string | undefined {
-  const match = /(?:^|[^a-z0-9])ep(?:isode)?[-_ ]*0*(\d{1,4})(?=$|[^0-9])/i.exec(value)
-  return match?.[1]
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function cloneRecordExcept(input: JsonRecord, excluded: string[]): Record<string, unknown> {
-  const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(input)) {
-    if (!excluded.includes(key)) result[key] = cloneValue(value)
-  }
-  return result
-}
-
-function cloneValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(cloneValue)
-  if (isRecord(value)) {
-    const clone: Record<string, unknown> = {}
-    for (const [key, child] of Object.entries(value)) clone[key] = cloneValue(child)
-    return clone
-  }
-  return value
 }

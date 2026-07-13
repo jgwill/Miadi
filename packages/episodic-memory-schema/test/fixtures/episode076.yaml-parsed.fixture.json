@@ -1,0 +1,31 @@
+{
+  "episode": 76,
+  "title": "Plan-to-Episode Pipeline",
+  "date": "2026-06-21",
+  "status": "first-response-produced",
+  "session_title": "ep076",
+  "primary_issue": "miadisabelle/workspace#55",
+  "lineage": {
+    "continues_from": [
+      {
+        "episode": 75,
+        "path": "/srv/miadi/episodes/miadi-chronicle/2026-06-21-episode-075-claude-plans-dothome-concepts"
+      }
+    ],
+    "relates_to": [
+      { "episode": 74 },
+      { "episode": 68 }
+    ],
+    "review_state": "historical-source"
+  },
+  "artifacts": {
+    "script": "episode076-first-response-script.txt",
+    "mp3": "episode076-first-response.mp3",
+    "part_1_intention_decomposition": {
+      "note": "PDE/initial-intention-decomposition-part-1.md",
+      "script": "episode076-part-1-intention-decomposition-script.txt",
+      "mp3": "episode076-part-1-intention-decomposition.mp3"
+    }
+  },
+  "promotion_note": "Representative parsed fixture; source remains authoritative."
+}

@@ -122,10 +122,26 @@ authored schema before they can be inspected. The additive observation API reads
 a source into a deterministic, diagnostic-rich description without rewriting it:
 
 ```ts
-import { observeCompositionManifest } from "@miadi/episodic-memory-schema"
+import {
+  observeCompositionManifest,
+  observeEpisodeDirectory,
+  observeEpisodeYamlManifest
+} from "@miadi/episodic-memory-schema"
 
-const observation = observeCompositionManifest(compositionJson, {
+const composition = observeCompositionManifest(compositionJson, {
   relativePath: "ep097-ceremony-agent-skills/composition.json"
+})
+
+// Parsing YAML is intentionally caller-owned.
+const manifest = observeEpisodeYamlManifest(parsedEpisodeYaml, {
+  relativePath: "2026-06-21-episode-076-plan-to-episode-pipeline/episode.yaml"
+})
+
+// Directory traversal is also caller-owned; pass a read-only snapshot.
+const inferred = observeEpisodeDirectory({
+  entries: ["AGENTS.md", "AUDIO-MANIFEST.md", "source-ledger.md"]
+}, {
+  relativePath: "2026-06-21-episode-075-claude-plans-dothome-concepts"
 })
 ```
 
@@ -134,9 +150,11 @@ artifact references, episode relations, compatibility diagnostics, and fields
 that were not structurally projected. Its identity is derived from the source
 path rather than from an episode number alone.
 
-The first adapter supports `composition.json`. Episode YAML, directory inference,
-and projection into strict `EpisodicMemory` are intentionally separate future
-adapters; observation never silently promotes or modifies source material.
+The adapters cover composition manifests, already-parsed `episode.yaml`
+manifests, and caller-supplied directory snapshots. They have no filesystem or
+YAML-parser dependency. Projection into strict `EpisodicMemory` remains a
+separate, explicit future operation; observation never silently promotes or
+modifies source material.
 
 ---
 
