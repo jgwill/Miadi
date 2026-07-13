@@ -1,0 +1,23 @@
+{
+  "source": "Episode 075 descriptor-light Chronicle directory",
+  "entries": [
+    { "relativePath": ".claude/settings.local.json", "size": 171 },
+    { "relativePath": "AGENTS.md", "size": 3554 },
+    { "relativePath": "AUDIO-MANIFEST.md", "size": 960 },
+    { "relativePath": "CLAUDE.md", "size": 49 },
+    { "relativePath": "PATHS.md", "size": 74 },
+    {
+      "relativePath": "RESUME-initiator-of-miadi-episode-076-plan-to-episode-pipeline.2606211640.ef1b470c-87b2-4e66-b969-fa5e63f830f7.sh",
+      "size": 181
+    },
+    {
+      "relativePath": "branches/episode-068-plan-review-audio-steering.md",
+      "size": 3469
+    },
+    {
+      "relativePath": "resources/youtube-feed-CNMnmN0ELiM-episode068-plan-review-discussion.md",
+      "size": 2569
+    },
+    { "relativePath": "source-ledger.md", "size": 3736 }
+  ]
+}

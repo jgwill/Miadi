@@ -1,6 +1,6 @@
 {
   "name": "@miadi/episodic-memory-schema",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "TypeScript types and JSON Schema for episodic memory — the durable session-to-session memory layer in the Miadi orchestration kit. Narrative layer is NCP-aligned; provenance layer is W3C PROV-DM and OAIS-informed.",
   "keywords": [
     "miadi",
@@ -18,7 +18,7 @@
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/episodic-memory-schema",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jgwill/Miadi.git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/episodic-memory-schema"
   },
   "type": "module",
@@ -42,7 +42,8 @@
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
-    "prepublishOnly": "pnpm build"
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
