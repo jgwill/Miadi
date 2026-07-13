@@ -1,2 +1,0 @@
-$ pnpm --filter @miadi/hermes-conductor build
-$ ../../node_modules/.bin/tsc -p tsconfig.build.json
