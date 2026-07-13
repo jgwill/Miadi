@@ -109,6 +109,20 @@ from future relationships. Name the weakest required link, the top three likely
 failure modes, and the focused probe or test that will expose them. Run that
 probe before spawning agents or expanding scope.
 
+Use a Medicine Wheel cycle for coordination: Center holds human intent; East
+names the outcome; South grounds relationships and evidence; West chooses
+`PROCEED`, `REDIRECT`, or `STOP`; North produces executable or visible value;
+Center returns evidence and learning. Do not remain in East/South by repeatedly
+steering planning agents.
+
+Proceed without extra validation for reversible, bounded, locally testable work
+inside the agreed result. Redirect autonomously to a smaller proof when it stays
+inside that result. Stop and return to the human only for changed product
+meaning, consequential tradeoffs, missing authority/capability, destructive or
+external actions, publication/deployment/merge, material cost/exposure, or an
+exhausted coordination budget. If stopping is required, stop downstream agents;
+do not continue steering them while asking for guidance.
+
 Plans, issue bodies, Episode records, responsibility tables, and review verdicts
 do not count as implementation progress. After two consecutive coordination
 turns without executable or visible advancement, stop and return to the human

@@ -67,23 +67,82 @@ Evidence priority:
 
 When evidence conflicts, use the higher source and record the discrepancy briefly.
 
+## Medicine Wheel coordination cycle
+
+Use the directions as movement, not decoration:
+
+| Position | Coordination responsibility | Required output |
+|---|---|---|
+| Center | Hold human intent and authority | one-sentence desired result and initiative boundary |
+| East | Open intention and possibility | smallest visible outcome |
+| South | Ground relationships and evidence | dependency/failure preflight and weakest-link probe |
+| West | Reflect, synthesize, and decide | `PROCEED`, `REDIRECT`, or `STOP` |
+| North | Manifest wisdom through action | executable behavior or visible artifact |
+| Center | Close and return | evidence, learning, and next bounded cycle |
+
+A cycle that does not reach North is not automatically a reason for another planning cycle. At West, the coordinator must choose:
+
+### PROCEED
+
+Act without another human approval when the action is:
+
+- inside the stated desired result and current slice;
+- reversible and non-destructive;
+- performed in a clean/safe workspace;
+- locally testable;
+- free of publication, live activation, new credentials, material cost, or external disclosure.
+
+Examples: inspect evidence, create a clean worktree, write a focused failing test, implement the bounded behavior, run checks, or stop a looping sub-agent.
+
+### REDIRECT
+
+Redirect autonomously to a smaller proof when the current path is not advancing but the new path remains inside the original desired result. State the redirect at the next checkpoint; do not ask permission merely to become simpler.
+
+Examples: accept an explicit plan file before automating hooks; prove Mia + Miette output before wiring Medicine Wheel; use a mocked consumer contract before live persistence.
+
+### STOP
+
+Stop downstream work and return to the human when:
+
+- the desired result or product meaning must change;
+- two materially different product choices require human preference;
+- authority, consent, credentials, cost, publication, deployment, merge, or external data exposure changes;
+- a destructive/irreversible operation is needed;
+- a required capability is absent and the fallback changes the result;
+- the coordination budget is exceeded or the same blocker repeats.
+
+Stopping means stop. Do not keep steering a model while reporting that a checkpoint is needed.
+
+### Avoid validation anxiety
+
+The human owns direction and consequential boundaries, not every reversible step. Do not ask permission for routine evidence reading, tests, local implementation, safe worktree creation, or simplifying a path within the accepted outcome.
+
+Use at most one planned human checkpoint per cycle unless a STOP condition appears. Default to initiative inside the envelope and transparent reporting afterward.
+
+If a downstream model returns another plan after the review budget is exhausted, do not steer it again. End that lane, make the West decision yourself, and either implement the smallest proof or STOP with one recommendation.
+
 ## Default next-time operating plan
 
-### 1. Align
+### 1. Align — Center and East
 
 - Read direct evidence and current contracts.
 - Restate the desired result in the human's language, not package architecture.
 - If the interpretation expands scope, changes the product, or introduces another service/package, return to the human before proceeding.
 - Name the simplest useful end-to-end path.
 
-### 2. Build the smallest proof
+### 2. Ground and decide — South and West
+
+- Run the dependency/failure preflight and weakest-link probe.
+- Choose `PROCEED`, `REDIRECT`, or `STOP`; do not outsource the choice to another plan review.
+
+### 3. Build the smallest proof — North
 
 - Prefer one failing test, one implementation, and one observable output.
 - Architecture work is allowed only where needed to keep that slice truthful and replaceable.
 - Do not make future integrations prerequisites for current value.
 - A plan or review document is not progress unless planning/review was the requested deliverable.
 
-### 3. Demonstrate
+### 4. Demonstrate and return — Center
 
 Return with evidence the human can inspect:
 
@@ -92,11 +151,11 @@ Return with evidence the human can inspect:
 - concrete artifact or UI state;
 - what remains absent.
 
-### 4. Add one relationship at a time
+### 5. Add one relationship at a time
 
 After the proof works, add integrations separately. Each integration gets its own acceptance checkpoint. Do not collapse runtime, persistence, UI, publication, and ceremony into one wave.
 
-### 5. Harden and release only after value exists
+### 6. Harden and release only after value exists
 
 Security, packaging, clean install, independent review, publication, and activation are gates around working behavior—not substitutes for it.
 
