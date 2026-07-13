@@ -244,7 +244,8 @@ export class Board extends EventEmitter<BoardEventMap> {
       if (!expired) {
         this.emit_("file", "lock_conflict_detected",
           `Lock conflict on ${filepath}: held by ${existing.ownerAgentId}, requested by ${agentId}`,
-          { filepath, existingOwner: existing.ownerAgentId, requester: agentId }, agentId);
+          { filepath, existingOwner: existing.ownerAgentId, requester: agentId },
+          agentId, taskId, filepath);
         return null;
       }
     }
@@ -268,7 +269,7 @@ export class Board extends EventEmitter<BoardEventMap> {
     delete this.state.fileLocks[filepath];
     this.emit_("file", "file_unlocked", `${agentId} released ${filepath}`, {
       filepath, agentId
-    }, agentId, undefined, filepath);
+    }, agentId, lock.taskId, filepath);
     return true;
   }
 

@@ -98,6 +98,24 @@ test("unlockFile releases the lock", () => {
   assert.equal(board.getState().fileLocks["src/bar.ts"], undefined);
 });
 
+test("file lock lifecycle events preserve task correlation", () => {
+  const board = new Board(makePlan());
+  board.start();
+  const task = makeTask({ title: "Correlated lock", description: "trace me", priority: "normal" });
+  board.addTasks([task]);
+
+  board.lockFile("src/correlated.ts", "builder-1", task.taskId);
+  board.lockFile("src/correlated.ts", "builder-2", task.taskId);
+  board.unlockFile("src/correlated.ts", "builder-1");
+
+  const events = board.getState().terminalEvents.filter((event) =>
+    event.filepath === "src/correlated.ts"
+  );
+  assert.equal(events.length, 3);
+  assert.ok(events.every((event) => event.taskId === task.taskId));
+  assert.ok(events.every((event) => event.correlationId === task.correlationId));
+});
+
 test("expireFileLocks removes expired locks", () => {
   const board = new Board(makePlan());
   board.start();

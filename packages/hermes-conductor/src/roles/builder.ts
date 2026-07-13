@@ -18,7 +18,7 @@ export interface BuilderOptions {
 
 export interface BuilderResult {
   taskId: string;
-  status: "done" | "failed";
+  status: "done" | "failed" | "blocked";
   artifacts: CompletionArtifact[];
   error?: string;
 }
@@ -35,11 +35,25 @@ export async function builderCycle(board: Board, opts: BuilderOptions): Promise<
   const task = board.getTask(taskId);
   if (!task || task.status !== "assigned") return null;
 
-  // Lock related files
+  // Lock every related file before starting. Partial ownership is unsafe:
+  // release anything acquired and leave the task blocked for later steering.
   const acquiredLocks: string[] = [];
   for (const filepath of task.relatedFiles) {
     const lock = board.lockFile(filepath, opts.agentId, taskId);
-    if (lock) acquiredLocks.push(filepath);
+    if (!lock) {
+      for (const acquired of acquiredLocks) {
+        board.unlockFile(acquired, opts.agentId);
+      }
+      board.updateTaskStatus(taskId, "blocked", opts.agentId);
+      board.unassign(opts.agentId);
+      return {
+        taskId,
+        status: "blocked",
+        artifacts: [],
+        error: `Unable to acquire required file lock: ${filepath}`
+      };
+    }
+    acquiredLocks.push(filepath);
   }
 
   board.updateTaskStatus(taskId, "in_progress", opts.agentId);
@@ -62,10 +76,9 @@ export async function builderCycle(board: Board, opts: BuilderOptions): Promise<
     for (const filepath of acquiredLocks) {
       board.unlockFile(filepath, opts.agentId);
     }
-    if (status === "done") {
-      // Builder goes idle; conductor may reassign
-      board.unassign(opts.agentId);
-    }
+    // Whether work completed or failed, the builder is available for the next
+    // assignment. The task retains its terminal status for conductor steering.
+    board.unassign(opts.agentId);
   }
 
   return { taskId, status, artifacts, error };

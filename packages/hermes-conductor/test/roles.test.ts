@@ -64,6 +64,58 @@ test("builder cycle executes task and marks review_requested", async () => {
   assert.equal(taskState?.status, "review_requested");
 });
 
+test("builder cycle does not execute when a related file lock conflicts", async () => {
+  const board = new Board(plan());
+  board.start();
+
+  const builder = makeAgent("builder", ["typescript"], "blocked-builder");
+  board.registerAgent(builder);
+  const task = makeTask({
+    title: "Protected task",
+    description: "must not run without every lock",
+    priority: "high",
+    relatedFiles: ["src/shared.ts"]
+  });
+  board.addTasks([task]);
+  board.assign(builder.agentId, task.taskId);
+  board.lockFile("src/shared.ts", "other-builder", "other-task");
+
+  let executed = false;
+  const result = await builderCycle(board, {
+    agentId: builder.agentId,
+    execute: async () => {
+      executed = true;
+      return [];
+    }
+  });
+
+  assert.equal(executed, false);
+  assert.equal((result as { status?: string } | null)?.status, "blocked");
+  assert.equal(board.getTask(task.taskId)?.status, "blocked");
+  assert.equal(board.getState().assignments[builder.agentId], undefined);
+  assert.equal(board.getAgent(builder.agentId)?.status, "idle");
+});
+
+test("builder failure releases its assignment and returns the agent to idle", async () => {
+  const board = new Board(plan());
+  board.start();
+
+  const builder = makeAgent("builder", [], "failing-builder");
+  board.registerAgent(builder);
+  const task = makeTask({ title: "Failing task", description: "throws", priority: "normal" });
+  board.addTasks([task]);
+  board.assign(builder.agentId, task.taskId);
+
+  const result = await builderCycle(board, {
+    agentId: builder.agentId,
+    execute: async () => { throw new Error("boom"); }
+  });
+
+  assert.equal(result?.status, "failed");
+  assert.equal(board.getState().assignments[builder.agentId], undefined);
+  assert.equal(board.getAgent(builder.agentId)?.status, "idle");
+});
+
 test("reviewer cycle approves task and marks done", async () => {
   const board = new Board(plan());
   board.start();
