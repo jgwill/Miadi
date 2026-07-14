@@ -49,6 +49,7 @@ Use these anchors when choosing commit and PR traceability:
   orchestration
 - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
 - `jgwill/Miadi#262` - self-referential loops and deep-search survey
+- `jgwill/Miadi#467` - package dependency truth rules after PR #465
 
 No commit should land without an issue reference in the subject or body.
 
@@ -126,9 +127,23 @@ minimum research bar when the user asks for EURY grounding.
 | `@miadi/a2a-contracts` | 0.1.1 | HAWK-inspired A2A v2 contract types |
 | `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
 | `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
-| `@miadi/hooks-core` | 0.3.0 | Hook taxonomy, event envelope, validators |
+| `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelope, validators |
 
-Consume from `/a/src/Miadi-18/packages/` workspace via pnpm workspace resolution.
+Consume from this checkout's `packages/*` workspace via pnpm workspace resolution.
+
+Before adding or reviewing a package-to-package dependency, inspect the sibling
+package directly from the consuming package's `../` directory:
+
+```bash
+for f in ../*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done
+```
+
+Use the real package name and scope from the sibling manifest. Do not leave
+masked or fictional scopes such as `@******/...` in `package.json`, source,
+tests, examples, or README files. For local workspace packages, prefer
+`workspace:*` unless the issue explicitly requires testing a published version.
+Any package manifest change must update `pnpm-lock.yaml` and include install,
+build, and test verification, or record the exact blocker.
 
 ## Runtime Boundaries
 
