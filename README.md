@@ -1,26 +1,26 @@
-# Episode 114 review of PR #465
+# Episode 114 final review of PR #465
 
-This branch contains the **human review result** for https://github.com/jgwill/Miadi/pull/465.
+PR #465 is **merged**: https://github.com/jgwill/Miadi/pull/465
 
-It is not a second implementation branch. The code under review remains on:
-
-```text
-copilot/ep114a-miadi-hermes-agent-coordinator-260706
-```
+This branch contains the human-facing review result. It is not an implementation branch or a second persistent worktree.
 
 ## Start here
 
-- [Read the technical overview, Miette perspective, verdict, and revision request](PR-465-REVIEW.md)
-- [Play the technical overview MP3](audio/pr-465-technical-overview.mp3)
-- [Play Miette's relational perspective MP3](audio/pr-465-miette-perspective.mp3)
-- [Open the review issue](https://github.com/jgwill/Miadi/issues/466)
+- [Read the final technical overview and Miette perspective](PR-465-REVIEW.md)
+- [Play the final combined relational perspective MP3](audio/pr-465-miette-perspective.mp3)
+- [Play the initial technical overview MP3](audio/pr-465-technical-overview.mp3)
+- [Review issue #466](https://github.com/jgwill/Miadi/issues/466)
 
 ## Decision
 
-**Revise before merge.**
+**Ready and merged as `@miadi/hermes-conductor` v0.1.0.**
 
-The current package is a useful in-memory board kernel, but PR #465 conflicts with `main` and still needs durable state/resume, durable human steering, shared event correlation, a neutral tmux/herdr boundary, and one end-to-end coordination test.
+Reviewed head: `8c6103294085b0ed1e371a0303fafa16969fcda8`
 
-## Local worktrees
+Squash merge: `f5ed7b4ca9cf7582dab18091a6732e08afa6d773`
 
-Only the `465-...` code worktree needs to remain under `/a/ws/jgwill/Miadi/`. The temporary `466-...` review worktree is removed after this branch is pushed. The remote branch and issue remain available through GitHub.
+The v0.1 package is an embeddable coordination kernel: durable file-backed state, resumable human steering, correlated events, lock-safe builder execution, and tmux/Herdr launch adapters. Hosted orchestration, database checkpointing, LangGraph integration, real agent launch, and full multiplexer event subscriptions remain explicit V2 work.
+
+## Local worktree rule
+
+The PR code worktree was used for implementation and verification. This review branch is updated through a temporary `/tmp` worktree that is removed after push; it does not remain under `/a/ws/jgwill/Miadi`.
