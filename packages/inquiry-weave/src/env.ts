@@ -9,17 +9,20 @@
 export const DEFAULT_INQUIRY_ROOT = "/src/IAIP/prototypes/artefacts"
 export const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
 export const DEFAULT_INQUIRY_REPO = "miadisabelle/Etuaptmumk-RSM"
+export const DEFAULT_MW_URL = "http://192.168.2.30:3940"
 
 export interface WeaveEnvOptions {
   inquiryRoot?: string
   chronicleRoot?: string
   repo?: string
+  mwUrl?: string
 }
 
 export interface WeaveEnv {
   inquiryRoot: string
   chronicleRoot: string
   repo: string
+  mwUrl: string
 }
 
 function firstNonEmpty(...values: (string | undefined)[]): string | undefined {
@@ -40,5 +43,6 @@ export function resolveEnv(
     chronicleRoot:
       firstNonEmpty(options.chronicleRoot, env.MIADI_CHRONICLE_ROOT) ?? DEFAULT_CHRONICLE_ROOT,
     repo: firstNonEmpty(options.repo, env.MIADI_INQUIRY_REPO) ?? DEFAULT_INQUIRY_REPO,
+    mwUrl: firstNonEmpty(options.mwUrl, env.MW_API_URL) ?? DEFAULT_MW_URL,
   }
 }

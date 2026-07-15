@@ -4,7 +4,7 @@ Companion specs (the other two lanterns of this workstream):
 - `medicine-wheel:rispecs/inquiry-weave-registration.spec.md` — the storage side
 - `forgewright:rispecs/09-inquiry-weave-visibility.spec.md` — the rendering side (branch `4-plan-episode-visibility`, kin to `08-medicine-wheel-integration.spec.md`)
 
-Status: **spec-only**. Nothing here is implemented in @miadi/inquiry-weave v0.
+Status: **implemented in v0.2** — `register` targets `POST {MW_API_URL}/api/inquiry-weaves` as pinned below.
 
 ## Reverse Engineering (current reality)
 

@@ -43,9 +43,10 @@ inquiry-weave promote  --artefact <name|path> (--episode <ref> | --new-episode <
 inquiry-weave inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner/repo] [--no-issue]
 inquiry-weave sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
 inquiry-weave status   (--episode <ref> | --artefact <ref>) [--json]
+inquiry-weave register (--episode <ref> | --artefact <ref>) [--dry-run]
 ```
 
-Global flags: `--inquiry-root`, `--chronicle-root`, `--repo`, `--dry-run`, `--json`.
+Global flags: `--inquiry-root`, `--chronicle-root`, `--repo`, `--mw-url`, `--dry-run`, `--json`.
 Exit codes: `0` ok, `1` operational error, `2` usage/resolution error (ambiguous episode
 numbers list their candidates — duplicates exist in the wild).
 
@@ -57,6 +58,7 @@ numbers list their candidates — duplicates exist in the wild).
 | `MIADI_CHRONICLE_ROOT` | — | `/srv/miadi/episodes/miadi-chronicle` |
 | `MIADI_INQUIRY_REPO` | — | `miadisabelle/Etuaptmumk-RSM` |
 | `INQUIRY_WEAVE_ISSUE_LIB` | → `/a/src/scripts/fn_github_issue.sh` → `/src/scripts/fn_github_issue.sh` | — |
+| `MW_API_URL` | — | `http://192.168.2.30:3940` |
 
 ## Metadata contract
 
@@ -136,11 +138,14 @@ an explicit `owner/repo`. The created identity is parsed from stdout (`* owner/r
 and recorded straight into `.weave.yaml`. Issue title convention: the artefact's absolute
 path (as with #245). `--no-issue` skips creation.
 
-## Medicine-wheel registration & forgewright visibility (spec-only)
+## Medicine-wheel registration & forgewright visibility
 
-The future `inquiry-weave register` will project `WeaveRecord` (exported from this
-package as the seam) into medicine-wheel storage so forgewright can render Inquiry
-Weaves in episode views. Nothing is implemented in v0 — see the RISE specs:
+`inquiry-weave register` (v0.2) projects each woven relation into medicine-wheel:
+`POST {MW_API_URL}/api/inquiry-weaves`, upsert key
+`inquiry-weave:<episode.path>:<artefact.id>`. Registration moves metadata only —
+weave files on disk stay authoritative; an unreachable medicine-wheel reports and
+exits `1` without touching them. Forgewright renders the registered weaves in its
+episode views. The contract lives in the RISE specs:
 
 - `rispecs/medicine-wheel-registration.spec.md` (this package)
 - `medicine-wheel:rispecs/inquiry-weave-registration.spec.md`

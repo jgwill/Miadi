@@ -25,6 +25,7 @@ import { createIssue, IssueCreationError } from "./issue.js"
 import { relate, type RelateResult } from "./relate.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
+import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
 import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 
 export interface CliStreams {
@@ -47,11 +48,13 @@ Commands:
   inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner/repo] [--no-issue]
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
+  register (--episode <ref> | --artefact <ref>) [--dry-run]
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
   --chronicle-root <dir>  (default: $MIADI_CHRONICLE_ROOT)
   --repo <owner/repo>     (default: $MIADI_INQUIRY_REPO)
+  --mw-url <url>          (default: $MW_API_URL)
   --dry-run --json --help
 
 The package relates and syncs; it never generates inquiry content.
@@ -67,6 +70,7 @@ const VALUE_FLAGS = new Set([
   "new-episode",
   "inquiry-root",
   "chronicle-root",
+  "mw-url",
 ])
 const BOOLEAN_FLAGS = new Set(["no-issue", "all", "dry-run", "json", "help"])
 
@@ -344,12 +348,50 @@ async function commandStatus(context: CommandContext): Promise<number> {
   return 0
 }
 
+function registerLines(result: RegisterResult): string[] {
+  const verb = result.dryRun ? "would register" : "registered"
+  const lines = [
+    `${verb}: ${result.registered.length} weave(s) -> ${result.mwUrl}/api/inquiry-weaves`,
+  ]
+  for (const weave of result.registered) {
+    lines.push(`  ${weave.id} [${weave.state}]`)
+    for (const diagnostic of weave.diagnostics) lines.push(`    note: ${diagnostic}`)
+  }
+  return lines
+}
+
+async function commandRegister(context: CommandContext): Promise<number> {
+  const artefactRef = stringFlag(context.flags, "artefact")
+  const episodeRef = stringFlag(context.flags, "episode")
+  if ((artefactRef === undefined) === (episodeRef === undefined)) {
+    throw new UsageError("register needs exactly one of --episode or --artefact")
+  }
+  const options = {
+    dryRun: context.flags.get("dry-run") === true,
+    now: context.now,
+  }
+  const result = episodeRef
+    ? await registerEpisode(
+        context.env,
+        await resolveEpisode(context.env.chronicleRoot, episodeRef),
+        options,
+      )
+    : await registerArtefact(
+        context.env,
+        resolveArtefact(context.env.inquiryRoot, artefactRef!),
+        options,
+      )
+  emit(context, result, registerLines(result))
+  return 0
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   promote: commandPromote,
   inquire: commandInquire,
   sync: commandSync,
   status: commandStatus,
+  register: commandRegister,
 }
 
 export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
@@ -370,6 +412,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
           inquiryRoot: stringFlag(flags, "inquiry-root"),
           chronicleRoot: stringFlag(flags, "chronicle-root"),
           repo: stringFlag(flags, "repo"),
+          mwUrl: stringFlag(flags, "mw-url"),
         },
         processEnv,
       ),
