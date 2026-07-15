@@ -14,6 +14,7 @@
     "@miadi/a2a-contracts": "^0.1.1",
     "@miadi/agent-pi": "^2.0.0",
     "@miadi/episodic-memory-schema": "^0.2.0",
+    "@miadi/hermes-conductor": "^0.1.0",
     "@miadi/hooks-core": "^0.4.0",
     "@miadi/inquiry-weave": "^0.2.0",
     "@miadi/plan-insight": "^0.1.0",
