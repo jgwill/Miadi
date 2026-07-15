@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "scripts": {
@@ -17,6 +17,7 @@
     "@miadi/hermes-conductor": "^0.1.0",
     "@miadi/hooks-core": "^0.4.0",
     "@miadi/inquiry-weave": "^0.2.0",
+    "@miadi/mcp": "^1.4.12",
     "@miadi/plan-insight": "^0.1.0",
     "@miadi/tide": "^0.1.4",
     "@miadi/tide-contract": "^0.1.3",
