@@ -79,6 +79,12 @@ Each capability receives an isolated snapshot of the canonical request and prepa
 - episode registration/publication
 - LLM, MCP, Langfuse, Medicine Wheel, or filesystem wiring
 
+## Episode 128 next cycle
+
+Episode 128 adds evidence for the package's outer lifecycle: two distinct agent sessions, a durable-worker need, independent producer/permission states, partial external outcomes, and the first live Salix-to-Chronicle contribution lane.
+
+The focused `0.2.0` implementation-and-publication recommendation is in [`rispecs/episode-128-next-cycle.spec.md`](rispecs/episode-128-next-cycle.spec.md). It preserves this package as a pure provider-neutral contract; filesystem drops, Herdr, Telegram, R2, Chronicle commits, and credentials remain adapter/runtime responsibilities.
+
 ## Development
 
 ```bash

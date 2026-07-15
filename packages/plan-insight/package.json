@@ -23,7 +23,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "rispecs"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
