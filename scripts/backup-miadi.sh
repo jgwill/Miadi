@@ -18,5 +18,6 @@ cd $location && \
 	mv $_BACKUP_TAR_FILENAME.gz $_BACKUP_ROOT && \
 	echo "...Done! Backup file moved from fast storage:" && echo " $_BACKUP_TAR_FILENAME.gz " && echo "  to: $_BACKUP_ROOT/$_BACKUP_TAR_FILEBASENAME.gz" || echo "Something went wrong during backup, check the output above for more info"
 
+TPATH="$DROXUL_BACKUP_ROOT_GAIA"
+echo "droxul upload $_BACKUP_ROOT/$_BACKUP_TAR_FILEBASENAME.gz to $TPATH"
 
-	
