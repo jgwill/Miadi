@@ -59,7 +59,9 @@ expose `mkepisode` yet.
 
 ## Status
 
-This package is currently in its early stages, serving as a placeholder to reserve the name and provide a central entry point for the Passages formulation engine.
+The npm distribution now ships the canonical `mkepisode` Chronicle vessel
+command. Broader episode-to-passage narrative formulation remains early-stage.
+The Python distribution remains a placeholder and does not expose `mkepisode`.
 
 ## License
 

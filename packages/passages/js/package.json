@@ -1,6 +1,6 @@
 {
   "name": "passages",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Miadi Passages - Narrative Formulations for the Miadi Chronicle",
   "main": "index.js",
   "bin": {
