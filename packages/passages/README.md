@@ -30,6 +30,33 @@ npm install passages
 passages --help
 ```
 
+### mkepisode — Chronicle episode vessel
+
+Creates a minimal Chronicle episode vessel (one directory + one `episode.yaml`
+carrying the goal and references) under the chronicle root. See
+`rispecs/mkepisode.spec.md` for the full contract.
+
+```bash
+mkepisode \
+  -n 133 \
+  -t honcho-eval-adequate-memories \
+  -g "Establish adequate memories for the honcho evaluation." \
+  -r "https://example.test/reference-one" \
+  -r "jgwill/Miadi#133"
+```
+
+Flags: `-n/--number` (required positive integer), `-t/--title` (required; kebab-case
+preserved as slug, otherwise normalized), `-g/--goal` (required), `-r/--reference`
+(required, repeatable, order preserved), `--chronicle-root` (explicit override;
+defaults to `$MIADI_CHRONICLE_ROOT`). It never overwrites, merges into, or repairs an
+existing episode, and fails without writing when the episode number already resolves.
+
+Composition: passages owns creation and narration; directory allocation and
+collision rules are consumed from `@miadi/inquiry-weave`'s `scaffoldEpisode` —
+relating and syncing inquiries stays inquiry-weave behavior. The JavaScript
+distribution is the canonical implementation; the Python distribution does not
+expose `mkepisode` yet.
+
 ## Status
 
 This package is currently in its early stages, serving as a placeholder to reserve the name and provide a central entry point for the Passages formulation engine.

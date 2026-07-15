@@ -1,10 +1,13 @@
 # RISE: `mkepisode` Chronicle Episode Vessel
 
-> **Status: consideration only — not a priority.**
+> **Status: promoted to implementation (JavaScript surface) — 2026-07-15, Ref: jgwill/Miadi#483.**
 >
-> This specification records a future kinship between `packages/passages` and
-> `@miadi/inquiry-weave`. It does not authorize implementation, package changes,
-> publication, or Chronicle writes.
+> The `mkepisode` bin now ships in the `passages` npm package
+> (`js/mkepisode.js` → `js/lib/mkepisode.js`), consuming `scaffoldEpisode` /
+> `resolveEpisode` / `resolveEnv` from `@miadi/inquiry-weave` as the single
+> canonical scaffold. Per §5's one-canonical-implementation rule the Python
+> distribution does not expose `mkepisode` yet. Publication remains a separate
+> decision (`publish.sh`).
 
 ## Reverse Engineering
 
