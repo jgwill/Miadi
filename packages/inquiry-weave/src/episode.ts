@@ -1,0 +1,143 @@
+/**
+ * Chronicle episode identity: resolution, number allocation, scaffold.
+ *
+ * scaffoldEpisode() is deliberately one exported function so a future
+ * passages `mkepisode` can own episode creation and this package keeps
+ * consuming any pre-existing episode regardless of creator (see README
+ * "Kinship").
+ */
+
+import { mkdir, readdir, writeFile } from "node:fs/promises"
+import { existsSync, statSync } from "node:fs"
+import { basename, isAbsolute, join, relative, resolve } from "node:path"
+import { stringify } from "yaml"
+
+export interface EpisodeIdentity {
+  number?: number
+  slug?: string
+  date?: string
+  name: string
+  dir: string
+  /** Relative to the chronicle root when inside it, absolute otherwise. */
+  path: string
+}
+
+export class EpisodeResolutionError extends Error {}
+
+export class AmbiguousEpisodeError extends EpisodeResolutionError {
+  constructor(
+    ref: string,
+    public readonly candidates: string[],
+  ) {
+    super(
+      `episode number ${ref} is ambiguous in the chronicle (duplicates exist); ` +
+        `pass a directory name or path instead. Candidates:\n  ${candidates.join("\n  ")}`,
+    )
+  }
+}
+
+const EPISODE_NAME_PATTERN = /^(\d{4}-\d{2}-\d{2})-episode-(\d+)-(.+)$/
+const EPISODE_NUMBER_PATTERN = /episode-(\d+)/
+
+export function parseEpisodeName(name: string): Pick<EpisodeIdentity, "number" | "slug" | "date"> {
+  const full = EPISODE_NAME_PATTERN.exec(name)
+  if (full) return { date: full[1], number: Number(full[2]), slug: full[3] }
+  const partial = EPISODE_NUMBER_PATTERN.exec(name)
+  if (partial) return { number: Number(partial[1]) }
+  return {}
+}
+
+function identityFromDir(chronicleRoot: string, dir: string): EpisodeIdentity {
+  const name = basename(dir)
+  const inside = !relative(chronicleRoot, dir).startsWith("..")
+  return {
+    ...parseEpisodeName(name),
+    name,
+    dir,
+    path: inside ? relative(chronicleRoot, dir) : dir,
+  }
+}
+
+async function listEpisodeDirs(chronicleRoot: string): Promise<string[]> {
+  const entries = await readdir(chronicleRoot, { withFileTypes: true })
+  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+}
+
+/**
+ * Resolve an episode reference: a number ("126"), a directory name, or a path.
+ */
+export async function resolveEpisode(
+  chronicleRoot: string,
+  ref: string,
+): Promise<EpisodeIdentity> {
+  const trimmed = ref.trim()
+  if (/^\d+$/.test(trimmed)) {
+    const wanted = Number(trimmed)
+    const matches = (await listEpisodeDirs(chronicleRoot)).filter(
+      (name) => parseEpisodeName(name).number === wanted,
+    )
+    if (matches.length === 1) {
+      return identityFromDir(chronicleRoot, join(chronicleRoot, matches[0]))
+    }
+    if (matches.length > 1) throw new AmbiguousEpisodeError(trimmed, matches.sort())
+    throw new EpisodeResolutionError(
+      `no episode numbered ${trimmed} under ${chronicleRoot}`,
+    )
+  }
+  const candidates = [
+    isAbsolute(trimmed) ? trimmed : undefined,
+    join(chronicleRoot, trimmed),
+    resolve(trimmed),
+  ].filter((candidate): candidate is string => candidate !== undefined)
+  for (const candidate of candidates) {
+    if (existsSync(candidate) && statSync(candidate).isDirectory()) {
+      return identityFromDir(chronicleRoot, resolve(candidate))
+    }
+  }
+  throw new EpisodeResolutionError(`episode not found: ${ref} (looked under ${chronicleRoot})`)
+}
+
+/** Max existing episode number + 1 — the only safe rule given wild duplicates. */
+export async function allocateEpisodeNumber(chronicleRoot: string): Promise<number> {
+  let max = 0
+  for (const name of await listEpisodeDirs(chronicleRoot)) {
+    const match = EPISODE_NUMBER_PATTERN.exec(name)
+    if (match) max = Math.max(max, Number(match[1]))
+  }
+  return max + 1
+}
+
+export interface ScaffoldEpisodeOptions {
+  slug: string
+  title?: string
+  date?: string
+  number?: number
+}
+
+export async function scaffoldEpisode(
+  chronicleRoot: string,
+  options: ScaffoldEpisodeOptions,
+): Promise<EpisodeIdentity> {
+  const number = options.number ?? (await allocateEpisodeNumber(chronicleRoot))
+  const date = options.date ?? new Date().toISOString().slice(0, 10)
+  const name = `${date}-episode-${String(number).padStart(3, "0")}-${options.slug}`
+  const dir = join(chronicleRoot, name)
+  if (existsSync(dir)) {
+    throw new EpisodeResolutionError(`episode directory already exists: ${dir}`)
+  }
+  await mkdir(join(dir, "inquiry"), { recursive: true })
+  // This episode.yaml is package-generated, so writing it is safe — the
+  // package never rewrites hand-authored episode.yaml files.
+  const manifest = {
+    episode: number,
+    title: options.title ?? options.slug,
+    slug: options.slug,
+    date,
+    series: "miadi-chronicle",
+    status: "scaffold",
+    issue_anchors: [],
+    artifacts: [],
+  }
+  await writeFile(join(dir, "episode.yaml"), stringify(manifest), "utf8")
+  return { number, slug: options.slug, date, name, dir, path: name }
+}

@@ -16,6 +16,7 @@ Treat packages as shared contracts. Before changing a manifest, API export, READ
 | `@miadi/hello-world` | 1.0.1 | npm publication pipeline validation package |
 | `@miadi/hermes-conductor` | 0.1.0 | Episode 114 Hermes multi-agent board coordinator draft |
 | `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelopes, sessiondata writers, validators |
+| `@miadi/inquiry-weave` | 0.1.0 | Relate/sync IAIP inquiry artefacts, GitHub issues, chronicle episodes |
 | `@miadi/stcbots` | 1.0.0 | GitHub automation for STC workflow |
 | `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
 | `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |

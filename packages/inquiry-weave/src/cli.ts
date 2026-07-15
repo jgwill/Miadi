@@ -1,0 +1,402 @@
+/**
+ * inquiry-weave CLI — pure runCli(argv, options), side-effect-free on import.
+ *
+ * Exit codes: 0 ok, 1 operational error, 2 usage/resolution error.
+ */
+
+import { isAbsolute, join } from "node:path"
+import { resolveEnv, type WeaveEnv } from "./env.js"
+import {
+  ArtefactResolutionError,
+  buildArtefactName,
+  resolveArtefact,
+  scaffoldVessel,
+  type ArtefactIdentity,
+} from "./artefact.js"
+import {
+  AmbiguousEpisodeError,
+  EpisodeResolutionError,
+  parseEpisodeName,
+  resolveEpisode,
+  scaffoldEpisode,
+  type EpisodeIdentity,
+} from "./episode.js"
+import { createIssue, IssueCreationError } from "./issue.js"
+import { relate, type RelateResult } from "./relate.js"
+import { syncArtefact, type SyncResult } from "./sync.js"
+import { artefactStatus, episodeStatus } from "./status.js"
+import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
+
+export interface CliStreams {
+  stdout: { write(chunk: string): unknown }
+  stderr: { write(chunk: string): unknown }
+}
+
+export interface RunCliOptions extends Partial<CliStreams> {
+  env?: NodeJS.ProcessEnv
+  now?: () => Date
+}
+
+class UsageError extends Error {}
+
+const USAGE = `Usage: inquiry-weave <command> [flags]
+
+Commands:
+  relate   --artefact <name|path> --episode <num|name|path> [--issue owner/repo#N]
+  promote  --artefact <name|path> (--episode <ref> | --new-episode <slug> [--title <t>])
+  inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner/repo] [--no-issue]
+  sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
+  status   (--episode <ref> | --artefact <ref>) [--json]
+
+Global flags:
+  --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
+  --chronicle-root <dir>  (default: $MIADI_CHRONICLE_ROOT)
+  --repo <owner/repo>     (default: $MIADI_INQUIRY_REPO)
+  --dry-run --json --help
+
+The package relates and syncs; it never generates inquiry content.
+`
+
+const VALUE_FLAGS = new Set([
+  "artefact",
+  "episode",
+  "issue",
+  "slug",
+  "title",
+  "repo",
+  "new-episode",
+  "inquiry-root",
+  "chronicle-root",
+])
+const BOOLEAN_FLAGS = new Set(["no-issue", "all", "dry-run", "json", "help"])
+
+interface ParsedArgs {
+  command?: string
+  flags: Map<string, string | boolean>
+}
+
+function parseArgs(argv: string[]): ParsedArgs {
+  const flags = new Map<string, string | boolean>()
+  let command: string | undefined
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index]
+    if (token === "-h") {
+      flags.set("help", true)
+      continue
+    }
+    if (token.startsWith("--")) {
+      const name = token.slice(2)
+      if (BOOLEAN_FLAGS.has(name)) {
+        flags.set(name, true)
+        continue
+      }
+      if (VALUE_FLAGS.has(name)) {
+        const value = argv[index + 1]
+        if (value === undefined || value.startsWith("--")) {
+          throw new UsageError(`flag --${name} requires a value`)
+        }
+        flags.set(name, value)
+        index += 1
+        continue
+      }
+      throw new UsageError(`unknown flag --${name}`)
+    }
+    if (command === undefined) {
+      command = token
+      continue
+    }
+    throw new UsageError(`unexpected argument '${token}'`)
+  }
+  return { command, flags }
+}
+
+function stringFlag(flags: ParsedArgs["flags"], name: string): string | undefined {
+  const value = flags.get(name)
+  return typeof value === "string" ? value : undefined
+}
+
+function requireFlag(flags: ParsedArgs["flags"], name: string): string {
+  const value = stringFlag(flags, name)
+  if (value === undefined) throw new UsageError(`--${name} is required`)
+  return value
+}
+
+interface CommandContext {
+  env: WeaveEnv
+  flags: ParsedArgs["flags"]
+  processEnv: NodeJS.ProcessEnv
+  now: () => Date
+  json: boolean
+  out: CliStreams["stdout"]
+}
+
+function emit(context: CommandContext, payload: unknown, human: string[]): void {
+  if (context.json) {
+    context.out.write(`${JSON.stringify(payload, null, 2)}\n`)
+  } else {
+    context.out.write(`${human.join("\n")}\n`)
+  }
+}
+
+function relateLines(result: RelateResult, verb = "related"): string[] {
+  const lines = [
+    `${verb}: ${result.artefact}`,
+    `  artefact: ${result.artefactDir}`,
+    `  episode:  ${result.episodeDir}`,
+    `  issue:    ${result.issue ?? "(none woven)"}${result.issueSource ? ` [${result.issueSource}]` : ""}`,
+  ]
+  if (result.backLinkAppended) lines.push("  back-link appended to artefact AGENTS.md")
+  for (const diagnostic of result.diagnostics) lines.push(`  note: ${diagnostic}`)
+  return lines
+}
+
+function syncLines(result: SyncResult): string[] {
+  return [
+    `${result.status}: ${result.artefact} -> ${result.copyDir}`,
+    `  files: ${result.manifest.file_count}, bytes: ${result.manifest.bytes_total}, tree: ${result.manifest.tree_sha256.slice(0, 12)}…`,
+  ]
+}
+
+async function doRelate(context: CommandContext, artefact: ArtefactIdentity, episode: EpisodeIdentity): Promise<RelateResult> {
+  return relate({
+    artefact,
+    episode,
+    issue: stringFlag(context.flags, "issue"),
+    fallbackRepo: context.env.repo,
+    now: context.now,
+  })
+}
+
+async function commandRelate(context: CommandContext): Promise<number> {
+  const artefact = resolveArtefact(context.env.inquiryRoot, requireFlag(context.flags, "artefact"))
+  const episode = await resolveEpisode(context.env.chronicleRoot, requireFlag(context.flags, "episode"))
+  const result = await doRelate(context, artefact, episode)
+  emit(context, result, relateLines(result))
+  return 0
+}
+
+async function commandPromote(context: CommandContext): Promise<number> {
+  const artefact = resolveArtefact(context.env.inquiryRoot, requireFlag(context.flags, "artefact"))
+  const newSlug = stringFlag(context.flags, "new-episode")
+  const episodeRef = stringFlag(context.flags, "episode")
+  if ((newSlug === undefined) === (episodeRef === undefined)) {
+    throw new UsageError("promote needs exactly one of --episode or --new-episode <slug>")
+  }
+  const episode = newSlug
+    ? await scaffoldEpisode(context.env.chronicleRoot, {
+        slug: newSlug,
+        title: stringFlag(context.flags, "title"),
+      })
+    : await resolveEpisode(context.env.chronicleRoot, episodeRef!)
+  const related = await doRelate(context, artefact, episode)
+  const synced = await syncArtefact(artefact.dir, episode.dir, {
+    dryRun: context.flags.get("dry-run") === true,
+    now: context.now,
+  })
+  emit(context, { related, synced }, [
+    ...(newSlug ? [`scaffolded episode: ${episode.dir}`] : []),
+    ...relateLines(related, "promoted"),
+    ...syncLines(synced),
+  ])
+  return 0
+}
+
+async function commandInquire(context: CommandContext): Promise<number> {
+  const episode = await resolveEpisode(context.env.chronicleRoot, requireFlag(context.flags, "episode"))
+  const slug = requireFlag(context.flags, "slug")
+  if (episode.number === undefined) {
+    throw new WeaveError(
+      `episode '${episode.name}' has no parseable number — artefact naming needs ep<NNN>`,
+    )
+  }
+  const name = buildArtefactName({ episodeNumber: episode.number, slug, date: context.now() })
+  // The mystery boundary: an empty vessel only — no content is ever generated.
+  const artefact = await scaffoldVessel(context.env.inquiryRoot, name)
+
+  let issue: string | undefined
+  let issueUrl: string | undefined
+  if (context.flags.get("no-issue") !== true) {
+    const created = await createIssue({
+      title: stringFlag(context.flags, "title") ?? artefact.dir,
+      body: `Inquiry artefact ${artefact.dir}\n\nRelated miadi-chronicle episode: ${episode.name}`,
+      repo: context.env.repo,
+      cwd: artefact.dir,
+      env: context.processEnv,
+    })
+    issue = created.issue
+    issueUrl = created.issue_url
+  }
+  const result = await relate({
+    artefact,
+    episode,
+    issue,
+    issueUrl,
+    issueSource: issue ? "created" : undefined,
+    fallbackRepo: context.env.repo,
+    now: context.now,
+  })
+  emit(context, { vessel: artefact, related: result }, [
+    `vessel created: ${artefact.dir}`,
+    "  (empty by design — the inquiry's content is yours to write)",
+    ...relateLines(result, "woven"),
+  ])
+  return 0
+}
+
+async function syncOne(
+  context: CommandContext,
+  artefactDir: string,
+  episodeDir: string,
+): Promise<SyncResult> {
+  return syncArtefact(artefactDir, episodeDir, {
+    dryRun: context.flags.get("dry-run") === true,
+    now: context.now,
+  })
+}
+
+async function commandSync(context: CommandContext): Promise<number> {
+  const artefactRef = stringFlag(context.flags, "artefact")
+  const episodeRef = stringFlag(context.flags, "episode")
+  const results: SyncResult[] = []
+
+  if (artefactRef) {
+    const artefact = resolveArtefact(context.env.inquiryRoot, artefactRef)
+    if (episodeRef) {
+      const episode = await resolveEpisode(context.env.chronicleRoot, episodeRef)
+      results.push(await syncOne(context, artefact.dir, episode.dir))
+    } else {
+      const weave = await readArtefactWeave(artefact.dir)
+      if (!weave || weave.episodes.length === 0) {
+        throw new WeaveError(
+          `artefact ${artefact.name} has no related episodes — run 'relate' or 'promote' first`,
+        )
+      }
+      for (const link of weave.episodes) {
+        const episodeDir = isAbsolute(link.path)
+          ? link.path
+          : join(context.env.chronicleRoot, link.path)
+        results.push(await syncOne(context, artefact.dir, episodeDir))
+      }
+    }
+  } else if (episodeRef) {
+    const episode = await resolveEpisode(context.env.chronicleRoot, episodeRef)
+    const weave = await readEpisodeWeave(episode.dir)
+    if (!weave || weave.inquiries.length === 0) {
+      throw new WeaveError(`episode ${episode.name} has no woven inquiries yet`)
+    }
+    if (weave.inquiries.length > 1 && context.flags.get("all") !== true) {
+      throw new UsageError(
+        `episode ${episode.name} has ${weave.inquiries.length} inquiries — pass --all, or --artefact to pick one:\n` +
+          weave.inquiries.map((entry) => `  ${entry.artefact}`).join("\n"),
+      )
+    }
+    for (const entry of weave.inquiries) {
+      results.push(await syncOne(context, join(context.env.inquiryRoot, entry.artefact), episode.dir))
+    }
+  } else {
+    throw new UsageError("sync needs --artefact and/or --episode")
+  }
+
+  emit(
+    context,
+    results,
+    results.flatMap((result) => syncLines(result)),
+  )
+  return 0
+}
+
+async function commandStatus(context: CommandContext): Promise<number> {
+  const artefactRef = stringFlag(context.flags, "artefact")
+  const episodeRef = stringFlag(context.flags, "episode")
+  if ((artefactRef === undefined) === (episodeRef === undefined)) {
+    throw new UsageError("status needs exactly one of --episode or --artefact")
+  }
+  if (episodeRef) {
+    const episode = await resolveEpisode(context.env.chronicleRoot, episodeRef)
+    const report = await episodeStatus(context.env, episode)
+    const lines = [
+      `episode: ${report.episode.path}${report.episode.number !== undefined ? ` (#${report.episode.number})` : ""}`,
+    ]
+    for (const inquiry of report.inquiries) {
+      lines.push(`  inquiry: ${inquiry.artefact}`)
+      lines.push(`    issue:     ${inquiry.issue ?? "(none woven)"}`)
+      lines.push(`    freshness: ${inquiry.freshness}`)
+      if (!inquiry.artefactExists) lines.push("    note: source artefact missing under inquiry root")
+      for (const diagnostic of inquiry.diagnostics) lines.push(`    note: ${diagnostic}`)
+    }
+    for (const warning of report.warnings) lines.push(`  warning: ${warning}`)
+    emit(context, report, lines)
+    return 0
+  }
+  const artefact = resolveArtefact(context.env.inquiryRoot, artefactRef!)
+  const report = await artefactStatus(context.env, artefact)
+  const lines = [
+    `artefact: ${report.artefact}`,
+    `  issue: ${report.issue ?? "(none woven)"}`,
+  ]
+  for (const episode of report.episodes) {
+    lines.push(`  episode: ${episode.path}`)
+    lines.push(`    freshness: ${episode.freshness}`)
+    for (const diagnostic of episode.diagnostics) lines.push(`    note: ${diagnostic}`)
+  }
+  for (const warning of report.warnings) lines.push(`  warning: ${warning}`)
+  emit(context, report, lines)
+  return 0
+}
+
+const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
+  relate: commandRelate,
+  promote: commandPromote,
+  inquire: commandInquire,
+  sync: commandSync,
+  status: commandStatus,
+}
+
+export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
+  const stdout = options.stdout ?? process.stdout
+  const stderr = options.stderr ?? process.stderr
+  const processEnv = options.env ?? process.env
+  try {
+    const { command, flags } = parseArgs(argv)
+    if (command === undefined || flags.get("help") === true) {
+      stdout.write(USAGE)
+      return command === undefined && flags.get("help") !== true && argv.length > 0 ? 2 : 0
+    }
+    const handler = COMMANDS[command]
+    if (!handler) throw new UsageError(`unknown command '${command}'`)
+    const context: CommandContext = {
+      env: resolveEnv(
+        {
+          inquiryRoot: stringFlag(flags, "inquiry-root"),
+          chronicleRoot: stringFlag(flags, "chronicle-root"),
+          repo: stringFlag(flags, "repo"),
+        },
+        processEnv,
+      ),
+      flags,
+      processEnv,
+      now: options.now ?? (() => new Date()),
+      json: flags.get("json") === true,
+      out: stdout,
+    }
+    return await handler(context)
+  } catch (error) {
+    if (
+      error instanceof UsageError ||
+      error instanceof EpisodeResolutionError ||
+      error instanceof AmbiguousEpisodeError ||
+      error instanceof ArtefactResolutionError
+    ) {
+      stderr.write(`inquiry-weave: ${error.message}\n`)
+      return 2
+    }
+    if (error instanceof WeaveError || error instanceof IssueCreationError) {
+      stderr.write(`inquiry-weave: ${error.message}\n`)
+      return 1
+    }
+    stderr.write(`inquiry-weave: unexpected error: ${(error as Error).stack ?? String(error)}\n`)
+    return 1
+  }
+}
+
+export { parseEpisodeName }
