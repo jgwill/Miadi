@@ -1,8 +1,13 @@
 # `@miadi/plan-insight`
 
-Capability-injected orchestration for interpreting a plan without pretending that interpretation infrastructure exists.
+Capability-injected plan interpretation plus relational carriage for existing
+Miette perspective files.
 
 `@miadi/plan-insight` receives a plan plus provenance, requires real perspective, chart, trace, and memory capabilities, runs them in order, and returns deterministic artifact wrappers together with a validated `miadi.miette.perspective.ready` event.
+
+It also projects an existing session perspective into a bounded
+`PerspectiveRecord` and can register that projection with medicine-wheel. The
+package carries prose; it never generates prose.
 
 ## Install
 
@@ -20,10 +25,58 @@ This package owns:
 - ordered perspective → chart → trace → memory orchestration;
 - typed, stage-specific failures;
 - hooks-core perspective discovery and ready-event composition.
+- the additive `PerspectiveRecord` projection contract;
+- lenient narrative parsing with a 64 KiB Markdown boundary;
+- zero-to-many episode relation normalization;
+- dry-run and injectable medicine-wheel registration;
+- the `plan-insight-register` carriage-only CLI.
 
-The injected capabilities own all interpretation and side effects. The package does not generate Mia/Miette prose, create structural-tension charts, contact tracing services, write memory, call an LLM, scan arbitrary host paths, use SSH, or load credentials.
+The injected capabilities own interpretation and orchestration side effects.
+The perspective generator owns `miette_perspective.md`. This package does not
+generate Mia/Miette prose, create structural-tension charts, contact tracing
+services, write memory, call an LLM, use SSH, or load credentials.
 
 The existing Next.js route at `app/api/session/plan-insight` is a **future consumer**. It is not this package's transport or runtime boundary.
+
+## Perspective carriage
+
+```bash
+plan-insight-register \
+  --session /a/src/_sessiondata/<session-id> \
+  --episode 2026-07-15-episode-130-example \
+  --dry-run
+```
+
+`--session` accepts an existing directory or a session id resolved under
+`$MIADI_SESSIONDATA_ROOT` (default `/a/src/_sessiondata`). Repeat `--episode`
+for every related episode; `$MIADI_EPISODE_KEY` supplies one default relation
+when no flag is present.
+
+Without `--dry-run`, the command posts to
+`POST {MW_API_URL}/api/plan-perspectives`. Re-registration uses
+`plan-perspective:<session_id>` and medicine-wheel unions episode paths. A
+network or upstream failure exits 1 with the session files unchanged.
+
+Lineage carries `_claude_user_inputs.jsonl` by path, count, and available
+timestamps. Prompt excerpts do not cross the network unless
+`--with-excerpts` is explicit; included excerpts are bounded.
+
+The generator-to-carrier handoff remains a host integration concern:
+
+```bash
+plan-insight-register --session "$session_folder" ||
+  echo "Perspective registration failed; generated file remains authoritative."
+```
+
+That invocation belongs after the generator has verified
+`$session_folder/plans/miette_perspective.md`. It is deliberately non-fatal to
+successful generation.
+
+The three-spec workstream is anchored by `jgwill/Miadi#483`:
+
+- [`rispecs/plan-perspective-registration.spec.md`](rispecs/plan-perspective-registration.spec.md)
+- `jgwill/medicine-wheel:rispecs/plan-insight-perspective-registration.spec.md`
+- `miadisabelle/forgewright:rispecs/10-plan-perspective-visibility.spec.md`
 
 ## Required capabilities
 
@@ -69,15 +122,16 @@ Capability artifacts receive deterministic package IDs while real provider/servi
 
 Each capability receives an isolated snapshot of the canonical request and prepared IDs. Provider mutation cannot rewrite the provenance or deterministic IDs used for later stages, events, or the final result.
 
-## Non-goals for 0.1.0
+## Non-goals for 0.2.0
 
-- CLI
 - HTTP routes or job storage
 - provider implementations
 - fake or deterministic substitute interpretations
-- Passages or Forgewright integration
-- episode registration/publication
-- LLM, MCP, Langfuse, Medicine Wheel, or filesystem wiring
+- generation of perspective prose
+- Passages integration
+- medicine-wheel storage implementation
+- ForgeWright rendering implementation
+- LLM, MCP server, Langfuse, or credential wiring
 
 ## Episode 128 next cycle
 
