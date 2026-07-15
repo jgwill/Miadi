@@ -24,7 +24,10 @@ It is not yet a hosted orchestration service. It does not launch reasoning agent
 ## Installation
 
 ```bash
-# Inside the Miadi pnpm workspace:
+# From npm:
+npm install @miadi/hermes-conductor
+
+# Inside the Miadi pnpm workspace during local development:
 pnpm add @miadi/hermes-conductor@workspace:*
 ```
 
