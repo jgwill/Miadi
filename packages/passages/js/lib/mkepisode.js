@@ -14,7 +14,7 @@
  */
 
 const path = require("node:path")
-const { rm, rmdir, writeFile } = require("node:fs/promises")
+const { rename, rm, rmdir, writeFile } = require("node:fs/promises")
 const { pathToFileURL } = require("node:url")
 
 const USAGE = `Usage: mkepisode -n <number> -t <title> -g <goal> -r <reference> [-r <reference> ...]
@@ -49,7 +49,7 @@ const YAML_RESERVED = /^(true|false|null|~|yes|no|on|off)$/i
 function yamlScalar(value) {
   const text = String(value)
   if (PLAIN_SCALAR.test(text) && !YAML_RESERVED.test(text)) return text
-  return `'${text.replace(/'/g, "''")}'`
+  return JSON.stringify(text)
 }
 
 function buildManifestYaml(vessel) {
@@ -114,7 +114,13 @@ function parseArgs(argv) {
 }
 
 function validate(parsed) {
-  if (parsed.number === undefined || !/^\d+$/.test(parsed.number) || Number(parsed.number) < 1) {
+  const number = Number(parsed.number)
+  if (
+    parsed.number === undefined ||
+    !/^\d+$/.test(parsed.number) ||
+    !Number.isSafeInteger(number) ||
+    number < 1
+  ) {
     throw new MkepisodeUsageError("-n/--number must be a positive integer")
   }
   const title = (parsed.title ?? "").trim()
@@ -127,23 +133,39 @@ function validate(parsed) {
   }
   const slug = normalizeSlug(title)
   if (slug === "") throw new MkepisodeUsageError(`title '${title}' yields an empty slug`)
-  return { number: Number(parsed.number), title, goal, references, slug }
+  return { number, title, goal, references, slug }
+}
+
+function describeError(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function isMissingInquiryWeavePackage(error) {
+  return (
+    error?.code === "ERR_MODULE_NOT_FOUND" &&
+    /Cannot find package ['"]@miadi\/inquiry-weave['"]/.test(describeError(error))
+  )
 }
 
 /**
  * Load @miadi/inquiry-weave: the public package name first, then the workspace
  * sibling dist (repo-local development, where passages/js is not a pnpm member).
  */
-async function loadInquiryWeave() {
+async function loadInquiryWeave(importModule = (specifier) => import(specifier)) {
   try {
-    return await import("@miadi/inquiry-weave")
-  } catch {
+    return await importModule("@miadi/inquiry-weave")
+  } catch (error) {
+    if (!isMissingInquiryWeavePackage(error)) {
+      throw new MkepisodeError(
+        `cannot load @miadi/inquiry-weave: ${describeError(error)}`,
+      )
+    }
     const sibling = path.resolve(__dirname, "../../../inquiry-weave/dist/index.js")
     try {
-      return await import(pathToFileURL(sibling).href)
+      return await importModule(pathToFileURL(sibling).href)
     } catch (error) {
       throw new MkepisodeError(
-        `cannot load @miadi/inquiry-weave (tried the package name and ${sibling}): ${error.message}`,
+        `cannot load @miadi/inquiry-weave (tried the package name and ${sibling}): ${describeError(error)}`,
       )
     }
   }
@@ -192,14 +214,26 @@ async function runMkepisode(argv, options = {}) {
       // it replaces the scaffold's package-generated episode.yaml in the same
       // invocation. The vessel is one directory + one manifest, so the empty
       // inquiry/ stub is removed — inquiry-weave recreates it on first relate.
-      await writeFile(
-        path.join(identity.dir, "episode.yaml"),
-        buildManifestYaml({ ...vessel, date }),
-        "utf8",
+      const manifestPath = path.join(identity.dir, "episode.yaml")
+      const temporaryManifestPath = path.join(
+        identity.dir,
+        `.episode.yaml.mkepisode-${process.pid}`,
       )
-      await rmdir(path.join(identity.dir, "inquiry")).catch(() => {})
+      await writeFile(
+        temporaryManifestPath,
+        buildManifestYaml({ ...vessel, date }),
+        { encoding: "utf8", flag: "wx" },
+      )
+      await rename(temporaryManifestPath, manifestPath)
+      await rmdir(path.join(identity.dir, "inquiry"))
     } catch (error) {
-      await rm(identity.dir, { recursive: true, force: true })
+      try {
+        await rm(identity.dir, { recursive: true, force: true })
+      } catch (cleanupError) {
+        throw new MkepisodeError(
+          `episode vessel creation failed: ${describeError(error)}; rollback failed: ${describeError(cleanupError)}`,
+        )
+      }
       throw error
     }
 
@@ -219,7 +253,7 @@ async function runMkepisode(argv, options = {}) {
       stderr.write(`mkepisode: ${error.message}\n${USAGE}`)
       return 2
     }
-    stderr.write(`mkepisode: ${error.message}\n`)
+    stderr.write(`mkepisode: ${describeError(error)}\n`)
     return 1
   }
 }
@@ -231,6 +265,7 @@ module.exports = {
   normalizeSlug,
   buildManifestYaml,
   loadInquiryWeave,
+  isMissingInquiryWeavePackage,
   MkepisodeUsageError,
   MkepisodeError,
 }

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import mk from "../lib/mkepisode.js"
 
-const { runMkepisode, normalizeSlug, buildManifestYaml } = mk
+const { runMkepisode, normalizeSlug, buildManifestYaml, loadInquiryWeave } = mk
 
 const UTC_TODAY = new Date().toISOString().slice(0, 10)
 
@@ -32,10 +32,10 @@ function capture() {
   }
 }
 
-function run(argv, { env = {} } = {}) {
+function run(argv, { env = {}, ...options } = {}) {
   const stdout = capture()
   const stderr = capture()
-  return runMkepisode(argv, { stdout, stderr, env }).then((code) => ({
+  return runMkepisode(argv, { stdout, stderr, env, ...options }).then((code) => ({
     code,
     stdout: stdout.text,
     stderr: stderr.text,
@@ -73,6 +73,48 @@ test("buildManifestYaml matches the vessel contract", () => {
       "",
     ].join("\n"),
   )
+})
+
+test("buildManifestYaml safely quotes multiline and escaped values", () => {
+  const yaml = buildManifestYaml({
+    number: 133,
+    title: "O'Brien",
+    slug: "obrien",
+    date: "2026-07-15",
+    goal: "line one\nline two",
+    references: ["C:\\chronicle\\reference"],
+  })
+  assert.match(yaml, /^title: "O'Brien"$/m)
+  assert.match(yaml, /^goal: "line one\\nline two"$/m)
+  assert.match(yaml, /^  - "C:\\\\chronicle\\\\reference"$/m)
+})
+
+test("loadInquiryWeave falls back only when the public package is absent", async () => {
+  const fallback = { scaffoldEpisode() {} }
+  const calls = []
+  const loaded = await loadInquiryWeave(async (specifier) => {
+    calls.push(specifier)
+    if (calls.length === 1) {
+      const error = new Error(
+        "Cannot find package '@miadi/inquiry-weave' imported from /tmp/mkepisode.js",
+      )
+      error.code = "ERR_MODULE_NOT_FOUND"
+      throw error
+    }
+    return fallback
+  })
+  assert.equal(loaded, fallback)
+  assert.equal(calls.length, 2)
+
+  let runtimeCalls = 0
+  await assert.rejects(
+    loadInquiryWeave(async () => {
+      runtimeCalls += 1
+      throw new Error("published package has a broken export")
+    }),
+    /cannot load @miadi\/inquiry-weave: published package has a broken export/,
+  )
+  assert.equal(runtimeCalls, 1, "runtime package errors must not trigger the workspace fallback")
 })
 
 test("mkepisode creates exactly one directory with one episode.yaml", async (t) => {
@@ -117,7 +159,7 @@ test("non-kebab title is normalized for the slug and preserved in the manifest",
   assert.equal(result.code, 0, result.stderr)
   const name = `${UTC_TODAY}-episode-007-honcho-eval-adequate-memories`
   const yaml = await readFile(join(roots.chronicleRoot, name, "episode.yaml"), "utf8")
-  assert.match(yaml, /^title: 'Honcho Eval — Adequate Memories!'$/m)
+  assert.match(yaml, /^title: "Honcho Eval — Adequate Memories!"$/m)
   assert.match(yaml, /^slug: honcho-eval-adequate-memories$/m)
 })
 
@@ -141,6 +183,7 @@ test("missing or invalid flags are usage errors (exit 2), nothing written", asyn
     ["-t", "x", "-g", "g", "-r", "r"],
     ["-n", "0", "-t", "x", "-g", "g", "-r", "r"],
     ["-n", "abc", "-t", "x", "-g", "g", "-r", "r"],
+    ["-n", "9007199254740992", "-t", "x", "-g", "g", "-r", "r"],
     ["-n", "5", "-g", "g", "-r", "r"],
     ["-n", "5", "-t", "x", "-r", "r"],
     ["-n", "5", "-t", "x", "-g", "g"],
@@ -171,6 +214,40 @@ test("MIADI_CHRONICLE_ROOT is honored when no flag is given", async (t) => {
   assert.ok(existsSync(join(roots.chronicleRoot, `${UTC_TODAY}-episode-009-env-rooted`)))
 })
 
+test("post-scaffold failures roll back the entire vessel", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+
+  class EpisodeResolutionError extends Error {}
+  class AmbiguousEpisodeError extends EpisodeResolutionError {}
+  const loadInquiryWeave = async () => ({
+    EpisodeResolutionError,
+    AmbiguousEpisodeError,
+    resolveEnv() {
+      return { chronicleRoot: roots.chronicleRoot }
+    },
+    async resolveEpisode() {
+      throw new EpisodeResolutionError("not found")
+    },
+    async scaffoldEpisode(_root, options) {
+      const name = `${UTC_TODAY}-episode-011-${options.slug}`
+      const dir = join(roots.chronicleRoot, name)
+      await mkdir(join(dir, "inquiry"), { recursive: true })
+      await writeFile(join(dir, "episode.yaml"), "status: scaffold\n")
+      await writeFile(join(dir, "inquiry", "unexpected"), "blocks rmdir")
+      return { dir, name }
+    },
+  })
+
+  const result = await run(
+    ["-n", "11", "-t", "rollback", "-g", "g", "-r", "r"],
+    { loadInquiryWeave },
+  )
+  assert.equal(result.code, 1)
+  assert.match(result.stderr, /ENOTEMPTY/)
+  assert.deepEqual(await readdir(roots.chronicleRoot), [])
+})
+
 test("a mkepisode vessel is consumable by inquiry-weave relate/sync (interop)", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
@@ -182,7 +259,7 @@ test("a mkepisode vessel is consumable by inquiry-weave relate/sync (interop)", 
   await mkdir(join(roots.inquiryRoot, "ep133-artefact"), { recursive: true })
   await writeFile(join(roots.inquiryRoot, "ep133-artefact", "00-notes.md"), "human words")
 
-  const { runCli } = await import("../../../inquiry-weave/dist/cli.js")
+  const { runCli } = await import("@miadi/inquiry-weave")
   const stdout = capture()
   const stderr = capture()
   const relateCode = await runCli(
