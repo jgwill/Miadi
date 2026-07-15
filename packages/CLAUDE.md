@@ -16,6 +16,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `a2a-contracts` | npm | TypeScript types for A2A v2 (16 interfaces, HAWK-based) |
 | `episodic-memory-schema` | npm | Episodic memory schema + types |
 | `inquiry-weave` | npm | Relate/sync IAIP inquiry artefacts ↔ GitHub issues ↔ chronicle episodes |
+| `passages` | npm | Narrative formulations + mkepisode chronicle episode vessels |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
