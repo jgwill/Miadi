@@ -1,7 +1,7 @@
 {
   "name": "@miadi/plan-insight",
-  "version": "0.1.0",
-  "description": "Capability-injected orchestration for turning a plan into a validated perspective, chart, trace, and episodic-memory result.",
+  "version": "0.2.0",
+  "description": "Capability-injected plan interpretation and relational carriage for existing Miette perspective files.",
   "license": "MIT",
   "author": "Miadi",
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/plan-insight",
@@ -19,6 +19,9 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "bin": {
+    "plan-insight-register": "dist/bin.js"
   },
   "files": [
     "dist",
