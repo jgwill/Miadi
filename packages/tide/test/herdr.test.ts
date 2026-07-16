@@ -163,6 +163,19 @@ test("runInHerdrPane sends the command via pane run", async () => {
   assert.deepEqual(calls[0], ["herdr", "pane", "run", "1-2", "echo hi"])
 })
 
+test("runHerdr transport errors redact argument values", async () => {
+  const runner: HerdrCommandRunner = async () => {
+    throw new Error("cli failed")
+  }
+  await assert.rejects(
+    () => runInHerdrPane("1-2", "echo secret-value", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      err.message.includes("herdr pane run failed") &&
+      !err.message.includes("echo secret-value"),
+  )
+})
+
 test("waitForHerdrOutput builds wait argv and parses the JSON result", async () => {
   const { calls, runner } = recordingRunner(() => json(waitOutput))
   const result = await waitForHerdrOutput("1-2", "ready on port 3000", {

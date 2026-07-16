@@ -71,7 +71,8 @@ async function runHerdr(args: string[], opts: HerdrRunOptions): Promise<HerdrCom
     return await runner(resolveHerdrBin(), args)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    throw new TideError(`herdr ${args.join(" ")} failed: ${msg}`, err)
+    const verb = args.length >= 2 ? `${args[0]} ${args[1]}` : args[0] ?? "command"
+    throw new TideError(`herdr ${verb} failed: ${msg}`, err)
   }
 }
 
