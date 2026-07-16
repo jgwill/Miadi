@@ -137,7 +137,19 @@ Each capability receives an isolated snapshot of the canonical request and prepa
 
 Episode 128 adds evidence for the package's outer lifecycle: two distinct agent sessions, a durable-worker need, independent producer/permission states, partial external outcomes, and the first live Salix-to-Chronicle contribution lane.
 
-The focused `0.2.0` implementation-and-publication recommendation is in [`rispecs/episode-128-next-cycle.spec.md`](rispecs/episode-128-next-cycle.spec.md). It preserves this package as a pure provider-neutral contract; filesystem drops, Herdr, Telegram, R2, Chronicle commits, and credentials remain adapter/runtime responsibilities.
+The focused implementation-and-publication recommendation is in [`rispecs/episode-128-next-cycle.spec.md`](rispecs/episode-128-next-cycle.spec.md). It preserves this package as a pure provider-neutral contract; filesystem drops, Herdr, Telegram, R2, Chronicle commits, and credentials remain adapter/runtime responsibilities.
+
+### Delivered in 0.3.0 (`jgwill/Miadi#485`, anchor `jgwill/Miadi#484`)
+
+The spec targeted `0.2.0`, but `0.2.0` shipped the PerspectiveRecord/carriage slice first; these contracts therefore land as `0.3.0`, in `src/run.ts`:
+
+- `RunManifest` (`miadi.plan-insight.run/v1`) + `validateRunManifest` — source and producer identity kept distinct, source-bytes and stored-artifact hashes carried separately, declared side effects, fail-closed schema/version errors.
+- Four independent state axes — `producer_phase`, `plan_permission` (type shared with `@miadi/hooks-core`), `review_delivery`, `implementation_authorization`. `runManifestAuthorizesImplementation` is the only reading of authorization; Episode 128's real end state (`completed` + `requested`) authorizes nothing.
+- Typed partial artifact outcomes — perspective `verified` while chart/trace stay `unverified` is the Episode 128 fixture, not an edge case.
+- `mapLegacyExitPlanRun` — Episode 128's `miette.exit-plan-run/v1` fails direct validation with a schema/version error and enters only through this mapper, which retains the original manifest hash as evidence and surfaces the `launch_argv_redacted` decision as a warning.
+- `ContributionReceipt` + validator + `mergeContributionReceipts` — the live Salix→Chronicle lane, typed: contributor, relationship, drop state (`draft/ready/superseded/witnessed`), artifact hash/bytes, witness commit. The package validates receipts; it never writes or commits Chronicle files.
+
+Credit: Jerry (G.Music) and Salix, whose Episode 128 cycle — chronicled in `miadi-chronicle/2026-07-13-episode-128-gmtermux-cloudflare-r2-jerry-miette-plan-insight` — supplied every fixture value in `test/run.test.ts` verbatim.
 
 ## Development
 

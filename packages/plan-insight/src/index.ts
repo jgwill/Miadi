@@ -25,6 +25,43 @@ export {
   resolvePerspectiveSessionDirectory,
 } from "./register"
 export { runRegisterCli } from "./cli"
+export {
+  ARTIFACT_OUTCOME_STATES,
+  CONTRIBUTION_DROP_STATES,
+  CONTRIBUTION_RECEIPT_SCHEMA,
+  IMPLEMENTATION_AUTHORIZATION_STATES,
+  LEGACY_EXIT_PLAN_RUN_SCHEMA,
+  PRODUCER_PHASES,
+  REVIEW_DELIVERY_STATES,
+  RUN_ARTIFACT_KINDS,
+  RUN_MANIFEST_SCHEMA,
+  RunContractError,
+  contributionReceiptIdentity,
+  mapLegacyExitPlanRun,
+  mergeContributionReceipts,
+  runManifestAuthorizesImplementation,
+  validateContributionReceipt,
+  validateRunManifest,
+} from "./run"
+export type {
+  ArtifactOutcome,
+  ArtifactOutcomeState,
+  ContributionDropState,
+  ContributionReceipt,
+  ContributionReceiptValidation,
+  ImplementationAuthorizationState,
+  LegacyMapOptions,
+  LegacyMapResult,
+  ProducerPhase,
+  RetainedEvidence,
+  ReviewDeliveryState,
+  RunArtifactKind,
+  RunManifest,
+  RunManifestProducer,
+  RunManifestSource,
+  RunManifestValidation,
+  RunStateAxes,
+} from "./run"
 export { runPlanInsight } from "./orchestrator"
 export type {
   CapabilityOutput,
