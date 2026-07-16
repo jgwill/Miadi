@@ -43,4 +43,10 @@ Workspace resolution: pnpm monorepo at `/a/src/Miadi-18/packages/`.
 - `@miadi/ncp-story-studio/schema` - NCP + Wampum schema definitions
 - `@miadi/ncp-story-studio/editor` - Editor operator surface
 
+-----
+Prototype
+-----
+
+`https://github.com/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` which should be in `/workspace/repos/miadisabelle/a1f8409e-1a36-495e-9ac2-84f617e6447c-ncp-story-studio-251125` has to be observed as the experience in there really was interesting and has sort of influenced the `../../app/ncp` but we never get somewhere in this app
+
 
