@@ -82,6 +82,14 @@ if (result.status === 'recorded') {
 
 This mirrors the upgraded Hermes `lib.sh` (platform extraction + `hermes_write_session_index`), so the TS normalizer and the shell hooks stay aligned for dual-run.
 
+## Episode 128 additions (0.5.0)
+
+Miadi-chronicle episode 128 (`2026-07-13-episode-128-gmtermux-cloudflare-r2-jerry-miette-plan-insight`) proved two capture-time hazards live: a Miette producer finished its perspective minutes **before** the plan's PermissionRequest fired, and the background `&` worker kept the hook's descriptors, blocking the permission flow. Version 0.5.0 types those lessons where events are born (`jgwill/Miadi#485`, anchor `jgwill/Miadi#484`):
+
+- `derivePlanPermissionState(events)` — plan permission starts `unknown` and advances only on decisive events that carry archived evidence; `miadi.miette.perspective.ready` and `miadi.plan.execution.authorized` are permission-neutral by contract (`PERMISSION_NEUTRAL_EVENTS`).
+- `SupervisedLaunch` + `validateSupervisedLaunch` — the launch record the episode lacked: producer session id generated before launch, durable launcher, `descriptors_detached: true`, stdio paths, attempt count. The episode's real `producer.supervision` block maps verbatim and fails validation for the reasons the audit numbered.
+- Episode 128's archived `_codex_*` JSONL lines are now `codexAdapter` conformance fixtures (`test/codexEp128.test.ts`) — real captured sessions, not synthetic samples.
+
 ## 📚 Documentation
 
 Detailed documentation is available in the `docs/` directory:

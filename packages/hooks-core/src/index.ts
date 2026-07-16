@@ -73,6 +73,25 @@ export {
   type BuildPlanExecutionAuthorizedInput
 } from "./plans";
 
+// Episode 128 permission-evidence correlation
+export {
+  PLAN_PERMISSION_STATES,
+  PERMISSION_NEUTRAL_EVENTS,
+  derivePlanPermissionState,
+  type PlanPermissionState,
+  type PermissionEvidenceEvent,
+  type IgnoredPermissionEvent,
+  type PlanPermissionDerivation,
+  type DerivePlanPermissionOptions
+} from "./permission";
+
+// Episode 128 supervised-launch record
+export {
+  validateSupervisedLaunch,
+  type SupervisedLaunch,
+  type SupervisedLaunchValidation
+} from "./launch";
+
 // Miette perspective discovery over sessiondata roots
 export {
   PERSPECTIVE_FILENAME,
