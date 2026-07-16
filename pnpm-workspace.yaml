@@ -39,6 +39,10 @@ minimumReleaseAgeExclude:
   - '@medicine-wheel/app@0.4.13'
   - '@medicine-wheel/narrative-cluster@0.4.13'
   - '@medicine-wheel/perception-layer@0.4.13'
+  - '@miadi/tide-contract@0.2.0'
+  - '@miadi/tide@0.2.0'
+  - '@miadi/tide-contract@0.2.1'
+  - '@miadi/tide@0.2.1'
 
 onlyBuiltDependencies:
   - '@scarf/scarf'

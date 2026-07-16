@@ -1,6 +1,7 @@
 export * from "./types"
 export * from "./socket"
 export * from "./client"
+export * from "./herdr"
 export type {
   EpisodeLaneTopology,
   TideLaneCheckpoint,
