@@ -7,7 +7,24 @@ export const TIDE_STATE_ROOT_ENV = "MIADI_HOME"
 export const TIDE_DEFAULT_STATE_ROOT = "~/.miadi/navigator"
 export const TIDE_DAEMON_CONTRACT_VERSION = "miadi.tide.daemon.v2"
 
+// ── Multiplexer discriminator ───────────────────────────────────────────────
+
+/**
+ * Terminal multiplexer discriminator. Everywhere it is optional, absence means
+ * "tmux" — the historical default — so pre-0.2.0 payloads keep validating and
+ * existing consumers compile unchanged.
+ */
+export type Multiplexer = "tmux" | "herdr"
+
+/**
+ * Agent status detected by herdr for a pane. "done" means the agent finished
+ * but that pane has not been looked at yet.
+ */
+export type TideAgentStatus = "idle" | "working" | "blocked" | "done" | "unknown"
+
 export interface TerminalContext {
+  multiplexer?: Multiplexer
+  /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). Field name is historical. */
   tmux_pane: string
   pid: number
   cwd: string
@@ -54,12 +71,16 @@ export interface TideHealthResult {
 }
 
 export interface TideTerminalTarget {
+  multiplexer?: Multiplexer
   terminal_id: string
   session_id: string
   session_name: string
   window_id: string
   window_name: string
+  /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). */
   pane_id: string
+  /** Durable pane label (herdr, set via `pane rename`); resolve label→id at action time — herdr ids are session-scoped and a stale id fails loudly with pane_not_found. */
+  pane_label?: string
   cwd: string
   pane_active: boolean
   session_attached: number
@@ -97,6 +118,56 @@ export interface TideSendResult {
   [key: string]: unknown
 }
 
+// ── Direct send-keys result (multiplexer-discriminated) ─────────────────────
+
+/**
+ * Result/plan of a direct send-keys steer against a tmux pane. Byte-for-byte
+ * the pre-0.2.0 `TideSendKeysResult` shape: the `multiplexer` discriminator is
+ * optional and absent means "tmux", so existing producers and consumers keep
+ * compiling and validating unchanged.
+ */
+export interface TideTmuxSendKeysResult {
+  multiplexer?: "tmux"
+  /** Resolved tmux pane target, %-prefixed after normalization (e.g. "%56"). */
+  target: string
+  /** The literal text typed into the pane. */
+  message: string
+  /** Whether a trailing Enter (`C-m`) was sent after the literal text. */
+  submitted: boolean
+  /** Exact `tmux send-keys -l` argv used to type the literal text (no shell). */
+  literal_command: string[]
+  /** Exact `tmux send-keys … C-m` argv used to submit, or null when `submitted` is false. */
+  submit_command: string[] | null
+  /** ISO timestamp the keys were sent (omitted on a dry-run plan). */
+  sent_at?: string
+}
+
+/**
+ * Result/plan of a direct send-keys steer against a herdr pane. The argv
+ * fields carry herdr CLI arguments (`pane send-text …` / `pane send-keys …
+ * Enter`) instead of tmux argv.
+ */
+export interface TideHerdrSendKeysResult {
+  multiplexer: "herdr"
+  /** Resolved herdr pane id (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). Session-scoped, not durable across herdr restarts. */
+  target: string
+  /** Durable pane label this target was resolved from, when label→id resolution ran. */
+  pane_label?: string
+  /** The literal text typed into the pane. */
+  message: string
+  /** Whether a real Enter key was sent after the literal text. */
+  submitted: boolean
+  /** Exact herdr CLI argv used to type the literal text (e.g. ["pane","send-text","w1:p2", …]). */
+  literal_command: string[]
+  /** Exact herdr CLI argv used to submit Enter, or null when `submitted` is false. */
+  submit_command: string[] | null
+  /** ISO timestamp the keys were sent (omitted on a dry-run plan). */
+  sent_at?: string
+}
+
+/** Discriminated union on `multiplexer`; an absent discriminator means the tmux variant. */
+export type TideSendKeysResult = TideTmuxSendKeysResult | TideHerdrSendKeysResult
+
 // ── Episode lane and continuation contracts ────────────────────────────────
 
 export type ObserverControllerPosture = "observer" | "controller" | "auto"
@@ -114,7 +185,11 @@ export interface EpisodeLane {
   episode_id: string
   lane_id: string
   lane_role: EpisodeLaneRole
+  /** Pane target: tmux pane id (e.g. "%76") or herdr pane id (e.g. "w1:p2"). */
   pane_target: string | null
+  /** Durable pane label. herdr ids are session-scoped (they do not survive a herdr restart), so label→id resolution happens at action time. */
+  pane_label?: string | null
+  agent_status?: TideAgentStatus
   verification_state: EpisodeLaneVerificationState
   domain_id: string | null
   safe_to_close: boolean
@@ -134,6 +209,8 @@ export interface TideLaneCheckpoint {
   episode_id: string
   lane_id: string
   pane_target: string | null
+  /** Durable pane label for re-resolving the (session-scoped) herdr pane id at action time. */
+  pane_label?: string | null
   continuation_note: string | null
   artifact_paths: string[]
   safe_to_close: boolean
@@ -164,6 +241,9 @@ export interface TidePendingApproval {
   episode_id: string
   lane_id: string | null
   pane_target: string | null
+  /** Durable pane label for re-resolving the (session-scoped) herdr pane id at action time. */
+  pane_label?: string | null
+  agent_status?: TideAgentStatus
   action_type: string
   proposal_text: string | null
   requires_controller: boolean

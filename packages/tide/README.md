@@ -55,6 +55,25 @@ prompt for a human to review and submit. `buildSendKeysPlan(...)` returns the ex
 pair without executing — used for the cockpit's inline command preview. The tmux binary is
 resolved via `TIDE_TMUX_BIN` -> `tmux` on `PATH`.
 
+### herdr transport — `multiplexer: "herdr"` (live-verified)
+
+`sendKeys(pane, message, { multiplexer: "herdr" })` dispatches to the herdr CLI transport
+(`src/herdr.ts`): `herdr pane send-text` types the text, `herdr pane send-keys … Enter` submits
+(`submit: false` skips it, same toggle as tmux). The result is the herdr variant of the
+`TideSendKeysResult` union from `@miadi/tide-contract` (`multiplexer: "herdr"`, herdr CLI argv).
+herdr pane ids (`"w1:p2"` as of herdr 0.7; legacy `"1-2"` accepted) are **session-scoped** —
+they reset on herdr restart, and a stale id fails loudly with `pane_not_found`. Pass `paneLabel`
+(set via `herdr pane rename`) and the client re-resolves label → current id via
+`herdr pane list` before **every** action. Additional verbs:
+`runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `waitForHerdrOutput`,
+`waitForHerdrAgentStatus`, `listHerdrPanes/Workspaces/Tabs`. Binary resolution:
+`TIDE_HERDR_BIN` → `herdr` on `PATH`.
+
+> **Readiness: `live-verified`.** Smoked against a real herdr 0.7.4 instance (EP137
+> herdr-smoke lane, 2026-07-16) — inventory parsing, send-text/send-keys, pane run, read,
+> wait output (hit + timeout exit codes), agent-status, and label→id resolution — in
+> addition to the injected-runner tests in `test/herdr.test.ts`.
+
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
 domain assignment (jgwill/Miadi#382). The write-back half (assign a pane to a domain)
@@ -66,6 +85,7 @@ is deferred to the runtime + a guarded route.
 |---|---|
 | One-shot CLI (`tide … --format json`, `execFile` arg-arrays, no shell) | **implemented** |
 | Daemon + Unix-domain-socket transport (`miadi.tide.daemon.v2`) | **implemented** (`src/socket.ts`) |
+| herdr CLI transport (`src/herdr.ts`, `multiplexer: "herdr"`) | **live-verified** (herdr 0.7.4, EP137 smoke + runner-mocked tests) |
 | Schema-first contract (`tide-api.schema.json` → generated types) | planned |
 
 ### How transport selection works

@@ -72,6 +72,8 @@ scripts/logs/
 
 # @miadi/hooks-core: default tsc -p outDir (npm test uses a mktemp dir instead)
 packages/hooks-core/.tmp-test/
+packages/tide/.tmp-test/
+packages/tide-contract/.tmp-test/
 
 runtime/tide-runtime-plugin/target/debug/
 runtime/tide-runtime-plugin/target/
