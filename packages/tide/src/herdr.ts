@@ -14,13 +14,18 @@
 //   wait agent-status <id> --status … --timeout ms                  (JSON)
 //   workspace list | tab list --workspace <id> | pane list          (JSON)
 //
-// herdr pane ids ("1-2") are compact and NON-DURABLE — they can change when
-// panes, tabs, or workspaces close. Every action therefore re-resolves
-// `paneLabel` → current pane id at action time (never cached) when a label is
-// provided.
+// herdr pane ids are "w<N>:p<M>" (e.g. "w1:p2") as of herdr 0.7; the legacy
+// dashed "1-2" form is still accepted for older releases. Live smoke against
+// herdr 0.7.4 (EP137) showed ids are monotonic within a session — they do NOT
+// compact or get reused when panes close, and a stale id fails loudly with
+// {"error":{"code":"pane_not_found"}}. They are still session-scoped (a herdr
+// restart resets them), so every action re-resolves `paneLabel` → current pane
+// id at action time (never cached) when a label is provided; `pane rename`
+// sets the `label` field that resolution matches on.
 //
-// READINESS: unverified-live — exercised against injected runners in
-// test/herdr.test.ts only; no live smoke inside a herdr instance has run yet.
+// READINESS: live-verified — smoked against a real herdr 0.7.4 instance
+// (EP137 herdr-smoke lane, 2026-07-16) in addition to the injected-runner
+// tests in test/herdr.test.ts.
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
@@ -64,15 +69,37 @@ function makeRunner(opts: HerdrRunOptions): HerdrCommandRunner {
   }
 }
 
+/**
+ * Detail line for a failed runner call WITHOUT echoing argv values: node's
+ * execFile error message embeds the full command line ("Command failed: herdr
+ * pane send-text <id> <text> …") — the very values these TideError messages
+ * redact (live EP137 finding; mocks never hit this because injected errors
+ * carry custom messages). Prefer the child's stderr (herdr's own diagnostic,
+ * e.g. its {"error":…} JSON), then the message with any "Command failed: …"
+ * line stripped, then exit metadata.
+ */
+function describeRunnerError(err: unknown): string {
+  const e = err as Partial<{ stderr: unknown; code: unknown; signal: unknown }> | null
+  const stderr = typeof e?.stderr === "string" ? e.stderr.trim() : ""
+  if (stderr) return stderr
+  const raw = err instanceof Error ? err.message : String(err)
+  const stripped = raw.replace(/^Command failed:[^\n]*\n?/, "").trim()
+  if (stripped) return stripped
+  const meta = [
+    e?.code != null ? `exit code ${String(e.code)}` : null,
+    typeof e?.signal === "string" && e.signal ? `killed by ${e.signal}` : null,
+  ].filter(Boolean)
+  return meta.length ? meta.join(", ") : "command failed"
+}
+
 /** Run one herdr CLI command, wrapping failures in TideError. */
 async function runHerdr(args: string[], opts: HerdrRunOptions): Promise<HerdrCommandResult> {
   const runner = makeRunner(opts)
   try {
     return await runner(resolveHerdrBin(), args)
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
     const verb = args.length >= 2 ? `${args[0]} ${args[1]}` : "operation"
-    throw new TideError(`herdr ${verb} failed: ${msg}`, err)
+    throw new TideError(`herdr ${verb} failed: ${describeRunnerError(err)}`, err)
   }
 }
 
@@ -86,26 +113,36 @@ function parseHerdrJson<T>(stdout: string, what: string): T {
 
 // ── Pane targets and label→id resolution ────────────────────────────────────
 
-export const HERDR_PANE_ID_PATTERN = /^[0-9]+-[0-9]+$/
+// "w1:p2" is the live herdr 0.7 format; the dashed "1-2" form is legacy.
+export const HERDR_PANE_ID_PATTERN = /^(w[0-9]+:p[0-9]+|[0-9]+-[0-9]+)$/
 
-/** Validate a herdr pane id (e.g. "1-2"). Unlike tmux there is no `%` prefix to add. */
+/** Validate a herdr pane id (e.g. "w1:p2"). Unlike tmux there is no `%` prefix to add. */
 export function normalizeHerdrPaneTarget(pane: string): string {
   const trimmed = pane.trim()
   if (!HERDR_PANE_ID_PATTERN.test(trimmed)) {
     throw new TideError(
-      `invalid herdr pane id "${pane}" (expected "<workspace>-<pane>", e.g. "1-2"); herdr ids are non-durable — pass paneLabel to resolve by label instead`,
+      `invalid herdr pane id "${pane}" (expected "w<workspace>:p<pane>", e.g. "w1:p2"); herdr ids are session-scoped — pass paneLabel to resolve by label instead`,
     )
   }
   return trimmed
 }
 
-/** One row from `herdr pane list`. Loosely typed pending a herdr JSON schema. */
+/**
+ * One row from `herdr pane list`. Loosely typed; the named fields below are
+ * the ones observed live on herdr 0.7.4. `label` only appears after
+ * `herdr pane rename`; `title` is tolerated for other herdr builds.
+ */
 export interface HerdrPaneInfo {
   pane_id?: string
   label?: string
   title?: string
   focused?: boolean
   agent_status?: TideAgentStatus | string
+  workspace_id?: string
+  tab_id?: string
+  cwd?: string
+  terminal_title?: string
+  terminal_title_stripped?: string
   [key: string]: unknown
 }
 
@@ -157,8 +194,10 @@ export async function listHerdrTabs(workspace: string, opts: HerdrRunOptions = {
 
 /**
  * Resolve a durable pane label to the CURRENT herdr pane id via `pane list`.
- * Runs before every action when a label is given — herdr ids compact when
- * panes close, so a cached id may silently point at a different pane.
+ * Runs before every action when a label is given — herdr ids are
+ * session-scoped (a herdr restart resets them), so a cached id can go stale.
+ * Live 0.7.4: a stale id fails loudly with pane_not_found (ids are never
+ * reused within a session); `pane rename` sets the `label` field matched here.
  */
 export async function resolveHerdrPaneId(paneLabel: string, opts: HerdrRunOptions = {}): Promise<string> {
   const label = paneLabel.trim()
@@ -234,16 +273,17 @@ export async function sendKeysViaHerdr(
   try {
     await runner(bin, plan.literal_command)
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    throw new TideError(`herdr pane send-text to ${plan.target} failed (typing literal text): ${msg}`, err)
+    throw new TideError(
+      `herdr pane send-text to ${plan.target} failed (typing literal text): ${describeRunnerError(err)}`,
+      err,
+    )
   }
   if (plan.submit_command) {
     try {
       await runner(bin, plan.submit_command)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
       throw new TideError(
-        `herdr pane send-keys to ${plan.target} failed (submitting Enter; literal text was typed but left unsubmitted): ${msg}`,
+        `herdr pane send-keys to ${plan.target} failed (submitting Enter; literal text was typed but left unsubmitted): ${describeRunnerError(err)}`,
         err,
       )
     }
@@ -304,7 +344,13 @@ export async function waitForHerdrOutput(
   return parseHerdrJson<unknown>(stdout, "wait output")
 }
 
-/** `herdr wait agent-status <id> --status … --timeout …` — blocks until the agent reaches the status. JSON result. */
+/**
+ * `herdr wait agent-status <id> --status … --timeout …` — blocks until the
+ * agent reaches the status. On a hit, herdr 0.7.4 prints an EVENT envelope
+ * ({"event":"pane.agent_status_changed","data":{pane_id, workspace_id,
+ * agent_status}}), not a result envelope; on timeout it exits 1 with plain
+ * text on stderr, which surfaces here as a TideError.
+ */
 export async function waitForHerdrAgentStatus(
   pane: string,
   status: TideAgentStatus,

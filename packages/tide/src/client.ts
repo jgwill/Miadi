@@ -267,12 +267,12 @@ export interface SendKeysOptions extends TideRunOptions {
   /**
    * Terminal multiplexer to drive. Absent or "tmux" keeps the historical
    * direct `tmux send-keys` path unchanged; "herdr" dispatches to the herdr
-   * CLI transport (herdr.ts — READINESS: unverified-live).
+   * CLI transport (herdr.ts — READINESS: live-verified on herdr 0.7.4).
    */
   multiplexer?: Multiplexer
   /**
    * herdr only: durable pane label, re-resolved to the current pane id at
-   * action time (herdr ids are compact and non-durable).
+   * action time (herdr ids are session-scoped and reset on herdr restart).
    */
   paneLabel?: string
   /** herdr only: injected command runner (tests). */

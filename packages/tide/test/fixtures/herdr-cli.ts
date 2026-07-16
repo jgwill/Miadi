@@ -14,7 +14,7 @@ export const paneList = {
   },
 }
 
-/** The same workspace after a pane closed — "tide-lane" now has a DIFFERENT id. */
+/** The same workspace after a herdr restart — "tide-lane" now has a DIFFERENT id. */
 export const paneListCompacted = {
   result: {
     panes: [{ pane_id: "1-1", label: "tide-lane", focused: true, agent_status: "idle" }],
@@ -23,6 +23,47 @@ export const paneListCompacted = {
 
 /** Forward-compat shape: a bare array instead of a result envelope. */
 export const paneListBareArray = [{ pane_id: "3-1", label: "solo" }]
+
+/**
+ * Verbatim shape of `herdr pane list` on herdr 0.7.4 (EP137 live smoke,
+ * 2026-07-16): "w<N>:p<M>" pane ids, an `id` alongside `result`, a `type`
+ * inside `result`, `label` only present after `pane rename`, and
+ * terminal_title/terminal_title_stripped instead of `title`.
+ */
+export const paneListLive074 = {
+  id: "cli:pane:list",
+  result: {
+    panes: [
+      {
+        agent: "claude",
+        agent_status: "working",
+        cwd: "/usr/local/src/mightyeagle.wt/486-tide-herdr-multiplexer",
+        focused: true,
+        pane_id: "w1:p1",
+        revision: 3,
+        tab_id: "w1:t1",
+        terminal_id: "term_656bdd644d89e1",
+        terminal_title: "⠂ Execute herdr-smoke lane mission from episode 137",
+        terminal_title_stripped: "Execute herdr-smoke lane mission from episode 137",
+        workspace_id: "w1",
+      },
+      {
+        agent_status: "unknown",
+        cwd: "/usr/local/src/mightyeagle.wt/486-tide-herdr-multiplexer",
+        focused: false,
+        label: "ep137-smoke-target",
+        pane_id: "w1:p3",
+        revision: 1,
+        tab_id: "w1:t1",
+        terminal_id: "term_656bde8e11c1c3",
+        terminal_title: "mia@eury: /usr/local/src/mightyeagle.wt/486-tide-herdr-multiplexer",
+        terminal_title_stripped: "mia@eury: /usr/local/src/mightyeagle.wt/486-tide-herdr-multiplexer",
+        workspace_id: "w1",
+      },
+    ],
+    type: "pane_list",
+  },
+}
 
 export const workspaceList = {
   result: { workspaces: [{ workspace_id: "1", label: "mightyeagle" }] },

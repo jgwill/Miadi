@@ -6,8 +6,10 @@
 // mktemp-compile `npm test` pattern cannot read files relative to the
 // compiled output.
 //
-// READINESS: unverified-live — these tests prove argv shapes, dispatch, and
-// label→id resolution, NOT behavior against a real herdr instance.
+// READINESS: live-verified — these tests prove argv shapes, dispatch, and
+// label→id resolution against injected runners; the same paths were smoked
+// live against herdr 0.7.4 (EP137 herdr-smoke lane, 2026-07-16), and the
+// paneListLive074 fixture is that instance's verbatim envelope.
 //
 // Run:  cd packages/tide && npm test
 
@@ -33,6 +35,7 @@ import {
   paneList,
   paneListCompacted,
   paneListBareArray,
+  paneListLive074,
   workspaceList,
   tabList,
   waitOutput,
@@ -55,9 +58,14 @@ function recordingRunner(respond: (args: readonly string[]) => string): {
 }
 
 test("normalizeHerdrPaneTarget accepts herdr ids and rejects tmux ids", () => {
+  // live herdr 0.7 format
+  assert.equal(normalizeHerdrPaneTarget("w1:p2"), "w1:p2")
+  assert.equal(normalizeHerdrPaneTarget("  w12:p34 "), "w12:p34")
+  // legacy dashed format stays accepted
   assert.equal(normalizeHerdrPaneTarget("1-2"), "1-2")
   assert.equal(normalizeHerdrPaneTarget("  12-34 "), "12-34")
-  for (const bad of ["%56", "56", "", "1-", "1-2-3"]) {
+  // tmux ids, tab ids ("w1:t1"), and malformed ids all reject
+  for (const bad of ["%56", "56", "", "1-", "1-2-3", "w1:t1", "w1p2", "w1:", ":p2"]) {
     assert.throws(() => normalizeHerdrPaneTarget(bad), TideError)
   }
 })
@@ -109,7 +117,7 @@ test("sendKeys herdr with submit:false types the text but never sends Enter", as
   assert.equal(result.submit_command, null)
 })
 
-test("label→id resolution runs before EVERY action (herdr ids compact)", async () => {
+test("label→id resolution runs before EVERY action (herdr ids are session-scoped)", async () => {
   let inventory = paneList
   const { calls, runner } = recordingRunner((args) =>
     args[0] === "pane" && args[1] === "list" ? json(inventory) : "",
@@ -119,7 +127,7 @@ test("label→id resolution runs before EVERY action (herdr ids compact)", async
   assert.equal(first.target, "1-2")
   assert.equal(first.pane_label, "tide-lane")
 
-  // A pane closed; "tide-lane" now has a different compact id.
+  // A herdr restart (or older-herdr compaction) gave "tide-lane" a new id.
   inventory = paneListCompacted
   const second = await sendKeysViaHerdr("", "two", { paneLabel: "tide-lane", runner })
   assert.equal(second.target, "1-1")
@@ -173,6 +181,49 @@ test("runHerdr transport errors redact argument values", async () => {
       err instanceof TideError &&
       err.message.includes("herdr pane run failed") &&
       !err.message.includes("echo secret-value"),
+  )
+})
+
+// Live EP137 finding: node's execFile error message embeds the full command
+// line, re-leaking the argv the message above redacts. The transport must
+// prefer the child's stderr and strip any "Command failed: …" line.
+test("execFile-shaped errors do not re-leak argv through the wrapped message", async () => {
+  const execErr = Object.assign(
+    new Error("Command failed: herdr pane run w1:p99 echo secret-value\nsome stderr tail"),
+    { code: 1, stderr: '{"error":{"code":"pane_not_found","message":"pane w1:p99 not found"}}' },
+  )
+  const runner: HerdrCommandRunner = async () => {
+    throw execErr
+  }
+  await assert.rejects(
+    () => runInHerdrPane("w1:p99", "echo secret-value", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      err.message.includes("pane_not_found") &&
+      !err.message.includes("secret-value"),
+  )
+  // Same guarantee on the sendKeys literal step (its catch bypasses runHerdr).
+  await assert.rejects(
+    () => sendKeysViaHerdr("w1:p99", "echo secret-value", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      /send-text to w1:p99 failed/.test(err.message) &&
+      err.message.includes("pane_not_found") &&
+      !err.message.includes("secret-value"),
+  )
+  // No stderr and no usable message → exit metadata, still no argv echo.
+  const bareErr = Object.assign(new Error("Command failed: herdr pane run w1:p99 echo secret-value"), {
+    code: 1,
+    signal: null,
+    stderr: "",
+  })
+  const bareRunner: HerdrCommandRunner = async () => {
+    throw bareErr
+  }
+  await assert.rejects(
+    () => runInHerdrPane("w1:p99", "echo secret-value", { runner: bareRunner }),
+    (err: unknown) =>
+      err instanceof TideError && err.message.includes("exit code 1") && !err.message.includes("secret-value"),
   )
 })
 
@@ -230,6 +281,29 @@ test("listHerdrPanes tolerates a bare-array payload", async () => {
   const { runner } = recordingRunner(() => json(paneListBareArray))
   const panes = await listHerdrPanes({ runner })
   assert.equal(panes[0]?.pane_id, "3-1")
+})
+
+// Regression for the EP137 live smoke: herdr 0.7.4 ships "w<N>:p<M>" ids and
+// a `label` field set only by `pane rename` — the shipped 0.2.0 pattern
+// rejected the real ids even after a successful label→id resolution.
+test("live 0.7.4 envelope: label resolves to a 'w1:p3' id and sendKeys accepts it", async () => {
+  const { calls, runner } = recordingRunner((args) =>
+    args[0] === "pane" && args[1] === "list" ? json(paneListLive074) : "",
+  )
+
+  const id = await resolveHerdrPaneId("ep137-smoke-target", { runner })
+  assert.equal(id, "w1:p3")
+
+  const result = await sendKeysViaHerdr("", "echo hi", { paneLabel: "ep137-smoke-target", runner })
+  assert.equal(result.target, "w1:p3")
+  assert.deepEqual(
+    calls.filter((c) => c[2] === "send-text").map((c) => c[3]),
+    ["w1:p3"],
+  )
+
+  const plan = buildHerdrSendKeysPlan("w1:p3", "echo hi", true)
+  assert.deepEqual(plan.literal_command, ["pane", "send-text", "w1:p3", "echo hi"])
+  assert.deepEqual(plan.submit_command, ["pane", "send-keys", "w1:p3", "Enter"])
 })
 
 test("non-JSON output from a JSON verb raises TideError", async () => {
