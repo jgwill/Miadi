@@ -328,18 +328,25 @@ export function mapLegacyExitPlanRun(
       bytes: perspective.bytes,
     }
   }
-  const external: LegacyRecord = outputs.external_artifacts ?? {}
-  for (const [legacyKey, kind] of [
-    ["chart", "chart"],
-    ["trace", "trace"],
-    ["memory", "memory"],
-  ] as const) {
-    const reference = external[legacyKey]
-    if (reference !== undefined && reference !== null) {
+  // The real episode 128 manifest stores external artifacts as an array of
+  // { kind, id, verification_state } entries.
+  const EXTERNAL_KIND_MAP: Record<string, RunArtifactKind> = {
+    "langfuse-trace": "trace",
+    "structural-tension-chart": "chart",
+    "tash-key": "memory",
+  }
+  const external = outputs.external_artifacts
+  if (Array.isArray(external)) {
+    for (const entry of external as LegacyRecord[]) {
+      const kind = EXTERNAL_KIND_MAP[entry?.kind]
+      if (!kind || artifacts[kind]) continue
       artifacts[kind] = {
         state: "unverified",
-        external_id: typeof reference === "string" ? reference : undefined,
-        note: "reported by the producer; not independently re-queried",
+        external_id: typeof entry.id === "string" ? entry.id : undefined,
+        note:
+          typeof entry.verification_state === "string"
+            ? entry.verification_state
+            : "reported by the producer; not independently re-queried",
       }
     }
   }

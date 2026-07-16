@@ -104,10 +104,24 @@ function legacyFixture(): Record<string, unknown> {
         sha256: PERSPECTIVE_SHA,
         bytes: 3683,
       },
-      external_artifacts: {
-        chart: "chart_1783959733869",
-        trace: MAIN_SESSION,
-      },
+      external_artifacts: [
+        {
+          kind: "langfuse-trace",
+          id: MAIN_SESSION,
+          verification_state: "reported-not-independently-queried",
+        },
+        {
+          kind: "structural-tension-chart",
+          id: "chart_1783959733869",
+          related_id: "chart_1782065169643",
+          verification_state: "reported-not-independently-queried",
+        },
+        {
+          kind: "tash-key",
+          id: `${MAIN_SESSION}:plan:2607131218:miette_perspective`,
+          verification_state: "reported-not-independently-queried",
+        },
+      ],
     },
     review: {
       telegram_audio: [{ message_id: 6245 }, { message_id: 6247 }],
@@ -179,7 +193,9 @@ test("the explicit legacy mapper produces a valid manifest and retains evidence"
   // producer-reported chart/trace were never independently re-queried.
   assert.equal(manifest.artifacts.perspective?.state, "verified")
   assert.equal(manifest.artifacts.chart?.state, "unverified")
+  assert.equal(manifest.artifacts.chart?.external_id, "chart_1783959733869")
   assert.equal(manifest.artifacts.trace?.state, "unverified")
+  assert.equal(manifest.artifacts.memory?.state, "unverified")
 
   assert.equal(manifest.evidence?.[0]?.schema, LEGACY_EXIT_PLAN_RUN_SCHEMA)
   assert.equal(manifest.evidence?.[0]?.sha256, LEGACY_MANIFEST_SHA)
