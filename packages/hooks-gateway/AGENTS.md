@@ -1,0 +1,13 @@
+
+
+## `/a/src/IAIP/prototypes/artefacts/survey--miadi-event-gateway--hookdeckAsWebHookManagementAndQueueingInfrastructure--pde-2605171440--aa83ed59-b786-463b-8846-da3c2a4c8417`
+
+* TODO, here some rules and instructions to help create something that will use the hookdeck as Webhook management and queuing infrastructure
+
+----
+
+## `/a/src/IAIP/prototypes/artefacts/miadi-mietta-miaco-passage-040--claude-design--2606110901--82d21170-64b0-4aab-969b-d7bd0cc6716b`
+* The content of what I'll do with that would be something to feed on, compose events from the agents sessions that will start to exist in $SESSION_DATA_ROOT/<session_id>
+
+
+## `/workspace/repos/jgwill/pto-wampum-belt-sequencing-non-linear-storytelling2606`
