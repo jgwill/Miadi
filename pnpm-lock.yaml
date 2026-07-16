@@ -517,8 +517,8 @@ importers:
   packages/tide:
     dependencies:
       '@miadi/tide-contract':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
 
   packages/tide-contract:
     devDependencies:
@@ -2293,8 +2293,8 @@ packages:
     resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
     hasBin: true
 
-  '@miadi/tide-contract@0.2.0':
-    resolution: {integrity: sha512-dQSz+a0oTi423Vovln7UmPIvy+wEVrYdF05Smp12vanlofTjMGWXnzuBOydb2eYk/YK01DMkYTrAPmDnkmtpDQ==}
+  '@miadi/tide-contract@0.2.1':
+    resolution: {integrity: sha512-tt323fD9y32jWZQm8RMQ29hl/aX9nXGDykAOVlYmVpQ74siVps7c8k8EuWPDrwlzqlu+eIONiUFbLTt8IxawLQ==}
 
   '@microsoft/fetch-event-source@2.0.1':
     resolution: {integrity: sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA==}
@@ -10093,7 +10093,7 @@ snapshots:
 
   '@miadi/hooks-core@0.5.0': {}
 
-  '@miadi/tide-contract@0.2.0': {}
+  '@miadi/tide-contract@0.2.1': {}
 
   '@microsoft/fetch-event-source@2.0.1': {}
 
