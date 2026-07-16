@@ -24,7 +24,7 @@ export type TideAgentStatus = "idle" | "working" | "blocked" | "done" | "unknown
 
 export interface TerminalContext {
   multiplexer?: Multiplexer
-  /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "1-2"). Field name is historical. */
+  /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). Field name is historical. */
   tmux_pane: string
   pid: number
   cwd: string
@@ -77,9 +77,9 @@ export interface TideTerminalTarget {
   session_name: string
   window_id: string
   window_name: string
-  /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "1-2"). */
+  /** Pane id in the owning multiplexer: tmux (e.g. "%56") or herdr (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). */
   pane_id: string
-  /** Durable pane label (herdr); resolve label→id at action time — herdr ids compact when panes close. */
+  /** Durable pane label (herdr, set via `pane rename`); resolve label→id at action time — herdr ids are session-scoped and a stale id fails loudly with pane_not_found. */
   pane_label?: string
   cwd: string
   pane_active: boolean
@@ -149,7 +149,7 @@ export interface TideTmuxSendKeysResult {
  */
 export interface TideHerdrSendKeysResult {
   multiplexer: "herdr"
-  /** Resolved herdr pane id (e.g. "1-2"). Compact and non-durable. */
+  /** Resolved herdr pane id (e.g. "w1:p2" as of herdr 0.7; legacy "1-2" accepted). Session-scoped, not durable across herdr restarts. */
   target: string
   /** Durable pane label this target was resolved from, when label→id resolution ran. */
   pane_label?: string
@@ -157,7 +157,7 @@ export interface TideHerdrSendKeysResult {
   message: string
   /** Whether a real Enter key was sent after the literal text. */
   submitted: boolean
-  /** Exact herdr CLI argv used to type the literal text (e.g. ["pane","send-text","1-2", …]). */
+  /** Exact herdr CLI argv used to type the literal text (e.g. ["pane","send-text","w1:p2", …]). */
   literal_command: string[]
   /** Exact herdr CLI argv used to submit Enter, or null when `submitted` is false. */
   submit_command: string[] | null
@@ -185,9 +185,9 @@ export interface EpisodeLane {
   episode_id: string
   lane_id: string
   lane_role: EpisodeLaneRole
-  /** Pane target: tmux pane id (e.g. "%76") or herdr pane id (e.g. "1-2"). */
+  /** Pane target: tmux pane id (e.g. "%76") or herdr pane id (e.g. "w1:p2"). */
   pane_target: string | null
-  /** Durable pane label. herdr ids are compact and non-durable, so label→id resolution happens at action time. */
+  /** Durable pane label. herdr ids are session-scoped (they do not survive a herdr restart), so label→id resolution happens at action time. */
   pane_label?: string | null
   agent_status?: TideAgentStatus
   verification_state: EpisodeLaneVerificationState
@@ -209,7 +209,7 @@ export interface TideLaneCheckpoint {
   episode_id: string
   lane_id: string
   pane_target: string | null
-  /** Durable pane label for re-resolving the (non-durable) herdr pane id at action time. */
+  /** Durable pane label for re-resolving the (session-scoped) herdr pane id at action time. */
   pane_label?: string | null
   continuation_note: string | null
   artifact_paths: string[]
@@ -241,7 +241,7 @@ export interface TidePendingApproval {
   episode_id: string
   lane_id: string | null
   pane_target: string | null
-  /** Durable pane label for re-resolving the (non-durable) herdr pane id at action time. */
+  /** Durable pane label for re-resolving the (session-scoped) herdr pane id at action time. */
   pane_label?: string | null
   agent_status?: TideAgentStatus
   action_type: string

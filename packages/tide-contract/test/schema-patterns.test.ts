@@ -1,7 +1,7 @@
 // Lockstep guard between schema/tide-api.schema.json and src/index.ts.
 //
 // Asserts that BOTH pane-target formats — tmux ("%76" / "76") and herdr
-// ("1-2") — pass the JSON-schema patterns, and that the discriminator and
+// ("w1:p2" live 0.7 form, "1-2" legacy) — pass the JSON-schema patterns, and that the discriminator and
 // agent-status enums in the schema match the hand-written TypeScript unions.
 // The typed fixtures below are compile-time checks: if src/index.ts drifts
 // from the shapes asserted here, `npm test` fails to compile.
@@ -55,8 +55,9 @@ function patternOf(def: string, prop: string): RegExp {
 }
 
 const TMUX_TARGETS = ["%76", "76", "%0", "142"]
-const HERDR_TARGETS = ["1-2", "12-34", "0-0"]
-const INVALID_TARGETS = ["", "%", "abc", "1-", "-2", "%1-2", "1-2-3", "1:2", "1 2"]
+// "w1:p2" is the live herdr 0.7 format (EP137 smoke); "1-2" is the legacy form.
+const HERDR_TARGETS = ["w1:p2", "w12:p34", "w0:p0", "1-2", "12-34", "0-0"]
+const INVALID_TARGETS = ["", "%", "abc", "1-", "-2", "%1-2", "1-2-3", "1:2", "1 2", "w1:t1", "w1p2", "w1:", ":p2"]
 
 test("widened pane-target patterns accept both tmux and herdr formats", () => {
   for (const [def, prop] of [
@@ -116,12 +117,12 @@ test("typed fixtures satisfy the schema variants they discriminate to", () => {
 
   const herdrResult: TideSendKeysResult = {
     multiplexer: "herdr",
-    target: "1-2",
+    target: "w1:p2",
     pane_label: "tide-lane",
     message: "deploy now",
     submitted: true,
-    literal_command: ["pane", "send-text", "1-2", "deploy now"],
-    submit_command: ["pane", "send-keys", "1-2", "Enter"],
+    literal_command: ["pane", "send-text", "w1:p2", "deploy now"],
+    submit_command: ["pane", "send-keys", "w1:p2", "Enter"],
   }
   const herdrRequired = schema.$defs.herdrSendKeysResult?.required ?? []
   for (const key of herdrRequired) {
@@ -148,7 +149,7 @@ test("episode lanes accept herdr pane targets with labels and agent status", () 
     episode_id: "miadi-episode-137",
     lane_id: "tide",
     lane_role: "implementation",
-    pane_target: "1-2",
+    pane_target: "w1:p2",
     pane_label: "tide-lane",
     agent_status: "working",
     verification_state: "unverified",
