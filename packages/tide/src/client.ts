@@ -18,12 +18,14 @@ import { homedir } from "node:os"
 
 import type {
   ContextSnapshot,
+  Multiplexer,
   TideTerminalsResult,
   TideDetectResult,
   TidePeekResult,
   TideSendResult,
   TideSteerResult,
   TideSendKeysResult,
+  TideTmuxSendKeysResult,
 } from "./types"
 import type {
   EpisodeLaneTopology,
@@ -38,6 +40,9 @@ import {
   resolveSocketPath,
   TideDaemonError,
 } from "./socket"
+import { TideError } from "./errors"
+import { sendKeysViaHerdr } from "./herdr"
+import type { HerdrCommandRunner } from "./herdr"
 
 const pExecFile = promisify(execFile)
 
@@ -73,14 +78,9 @@ export function resetTideBinCache(): void {
   cachedBin = null
 }
 
-export class TideError extends Error {
-  readonly cause?: unknown
-  constructor(message: string, cause?: unknown) {
-    super(message)
-    this.name = "TideError"
-    this.cause = cause
-  }
-}
+// TideError now lives in errors.ts (so herdr.ts can throw it without an import
+// cycle); re-exported here to keep the public surface unchanged.
+export { TideError }
 
 export interface TideRunOptions {
   timeoutMs?: number
@@ -264,6 +264,19 @@ export interface SendKeysOptions extends TideRunOptions {
    * review and press Enter — the "send Enter after content" cockpit toggle.
    */
   submit?: boolean
+  /**
+   * Terminal multiplexer to drive. Absent or "tmux" keeps the historical
+   * direct `tmux send-keys` path unchanged; "herdr" dispatches to the herdr
+   * CLI transport (herdr.ts — READINESS: unverified-live).
+   */
+  multiplexer?: Multiplexer
+  /**
+   * herdr only: durable pane label, re-resolved to the current pane id at
+   * action time (herdr ids are compact and non-durable).
+   */
+  paneLabel?: string
+  /** herdr only: injected command runner (tests). */
+  runner?: HerdrCommandRunner
 }
 
 /**
@@ -275,7 +288,7 @@ export function buildSendKeysPlan(
   pane: string,
   message: string,
   submit = true,
-): TideSendKeysResult {
+): TideTmuxSendKeysResult {
   const target = normalizePaneTarget(pane)
   return {
     target,
@@ -302,6 +315,11 @@ export async function sendKeys(
   message: string,
   opts: SendKeysOptions = {},
 ): Promise<TideSendKeysResult> {
+  // Dispatch on the multiplexer discriminator; absent means "tmux", keeping
+  // the historical path byte-for-byte.
+  if (opts.multiplexer === "herdr") {
+    return sendKeysViaHerdr(pane, message, opts)
+  }
   const submit = opts.submit ?? true
   const plan = buildSendKeysPlan(pane, message, submit)
   const bin = resolveTmuxBin()

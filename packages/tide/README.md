@@ -55,6 +55,21 @@ prompt for a human to review and submit. `buildSendKeysPlan(...)` returns the ex
 pair without executing — used for the cockpit's inline command preview. The tmux binary is
 resolved via `TIDE_TMUX_BIN` -> `tmux` on `PATH`.
 
+### herdr transport — `multiplexer: "herdr"` (unverified-live)
+
+`sendKeys(pane, message, { multiplexer: "herdr" })` dispatches to the herdr CLI transport
+(`src/herdr.ts`): `herdr pane send-text` types the text, `herdr pane send-keys … Enter` submits
+(`submit: false` skips it, same toggle as tmux). The result is the herdr variant of the
+`TideSendKeysResult` union from `@miadi/tide-contract` (`multiplexer: "herdr"`, herdr CLI argv).
+herdr pane ids (`"1-2"`) are compact and **non-durable** — pass `paneLabel` and the client
+re-resolves label → current id via `herdr pane list` before **every** action. Additional verbs:
+`runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `waitForHerdrOutput`,
+`waitForHerdrAgentStatus`, `listHerdrPanes/Workspaces/Tabs`. Binary resolution:
+`TIDE_HERDR_BIN` → `herdr` on `PATH`.
+
+> **Readiness: `unverified-live`.** The herdr transport is proven against injected command
+> runners in `test/herdr.test.ts` only; no live smoke inside a herdr instance has run yet.
+
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
 domain assignment (jgwill/Miadi#382). The write-back half (assign a pane to a domain)
@@ -66,6 +81,7 @@ is deferred to the runtime + a guarded route.
 |---|---|
 | One-shot CLI (`tide … --format json`, `execFile` arg-arrays, no shell) | **implemented** |
 | Daemon + Unix-domain-socket transport (`miadi.tide.daemon.v2`) | **implemented** (`src/socket.ts`) |
+| herdr CLI transport (`src/herdr.ts`, `multiplexer: "herdr"`) | **unverified-live** (runner-mocked tests only) |
 | Schema-first contract (`tide-api.schema.json` → generated types) | planned |
 
 ### How transport selection works

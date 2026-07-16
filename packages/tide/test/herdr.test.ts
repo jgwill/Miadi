@@ -1,0 +1,243 @@
+// Verification for the @miadi/tide herdr transport (src/herdr.ts).
+//
+// Mock style follows hermes-conductor/test/mux.test.ts: an injected
+// HerdrCommandRunner records every argv and serves canned JSON — no live
+// herdr. Fixtures are TS modules (test/fixtures/herdr-cli.ts) because the
+// mktemp-compile `npm test` pattern cannot read files relative to the
+// compiled output.
+//
+// READINESS: unverified-live — these tests prove argv shapes, dispatch, and
+// label→id resolution, NOT behavior against a real herdr instance.
+//
+// Run:  cd packages/tide && npm test
+
+import { test } from "node:test"
+import assert from "node:assert/strict"
+
+import { sendKeys, buildSendKeysPlan, TideError } from "../src/client"
+import {
+  buildHerdrSendKeysPlan,
+  sendKeysViaHerdr,
+  listHerdrPanes,
+  listHerdrWorkspaces,
+  listHerdrTabs,
+  resolveHerdrPaneId,
+  readHerdrPane,
+  runInHerdrPane,
+  waitForHerdrOutput,
+  waitForHerdrAgentStatus,
+  normalizeHerdrPaneTarget,
+} from "../src/herdr"
+import type { HerdrCommandRunner } from "../src/herdr"
+import {
+  paneList,
+  paneListCompacted,
+  paneListBareArray,
+  workspaceList,
+  tabList,
+  waitOutput,
+  waitAgentStatus,
+  paneReadText,
+  json,
+} from "./fixtures/herdr-cli"
+
+/** Record every argv; answer each call from `respond(args)`. */
+function recordingRunner(respond: (args: readonly string[]) => string): {
+  calls: string[][]
+  runner: HerdrCommandRunner
+} {
+  const calls: string[][] = []
+  const runner: HerdrCommandRunner = async (executable, args) => {
+    calls.push([executable, ...args])
+    return { stdout: respond(args), stderr: "" }
+  }
+  return { calls, runner }
+}
+
+test("normalizeHerdrPaneTarget accepts herdr ids and rejects tmux ids", () => {
+  assert.equal(normalizeHerdrPaneTarget("1-2"), "1-2")
+  assert.equal(normalizeHerdrPaneTarget("  12-34 "), "12-34")
+  for (const bad of ["%56", "56", "", "1-", "1-2-3"]) {
+    assert.throws(() => normalizeHerdrPaneTarget(bad), TideError)
+  }
+})
+
+test("buildHerdrSendKeysPlan: submit true yields send-text + send-keys Enter argv", () => {
+  const plan = buildHerdrSendKeysPlan("1-2", "hello", true, "tide-lane")
+  assert.equal(plan.multiplexer, "herdr")
+  assert.equal(plan.target, "1-2")
+  assert.equal(plan.pane_label, "tide-lane")
+  assert.deepEqual(plan.literal_command, ["pane", "send-text", "1-2", "hello"])
+  assert.deepEqual(plan.submit_command, ["pane", "send-keys", "1-2", "Enter"])
+  assert.equal(plan.submitted, true)
+})
+
+test("buildHerdrSendKeysPlan: submit false has no submit command (text left unsent)", () => {
+  const plan = buildHerdrSendKeysPlan("1-2", "hello", false)
+  assert.deepEqual(plan.literal_command, ["pane", "send-text", "1-2", "hello"])
+  assert.equal(plan.submit_command, null)
+  assert.equal(plan.submitted, false)
+  assert.equal("pane_label" in plan, false)
+})
+
+test("buildSendKeysPlan (tmux) stays byte-for-byte pre-0.2.0: no multiplexer key", () => {
+  const plan = buildSendKeysPlan("56", "hello", true)
+  assert.equal("multiplexer" in plan, false)
+  assert.deepEqual(plan.literal_command, ["send-keys", "-l", "-t", "%56", "hello"])
+})
+
+test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys Enter", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  const result = await sendKeys("1-2", "deploy now", { multiplexer: "herdr", runner })
+
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "1-2", "deploy now"])
+  assert.deepEqual(calls[1], ["herdr", "pane", "send-keys", "1-2", "Enter"])
+  assert.equal(result.multiplexer, "herdr")
+  assert.equal(result.target, "1-2")
+  assert.equal(result.submitted, true)
+  assert.ok(result.sent_at)
+})
+
+test("sendKeys herdr with submit:false types the text but never sends Enter", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  const result = await sendKeys("1-2", "ls -la", { multiplexer: "herdr", submit: false, runner })
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "1-2", "ls -la"])
+  assert.equal(result.submitted, false)
+  assert.equal(result.submit_command, null)
+})
+
+test("label→id resolution runs before EVERY action (herdr ids compact)", async () => {
+  let inventory = paneList
+  const { calls, runner } = recordingRunner((args) =>
+    args[0] === "pane" && args[1] === "list" ? json(inventory) : "",
+  )
+
+  const first = await sendKeysViaHerdr("", "one", { paneLabel: "tide-lane", runner })
+  assert.equal(first.target, "1-2")
+  assert.equal(first.pane_label, "tide-lane")
+
+  // A pane closed; "tide-lane" now has a different compact id.
+  inventory = paneListCompacted
+  const second = await sendKeysViaHerdr("", "two", { paneLabel: "tide-lane", runner })
+  assert.equal(second.target, "1-1")
+
+  const listCalls = calls.filter((c) => c[1] === "pane" && c[2] === "list")
+  assert.equal(listCalls.length, 2, "pane list must run once per action — no caching")
+  assert.deepEqual(
+    calls.filter((c) => c[2] === "send-text").map((c) => c[3]),
+    ["1-2", "1-1"],
+  )
+})
+
+test("resolveHerdrPaneId throws TideError for an unknown label", async () => {
+  const { runner } = recordingRunner(() => json(paneList))
+  await assert.rejects(
+    () => resolveHerdrPaneId("no-such-lane", { runner }),
+    (err: unknown) => err instanceof TideError && /no herdr pane labeled "no-such-lane"/.test(err.message),
+  )
+})
+
+test("sendKeys herdr without label requires a valid herdr pane id", async () => {
+  const { runner } = recordingRunner(() => "")
+  await assert.rejects(
+    () => sendKeys("%56", "x", { multiplexer: "herdr", runner }),
+    (err: unknown) => err instanceof TideError && /invalid herdr pane id/.test(err.message),
+  )
+})
+
+test("readHerdrPane reads recent-unwrapped text and returns it verbatim", async () => {
+  const { calls, runner } = recordingRunner(() => paneReadText)
+  const text = await readHerdrPane("1-2", 40, { runner })
+  assert.deepEqual(calls[0], [
+    "herdr", "pane", "read", "1-2", "--source", "recent-unwrapped", "--lines", "40",
+  ])
+  assert.equal(text, paneReadText)
+})
+
+test("runInHerdrPane sends the command via pane run", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  await runInHerdrPane("1-2", "echo hi", { runner })
+  assert.deepEqual(calls[0], ["herdr", "pane", "run", "1-2", "echo hi"])
+})
+
+test("waitForHerdrOutput builds wait argv and parses the JSON result", async () => {
+  const { calls, runner } = recordingRunner(() => json(waitOutput))
+  const result = await waitForHerdrOutput("1-2", "ready on port 3000", {
+    runner,
+    waitTimeoutMs: 30_000,
+  })
+  assert.deepEqual(calls[0], [
+    "herdr", "wait", "output", "1-2", "--match", "ready on port 3000", "--timeout", "30000",
+  ])
+  assert.deepEqual(result, waitOutput)
+})
+
+test("waitForHerdrOutput adds --regex when requested", async () => {
+  const { calls, runner } = recordingRunner(() => json(waitOutput))
+  await waitForHerdrOutput("1-2", "server.*ready", { runner, regex: true, waitTimeoutMs: 5_000 })
+  assert.deepEqual(calls[0], [
+    "herdr", "wait", "output", "1-2", "--match", "server.*ready", "--regex", "--timeout", "5000",
+  ])
+})
+
+test("waitForHerdrAgentStatus builds wait argv and parses the JSON result", async () => {
+  const { calls, runner } = recordingRunner(() => json(waitAgentStatus))
+  const result = await waitForHerdrAgentStatus("1-1", "done", { runner, waitTimeoutMs: 60_000 })
+  assert.deepEqual(calls[0], [
+    "herdr", "wait", "agent-status", "1-1", "--status", "done", "--timeout", "60000",
+  ])
+  assert.deepEqual(result, waitAgentStatus)
+})
+
+test("list verbs parse result-nested envelopes (hermes-conductor nesting)", async () => {
+  const { calls, runner } = recordingRunner((args) => {
+    if (args[0] === "pane") return json(paneList)
+    if (args[0] === "workspace") return json(workspaceList)
+    return json(tabList)
+  })
+  const panes = await listHerdrPanes({ runner })
+  assert.equal(panes.length, 3)
+  assert.equal(panes[1]?.agent_status, "idle")
+
+  const workspaces = await listHerdrWorkspaces({ runner })
+  assert.equal(workspaces[0]?.workspace_id, "1")
+
+  const tabs = await listHerdrTabs("1", { runner })
+  assert.equal(tabs[0]?.tab_id, "1:1")
+
+  assert.deepEqual(calls[0], ["herdr", "pane", "list"])
+  assert.deepEqual(calls[1], ["herdr", "workspace", "list"])
+  assert.deepEqual(calls[2], ["herdr", "tab", "list", "--workspace", "1"])
+})
+
+test("listHerdrPanes tolerates a bare-array payload", async () => {
+  const { runner } = recordingRunner(() => json(paneListBareArray))
+  const panes = await listHerdrPanes({ runner })
+  assert.equal(panes[0]?.pane_id, "3-1")
+})
+
+test("non-JSON output from a JSON verb raises TideError", async () => {
+  const { runner } = recordingRunner(() => "not json at all")
+  await assert.rejects(
+    () => listHerdrPanes({ runner }),
+    (err: unknown) => err instanceof TideError && /returned non-JSON output/.test(err.message),
+  )
+})
+
+test("a failing submit step names the step and leaves the literal text typed", async () => {
+  let callCount = 0
+  const runner: HerdrCommandRunner = async () => {
+    callCount++
+    if (callCount === 2) throw new Error("socket gone")
+    return { stdout: "", stderr: "" }
+  }
+  await assert.rejects(
+    () => sendKeysViaHerdr("1-2", "x", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      /submitting Enter; literal text was typed but left unsubmitted/.test(err.message),
+  )
+})
