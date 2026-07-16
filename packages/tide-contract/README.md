@@ -12,7 +12,8 @@ This package is the shared covenant between:
 ## Current shape
 
 - `schema/tide-api.schema.json` is the planned source of truth.
-- `src/index.ts` carries hand-written TypeScript types for this scaffold.
+- `src/index.ts` carries hand-written TypeScript types for this scaffold, edited in lockstep with the schema (guarded by `npm test`, `test/schema-patterns.test.ts`).
+- 0.2.0 adds the `multiplexer` discriminator (`"tmux" | "herdr"`, absent ⇒ `"tmux"`), pane targets in both formats (tmux `%76`/`76`, herdr `1-2`), optional `pane_label` (herdr ids are compact/non-durable ⇒ label→id resolution at action time), the `TideSendKeysResult` discriminated union, and optional `agent_status` on `EpisodeLane` / `TidePendingApproval`.
 - Runtime identity constants are exported from `src/index.ts` and mirrored in the schema `x-tide` metadata: `tide`, `MIADI_HOME`, `~/.miadi/navigator`, and `miadi.tide.daemon.v2`.
 - Future work should generate the TypeScript types from the schema and validate IronSilk runtime payloads with Python `jsonschema`.
 

@@ -11,6 +11,16 @@
   },
   "type": "object",
   "$defs": {
+    "multiplexer": {
+      "type": "string",
+      "enum": ["tmux", "herdr"],
+      "description": "Terminal multiplexer discriminator. Absent means 'tmux' (the historical default), so pre-0.2.0 payloads stay valid."
+    },
+    "agentStatus": {
+      "type": "string",
+      "enum": ["idle", "working", "blocked", "done", "unknown"],
+      "description": "Agent status detected by herdr for a pane. 'done' means the agent finished but that pane has not been looked at yet."
+    },
     "observerControllerPosture": {
       "type": "string",
       "enum": ["observer", "controller", "auto"],
@@ -41,7 +51,9 @@
         "episode_id": { "type": "string", "description": "Unique episode identifier." },
         "lane_id": { "type": "string", "description": "Unique lane identifier within the episode (e.g., 'planning', 'delivery')." },
         "lane_role": { "$ref": "#/$defs/episodeLaneRole" },
-        "pane_target": { "type": ["string", "null"], "pattern": "^%?[0-9]*$", "description": "Optional tmux pane target (e.g., '%76')." },
+        "pane_target": { "type": ["string", "null"], "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+)$", "description": "Optional pane target: tmux pane id (e.g., '%76' or '76') or herdr pane id (e.g., '1-2')." },
+        "pane_label": { "type": ["string", "null"], "description": "Durable pane label. herdr pane ids are compact and non-durable, so label→id resolution happens at action time." },
+        "agent_status": { "$ref": "#/$defs/agentStatus" },
         "verification_state": { "$ref": "#/$defs/episodeLaneVerificationState" },
         "domain_id": { "type": ["string", "null"] },
         "safe_to_close": { "type": "boolean", "description": "Whether this lane can be closed without losing work." },
@@ -69,6 +81,7 @@
         "episode_id": { "type": "string" },
         "lane_id": { "type": "string" },
         "pane_target": { "type": ["string", "null"] },
+        "pane_label": { "type": ["string", "null"], "description": "Durable pane label for re-resolving the (non-durable) herdr pane id at action time." },
         "continuation_note": { "type": ["string", "null"] },
         "artifact_paths": { "type": "array", "items": { "type": "string" } },
         "safe_to_close": { "type": "boolean" },
@@ -111,6 +124,8 @@
         "episode_id": { "type": "string" },
         "lane_id": { "type": ["string", "null"] },
         "pane_target": { "type": ["string", "null"] },
+        "pane_label": { "type": ["string", "null"], "description": "Durable pane label for re-resolving the (non-durable) herdr pane id at action time." },
+        "agent_status": { "$ref": "#/$defs/agentStatus" },
         "action_type": { "type": "string", "description": "e.g., 'steer', 'send', 'close', 'commit'." },
         "proposal_text": { "type": ["string", "null"] },
         "requires_controller": { "type": "boolean" },
@@ -131,7 +146,8 @@
         "captured_at"
       ],
       "properties": {
-        "tmux_pane": { "type": "string", "pattern": "^%?[0-9]+$" },
+        "multiplexer": { "$ref": "#/$defs/multiplexer" },
+        "tmux_pane": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., '1-2'). Field name is historical." },
         "pid": { "type": "integer" },
         "cwd": { "type": "string" },
         "domain_id": { "type": ["string", "null"] },
@@ -236,12 +252,14 @@
         "select_pane_command"
       ],
       "properties": {
+        "multiplexer": { "$ref": "#/$defs/multiplexer" },
         "terminal_id": { "type": "string" },
         "session_id": { "type": "string" },
         "session_name": { "type": "string" },
         "window_id": { "type": "string" },
         "window_name": { "type": "string" },
-        "pane_id": { "type": "string", "pattern": "^%?[0-9]+$" },
+        "pane_id": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., '1-2')." },
+        "pane_label": { "type": "string", "description": "Durable pane label (herdr); resolve label→id at action time — herdr ids compact when panes close." },
         "cwd": { "type": "string" },
         "pane_active": { "type": "boolean" },
         "session_attached": { "type": "integer", "minimum": 0 },
@@ -278,6 +296,44 @@
     "looseOperatorResult": {
       "type": "object",
       "additionalProperties": true
+    },
+    "tmuxSendKeysResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "message", "submitted", "literal_command", "submit_command"],
+      "description": "Result/plan of a direct send-keys steer against a tmux pane. Byte-for-byte the pre-0.2.0 TideSendKeysResult shape: the discriminator is optional and absent means 'tmux'.",
+      "properties": {
+        "multiplexer": { "const": "tmux" },
+        "target": { "type": "string", "pattern": "^%?[0-9]+$", "description": "Resolved tmux pane target, %-prefixed after normalization (e.g., '%56')." },
+        "message": { "type": "string", "description": "The literal text typed into the pane." },
+        "submitted": { "type": "boolean", "description": "Whether a trailing Enter (C-m) was sent after the literal text." },
+        "literal_command": { "type": "array", "items": { "type": "string" }, "description": "Exact `tmux send-keys -l` argv used to type the literal text (no shell)." },
+        "submit_command": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Exact `tmux send-keys … C-m` argv used to submit, or null when 'submitted' is false." },
+        "sent_at": { "type": "string", "description": "ISO timestamp the keys were sent (omitted on a dry-run plan)." }
+      }
+    },
+    "herdrSendKeysResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["multiplexer", "target", "message", "submitted", "literal_command", "submit_command"],
+      "description": "Result/plan of a direct send-keys steer against a herdr pane. The argv fields carry herdr CLI arguments instead of tmux argv.",
+      "properties": {
+        "multiplexer": { "const": "herdr" },
+        "target": { "type": "string", "pattern": "^[0-9]+-[0-9]+$", "description": "Resolved herdr pane id (e.g., '1-2'). Compact and non-durable." },
+        "pane_label": { "type": "string", "description": "Durable pane label this target was resolved from, when label→id resolution ran." },
+        "message": { "type": "string", "description": "The literal text typed into the pane." },
+        "submitted": { "type": "boolean", "description": "Whether a real Enter key was sent after the literal text." },
+        "literal_command": { "type": "array", "items": { "type": "string" }, "description": "Exact herdr CLI argv used to type the literal text (e.g., ['pane','send-text','1-2', …])." },
+        "submit_command": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Exact herdr CLI argv used to submit Enter (['pane','send-keys','1-2','Enter']), or null when 'submitted' is false." },
+        "sent_at": { "type": "string", "description": "ISO timestamp the keys were sent (omitted on a dry-run plan)." }
+      }
+    },
+    "sendKeysResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/tmuxSendKeysResult" },
+        { "$ref": "#/$defs/herdrSendKeysResult" }
+      ],
+      "description": "Discriminated union on 'multiplexer'; an absent discriminator means the tmux variant."
     }
   },
   "properties": {
@@ -288,6 +344,7 @@
     "peek": { "$ref": "#/$defs/looseOperatorResult" },
     "steer": { "$ref": "#/$defs/looseOperatorResult" },
     "send": { "$ref": "#/$defs/looseOperatorResult" },
+    "sendKeys": { "$ref": "#/$defs/sendKeysResult" },
     "episodeLaneTopology": { "$ref": "#/$defs/episodeLaneTopology" },
     "tideLaneCheckpoint": { "$ref": "#/$defs/tideLaneCheckpoint" },
     "tideResumeLink": { "$ref": "#/$defs/tideResumeLink" },
