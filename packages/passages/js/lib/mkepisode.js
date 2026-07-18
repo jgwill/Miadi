@@ -17,6 +17,14 @@
  * medicine-wheel via inquiry-weave's registerEpisodeNode, and a truthful
  * receipt (.mw-registration.json) lands beside episode.yaml. Registration is
  * fail-open — vessel creation never fails because of it.
+ *
+ * Vessels remembered at birth (jgwill/Miadi#501 context): when HONCHO_URL is
+ * set or --register-honcho is given, the vessel is registered into the Honcho
+ * chronicle registry (workspace $HONCHO_WORKSPACE_ID, session
+ * chronicle-registry, peer miadi-chronicle) so agents can census episode
+ * numbers before acting. Same fail-open discipline; a truthful
+ * .honcho-registration.json receipt lands beside episode.yaml. The atomic
+ * number claim stays git-side — this records knowing, not the claim.
  */
 
 const path = require("node:path")
@@ -35,6 +43,9 @@ Flags:
       --register [url]     register the episode card into medicine-wheel; url
                            defaults to $MW_API_URL (no other default is assumed)
       --no-register        never register, even when MW_API_URL is set
+      --register-honcho [url]  register the vessel into the Honcho chronicle
+                           registry; url defaults to $HONCHO_URL
+      --no-register-honcho never register into Honcho, even when HONCHO_URL is set
   -h, --help
 
 Creates <root>/<local-date>-episode-<number>-<slug>/episode.yaml (status: vessel).
@@ -42,7 +53,9 @@ Never overwrites, merges into, or repairs an existing episode.
 
 Registration runs when MW_API_URL is set or --register is given, and writes a
 truthful .mw-registration.json receipt (state registered | already-registered |
-pending) beside episode.yaml. Vessel creation never fails because of it.
+pending) beside episode.yaml. Honcho registration runs when HONCHO_URL is set
+or --register-honcho is given, and writes .honcho-registration.json with the
+same truthful states. Vessel creation never fails because of either.
 `
 
 class MkepisodeUsageError extends Error {}
@@ -131,6 +144,18 @@ function parseArgs(argv) {
       case "--no-register":
         parsed.noRegister = true
         break
+      case "--register-honcho": {
+        parsed.registerHoncho = true
+        const next = argv[index + 1]
+        if (next !== undefined && !next.startsWith("-")) {
+          parsed.registerHonchoUrl = next
+          index += 1
+        }
+        break
+      }
+      case "--no-register-honcho":
+        parsed.noRegisterHoncho = true
+        break
       default:
         throw new MkepisodeUsageError(`unknown argument '${token}'`)
     }
@@ -173,6 +198,10 @@ function localDateStamp(date) {
 }
 
 const MW_RECEIPT_BASENAME = ".mw-registration.json"
+const HONCHO_RECEIPT_BASENAME = ".honcho-registration.json"
+const HONCHO_CHRONICLE_PEER = "miadi-chronicle"
+const HONCHO_CHRONICLE_SESSION = "chronicle-registry"
+const HONCHO_FETCH_TIMEOUT_MS = 4000
 
 function findSourceIssue(references) {
   return references.find((reference) => /^[\w.-]+\/[\w.-]+#\d+$/.test(reference))
@@ -200,6 +229,108 @@ function resolveRegistration(parsed, env) {
   }
   if (envUrl !== undefined) return { enabled: true, url: envUrl }
   return { enabled: false }
+}
+
+/**
+ * Where (and whether) to register into Honcho — same shape as
+ * resolveRegistration: --no-register-honcho always wins; --register-honcho
+ * uses its explicit url, falling back to HONCHO_URL; HONCHO_URL alone also
+ * enables. No other default url is ever assumed.
+ */
+function resolveHonchoRegistration(parsed, env) {
+  if (parsed.noRegisterHoncho) return { enabled: false }
+  const envUrl =
+    typeof env.HONCHO_URL === "string" && env.HONCHO_URL.trim() !== ""
+      ? env.HONCHO_URL.trim()
+      : undefined
+  if (parsed.registerHoncho) {
+    const url = parsed.registerHonchoUrl ?? envUrl
+    if (url === undefined) {
+      throw new MkepisodeUsageError(
+        "--register-honcho needs a target: pass --register-honcho <url> or set HONCHO_URL (no default is assumed)",
+      )
+    }
+    return { enabled: true, url }
+  }
+  if (envUrl !== undefined) return { enabled: true, url: envUrl }
+  return { enabled: false }
+}
+
+/**
+ * Fail-open Honcho chronicle registration: get-or-create the workspace, the
+ * miadi-chronicle peer (never observed — the registry is exact, not derived)
+ * and the chronicle-registry session, then record the vessel as one message.
+ * Idempotent on (episode, dir). Always resolves to a truthful outcome.
+ */
+async function registerVesselHoncho(config, vessel, identity, env, fetchImpl = fetch) {
+  const workspace = (env.HONCHO_WORKSPACE_ID ?? "miadi").trim() || "miadi"
+  const base = config.url.replace(/\/+$/, "")
+  const headers = { "Content-Type": "application/json" }
+  if (typeof env.HONCHO_API_KEY === "string" && env.HONCHO_API_KEY.trim() !== "") {
+    headers.Authorization = `Bearer ${env.HONCHO_API_KEY.trim()}`
+  }
+  const post = async (pathname, body) => {
+    const response = await fetchImpl(`${base}${pathname}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(HONCHO_FETCH_TIMEOUT_MS),
+    })
+    if (!response.ok) {
+      throw new Error(`POST ${pathname} -> HTTP ${response.status}`)
+    }
+    return response.json()
+  }
+
+  try {
+    await post("/v3/workspaces", { id: workspace })
+    await post(`/v3/workspaces/${workspace}/peers`, {
+      id: HONCHO_CHRONICLE_PEER,
+      configuration: { observe_me: false },
+    })
+    await post(`/v3/workspaces/${workspace}/sessions`, {
+      id: HONCHO_CHRONICLE_SESSION,
+      peers: {
+        [HONCHO_CHRONICLE_PEER]: { observe_me: false, observe_others: false },
+      },
+    })
+
+    const messagesBase = `/v3/workspaces/${workspace}/sessions/${HONCHO_CHRONICLE_SESSION}/messages`
+    const existing = await post(`${messagesBase}/list?size=1`, {
+      filters: {
+        metadata: {
+          kind: "chronicle-episode",
+          episode: vessel.number,
+          dir: identity.name,
+        },
+      },
+    })
+    if (Array.isArray(existing?.items) && existing.items.length > 0) {
+      return { state: "already-registered", workspace }
+    }
+
+    await post(messagesBase, {
+      messages: [
+        {
+          peer_id: HONCHO_CHRONICLE_PEER,
+          content: `Episode ${vessel.number} — ${vessel.title}\ngoal: ${vessel.goal}\ndir: ${identity.name}`,
+          metadata: {
+            kind: "chronicle-episode",
+            episode: vessel.number,
+            slug: vessel.slug,
+            title: vessel.title,
+            date: vessel.date ?? "",
+            dir: identity.name,
+            series: "miadi-chronicle",
+            source: "mkepisode",
+          },
+        },
+      ],
+    })
+    return { state: "registered", workspace }
+  } catch (error) {
+    return { state: "pending", workspace, error: describeError(error) }
+  }
 }
 
 /** Fail-open: always resolves to an outcome, so the vessel is never at risk. */
@@ -269,6 +400,7 @@ async function runMkepisode(argv, options = {}) {
     }
     const vessel = validate(parsed)
     const registration = resolveRegistration(parsed, env)
+    const honchoRegistration = resolveHonchoRegistration(parsed, env)
     const weave = await load()
     const { chronicleRoot } = weave.resolveEnv({ chronicleRoot: parsed.chronicleRoot }, env)
 
@@ -354,6 +486,39 @@ async function runMkepisode(argv, options = {}) {
       lines.push(`  registration: ${outcome.state} ${outcome.node_id}`)
     }
 
+    if (honchoRegistration.enabled) {
+      const outcome = await registerVesselHoncho(
+        honchoRegistration,
+        { ...vessel, date },
+        identity,
+        env,
+        options.fetch,
+      )
+      const receipt = {
+        state: outcome.state,
+        workspace: outcome.workspace,
+        session_id: HONCHO_CHRONICLE_SESSION,
+        timestamp: now().toISOString(),
+        url: honchoRegistration.url,
+      }
+      if (outcome.error) receipt.error = outcome.error
+      try {
+        await writeFile(
+          path.join(identity.dir, HONCHO_RECEIPT_BASENAME),
+          `${JSON.stringify(receipt, null, 2)}\n`,
+          "utf8",
+        )
+      } catch (error) {
+        stderr.write(
+          `mkepisode: could not write ${HONCHO_RECEIPT_BASENAME}: ${describeError(error)}\n`,
+        )
+      }
+      if (outcome.error) {
+        stderr.write(`mkepisode: honcho registration ${outcome.state} — ${outcome.error}\n`)
+      }
+      lines.push(`  honcho: ${outcome.state} ${outcome.workspace}/${HONCHO_CHRONICLE_SESSION}`)
+    }
+
     stdout.write([...lines, ""].join("\n"))
     return 0
   } catch (error) {
@@ -376,8 +541,11 @@ module.exports = {
   isMissingInquiryWeavePackage,
   localDateStamp,
   resolveRegistration,
+  resolveHonchoRegistration,
+  registerVesselHoncho,
   findSourceIssue,
   MW_RECEIPT_BASENAME,
+  HONCHO_RECEIPT_BASENAME,
   MkepisodeUsageError,
   MkepisodeError,
 }

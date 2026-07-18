@@ -107,4 +107,37 @@ export const honchoTools = {
       body: JSON.stringify({ sessionId, personaId, task, output }),
     });
   },
+
+  /**
+   * Chronicle census: what episodes exist, highest number, duplicates, gaps.
+   */
+  chronicleCensus: async (): Promise<any> => {
+    return callHoncho<any>('/api/honcho/chronicle', { method: 'GET' });
+  },
+
+  /**
+   * Is episode number N taken? Returns every registration under that number.
+   */
+  chronicleCheck: async (episode: number): Promise<any> => {
+    return callHoncho<any>(`/api/honcho/chronicle?check=${encodeURIComponent(episode)}`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * Register an episode in the chronicle registry (idempotent on episode+dir).
+   */
+  chronicleRegister: async (entry: {
+    number: number;
+    title: string;
+    slug?: string;
+    date?: string;
+    dir?: string;
+    goal?: string;
+  }): Promise<any> => {
+    return callHoncho<any>('/api/honcho/chronicle', {
+      method: 'POST',
+      body: JSON.stringify({ ...entry, source: 'mcp' }),
+    });
+  },
 };

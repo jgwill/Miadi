@@ -1424,6 +1424,51 @@ function defineAllTools(): void {
     }
   });
 
+  toolRegistry.register({
+    name: 'miadi-honcho-chronicle-census',
+    category: 'honcho-memory',
+    description: 'Chronicle census from the Honcho registry: which miadi-chronicle episode numbers exist, the highest number, duplicate numbers (collisions), and gaps',
+    schema: {},
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-chronicle-census', args);
+      const result = await honchoTools.chronicleCensus();
+      return createMCPResponse(result, 'miadi-honcho-chronicle-census');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-honcho-chronicle-check',
+    category: 'honcho-memory',
+    description: 'Check whether a miadi-chronicle episode number is already taken; returns every registration under that number',
+    schema: {
+      number: z.number().describe('Episode number to check')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-chronicle-check', args);
+      const result = await honchoTools.chronicleCheck(args.number);
+      return createMCPResponse(result, 'miadi-honcho-chronicle-check');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-honcho-chronicle-register',
+    category: 'honcho-memory',
+    description: 'Register a miadi-chronicle episode in the Honcho registry (idempotent on number+dir). This records knowing — the atomic number claim stays git-side (jgwill/Miadi#501)',
+    schema: {
+      number: z.number().describe('Episode number'),
+      title: z.string().describe('Episode title'),
+      slug: z.string().optional().describe('Kebab-case slug'),
+      date: z.string().optional().describe('Episode date YYYY-MM-DD'),
+      dir: z.string().optional().describe('Episode directory basename'),
+      goal: z.string().optional().describe('Episode goal')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-chronicle-register', args);
+      const result = await honchoTools.chronicleRegister(args);
+      return createMCPResponse(result, 'miadi-honcho-chronicle-register');
+    }
+  });
+
   // ============================================================================
   // CEREMONIAL DIARY TOOLS
   // ============================================================================

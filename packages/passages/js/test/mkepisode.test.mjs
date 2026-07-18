@@ -14,6 +14,7 @@ const {
   loadInquiryWeave,
   localDateStamp,
   MW_RECEIPT_BASENAME,
+  HONCHO_RECEIPT_BASENAME,
 } = mk
 
 const NOW = new Date()
@@ -497,4 +498,106 @@ test("an inquiry-weave without registerEpisodeNode yields a pending receipt, ves
   const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
   assert.equal(receipt.state, "pending")
   assert.match(receipt.error, /0\.3\.0/)
+})
+
+test("HONCHO_URL registers the vessel at birth and writes a truthful receipt", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const server = await makeNodeServer()
+  t.after(server.close)
+  const result = await run(
+    [
+      "-n", "147",
+      "-t", "remembered-at-birth",
+      "-g", "Register the vessel into the chronicle registry.",
+      "-r", "jgwill/Miadi#501",
+      "--chronicle-root", roots.chronicleRoot,
+    ],
+    {
+      env: { HONCHO_URL: server.url, HONCHO_WORKSPACE_ID: "miadi-test" },
+      loadInquiryWeave: loadSiblingInquiryWeave,
+    },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /honcho: registered miadi-test\/chronicle-registry/)
+
+  const name = `${LOCAL_TODAY}-episode-147-remembered-at-birth`
+  const dir = join(roots.chronicleRoot, name)
+  assert.deepEqual((await readdir(dir)).sort(), [HONCHO_RECEIPT_BASENAME, "episode.yaml"])
+
+  const receipt = JSON.parse(await readFile(join(dir, HONCHO_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "registered")
+  assert.equal(receipt.workspace, "miadi-test")
+  assert.equal(receipt.session_id, "chronicle-registry")
+  assert.equal(receipt.url, server.url)
+  assert.ok(!Number.isNaN(Date.parse(receipt.timestamp)), "receipt timestamp must be ISO")
+  assert.ok(!("error" in receipt))
+
+  assert.deepEqual(
+    server.requests.map((request) => request.url),
+    [
+      "/v3/workspaces",
+      "/v3/workspaces/miadi-test/peers",
+      "/v3/workspaces/miadi-test/sessions",
+      "/v3/workspaces/miadi-test/sessions/chronicle-registry/messages/list?size=1",
+      "/v3/workspaces/miadi-test/sessions/chronicle-registry/messages",
+    ],
+  )
+  const posted = server.requests[4].body.messages[0]
+  assert.equal(posted.peer_id, "miadi-chronicle")
+  assert.equal(posted.metadata.kind, "chronicle-episode")
+  assert.equal(posted.metadata.episode, 147)
+  assert.equal(posted.metadata.slug, "remembered-at-birth")
+  assert.equal(posted.metadata.dir, name)
+  assert.equal(posted.metadata.series, "miadi-chronicle")
+  assert.equal(posted.metadata.source, "mkepisode")
+})
+
+test("an unreachable honcho leaves the vessel intact with a pending receipt", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const result = await run(
+    [
+      "-n", "148",
+      "-t", "pending-memory",
+      "-g", "g",
+      "-r", "r",
+      "--chronicle-root", roots.chronicleRoot,
+    ],
+    {
+      env: { HONCHO_URL: "http://127.0.0.1:9" },
+      loadInquiryWeave: loadSiblingInquiryWeave,
+    },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-148-pending-memory`)
+  assert.ok(existsSync(join(dir, "episode.yaml")), "vessel must survive honcho outage")
+  const receipt = JSON.parse(await readFile(join(dir, HONCHO_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "pending")
+  assert.ok(receipt.error, "pending receipt must carry the error")
+})
+
+test("--no-register-honcho wins over HONCHO_URL: no receipt, no traffic", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const server = await makeNodeServer()
+  t.after(server.close)
+  const result = await run(
+    [
+      "-n", "149",
+      "-t", "unregistered-vessel",
+      "-g", "g",
+      "-r", "r",
+      "--chronicle-root", roots.chronicleRoot,
+      "--no-register-honcho",
+    ],
+    {
+      env: { HONCHO_URL: server.url },
+      loadInquiryWeave: loadSiblingInquiryWeave,
+    },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-149-unregistered-vessel`)
+  assert.deepEqual(await readdir(dir), ["episode.yaml"])
+  assert.equal(server.requests.length, 0)
 })
