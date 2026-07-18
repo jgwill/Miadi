@@ -1,0 +1,239 @@
+"""Miadi platform bridge plugin — registers MightyEagle's herd tools.
+
+Capability tiering (ep141 amendment A2): tools split across two toolsets so
+platform_toolsets in config.yaml decides who gets what by channel of origin:
+
+  miadi-readonly  — board_status, events_tail, api_read (safe for webhook-borne
+                    conversations carrying outsider-authored text)
+  miadi           — event_append, api, episode_register, herdr_route
+                    (authenticated channels only: Telegram, CLI)
+"""
+
+import json
+
+from . import miadi_client as mc
+
+
+def _dump(result: dict) -> str:
+    return json.dumps(result, ensure_ascii=False)
+
+
+# ── handlers ────────────────────────────────────────────────────────────────
+
+def _board_status(args, **_kw) -> str:
+    try:
+        return _dump(mc.board_status(args.get("session_id", "")))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _events_tail(args, **_kw) -> str:
+    try:
+        return _dump(mc.events_tail(
+            args.get("session_id", ""),
+            args.get("channel", "agent"),
+            args.get("limit", 20),
+        ))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _api_read(args, **_kw) -> str:
+    try:
+        return _dump(mc.api(args.get("path", ""), "GET", None, readonly=True))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _event_append(args, **_kw) -> str:
+    try:
+        return _dump(mc.event_append(
+            args.get("session_id", ""),
+            args.get("kind", ""),
+            args.get("message", ""),
+            detail=args.get("detail"),
+            agent_id=args.get("agent_id"),
+            task_id=args.get("task_id"),
+            trace_id=args.get("trace_id"),
+            run_id=args.get("run_id"),
+            correlation_id=args.get("correlation_id"),
+        ))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _api(args, **_kw) -> str:
+    try:
+        return _dump(mc.api(
+            args.get("path", ""),
+            args.get("method", "GET"),
+            args.get("body"),
+        ))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _episode_register(args, **_kw) -> str:
+    try:
+        record = args.get("record")
+        if isinstance(record, str):
+            record = json.loads(record)
+        if not isinstance(record, dict):
+            return _dump({"error": "record must be a JSON object"})
+        return _dump(mc.episode_register(record, args.get("mw_url")))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _herdr_route(args, **_kw) -> str:
+    try:
+        return _dump(mc.herdr_route(
+            args.get("prompt", ""),
+            args.get("tab_label", "mightyeagle-route"),
+            args.get("workspace"),
+        ))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _miadi_status_command(_argv, **_kw) -> str:
+    health = mc.api("/api/health", "GET", None, readonly=True)
+    lines = [
+        f"Miadi API ({mc.MIADI_API_URL}): "
+        + (f"HTTP {health.get('status')}" if "status" in health else health.get("error", "?")),
+        f"Conductor session root: {mc.SESSION_ROOT}",
+        f"Medicine-wheel: {mc.MW_API_URL}",
+    ]
+    return "\n".join(lines)
+
+
+# ── schemas ─────────────────────────────────────────────────────────────────
+
+_SESSION_ID = {"type": "string", "description": "Conductor session id under the sessiondata root (e.g. 'ep141')"}
+
+SCHEMAS = {
+    "miadi_board_status": {
+        "name": "miadi_board_status",
+        "description": "Read the hermes-conductor board snapshot (_conductor_snapshot.json) for a Miadi session. Lists sessions with boards when the id is unknown.",
+        "parameters": {
+            "type": "object",
+            "properties": {"session_id": _SESSION_ID},
+            "required": ["session_id"],
+        },
+    },
+    "miadi_events_tail": {
+        "name": "miadi_events_tail",
+        "description": "Tail TerminalEventContract JSONL events from a conductor session channel (board|agent|file).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "session_id": _SESSION_ID,
+                "channel": {"type": "string", "enum": ["board", "agent", "file"], "description": "Event channel (default agent)"},
+                "limit": {"type": "integer", "description": "Max events, newest last (default 20, max 200)"},
+            },
+            "required": ["session_id"],
+        },
+    },
+    "miadi_api_read": {
+        "name": "miadi_api_read",
+        "description": "GET a read-allowlisted Miadi platform API path (health, stc, hooks, session, tide, pde, lattice, glyph-map). Degrades gracefully when the platform is down.",
+        "parameters": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "API path starting with /api/..."}},
+            "required": ["path"],
+        },
+    },
+    "miadi_event_append": {
+        "name": "miadi_event_append",
+        "description": "Append a TerminalEventContract event into a conductor session's JSONL stream. kind must be from the contract union (e.g. builder_started_task, builder_completed_task, human_input_required); channel derives from kind. Use a shared correlation_id to link request/result pairs across agents.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "session_id": _SESSION_ID,
+                "kind": {"type": "string", "description": "TerminalEventContract kind (closed union; invalid kinds are rejected with the allowed list)"},
+                "message": {"type": "string", "description": "Human-readable event message"},
+                "detail": {"type": "object", "description": "Structured detail for machine consumers"},
+                "agent_id": {"type": "string"},
+                "task_id": {"type": "string"},
+                "trace_id": {"type": "string"},
+                "run_id": {"type": "string"},
+                "correlation_id": {"type": "string"},
+            },
+            "required": ["session_id", "kind", "message"],
+        },
+    },
+    "miadi_api": {
+        "name": "miadi_api",
+        "description": "Call the Miadi platform API (any method/path on the local 3335 app). Degrades gracefully when the platform is down.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "API path starting with /"},
+                "method": {"type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]},
+                "body": {"type": "object", "description": "JSON body for write methods"},
+            },
+            "required": ["path"],
+        },
+    },
+    "miadi_episode_register": {
+        "name": "miadi_episode_register",
+        "description": "Register/upsert an episode weave card in medicine-wheel (POST /api/inquiry-weaves with a MedicineWheelWeaveRecord-shaped object).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "record": {"type": "object", "description": "MedicineWheelWeaveRecord-shaped payload"},
+                "mw_url": {"type": "string", "description": "Override medicine-wheel base URL"},
+            },
+            "required": ["record"],
+        },
+    },
+    "miadi_herdr_route": {
+        "name": "miadi_herdr_route",
+        "description": "Route work into the running herdr multiplexer: create a labeled tab and start a claude session with the given prompt. This is the landing strip for routed compositions and delegated tasks.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string", "description": "Initial prompt for the routed claude session"},
+                "tab_label": {"type": "string", "description": "herdr tab label (default mightyeagle-route)"},
+                "workspace": {"type": "string", "description": "herdr workspace id (defaults to the focused workspace)"},
+            },
+            "required": ["prompt"],
+        },
+    },
+}
+
+_READONLY_TOOLS = {
+    "miadi_board_status": _board_status,
+    "miadi_events_tail": _events_tail,
+    "miadi_api_read": _api_read,
+}
+_FULL_TOOLS = {
+    "miadi_event_append": _event_append,
+    "miadi_api": _api,
+    "miadi_episode_register": _episode_register,
+    "miadi_herdr_route": _herdr_route,
+}
+
+
+def register(ctx) -> None:
+    for name, handler in _READONLY_TOOLS.items():
+        ctx.register_tool(
+            name=name,
+            toolset="miadi-readonly",
+            schema=SCHEMAS[name],
+            handler=handler,
+            emoji="🦅",
+        )
+    for name, handler in _FULL_TOOLS.items():
+        ctx.register_tool(
+            name=name,
+            toolset="miadi",
+            schema=SCHEMAS[name],
+            handler=handler,
+            emoji="🦅",
+        )
+    ctx.register_command(
+        "miadi-status",
+        handler=_miadi_status_command,
+        description="Show Miadi platform, conductor root, and medicine-wheel reachability.",
+    )

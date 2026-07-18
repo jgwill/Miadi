@@ -1,0 +1,17 @@
+name: miadi
+version: 0.1.0
+description: >-
+  Miadi platform bridge for the MightyEagle hermes-agent — conductor board
+  reads/appends (@miadi/hermes-conductor sessiondata files), Miadi platform
+  API access, medicine-wheel episode-card registration, and herdr session
+  routing. Capability tiering by toolset: `miadi-readonly` is safe for
+  webhook-borne conversations; `miadi` (write/route/delegate) binds to
+  authenticated channels only via platform_toolsets.
+provides_tools:
+  - miadi_board_status
+  - miadi_events_tail
+  - miadi_api_read
+  - miadi_event_append
+  - miadi_api
+  - miadi_episode_register
+  - miadi_herdr_route
