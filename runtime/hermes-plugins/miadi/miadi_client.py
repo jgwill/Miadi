@@ -24,7 +24,7 @@ import uuid
 
 SESSION_ROOT = os.environ.get("CONDUCTOR_SESSION_ROOT", "/src/_sessiondata")
 MIADI_API_URL = os.environ.get("MIADI_API_URL", "http://localhost:3335")
-MW_API_URL = os.environ.get("MW_API_URL", "http://127.0.0.1:3940")
+MW_API_URL = os.environ.get("MW_API_URL", "http://127.0.0.1:8040")
 CAPTURED_BY = "mightyeagle_hermes"
 
 # Read-only path prefixes reachable through miadi_api_read (webhook tier).
