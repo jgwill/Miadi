@@ -1,14 +1,35 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import { createServer } from "node:http"
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import mk from "../lib/mkepisode.js"
 
-const { runMkepisode, normalizeSlug, buildManifestYaml, loadInquiryWeave } = mk
+const {
+  runMkepisode,
+  normalizeSlug,
+  buildManifestYaml,
+  loadInquiryWeave,
+  localDateStamp,
+  MW_RECEIPT_BASENAME,
+} = mk
 
-const UTC_TODAY = new Date().toISOString().slice(0, 10)
+const NOW = new Date()
+const LOCAL_TODAY = [
+  NOW.getFullYear(),
+  String(NOW.getMonth() + 1).padStart(2, "0"),
+  String(NOW.getDate()).padStart(2, "0"),
+].join("-")
+
+/**
+ * The workspace sibling dist, imported deterministically: registration tests
+ * exercise the current inquiry-weave seam, not whatever published version
+ * happens to resolve on this machine.
+ */
+const loadSiblingInquiryWeave = () =>
+  import(new URL("../../../inquiry-weave/dist/index.js", import.meta.url).href)
 
 async function makeRoots() {
   const base = await mkdtemp(join(tmpdir(), "mkepisode-test-"))
@@ -130,7 +151,7 @@ test("mkepisode creates exactly one directory with one episode.yaml", async (t) 
   ])
   assert.equal(result.code, 0, result.stderr)
 
-  const name = `${UTC_TODAY}-episode-133-honcho-eval-adequate-memories`
+  const name = `${LOCAL_TODAY}-episode-133-honcho-eval-adequate-memories`
   const dir = join(roots.chronicleRoot, name)
   assert.ok(existsSync(dir), `expected ${name}`)
   assert.deepEqual(await readdir(dir), ["episode.yaml"])
@@ -157,7 +178,7 @@ test("non-kebab title is normalized for the slug and preserved in the manifest",
     "--chronicle-root", roots.chronicleRoot,
   ])
   assert.equal(result.code, 0, result.stderr)
-  const name = `${UTC_TODAY}-episode-007-honcho-eval-adequate-memories`
+  const name = `${LOCAL_TODAY}-episode-007-honcho-eval-adequate-memories`
   const yaml = await readFile(join(roots.chronicleRoot, name, "episode.yaml"), "utf8")
   assert.match(yaml, /^title: "Honcho Eval — Adequate Memories!"$/m)
   assert.match(yaml, /^slug: honcho-eval-adequate-memories$/m)
@@ -211,7 +232,7 @@ test("MIADI_CHRONICLE_ROOT is honored when no flag is given", async (t) => {
     env: { MIADI_CHRONICLE_ROOT: roots.chronicleRoot },
   })
   assert.equal(result.code, 0, result.stderr)
-  assert.ok(existsSync(join(roots.chronicleRoot, `${UTC_TODAY}-episode-009-env-rooted`)))
+  assert.ok(existsSync(join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-009-env-rooted`)))
 })
 
 test("post-scaffold failures roll back the entire vessel", async (t) => {
@@ -230,7 +251,7 @@ test("post-scaffold failures roll back the entire vessel", async (t) => {
       throw new EpisodeResolutionError("not found")
     },
     async scaffoldEpisode(_root, options) {
-      const name = `${UTC_TODAY}-episode-011-${options.slug}`
+      const name = `${LOCAL_TODAY}-episode-011-${options.slug}`
       const dir = join(roots.chronicleRoot, name)
       await mkdir(join(dir, "inquiry"), { recursive: true })
       await writeFile(join(dir, "episode.yaml"), "status: scaffold\n")
@@ -259,7 +280,7 @@ test("a mkepisode vessel is consumable by inquiry-weave relate/sync (interop)", 
   await mkdir(join(roots.inquiryRoot, "ep133-artefact"), { recursive: true })
   await writeFile(join(roots.inquiryRoot, "ep133-artefact", "00-notes.md"), "human words")
 
-  const { runCli } = await import("@miadi/inquiry-weave")
+  const { runCli } = await loadSiblingInquiryWeave()
   const stdout = capture()
   const stderr = capture()
   const relateCode = await runCli(
@@ -273,7 +294,7 @@ test("a mkepisode vessel is consumable by inquiry-weave relate/sync (interop)", 
     { env: {}, stdout, stderr },
   )
   assert.equal(relateCode, 0, stderr.text)
-  const episodeDir = join(roots.chronicleRoot, `${UTC_TODAY}-episode-133-interop`)
+  const episodeDir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-133-interop`)
   assert.ok(existsSync(join(episodeDir, "inquiry", "weave.yaml")))
 
   const syncCode = await runCli(
@@ -288,4 +309,192 @@ test("a mkepisode vessel is consumable by inquiry-weave relate/sync (interop)", 
   )
   assert.equal(syncCode, 0, stderr.text)
   assert.ok(existsSync(join(episodeDir, "inquiry", "ep133-artefact", "00-notes.md")))
+})
+
+test("localDateStamp uses the local calendar, not UTC", () => {
+  assert.equal(localDateStamp(new Date(2026, 6, 17, 23, 30)), "2026-07-17")
+  assert.equal(localDateStamp(new Date(2026, 0, 1, 0, 5)), "2026-01-01")
+})
+
+/** Capture requests the way medicine-wheel's /api/nodes surface would receive them. */
+function makeNodeServer({ existingNode = null } = {}) {
+  const requests = []
+  const server = createServer((request, response) => {
+    let body = ""
+    request.on("data", (chunk) => {
+      body += chunk
+    })
+    request.on("end", () => {
+      requests.push({ method: request.method, url: request.url, body: body ? JSON.parse(body) : null })
+      if (request.method === "GET") {
+        response.writeHead(existingNode ? 200 : 404, { "content-type": "application/json" })
+        response.end(JSON.stringify(existingNode ? { node: existingNode } : { error: "Node not found" }))
+        return
+      }
+      response.writeHead(201, { "content-type": "application/json" })
+      response.end(JSON.stringify({ success: true }))
+    })
+  })
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve({
+        url: `http://127.0.0.1:${server.address().port}`,
+        requests,
+        close: () => new Promise((done) => server.close(done)),
+      })
+    })
+  })
+}
+
+test("MW_API_URL registers the card at birth and writes a truthful receipt", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const server = await makeNodeServer()
+  t.after(server.close)
+  const result = await run(
+    [
+      "-n", "140",
+      "-t", "robustness-weave",
+      "-g", "Weave robustness through the seam.",
+      "-r", "jgwill/Miadi#490",
+      "--chronicle-root", roots.chronicleRoot,
+    ],
+    { env: { MW_API_URL: server.url }, loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /registration: registered chronicle:/)
+
+  const name = `${LOCAL_TODAY}-episode-140-robustness-weave`
+  const dir = join(roots.chronicleRoot, name)
+  assert.deepEqual((await readdir(dir)).sort(), [MW_RECEIPT_BASENAME, "episode.yaml"])
+
+  const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "registered")
+  assert.equal(receipt.node_id, `chronicle:${name}`)
+  assert.equal(receipt.url, server.url)
+  assert.ok(!Number.isNaN(Date.parse(receipt.timestamp)), "receipt timestamp must be ISO")
+  assert.ok(!("error" in receipt))
+
+  assert.deepEqual(server.requests.map((request) => request.method), ["GET", "POST"])
+  const posted = server.requests[1].body
+  assert.equal(posted.id, `chronicle:${name}`)
+  assert.equal(posted.type, "knowledge")
+  assert.equal(posted.direction, "north")
+  assert.equal(posted.name, "Episode 140 — robustness-weave")
+  assert.equal(posted.description, "Weave robustness through the seam.")
+  assert.equal(posted.metadata.kind, "chronicle_episode")
+  assert.equal(posted.metadata.contract, "miadi.artifact-ref.v1")
+  assert.equal(posted.metadata.relative_path, `${name}/episode.yaml`)
+  assert.equal(posted.metadata.parent_id, "chronicle:miadi-chronicle")
+  assert.equal(posted.metadata.source_issue, "jgwill/Miadi#490")
+})
+
+test("an unreachable medicine-wheel leaves the vessel intact with a pending receipt", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const closed = await makeNodeServer()
+  await closed.close()
+  const result = await run(
+    ["-n", "141", "-t", "pending-proof", "-g", "g", "-r", "r", "--chronicle-root", roots.chronicleRoot],
+    { env: { MW_API_URL: closed.url }, loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /registration: pending/)
+  assert.match(result.stderr, /registration pending/)
+
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-141-pending-proof`)
+  assert.ok(existsSync(join(dir, "episode.yaml")), "vessel must survive registration failure")
+  const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "pending")
+  assert.match(receipt.error, /unreachable/)
+})
+
+test("an already-registered card is reported truthfully and never re-POSTed", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const server = await makeNodeServer({ existingNode: { id: "whatever" } })
+  t.after(server.close)
+  const result = await run(
+    ["-n", "142", "-t", "second-sunrise", "-g", "g", "-r", "r", "--chronicle-root", roots.chronicleRoot],
+    { env: { MW_API_URL: server.url }, loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /registration: already-registered/)
+  assert.deepEqual(server.requests.map((request) => request.method), ["GET"])
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-142-second-sunrise`)
+  const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "already-registered")
+})
+
+test("--no-register wins over MW_API_URL: no receipt, no traffic", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const server = await makeNodeServer()
+  t.after(server.close)
+  const result = await run(
+    ["-n", "143", "-t", "quiet-birth", "-g", "g", "-r", "r", "--no-register", "--chronicle-root", roots.chronicleRoot],
+    { env: { MW_API_URL: server.url }, loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-143-quiet-birth`)
+  assert.deepEqual(await readdir(dir), ["episode.yaml"])
+  assert.equal(server.requests.length, 0)
+})
+
+test("--register <url> works without MW_API_URL in the environment", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const server = await makeNodeServer()
+  t.after(server.close)
+  const result = await run(
+    ["-n", "144", "-t", "explicit-url", "-g", "g", "-r", "r", "--register", server.url, "--chronicle-root", roots.chronicleRoot],
+    { loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.deepEqual(server.requests.map((request) => request.method), ["GET", "POST"])
+})
+
+test("--register without a url anywhere is a usage error, nothing written", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const result = await run(
+    ["-n", "145", "-t", "no-target", "-g", "g", "-r", "r", "--register", "--chronicle-root", roots.chronicleRoot],
+    { loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 2)
+  assert.match(result.stderr, /--register needs a target/)
+  assert.deepEqual(await readdir(roots.chronicleRoot), [])
+})
+
+test("an inquiry-weave without registerEpisodeNode yields a pending receipt, vessel intact", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  class EpisodeResolutionError extends Error {}
+  class AmbiguousEpisodeError extends EpisodeResolutionError {}
+  const loadLegacyWeave = async () => ({
+    EpisodeResolutionError,
+    AmbiguousEpisodeError,
+    resolveEnv() {
+      return { chronicleRoot: roots.chronicleRoot }
+    },
+    async resolveEpisode() {
+      throw new EpisodeResolutionError("not found")
+    },
+    async scaffoldEpisode(_root, options) {
+      const name = `${LOCAL_TODAY}-episode-146-${options.slug}`
+      const dir = join(roots.chronicleRoot, name)
+      await mkdir(join(dir, "inquiry"), { recursive: true })
+      await writeFile(join(dir, "episode.yaml"), "status: scaffold\n")
+      return { dir, name }
+    },
+  })
+  const result = await run(
+    ["-n", "146", "-t", "legacy-weave", "-g", "g", "-r", "r"],
+    { env: { MW_API_URL: "http://127.0.0.1:9" }, loadInquiryWeave: loadLegacyWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-146-legacy-weave`)
+  const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "pending")
+  assert.match(receipt.error, /0\.3\.0/)
 })
