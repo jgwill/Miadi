@@ -23,11 +23,24 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 - phase-1 inbox authority guardrail: orchestration starts append-and-adjudicate only, with low-risk whitelisted transitions such as `receipt`, `ack`, `route`, and `needs-review`
 - visible consultation/peek surface: first local read-model wedge proved at `/consultation-peek` without making the surface authority-bearing
 
+## What became real in ep141 (jgwill/Miadi#493, 2026-07-18)
+
+- checkout wiring: `runtime/hermes-agent` submodule → upstream
+  `NousResearch/hermes-agent` pinned at `06c72970` (`runtime/hermes-agent.miadi-pin`,
+  fork policy Adopted in `../../hermes-agent-runtime/01-submodule-fork-policy.spec.md`)
+- service launcher: `hermes-gateway.service` systemd user unit on eury
+  (mia), `Restart=always`, linger enabled; rollback via
+  `scripts/mightyeagle_rollback.sh`
+- first live adapter surface: `runtime/hermes-plugins/miadi` plugin
+  (two-tier toolsets) + `.github-hooks/handlers/mightyeagle_dispatch.sh`
+  (HMAC-V2 webhook route, delivery dedup, detached oneshot fallback)
+- herd deployment: MightyEagle daemon (eury, Telegram identity pending
+  token) and Yaupon (Ilex/Termux, oneshot-first) on the same pin
+
 ## What is not yet built
 
-- checkout / fork wiring
-- service launcher
-- real runtime launcher implementation through the accepted contract
+- real runtime launcher through the accepted launch contract
+  (`miadi-agent.launch.v1` file-based launch.json/result.json)
 - delegation orchestration
 - ACP-backed Miadi operator extension/preset wiring
 - dry-run ACP preset loader and `editor-session.json` writer

@@ -1,0 +1,21 @@
+pinned: 06c729706f9019a436c6db86bcc964c4522793c3
+upstream: https://github.com/NousResearch/hermes-agent.git
+version: v0.18.2 (2026.7.7.2)
+reason: >-
+  First deployed herd pin (ep141). This SHA is what the upstream installer
+  landed on eury for the MightyEagle daemon and what Yaupon on Ilex is
+  checked out to — submodule, service, and devices stay on one verified
+  runtime. A4 capability checklist passed at this SHA: gateway webhook
+  platform with per-route HMAC (V2 timestamp signatures), `hermes -z`
+  oneshot, plugin register(ctx) API.
+issue: jgwill/Miadi#254
+episode: jgwill/Miadi#493
+date: 2026-07-18
+note: >-
+  Pin file lives in the PARENT repo (not inside the submodule): the
+  submodule points at upstream main, which Miadi does not own — resolving
+  the open question in
+  rispecs/hermes-agent-runtime/01-submodule-fork-policy.spec.md
+  parent-side. Miadi-specific behavior lives in the adapter layer
+  (runtime/hermes-plugins/miadi, .github-hooks/handlers/mightyeagle_dispatch.sh),
+  so no fork is needed per Tension A's resolution signal.

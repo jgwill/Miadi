@@ -7,3 +7,6 @@
 [submodule "lib/ncp"]
 	path = lib/ncp
 	url = git@github.com:avadisabelle/holisticagnostic-narrative-context-protocol.git
+[submodule "runtime/hermes-agent"]
+	path = runtime/hermes-agent
+	url = https://github.com/NousResearch/hermes-agent.git
