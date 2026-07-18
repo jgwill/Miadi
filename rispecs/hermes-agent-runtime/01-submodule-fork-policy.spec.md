@@ -20,10 +20,20 @@ When the decision to add `runtime/hermes-agent` is taken, there is a clear, agre
 
 ## Current Reality
 
-- `runtime/hermes-agent` does not yet exist in this repo.
-- The reference implementation lives at `/workspace/repos/miadisabelle/hermes-vscode`.
-- No fork of upstream Hermes-agent has been registered under the Miadi org.
-- The ACP preset contract (`contracts/04-acp-session-preset-contract.spec.md`) is the most concrete coupling point currently defined.
+- `runtime/hermes-agent` exists as a git submodule → upstream
+  `https://github.com/NousResearch/hermes-agent.git`, checked out at pin
+  `06c72970` (v0.18.2) — landed in ep141 (jgwill/Miadi#493, commit `44817707`).
+- The pin record lives **parent-side** at `runtime/hermes-agent.miadi-pin`
+  (pinned SHA, upstream URL, reason, issue, date).
+- No Miadi fork is registered — none is needed: every Miadi-specific behavior
+  lives in the adapter layer (`runtime/hermes-plugins/miadi/`,
+  `.github-hooks/handlers/mightyeagle_dispatch.sh`), per Tension A's
+  resolution signal.
+- The same pin runs live as the MightyEagle daemon on eury and the Yaupon
+  oneshot runtime on Ilex — submodule, service, and devices on one verified
+  runtime.
+- The ACP preset contract (`contracts/04-acp-session-preset-contract.spec.md`)
+  remains the most concrete *future* coupling point for editor sessions.
 
 ---
 
@@ -65,9 +75,12 @@ git submodule add <repo-url> runtime/hermes-agent
 git submodule update --init --recursive
 ```
 
-Create `runtime/hermes-agent/.miadi-pin`:
+Create `runtime/hermes-agent.miadi-pin` (**parent repo**, sibling of the
+submodule path — a parent repo cannot track a file inside a submodule it does
+not own):
 ```
 pinned: <SHA or tag>
+upstream: <repo url>
 reason: <one sentence>
 issue: jgwill/Miadi#254
 date: <YYYY-MM-DD>
@@ -88,7 +101,22 @@ cd runtime/hermes-agent && git fetch && git checkout <new-SHA-or-tag>
 cd ../.. && git add runtime/hermes-agent && git commit -m "chore(runtime): upgrade hermes-agent pin to <tag> #254"
 ```
 
-Update `.miadi-pin` with new SHA, reason, and date.
+Update `runtime/hermes-agent.miadi-pin` with new SHA, reason, and date.
+
+**Pin-bump checklist** (re-verify at EVERY pin change — capabilities the herd
+stands on, first verified at `06c72970` in ep141):
+1. Gateway webhook platform with per-route HMAC-V2 timestamp signatures
+   (`gateway/platforms/webhook.py` or successor).
+2. `hermes -z` oneshot mode (prompt in, final text out, non-interactive).
+3. Plugin `register(ctx)` API — `ctx.register_tool(name, toolset, schema,
+   handler)` signature unchanged.
+4. `platform_toolsets` + `known_plugin_toolsets` semantics — upstream
+   default-enables *unknown* plugin toolsets on every platform;
+   `known_plugin_toolsets` is the counter that keeps the capability tiers
+   channel-bound. A pin bump that changes this silently widens what
+   webhook-borne text can reach. Security-load-bearing.
+If a bump breaks any item: stay on the last known-good pin and record why in
+`runtime/hermes-agent.miadi-pin`.
 
 ---
 
