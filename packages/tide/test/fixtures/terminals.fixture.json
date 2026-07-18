@@ -1,0 +1,79 @@
+{
+  "$comment": "EP152 gate G6 — tmux inventory covenant fixture, frozen from a live `tide operator terminals --format json` capture (gaia, tmux 3.4, ironsilk 0.9.30, 10/10 panes). Asserted by packages/tide/test/terminals-fixture.test.ts (field set, id shapes, command strings) and runtime/tide-runtime/tests/test_tide_covenant_fixtures.py (_TMUX_PANE_FORMAT field order). tmux_pane_format_fields mirrors _TMUX_PANE_FORMAT in tide_runtime/terminal_inventory.py — the 10 tab-separated tmux format fields the whole inventory contract is built from.",
+  "captured": {
+    "episode": "EP152",
+    "host": "gaia",
+    "date": "2026-07-18",
+    "tmux": "3.4",
+    "ironsilk": "0.9.30",
+    "command": "tide operator terminals --format json"
+  },
+  "tmux_pane_format_fields": [
+    "session_id",
+    "session_name",
+    "window_id",
+    "window_name",
+    "pane_id",
+    "pane_current_path",
+    "pane_active",
+    "session_attached",
+    "pane_pid",
+    "pane_current_command"
+  ],
+  "required_fields": [
+    "terminal_id",
+    "session_id",
+    "session_name",
+    "window_id",
+    "window_name",
+    "pane_id",
+    "cwd",
+    "pane_active",
+    "session_attached",
+    "pid",
+    "command",
+    "domain_id",
+    "domain_confidence",
+    "attach_command",
+    "switch_command",
+    "select_pane_command"
+  ],
+  "sample": [
+    {
+      "terminal_id": "ep128-rispecs",
+      "session_id": "$1",
+      "session_name": "ep128-rispecs",
+      "window_id": "@1",
+      "window_name": "claude",
+      "pane_id": "%1",
+      "cwd": "/home/mia/workspace/repos/nyro/gmusic",
+      "pane_active": true,
+      "session_attached": 0,
+      "pid": 2460195,
+      "command": "claude",
+      "domain_id": null,
+      "domain_confidence": 0,
+      "attach_command": "tmux attach -t ep128-rispecs",
+      "switch_command": "tmux switch-client -t ep128-rispecs",
+      "select_pane_command": "tmux select-pane -t %1"
+    },
+    {
+      "terminal_id": "ep137",
+      "session_id": "$3",
+      "session_name": "ep137",
+      "window_id": "@3",
+      "window_name": "claude",
+      "pane_id": "%3",
+      "cwd": "/srv/miadi/episodes/miadi-chronicle/2026-07-13-episode-128-gmtermux-cloudflare-r2-jerry-miette-plan-insight",
+      "pane_active": true,
+      "session_attached": 0,
+      "pid": 2679054,
+      "command": "claude",
+      "domain_id": null,
+      "domain_confidence": 0,
+      "attach_command": "tmux attach -t ep137",
+      "switch_command": "tmux switch-client -t ep137",
+      "select_pane_command": "tmux select-pane -t %3"
+    }
+  ]
+}
