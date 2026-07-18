@@ -22,6 +22,32 @@ function parseCreateResult(stdout: string): HerdrCreateResult {
   }
 }
 
+/**
+ * Run one herdr step, naming only the verb pair on failure. Runner errors from
+ * an execFile-backed MuxCommandRunner embed the full command line ("Command
+ * failed: herdr pane run w1:p3 tail -F …") — prefer the child's stderr, and
+ * never echo the argv (the redaction pattern @miadi/tide live-verified in
+ * EP137).
+ */
+async function runHerdrStep(
+  run: MuxCommandRunner,
+  args: string[]
+): Promise<{ stdout: string; stderr: string }> {
+  try {
+    return await run("herdr", args);
+  } catch (err) {
+    const e = err as Partial<{ stderr: unknown; code: unknown }> | null;
+    const stderr = typeof e?.stderr === "string" ? e.stderr.trim() : "";
+    const raw = err instanceof Error ? err.message : String(err);
+    const detail =
+      stderr ||
+      (raw.startsWith("Command failed:") ? "" : raw.trim()) ||
+      (e?.code != null ? `exit code ${String(e.code)}` : "command failed");
+    const verb = args.length >= 2 ? `${args[0]} ${args[1]}` : "operation";
+    throw new Error(`herdr ${verb} failed: ${detail}`);
+  }
+}
+
 function paneCommand(eventLogDir: string, paneId: string): string {
   const path = `${eventLogDir}/${paneId}.jsonl`;
   const quotedPath = `'${path.replaceAll("'", "'\\''")}'`;
@@ -46,7 +72,7 @@ export class HerdrBackend implements MuxBackend {
     if (!first) throw new Error("Cannot launch an empty multiplexer layout");
     const workspaceArgs = ["workspace", "create", "--label", spec.layout.sessionName, "--no-focus"];
     if (spec.cwd) workspaceArgs.push("--cwd", spec.cwd);
-    const workspaceResult = parseCreateResult((await run("herdr", workspaceArgs)).stdout);
+    const workspaceResult = parseCreateResult((await runHerdrStep(run, workspaceArgs)).stdout);
     const workspaceId = workspaceResult.result?.workspace?.workspace_id;
     const rootPaneId = workspaceResult.result?.root_pane?.pane_id;
     if (!workspaceId || !rootPaneId) {
@@ -54,8 +80,8 @@ export class HerdrBackend implements MuxBackend {
     }
 
     const panes: MuxPane[] = [];
-    await run("herdr", ["pane", "rename", rootPaneId, first.label]);
-    await run("herdr", ["pane", "run", rootPaneId, paneCommand(spec.eventLogDir, first.paneId)]);
+    await runHerdrStep(run, ["pane", "rename", rootPaneId, first.label]);
+    await runHerdrStep(run, ["pane", "run", rootPaneId, paneCommand(spec.eventLogDir, first.paneId)]);
     panes.push({
       provider: "herdr",
       providerPaneId: rootPaneId,
@@ -71,10 +97,14 @@ export class HerdrBackend implements MuxBackend {
         "--no-focus"
       ];
       if (spec.cwd) tabArgs.push("--cwd", spec.cwd);
-      const tabResult = parseCreateResult((await run("herdr", tabArgs)).stdout);
+      const tabResult = parseCreateResult((await runHerdrStep(run, tabArgs)).stdout);
       const paneId = tabResult.result?.root_pane?.pane_id;
       if (!paneId) throw new Error(`herdr tab create did not return a pane id for ${pane.paneId}`);
-      await run("herdr", ["pane", "run", paneId, paneCommand(spec.eventLogDir, pane.paneId)]);
+      // `tab create --label` names the TAB; the pane itself stays label-less on
+      // live herdr 0.7.4 until an explicit `pane rename` — and without a pane
+      // label, @miadi/tide's label→id re-resolution can never reach this pane.
+      await runHerdrStep(run, ["pane", "rename", paneId, pane.label]);
+      await runHerdrStep(run, ["pane", "run", paneId, paneCommand(spec.eventLogDir, pane.paneId)]);
       panes.push({
         provider: "herdr",
         providerPaneId: paneId,
