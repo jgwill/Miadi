@@ -16,13 +16,14 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { sendKeys, buildSendKeysPlan, TideError } from "../src/client"
+import { sendKeys, buildSendKeysPlan, buildEpisodeSteerPlan, peek, TideError } from "../src/client"
 import {
   buildHerdrSendKeysPlan,
   sendKeysViaHerdr,
   listHerdrPanes,
   listHerdrWorkspaces,
   listHerdrTabs,
+  renameHerdrPane,
   resolveHerdrPaneId,
   readHerdrPane,
   runInHerdrPane,
@@ -36,6 +37,8 @@ import {
   paneListCompacted,
   paneListBareArray,
   paneListLive074,
+  paneListDuplicateLabels,
+  paneListTitleShadowsLabel,
   workspaceList,
   tabList,
   waitOutput,
@@ -247,13 +250,16 @@ test("waitForHerdrOutput adds --regex when requested", async () => {
   ])
 })
 
-test("waitForHerdrAgentStatus builds wait argv and parses the JSON result", async () => {
+test("waitForHerdrAgentStatus builds wait argv and parses the live EVENT envelope", async () => {
   const { calls, runner } = recordingRunner(() => json(waitAgentStatus))
   const result = await waitForHerdrAgentStatus("1-1", "done", { runner, waitTimeoutMs: 60_000 })
   assert.deepEqual(calls[0], [
     "herdr", "wait", "agent-status", "1-1", "--status", "done", "--timeout", "60000",
   ])
-  assert.deepEqual(result, waitAgentStatus)
+  // Live 0.7.4 prints an event envelope, not a result envelope — pin that shape.
+  assert.equal(result.event, "pane.agent_status_changed")
+  assert.equal(result.data?.agent_status, "done")
+  assert.equal(result.data?.pane_id, "w1:p2")
 })
 
 test("list verbs parse result-nested envelopes (hermes-conductor nesting)", async () => {
@@ -311,6 +317,85 @@ test("non-JSON output from a JSON verb raises TideError", async () => {
   await assert.rejects(
     () => listHerdrPanes({ runner }),
     (err: unknown) => err instanceof TideError && /returned non-JSON output/.test(err.message),
+  )
+})
+
+test("resolveHerdrPaneId refuses to guess between duplicate labels", async () => {
+  const { runner } = recordingRunner(() => json(paneListDuplicateLabels))
+  await assert.rejects(
+    () => resolveHerdrPaneId("build", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      /ambiguous herdr pane label "build"/.test(err.message) &&
+      err.message.includes("w1:p1") &&
+      err.message.includes("w1:p2"),
+  )
+})
+
+test("an explicit pane-rename label beats an earlier pane's title coincidence", async () => {
+  const { runner } = recordingRunner(() => json(paneListTitleShadowsLabel))
+  assert.equal(await resolveHerdrPaneId("deploy", { runner }), "w1:p2")
+})
+
+test("buildEpisodeSteerPlan dispatches on the pane-target format", () => {
+  // Contract-legal herdr lane target → herdr plan, not the mangled "%w1:p2".
+  const herdrPlan = buildEpisodeSteerPlan("tide", "w1:p2", "go", true)
+  assert.equal(herdrPlan.lane_id, "tide")
+  assert.equal(herdrPlan.multiplexer, "herdr")
+  assert.deepEqual(herdrPlan.literal_command, ["pane", "send-text", "w1:p2", "go"])
+
+  const legacyHerdrPlan = buildEpisodeSteerPlan("tide", "1-2", "go", true)
+  assert.equal(legacyHerdrPlan.multiplexer, "herdr")
+
+  // tmux targets keep the historical path byte-for-byte.
+  const tmuxPlan = buildEpisodeSteerPlan("lane", "56", "go", true)
+  assert.equal("multiplexer" in tmuxPlan, false)
+  assert.deepEqual(tmuxPlan.literal_command, ["send-keys", "-l", "-t", "%56", "go"])
+})
+
+test("sendKeys rejects herdr-only options on the tmux path (wrong-pane hazard)", async () => {
+  await assert.rejects(
+    () => sendKeys("56", "x", { paneLabel: "tide-lane" }),
+    (err: unknown) => err instanceof TideError && /herdr-only options/.test(err.message),
+  )
+})
+
+test("renameHerdrPane sends pane rename argv (and resolves labels first)", async () => {
+  const { calls, runner } = recordingRunner((args) =>
+    args[0] === "pane" && args[1] === "list" ? json(paneListLive074) : "",
+  )
+  await renameHerdrPane("w1:p2", "fresh-label", { runner })
+  assert.deepEqual(calls[0], ["herdr", "pane", "rename", "w1:p2", "fresh-label"])
+
+  await renameHerdrPane("", "renamed-again", { paneLabel: "ep137-smoke-target", runner })
+  assert.deepEqual(calls.at(-1), ["herdr", "pane", "rename", "w1:p3", "renamed-again"])
+})
+
+test("peek dispatches on multiplexer:'herdr' and splits recent-unwrapped text", async () => {
+  const { calls, runner } = recordingRunner(() => "line one\nline two")
+  const result = await peek("w1:p2", 25, { multiplexer: "herdr", runner })
+  assert.deepEqual(calls[0], [
+    "herdr", "pane", "read", "w1:p2", "--source", "recent-unwrapped", "--lines", "25",
+  ])
+  assert.deepEqual(result.lines, ["line one", "line two"])
+  assert.equal(result.multiplexer, "herdr")
+})
+
+test("multi-line messages cannot re-leak argv through a Command failed message", async () => {
+  const execErr = Object.assign(
+    new Error("Command failed: herdr pane send-text w1:p2 line-one\nsecret-line-two\nsecret-line-three"),
+    { code: 1, stderr: "" },
+  )
+  const runner: HerdrCommandRunner = async () => {
+    throw execErr
+  }
+  await assert.rejects(
+    () => sendKeysViaHerdr("w1:p2", "line-one\nsecret-line-two\nsecret-line-three", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      err.message.includes("exit code 1") &&
+      !err.message.includes("secret-line-two") &&
+      !err.message.includes("secret-line-three"),
   )
 })
 

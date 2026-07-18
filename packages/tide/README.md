@@ -64,9 +64,12 @@ resolved via `TIDE_TMUX_BIN` -> `tmux` on `PATH`.
 herdr pane ids (`"w1:p2"` as of herdr 0.7; legacy `"1-2"` accepted) are **session-scoped** —
 they reset on herdr restart, and a stale id fails loudly with `pane_not_found`. Pass `paneLabel`
 (set via `herdr pane rename`) and the client re-resolves label → current id via
-`herdr pane list` before **every** action. Additional verbs:
-`runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `waitForHerdrOutput`,
-`waitForHerdrAgentStatus`, `listHerdrPanes/Workspaces/Tabs`. Binary resolution:
+`herdr pane list` before **every** action; duplicate labels throw rather than guess. Additional
+verbs: `runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `renameHerdrPane` (sets the
+durable label), `waitForHerdrOutput` (typed `TideHerdrWaitOutputResult`),
+`waitForHerdrAgentStatus` (typed `TideHerdrAgentStatusEvent` — live hits print an event
+envelope), `listHerdrPanes/Workspaces/Tabs`. `peek(pane, lines, { multiplexer: "herdr" })`
+reads herdr scrollback through the stable peek verb. Binary resolution:
 `TIDE_HERDR_BIN` → `herdr` on `PATH`.
 
 > **Readiness: `live-verified`.** Smoked against a real herdr 0.7.4 instance (EP137
@@ -114,11 +117,13 @@ Newline-delimited JSON over a Unix socket. Request
 (mirrors the runtime's `get_config_dir()`). Binary resolution for the CLI fallback:
 `TIDE_BIN` → `which tide` → legacy `/home/jgi/anaconda3/bin/tide`.
 
-## Operator-cockpit surface (next)
+## Operator-cockpit surface
 
-`describeTransport()` + `pingDaemon()` are the building blocks for a `GET /api/tide/health`
-endpoint so a Hermes/Ava/Miadi session can see *which transport is live and whether the daemon is
-answering* before it reads context or proposes a steer. See the foundations plan.
+`describeTransport()` + `pingDaemon()` back the shipped `GET /api/tide/health` route, so a
+Hermes/Ava/Miadi session can see *which transport is live and whether the daemon is answering*
+before it reads context or proposes a steer. The cockpit routes (`steer`, `peek`, `detect`,
+`terminals`) are still tmux-only — herdr reachability from `/api/tide/*` is tracked in
+jgwill/Miadi#494.
 
 ## Tests
 

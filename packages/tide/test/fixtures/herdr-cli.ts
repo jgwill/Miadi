@@ -74,11 +74,44 @@ export const tabList = {
 }
 
 export const waitOutput = {
-  result: { pane_id: "1-2", matched: "ready on port 3000" },
+  id: "cli:wait:output",
+  result: { pane_id: "w1:p2", type: "output_matched", matched_line: "ready on port 3000" },
 }
 
+/**
+ * Verbatim hit shape of `herdr wait agent-status` on herdr 0.7.4 (EP137 live
+ * smoke): an EVENT envelope, NOT a result envelope.
+ */
 export const waitAgentStatus = {
-  result: { pane_id: "1-1", agent_status: "done" },
+  event: "pane.agent_status_changed",
+  data: { pane_id: "w1:p2", workspace_id: "w1", agent_status: "done" },
+}
+
+/** Two panes sharing a label — resolution must refuse to guess. */
+export const paneListDuplicateLabels = {
+  id: "cli:pane:list",
+  result: {
+    panes: [
+      { pane_id: "w1:p1", label: "build", agent_status: "working" },
+      { pane_id: "w1:p2", label: "build", agent_status: "idle" },
+    ],
+    type: "pane_list",
+  },
+}
+
+/**
+ * An EARLIER pane whose `title` coincides with the label of a LATER explicitly
+ * renamed pane — the rename must win.
+ */
+export const paneListTitleShadowsLabel = {
+  id: "cli:pane:list",
+  result: {
+    panes: [
+      { pane_id: "w1:p1", title: "deploy", agent_status: "working" },
+      { pane_id: "w1:p2", label: "deploy", agent_status: "idle" },
+    ],
+    type: "pane_list",
+  },
 }
 
 export const paneReadText = "line one\nline two\nline three\n"

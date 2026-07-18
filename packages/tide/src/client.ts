@@ -41,7 +41,7 @@ import {
   TideDaemonError,
 } from "./socket"
 import { TideError } from "./errors"
-import { sendKeysViaHerdr } from "./herdr"
+import { HERDR_PANE_ID_PATTERN, buildHerdrSendKeysPlan, readHerdrPane, sendKeysViaHerdr } from "./herdr"
 import type { HerdrCommandRunner } from "./herdr"
 
 const pExecFile = promisify(execFile)
@@ -204,8 +204,26 @@ export function detect(opts: DetectOptions = {}): Promise<TideDetectResult> {
   return runTideJson<TideDetectResult>(args, { timeoutMs: 8_000, ...opts })
 }
 
-/** Operator cockpit — read scrollback for a pane without attaching. `pane` is the numeric index (no `%`). */
-export function peek(pane: string, lines = 30, opts?: TideRunOptions): Promise<TidePeekResult> {
+export interface PeekOptions extends TideRunOptions {
+  /** Absent or "tmux" keeps the historical tide-runtime peek; "herdr" reads via `herdr pane read`. */
+  multiplexer?: Multiplexer
+  /** herdr only: durable pane label, re-resolved to the current pane id at action time. */
+  paneLabel?: string
+  /** herdr only: injected command runner (tests). */
+  runner?: HerdrCommandRunner
+}
+
+/**
+ * Operator cockpit — read scrollback for a pane without attaching. tmux path:
+ * `pane` is the numeric index (no `%`). herdr path (`multiplexer: "herdr"`):
+ * `pane` is a herdr pane id (or pass `paneLabel`), and the recent-unwrapped
+ * text comes back split into `lines`.
+ */
+export async function peek(pane: string, lines = 30, opts: PeekOptions = {}): Promise<TidePeekResult> {
+  if (opts.multiplexer === "herdr") {
+    const text = await readHerdrPane(pane, lines, opts)
+    return { multiplexer: "herdr", pane, lines: text.split("\n"), text }
+  }
   return runTideJson<TidePeekResult>(
     ["operator", "peek", `%${pane}`, "--lines", String(lines), "--format", "json"],
     { timeoutMs: 8_000, ...opts },
@@ -319,6 +337,13 @@ export async function sendKeys(
   // the historical path byte-for-byte.
   if (opts.multiplexer === "herdr") {
     return sendKeysViaHerdr(pane, message, opts)
+  }
+  // herdr-only options on the tmux path would silently steer the raw tmux
+  // pane — the wrong-pane hazard labels exist to prevent. Fail loudly instead.
+  if (opts.paneLabel !== undefined || opts.runner !== undefined) {
+    throw new TideError(
+      `sendKeys: "paneLabel"/"runner" are herdr-only options — pass multiplexer: "herdr"`,
+    )
   }
   const submit = opts.submit ?? true
   const plan = buildSendKeysPlan(pane, message, submit)
@@ -465,13 +490,21 @@ export async function listPendingApprovals(
   }
 }
 
-/** Build a steer plan with lane context (wraps buildSendKeysPlan, adds lane_id). */
+/**
+ * Build a steer plan with lane context (adds lane_id). Dispatches on the
+ * pane-target format: contract-legal herdr targets like "w1:p2" (see
+ * `EpisodeLane.pane_target`) get a herdr plan — the tmux normalizer would
+ * otherwise mangle them into garbage like "%w1:p2". The two id grammars are
+ * disjoint (tmux: `%?digits`), so format detection is unambiguous.
+ */
 export function buildEpisodeSteerPlan(
   laneId: string,
   pane: string,
   message: string,
   submit = true,
-): ReturnType<typeof buildSendKeysPlan> & { lane_id: string } {
-  const plan = buildSendKeysPlan(pane, message, submit)
+): TideSendKeysResult & { lane_id: string } {
+  const plan = HERDR_PANE_ID_PATTERN.test(pane.trim())
+    ? buildHerdrSendKeysPlan(pane, message, submit)
+    : buildSendKeysPlan(pane, message, submit)
   return { ...plan, lane_id: laneId }
 }
