@@ -43,7 +43,7 @@ import type {
   TideHerdrWorkspaceInfo,
 } from "@miadi/tide-contract"
 import { TideError } from "./errors"
-import { requireSteerGate } from "./steer-gate"
+import { requireSteerGate, acceptGateOverrides } from "./steer-gate"
 import type { SteerGateOverrides } from "./steer-gate"
 import type { TideRunOptions } from "./client"
 
@@ -156,7 +156,8 @@ export function normalizeHerdrPaneTarget(pane: string): string {
 /**
  * One row from `herdr pane list` — the covenant shape (tide-contract 0.2.2's
  * `TideHerdrPaneInfo`) plus a `title` field tolerated for other herdr builds
- * (live 0.7.4 rows never carry it; resolution matches it only as a fallback).
+ * (live 0.7.4 rows never carry it; label→id resolution is label-ONLY — the
+ * title fallback was removed by the EP152 wave-2 W2 hardening).
  */
 export interface HerdrPaneInfo extends TideHerdrPaneInfo {
   title?: string
@@ -311,8 +312,21 @@ export interface HerdrCapabilities {
   wait_output: boolean
   /** events.wait — event subscription (agent-status waits ride on it) */
   wait_events: boolean
-  /** workspace.create + tab.create + pane.split + pane.close */
-  lifecycle: boolean
+  /**
+   * workspace.create + tab.create + pane.split + pane.close are ADVERTISED by
+   * the server schema. Advertised is not authorized (W10b): the server
+   * answering a method exists says nothing about whether this client may
+   * drive it.
+   */
+  lifecycle_advertised: boolean
+  /**
+   * Whether THIS CLIENT is authorized to drive lifecycle mutation
+   * (create/split/close). Constant `false`: the EP152 safety ladder
+   * (G0 observe → … → G4 close) and William's per-unit gate exist as mission
+   * law, not yet as code — no lifecycle verb ships in @miadi/tide until the
+   * closure-receipts contract does. Flips only with that implementation.
+   */
+  lifecycle_authorized: false
 }
 
 function extractSchemaMethods(doc: unknown): {
@@ -362,7 +376,8 @@ export async function describeHerdrCapabilities(opts: HerdrRunOptions = {}): Pro
     agents: false,
     wait_output: false,
     wait_events: false,
-    lifecycle: false,
+    lifecycle_advertised: false,
+    lifecycle_authorized: false,
   })
   try {
     const { stdout } = await runHerdr(["api", "schema", "--json"], opts)
@@ -383,7 +398,9 @@ export async function describeHerdrCapabilities(opts: HerdrRunOptions = {}): Pro
       agents: has("agent.list"),
       wait_output: has("pane.wait_for_output"),
       wait_events: has("events.wait"),
-      lifecycle: has("workspace.create") && has("tab.create") && has("pane.split") && has("pane.close"),
+      lifecycle_advertised:
+        has("workspace.create") && has("tab.create") && has("pane.split") && has("pane.close"),
+      lifecycle_authorized: false,
     }
   } catch (err) {
     return unavailable(err instanceof Error ? err.message : String(err))
@@ -533,11 +550,11 @@ export async function sendKeysViaHerdr(
 ): Promise<TideHerdrSendKeysResult> {
   // resolveTarget validates caller-supplied ids and trusts label-resolved ones.
   const target = await resolveTarget(pane, opts)
+  const gate = acceptGateOverrides(opts.gate)
   await requireSteerGate({
-    ...opts.gate,
+    ...gate,
     target,
-    resolveTarget:
-      opts.gate?.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
+    resolveTarget: gate.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
   })
   const plan = makeHerdrSendKeysPlan(target, message, opts.submit ?? true, opts.paneLabel)
   const runner = makeRunner(opts)
@@ -595,11 +612,11 @@ export async function runInHerdrPane(
   opts: HerdrRunInPaneOptions = {},
 ): Promise<void> {
   const target = await resolveTarget(pane, opts)
+  const gate = acceptGateOverrides(opts.gate)
   await requireSteerGate({
-    ...opts.gate,
+    ...gate,
     target,
-    resolveTarget:
-      opts.gate?.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
+    resolveTarget: gate.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
   })
   await runHerdr(["pane", "run", target, command], opts)
 }

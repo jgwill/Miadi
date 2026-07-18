@@ -236,12 +236,44 @@ export const apiSnapshotLive074 = {
 }
 
 /**
+ * The COMPLETE socket method surface advertised by live herdr 0.7.4
+ * (protocol 16) — all 85 `schemas.request.oneOf[*].properties.method.const`
+ * values, verbatim and sorted, from `herdr api schema --json` (EP152
+ * 2026-07-18). The full list — not a subset curated around what the client
+ * reads — so capability-derivation tests are grounded in the real
+ * advertisement, not in a mirror of the code under test (W10c).
+ */
+export const apiSchemaMethodsLive074 = [
+  "agent.explain", "agent.focus", "agent.get", "agent.list",
+  "agent.read", "agent.rename", "agent.send", "agent.start",
+  "client.window_title.clear", "client.window_title.set", "events.subscribe", "events.wait",
+  "integration.install", "integration.uninstall", "layout.apply", "layout.export",
+  "layout.set_split_ratio", "notification.show", "pane.clear_agent_authority", "pane.close",
+  "pane.current", "pane.edges", "pane.focus", "pane.focus_direction",
+  "pane.get", "pane.graphics.clear", "pane.graphics.info", "pane.graphics.set",
+  "pane.layout", "pane.list", "pane.move", "pane.neighbor",
+  "pane.process_info", "pane.read", "pane.release_agent", "pane.rename",
+  "pane.report_agent", "pane.report_agent_session", "pane.report_metadata", "pane.resize",
+  "pane.send_input", "pane.send_keys", "pane.send_text", "pane.split",
+  "pane.swap", "pane.wait_for_output", "pane.zoom", "ping",
+  "plugin.action.invoke", "plugin.action.list", "plugin.disable", "plugin.enable",
+  "plugin.link", "plugin.list", "plugin.log.list", "plugin.pane.close",
+  "plugin.pane.focus", "plugin.pane.open", "plugin.unlink", "popup.close",
+  "server.agent_manifests", "server.live_handoff", "server.reload_agent_manifests", "server.reload_config",
+  "server.stop", "session.snapshot", "tab.close", "tab.create",
+  "tab.focus", "tab.get", "tab.list", "tab.move",
+  "tab.rename", "workspace.close", "workspace.create", "workspace.focus",
+  "workspace.get", "workspace.list", "workspace.move", "workspace.rename",
+  "workspace.report_metadata", "worktree.create", "worktree.list", "worktree.open",
+  "worktree.remove",
+]
+
+/**
  * Reduced-verbatim `herdr api schema --json` document from the same live
  * herdr 0.7.4 (protocol 16, schema_version 1). It is a BARE document — no
- * id/result envelope. The live `schemas.request.oneOf` advertises 85 method
- * variants; this keeps the 13 that describeHerdrCapabilities() reads (real
- * consts, real entry shape) plus real top-level fields. `$defs`, params
- * refs, and the other schemas (event, success_response, …) are elided.
+ * id/result envelope. `oneOf` carries ALL 85 live method variants (real
+ * consts, real entry shape); `$defs`, params refs, and the other schemas
+ * (event, success_response, …) are elided.
  */
 export const apiSchemaLive074 = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -250,21 +282,7 @@ export const apiSchemaLive074 = {
   schema_version: 1,
   schemas: {
     request: {
-      oneOf: [
-        "agent.list",
-        "events.wait",
-        "pane.close",
-        "pane.list",
-        "pane.rename",
-        "pane.split",
-        "pane.wait_for_output",
-        "ping",
-        "session.snapshot",
-        "tab.create",
-        "tab.list",
-        "workspace.create",
-        "workspace.list",
-      ].map((m) => ({
+      oneOf: apiSchemaMethodsLive074.map((m) => ({
         properties: { method: { const: m, type: "string" } },
         required: ["method"],
         type: "object",

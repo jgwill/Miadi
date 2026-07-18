@@ -14,18 +14,20 @@ import { join } from "node:path"
 
 import { sendKeys, buildSendKeysPlan, normalizePaneTarget } from "../src/client"
 import { TideError } from "../src/errors"
+import { trustSteerGateProbes } from "../src/steer-gate"
 
 /**
- * Steer-gate probes answering yes to all three questions (EP152 wave-2 W1).
- * The execution tests below exercise the tmux transport; the gate has its own
- * suite (steer-gate.test.ts) plus the refusal tests at the end of this file.
+ * Steer-gate probes answering yes to all three questions (EP152 wave-2 W1),
+ * branded via trustSteerGateProbes (W10a). The execution tests below exercise
+ * the tmux transport; the gate has its own suite (steer-gate.test.ts) plus
+ * the refusal tests at the end of this file.
  */
-const openGate = {
+const openGate = trustSteerGateProbes({
   readPosture: () => ({ mode: "controller" as const, source: "test" }),
   isInteractive: () => true,
   resolveTarget: () => true,
   env: {},
-}
+})
 
 /**
  * Write a fake `tmux` that appends its argv (tab-joined, one line per call) to the
@@ -157,7 +159,10 @@ test("tmux steers are gated: observer posture refuses before tmux is ever spawne
     await assert.rejects(
       () =>
         sendKeys("56", "deploy now", {
-          gate: { ...openGate, readPosture: () => ({ mode: "observer" as const, source: "test" }) },
+          gate: trustSteerGateProbes({
+            ...openGate,
+            readPosture: () => ({ mode: "observer" as const, source: "test" }),
+          }),
         }),
       (err: unknown) =>
         err instanceof TideError && /steer gate refused/.test(err.message) && /ACTIVE_CONTROLLER/.test(err.message),
@@ -182,7 +187,11 @@ test("tmux liveness probe runs `list-panes -a` and refuses a target that is not 
     await assert.rejects(
       () =>
         sendKeys("56", "deploy now", {
-          gate: { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} },
+          gate: trustSteerGateProbes({
+            readPosture: openGate.readPosture,
+            isInteractive: openGate.isInteractive,
+            env: {},
+          }),
         }),
       (err: unknown) => err instanceof TideError && /not currently resolved/.test(err.message),
     )
@@ -203,5 +212,35 @@ test("a herdr-shaped id on the tmux path fails loudly instead of becoming a bogu
       (err: unknown) =>
         err instanceof TideError && /herdr pane id but the tmux path/.test(err.message),
     )
+  }
+})
+
+test("unbranded gate overrides are refused on the tmux path before tmux is spawned (W10a)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-tide-sk-"))
+  const logPath = join(dir, "calls.log")
+  const prev = process.env.TIDE_TMUX_BIN
+  try {
+    process.env.TIDE_TEST_LOG = logPath
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
+    await assert.rejects(
+      () =>
+        sendKeys("56", "pwned", {
+          // full affirmative probes + env escape — but unbranded (request-derived shape)
+          gate: {
+            readPosture: () => ({ mode: "controller" as const, source: "forged" }),
+            isInteractive: () => true,
+            resolveTarget: () => true,
+            env: { TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" },
+          },
+        }),
+      (err: unknown) =>
+        err instanceof TideError && /not branded by trustSteerGateProbes/.test(err.message),
+    )
+    assert.deepEqual(readCalls(logPath), [], "no forged steer ever spawned tmux")
+  } finally {
+    if (prev === undefined) delete process.env.TIDE_TMUX_BIN
+    else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
+    rmSync(dir, { recursive: true, force: true })
   }
 })

@@ -201,3 +201,45 @@ export async function requireSteerGate(inputs: SteerGateInputs): Promise<SteerGa
   }
   return decision
 }
+
+// ── Trusted-override brand (EP152 wave-2 W10a) ──────────────────────────────
+//
+// The injectable probes are a test seam, and a seam is a channel: any caller
+// that answers all three questions affirmatively — or merely smuggles
+// `env: {TIDE_ALLOW_NON_INTERACTIVE_RUN:"1"}` in JSON-derived options — walks
+// through the gate (W8 adversarial finding, verified live). Overrides are
+// therefore only ACCEPTED when branded by trustSteerGateProbes(), which is
+// deliberately NOT re-exported from the package surface (src/index.ts): tests
+// and first-party wiring reach it via a direct module import; JSON cannot
+// carry the brand (a module-private Symbol on a non-enumerable property), so
+// request-derived gate options are structurally refused.
+
+const TRUSTED_PROBES = Symbol("miadi.tide.steer-gate.trusted-probes")
+
+/** Brand probe overrides as trusted. NOT exported from the package surface — import from the module directly (test seam / first-party wiring only). */
+export function trustSteerGateProbes(overrides: SteerGateOverrides): SteerGateOverrides {
+  const branded: SteerGateOverrides = { ...overrides }
+  Object.defineProperty(branded, TRUSTED_PROBES, { value: true, enumerable: false })
+  return branded
+}
+
+function isTrustedSteerGateProbes(gate: SteerGateOverrides): boolean {
+  return (gate as Record<PropertyKey, unknown>)[TRUSTED_PROBES] === true
+}
+
+/**
+ * Admission check for `opts.gate` at the transport boundary: absent → real
+ * host probes; branded → accepted; anything else → loud refusal (a gate
+ * override that reaches a steer verb without the brand is either a bug or an
+ * injection — both deserve a named failure, not a silent bypass or ignore).
+ */
+export function acceptGateOverrides(gate: SteerGateOverrides | undefined): SteerGateOverrides {
+  if (gate === undefined) return {}
+  if (!isTrustedSteerGateProbes(gate)) {
+    throw new TideError(
+      "steer gate overrides refused: not branded by trustSteerGateProbes() — " +
+        "request-derived or untrusted gate options cannot answer the gate's questions",
+    )
+  }
+  return gate
+}

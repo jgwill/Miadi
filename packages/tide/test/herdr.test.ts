@@ -35,6 +35,7 @@ import {
   describeHerdrCapabilities,
 } from "../src/herdr"
 import type { HerdrCommandRunner } from "../src/herdr"
+import { trustSteerGateProbes } from "../src/steer-gate"
 import {
   paneList,
   paneListCompacted,
@@ -69,14 +70,15 @@ function recordingRunner(respond: (args: readonly string[]) => string): {
 /**
  * Steer-gate probes answering yes to all three questions (EP152 wave-2 W1) —
  * these tests exercise the TRANSPORT; the gate has its own suite
- * (steer-gate.test.ts) plus refusal tests below.
+ * (steer-gate.test.ts) plus refusal tests below. Branded via
+ * trustSteerGateProbes (W10a): unbranded overrides are refused at the verbs.
  */
-const openGate = {
+const openGate = trustSteerGateProbes({
   readPosture: () => ({ mode: "controller" as const, source: "test" }),
   isInteractive: () => true,
   resolveTarget: () => true,
   env: {},
-}
+})
 
 test("normalizeHerdrPaneTarget accepts herdr ids and rejects tmux ids", () => {
   // live herdr 0.7 format — segments are alphanumeric (suffixes go w2:pE past p9)
@@ -325,7 +327,11 @@ test("live 0.7.4 envelope: label resolves to a 'w1:p3' id and sendKeys accepts i
   const result = await sendKeysViaHerdr("", "echo hi", {
     paneLabel: "ep137-smoke-target",
     runner,
-    gate: { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} },
+    gate: trustSteerGateProbes({
+      readPosture: openGate.readPosture,
+      isInteractive: openGate.isInteractive,
+      env: {},
+    }),
   })
   assert.equal(result.target, "w1:p3")
   assert.deepEqual(
@@ -355,18 +361,49 @@ test("normalizeHerdrPaneTarget accepts the agreed 0.2.3 id family (w2:pE, wA:p2)
 
 // ── EP152 wave-2: steer gate (W1) + label/dispatch hardening (W2) ───────────
 
+// W10a (W8 adversarial MEDIUM): the injectable probes were themselves a bypass
+// channel — any caller answering all three questions affirmatively walked
+// through. Overrides are only accepted when branded by trustSteerGateProbes()
+// (module-private Symbol, not on the package surface, not JSON-encodable).
+test("unbranded gate overrides are refused: the bypass channel is closed", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  // a full affirmative probe set — but unbranded (e.g. request-derived options)
+  const forged = {
+    readPosture: () => ({ mode: "controller" as const, source: "forged" }),
+    isInteractive: () => true,
+    resolveTarget: () => true,
+    env: { TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" },
+  }
+  for (const attempt of [
+    () => sendKeysViaHerdr("1-2", "pwned", { runner, gate: forged }),
+    () => runInHerdrPane("1-2", "pwned", { runner, gate: forged }),
+  ]) {
+    await assert.rejects(
+      attempt,
+      (err: unknown) =>
+        err instanceof TideError && /not branded by trustSteerGateProbes/.test(err.message),
+    )
+  }
+  // spreading a branded object DROPS the brand (non-enumerable) — re-trust or refuse
+  await assert.rejects(
+    () => sendKeysViaHerdr("1-2", "pwned", { runner, gate: { ...openGate } }),
+    (err: unknown) => err instanceof TideError && /not branded/.test(err.message),
+  )
+  assert.equal(calls.length, 0, "no forged steer ever touched the multiplexer")
+})
+
 test("steer gate refuses by default posture: no herdr command runs, all reasons named", async () => {
   const { calls, runner } = recordingRunner(() => "")
   await assert.rejects(
     () =>
       sendKeysViaHerdr("1-2", "deploy now", {
         runner,
-        gate: {
+        gate: trustSteerGateProbes({
           readPosture: () => ({ mode: "observer" as const, source: "test" }),
           isInteractive: () => false,
           resolveTarget: () => true,
           env: {},
-        },
+        }),
       }),
     (err: unknown) =>
       err instanceof TideError &&
@@ -381,7 +418,11 @@ test("raw-id steers verify liveness against `pane list`; a dead id is refused", 
   const { calls, runner } = recordingRunner((args) =>
     args[0] === "pane" && args[1] === "list" ? json(paneListLive074) : "",
   )
-  const posture = { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} }
+  const posture = trustSteerGateProbes({
+    readPosture: openGate.readPosture,
+    isInteractive: openGate.isInteractive,
+    env: {},
+  })
 
   // w1:p1 is in the live inventory → gate passes, steer runs
   const ok = await sendKeysViaHerdr("w1:p1", "hello", { runner, gate: posture })
@@ -438,7 +479,11 @@ test("ids returned by label resolution are NEVER re-normalized (future id shapes
   const result = await sendKeysViaHerdr("", "hello", {
     paneLabel: "future-lane",
     runner,
-    gate: { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} },
+    gate: trustSteerGateProbes({
+      readPosture: openGate.readPosture,
+      isInteractive: openGate.isInteractive,
+      env: {},
+    }),
   })
   assert.equal(result.target, "future:shape:9")
   assert.deepEqual(
@@ -485,9 +530,13 @@ test("describeHerdrCapabilities derives protocol, methods, and flags from the li
   assert.equal(caps.available, true)
   assert.equal(caps.protocol, 16)
   assert.equal(caps.schema_version, 1)
-  assert.equal(caps.methods.length, 13)
+  // the fixture carries the COMPLETE live advertisement (85 methods), not a
+  // subset curated around the flags (W10c) — the derivations run against the
+  // same surface the real server presents.
+  assert.equal(caps.methods.length, 85)
   assert.deepEqual([...caps.methods].sort(), caps.methods, "methods arrive sorted")
   assert.ok(caps.methods.includes("session.snapshot"))
+  assert.ok(caps.methods.includes("worktree.remove"), "methods beyond the flag inputs survive extraction")
   // every derived MISSION-vocabulary flag is true against the live method set
   assert.equal(caps.inventory, true)
   assert.equal(caps.snapshot, true)
@@ -495,7 +544,10 @@ test("describeHerdrCapabilities derives protocol, methods, and flags from the li
   assert.equal(caps.agents, true)
   assert.equal(caps.wait_output, true)
   assert.equal(caps.wait_events, true)
-  assert.equal(caps.lifecycle, true)
+  // advertised ≠ authorized (W10b): the server advertises lifecycle methods
+  // (incl. workspace.close) but this client is not authorized to drive them.
+  assert.equal(caps.lifecycle_advertised, true)
+  assert.equal(caps.lifecycle_authorized, false)
   assert.equal(caps.reason, undefined)
 })
 
@@ -514,7 +566,8 @@ test("describeHerdrCapabilities flags drop when the advertised methods shrink", 
   assert.deepEqual(caps.methods, ["pane.list"])
   assert.equal(caps.inventory, false, "pane.list alone is not full inventory")
   assert.equal(caps.snapshot, false)
-  assert.equal(caps.lifecycle, false)
+  assert.equal(caps.lifecycle_advertised, false)
+  assert.equal(caps.lifecycle_authorized, false)
 })
 
 test("describeHerdrCapabilities never throws: failed probe → available:false with reason", async () => {

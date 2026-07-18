@@ -17,6 +17,8 @@ import {
   readNavigatorPosture,
   evaluateSteerGate,
   requireSteerGate,
+  trustSteerGateProbes,
+  acceptGateOverrides,
 } from "../src/steer-gate"
 import { TideError } from "../src/errors"
 
@@ -145,6 +147,20 @@ test("a throwing liveness probe counts as unresolved (an unreachable inventory p
   })
   assert.equal(decision.allowed, false)
   assert.match(decision.reasons[0], /not currently resolved/)
+})
+
+test("acceptGateOverrides: absent → {}, branded → accepted, unbranded → loud refusal (W10a)", () => {
+  assert.deepEqual(acceptGateOverrides(undefined), {})
+
+  const branded = trustSteerGateProbes({ isInteractive: () => true })
+  assert.equal(acceptGateOverrides(branded), branded)
+  // the brand is non-enumerable: JSON round-trips and spreads cannot carry it
+  assert.equal(JSON.stringify(branded), JSON.stringify({}), "brand never serializes")
+  assert.throws(() => acceptGateOverrides({ ...branded }), TideError, "spread drops the brand")
+  assert.throws(
+    () => acceptGateOverrides({ env: { TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } }),
+    (err: unknown) => err instanceof TideError && /not branded by trustSteerGateProbes/.test(err.message),
+  )
 })
 
 test("requireSteerGate throws a TideError naming the boundary and the reasons", async () => {

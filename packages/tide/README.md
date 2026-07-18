@@ -94,8 +94,11 @@ const caps = await describeHerdrCapabilities()
 // `herdr api schema --json` — capability advertisement DERIVED from the live
 // schema document: { available, protocol, schema_version, methods[] } plus
 // deterministic boolean views (inventory, snapshot, labels, agents,
-// wait_output, wait_events, lifecycle). Never throws: a failed probe returns
-// { available: false, reason } — safe for /api/tide/health.
+// wait_output, wait_events, lifecycle_advertised). `lifecycle_authorized` is
+// constant false: the server ADVERTISING workspace.close does not authorize
+// this client to drive it — that flips only when the closure-receipts ladder
+// lands as code. Never throws: a failed probe returns { available: false,
+// reason } — safe for /api/tide/health.
 ```
 
 Live receipts (herdr 0.7.4, protocol 16, EP152 2026-07-18): 85 advertised socket
@@ -125,7 +128,11 @@ touches the multiplexer. Plan builders (`buildSendKeysPlan`,
 `buildHerdrSendKeysPlan`) stay ungated — dry-run is the covenant's default
 posture. `evaluateSteerGate`/`requireSteerGate`/`readNavigatorPosture` are
 exported for `/api/tide/health`-style surfaces. The `gate` option injects
-probes (tests, cockpits); it cannot disable the gate.
+probes (tests, first-party wiring); it cannot disable the gate, and overrides
+are only accepted when branded by `trustSteerGateProbes()` — which is NOT on
+the package surface (direct module import only; the brand is a module-private
+non-enumerable Symbol, so JSON/request-derived gate options are structurally
+refused).
 
 Label hardening (same wave): resolution is NFC-normalized, label-only (the
 `title` fallback is gone), **duplicate labels are a hard refusal**, and

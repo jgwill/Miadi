@@ -49,7 +49,7 @@ import {
   sendKeysViaHerdr,
 } from "./herdr"
 import type { HerdrCommandRunner } from "./herdr"
-import { requireSteerGate } from "./steer-gate"
+import { requireSteerGate, acceptGateOverrides } from "./steer-gate"
 import type { SteerGateOverrides } from "./steer-gate"
 
 const pExecFile = promisify(execFile)
@@ -394,10 +394,11 @@ export async function sendKeys(
   const plan = buildSendKeysPlan(pane, message, submit)
   const bin = resolveTmuxBin()
   const runOpts = { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd }
+  const gate = acceptGateOverrides(opts.gate)
   await requireSteerGate({
-    ...opts.gate,
+    ...gate,
     target: plan.target,
-    resolveTarget: opts.gate?.resolveTarget ?? (() => tmuxTargetResolved(plan.target, bin, runOpts)),
+    resolveTarget: gate.resolveTarget ?? (() => tmuxTargetResolved(plan.target, bin, runOpts)),
   })
   try {
     await pExecFile(bin, plan.literal_command, runOpts)
