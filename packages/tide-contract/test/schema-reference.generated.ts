@@ -2,6 +2,9 @@
 // Do not edit — run `npm run generate:reference` after any schema change.
 // Byte-for-byte deterministic; test/drift-gate.test.ts fails `npm test` when stale.
 // Reference types only: the public API stays hand-written in src/index.ts.
+// Review discipline: a diff of THIS FILE is the schema-movement signal —
+// SCHEMA_CONSTRAINTS below makes constraint-only changes (pattern/bounds)
+// visible to the byte-check, which the type layer alone cannot see.
 
 export type Multiplexer = "tmux" | "herdr"
 
@@ -257,3 +260,22 @@ export type HerdrAgentStatusEvent = {
   }
   [key: string]: unknown
 }
+// TS-invisible constraints (pattern / minimum / maximum) at their JSON
+// pointers, in traversal order. Constraint-only schema edits change these
+// bytes, so `--check` trips even when no emitted type changes.
+export const SCHEMA_CONSTRAINTS = {
+  "#/$defs/episodeLane/properties/pane_target": { "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
+  "#/$defs/tideAudioManifestLink/properties/entry_count": { "minimum": 0 },
+  "#/$defs/terminalContext/properties/tmux_pane": { "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
+  "#/$defs/terminalContext/properties/domain_confidence": { "minimum": 0, "maximum": 100 },
+  "#/$defs/windowEvent/properties/domain_confidence": { "minimum": 0, "maximum": 100 },
+  "#/$defs/contextSnapshot/properties/domain_summary/additionalProperties": { "minimum": 0 },
+  "#/$defs/terminalTarget/properties/pane_id": { "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
+  "#/$defs/terminalTarget/properties/session_attached": { "minimum": 0 },
+  "#/$defs/terminalTarget/properties/domain_confidence": { "minimum": 0, "maximum": 100 },
+  "#/$defs/detectMatch/properties/confidence": { "minimum": 0, "maximum": 100 },
+  "#/$defs/tmuxSendKeysResult/properties/target": { "pattern": "^%?[0-9]+$" },
+  "#/$defs/herdrSendKeysResult/properties/target": { "pattern": "^([0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
+  "#/$defs/tmuxPeekResult/properties/target": { "pattern": "^%?[0-9]+$" },
+  "#/$defs/herdrPeekResult/properties/pane": { "pattern": "^([0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
+} as const

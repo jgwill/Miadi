@@ -1,19 +1,27 @@
 // Deterministic schema→TypeScript drift gate (jgwill/Miadi#378).
 //
-// Two layers, both riding the existing `npm test`:
+// Two layers, both riding the existing `npm test` — with DISTINCT claims
+// (EP152 W11 adversarial review):
 //
-// 1. Runtime: spawns `scripts/generate-schema-reference.mjs --check`, which
-//    regenerates the reference types from schema/tide-api.schema.json in memory
-//    and byte-compares them with the committed test/schema-reference.generated.ts.
-//    A schema edit without regeneration — or a hand-edit of the generated file —
-//    fails here.
+// 1. Runtime byte-check — THE schema-movement tripwire. It spawns
+//    `scripts/generate-schema-reference.mjs --check`, which regenerates the
+//    reference from schema/tide-api.schema.json in memory and byte-compares
+//    it with the committed test/schema-reference.generated.ts. Any schema
+//    edit without regeneration fails here — including constraint-only edits
+//    (pattern/bounds), which are emitted into the SCHEMA_CONSTRAINTS
+//    manifest precisely so they reach the byte layer. Reviewers must treat
+//    a .generated.ts diff as the schema-change signal and eye it in review.
 //
-// 2. Compile time: the Exact<> assertions below compare every public export in
-//    src/index.ts against its generated reference type. If either side drifts,
-//    `tsc -p tsconfig.test.json` (the first half of `npm test`) fails to compile.
+// 2. Compile-time Exact<> assertions — hand-written-parity proof at
+//    ASSIGNABILITY granularity. They compare every public export in
+//    src/index.ts against its generated reference type; either side
+//    drifting fails `tsc -p tsconfig.test.json` (first half of `npm test`).
+//    Known blind spot, by TS assignability rules: an optional property
+//    added over a loose shape's `unknown` index signature does not break
+//    exactness — such additions are caught by layer 1, not layer 2.
 //
-// Pre-existing divergences are quarantined in the WAIVER section: each waiver
-// asserts the actual relationship (hand-written stricter than schema) AND pins
+// Pre-existing divergences are quarantined in the WAIVER sections: each waiver
+// asserts the actual relationship (whichever side is stricter) AND pins
 // exactness to false, so the waiver line itself fails to compile the moment the
 // divergence is reconciled — waivers cannot rot silently.
 //
@@ -73,6 +81,7 @@ import type {
   TideHerdrAgentStatusEvent,
 } from "../src/index"
 import type * as gen from "./schema-reference.generated"
+import { SCHEMA_CONSTRAINTS } from "./schema-reference.generated"
 
 const pkgRoot = process.env.TIDE_CONTRACT_PKG_ROOT ?? process.cwd()
 
@@ -80,6 +89,23 @@ test("generated reference is fresh: regeneration is byte-identical to the commit
   const script = join(pkgRoot, "scripts", "generate-schema-reference.mjs")
   const out = execFileSync(process.execPath, [script, "--check"], { encoding: "utf8" })
   assert.match(out, /matches the schema/)
+})
+
+test("constraint manifest covers the pane-id pattern family", () => {
+  // The W11 red item: a pattern-only schema change must reach the byte-check.
+  // These four sites are the family that actually moved in 0.2.3.
+  for (const site of [
+    "#/$defs/episodeLane/properties/pane_target",
+    "#/$defs/terminalContext/properties/tmux_pane",
+    "#/$defs/terminalTarget/properties/pane_id",
+    "#/$defs/herdrSendKeysResult/properties/target",
+  ]) {
+    assert.ok(site in SCHEMA_CONSTRAINTS, `constraint manifest is missing ${site}`)
+    assert.ok(
+      "pattern" in SCHEMA_CONSTRAINTS[site as keyof typeof SCHEMA_CONSTRAINTS],
+      `${site} lost its pattern constraint`,
+    )
+  }
 })
 
 test("x-tide identity constants match the schema metadata", () => {
