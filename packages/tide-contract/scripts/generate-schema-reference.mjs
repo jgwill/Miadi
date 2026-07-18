@@ -159,9 +159,10 @@ if (mode === "--write") {
   if (existing !== rendered) {
     const got = existing.split("\n")
     const want = rendered.split("\n")
-    const line = got.findIndex((l, i) => l !== want[i])
+    let line = got.findIndex((l, i) => l !== want[i])
+    if (line === -1) line = Math.min(got.length, want.length)
     console.error("drift gate: test/schema-reference.generated.ts is stale or hand-edited.")
-    console.error(`first difference at line ${line + 1}:`)
+    console.error(`first difference at line ${line + 1} (on disk ${got.length} lines, regenerated ${want.length}):`)
     console.error(`  on disk:    ${JSON.stringify(got[line] ?? "<eof>")}`)
     console.error(`  regenerated: ${JSON.stringify(want[line] ?? "<eof>")}`)
     console.error("run `npm run generate:reference` and review the diff.")

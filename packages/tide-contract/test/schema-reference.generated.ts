@@ -181,3 +181,79 @@ export type HerdrSendKeysResult = {
 }
 
 export type SendKeysResult = TmuxSendKeysResult | HerdrSendKeysResult
+
+export type TmuxPeekResult = {
+  multiplexer?: "tmux"
+  target: string
+  resolved: Record<string, unknown>
+  content: string
+  [key: string]: unknown
+}
+
+export type HerdrPeekResult = {
+  multiplexer: "herdr"
+  pane: string
+  lines: Array<string>
+  text: string
+  [key: string]: unknown
+}
+
+export type PeekResult = TmuxPeekResult | HerdrPeekResult
+
+export type HerdrPaneInfo = {
+  pane_id?: string
+  label?: string
+  focused?: boolean
+  agent_status?: AgentStatus
+  workspace_id?: string
+  tab_id?: string
+  cwd?: string
+  terminal_title?: string
+  terminal_title_stripped?: string
+  [key: string]: unknown
+}
+
+export type HerdrWorkspaceInfo = {
+  workspace_id?: string
+  label?: string
+  focused?: boolean
+  [key: string]: unknown
+}
+
+export type HerdrTabInfo = {
+  tab_id?: string
+  label?: string
+  workspace_id?: string
+  [key: string]: unknown
+}
+
+export type HerdrInventory = {
+  multiplexer: "herdr"
+  captured_at: string
+  workspaces: Array<HerdrWorkspaceInfo>
+  panes: Array<HerdrPaneInfo>
+  tabs?: Array<HerdrTabInfo>
+}
+
+export type HerdrWaitOutputResult = {
+  id?: string
+  result?: {
+    type?: string
+    matched_line?: string
+    pane_id?: string
+    workspace_id?: string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
+export type HerdrAgentStatusEvent = {
+  event?: string
+  data?: {
+    pane_id?: string
+    workspace_id?: string
+    agent_status?: AgentStatus
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}

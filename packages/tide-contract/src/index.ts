@@ -104,11 +104,45 @@ export interface TideDetectMatch {
 
 export type TideDetectResult = TideDetectMatch | null
 
-export interface TidePeekResult {
-  pane?: string
-  lines?: string[]
+/**
+ * Peek response for a tmux pane, covenanted from the live EP152 cockpit
+ * receipt (the previously documented `pane?`/`lines?` fields were fiction —
+ * live 0.9.30 returns `{target, resolved, content}`). Absent discriminator
+ * means tmux. Kept loose: the route owns field evolution.
+ */
+export interface TideTmuxPeekResult {
+  multiplexer?: "tmux"
+  /** Resolved tmux pane target (e.g. "%13"). */
+  target: string
+  /** Resolved pane identity observed live: session/window/pane/cwd/pid plus attach/switch/select commands. Shape owned by the route; not yet independently covenanted. */
+  resolved: Record<string, unknown>
+  /** Captured scrollback text. */
+  content: string
   [key: string]: unknown
 }
+
+/**
+ * Peek response for a herdr pane, covenanted from the live EP152 cockpit
+ * receipt. When addressed by pane label, the resolved session-scoped id is
+ * surfaced in `pane`.
+ */
+export interface TideHerdrPeekResult {
+  multiplexer: "herdr"
+  /** Resolved herdr pane id (e.g. "w7:p4"). */
+  pane: string
+  /** Captured lines. */
+  lines: string[]
+  /** Captured text joined. */
+  text: string
+  [key: string]: unknown
+}
+
+/**
+ * Discriminated union on `multiplexer`; an absent discriminator means the
+ * tmux variant. Two live wire shapes exist for one endpoint (EP152
+ * cockpit-dogfood §1.4); this union covenants both without unifying them.
+ */
+export type TidePeekResult = TideTmuxPeekResult | TideHerdrPeekResult
 
 export interface TideSteerResult {
   [key: string]: unknown

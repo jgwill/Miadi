@@ -63,6 +63,14 @@ import type {
   TideTmuxSendKeysResult,
   TideHerdrSendKeysResult,
   TideSendKeysResult,
+  TideTmuxPeekResult,
+  TideHerdrPeekResult,
+  TideHerdrPaneInfo,
+  TideHerdrWorkspaceInfo,
+  TideHerdrTabInfo,
+  TideHerdrInventory,
+  TideHerdrWaitOutputResult,
+  TideHerdrAgentStatusEvent,
 } from "../src/index"
 import type * as gen from "./schema-reference.generated"
 
@@ -114,9 +122,12 @@ export type _detectMatch = Expect<Exact<TideDetectMatch, gen.DetectMatch>>
 export type _detectResult = Expect<Exact<TideDetectResult, gen.DetectResult>>
 export type _steerResult = Expect<Exact<TideSteerResult, gen.LooseOperatorResult>>
 export type _sendResult = Expect<Exact<TideSendResult, gen.LooseOperatorResult>>
-// TidePeekResult's pane?/lines? refinements are invisible to assignability
-// (optional props over an unknown index signature), so this holds as exact.
-export type _peekResult = Expect<Exact<TidePeekResult, gen.LooseOperatorResult>>
+export type _tmuxPeek = Expect<Exact<TideTmuxPeekResult, gen.TmuxPeekResult>>
+export type _herdrPeek = Expect<Exact<TideHerdrPeekResult, gen.HerdrPeekResult>>
+export type _peekUnion = Expect<Exact<TidePeekResult, gen.PeekResult>>
+export type _herdrWorkspaceInfo = Expect<Exact<TideHerdrWorkspaceInfo, gen.HerdrWorkspaceInfo>>
+export type _herdrTabInfo = Expect<Exact<TideHerdrTabInfo, gen.HerdrTabInfo>>
+export type _herdrWaitOutput = Expect<Exact<TideHerdrWaitOutputResult, gen.HerdrWaitOutputResult>>
 export type _tmuxSendKeys = Expect<Exact<TideTmuxSendKeysResult, gen.TmuxSendKeysResult>>
 export type _herdrSendKeys = Expect<Exact<TideHerdrSendKeysResult, gen.HerdrSendKeysResult>>
 export type _sendKeysUnion = Expect<Exact<TideSendKeysResult, gen.SendKeysResult>>
@@ -150,3 +161,21 @@ export type _audioPin = ExpectFalse<Exact<TideAudioManifestLink, gen.TideAudioMa
 // TidePendingApproval: lane_id / pane_target / proposal_text.
 export type _approvalCompat = Expect<Extends<TidePendingApproval, gen.TidePendingApproval>>
 export type _approvalPin = ExpectFalse<Exact<TidePendingApproval, gen.TidePendingApproval>>
+
+// ── WAIVERS in the opposite direction (0.2.2/0.2.3 lineage) ─────────────────
+// The hand-written herdr envelopes type `agent_status` as `TideAgentStatus |
+// string` (herdr owns the shape and may emit statuses beyond the enum), but
+// the schema $refs the strict agentStatus enum — schema STRICTER than TS here.
+// Asserted consumer-safe: every schema-valid payload inhabits the TS type.
+
+// TideHerdrPaneInfo: agent_status widened to `| string` in TS only.
+export type _paneInfoCompat = Expect<Extends<gen.HerdrPaneInfo, TideHerdrPaneInfo>>
+export type _paneInfoPin = ExpectFalse<Exact<TideHerdrPaneInfo, gen.HerdrPaneInfo>>
+
+// TideHerdrInventory: inherits the TideHerdrPaneInfo divergence through `panes`.
+export type _inventoryCompat = Expect<Extends<gen.HerdrInventory, TideHerdrInventory>>
+export type _inventoryPin = ExpectFalse<Exact<TideHerdrInventory, gen.HerdrInventory>>
+
+// TideHerdrAgentStatusEvent: data.agent_status widened to `| string` in TS only.
+export type _statusEventCompat = Expect<Extends<gen.HerdrAgentStatusEvent, TideHerdrAgentStatusEvent>>
+export type _statusEventPin = ExpectFalse<Exact<TideHerdrAgentStatusEvent, gen.HerdrAgentStatusEvent>>

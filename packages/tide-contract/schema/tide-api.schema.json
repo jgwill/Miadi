@@ -335,6 +335,37 @@
       ],
       "description": "Discriminated union on 'multiplexer'; an absent discriminator means the tmux variant."
     },
+    "tmuxPeekResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["target", "resolved", "content"],
+      "description": "Peek response for a tmux pane, covenanted from the live EP152 cockpit receipt (one wire shape per multiplexer; absent discriminator means tmux). Kept loose: the route owns field evolution.",
+      "properties": {
+        "multiplexer": { "const": "tmux" },
+        "target": { "type": "string", "pattern": "^%?[0-9]+$", "description": "Resolved tmux pane target (e.g., '%13')." },
+        "resolved": { "type": "object", "additionalProperties": true, "description": "Resolved pane identity observed live: session/window/pane/cwd/pid plus attach/switch/select commands. Shape owned by the route; not yet independently covenanted." },
+        "content": { "type": "string", "description": "Captured scrollback text." }
+      }
+    },
+    "herdrPeekResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["multiplexer", "pane", "lines", "text"],
+      "description": "Peek response for a herdr pane, covenanted from the live EP152 cockpit receipt. When addressed by pane label, the resolved session-scoped id is surfaced in 'pane'.",
+      "properties": {
+        "multiplexer": { "const": "herdr" },
+        "pane": { "type": "string", "pattern": "^([0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Resolved herdr pane id (e.g., 'w7:p4')." },
+        "lines": { "type": "array", "items": { "type": "string" }, "description": "Captured lines." },
+        "text": { "type": "string", "description": "Captured text joined." }
+      }
+    },
+    "peekResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/tmuxPeekResult" },
+        { "$ref": "#/$defs/herdrPeekResult" }
+      ],
+      "description": "Discriminated union on 'multiplexer'; an absent discriminator means the tmux variant. Two live wire shapes exist for one endpoint (EP152 cockpit-dogfood §1.4); this def covenants both without unifying them."
+    },
     "herdrPaneInfo": {
       "type": "object",
       "additionalProperties": true,
@@ -425,7 +456,7 @@
     "health": { "$ref": "#/$defs/healthResult" },
     "terminals": { "$ref": "#/$defs/terminalsResult" },
     "detect": { "$ref": "#/$defs/detectResult" },
-    "peek": { "$ref": "#/$defs/looseOperatorResult" },
+    "peek": { "$ref": "#/$defs/peekResult" },
     "steer": { "$ref": "#/$defs/looseOperatorResult" },
     "send": { "$ref": "#/$defs/looseOperatorResult" },
     "sendKeys": { "$ref": "#/$defs/sendKeysResult" },
