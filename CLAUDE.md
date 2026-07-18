@@ -204,6 +204,14 @@ git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 - do not treat old broad repo prose as more authoritative than the active rispecs and branch plans
 - do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested agent files as more current than `AGENTS.md` plus this file
 
+## Data roots (do not conflate)
+
+- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — episode ledger;
+  episodes are born and live here (`.env` defines it; global definition planned).
+- `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts only (board
+  snapshots, `_conductor_*.jsonl`). The ep141 herd receipts live in
+  `/src/_sessiondata/ep141/`; that path is not an episode.
+
 ## EURY / QMD inquiry discipline
 
 EURY-backed inquiry is part of the Miadi-Agent capability direction. Use it for

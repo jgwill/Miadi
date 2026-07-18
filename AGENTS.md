@@ -162,6 +162,14 @@ Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
 reference to production substrate without a fresh contract and validation.
 
+### Data roots — two roots, two purposes, never conflated
+
+- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — the episode
+  ledger. Episodes live here (defined in `.env`; global definition planned).
+- `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts: board
+  snapshots and TerminalEventContract JSONL per session (e.g. the ep141 herd
+  round-trip receipts). Not an episode store.
+
 ## Multi-Host Discipline
 * **STATUS:** I did not really followed these branches bellow to the letter but agents might consider that in merging as mostly now works on gaia was used.
 Use host-local working branches where practical:
