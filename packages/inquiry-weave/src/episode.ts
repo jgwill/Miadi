@@ -114,12 +114,19 @@ export interface ScaffoldEpisodeOptions {
   number?: number
 }
 
+/** Local calendar date — an evening's episode belongs to that evening's date, not UTC's. */
+export function localDateStamp(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
 export async function scaffoldEpisode(
   chronicleRoot: string,
   options: ScaffoldEpisodeOptions,
 ): Promise<EpisodeIdentity> {
   const number = options.number ?? (await allocateEpisodeNumber(chronicleRoot))
-  const date = options.date ?? new Date().toISOString().slice(0, 10)
+  const date = options.date ?? localDateStamp()
   const name = `${date}-episode-${String(number).padStart(3, "0")}-${options.slug}`
   const dir = join(chronicleRoot, name)
   if (existsSync(dir)) {
