@@ -25,6 +25,15 @@ Miadi-Agent is the forked Hermes-agent runtime boundary intended to live under t
 
 ## What became real in ep141 (jgwill/Miadi#493, 2026-07-18)
 
+Commit provenance: `92ddab25` (plugin v1 + tiering) · `6a75f74f` (webhook
+bridge) · `44817707` (submodule + pin + fork-policy Adopted) · `25e83dfc`
+(receipted ilex caller) · `658b8f7e` (`miadi_ilex_task`) · `f780ee41`
+(Ilex MW port 8040). Deployment specs: `./herd-runtime/01`–`06` (issues
+`#496/#456/#349/#497/#498/#499`). Open gates carried: Telegram BotFather
+token for the MightyEagle identity (`herd-runtime/06` Policy 3) · Miadi app
+on 3335 (down through ep141; plugin degrades gracefully) · Yaupon literal
+smoke reply pending a provider usage window.
+
 - checkout wiring: `runtime/hermes-agent` submodule → upstream
   `NousResearch/hermes-agent` pinned at `06c72970` (`runtime/hermes-agent.miadi-pin`,
   fork policy Adopted in `../../hermes-agent-runtime/01-submodule-fork-policy.spec.md`)

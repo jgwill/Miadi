@@ -1,8 +1,8 @@
 # Miadi-Agent Runtime RISE Specification
 
-**Version**: 1.0  
-**Document ID**: miadi-agent-runtime-rise-spec-v1.0  
-**Status**: Sketch  
+**Version**: 1.1  
+**Document ID**: miadi-agent-runtime-rise-spec-v1.1  
+**Status**: Active (boundary populated and daemon live since ep141 — `jgwill/Miadi#493`)  
 **Target Boundary**: `./runtime/hermes-agent`  
 **Working Name**: `miadi-agent`
 
@@ -35,7 +35,8 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 | Phase 1 orchestration contract | `./contracts/02-orchestration-contract.spec.md` | Provider-neutral orchestration surface above launch |
 | Phase 1 responsibility table | `./contracts/03-responsibility-table.spec.md` | Implementation-ready ownership split across Miadi, runtime, provider shim, and orchestration kit |
 | ACP session preset contract | `./contracts/04-acp-session-preset-contract.spec.md` | Miadi-owned workspace preset, anchors, metadata, and artifact routing above raw ACP |
-| Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | Runtime-specific A2A interpretation; historical/reference until revalidated |
+| Herd-runtime family (deployed path) | `./herd-runtime/README.md` | The live daemon-ingress path: topology, webhook ingress, plugin tiering, receipted delegation, device runtime, package substrate map (`jgwill/Miadi#496/#456/#349/#497/#498/#499`) |
+| Miadi-Agent A2A runtime spec | `./a2a/SPEC.md` | A2A **v1 historical**; v2 = `@miadi/a2a-contracts` (authority rule in `./herd-runtime/06-package-substrate-map.spec.md`) |
 | MAPE-K Architecture spec | `./ARCHITECTURE_MAPE-K.md` | Self-adaptive system breakdown (Monitor, Analyze, Plan, Execute, Knowledge) |
 | Hermes Agent Runtime sketch | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` | Cross-repo runtime boundary sketch |
 | Episode 099 review loop | `/src/Miadi/rispecs/episode-099-review-loop/README.md` | Concrete webhook-driven review chain for plan perspective, audio review, return-to-session decisions, and execution authorization gates |
@@ -47,19 +48,28 @@ The intent is not merely to duplicate an old agent folder. The intent is to crea
 
 ---
 
-## Current Reality
+## Current Reality (post-ep141)
 
-- Miadi-Code already implements the current command-and-context ecosystem.
-- The former “intelligent agent” idea did not mature into a durable runtime boundary.
-- The Hermes-agent fork is the best candidate to become that runtime.
-- We want the runtime to live under a named boundary such as `./runtime/hermes-agent` and be treated as a service component, not as random application code.
-- A concrete editor client already exists in `/workspace/repos/miadisabelle/hermes-vscode`, where a VS Code sidebar launches `hermes acp` and speaks JSON-RPC over stdio for `session/new`, `session/prompt`, streaming updates, and permission/tool flows.
-- That means Miadi-Agent does not need to invent its first conversational IDE surface from zero; it can treat ACP as the first stable operator-session seam and adapt it into Mighty Eagle and IronSilk workflows.
-
-In practice, this means:
-- the runtime can be checked out as a fork, submodule, or pinned artifact
-- the service can launch it as a separate execution envelope
-- the Miadi app can delegate work into it without owning every implementation detail
+- `runtime/hermes-agent` is a git submodule → upstream `NousResearch/hermes-agent`
+  pinned at `06c72970` (`runtime/hermes-agent.miadi-pin`; fork policy Adopted —
+  no fork, adapter-layer resolution).
+- The **MightyEagle** daemon runs live on eury (systemd user unit, gateway
+  webhook ingress on loopback 14141, provider `openai-codex`); **Yaupon**
+  answers `hermes -z` oneshots on Ilex at the same pin. Deployment specs:
+  `./herd-runtime/`.
+- The Miadi adapter is thin and real: `runtime/hermes-plugins/miadi` (8 tools,
+  two capability tiers) + `.github-hooks/handlers/mightyeagle_dispatch.sh` —
+  no runtime internals imported into app code.
+- Coordination receipts flow through `@miadi/hermes-conductor`
+  TerminalEventContract JSONL under `/src/_sessiondata/<session_id>/` — the
+  realized session root. (The `.miadi/sessions/<id>/` root in contracts
+  01/02/04 remains the aspiration for the file-based launch path below.)
+- Miadi-Code still carries the proven command-and-context capability baseline.
+- The ACP editor seam remains proven by `/workspace/repos/miadisabelle/hermes-vscode`
+  (`hermes acp` stdio JSON-RPC) and remains the first editor-native surface to build.
+- **Not yet real**: the file-based launch contract (`miadi-agent.launch.v1`),
+  delegation orchestration through it, ACP preset wiring, parity validation —
+  see `STATUS.md`.
 
 ---
 
@@ -150,24 +160,33 @@ Miadi-Agent should be at least capable of the same functional areas as Miadi-Cod
    - prepare sectioned review packs from Miette perspective artifacts
    - route revision or approval events back to source sessions
    - preserve the difference between plan approval and execution authorization
+   - *(the event contract is realized in `@miadi/hooks-core` 0.5.0 —
+     `PLAN_REVIEW_EVENT_TYPES`, correct-by-construction approval ≠
+     execution-authorization builders, `discoverPlanPerspectives`; the
+     receiver leg is deployed per `./herd-runtime/02`; wiring the two is the
+     remaining work)*
 
 ---
 
-## Proposed Shape
+## Realized Shape (ep141)
 
 ```text
-/src/Miadi/
+<repo>/
   runtime/
-    hermes-agent/      # forked runtime checkout / submodule / pinned artifact
-      adapter/
-      config/
-      scripts/
-      logs/
+    hermes-agent/            # submodule → upstream, pinned (no fork)
+    hermes-agent.miadi-pin   # parent-side pin record
+    hermes-plugins/miadi/    # the adapter layer — hermes plugin, 8 tools, 2 tiers
+  .github-hooks/handlers/mightyeagle_dispatch.sh   # ingress bridge
+  scripts/{ilex_oneshot.sh, mightyeagle_rollback.sh}
 ```
 
-The Miadi-side code should stay thin:
-- an adapter layer
-- service launch wiring
+The adapter lives **outside** the submodule — Tension B resolved without a
+fork: upstream stays pristine, Miadi behavior lives in plugin + dispatch +
+scripts. Runtime state (`HERMES_HOME`) lives per-host, per `herd-runtime/01`.
+
+The Miadi-side code stays thin:
+- an adapter layer (the plugin)
+- service launch wiring (systemd user unit)
 - contract translation
 - environment/config loading
 
