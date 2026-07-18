@@ -68,6 +68,8 @@ test("tmux and herdr implement the same backend interface", async () => {
   assert.equal(tmuxSession.provider, "tmux");
   assert.equal(tmuxSession.panes.length, layout.panes.length);
   assert.equal(tmux.descriptor.capabilities.agentStatus, false);
+  assert.equal(tmux.descriptor.transport, "cli");
+  assert.equal(tmux.descriptor.capabilities.eventSubscription, false);
   assert.ok(tmuxCalls.some((call) => call[1] === "send-keys"));
 
   const herdrCalls: string[][] = [];
