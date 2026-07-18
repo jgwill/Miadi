@@ -33,6 +33,7 @@ or write access.
   `@miadi/hermes-conductor` (amendment D4).
 - **Miadi platform API** (`MIADI_API_URL`, default `http://localhost:3335`):
   full access via `miadi_api`; GET-only prefix-allowlisted via `miadi_api_read`.
+  Hook discovery is `GET /api/hooks/list`; `/api/hooks` itself is not a route.
 - **Medicine-wheel** (`MW_API_URL`, default `http://127.0.0.1:8040`):
   `miadi_episode_register` → `POST /api/inquiry-weaves`
   (`packages/inquiry-weave` storage contract).

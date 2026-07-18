@@ -146,7 +146,7 @@ SCHEMAS = {
     },
     "miadi_api_read": {
         "name": "miadi_api_read",
-        "description": "GET a read-allowlisted Miadi platform API path (health, stc, hooks, session, tide, pde, lattice, glyph-map). Degrades gracefully when the platform is down.",
+        "description": "GET a read-allowlisted Miadi platform API path (for example /api/health or /api/hooks/list; also stc, session, tide, pde, lattice, glyph-map prefixes). Degrades gracefully when the platform is down.",
         "parameters": {
             "type": "object",
             "properties": {"path": {"type": "string", "description": "API path starting with /api/..."}},
