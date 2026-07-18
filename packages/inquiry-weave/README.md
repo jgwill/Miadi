@@ -151,6 +151,18 @@ episode views. The contract lives in the RISE specs:
 - `medicine-wheel:rispecs/inquiry-weave-registration.spec.md`
 - `forgewright:rispecs/09-inquiry-weave-visibility.spec.md` (branch `4-plan-episode-visibility`)
 
+### Episode nodes — cards visible at birth (v0.3)
+
+The Chronicle UI hangs perspectives off **episode cards**; cards come from
+`/api/nodes` artifact references (`miadi.artifact-ref.v1`, kind
+`chronicle_episode`). `registerEpisodeNode(mwUrl, input)` registers that card:
+it preflights `GET /api/nodes/chronicle:<episode-dir-name>` (an existing card is
+`already-registered` success, never overwritten — medicine-wheel's POST upserts)
+and otherwise POSTs the ep137-proven record. Failure is fail-open: the outcome
+is `{ state: "registered" | "already-registered" | "pending", node_id, error? }`
+and the function never throws, so vessel creation can never fail because of
+registration (jgwill/Miadi#490).
+
 ## Kinship with @miadi/passages
 
 Episode *creation* as a first-class command (`mkepisode -n 133 -t <slug> -g "<goal>"`)

@@ -48,8 +48,20 @@ mkepisode \
 Flags: `-n/--number` (required positive integer), `-t/--title` (required; kebab-case
 preserved as slug, otherwise normalized), `-g/--goal` (required), `-r/--reference`
 (required, repeatable, order preserved), `--chronicle-root` (explicit override;
-defaults to `$MIADI_CHRONICLE_ROOT`). It never overwrites, merges into, or repairs an
-existing episode, and fails without writing when the episode number already resolves.
+defaults to `$MIADI_CHRONICLE_ROOT`), `--register [url]` / `--no-register` (see
+below). It never overwrites, merges into, or repairs an existing episode, and fails
+without writing when the episode number already resolves. The episode directory is
+stamped with the local calendar date.
+
+**Vessels visible at birth** (`jgwill/Miadi#490`): when `MW_API_URL` is set or
+`--register` is given (`--register <url>` overrides the env; no other default url is
+assumed; `--no-register` always wins), mkepisode registers the episode card into
+medicine-wheel `/api/nodes` via `@miadi/inquiry-weave`'s `registerEpisodeNode` —
+naming and shining become one gesture. A truthful receipt lands beside
+`episode.yaml` as `.mw-registration.json` (`state`
+`registered | already-registered | pending`, `node_id`, `timestamp`, `url`, and
+`error` when pending). An existing card is `already-registered` success and is never
+overwritten. Registration is fail-open: vessel creation never fails because of it.
 
 Composition: passages owns creation and narration; directory allocation and
 collision rules are consumed from `@miadi/inquiry-weave`'s `scaffoldEpisode` —

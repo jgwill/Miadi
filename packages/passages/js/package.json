@@ -1,6 +1,6 @@
 {
   "name": "passages",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Miadi Passages - Narrative Formulations for the Miadi Chronicle",
   "main": "index.js",
   "bin": {
@@ -11,7 +11,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@miadi/inquiry-weave": "^0.2.0"
+    "@miadi/inquiry-weave": "^0.3.0"
   },
   "keywords": [
     "miadi",
