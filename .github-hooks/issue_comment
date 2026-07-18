@@ -30,10 +30,22 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 LOG_FILE="/a/src/logs.miadi.log"
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issue_comment\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"author\":\"$COMMENT_AUTHOR\",\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
 
-# Example: Process commands in comments
-# if echo "$COMMENT_BODY" | grep -q "^/agent"; then
-#   # Trigger agent workflow
-#   echo "Agent command detected in comment"
-# fi
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# /agent → MIGHTYEAGLE DISPATCH (ep141, jgwill/Miadi#493)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Author-allowlisted trigger: only trusted humans may summon the eagle.
+COMMENT_FULL_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""')
+AGENT_ALLOWED_AUTHORS="${MIADI_AGENT_ALLOWED_AUTHORS:-jgwill}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MIGHTYEAGLE_DISPATCH="$SCRIPT_DIR/handlers/mightyeagle_dispatch.sh"
+
+if echo "$COMMENT_FULL_BODY" | grep -qE '^/agent\b' && [ -x "$MIGHTYEAGLE_DISPATCH" ]; then
+  if echo ",$AGENT_ALLOWED_AUTHORS," | grep -qF ",$COMMENT_AUTHOR,"; then
+    echo "🦅 /agent command from allowlisted author $COMMENT_AUTHOR — dispatching to MightyEagle" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    (echo "$PAYLOAD" | "$MIGHTYEAGLE_DISPATCH" 2>&1) &
+  else
+    echo "🦅 /agent command from non-allowlisted author $COMMENT_AUTHOR — ignored" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+fi
 
 exit 0

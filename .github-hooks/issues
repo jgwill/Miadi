@@ -52,6 +52,11 @@ APPLIED_LABEL=$(echo "$PAYLOAD" | jq -r '.label.name // ""')
 if [[ "$WEBHOOK_ACTION" == "labeled" && "$APPLIED_LABEL" == "actionnable" ]]; then
   echo "🚀 ACTIONNABLE label applied to issue #$ISSUE_NUMBER - triggering automation" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.actionnable\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"title\":\"$(echo "$ISSUE_TITLE" | head -c 50)\",\"trigger\":\"labeled\"}}" >> "$LOG_FILE"
+  MIGHTYEAGLE_DISPATCH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/handlers/mightyeagle_dispatch.sh"
+  if [ -x "$MIGHTYEAGLE_DISPATCH" ]; then
+    echo "🦅 Dispatching actionnable issue #$ISSUE_NUMBER to MightyEagle" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    (echo "$PAYLOAD" | "$MIGHTYEAGLE_DISPATCH" 2>&1) &
+  fi
   echo "✅ Automation triggered for issue #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 

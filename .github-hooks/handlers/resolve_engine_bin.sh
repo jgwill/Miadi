@@ -46,6 +46,7 @@ resolve_engine_bin() {
         copilot) _binary="copilot"; _env_var="MIA_CODE_COPILOT_BIN" ;;
         codex)   _binary="codex";   _env_var="MIA_CODE_CODEX_BIN"   ;;
         gemini)  _binary="gemini";  _env_var="MIA_CODE_GEMINI_BIN"  ;;
+        hermes)  _binary="hermes";  _env_var="MIA_CODE_HERMES_BIN"  ;;
         *)       return 1 ;;
     esac
 
@@ -100,6 +101,13 @@ resolve_engine_bin() {
                 "/opt/gemini/bin/gemini"
             )
             ;;
+        hermes)
+            _fallbacks=(
+                "/home/mia/.local/bin/hermes"
+                "/home/mia/.hermes/hermes-agent/venv/bin/hermes"
+                "/usr/local/bin/hermes"
+            )
+            ;;
     esac
 
     for _candidate in "${_fallbacks[@]}"; do
@@ -128,4 +136,7 @@ export_engine_bins() {
 
     _resolved=$(resolve_engine_bin gemini 2>/dev/null) && \
         export MIA_CODE_GEMINI_BIN="$_resolved" || true
+
+    _resolved=$(resolve_engine_bin hermes 2>/dev/null) && \
+        export MIA_CODE_HERMES_BIN="$_resolved" || true
 }
