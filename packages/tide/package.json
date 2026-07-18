@@ -1,6 +1,6 @@
 {
   "name": "@miadi/tide",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Typed client boundary for the ironsilk `tide` runtime. Daemon Unix-socket transport with CLI fallback.",
   "publishConfig": {
     "access": "public"
@@ -15,7 +15,7 @@
     "src"
   ],
   "dependencies": {
-    "@miadi/tide-contract": "0.2.2"
+    "@miadi/tide-contract": "0.2.3"
   },
   "scripts": {
     "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-tide-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/packages/tide/test/*.test.js"

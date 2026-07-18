@@ -20,6 +20,7 @@ import { sendKeys, buildSendKeysPlan, buildEpisodeSteerPlan, peek, TideError } f
 import {
   buildHerdrSendKeysPlan,
   sendKeysViaHerdr,
+  getHerdrInventory,
   listHerdrPanes,
   listHerdrWorkspaces,
   listHerdrTabs,
@@ -61,9 +62,11 @@ function recordingRunner(respond: (args: readonly string[]) => string): {
 }
 
 test("normalizeHerdrPaneTarget accepts herdr ids and rejects tmux ids", () => {
-  // live herdr 0.7 format
+  // live herdr 0.7 format — segments are alphanumeric (suffixes go w2:pE past p9)
   assert.equal(normalizeHerdrPaneTarget("w1:p2"), "w1:p2")
   assert.equal(normalizeHerdrPaneTarget("  w12:p34 "), "w12:p34")
+  assert.equal(normalizeHerdrPaneTarget("w2:pE"), "w2:pE")
+  assert.equal(normalizeHerdrPaneTarget("w2:pJ"), "w2:pJ")
   // legacy dashed format stays accepted
   assert.equal(normalizeHerdrPaneTarget("1-2"), "1-2")
   assert.equal(normalizeHerdrPaneTarget("  12-34 "), "12-34")
@@ -320,6 +323,45 @@ test("non-JSON output from a JSON verb raises TideError", async () => {
   )
 })
 
+test("getHerdrInventory: one call → workspaces + panes; tabs only on request, annotated", async () => {
+  const respond = (args: readonly string[]) => {
+    if (args[0] === "workspace") return json(workspaceList)
+    if (args[0] === "pane") return json(paneListLive074)
+    return json(tabList)
+  }
+
+  const lean = recordingRunner(respond)
+  const inventory = await getHerdrInventory({ runner: lean.runner })
+  assert.equal(inventory.multiplexer, "herdr")
+  assert.ok(inventory.captured_at)
+  assert.equal(inventory.workspaces[0]?.workspace_id, "1")
+  assert.equal(inventory.panes.length, 2)
+  assert.equal(inventory.panes[1]?.label, "ep137-smoke-target")
+  assert.equal(inventory.tabs, undefined, "tabs leg must not run unrequested")
+  assert.deepEqual(
+    lean.calls.map((c) => c.slice(1, 3)),
+    [["workspace", "list"], ["pane", "list"]],
+  )
+
+  const full = recordingRunner(respond)
+  const withTabs = await getHerdrInventory({ runner: full.runner, includeTabs: true })
+  assert.equal(withTabs.tabs?.length, 1)
+  assert.equal(withTabs.tabs?.[0]?.tab_id, "1:1")
+  assert.equal(withTabs.tabs?.[0]?.workspace_id, "1", "tab rows are annotated with their workspace")
+  assert.ok(full.calls.some((c) => c[1] === "tab" && c[2] === "list" && c[4] === "1"))
+})
+
+test("getHerdrInventory propagates a failing leg as TideError", async () => {
+  const runner: HerdrCommandRunner = async (_bin, args) => {
+    if (args[0] === "pane") throw new Error("socket gone")
+    return { stdout: json(workspaceList), stderr: "" }
+  }
+  await assert.rejects(
+    () => getHerdrInventory({ runner }),
+    (err: unknown) => err instanceof TideError && /herdr pane list failed/.test(err.message),
+  )
+})
+
 test("resolveHerdrPaneId refuses to guess between duplicate labels", async () => {
   const { runner } = recordingRunner(() => json(paneListDuplicateLabels))
   await assert.rejects(
@@ -379,6 +421,20 @@ test("peek dispatches on multiplexer:'herdr' and splits recent-unwrapped text", 
   ])
   assert.deepEqual(result.lines, ["line one", "line two"])
   assert.equal(result.multiplexer, "herdr")
+})
+
+test("label-targeted peek reports the RESOLVED pane id, not the raw argument", async () => {
+  const { calls, runner } = recordingRunner((args) =>
+    args[0] === "pane" && args[1] === "list" ? json(paneListLive074) : "scrollback",
+  )
+  const result = await peek("", 10, { multiplexer: "herdr", paneLabel: "ep137-smoke-target", runner })
+  assert.equal(result.pane, "w1:p3")
+  // One list (resolution) + one read against the resolved id — no re-resolution inside read.
+  assert.deepEqual(
+    calls.map((c) => c.slice(1, 3)),
+    [["pane", "list"], ["pane", "read"]],
+  )
+  assert.equal(calls[1]?.[3], "w1:p3")
 })
 
 test("multi-line messages cannot re-leak argv through a Command failed message", async () => {
