@@ -190,6 +190,43 @@ export interface TideHerdrPaneInfo {
   [key: string]: unknown
 }
 
+/** One row from `herdr workspace list` (loose — herdr owns the shape). */
+export interface TideHerdrWorkspaceInfo {
+  /** Session-scoped herdr workspace id (e.g. "w1"). */
+  workspace_id?: string
+  label?: string
+  focused?: boolean
+  [key: string]: unknown
+}
+
+/**
+ * One row from `herdr tab list` (loose — herdr owns the shape).
+ * `workspace_id` is annotated by getHerdrInventory; raw tab rows may not
+ * carry it.
+ */
+export interface TideHerdrTabInfo {
+  /** Session-scoped herdr tab id (e.g. "w1:t1"). */
+  tab_id?: string
+  label?: string
+  workspace_id?: string
+  [key: string]: unknown
+}
+
+/**
+ * One-call herdr inventory snapshot (getHerdrInventory) for cockpit surfaces:
+ * workspaces + panes, tabs on request. Ids are session-scoped — snapshots go
+ * stale across herdr restarts; durable addressing is by pane label.
+ */
+export interface TideHerdrInventory {
+  multiplexer: "herdr"
+  /** ISO timestamp of the snapshot. */
+  captured_at: string
+  workspaces: TideHerdrWorkspaceInfo[]
+  panes: TideHerdrPaneInfo[]
+  /** Present only when tabs were requested (extra CLI spawns per workspace). */
+  tabs?: TideHerdrTabInfo[]
+}
+
 /**
  * Envelope printed by `herdr wait output` on a hit (herdr 0.7.4, EP137):
  * `result.type` is "output_matched" with `matched_line` and a read transcript

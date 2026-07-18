@@ -51,7 +51,7 @@
         "episode_id": { "type": "string", "description": "Unique episode identifier." },
         "lane_id": { "type": "string", "description": "Unique lane identifier within the episode (e.g., 'planning', 'delivery')." },
         "lane_role": { "$ref": "#/$defs/episodeLaneRole" },
-        "pane_target": { "type": ["string", "null"], "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9]+:p[0-9]+)$", "description": "Optional pane target: tmux pane id (e.g., '%76' or '76') or herdr pane id (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
+        "pane_target": { "type": ["string", "null"], "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Optional pane target: tmux pane id (e.g., '%76' or '76') or herdr pane id (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
         "pane_label": { "type": ["string", "null"], "description": "Durable pane label. herdr pane ids are session-scoped (they do not survive a herdr restart), so label→id resolution happens at action time." },
         "agent_status": { "$ref": "#/$defs/agentStatus" },
         "verification_state": { "$ref": "#/$defs/episodeLaneVerificationState" },
@@ -147,7 +147,7 @@
       ],
       "properties": {
         "multiplexer": { "$ref": "#/$defs/multiplexer" },
-        "tmux_pane": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9]+:p[0-9]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Field name is historical." },
+        "tmux_pane": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Field name is historical." },
         "pid": { "type": "integer" },
         "cwd": { "type": "string" },
         "domain_id": { "type": ["string", "null"] },
@@ -258,7 +258,7 @@
         "session_name": { "type": "string" },
         "window_id": { "type": "string" },
         "window_name": { "type": "string" },
-        "pane_id": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9]+:p[0-9]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
+        "pane_id": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
         "pane_label": { "type": "string", "description": "Durable pane label (herdr, set via `pane rename`); resolve label→id at action time — herdr ids are session-scoped and a stale id fails loudly with pane_not_found." },
         "cwd": { "type": "string" },
         "pane_active": { "type": "boolean" },
@@ -319,7 +319,7 @@
       "description": "Result/plan of a direct send-keys steer against a herdr pane. The argv fields carry herdr CLI arguments instead of tmux argv.",
       "properties": {
         "multiplexer": { "const": "herdr" },
-        "target": { "type": "string", "pattern": "^([0-9]+-[0-9]+|w[0-9]+:p[0-9]+)$", "description": "Resolved herdr pane id (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Session-scoped, not durable across herdr restarts." },
+        "target": { "type": "string", "pattern": "^([0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Resolved herdr pane id (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Session-scoped, not durable across herdr restarts." },
         "pane_label": { "type": "string", "description": "Durable pane label this target was resolved from, when label→id resolution ran." },
         "message": { "type": "string", "description": "The literal text typed into the pane." },
         "submitted": { "type": "boolean", "description": "Whether a real Enter key was sent after the literal text." },
@@ -349,6 +349,39 @@
         "cwd": { "type": "string" },
         "terminal_title": { "type": "string" },
         "terminal_title_stripped": { "type": "string" }
+      }
+    },
+    "herdrWorkspaceInfo": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "One row from `herdr workspace list` (loose — herdr owns the shape).",
+      "properties": {
+        "workspace_id": { "type": "string", "description": "Session-scoped herdr workspace id (e.g., 'w1')." },
+        "label": { "type": "string" },
+        "focused": { "type": "boolean" }
+      }
+    },
+    "herdrTabInfo": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "One row from `herdr tab list` (loose — herdr owns the shape). workspace_id is annotated by getHerdrInventory; raw tab rows may not carry it.",
+      "properties": {
+        "tab_id": { "type": "string", "description": "Session-scoped herdr tab id (e.g., 'w1:t1')." },
+        "label": { "type": "string" },
+        "workspace_id": { "type": "string" }
+      }
+    },
+    "herdrInventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["multiplexer", "captured_at", "workspaces", "panes"],
+      "description": "One-call herdr inventory snapshot (getHerdrInventory) for cockpit surfaces: workspaces + panes, tabs on request. Ids are session-scoped — snapshots go stale across herdr restarts; durable addressing is by pane label.",
+      "properties": {
+        "multiplexer": { "const": "herdr" },
+        "captured_at": { "type": "string", "description": "ISO timestamp of the snapshot." },
+        "workspaces": { "type": "array", "items": { "$ref": "#/$defs/herdrWorkspaceInfo" } },
+        "panes": { "type": "array", "items": { "$ref": "#/$defs/herdrPaneInfo" } },
+        "tabs": { "type": "array", "items": { "$ref": "#/$defs/herdrTabInfo" }, "description": "Present only when tabs were requested (extra CLI spawns per workspace)." }
       }
     },
     "herdrWaitOutputResult": {
