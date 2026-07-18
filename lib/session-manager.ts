@@ -10,6 +10,12 @@ import type {
   Capability 
 } from "@/types/agent-system"
 import { CapabilityResolver } from "@/lib/capability-resolver"
+import {
+  addPersonaToSession,
+  ensureSession as ensureHonchoSession,
+  harvestResidue,
+  isHonchoEnabled,
+} from "@/lib/honcho-memory"
 
 const SESSION_TTL = 24 * 60 * 60 // 24 hours in seconds
 const SESSION_KEY_PREFIX = "agent:session:"
@@ -68,6 +74,13 @@ export class SessionManager {
       metadata: options?.metadata
     }
 
+    // Attach durable Honcho memory (fail-open: session creation never
+    // depends on Honcho availability)
+    if (isHonchoEnabled()) {
+      const honchoRef = await ensureHonchoSession(sessionId, personaId, session.userId)
+      if (honchoRef) session.honcho = honchoRef
+    }
+
     // Store session in Redis
     const sessionKey = `${SESSION_KEY_PREFIX}${sessionId}`
     await redis.setex(sessionKey, SESSION_TTL, JSON.stringify(session))
@@ -103,6 +116,11 @@ export class SessionManager {
     const desiredKey = `${SESSION_KEY_PREFIX}${sessionId}`
     await redis.rename(newKey, desiredKey)
     newSession.id = sessionId
+    // Re-point memory at the restored id (createSession stamped the temporary id)
+    if (isHonchoEnabled()) {
+      const honchoRef = await ensureHonchoSession(sessionId, personaId, newSession.userId)
+      if (honchoRef) newSession.honcho = honchoRef
+    }
     await redis.setex(desiredKey, SESSION_TTL, JSON.stringify(newSession))
     trace("session.restore", { from: newSession.id, to: sessionId })
     return newSession
@@ -216,6 +234,11 @@ export class SessionManager {
     session.activePersona = newPersonaId
     session.currentMode = modeId
     session.lastActivity = Date.now()
+
+    // Multi-persona sessions accrete Honcho peers rather than losing history
+    if (isHonchoEnabled()) {
+      await addPersonaToSession(sessionId, newPersonaId)
+    }
     
     // Re-resolve capabilities for new persona/mode
     session.resolvedCapabilities = await CapabilityResolver.resolve(persona, mode, session.contextOverrides)
@@ -334,10 +357,28 @@ export class SessionManager {
    */
   static async endSession(sessionId: string): Promise<void> {
     const redis = await this.getRedis()
-    
+
     // Get session to find userId for cleanup
     const session = await this.getCurrentSession(sessionId)
-    
+
+    // Session-close harvest: push residual content (voice notes, walking
+    // notes) into Honcho before the Redis session disappears
+    if (isHonchoEnabled() && session) {
+      const residue = await this.getSessionContent(sessionId)
+      await harvestResidue(
+        sessionId,
+        session.activePersona,
+        session.userId,
+        residue.map((item) => ({
+          content:
+            typeof item.content === "string"
+              ? item.content
+              : JSON.stringify(item.content),
+          metadata: { contentKey: item.key, persona: item.persona },
+        }))
+      )
+    }
+
     // Remove session
     const sessionKey = `${SESSION_KEY_PREFIX}${sessionId}`
     await redis.del(sessionKey)

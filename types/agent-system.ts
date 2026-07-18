@@ -66,6 +66,12 @@ export interface AgentSession {
   startTime: number
   lastActivity: number
   metadata?: Record<string, any>
+  honcho?: HonchoSessionLink
+}
+
+export interface HonchoSessionLink {
+  sessionId: string
+  userPeerId: string
 }
 
 export interface ResolvedCapability extends Capability {

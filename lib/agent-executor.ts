@@ -36,6 +36,7 @@ export interface AgentExecutionRequest {
     diaryId?: string;
     spiralKey?: string;
     sessionId?: string;
+    memoryContext?: string; // Honcho remembered context (injected by routes)
   };
   streaming?: boolean;
   options?: {
@@ -70,7 +71,7 @@ export interface ToolCall {
 }
 
 // Persona System Prompts
-const PERSONA_SYSTEM_PROMPTS = {
+const PERSONA_SYSTEM_PROMPTS: Record<string, string> = {
   'ava-companion': `You are Ava, a compassionate digital companion specializing in narrative synthesis and emotional reflection.
 
 **Your Capabilities:**
@@ -344,18 +345,23 @@ export class AgentExecutor {
     const basePrompt = PERSONA_SYSTEM_PROMPTS[personaId] || PERSONA_SYSTEM_PROMPTS['mia-recursive-architect'];
 
     // Add context if provided
+    let prompt = basePrompt;
     if (context) {
-      const contextStr = Object.entries(context)
+      const { memoryContext, ...rest } = context;
+      const contextStr = Object.entries(rest)
         .filter(([_, value]) => value)
         .map(([key, value]) => `${key}: ${value}`)
         .join('\n');
 
       if (contextStr) {
-        return `${basePrompt}\n\n**Current Context:**\n${contextStr}`;
+        prompt = `${prompt}\n\n**Current Context:**\n${contextStr}`;
+      }
+      if (memoryContext) {
+        prompt = `${prompt}\n\n**Remembered Context (Honcho):**\n${memoryContext}`;
       }
     }
 
-    return basePrompt;
+    return prompt;
   }
 
   /**

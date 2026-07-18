@@ -12,6 +12,7 @@ import { aiTools } from './tools/ai-tools';
 import { workflowTools } from './tools/workflow-tools';
 import { forgeTools } from './tools/forge-tools';
 import { spiralMemoryTools } from './tools/spiral-memory-tools';
+import { honchoTools } from './tools/honcho-tools';
 import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
 import { storytellingTools } from './tools/storytelling-tools';
 import { liveStoryMonitorTools } from './tools/live-story-monitor-tools';
@@ -1350,6 +1351,76 @@ function defineAllTools(): void {
       logToolUsage('miadi-spiral-collect-memories', args);
       const result = await spiralMemoryTools.collectMemories(args.patterns);
       return createMCPResponse(result, 'miadi-spiral-collect-memories');
+    }
+  });
+
+  // ============================================================================
+  // HONCHO MEMORY TOOLS
+  // ============================================================================
+
+  toolRegistry.register({
+    name: 'miadi-honcho-chat',
+    category: 'honcho-memory',
+    description: 'Dialectic recall: ask a persona peer a natural-language question about its Honcho memory (optionally about a target peer, scoped to a session)',
+    schema: {
+      personaId: z.string().describe('Persona peer id (e.g. "mia-recursive-architect")'),
+      query: z.string().describe('Natural-language question to ask the memory'),
+      sessionId: z.string().optional().describe('Optional AgentSession id to scope the query'),
+      target: z.string().optional().describe('Optional target peer: what does personaId know about this peer'),
+      reasoningLevel: z.string().optional().describe('Reasoning level: minimal or low (default low)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-chat', args);
+      const result = await honchoTools.chat(args.personaId, args.query, args.sessionId, args.target, args.reasoningLevel);
+      return createMCPResponse(result, 'miadi-honcho-chat');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-honcho-search',
+    category: 'honcho-memory',
+    description: 'Hybrid (full-text + semantic) search over Honcho memory at workspace, persona, or session scope',
+    schema: {
+      query: z.string().describe('Search query'),
+      personaId: z.string().optional().describe('Optional persona peer id to scope the search'),
+      sessionId: z.string().optional().describe('Optional AgentSession id to scope the search'),
+      limit: z.number().optional().describe('Max results (default 10)')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-search', args);
+      const result = await honchoTools.search(args.query, args.personaId, args.sessionId, args.limit);
+      return createMCPResponse(result, 'miadi-honcho-search');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-honcho-queue-status',
+    category: 'honcho-memory',
+    description: 'Honcho deriver queue status — whether memory is caught up with ingested messages',
+    schema: {
+      sessionId: z.string().optional().describe('Optional AgentSession id to scope the status')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-queue-status', args);
+      const result = await honchoTools.status(args.sessionId);
+      return createMCPResponse(result, 'miadi-honcho-queue-status');
+    }
+  });
+
+  toolRegistry.register({
+    name: 'miadi-honcho-harvest',
+    category: 'honcho-memory',
+    description: 'Manually harvest an AgentSession into Honcho: a single task/output exchange when given, otherwise the session content residue',
+    schema: {
+      sessionId: z.string().describe('AgentSession id to harvest'),
+      personaId: z.string().optional().describe('Persona peer id (defaults to the session active persona)'),
+      task: z.string().optional().describe('Task text of a single exchange'),
+      output: z.string().optional().describe('Output text of a single exchange')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-harvest', args);
+      const result = await honchoTools.harvest(args.sessionId, args.personaId, args.task, args.output);
+      return createMCPResponse(result, 'miadi-honcho-harvest');
     }
   });
 

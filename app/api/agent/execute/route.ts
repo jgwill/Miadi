@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { kv } from '@vercel/kv';
-import { claudeCodeExecutor, AgentExecutionRequest, AgentExecutionResponse } from '@/lib/claude-code-executor';
+import { claudeCodeExecutor, AgentExecutionRequest, AgentExecutionResponse, AGENT_TYPE_TO_PERSONA } from '@/lib/claude-code-executor';
+import { harvestExchange, isHonchoEnabled, recallForPersona, sessionContext } from '@/lib/honcho-memory';
 
 // Vercel Pro plan allows max 60 seconds for API routes
 export const maxDuration = 60;
@@ -77,6 +78,23 @@ export async function POST(request: NextRequest) {
     }
 
     const { agentType, task, context, streaming, options } = validatedRequest;
+    const personaId = AGENT_TYPE_TO_PERSONA[agentType] || 'mia-recursive-architect';
+
+    // Session-resume injection: surface remembered context before execution.
+    // Default path is session.context() (no LLM); HONCHO_RECALL_MODE=dialectic
+    // switches to a dialectic query at minimal reasoning.
+    if (isHonchoEnabled() && context?.sessionId) {
+      const memory =
+        process.env.HONCHO_RECALL_MODE === 'dialectic'
+          ? (await recallForPersona(personaId, task, {
+              sessionId: context.sessionId,
+              reasoningLevel: 'minimal',
+            }))?.content
+          : await sessionContext(context.sessionId, { tokens: 1500 });
+      if (memory) {
+        validatedRequest.context = { ...context, memoryContext: memory };
+      }
+    }
 
     // If streaming requested, return stream URL immediately
     if (streaming) {
@@ -113,6 +131,21 @@ export async function POST(request: NextRequest) {
         error: executionResponse.error,
         completedAt: new Date().toISOString()
       }), { ex: 3600 });
+
+      // Exchange harvest: persist the task/output pair to Honcho after the
+      // response is sent (never delays the caller; fail-open inside)
+      if (executionResponse.status === 'completed' && context?.sessionId) {
+        const sessionId = context.sessionId;
+        after(() =>
+          harvestExchange({
+            agentSessionId: sessionId,
+            personaId,
+            task,
+            output: executionResponse.result?.output ?? '',
+            metadata: { executionId: executionResponse.executionId, agentType },
+          })
+        );
+      }
 
       // Return response
       if (executionResponse.status === 'error') {

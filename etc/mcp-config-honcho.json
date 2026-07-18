@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "honcho": {
+      "command": "bunx",
+      "args": [
+        "mcp-remote",
+        "${HONCHO_MCP_URL}",
+        "--header",
+        "Authorization:${HONCHO_AUTH_HEADER}",
+        "--header",
+        "X-Honcho-User-Name:${HONCHO_USER_NAME}",
+        "--header",
+        "X-Honcho-Workspace-ID:${HONCHO_WORKSPACE_ID}"
+      ],
+      "env": {
+        "HONCHO_MCP_URL": "https://mcp.honcho.dev",
+        "HONCHO_AUTH_HEADER": "Bearer ${HONCHO_API_KEY}",
+        "HONCHO_USER_NAME": "guillaume",
+        "HONCHO_WORKSPACE_ID": "miadi"
+      }
+    }
+  }
+}

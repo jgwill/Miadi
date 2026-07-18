@@ -33,6 +33,7 @@ export interface AgentExecutionRequest {
     diaryId?: string;
     spiralKey?: string;
     sessionId?: string;
+    memoryContext?: string; // Honcho remembered context (injected by routes)
   };
   streaming?: boolean;
   options?: {
@@ -81,7 +82,7 @@ Use miadi-* MCP tools for code analysis and system repair.`,
 };
 
 // Agent Type to Persona Mapping
-const AGENT_TYPE_TO_PERSONA: Record<string, string> = {
+export const AGENT_TYPE_TO_PERSONA: Record<string, string> = {
   'storytelling': 'ava-companion',
   'research': 'william-sourcewalker',
   'analysis': 'mia-recursive-architect',
@@ -128,18 +129,23 @@ export class ClaudeCodeExecutor {
     const basePrompt = PERSONA_SYSTEM_PROMPTS[personaId] || PERSONA_SYSTEM_PROMPTS['mia-recursive-architect'];
 
     // Add context if provided
+    let prompt = basePrompt;
     if (context) {
-      const contextStr = Object.entries(context)
+      const { memoryContext, ...rest } = context;
+      const contextStr = Object.entries(rest)
         .filter(([_, value]) => value)
         .map(([key, value]) => `${key}: ${value}`)
         .join('\n');
 
       if (contextStr) {
-        return `${basePrompt}\n\nContext:\n${contextStr}`;
+        prompt = `${prompt}\n\nContext:\n${contextStr}`;
+      }
+      if (memoryContext) {
+        prompt = `${prompt}\n\n**Remembered Context (Honcho):**\n${memoryContext}`;
       }
     }
 
-    return basePrompt;
+    return prompt;
   }
 
   /**
@@ -160,6 +166,11 @@ export class ClaudeCodeExecutor {
 
     if (enabledServers?.includes('session-insights') || enabledServers?.includes('insights')) {
       const configPath = join(process.cwd(), 'mcp-config-agent-session-insights.all.json');
+      args.push('--mcp-config', configPath);
+    }
+
+    if (enabledServers?.includes('honcho')) {
+      const configPath = join(process.cwd(), 'etc/mcp-config-honcho.json');
       args.push('--mcp-config', configPath);
     }
 
