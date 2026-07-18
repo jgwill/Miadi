@@ -11,17 +11,19 @@ Treat packages as shared contracts. Before changing a manifest, API export, READ
 | Package | Version | Purpose |
 |---------|---------|---------|
 | `@miadi/a2a-contracts` | 0.1.1 | TypeScript A2A v2 contract types |
-| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory schema and types |
+| `@miadi/episodic-memory-schema` | 0.2.0 | Episodic memory schema, types, and observation adapters |
 | `@miadi/foundations-wampum-narrative-engine` | 0.1.0 | Wampum Narrative Engine foundation content |
 | `@miadi/hello-world` | 1.0.1 | npm publication pipeline validation package |
-| `@miadi/hermes-conductor` | 0.1.0 | Episode 114 Hermes multi-agent board coordinator draft |
+| `@miadi/hermes-conductor` | 0.1.1 | Hermes multi-agent board coordination kernel (TerminalEventContract substrate) |
 | `@miadi/hooks-core` | 0.5.0 | Hook taxonomy, event envelopes, sessiondata writers, validators, permission-evidence + supervised-launch guards |
 | `@miadi/hooks-gateway` | 0.1.0 | Gateway first slice: POST /events ingress, idempotency ledger, log worker, hooks-core httpSink |
-| `@miadi/inquiry-weave` | 0.2.0 | Relate/sync IAIP inquiry artefacts, GitHub issues, chronicle episodes |
-| `@miadi/plan-insight` | 0.3.0 | Capability-injected plan interpretation, run/receipt contracts, validated Miette perspective-ready results |
+| `@miadi/inquiry-weave` | 0.3.0 | Relate/sync IAIP inquiry artefacts, GitHub issues, chronicle episodes |
+| `@miadi/plan-insight` | 0.3.1 | Capability-injected plan interpretation, run/receipt contracts, validated Miette perspective-ready results |
 | `@miadi/stcbots` | 1.0.0 | GitHub automation for STC workflow |
-| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
-| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
+| `@miadi/tide` | 0.2.1 | Typed client for ironsilk tide runtime (incl. herdr transport) |
+| `@miadi/tide-contract` | 0.2.1 | Schema-first Tide API contract |
+| `miadi` (js) | 2.0.3 | Umbrella composition manifest for the @miadi substrate |
+| `passages` (js) | 0.1.4 | Narrative formulation + `mkepisode` vessel creation (born-registered) |
 
 Refresh this index from the manifests, not memory:
 
