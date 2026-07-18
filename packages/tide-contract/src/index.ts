@@ -168,6 +168,62 @@ export interface TideHerdrSendKeysResult {
 /** Discriminated union on `multiplexer`; an absent discriminator means the tmux variant. */
 export type TideSendKeysResult = TideTmuxSendKeysResult | TideHerdrSendKeysResult
 
+// ── herdr transport envelopes (herdr owns these shapes — typed loose) ───────
+
+/**
+ * One row from `herdr pane list` (fields observed live on herdr 0.7.4, EP137).
+ * `label` appears only after `herdr pane rename`; rows carry
+ * `terminal_title`/`terminal_title_stripped`, never `title`.
+ */
+export interface TideHerdrPaneInfo {
+  /** Session-scoped herdr pane id (e.g. "w1:p2"). */
+  pane_id?: string
+  /** Durable pane label set via `herdr pane rename` — the field label→id resolution matches. */
+  label?: string
+  focused?: boolean
+  agent_status?: TideAgentStatus | string
+  workspace_id?: string
+  tab_id?: string
+  cwd?: string
+  terminal_title?: string
+  terminal_title_stripped?: string
+  [key: string]: unknown
+}
+
+/**
+ * Envelope printed by `herdr wait output` on a hit (herdr 0.7.4, EP137):
+ * `result.type` is "output_matched" with `matched_line` and a read transcript
+ * block. On timeout herdr exits 1 with error JSON on stderr — that path
+ * surfaces as a TideError, never as this shape.
+ */
+export interface TideHerdrWaitOutputResult {
+  id?: string
+  result?: {
+    type?: string
+    matched_line?: string
+    pane_id?: string
+    workspace_id?: string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
+/**
+ * EVENT envelope printed by `herdr wait agent-status` on a hit (herdr 0.7.4,
+ * EP137) — NOT a result envelope. On timeout herdr exits 1 with plain text on
+ * stderr — that path surfaces as a TideError.
+ */
+export interface TideHerdrAgentStatusEvent {
+  event?: string
+  data?: {
+    pane_id?: string
+    workspace_id?: string
+    agent_status?: TideAgentStatus | string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
 // ── Episode lane and continuation contracts ────────────────────────────────
 
 export type ObserverControllerPosture = "observer" | "controller" | "auto"
