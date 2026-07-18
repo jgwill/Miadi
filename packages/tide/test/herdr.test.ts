@@ -31,6 +31,8 @@ import {
   waitForHerdrOutput,
   waitForHerdrAgentStatus,
   normalizeHerdrPaneTarget,
+  getHerdrSnapshot,
+  describeHerdrCapabilities,
 } from "../src/herdr"
 import type { HerdrCommandRunner } from "../src/herdr"
 import {
@@ -45,6 +47,8 @@ import {
   waitOutput,
   waitAgentStatus,
   paneReadText,
+  apiSnapshotLive074,
+  apiSchemaLive074,
   json,
 } from "./fixtures/herdr-cli"
 
@@ -313,6 +317,103 @@ test("live 0.7.4 envelope: label resolves to a 'w1:p3' id and sendKeys accepts i
   const plan = buildHerdrSendKeysPlan("w1:p3", "echo hi", true)
   assert.deepEqual(plan.literal_command, ["pane", "send-text", "w1:p3", "echo hi"])
   assert.deepEqual(plan.submit_command, ["pane", "send-keys", "w1:p3", "Enter"])
+})
+
+// Live EP152 finding: herdr 0.7.4 pane ids go alphanumeric past p9 ("w2:pE",
+// "w2:pQ" observed in `pane list`); herdr's own API schema types pane_id as a
+// plain string. The 0.2.1 digits-only pattern rejected real live ids.
+test("normalizeHerdrPaneTarget accepts live letter-suffix ids (w2:pE)", () => {
+  assert.equal(normalizeHerdrPaneTarget("w2:pE"), "w2:pE")
+  assert.equal(normalizeHerdrPaneTarget("  w12:pA3 "), "w12:pA3")
+  // still rejects tab ids, tmux ids, and letter WORKSPACE numbers
+  for (const bad of ["w2:t1", "%56", "wA:p2", "w2:", ":pE", "1-E"]) {
+    assert.throws(() => normalizeHerdrPaneTarget(bad), TideError)
+  }
+})
+
+test("getHerdrSnapshot: one `api snapshot` call, result.snapshot unwrap, live shape", async () => {
+  const { calls, runner } = recordingRunner(() => json(apiSnapshotLive074))
+  const snap = await getHerdrSnapshot({ runner })
+
+  assert.deepEqual(calls, [["herdr", "api", "snapshot"]])
+  assert.equal(snap.version, "0.7.4")
+  assert.equal(snap.protocol, 16)
+  assert.equal(snap.focused_workspace_id, "w7")
+  assert.equal(snap.focused_tab_id, "w7:t3")
+  assert.equal(snap.focused_pane_id, "w7:p3")
+  assert.equal(snap.workspaces?.length, 2)
+  assert.equal(snap.workspaces?.[1]?.label, "tide-runtime-control-plane")
+  assert.equal(snap.tabs?.[0]?.label, "multiplexers")
+  // the letter-suffix pane id round-trips untouched
+  const letterPane = snap.panes?.find((p) => p.pane_id === "w2:pE")
+  assert.ok(letterPane, "letter-suffix pane id must survive the snapshot")
+  // agents rows share the pane shape (minus scroll) and carry agent_status
+  assert.equal(snap.agents?.[0]?.agent, "claude")
+  assert.equal(snap.agents?.[0]?.agent_status, "working")
+})
+
+test("getHerdrSnapshot rejects an unexpected JSON shape", async () => {
+  const { runner } = recordingRunner(() => json({ id: "cli:api:snapshot", result: {} }))
+  await assert.rejects(
+    () => getHerdrSnapshot({ runner }),
+    (err: unknown) => err instanceof TideError && /unexpected JSON shape/.test(err.message),
+  )
+})
+
+test("describeHerdrCapabilities derives protocol, methods, and flags from the live schema doc", async () => {
+  const { calls, runner } = recordingRunner(() => json(apiSchemaLive074))
+  const caps = await describeHerdrCapabilities({ runner })
+
+  assert.deepEqual(calls, [["herdr", "api", "schema", "--json"]])
+  assert.equal(caps.multiplexer, "herdr")
+  assert.equal(caps.available, true)
+  assert.equal(caps.protocol, 16)
+  assert.equal(caps.schema_version, 1)
+  assert.equal(caps.methods.length, 13)
+  assert.deepEqual([...caps.methods].sort(), caps.methods, "methods arrive sorted")
+  assert.ok(caps.methods.includes("session.snapshot"))
+  // every derived MISSION-vocabulary flag is true against the live method set
+  assert.equal(caps.inventory, true)
+  assert.equal(caps.snapshot, true)
+  assert.equal(caps.labels, true)
+  assert.equal(caps.agents, true)
+  assert.equal(caps.wait_output, true)
+  assert.equal(caps.wait_events, true)
+  assert.equal(caps.lifecycle, true)
+  assert.equal(caps.reason, undefined)
+})
+
+test("describeHerdrCapabilities flags drop when the advertised methods shrink", async () => {
+  const reduced = {
+    ...apiSchemaLive074,
+    schemas: {
+      request: {
+        oneOf: [{ properties: { method: { const: "pane.list", type: "string" } }, type: "object" }],
+      },
+    },
+  }
+  const { runner } = recordingRunner(() => json(reduced))
+  const caps = await describeHerdrCapabilities({ runner })
+  assert.equal(caps.available, true)
+  assert.deepEqual(caps.methods, ["pane.list"])
+  assert.equal(caps.inventory, false, "pane.list alone is not full inventory")
+  assert.equal(caps.snapshot, false)
+  assert.equal(caps.lifecycle, false)
+})
+
+test("describeHerdrCapabilities never throws: failed probe → available:false with reason", async () => {
+  const enoent: HerdrCommandRunner = async () => {
+    throw Object.assign(new Error("spawn herdr ENOENT"), { code: "ENOENT" })
+  }
+  const down = await describeHerdrCapabilities({ runner: enoent })
+  assert.equal(down.available, false)
+  assert.ok(down.reason && /ENOENT/.test(down.reason))
+  assert.deepEqual(down.methods, [])
+  assert.equal(down.snapshot, false)
+
+  const garbage = await describeHerdrCapabilities({ runner: async () => ({ stdout: "not json", stderr: "" }) })
+  assert.equal(garbage.available, false)
+  assert.ok(garbage.reason && /non-JSON/.test(garbage.reason))
 })
 
 test("non-JSON output from a JSON verb raises TideError", async () => {

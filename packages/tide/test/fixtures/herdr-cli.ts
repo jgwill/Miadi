@@ -116,4 +116,145 @@ export const paneListTitleShadowsLabel = {
 
 export const paneReadText = "line one\nline two\nline three\n"
 
+/**
+ * Reduced-verbatim `herdr api snapshot` envelope from live herdr 0.7.4
+ * (EP152 tide-runtime-control-plane workspace, 2026-07-18). Row values are
+ * verbatim; the live payload carried 7 workspaces / 21 tabs / 41 panes /
+ * 21 agents — this keeps 2/1/2/1 including the LETTER-SUFFIX pane id
+ * "w2:pE" (workspaces past p9 use alphanumeric suffixes) and the focus
+ * triple. `agents` rows share the pane shape minus `scroll`; `layouts`
+ * exists live but is elided here.
+ */
+export const apiSnapshotLive074 = {
+  id: "cli:api:snapshot",
+  result: {
+    snapshot: {
+      version: "0.7.4",
+      protocol: 16,
+      focused_workspace_id: "w7",
+      focused_tab_id: "w7:t3",
+      focused_pane_id: "w7:p3",
+      workspaces: [
+        {
+          active_tab_id: "w2:t7",
+          agent_status: "blocked",
+          focused: false,
+          label: "ep139-routing-wsp",
+          number: 2,
+          pane_count: 16,
+          tab_count: 7,
+          workspace_id: "w2",
+        },
+        {
+          active_tab_id: "w7:t3",
+          agent_status: "working",
+          focused: true,
+          label: "tide-runtime-control-plane",
+          number: 7,
+          pane_count: 8,
+          tab_count: 4,
+          workspace_id: "w7",
+        },
+      ],
+      tabs: [
+        {
+          agent_status: "working",
+          focused: true,
+          label: "multiplexers",
+          number: 3,
+          pane_count: 2,
+          tab_id: "w7:t3",
+          workspace_id: "w7",
+        },
+      ],
+      panes: [
+        {
+          agent_status: "unknown",
+          cwd: "/a/src/_sessiondata/b7e65d20-558a-449a-8767-9f306a001ec5/plans",
+          focused: false,
+          foreground_cwd: "/a/src/_sessiondata/b7e65d20-558a-449a-8767-9f306a001ec5/plans",
+          pane_id: "w2:pE",
+          revision: 2,
+          scroll: { max_offset_from_bottom: 43, offset_from_bottom: 0, viewport_rows: 8 },
+          tab_id: "w2:t1",
+          terminal_id: "term_656dc526a065912",
+          terminal_title: "mia@eury: /a/src/_sessiondata/b7e65d20-558a-449a-8767-9f306a001ec5/plans",
+          terminal_title_stripped: "mia@eury: /a/src/_sessiondata/b7e65d20-558a-449a-8767-9f306a001ec5/plans",
+          workspace_id: "w2",
+        },
+        {
+          agent: "claude",
+          agent_status: "working",
+          cwd: "/usr/local/src/mightyeagle",
+          focused: true,
+          foreground_cwd: "/usr/local/src/mightyeagle",
+          label: "herdr-backend",
+          pane_id: "w7:p3",
+          revision: 3,
+          scroll: { max_offset_from_bottom: 0, offset_from_bottom: 0, viewport_rows: 24 },
+          tab_id: "w7:t3",
+          terminal_id: "term_656ea6eeaf5d636",
+          terminal_title: "⠐ Implement Herdr backend for Tide runtime",
+          terminal_title_stripped: "Implement Herdr backend for Tide runtime",
+          workspace_id: "w7",
+        },
+      ],
+      agents: [
+        {
+          agent: "claude",
+          agent_status: "working",
+          cwd: "/usr/local/src/mightyeagle",
+          focused: true,
+          foreground_cwd: "/usr/local/src/mightyeagle",
+          pane_id: "w7:p3",
+          revision: 3,
+          tab_id: "w7:t3",
+          terminal_id: "term_656ea6eeaf5d636",
+          terminal_title: "⠐ Implement Herdr backend for Tide runtime",
+          terminal_title_stripped: "Implement Herdr backend for Tide runtime",
+          workspace_id: "w7",
+        },
+      ],
+    },
+  },
+}
+
+/**
+ * Reduced-verbatim `herdr api schema --json` document from the same live
+ * herdr 0.7.4 (protocol 16, schema_version 1). It is a BARE document — no
+ * id/result envelope. The live `schemas.request.oneOf` advertises 85 method
+ * variants; this keeps the 13 that describeHerdrCapabilities() reads (real
+ * consts, real entry shape) plus real top-level fields. `$defs`, params
+ * refs, and the other schemas (event, success_response, …) are elided.
+ */
+export const apiSchemaLive074 = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  title: "Herdr API",
+  protocol: 16,
+  schema_version: 1,
+  schemas: {
+    request: {
+      oneOf: [
+        "agent.list",
+        "events.wait",
+        "pane.close",
+        "pane.list",
+        "pane.rename",
+        "pane.split",
+        "pane.wait_for_output",
+        "ping",
+        "session.snapshot",
+        "tab.create",
+        "tab.list",
+        "workspace.create",
+        "workspace.list",
+      ].map((m) => ({
+        properties: { method: { const: m, type: "string" } },
+        required: ["method"],
+        type: "object",
+      })),
+    },
+  },
+}
+
 export const json = (value: unknown): string => JSON.stringify(value)

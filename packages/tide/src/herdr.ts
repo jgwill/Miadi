@@ -13,6 +13,8 @@
 //   wait output <id> --match … [--regex] --timeout ms               (JSON)
 //   wait agent-status <id> --status … --timeout ms                  (JSON)
 //   workspace list | tab list --workspace <id> | pane list          (JSON)
+//   api snapshot                   one-call observer inventory      (JSON)
+//   api schema --json              capability advertisement source  (JSON)
 //
 // herdr pane ids are "w<N>:p<M>" (e.g. "w1:p2") as of herdr 0.7; the legacy
 // dashed "1-2" form is still accepted for older releases. Live smoke against
@@ -129,6 +131,9 @@ function parseHerdrJson<T>(stdout: string, what: string): T {
 // Segments are ALPHANUMERIC, not just digits — live 0.7.4 allocates pane
 // suffixes past p9 as letters (w2:pE, w2:pJ observed in the EP137 follow-up
 // inventory), so a digits-only pattern strands every pane beyond the ninth.
+// Workspace segments get the same treatment: live workspaces drift past w9,
+// and herdr's own API schema (`herdr api schema --json`, protocol 16) types
+// pane_id as a plain string with no pattern at all.
 export const HERDR_PANE_ID_PATTERN = /^(w[0-9A-Za-z]+:p[0-9A-Za-z]+|[0-9]+-[0-9]+)$/
 
 /** Validate a herdr pane id (e.g. "w1:p2"). Unlike tmux there is no `%` prefix to add. */
@@ -220,6 +225,163 @@ export async function getHerdrInventory(opts: HerdrInventoryOptions = {}): Promi
     inventory.tabs = perWorkspace.flat()
   }
   return inventory
+}
+
+// ── Daemon-facing observer inventory + capability advertisement (EP152) ─────
+
+/**
+ * The `result.snapshot` payload of `herdr api snapshot` — the whole observer
+ * inventory in ONE round-trip over the herdr unix socket (socket method
+ * `session.snapshot`): every workspace, tab, pane, and detected agent, plus
+ * the focus triple and the server's version/protocol. Loosely typed like
+ * HerdrPaneInfo: the named fields are the ones observed live on herdr 0.7.4
+ * (EP152, 2026-07-18); unknown fields pass through.
+ */
+export interface HerdrSnapshot {
+  version?: string
+  protocol?: number
+  focused_workspace_id?: string | null
+  focused_tab_id?: string | null
+  focused_pane_id?: string | null
+  workspaces?: HerdrWorkspaceInfo[]
+  tabs?: HerdrTabInfo[]
+  panes?: HerdrPaneInfo[]
+  /** Panes with a detected agent — same row shape as `panes`, minus `scroll`. */
+  agents?: HerdrPaneInfo[]
+  layouts?: unknown[]
+  [key: string]: unknown
+}
+
+/**
+ * `herdr api snapshot` — the smallest daemon-facing observer inventory:
+ * read-only, one CLI call, one socket round-trip underneath. Prefer this over
+ * stitching `workspace list` + `tab list` + `pane list` when a whole-instance
+ * view is needed (the three-call stitch can tear across concurrent changes;
+ * the snapshot is one consistent read).
+ */
+export async function getHerdrSnapshot(opts: HerdrRunOptions = {}): Promise<HerdrSnapshot> {
+  const { stdout } = await runHerdr(["api", "snapshot"], opts)
+  const payload = parseHerdrJson<unknown>(stdout, "api snapshot")
+  const env = payload as { result?: { snapshot?: unknown }; snapshot?: unknown } | null
+  const snap = env?.result?.snapshot ?? env?.snapshot
+  if (!snap || typeof snap !== "object" || Array.isArray(snap)) {
+    throw new TideError("herdr api snapshot returned an unexpected JSON shape")
+  }
+  return snap as HerdrSnapshot
+}
+
+/**
+ * Capability advertisement for the herdr backend, DERIVED live from
+ * `herdr api schema --json` (a bare JSON-schema document: protocol,
+ * schema_version, and `schemas.request.oneOf[*].properties.method.const` —
+ * 85 socket methods on herdr 0.7.4 / protocol 16). Nothing here is
+ * hard-coded per herdr version: a herdr that gains or loses a method
+ * advertises differently. The boolean views are deterministic reads over
+ * `methods` in the MISSION vocabulary (inventory / snapshot / labels /
+ * agents / wait / lifecycle).
+ */
+export interface HerdrCapabilities {
+  multiplexer: "herdr"
+  /** False when the schema probe failed (binary missing, server down, bad JSON). */
+  available: boolean
+  /** Binary the probe used (TIDE_HERDR_BIN → "herdr" on PATH). */
+  binary: string
+  /** Socket protocol number from the schema document (16 on herdr 0.7.4). */
+  protocol: number | null
+  schema_version: number | null
+  /** Sorted socket method ids, e.g. "pane.list", "session.snapshot". */
+  methods: string[]
+  /** Why the probe failed, when `available` is false. */
+  reason?: string
+  /** workspace.list + tab.list + pane.list */
+  inventory: boolean
+  /** session.snapshot (the one-call observer inventory above) */
+  snapshot: boolean
+  /** pane.rename — durable labels for session-scoped pane ids */
+  labels: boolean
+  /** agent.list — detected-agent inventory with agent_status */
+  agents: boolean
+  /** pane.wait_for_output */
+  wait_output: boolean
+  /** events.wait — event subscription (agent-status waits ride on it) */
+  wait_events: boolean
+  /** workspace.create + tab.create + pane.split + pane.close */
+  lifecycle: boolean
+}
+
+function extractSchemaMethods(doc: unknown): {
+  protocol: number | null
+  schema_version: number | null
+  methods: string[]
+} {
+  const d = doc as {
+    protocol?: unknown
+    schema_version?: unknown
+    schemas?: { request?: { oneOf?: unknown } }
+  } | null
+  const variants = d?.schemas?.request?.oneOf
+  if (!Array.isArray(variants)) {
+    throw new TideError("herdr api schema returned an unexpected JSON shape (no schemas.request.oneOf)")
+  }
+  const methods = new Set<string>()
+  for (const v of variants) {
+    const m = (v as { properties?: { method?: { const?: unknown } } } | null)?.properties?.method?.const
+    if (typeof m === "string") methods.add(m)
+  }
+  return {
+    protocol: typeof d?.protocol === "number" ? d.protocol : null,
+    schema_version: typeof d?.schema_version === "number" ? d.schema_version : null,
+    methods: [...methods].sort(),
+  }
+}
+
+/**
+ * Probe the live herdr for its advertised capabilities. NEVER throws — a
+ * failed probe returns `available: false` with a `reason`, so cockpit health
+ * endpoints can call this unconditionally next to describeTransport().
+ */
+export async function describeHerdrCapabilities(opts: HerdrRunOptions = {}): Promise<HerdrCapabilities> {
+  const binary = resolveHerdrBin()
+  const unavailable = (reason: string): HerdrCapabilities => ({
+    multiplexer: "herdr",
+    available: false,
+    binary,
+    protocol: null,
+    schema_version: null,
+    methods: [],
+    reason,
+    inventory: false,
+    snapshot: false,
+    labels: false,
+    agents: false,
+    wait_output: false,
+    wait_events: false,
+    lifecycle: false,
+  })
+  try {
+    const { stdout } = await runHerdr(["api", "schema", "--json"], opts)
+    const { protocol, schema_version, methods } = extractSchemaMethods(
+      parseHerdrJson<unknown>(stdout, "api schema"),
+    )
+    const has = (m: string) => methods.includes(m)
+    return {
+      multiplexer: "herdr",
+      available: true,
+      binary,
+      protocol,
+      schema_version,
+      methods,
+      inventory: has("workspace.list") && has("tab.list") && has("pane.list"),
+      snapshot: has("session.snapshot"),
+      labels: has("pane.rename"),
+      agents: has("agent.list"),
+      wait_output: has("pane.wait_for_output"),
+      wait_events: has("events.wait"),
+      lifecycle: has("workspace.create") && has("tab.create") && has("pane.split") && has("pane.close"),
+    }
+  } catch (err) {
+    return unavailable(err instanceof Error ? err.message : String(err))
+  }
 }
 
 /**

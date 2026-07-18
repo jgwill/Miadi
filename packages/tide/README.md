@@ -79,6 +79,33 @@ reads herdr scrollback through the stable peek verb. Pane-id segments are alphan
 > wait output (hit + timeout exit codes), agent-status, and label→id resolution — in
 > addition to the injected-runner tests in `test/herdr.test.ts`.
 
+#### Observer inventory + capability advertisement (EP152, live-verified)
+
+```ts
+import { getHerdrSnapshot, describeHerdrCapabilities } from "@miadi/tide"
+
+const snap = await getHerdrSnapshot()
+// `herdr api snapshot` — the whole observer inventory in ONE socket round-trip
+// (socket method session.snapshot): workspaces, tabs, panes, detected agents,
+// the focus triple, and the server's version/protocol. Read-only, consistent
+// (no tearing across a workspace/tab/pane list stitch).
+
+const caps = await describeHerdrCapabilities()
+// `herdr api schema --json` — capability advertisement DERIVED from the live
+// schema document: { available, protocol, schema_version, methods[] } plus
+// deterministic boolean views (inventory, snapshot, labels, agents,
+// wait_output, wait_events, lifecycle). Never throws: a failed probe returns
+// { available: false, reason } — safe for /api/tide/health.
+```
+
+Live receipts (herdr 0.7.4, protocol 16, EP152 2026-07-18): 85 advertised socket
+methods, all seven derived flags true, snapshot of 7 workspaces / 22 tabs / 44
+panes / 21 agents. That smoke also showed pane ids go **alphanumeric** past `p9`
+(`w2:pE`, `w7:pA`) — herdr's own schema types `pane_id` as a plain string — so the
+client id pattern accepts `w<digits>:p<alnum>` (the dashed legacy form stays
+digits-only). The digits-only patterns in `@miadi/tide-contract`'s schema are a
+known drift reported to the contract lane.
+
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
 domain assignment (jgwill/Miadi#382). The write-back half (assign a pane to a domain)
