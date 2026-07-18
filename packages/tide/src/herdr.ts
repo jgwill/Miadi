@@ -43,6 +43,8 @@ import type {
   TideHerdrWorkspaceInfo,
 } from "@miadi/tide-contract"
 import { TideError } from "./errors"
+import { requireSteerGate } from "./steer-gate"
+import type { SteerGateOverrides } from "./steer-gate"
 import type { TideRunOptions } from "./client"
 
 const pExecFile = promisify(execFile)
@@ -128,20 +130,24 @@ function parseHerdrJson<T>(stdout: string, what: string): T {
 // ── Pane targets and label→id resolution ────────────────────────────────────
 
 // "w1:p2" is the live herdr 0.7 format; the dashed "1-2" form is legacy.
-// Segments are ALPHANUMERIC, not just digits — live 0.7.4 allocates pane
-// suffixes past p9 as letters (w2:pE, w2:pJ observed in the EP137 follow-up
-// inventory), so a digits-only pattern strands every pane beyond the ninth.
-// Workspace segments get the same treatment: live workspaces drift past w9,
-// and herdr's own API schema (`herdr api schema --json`, protocol 16) types
-// pane_id as a plain string with no pattern at all.
+// BOTH segments are ALPHANUMERIC, not digits-only: live herdr 0.7.4 (EP152,
+// 2026-07-18) lists ids like "w2:pE" and "w2:pQ" once a workspace has grown
+// past p9, and herdr's own API schema (`herdr api schema --json`, protocol 16)
+// types pane_id as a plain string with no pattern. This is the ONE pattern
+// family agreed with the tide-contract lineage (npm 0.2.3, EP152 wave-2
+// reconciliation): w[0-9A-Za-z]+:p[0-9A-Za-z]+. The legacy dashed form stays
+// digits-only as observed on older releases.
 export const HERDR_PANE_ID_PATTERN = /^(w[0-9A-Za-z]+:p[0-9A-Za-z]+|[0-9]+-[0-9]+)$/
 
 /** Validate a herdr pane id (e.g. "w1:p2"). Unlike tmux there is no `%` prefix to add. */
 export function normalizeHerdrPaneTarget(pane: string): string {
   const trimmed = pane.trim()
   if (!HERDR_PANE_ID_PATTERN.test(trimmed)) {
+    const tmuxHint = /^%?[0-9]+$/.test(trimmed)
+      ? `; "${trimmed}" looks like a tmux pane id — pass multiplexer:"tmux" (or omit multiplexer) for tmux panes`
+      : ""
     throw new TideError(
-      `invalid herdr pane id "${pane}" (expected "w<workspace>:p<pane>", e.g. "w1:p2"); herdr ids are session-scoped — pass paneLabel to resolve by label instead`,
+      `invalid herdr pane id "${pane}" (expected "w<workspace>:p<pane>", e.g. "w1:p2"); herdr ids are session-scoped — pass paneLabel to resolve by label instead${tmuxHint}`,
     )
   }
   return trimmed
@@ -384,34 +390,54 @@ export async function describeHerdrCapabilities(opts: HerdrRunOptions = {}): Pro
   }
 }
 
+export interface HerdrResolveOptions extends HerdrRunOptions {
+  /**
+   * Scope label resolution to one workspace (`workspace_id`, e.g. "w7").
+   * Labels are only unique per operator discipline, not by herdr — scoping
+   * shrinks the collision surface (EP152 wave-2 W2 hardening).
+   */
+  workspace?: string
+}
+
+/** Labels compare NFC-normalized: "é" typed composed and decomposed must be the same pane. */
+const nfc = (s: string) => s.normalize("NFC")
+
 /**
  * Resolve a durable pane label to the CURRENT herdr pane id via `pane list`.
  * Runs before every action when a label is given — herdr ids are
  * session-scoped (a herdr restart resets them), so a cached id can go stale.
  * Live 0.7.4: a stale id fails loudly with pane_not_found (ids are never
- * reused within a session); `pane rename` sets the `label` field matched here.
+ * reused within a session); `pane rename` sets the `label` field matched here
+ * (matching is label-only — live 0.7.4 rows carry no `title` field, and the
+ * old title fallback could silently hit an unrelated pane on other builds).
+ *
+ * Hardening (EP152 wave-2 W2, adversarial findings): matching is
+ * NFC-normalized, and a DUPLICATE label is a hard refusal — first-match on an
+ * order-unstable inventory could steer the wrong agent. Rename the panes or
+ * scope with `{ workspace }`.
  */
-export async function resolveHerdrPaneId(paneLabel: string, opts: HerdrRunOptions = {}): Promise<string> {
-  const label = paneLabel.trim()
+export async function resolveHerdrPaneId(paneLabel: string, opts: HerdrResolveOptions = {}): Promise<string> {
+  const label = nfc(paneLabel.trim())
   const panes = await listHerdrPanes(opts)
-  // Two passes: an explicit `pane rename` label always beats a title
-  // coincidence, regardless of pane order.
-  let matches = panes.filter((p) => p.label === label)
-  if (matches.length === 0) matches = panes.filter((p) => p.title === label)
+  const scoped = opts.workspace ? panes.filter((p) => p.workspace_id === opts.workspace) : panes
+  const matches = scoped.filter((p) => typeof p.label === "string" && nfc(p.label) === label)
+  const where = opts.workspace ? ` in workspace ${opts.workspace}` : ""
+  if (matches.length === 0 || !matches[0]?.pane_id) {
+    throw new TideError(`no herdr pane labeled "${paneLabel.trim()}"${where} in \`herdr pane list\``)
+  }
   if (matches.length > 1) {
-    const ids = matches.map((p) => p.pane_id ?? "?").join(", ")
+    const seen = matches
+      .map((p) => `${p.pane_id ?? "?"} (workspace ${p.workspace_id ?? "?"})`)
+      .join(", ")
     throw new TideError(
-      `ambiguous herdr pane label "${label}" — matches panes ${ids}; rename panes to unique labels`,
+      `duplicate herdr pane label "${paneLabel.trim()}"${where}: ${seen} — refusing first-match steering; ` +
+        "rename the panes (`herdr pane rename`) or scope the resolution with { workspace }",
     )
   }
-  const match = matches[0]
-  if (!match?.pane_id) {
-    throw new TideError(`no herdr pane labeled "${label}" in \`herdr pane list\``)
-  }
-  return match.pane_id
+  return matches[0].pane_id
 }
 
-export interface HerdrTargetOptions extends HerdrRunOptions {
+export interface HerdrTargetOptions extends HerdrResolveOptions {
   /**
    * Durable pane label; when set it wins over the pane id argument and is
    * re-resolved to the current id at action time.
@@ -430,6 +456,12 @@ function resolveTarget(pane: string, opts: HerdrTargetOptions): Promise<string> 
 export interface HerdrSendKeysOptions extends HerdrTargetOptions {
   /** Send a real Enter key after the literal text. Default true (mirrors the tmux path). */
   submit?: boolean
+  /**
+   * Steer-gate probe overrides (test seam / cockpit injection). The gate
+   * itself cannot be disabled — these only answer its questions. See
+   * steer-gate.ts (EP152 wave-2 W1).
+   */
+  gate?: SteerGateOverrides
 }
 
 /**
@@ -471,11 +503,28 @@ export function buildHerdrSendKeysPlan(
 }
 
 /**
+ * Liveness probe for the steer gate: label resolution IS live proof (herdr
+ * just returned the id); a raw id must appear in the current `pane list`.
+ */
+function herdrTargetResolved(target: string, viaLabel: boolean, opts: HerdrRunOptions): () => Promise<boolean> {
+  if (viaLabel) return async () => true
+  return async () => {
+    const panes = await listHerdrPanes(opts)
+    return panes.some((p) => p.pane_id === target)
+  }
+}
+
+/**
  * Steer a herdr pane: type `message` via `herdr pane send-text`, then submit a
  * real Enter via `herdr pane send-keys … Enter` unless `submit: false`. Same
  * two-step semantics as the tmux path: if the literal step succeeds but the
  * submit step fails, the text is left on the pane unsubmitted and the thrown
  * TideError names which step failed.
+ *
+ * Execution is steer-gated (EP152 wave-2 W1): live-resolved target +
+ * ACTIVE_CONTROLLER posture + interactive TTY (or approval-fronted override)
+ * — the same 3-part boundary as `tide operator send --run`. Plan builders
+ * stay ungated (dry-run is the default posture of the covenant).
  */
 export async function sendKeysViaHerdr(
   pane: string,
@@ -484,6 +533,12 @@ export async function sendKeysViaHerdr(
 ): Promise<TideHerdrSendKeysResult> {
   // resolveTarget validates caller-supplied ids and trusts label-resolved ones.
   const target = await resolveTarget(pane, opts)
+  await requireSteerGate({
+    ...opts.gate,
+    target,
+    resolveTarget:
+      opts.gate?.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
+  })
   const plan = makeHerdrSendKeysPlan(target, message, opts.submit ?? true, opts.paneLabel)
   const runner = makeRunner(opts)
   const bin = resolveHerdrBin()
@@ -524,13 +579,28 @@ export async function renameHerdrPane(
   await runHerdr(["pane", "rename", target, label], opts)
 }
 
-/** `herdr pane run <id> <command>` — send the text and a real Enter in one request. */
+export interface HerdrRunInPaneOptions extends HerdrTargetOptions {
+  /** Steer-gate probe overrides — see HerdrSendKeysOptions.gate. */
+  gate?: SteerGateOverrides
+}
+
+/**
+ * `herdr pane run <id> <command>` — send the text and a real Enter in one
+ * request. Steer-gated like sendKeysViaHerdr (W1-adjacent: same mutation
+ * power, same boundary — an ungated `pane run` would make the gate decorative).
+ */
 export async function runInHerdrPane(
   pane: string,
   command: string,
-  opts: HerdrTargetOptions = {},
+  opts: HerdrRunInPaneOptions = {},
 ): Promise<void> {
   const target = await resolveTarget(pane, opts)
+  await requireSteerGate({
+    ...opts.gate,
+    target,
+    resolveTarget:
+      opts.gate?.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
+  })
   await runHerdr(["pane", "run", target, command], opts)
 }
 

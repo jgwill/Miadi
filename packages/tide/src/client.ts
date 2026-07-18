@@ -49,6 +49,8 @@ import {
   sendKeysViaHerdr,
 } from "./herdr"
 import type { HerdrCommandRunner } from "./herdr"
+import { requireSteerGate } from "./steer-gate"
+import type { SteerGateOverrides } from "./steer-gate"
 
 const pExecFile = promisify(execFile)
 
@@ -304,6 +306,27 @@ export interface SendKeysOptions extends TideRunOptions {
   paneLabel?: string
   /** herdr only: injected command runner (tests). */
   runner?: HerdrCommandRunner
+  /**
+   * Steer-gate probe overrides (test seam / cockpit injection). The gate
+   * itself cannot be disabled — these only answer its three questions
+   * (live target, ACTIVE_CONTROLLER posture, interactive TTY). See
+   * steer-gate.ts (EP152 wave-2 W1).
+   */
+  gate?: SteerGateOverrides
+}
+
+/**
+ * Steer-gate liveness probe for the tmux path: the `%N` target must appear in
+ * the CURRENT `tmux list-panes -a` inventory (the direct-transport analog of
+ * the Python gate's `resolution_status == "resolved"`). Read-only.
+ */
+async function tmuxTargetResolved(
+  target: string,
+  bin: string,
+  runOpts: { timeout: number; cwd?: string },
+): Promise<boolean> {
+  const { stdout } = await pExecFile(bin, ["list-panes", "-a", "-F", "#{pane_id}"], runOpts)
+  return stdout.split("\n").some((line) => line.trim() === target)
 }
 
 /**
@@ -336,6 +359,11 @@ export function buildSendKeysPlan(
  * separate `C-m` submits it. If the literal step succeeds but the submit step
  * fails, the text is already on the pane's prompt (unsubmitted) — the thrown
  * `TideError` names which step failed so the caller can surface that partial state.
+ *
+ * Execution is steer-gated (EP152 wave-2 W1, both multiplexers): live-resolved
+ * target + ACTIVE_CONTROLLER posture + interactive TTY (or approval-fronted
+ * `TIDE_ALLOW_NON_INTERACTIVE_RUN=1`) — the same 3-part boundary as
+ * `tide operator send --run`. `buildSendKeysPlan` stays ungated (dry-run).
  */
 export async function sendKeys(
   pane: string,
@@ -354,10 +382,23 @@ export async function sendKeys(
       `sendKeys: "paneLabel"/"runner" are herdr-only options — pass multiplexer: "herdr"`,
     )
   }
+  // Wrong-multiplexer dispatch assertion (EP152 wave-2 W2): a herdr-shaped id
+  // on the tmux path would be blindly %-prefixed into a bogus tmux target
+  // ("%w1:p2") — or worse, parse as tmux session:window syntax. Fail loudly.
+  if (HERDR_PANE_ID_PATTERN.test(pane.trim())) {
+    throw new TideError(
+      `"${pane.trim()}" is a herdr pane id but the tmux path was selected — pass multiplexer:"herdr" to steer herdr panes`,
+    )
+  }
   const submit = opts.submit ?? true
   const plan = buildSendKeysPlan(pane, message, submit)
   const bin = resolveTmuxBin()
   const runOpts = { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd }
+  await requireSteerGate({
+    ...opts.gate,
+    target: plan.target,
+    resolveTarget: opts.gate?.resolveTarget ?? (() => tmuxTargetResolved(plan.target, bin, runOpts)),
+  })
   try {
     await pExecFile(bin, plan.literal_command, runOpts)
   } catch (err) {

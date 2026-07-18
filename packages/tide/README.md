@@ -102,9 +102,35 @@ Live receipts (herdr 0.7.4, protocol 16, EP152 2026-07-18): 85 advertised socket
 methods, all seven derived flags true, snapshot of 7 workspaces / 22 tabs / 44
 panes / 21 agents. That smoke also showed pane ids go **alphanumeric** past `p9`
 (`w2:pE`, `w7:pA`) — herdr's own schema types `pane_id` as a plain string — so the
-client id pattern accepts `w<digits>:p<alnum>` (the dashed legacy form stays
-digits-only). The digits-only patterns in `@miadi/tide-contract`'s schema are a
-known drift reported to the contract lane.
+client id pattern accepts the family agreed with `@miadi/tide-contract` 0.2.3:
+`w[0-9A-Za-z]+:p[0-9A-Za-z]+` (the dashed legacy form stays digits-only).
+
+#### Steer gate — ACTIVE_CONTROLLER + TTY + live target (EP152 wave-2)
+
+Every steer **execution** (`sendKeys` tmux + herdr, `sendKeysViaHerdr`,
+`runInHerdrPane`) passes the 3-part gate ported from the Python runtime's
+`tide operator send --run` boundary (`src/steer-gate.ts`):
+
+1. **live-resolved target** — the pane must appear in the CURRENT multiplexer
+   inventory (`tmux list-panes -a` / `herdr pane list`; label resolution counts
+   as live proof);
+2. **ACTIVE_CONTROLLER posture** — `mode: controller` in
+   `${MIADI_HOME|~/.miadi/navigator}/config.yml`, with the controller TTL lease
+   applied on every read (an expired lease reads as observer, fail-closed);
+3. **interactive local TTY** — or `TIDE_ALLOW_NON_INTERACTIVE_RUN=1` set by an
+   approval-queue-fronted service after its own review.
+
+A refused steer throws `TideError` naming **every** failed check and never
+touches the multiplexer. Plan builders (`buildSendKeysPlan`,
+`buildHerdrSendKeysPlan`) stay ungated — dry-run is the covenant's default
+posture. `evaluateSteerGate`/`requireSteerGate`/`readNavigatorPosture` are
+exported for `/api/tide/health`-style surfaces. The `gate` option injects
+probes (tests, cockpits); it cannot disable the gate.
+
+Label hardening (same wave): resolution is NFC-normalized, label-only (the
+`title` fallback is gone), **duplicate labels are a hard refusal**, and
+`{ workspace: "w7" }` scopes resolution. Wrong-multiplexer dispatch fails
+loudly in both directions (a herdr-shaped id on the tmux path and vice versa).
 
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual

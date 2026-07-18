@@ -42,6 +42,7 @@ import {
   paneListLive074,
   paneListDuplicateLabels,
   paneListTitleShadowsLabel,
+  paneListDuplicates,
   workspaceList,
   tabList,
   waitOutput,
@@ -63,6 +64,18 @@ function recordingRunner(respond: (args: readonly string[]) => string): {
     return { stdout: respond(args), stderr: "" }
   }
   return { calls, runner }
+}
+
+/**
+ * Steer-gate probes answering yes to all three questions (EP152 wave-2 W1) —
+ * these tests exercise the TRANSPORT; the gate has its own suite
+ * (steer-gate.test.ts) plus refusal tests below.
+ */
+const openGate = {
+  readPosture: () => ({ mode: "controller" as const, source: "test" }),
+  isInteractive: () => true,
+  resolveTarget: () => true,
+  env: {},
 }
 
 test("normalizeHerdrPaneTarget accepts herdr ids and rejects tmux ids", () => {
@@ -106,7 +119,7 @@ test("buildSendKeysPlan (tmux) stays byte-for-byte pre-0.2.0: no multiplexer key
 
 test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys Enter", async () => {
   const { calls, runner } = recordingRunner(() => "")
-  const result = await sendKeys("1-2", "deploy now", { multiplexer: "herdr", runner })
+  const result = await sendKeys("1-2", "deploy now", { multiplexer: "herdr", runner, gate: openGate })
 
   assert.equal(calls.length, 2)
   assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "1-2", "deploy now"])
@@ -119,7 +132,7 @@ test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys En
 
 test("sendKeys herdr with submit:false types the text but never sends Enter", async () => {
   const { calls, runner } = recordingRunner(() => "")
-  const result = await sendKeys("1-2", "ls -la", { multiplexer: "herdr", submit: false, runner })
+  const result = await sendKeys("1-2", "ls -la", { multiplexer: "herdr", submit: false, runner, gate: openGate })
 
   assert.equal(calls.length, 1)
   assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "1-2", "ls -la"])
@@ -133,13 +146,13 @@ test("label→id resolution runs before EVERY action (herdr ids are session-scop
     args[0] === "pane" && args[1] === "list" ? json(inventory) : "",
   )
 
-  const first = await sendKeysViaHerdr("", "one", { paneLabel: "tide-lane", runner })
+  const first = await sendKeysViaHerdr("", "one", { paneLabel: "tide-lane", runner, gate: openGate })
   assert.equal(first.target, "1-2")
   assert.equal(first.pane_label, "tide-lane")
 
   // A herdr restart (or older-herdr compaction) gave "tide-lane" a new id.
   inventory = paneListCompacted
-  const second = await sendKeysViaHerdr("", "two", { paneLabel: "tide-lane", runner })
+  const second = await sendKeysViaHerdr("", "two", { paneLabel: "tide-lane", runner, gate: openGate })
   assert.equal(second.target, "1-1")
 
   const listCalls = calls.filter((c) => c[1] === "pane" && c[2] === "list")
@@ -177,7 +190,7 @@ test("readHerdrPane reads recent-unwrapped text and returns it verbatim", async 
 
 test("runInHerdrPane sends the command via pane run", async () => {
   const { calls, runner } = recordingRunner(() => "")
-  await runInHerdrPane("1-2", "echo hi", { runner })
+  await runInHerdrPane("1-2", "echo hi", { runner, gate: openGate })
   assert.deepEqual(calls[0], ["herdr", "pane", "run", "1-2", "echo hi"])
 })
 
@@ -186,7 +199,7 @@ test("runHerdr transport errors redact argument values", async () => {
     throw new Error("cli failed")
   }
   await assert.rejects(
-    () => runInHerdrPane("1-2", "echo secret-value", { runner }),
+    () => runInHerdrPane("1-2", "echo secret-value", { runner, gate: openGate }),
     (err: unknown) =>
       err instanceof TideError &&
       err.message.includes("herdr pane run failed") &&
@@ -206,7 +219,7 @@ test("execFile-shaped errors do not re-leak argv through the wrapped message", a
     throw execErr
   }
   await assert.rejects(
-    () => runInHerdrPane("w1:p99", "echo secret-value", { runner }),
+    () => runInHerdrPane("w1:p99", "echo secret-value", { runner, gate: openGate }),
     (err: unknown) =>
       err instanceof TideError &&
       err.message.includes("pane_not_found") &&
@@ -214,7 +227,7 @@ test("execFile-shaped errors do not re-leak argv through the wrapped message", a
   )
   // Same guarantee on the sendKeys literal step (its catch bypasses runHerdr).
   await assert.rejects(
-    () => sendKeysViaHerdr("w1:p99", "echo secret-value", { runner }),
+    () => sendKeysViaHerdr("w1:p99", "echo secret-value", { runner, gate: openGate }),
     (err: unknown) =>
       err instanceof TideError &&
       /send-text to w1:p99 failed/.test(err.message) &&
@@ -231,7 +244,7 @@ test("execFile-shaped errors do not re-leak argv through the wrapped message", a
     throw bareErr
   }
   await assert.rejects(
-    () => runInHerdrPane("w1:p99", "echo secret-value", { runner: bareRunner }),
+    () => runInHerdrPane("w1:p99", "echo secret-value", { runner: bareRunner, gate: openGate }),
     (err: unknown) =>
       err instanceof TideError && err.message.includes("exit code 1") && !err.message.includes("secret-value"),
   )
@@ -307,7 +320,13 @@ test("live 0.7.4 envelope: label resolves to a 'w1:p3' id and sendKeys accepts i
   const id = await resolveHerdrPaneId("ep137-smoke-target", { runner })
   assert.equal(id, "w1:p3")
 
-  const result = await sendKeysViaHerdr("", "echo hi", { paneLabel: "ep137-smoke-target", runner })
+  // posture + TTY injected, but NO resolveTarget override: label resolution
+  // itself must count as live proof (herdr just returned the id).
+  const result = await sendKeysViaHerdr("", "echo hi", {
+    paneLabel: "ep137-smoke-target",
+    runner,
+    gate: { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} },
+  })
   assert.equal(result.target, "w1:p3")
   assert.deepEqual(
     calls.filter((c) => c[2] === "send-text").map((c) => c[3]),
@@ -321,14 +340,111 @@ test("live 0.7.4 envelope: label resolves to a 'w1:p3' id and sendKeys accepts i
 
 // Live EP152 finding: herdr 0.7.4 pane ids go alphanumeric past p9 ("w2:pE",
 // "w2:pQ" observed in `pane list`); herdr's own API schema types pane_id as a
-// plain string. The 0.2.1 digits-only pattern rejected real live ids.
-test("normalizeHerdrPaneTarget accepts live letter-suffix ids (w2:pE)", () => {
+// plain string. The 0.2.1 digits-only pattern rejected real live ids. The
+// accepted family is the ONE agreed with tide-contract 0.2.3 (EP152 wave-2):
+// w[0-9A-Za-z]+:p[0-9A-Za-z]+ — both segments alphanumeric.
+test("normalizeHerdrPaneTarget accepts the agreed 0.2.3 id family (w2:pE, wA:p2)", () => {
   assert.equal(normalizeHerdrPaneTarget("w2:pE"), "w2:pE")
   assert.equal(normalizeHerdrPaneTarget("  w12:pA3 "), "w12:pA3")
-  // still rejects tab ids, tmux ids, and letter WORKSPACE numbers
-  for (const bad of ["w2:t1", "%56", "wA:p2", "w2:", ":pE", "1-E"]) {
+  assert.equal(normalizeHerdrPaneTarget("wA:p2"), "wA:p2")
+  // still rejects tab ids, tmux ids, and malformed shapes
+  for (const bad of ["w2:t1", "%56", "w2:", ":pE", "1-E"]) {
     assert.throws(() => normalizeHerdrPaneTarget(bad), TideError)
   }
+})
+
+// ── EP152 wave-2: steer gate (W1) + label/dispatch hardening (W2) ───────────
+
+test("steer gate refuses by default posture: no herdr command runs, all reasons named", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  await assert.rejects(
+    () =>
+      sendKeysViaHerdr("1-2", "deploy now", {
+        runner,
+        gate: {
+          readPosture: () => ({ mode: "observer" as const, source: "test" }),
+          isInteractive: () => false,
+          resolveTarget: () => true,
+          env: {},
+        },
+      }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      /steer gate refused/.test(err.message) &&
+      /ACTIVE_CONTROLLER/.test(err.message) &&
+      /interactive local terminal/.test(err.message),
+  )
+  assert.equal(calls.length, 0, "a refused steer must never touch the multiplexer")
+})
+
+test("raw-id steers verify liveness against `pane list`; a dead id is refused", async () => {
+  const { calls, runner } = recordingRunner((args) =>
+    args[0] === "pane" && args[1] === "list" ? json(paneListLive074) : "",
+  )
+  const posture = { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} }
+
+  // w1:p1 is in the live inventory → gate passes, steer runs
+  const ok = await sendKeysViaHerdr("w1:p1", "hello", { runner, gate: posture })
+  assert.equal(ok.target, "w1:p1")
+  assert.ok(calls.some((c) => c[1] === "pane" && c[2] === "list"), "liveness probe ran")
+
+  // w9:p9 is not → refused before any send
+  await assert.rejects(
+    () => sendKeysViaHerdr("w9:p9", "hello", { runner, gate: posture }),
+    (err: unknown) => err instanceof TideError && /not currently resolved/.test(err.message),
+  )
+  assert.equal(
+    calls.filter((c) => c[2] === "send-text").map((c) => c[3]).join(","),
+    "w1:p1",
+    "only the live target was ever typed into",
+  )
+})
+
+test("duplicate pane labels are a hard refusal; { workspace } scoping disambiguates", async () => {
+  const { runner } = recordingRunner(() => json(paneListDuplicates))
+  await assert.rejects(
+    () => resolveHerdrPaneId("deploy-lane", { runner }),
+    (err: unknown) =>
+      err instanceof TideError &&
+      /duplicate herdr pane label "deploy-lane"/.test(err.message) &&
+      err.message.includes("w1:p2") &&
+      err.message.includes("w3:p5"),
+  )
+  assert.equal(await resolveHerdrPaneId("deploy-lane", { runner, workspace: "w3" }), "w3:p5")
+})
+
+test("label matching is NFC-normalized (composed input finds the NFD-stored label)", async () => {
+  const { runner } = recordingRunner(() => json(paneListDuplicates))
+  // fixture stores "café-lane" (NFD); the caller types the composed form
+  assert.equal(await resolveHerdrPaneId("café-lane", { runner }), "w2:p4")
+})
+
+test("the dead `title` fallback is gone: a title-only match no longer resolves", async () => {
+  const { runner } = recordingRunner(() =>
+    json({ result: { panes: [{ pane_id: "9-9", title: "ghost-lane" }], type: "pane_list" } }),
+  )
+  await assert.rejects(
+    () => resolveHerdrPaneId("ghost-lane", { runner }),
+    (err: unknown) => err instanceof TideError && /no herdr pane labeled "ghost-lane"/.test(err.message),
+  )
+})
+
+test("ids returned by label resolution are NEVER re-normalized (future id shapes pass through)", async () => {
+  const { calls, runner } = recordingRunner((args) =>
+    args[0] === "pane" && args[1] === "list"
+      ? json({ result: { panes: [{ pane_id: "future:shape:9", label: "future-lane" }], type: "pane_list" } })
+      : "",
+  )
+  const result = await sendKeysViaHerdr("", "hello", {
+    paneLabel: "future-lane",
+    runner,
+    gate: { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} },
+  })
+  assert.equal(result.target, "future:shape:9")
+  assert.deepEqual(
+    calls.filter((c) => c[2] === "send-text").map((c) => c[3]),
+    ["future:shape:9"],
+  )
 })
 
 test("getHerdrSnapshot: one `api snapshot` call, result.snapshot unwrap, live shape", async () => {
@@ -469,7 +585,7 @@ test("resolveHerdrPaneId refuses to guess between duplicate labels", async () =>
     () => resolveHerdrPaneId("build", { runner }),
     (err: unknown) =>
       err instanceof TideError &&
-      /ambiguous herdr pane label "build"/.test(err.message) &&
+      /duplicate herdr pane label "build"/.test(err.message) &&
       err.message.includes("w1:p1") &&
       err.message.includes("w1:p2"),
   )
@@ -564,7 +680,7 @@ test("a failing submit step names the step and leaves the literal text typed", a
     return { stdout: "", stderr: "" }
   }
   await assert.rejects(
-    () => sendKeysViaHerdr("1-2", "x", { runner }),
+    () => sendKeysViaHerdr("1-2", "x", { runner, gate: openGate }),
     (err: unknown) =>
       err instanceof TideError &&
       /submitting Enter; literal text was typed but left unsubmitted/.test(err.message),

@@ -65,6 +65,22 @@ export const paneListLive074 = {
   },
 }
 
+/**
+ * Adversarial label inventory (EP152 wave-2 W2): "deploy-lane" appears in TWO
+ * workspaces (first-match steering would be order-dependent), and "café-lane"
+ * is stored NFD-decomposed (e + U+0301) the way some terminals emit it.
+ */
+export const paneListDuplicates = {
+  result: {
+    panes: [
+      { pane_id: "w1:p2", label: "deploy-lane", workspace_id: "w1" },
+      { pane_id: "w3:p5", label: "deploy-lane", workspace_id: "w3" },
+      { pane_id: "w2:p4", label: "cafe\u0301-lane", workspace_id: "w2" },
+    ],
+    type: "pane_list",
+  },
+}
+
 export const workspaceList = {
   result: { workspaces: [{ workspace_id: "1", label: "mightyeagle" }] },
 }

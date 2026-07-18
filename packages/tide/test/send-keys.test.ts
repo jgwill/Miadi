@@ -13,6 +13,19 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { sendKeys, buildSendKeysPlan, normalizePaneTarget } from "../src/client"
+import { TideError } from "../src/errors"
+
+/**
+ * Steer-gate probes answering yes to all three questions (EP152 wave-2 W1).
+ * The execution tests below exercise the tmux transport; the gate has its own
+ * suite (steer-gate.test.ts) plus the refusal tests at the end of this file.
+ */
+const openGate = {
+  readPosture: () => ({ mode: "controller" as const, source: "test" }),
+  isInteractive: () => true,
+  resolveTarget: () => true,
+  env: {},
+}
 
 /**
  * Write a fake `tmux` that appends its argv (tab-joined, one line per call) to the
@@ -63,7 +76,7 @@ test("sendKeys(submit:true) types the literal text and then sends Enter (C-m)", 
   try {
     process.env.TIDE_TEST_LOG = logPath
     process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
-    const result = await sendKeys("56", "deploy now", { submit: true })
+    const result = await sendKeys("56", "deploy now", { submit: true, gate: openGate })
 
     const calls = readCalls(logPath)
     assert.equal(calls.length, 2)
@@ -87,7 +100,7 @@ test("sendKeys(submit:false) types the text but never sends Enter", async () => 
   try {
     process.env.TIDE_TEST_LOG = logPath
     process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
-    const result = await sendKeys("56", "ls -la", { submit: false })
+    const result = await sendKeys("56", "ls -la", { submit: false, gate: openGate })
 
     const calls = readCalls(logPath)
     assert.equal(calls.length, 1)
@@ -109,7 +122,7 @@ test("sendKeys defaults to submitting Enter when no option is given", async () =
   try {
     process.env.TIDE_TEST_LOG = logPath
     process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
-    await sendKeys("7", "echo hi")
+    await sendKeys("7", "echo hi", { gate: openGate })
     const calls = readCalls(logPath)
     assert.equal(calls.length, 2)
     assert.deepEqual(calls[1], ["send-keys", "-t", "%7", "C-m"])
@@ -125,9 +138,70 @@ test("sendKeys throws a TideError when tmux is missing", async () => {
   const prev = process.env.TIDE_TMUX_BIN
   try {
     process.env.TIDE_TMUX_BIN = "/nonexistent/tmux-binary-xyz"
-    await assert.rejects(() => sendKeys("56", "x"), /tmux send-keys to %56 failed/)
+    await assert.rejects(() => sendKeys("56", "x", { gate: openGate }), /tmux send-keys to %56 failed/)
   } finally {
     if (prev === undefined) delete process.env.TIDE_TMUX_BIN
     else process.env.TIDE_TMUX_BIN = prev
+  }
+})
+
+// ── EP152 wave-2: steer gate (W1) + wrong-mux dispatch assertion (W2) ───────
+
+test("tmux steers are gated: observer posture refuses before tmux is ever spawned", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-tide-sk-"))
+  const logPath = join(dir, "calls.log")
+  const prev = process.env.TIDE_TMUX_BIN
+  try {
+    process.env.TIDE_TEST_LOG = logPath
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
+    await assert.rejects(
+      () =>
+        sendKeys("56", "deploy now", {
+          gate: { ...openGate, readPosture: () => ({ mode: "observer" as const, source: "test" }) },
+        }),
+      (err: unknown) =>
+        err instanceof TideError && /steer gate refused/.test(err.message) && /ACTIVE_CONTROLLER/.test(err.message),
+    )
+    assert.deepEqual(readCalls(logPath), [], "a refused steer must never spawn tmux")
+  } finally {
+    if (prev === undefined) delete process.env.TIDE_TMUX_BIN
+    else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("tmux liveness probe runs `list-panes -a` and refuses a target that is not live", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-tide-sk-"))
+  const logPath = join(dir, "calls.log")
+  const prev = process.env.TIDE_TMUX_BIN
+  try {
+    process.env.TIDE_TEST_LOG = logPath
+    // the fake tmux records argv and prints nothing → no pane ids → not live
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
+    await assert.rejects(
+      () =>
+        sendKeys("56", "deploy now", {
+          gate: { readPosture: openGate.readPosture, isInteractive: openGate.isInteractive, env: {} },
+        }),
+      (err: unknown) => err instanceof TideError && /not currently resolved/.test(err.message),
+    )
+    const calls = readCalls(logPath)
+    assert.deepEqual(calls, [["list-panes", "-a", "-F", "#{pane_id}"]], "only the read-only probe ran")
+  } finally {
+    if (prev === undefined) delete process.env.TIDE_TMUX_BIN
+    else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("a herdr-shaped id on the tmux path fails loudly instead of becoming a bogus %-target", async () => {
+  for (const herdrish of ["w1:p2", "w2:pE", "1-2"]) {
+    await assert.rejects(
+      () => sendKeys(herdrish, "x", { gate: openGate }),
+      (err: unknown) =>
+        err instanceof TideError && /herdr pane id but the tmux path/.test(err.message),
+    )
   }
 })
