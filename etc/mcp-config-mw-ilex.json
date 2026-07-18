@@ -8,7 +8,7 @@
         "${MWCV}"
       ],
       "env": {
-        "MW_API_URL": "http://localhost:3940"
+        "MW_API_URL": "http://localhost:8040"
       }
     }
   }
