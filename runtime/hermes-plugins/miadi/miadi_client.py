@@ -197,6 +197,31 @@ def episode_register(record: dict, mw_url: str | None = None) -> dict:
     return http_json("POST", base + "/api/inquiry-weaves", record)
 
 
+def ilex_task(prompt: str, session_id: str = "ep141") -> dict:
+    """Delegate a oneshot task to Yaupon on Ilex via the receipted caller."""
+    runtime_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+    script = os.path.normpath(os.path.join(os.path.dirname(runtime_dir), "scripts", "ilex_oneshot.sh"))
+    if not os.access(script, os.X_OK):
+        return {"error": f"ilex_oneshot.sh not executable at {script}"}
+    if not prompt:
+        return {"error": "prompt is required"}
+    try:
+        run = subprocess.run(
+            [script, prompt, session_id],
+            capture_output=True, text=True, timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        return {"error": "Yaupon call timed out after 300s — the phone may be asleep; the miss is receipted in the conductor session"}
+    result = {
+        "exit_code": run.returncode,
+        "answer": run.stdout.strip()[-1500:],
+        "session_id": session_id,
+    }
+    if run.returncode != 0:
+        result["error"] = run.stderr.strip()[-500:]
+    return result
+
+
 def herdr_route(prompt: str, tab_label: str = "mightyeagle-route", workspace: str | None = None) -> dict:
     """Open a herdr tab and start a claude session with the given prompt."""
     if not shutil.which("herdr"):

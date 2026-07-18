@@ -85,6 +85,16 @@ def _episode_register(args, **_kw) -> str:
         return _dump({"error": str(e)})
 
 
+def _ilex_task(args, **_kw) -> str:
+    try:
+        return _dump(mc.ilex_task(
+            args.get("prompt", ""),
+            args.get("session_id", "ep141"),
+        ))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
 def _herdr_route(args, **_kw) -> str:
     try:
         return _dump(mc.herdr_route(
@@ -187,6 +197,18 @@ SCHEMAS = {
             "required": ["record"],
         },
     },
+    "miadi_ilex_task": {
+        "name": "miadi_ilex_task",
+        "description": "Delegate a oneshot task to Yaupon, the hermes-agent herd-mate on Ilex (Termux, over tailscale SSH). Request, result, and misses are all receipted as correlated TerminalEventContract events in the conductor session. The phone may be asleep — a timeout is a receipt, not a failure of the herd.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string", "description": "Task prompt for Yaupon's oneshot run"},
+                "session_id": {"type": "string", "description": "Conductor session for the receipts (default ep141)"},
+            },
+            "required": ["prompt"],
+        },
+    },
     "miadi_herdr_route": {
         "name": "miadi_herdr_route",
         "description": "Route work into the running herdr multiplexer: create a labeled tab and start a claude session with the given prompt. This is the landing strip for routed compositions and delegated tasks.",
@@ -211,6 +233,7 @@ _FULL_TOOLS = {
     "miadi_event_append": _event_append,
     "miadi_api": _api,
     "miadi_episode_register": _episode_register,
+    "miadi_ilex_task": _ilex_task,
     "miadi_herdr_route": _herdr_route,
 }
 
