@@ -22,10 +22,10 @@ This package is the shared covenant between:
 
 ## Drift posture
 
-The intended CI shape is:
+Steps 1–2 of the intended CI shape are live in `npm test` (jgwill/Miadi#378):
 
-1. Generate TypeScript types from `schema/tide-api.schema.json`.
-2. Compare generated output against committed types.
+1. **Done** — `scripts/generate-schema-reference.mjs` deterministically emits reference types from `schema/tide-api.schema.json` into `test/schema-reference.generated.ts` (committed; regenerate with `npm run generate:reference`).
+2. **Done** — `test/drift-gate.test.ts` byte-checks the committed reference (`npm run drift:check`) and compile-asserts exact assignability between every public export and its reference type. Pre-existing divergences (hand-written required vs schema optional) sit in an explicit waiver section whose pins fail the build once reconciled.
 3. Validate runtime fixture JSON from IronSilk.
 4. Fail when the contract, client, routes, and runtime drift.
 

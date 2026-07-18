@@ -25,6 +25,8 @@
   "scripts": {
     "build": "tsc",
     "type-check": "tsc --noEmit",
+    "generate:reference": "node scripts/generate-schema-reference.mjs --write",
+    "drift:check": "node scripts/generate-schema-reference.mjs --check",
     "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-tide-contract-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
   },
   "devDependencies": {

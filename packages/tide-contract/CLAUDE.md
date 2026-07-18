@@ -6,6 +6,8 @@ Schema-first contract for the Tide operator cockpit boundary — the shared cove
 
 The JSON Schema in `schema/tide-api.schema.json` is the intended source of truth. TypeScript types in `src/index.ts` are currently hand-written (migration debt — future goal: generate from schema). When updating types, update the JSON Schema first, then the TypeScript types. Never diverge the two.
 
+Divergence is machine-checked: after any schema change run `npm run generate:reference`, then `npm test` — the drift gate (`test/drift-gate.test.ts`) fails on a stale reference file and on any public type that is no longer exactly assignable to its schema-derived reference. Known pre-existing divergences live in that file's waiver section; do not add new ones.
+
 Runtime identity constants must stay aligned across schema metadata and TypeScript exports:
 `tide`, `MIADI_HOME`, `~/.miadi/navigator`, and `miadi.tide.daemon.v2`.
 
