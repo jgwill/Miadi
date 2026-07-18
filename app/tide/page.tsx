@@ -2,8 +2,8 @@
 
 import { useState, useCallback, useEffect } from "react"
 import Link from "next/link"
-import { DomainGroup, type PaneData, type PaneDrift } from "@/components/tide/pane-card"
-import { PaneInspector } from "@/components/tide/pane-inspector"
+import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
+import { PaneInspector, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 
 interface ContextSnapshot {
@@ -11,6 +11,20 @@ interface ContextSnapshot {
   timestamp: string
   domain_summary: Record<string, number>
   terminals: PaneData[]
+}
+
+/**
+ * GET /api/tide/herdr wire shape. Always 200: `available: false` + error is
+ * the NORMAL "herdr not running" state (the section simply hides). Pane rows
+ * come from the loose herdr contract, so pane_id is optional on the wire —
+ * rows without one are dropped before rendering.
+ */
+interface HerdrInventoryData {
+  available: boolean
+  error?: string
+  captured_at?: string
+  workspaces?: Array<{ workspace_id?: string; label?: string }>
+  panes?: Array<Partial<HerdrPaneData>>
 }
 
 interface HealthData {
@@ -124,9 +138,10 @@ export default function TideLivePage() {
   const snapshot = snapshots.current
   const previousSnapshot = snapshots.previous
   const [health, setHealth] = useState<HealthData | null>(null)
+  const [herdr, setHerdr] = useState<HerdrInventoryData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selectedPane, setSelectedPane] = useState<PaneData | null>(null)
+  const [selected, setSelected] = useState<InspectorTarget | null>(null)
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
 
@@ -139,6 +154,12 @@ export default function TideLivePage() {
       .then(r => r.json())
       .then((h: HealthData) => setHealth(h))
       .catch(() => setHealth(null))
+    // herdr inventory refreshes alongside, also non-blocking. The route always
+    // answers 200 — `available: false` (herdr not running) just hides the section.
+    fetch("/api/tide/herdr")
+      .then(r => r.json())
+      .then((h: HerdrInventoryData) => setHerdr(h))
+      .catch(() => setHerdr(null))
     try {
       const r = await fetch("/api/tide/context")
       const data = await r.json()
@@ -175,6 +196,29 @@ export default function TideLivePage() {
     if (domainFilter && id !== domainFilter) return false
     return true
   })
+
+  // herdr panes grouped by workspace (labels from the workspaces list).
+  // Rows without a pane_id cannot be peeked or steered — dropped up front.
+  const herdrGroups = (() => {
+    if (!herdr?.available) return []
+    const panes = (herdr.panes ?? []).filter(
+      (p): p is HerdrPaneData => typeof p.pane_id === "string" && p.pane_id.length > 0,
+    )
+    const byWorkspace = panes.reduce<Record<string, HerdrPaneData[]>>((acc, p) => {
+      const key = p.workspace_id ?? "unassigned"
+      if (!acc[key]) acc[key] = []
+      acc[key].push(p)
+      return acc
+    }, {})
+    const labels = new Map(
+      (herdr.workspaces ?? [])
+        .filter(w => typeof w.workspace_id === "string" && w.workspace_id.length > 0)
+        .map(w => [w.workspace_id as string, w.label]),
+    )
+    return Object.entries(byWorkspace)
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+      .map(([id, ps]) => ({ id, label: labels.get(id), panes: ps }))
+  })()
 
   return (
     <div style={{
@@ -225,10 +269,10 @@ export default function TideLivePage() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: selectedPane ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 0 }}>
+      <div style={{ display: "grid", gridTemplateColumns: selected ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 0 }}>
 
         {/* Left: pane list */}
-        <div style={{ padding: "16px 24px", borderRight: selectedPane ? "1px solid #1a1a1a" : "none", maxWidth: selectedPane ? "none" : 860, margin: selectedPane ? 0 : "0 auto", width: "100%" }}>
+        <div style={{ padding: "16px 24px", borderRight: selected ? "1px solid #1a1a1a" : "none", maxWidth: selected ? "none" : 860, margin: selected ? 0 : "0 auto", width: "100%" }}>
 
           {/* Filter row */}
           {snapshot && (
@@ -276,18 +320,53 @@ export default function TideLivePage() {
               key={id}
               domainId={id === "unknown" ? null : id}
               panes={panes}
-              selectedPane={selectedPane?.tmux_pane}
-              onSelect={p => setSelectedPane(prev => prev?.tmux_pane === p.tmux_pane ? null : p)}
+              selectedPane={selected?.kind === "tmux" ? selected.pane.tmux_pane : undefined}
+              onSelect={p =>
+                setSelected(prev =>
+                  prev?.kind === "tmux" && prev.pane.tmux_pane === p.tmux_pane
+                    ? null
+                    : { kind: "tmux", pane: p },
+                )
+              }
             />
           ))}
+
+          {/* herdr section — only when the herdr CLI answered (available: true). */}
+          {herdrGroups.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, paddingTop: 12, borderTop: "1px solid #1a1a1a" }}>
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: HERDR_ACCENT }} />
+                <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: HERDR_ACCENT }}>herdr</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, color: "#555" }}>
+                  session-scoped ids · labels survive restarts
+                </span>
+              </div>
+              {herdrGroups.map(g => (
+                <HerdrWorkspaceGroup
+                  key={`herdr-ws:${g.id}`}
+                  workspaceId={g.id}
+                  workspaceLabel={g.label}
+                  panes={g.panes}
+                  selectedPane={selected?.kind === "herdr" ? selected.pane.pane_id : undefined}
+                  onSelect={p =>
+                    setSelected(prev =>
+                      prev?.kind === "herdr" && prev.pane.pane_id === p.pane_id
+                        ? null
+                        : { kind: "herdr", pane: p },
+                    )
+                  }
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right: inspector */}
-        {selectedPane && (
+        {selected && (
           <div style={{ padding: "16px 24px", position: "sticky", top: 0 }}>
             <PaneInspector
-              pane={selectedPane}
-              onClose={() => setSelectedPane(null)}
+              target={selected}
+              onClose={() => setSelected(null)}
             />
           </div>
         )}
