@@ -1,8 +1,18 @@
 "use client"
 
 import { useState, useCallback, useEffect } from "react"
-import type { PaneData } from "./pane-card"
+import type { PaneData, HerdrPaneData } from "./pane-card"
+import { HERDR_ACCENT } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
+
+/**
+ * What the inspector points at — one tmux pane or one herdr pane. The two id
+ * grammars never mix: tmux "%56" (numeric index on the wire), herdr "w1:p2"
+ * (session-scoped, sent verbatim, never stripped).
+ */
+export type InspectorTarget =
+  | { kind: "tmux"; pane: PaneData }
+  | { kind: "herdr"; pane: HerdrPaneData }
 
 interface ResolvedTarget {
   session_name: string
@@ -23,6 +33,14 @@ interface PeekData {
   content: string
 }
 
+/** herdr peek wire shape — has NO `resolved`/`content`; the text lives in `text`/`lines`. */
+interface HerdrPeekData {
+  multiplexer: "herdr"
+  pane: string
+  lines: string[]
+  text: string
+}
+
 interface SteerResult {
   mode: "sent" | "preview"
   result: {
@@ -30,6 +48,7 @@ interface SteerResult {
     submitted?: boolean
     literal_command?: string[]
     submit_command?: string[] | null
+    multiplexer?: string
     [key: string]: unknown
   }
 }
@@ -85,10 +104,17 @@ function CopyChip({ label, value, title }: { label: string; value: string | unde
   )
 }
 
-export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () => void }) {
-  const paneNum = pane.tmux_pane.replace("%", "")
+export function PaneInspector({ target, onClose }: { target: InspectorTarget; onClose: () => void }) {
+  const isHerdr = target.kind === "herdr"
+  // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
+  const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
+  const displayId = isHerdr ? target.pane.pane_id : target.pane.tmux_pane
+  // Durable herdr label: always sent along so steering survives herdr restarts.
+  const herdrLabel = isHerdr ? target.pane.label : undefined
+  const accent = isHerdr ? HERDR_ACCENT : "#d4a843"
+  const binName = isHerdr ? "herdr" : "tmux"
 
-  const [peek, setPeek] = useState<PeekData | null>(null)
+  const [peek, setPeek] = useState<PeekData | HerdrPeekData | null>(null)
   const [peekLoading, setPeekLoading] = useState(false)
   const [peekError, setPeekError] = useState<string | null>(null)
 
@@ -103,7 +129,11 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
     setPeekLoading(true)
     setPeekError(null)
     try {
-      const r = await fetch(`/api/tide/peek?pane=${paneNum}&lines=40`)
+      const url = isHerdr
+        ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=40&multiplexer=herdr` +
+          (herdrLabel ? `&paneLabel=${encodeURIComponent(herdrLabel)}` : "")
+        : `/api/tide/peek?pane=${paneParam}&lines=40`
+      const r = await fetch(url)
       const data = await r.json()
       if (data.error) throw new Error(data.error)
       setPeek(data)
@@ -112,7 +142,7 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
     } finally {
       setPeekLoading(false)
     }
-  }, [paneNum])
+  }, [isHerdr, paneParam, herdrLabel])
 
   // Auto-load scrollback + resolved target metadata when the selected pane changes,
   // so the copy-session actions are immediately usable without a manual peek.
@@ -121,7 +151,7 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
     setSteerResult(null)
     setSteerError(null)
     loadPeek()
-  }, [paneNum, loadPeek])
+  }, [paneParam, loadPeek])
 
   // Single direct steer — no proposal/confirm dance. `submit` carries the Enter toggle.
   const sendSteer = useCallback(async () => {
@@ -130,10 +160,17 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
     setSteerError(null)
     setSteerResult(null)
     try {
+      const body = isHerdr
+        ? {
+            pane: paneParam, message, submit: submitEnter,
+            multiplexer: "herdr" as const,
+            ...(herdrLabel ? { paneLabel: herdrLabel } : {}),
+          }
+        : { pane: paneParam, message, submit: submitEnter }
       const r = await fetch("/api/tide/steer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pane: paneNum, message, submit: submitEnter }),
+        body: JSON.stringify(body),
       })
       const data = await r.json()
       if (data.error) throw new Error(data.error)
@@ -144,20 +181,34 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
     } finally {
       setSteerLoading(false)
     }
-  }, [paneNum, message, submitEnter])
+  }, [isHerdr, paneParam, herdrLabel, message, submitEnter])
 
-  const resolved = peek?.resolved ?? null
+  // The two peek wire shapes never share keys: herdr carries `multiplexer`/`text`,
+  // tmux carries `resolved`/`content`. Branch — the tmux `peek.content` guard
+  // would silently render an empty herdr peek.
+  const herdrPeek = peek && "multiplexer" in peek && peek.multiplexer === "herdr" ? peek : null
+  const tmuxPeek = peek && !("multiplexer" in peek) ? peek : null
+  const resolved = tmuxPeek?.resolved ?? null
 
   // Client-side command preview — instant, no server round-trip. Intentionally
-  // mirrors @miadi/tide's buildSendKeysPlan rather than importing it: that helper
-  // lives alongside execFile/node:child_process in the package client, which must
-  // not be pulled into this browser ("use client") bundle.
+  // mirrors @miadi/tide's buildSendKeysPlan / buildHerdrSendKeysPlan rather than
+  // importing them: those helpers live alongside execFile/node:child_process in
+  // the package client, which must not be pulled into this browser ("use client")
+  // bundle.
   const previewCommands = (() => {
-    const target = pane.tmux_pane
-    const literal = `tmux send-keys -l -t ${target} ${JSON.stringify(message || "…")}`
-    const submit = `tmux send-keys -t ${target} C-m`
+    if (target.kind === "herdr") {
+      const t = target.pane.pane_id
+      const literal = `herdr pane send-text ${t} ${JSON.stringify(message || "…")}`
+      const submit = `herdr pane send-keys ${t} Enter`
+      return submitEnter ? [literal, submit] : [literal]
+    }
+    const t = target.pane.tmux_pane
+    const literal = `tmux send-keys -l -t ${t} ${JSON.stringify(message || "…")}`
+    const submit = `tmux send-keys -t ${t} C-m`
     return submitEnter ? [literal, submit] : [literal]
   })()
+
+  const resultBin = steerResult?.result.multiplexer === "herdr" ? "herdr" : "tmux"
 
   return (
     <div style={{
@@ -169,16 +220,24 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
         display: "flex", alignItems: "center", gap: 10, padding: "10px 14px",
         borderBottom: "1px solid #2a2a2a", background: "#141414",
       }}>
-        <span style={{ fontSize: 13, fontWeight: 700, color: "#d4a843" }}>{pane.tmux_pane}</span>
-        <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
-        <span style={{ color: "#555", fontSize: 11, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pane.cwd}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: accent }}>{displayId}</span>
+        {target.kind === "tmux" && (
+          <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />
+        )}
+        {target.kind === "herdr" && target.pane.label && (
+          <span style={{
+            fontSize: 10, padding: "1px 7px", borderRadius: 999,
+            background: `${HERDR_ACCENT}18`, border: `1px solid ${HERDR_ACCENT}55`, color: HERDR_ACCENT,
+          }}>{target.pane.label}</span>
+        )}
+        <span style={{ color: "#555", fontSize: 11, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{target.pane.cwd ?? ""}</span>
         <button onClick={onClose} style={{
           background: "none", border: "1px solid #333", color: "#686868",
           borderRadius: 6, padding: "3px 8px", cursor: "pointer", fontSize: 11,
         }}>✕ close</button>
       </div>
 
-      {/* Action menu — copy tmux session / pane targets to the clipboard */}
+      {/* Action menu — copy session / pane targets to the clipboard */}
       <div style={{
         display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center",
         padding: "8px 14px", borderBottom: "1px solid #1f1f1f", background: "#161616",
@@ -186,17 +245,28 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
         <span style={{ fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", color: "#555", marginRight: 2 }}>
           copy
         </span>
-        <CopyChip label="pane" value={pane.tmux_pane} title="Copy the tmux pane id" />
-        {resolved && (
+        {target.kind === "tmux" && (
           <>
-            <CopyChip label="session" value={resolved.session_name} title="Copy the tmux session name" />
-            <CopyChip label="attach" value={resolved.attach_command} title={resolved.attach_command} />
-            <CopyChip label="switch" value={resolved.switch_command} title={resolved.switch_command} />
-            <CopyChip label="select pane" value={resolved.select_pane_command} title={resolved.select_pane_command} />
+            <CopyChip label="pane" value={target.pane.tmux_pane} title="Copy the tmux pane id" />
+            {resolved && (
+              <>
+                <CopyChip label="session" value={resolved.session_name} title="Copy the tmux session name" />
+                <CopyChip label="attach" value={resolved.attach_command} title={resolved.attach_command} />
+                <CopyChip label="switch" value={resolved.switch_command} title={resolved.switch_command} />
+                <CopyChip label="select pane" value={resolved.select_pane_command} title={resolved.select_pane_command} />
+              </>
+            )}
+            {!resolved && !peekLoading && (
+              <span style={{ fontSize: 10, color: "#555" }}>session targets load with scrollback</span>
+            )}
           </>
         )}
-        {!resolved && !peekLoading && (
-          <span style={{ fontSize: 10, color: "#555" }}>session targets load with scrollback</span>
+        {target.kind === "herdr" && (
+          <>
+            <CopyChip label="pane" value={target.pane.pane_id} title="Copy the herdr pane id (session-scoped)" />
+            <CopyChip label="label" value={target.pane.label} title="Copy the durable pane label" />
+            <CopyChip label="workspace" value={target.pane.workspace_id} title="Copy the herdr workspace id" />
+          </>
         )}
       </div>
 
@@ -210,7 +280,7 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
               onClick={loadPeek}
               disabled={peekLoading}
               style={{
-                background: "none", border: "1px solid #404040", color: "#d4a843",
+                background: "none", border: "1px solid #404040", color: accent,
                 borderRadius: 6, padding: "3px 10px", cursor: "pointer", fontSize: 11,
               }}
             >
@@ -221,6 +291,11 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
                 {resolved.session_name} · {resolved.window_name}
               </span>
             )}
+            {herdrPeek && (
+              <span style={{ fontSize: 10, color: "#555" }}>
+                {herdrPeek.pane} · {herdrPeek.lines.length} lines
+              </span>
+            )}
           </div>
 
           {peekError && (
@@ -229,7 +304,7 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
             </div>
           )}
 
-          {peek && peek.content && (
+          {tmuxPeek && tmuxPeek.content && (
             <div style={{
               background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8,
               padding: "10px 12px", maxHeight: 280, overflowY: "auto",
@@ -237,12 +312,27 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
               <div style={{ fontSize: 10, color: "#555", marginBottom: 6 }}>
                 {resolved
                   ? `${resolved.session_name} · ${resolved.window_name} · ${resolved.command}`
-                  : peek.target}
+                  : tmuxPeek.target}
               </div>
               <pre style={{
                 margin: 0, fontSize: 11, lineHeight: 1.55, color: "#d0d0d0",
                 whiteSpace: "pre-wrap", wordBreak: "break-word",
-              }}>{peek.content}</pre>
+              }}>{tmuxPeek.content}</pre>
+            </div>
+          )}
+
+          {herdrPeek && herdrPeek.text && (
+            <div style={{
+              background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8,
+              padding: "10px 12px", maxHeight: 280, overflowY: "auto",
+            }}>
+              <div style={{ fontSize: 10, color: "#555", marginBottom: 6 }}>
+                herdr · {herdrPeek.pane}
+              </div>
+              <pre style={{
+                margin: 0, fontSize: 11, lineHeight: 1.55, color: "#d0d0d0",
+                whiteSpace: "pre-wrap", wordBreak: "break-word",
+              }}>{herdrPeek.text}</pre>
             </div>
           )}
         </div>
@@ -295,10 +385,17 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
 
           {showPreview && (
             <div style={{ marginTop: 8, background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8, padding: "8px 12px" }}>
-              <div style={{ fontSize: 9, letterSpacing: ".08em", color: "#555", marginBottom: 4 }}>TMUX COMMANDS</div>
+              <div style={{ fontSize: 9, letterSpacing: ".08em", color: "#555", marginBottom: 4 }}>
+                {isHerdr ? "HERDR COMMANDS" : "TMUX COMMANDS"}
+              </div>
               <pre style={{ margin: 0, fontSize: 10, color: "#9fc6a8", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                 {previewCommands.join("\n")}
               </pre>
+              {isHerdr && herdrLabel && (
+                <div style={{ fontSize: 10, color: "#555", marginTop: 6 }}>
+                  label “{herdrLabel}” is re-resolved to the current pane id at send time.
+                </div>
+              )}
               {!submitEnter && (
                 <div style={{ fontSize: 10, color: "#d4a843", marginTop: 6 }}>
                   Enter is OFF — text is typed into the pane but not submitted.
@@ -348,8 +445,8 @@ export function PaneInspector({ pane, onClose }: { pane: PaneData; onClose: () =
                 <span style={{ color: "#555" }}> · {steerResult.result.target}</span>
               </div>
               <pre style={{ margin: 0, fontSize: 10, color: "#d0d0d0", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-                {(steerResult.result.literal_command ?? []).join(" ")}
-                {steerResult.result.submit_command ? "\n" + steerResult.result.submit_command.join(" ") : ""}
+                {`${resultBin} ` + (steerResult.result.literal_command ?? []).join(" ")}
+                {steerResult.result.submit_command ? `\n${resultBin} ` + steerResult.result.submit_command.join(" ") : ""}
               </pre>
             </div>
           )}

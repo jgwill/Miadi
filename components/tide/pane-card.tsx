@@ -150,3 +150,150 @@ export function DomainGroup({
     </div>
   )
 }
+
+// ── herdr (additive — the tmux card above is untouched) ─────────────────────
+
+/** Cockpit-facing herdr pane row (subset of @miadi/tide-contract TideHerdrPaneInfo). */
+export interface HerdrPaneData {
+  /** Session-scoped herdr pane id (e.g. "w1:p2") — stale after a herdr restart. */
+  pane_id: string
+  /** Durable label set via `herdr pane rename`; survives restarts, wins for steering. */
+  label?: string
+  agent_status?: string
+  workspace_id?: string
+  tab_id?: string
+  cwd?: string
+  terminal_title_stripped?: string
+}
+
+/** herdr accent — distinct from the domain palette so the two worlds read apart. */
+export const HERDR_ACCENT = "#5b9bd4"
+
+function agentStatusColor(status: string | undefined): string {
+  switch (status) {
+    case "working": return "#4a9e5c"
+    case "blocked": return "#d4a843"
+    case "done": return "#959595"
+    case "idle": return "#686868"
+    default: return "#555555"
+  }
+}
+
+export function HerdrPaneCard({
+  pane,
+  selected,
+  onClick,
+}: {
+  pane: HerdrPaneData
+  selected?: boolean
+  onClick?: () => void
+}) {
+  const statusColor = agentStatusColor(pane.agent_status)
+
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        background: selected ? "#2a2a2a" : "#1e1e1e",
+        // Longhand sides only — mixing `border` shorthand with `borderLeft`
+        // triggers React's shorthand/non-shorthand rerender warning.
+        borderTop: `1px solid ${selected ? HERDR_ACCENT : "#333"}`,
+        borderRight: `1px solid ${selected ? HERDR_ACCENT : "#333"}`,
+        borderBottom: `1px solid ${selected ? HERDR_ACCENT : "#333"}`,
+        borderLeft: `3px solid ${HERDR_ACCENT}`,
+        borderRadius: 8,
+        padding: "10px 12px",
+        cursor: onClick ? "pointer" : "default",
+        transition: "all .15s",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
+        <span style={{ fontFamily: "monospace", fontSize: 12, color: HERDR_ACCENT, fontWeight: 600 }}>
+          {pane.pane_id}
+        </span>
+        {pane.label && (
+          <span
+            title="Durable pane label — steering targets this, so it survives herdr restarts"
+            style={{
+              fontSize: 9, padding: "1px 6px", borderRadius: 999,
+              background: `${HERDR_ACCENT}18`, border: `1px solid ${HERDR_ACCENT}55`,
+              color: HERDR_ACCENT, fontFamily: "monospace",
+            }}
+          >
+            {pane.label}
+          </span>
+        )}
+        {pane.agent_status && (
+          <span style={{
+            fontSize: 9, padding: "1px 6px", borderRadius: 999,
+            background: `${statusColor}22`, border: `1px solid ${statusColor}60`, color: statusColor,
+            fontFamily: "monospace", letterSpacing: ".08em",
+          }}>{pane.agent_status.toUpperCase()}</span>
+        )}
+      </div>
+
+      {pane.cwd && (
+        <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
+          {pane.cwd}
+        </div>
+      )}
+
+      {pane.terminal_title_stripped && (
+        <div style={{ fontFamily: "monospace", fontSize: 10, color: "#686868", marginBottom: 6, wordBreak: "break-all" }}>
+          {pane.terminal_title_stripped.length > 80
+            ? pane.terminal_title_stripped.slice(0, 80) + "…"
+            : pane.terminal_title_stripped}
+        </div>
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <span style={{ fontFamily: "monospace", fontSize: 10, color: "#555" }}>
+          {pane.tab_id ?? ""}
+        </span>
+        {onClick && (
+          <span style={{ fontSize: 10, color: "#555", fontFamily: "monospace" }}>
+            {selected ? "↓ inspecting" : "→ inspect"}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function HerdrWorkspaceGroup({
+  workspaceId,
+  workspaceLabel,
+  panes,
+  selectedPane,
+  onSelect,
+}: {
+  workspaceId: string
+  workspaceLabel?: string
+  panes: HerdrPaneData[]
+  selectedPane?: string
+  onSelect: (pane: HerdrPaneData) => void
+}) {
+  const label = workspaceLabel && workspaceLabel !== workspaceId
+    ? `${workspaceLabel} (${workspaceId})`
+    : workspaceId
+
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <span style={{ width: 10, height: 10, borderRadius: "50%", background: HERDR_ACCENT }} />
+        <span style={{ fontFamily: "monospace", fontSize: 13, color: HERDR_ACCENT, fontWeight: 600 }}>{label}</span>
+        <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {panes.map(p => (
+          <HerdrPaneCard
+            key={`herdr:${p.pane_id}`}
+            pane={p}
+            selected={selectedPane === p.pane_id}
+            onClick={() => onSelect(p)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}

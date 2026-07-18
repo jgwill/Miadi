@@ -254,7 +254,11 @@ and monotonic (no compaction/reuse; stale ids fail loudly with
 resolution matches; `wait agent-status` hits print an event envelope. The
 tmux runtime contract itself is unchanged — the broadening lives entirely in
 the client/contract packages. Finishing work and cockpit reachability:
-jgwill/Miadi#494.
+jgwill/Miadi#494. The cockpit app layer now reaches herdr: `/api/tide/herdr`
+serves the inventory snapshot (always 200; `available: false` when herdr is
+not running), and `/api/tide/steer` + `/api/tide/peek` accept
+`multiplexer`/`paneLabel`, with the `/tide` UI rendering herdr panes grouped
+by workspace and steering by durable label when one exists.
 
 ---
 

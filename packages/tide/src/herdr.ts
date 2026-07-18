@@ -33,9 +33,12 @@ import { promisify } from "node:util"
 import type {
   TideAgentStatus,
   TideHerdrAgentStatusEvent,
+  TideHerdrInventory,
   TideHerdrPaneInfo,
   TideHerdrSendKeysResult,
+  TideHerdrTabInfo,
   TideHerdrWaitOutputResult,
+  TideHerdrWorkspaceInfo,
 } from "@miadi/tide-contract"
 import { TideError } from "./errors"
 import type { TideRunOptions } from "./client"
@@ -123,7 +126,10 @@ function parseHerdrJson<T>(stdout: string, what: string): T {
 // ── Pane targets and label→id resolution ────────────────────────────────────
 
 // "w1:p2" is the live herdr 0.7 format; the dashed "1-2" form is legacy.
-export const HERDR_PANE_ID_PATTERN = /^(w[0-9]+:p[0-9]+|[0-9]+-[0-9]+)$/
+// Segments are ALPHANUMERIC, not just digits — live 0.7.4 allocates pane
+// suffixes past p9 as letters (w2:pE, w2:pJ observed in the EP137 follow-up
+// inventory), so a digits-only pattern strands every pane beyond the ninth.
+export const HERDR_PANE_ID_PATTERN = /^(w[0-9A-Za-z]+:p[0-9A-Za-z]+|[0-9]+-[0-9]+)$/
 
 /** Validate a herdr pane id (e.g. "w1:p2"). Unlike tmux there is no `%` prefix to add. */
 export function normalizeHerdrPaneTarget(pane: string): string {
@@ -145,17 +151,11 @@ export interface HerdrPaneInfo extends TideHerdrPaneInfo {
   title?: string
 }
 
-export interface HerdrWorkspaceInfo {
-  workspace_id?: string
-  label?: string
-  [key: string]: unknown
-}
+/** One row from `herdr workspace list` — the covenant shape (tide-contract 0.2.3). */
+export type HerdrWorkspaceInfo = TideHerdrWorkspaceInfo
 
-export interface HerdrTabInfo {
-  tab_id?: string
-  label?: string
-  [key: string]: unknown
-}
+/** One row from `herdr tab list` — the covenant shape (tide-contract 0.2.3). */
+export type HerdrTabInfo = TideHerdrTabInfo
 
 // herdr JSON envelopes nest payloads under `result` (the same nesting
 // hermes-conductor parses in src/mux/backends/herdr.ts:
@@ -189,6 +189,37 @@ export async function listHerdrWorkspaces(opts: HerdrRunOptions = {}): Promise<H
 export async function listHerdrTabs(workspace: string, opts: HerdrRunOptions = {}): Promise<HerdrTabInfo[]> {
   const { stdout } = await runHerdr(["tab", "list", "--workspace", workspace], opts)
   return unwrapList<HerdrTabInfo>(parseHerdrJson<unknown>(stdout, "tab list"), "tabs", "tab list")
+}
+
+export interface HerdrInventoryOptions extends HerdrRunOptions {
+  /** Also list tabs per workspace (extra CLI spawns) and annotate each with its workspace_id. */
+  includeTabs?: boolean
+}
+
+/**
+ * One-call herdr inventory snapshot for cockpit surfaces: workspaces + panes
+ * (and tabs on request) through a single verb, so route handlers stay thin.
+ * Pane rows already carry workspace_id/tab_id/label/agent_status/cwd on live
+ * 0.7.4 — the UI can group panes by workspace without the tabs leg.
+ */
+export async function getHerdrInventory(opts: HerdrInventoryOptions = {}): Promise<TideHerdrInventory> {
+  const [workspaces, panes] = await Promise.all([listHerdrWorkspaces(opts), listHerdrPanes(opts)])
+  const inventory: TideHerdrInventory = {
+    multiplexer: "herdr",
+    captured_at: new Date().toISOString(),
+    workspaces,
+    panes,
+  }
+  if (opts.includeTabs) {
+    const perWorkspace = await Promise.all(
+      workspaces
+        .map((ws) => ws.workspace_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0)
+        .map(async (id) => (await listHerdrTabs(id, opts)).map((tab) => ({ ...tab, workspace_id: id }))),
+    )
+    inventory.tabs = perWorkspace.flat()
+  }
+  return inventory
 }
 
 /**

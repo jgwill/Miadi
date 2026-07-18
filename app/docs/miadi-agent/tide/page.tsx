@@ -64,6 +64,7 @@ export default function TideDocsPage() {
             <li>Pane peek and direct send-keys steer (optional Enter): <code className="text-amber-300">/api/tide/peek</code>, <code className="text-amber-300">/api/tide/steer</code></li>
             <li>Read-only terminal inventory: <code className="text-amber-300">/api/tide/terminals</code></li>
             <li>Read-only domain detection: <code className="text-amber-300">/api/tide/detect</code></li>
+            <li>herdr reachability: inventory via <code className="text-amber-300">/api/tide/herdr</code>; <code className="text-amber-300">multiplexer=herdr</code> + <code className="text-amber-300">paneLabel</code> params on peek/steer</li>
           </ul>
         </section>
 

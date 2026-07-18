@@ -41,7 +41,13 @@ import {
   TideDaemonError,
 } from "./socket"
 import { TideError } from "./errors"
-import { HERDR_PANE_ID_PATTERN, buildHerdrSendKeysPlan, readHerdrPane, sendKeysViaHerdr } from "./herdr"
+import {
+  HERDR_PANE_ID_PATTERN,
+  buildHerdrSendKeysPlan,
+  readHerdrPane,
+  resolveHerdrPaneId,
+  sendKeysViaHerdr,
+} from "./herdr"
 import type { HerdrCommandRunner } from "./herdr"
 
 const pExecFile = promisify(execFile)
@@ -221,8 +227,11 @@ export interface PeekOptions extends TideRunOptions {
  */
 export async function peek(pane: string, lines = 30, opts: PeekOptions = {}): Promise<TidePeekResult> {
   if (opts.multiplexer === "herdr") {
-    const text = await readHerdrPane(pane, lines, opts)
-    return { multiplexer: "herdr", pane, lines: text.split("\n"), text }
+    // Resolve the label here so the result reports the CURRENT pane id, not
+    // the raw (possibly empty) pane argument. Same CLI cost: one list + one read.
+    const target = opts.paneLabel ? await resolveHerdrPaneId(opts.paneLabel, opts) : pane
+    const text = await readHerdrPane(target, lines, { ...opts, paneLabel: undefined })
+    return { multiplexer: "herdr", pane: target, lines: text.split("\n"), text }
   }
   return runTideJson<TidePeekResult>(
     ["operator", "peek", `%${pane}`, "--lines", String(lines), "--format", "json"],

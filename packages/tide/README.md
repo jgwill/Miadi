@@ -68,9 +68,11 @@ they reset on herdr restart, and a stale id fails loudly with `pane_not_found`. 
 verbs: `runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `renameHerdrPane` (sets the
 durable label), `waitForHerdrOutput` (typed `TideHerdrWaitOutputResult`),
 `waitForHerdrAgentStatus` (typed `TideHerdrAgentStatusEvent` — live hits print an event
-envelope), `listHerdrPanes/Workspaces/Tabs`. `peek(pane, lines, { multiplexer: "herdr" })`
-reads herdr scrollback through the stable peek verb. Binary resolution:
-`TIDE_HERDR_BIN` → `herdr` on `PATH`.
+envelope), `listHerdrPanes/Workspaces/Tabs`, and `getHerdrInventory({ includeTabs? })` — the
+one-call snapshot (`TideHerdrInventory`: workspaces + panes, tabs on request) behind
+`GET /api/tide/herdr`, so cockpit routes stay thin. `peek(pane, lines, { multiplexer: "herdr" })`
+reads herdr scrollback through the stable peek verb. Pane-id segments are alphanumeric
+(`w2:pE` past `p9`). Binary resolution: `TIDE_HERDR_BIN` → `herdr` on `PATH`.
 
 > **Readiness: `live-verified`.** Smoked against a real herdr 0.7.4 instance (EP137
 > herdr-smoke lane, 2026-07-16) — inventory parsing, send-text/send-keys, pane run, read,
