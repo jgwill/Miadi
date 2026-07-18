@@ -106,4 +106,44 @@ test("tmux and herdr implement the same backend interface", async () => {
   assert.equal(herdrSession.panes.length, layout.panes.length);
   assert.equal(herdr.descriptor.capabilities.agentStatus, true);
   assert.ok(herdrCalls.some((call) => call[1] === "pane" && call[2] === "run"));
+
+  // EVERY pane must receive a `pane rename <id> <label>` — `tab create --label`
+  // names the tab, not the pane, and a label-less pane is unreachable by
+  // @miadi/tide's label→id resolution (EP137 live fact).
+  const renames = herdrCalls.filter((call) => call[1] === "pane" && call[2] === "rename");
+  assert.equal(renames.length, layout.panes.length, "one pane rename per pane");
+  for (const [index, pane] of layout.panes.entries()) {
+    assert.equal(renames[index]?.[4], pane.label, `pane ${pane.paneId} renamed to its label`);
+  }
+});
+
+test("herdr launch failures name the verb without echoing argv", async () => {
+  const failingRunner: MuxCommandRunner = async (_command, args) => {
+    if (args[0] === "workspace") {
+      throw Object.assign(
+        new Error("Command failed: herdr workspace create --label secret-session --no-focus"),
+        { code: 1, stderr: '{"error":{"code":"socket_unavailable"}}' }
+      );
+    }
+    return { stdout: "", stderr: "" };
+  };
+  const herdr = createMuxBackend("herdr");
+  await assert.rejects(
+    () =>
+      herdr.launch(
+        {
+          layout: {
+            sessionName: "secret-session",
+            panes: [{ paneId: "p1", label: "root", filter: { agentId: "a1" }, priority: 0 }]
+          },
+          eventLogDir: "/tmp/logs"
+        },
+        failingRunner
+      ),
+    (err: unknown) =>
+      err instanceof Error &&
+      err.message.includes("herdr workspace create failed") &&
+      err.message.includes("socket_unavailable") &&
+      !err.message.includes("secret-session")
+  );
 });

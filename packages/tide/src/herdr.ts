@@ -30,7 +30,13 @@
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 
-import type { TideAgentStatus, TideHerdrSendKeysResult } from "@miadi/tide-contract"
+import type {
+  TideAgentStatus,
+  TideHerdrAgentStatusEvent,
+  TideHerdrPaneInfo,
+  TideHerdrSendKeysResult,
+  TideHerdrWaitOutputResult,
+} from "@miadi/tide-contract"
 import { TideError } from "./errors"
 import type { TideRunOptions } from "./client"
 
@@ -83,7 +89,10 @@ function describeRunnerError(err: unknown): string {
   const stderr = typeof e?.stderr === "string" ? e.stderr.trim() : ""
   if (stderr) return stderr
   const raw = err instanceof Error ? err.message : String(err)
-  const stripped = raw.replace(/^Command failed:[^\n]*\n?/, "").trim()
+  // A "Command failed:" message embeds the full argv — possibly across several
+  // lines when the steered text contains newlines — so discard it entirely
+  // rather than stripping just the first line.
+  const stripped = raw.startsWith("Command failed:") ? "" : raw.trim()
   if (stripped) return stripped
   const meta = [
     e?.code != null ? `exit code ${String(e.code)}` : null,
@@ -128,22 +137,12 @@ export function normalizeHerdrPaneTarget(pane: string): string {
 }
 
 /**
- * One row from `herdr pane list`. Loosely typed; the named fields below are
- * the ones observed live on herdr 0.7.4. `label` only appears after
- * `herdr pane rename`; `title` is tolerated for other herdr builds.
+ * One row from `herdr pane list` — the covenant shape (tide-contract 0.2.2's
+ * `TideHerdrPaneInfo`) plus a `title` field tolerated for other herdr builds
+ * (live 0.7.4 rows never carry it; resolution matches it only as a fallback).
  */
-export interface HerdrPaneInfo {
-  pane_id?: string
-  label?: string
+export interface HerdrPaneInfo extends TideHerdrPaneInfo {
   title?: string
-  focused?: boolean
-  agent_status?: TideAgentStatus | string
-  workspace_id?: string
-  tab_id?: string
-  cwd?: string
-  terminal_title?: string
-  terminal_title_stripped?: string
-  [key: string]: unknown
 }
 
 export interface HerdrWorkspaceInfo {
@@ -202,7 +201,17 @@ export async function listHerdrTabs(workspace: string, opts: HerdrRunOptions = {
 export async function resolveHerdrPaneId(paneLabel: string, opts: HerdrRunOptions = {}): Promise<string> {
   const label = paneLabel.trim()
   const panes = await listHerdrPanes(opts)
-  const match = panes.find((p) => p.label === label || p.title === label)
+  // Two passes: an explicit `pane rename` label always beats a title
+  // coincidence, regardless of pane order.
+  let matches = panes.filter((p) => p.label === label)
+  if (matches.length === 0) matches = panes.filter((p) => p.title === label)
+  if (matches.length > 1) {
+    const ids = matches.map((p) => p.pane_id ?? "?").join(", ")
+    throw new TideError(
+      `ambiguous herdr pane label "${label}" — matches panes ${ids}; rename panes to unique labels`,
+    )
+  }
+  const match = matches[0]
   if (!match?.pane_id) {
     throw new TideError(`no herdr pane labeled "${label}" in \`herdr pane list\``)
   }
@@ -231,17 +240,17 @@ export interface HerdrSendKeysOptions extends HerdrTargetOptions {
 }
 
 /**
- * Build the exact herdr CLI argv pair for a steer WITHOUT executing it. Pure —
- * the herdr counterpart of buildSendKeysPlan(). `pane` must already be a
- * resolved herdr pane id; label→id resolution happens in sendKeysViaHerdr().
+ * Assemble the steer plan for an ALREADY-TRUSTED target — no validation. Ids
+ * herdr itself just returned (label resolution) must pass through unchecked:
+ * re-validating them against HERDR_PANE_ID_PATTERN is the regression class
+ * that broke 0.2.0 when live 0.7 ids arrived.
  */
-export function buildHerdrSendKeysPlan(
-  pane: string,
+function makeHerdrSendKeysPlan(
+  target: string,
   message: string,
-  submit = true,
+  submit: boolean,
   paneLabel?: string,
 ): TideHerdrSendKeysResult {
-  const target = normalizeHerdrPaneTarget(pane)
   const plan: TideHerdrSendKeysResult = {
     multiplexer: "herdr",
     target,
@@ -252,6 +261,20 @@ export function buildHerdrSendKeysPlan(
   }
   if (paneLabel !== undefined) plan.pane_label = paneLabel
   return plan
+}
+
+/**
+ * Build the exact herdr CLI argv pair for a steer WITHOUT executing it. Pure —
+ * the herdr counterpart of buildSendKeysPlan(). `pane` is caller-supplied and
+ * therefore validated; label→id resolution happens in sendKeysViaHerdr().
+ */
+export function buildHerdrSendKeysPlan(
+  pane: string,
+  message: string,
+  submit = true,
+  paneLabel?: string,
+): TideHerdrSendKeysResult {
+  return makeHerdrSendKeysPlan(normalizeHerdrPaneTarget(pane), message, submit, paneLabel)
 }
 
 /**
@@ -266,8 +289,9 @@ export async function sendKeysViaHerdr(
   message: string,
   opts: HerdrSendKeysOptions = {},
 ): Promise<TideHerdrSendKeysResult> {
+  // resolveTarget validates caller-supplied ids and trusts label-resolved ones.
   const target = await resolveTarget(pane, opts)
-  const plan = buildHerdrSendKeysPlan(target, message, opts.submit ?? true, opts.paneLabel)
+  const plan = makeHerdrSendKeysPlan(target, message, opts.submit ?? true, opts.paneLabel)
   const runner = makeRunner(opts)
   const bin = resolveHerdrBin()
   try {
@@ -292,6 +316,20 @@ export async function sendKeysViaHerdr(
 }
 
 // ── Other transport verbs ───────────────────────────────────────────────────
+
+/**
+ * `herdr pane rename <id> <label>` — set the durable label that label→id
+ * resolution matches. The one command the whole re-resolution design rests on:
+ * without a rename, live 0.7.4 pane rows carry no `label` field at all.
+ */
+export async function renameHerdrPane(
+  pane: string,
+  label: string,
+  opts: HerdrTargetOptions = {},
+): Promise<void> {
+  const target = await resolveTarget(pane, opts)
+  await runHerdr(["pane", "rename", target, label], opts)
+}
 
 /** `herdr pane run <id> <command>` — send the text and a real Enter in one request. */
 export async function runInHerdrPane(
@@ -333,15 +371,20 @@ export async function waitForHerdrOutput(
   pane: string,
   match: string,
   opts: HerdrWaitOptions = {},
-): Promise<unknown> {
+): Promise<TideHerdrWaitOutputResult> {
   const target = await resolveTarget(pane, opts)
   const waitMs = opts.waitTimeoutMs ?? 30_000
   const args = ["wait", "output", target, "--match", match]
   if (opts.regex) args.push("--regex")
   args.push("--timeout", String(waitMs))
-  // Child-process timeout must outlive the herdr-side wait.
-  const { stdout } = await runHerdr(args, { ...opts, timeoutMs: opts.timeoutMs ?? waitMs + 5_000 })
-  return parseHerdrJson<unknown>(stdout, "wait output")
+  // Child-process timeout must outlive the herdr-side wait — even when the
+  // caller passed a smaller generic timeoutMs, which would otherwise SIGTERM
+  // herdr mid-wait.
+  const { stdout } = await runHerdr(args, {
+    ...opts,
+    timeoutMs: Math.max(opts.timeoutMs ?? 0, waitMs + 5_000),
+  })
+  return parseHerdrJson<TideHerdrWaitOutputResult>(stdout, "wait output")
 }
 
 /**
@@ -355,12 +398,12 @@ export async function waitForHerdrAgentStatus(
   pane: string,
   status: TideAgentStatus,
   opts: HerdrWaitOptions = {},
-): Promise<unknown> {
+): Promise<TideHerdrAgentStatusEvent> {
   const target = await resolveTarget(pane, opts)
   const waitMs = opts.waitTimeoutMs ?? 60_000
   const { stdout } = await runHerdr(
     ["wait", "agent-status", target, "--status", status, "--timeout", String(waitMs)],
-    { ...opts, timeoutMs: opts.timeoutMs ?? waitMs + 5_000 },
+    { ...opts, timeoutMs: Math.max(opts.timeoutMs ?? 0, waitMs + 5_000) },
   )
-  return parseHerdrJson<unknown>(stdout, "wait agent-status")
+  return parseHerdrJson<TideHerdrAgentStatusEvent>(stdout, "wait agent-status")
 }

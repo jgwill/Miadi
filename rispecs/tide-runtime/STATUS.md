@@ -241,6 +241,23 @@ Copilot session and should be treated as new context for the next one.
 
 ---
 
+## Addendum — herdr as second multiplexer (2026-07-18)
+
+Recommendation 11 ("do not broaden beyond tmux") is superseded for the client
+boundary: jgwill/Miadi#486 shipped `@miadi/tide-contract` + `@miadi/tide`
+0.2.x with a `multiplexer: "tmux" | "herdr"` discriminator (absent ⇒ tmux, so
+pre-0.2.0 payloads stay valid) and a herdr CLI transport, **live-verified
+inside herdr 0.7.4** by the EP137 herdr-smoke lane (2026-07-16). Live facts
+now encoded in the covenant: herdr pane ids are `w<N>:p<M>`, session-scoped
+and monotonic (no compaction/reuse; stale ids fail loudly with
+`pane_not_found`); `pane rename` sets the `label` field that label→id
+resolution matches; `wait agent-status` hits print an event envelope. The
+tmux runtime contract itself is unchanged — the broadening lives entirely in
+the client/contract packages. Finishing work and cockpit reachability:
+jgwill/Miadi#494.
+
+---
+
 ## Known Gaps / Future Work
 
 - Desktop overlay implementation not started.

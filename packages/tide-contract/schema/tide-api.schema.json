@@ -334,6 +334,57 @@
         { "$ref": "#/$defs/herdrSendKeysResult" }
       ],
       "description": "Discriminated union on 'multiplexer'; an absent discriminator means the tmux variant."
+    },
+    "herdrPaneInfo": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "One row from `herdr pane list` (loose — herdr owns the shape; fields below observed live on herdr 0.7.4, EP137). `label` appears only after `herdr pane rename`; rows carry terminal_title/terminal_title_stripped, never `title`.",
+      "properties": {
+        "pane_id": { "type": "string", "description": "Session-scoped herdr pane id (e.g., 'w1:p2')." },
+        "label": { "type": "string", "description": "Durable pane label set via `herdr pane rename` — the field label→id resolution matches." },
+        "focused": { "type": "boolean" },
+        "agent_status": { "$ref": "#/$defs/agentStatus" },
+        "workspace_id": { "type": "string" },
+        "tab_id": { "type": "string" },
+        "cwd": { "type": "string" },
+        "terminal_title": { "type": "string" },
+        "terminal_title_stripped": { "type": "string" }
+      }
+    },
+    "herdrWaitOutputResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Envelope printed by `herdr wait output` on a hit (herdr 0.7.4, EP137-verified): result.type is 'output_matched' with matched_line and a read transcript block. On timeout herdr exits 1 with an error JSON on stderr — that path surfaces as a TideError, never as this shape.",
+      "properties": {
+        "id": { "type": "string" },
+        "result": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "type": { "type": "string" },
+            "matched_line": { "type": "string" },
+            "pane_id": { "type": "string" },
+            "workspace_id": { "type": "string" }
+          }
+        }
+      }
+    },
+    "herdrAgentStatusEvent": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "EVENT envelope printed by `herdr wait agent-status` on a hit (herdr 0.7.4, EP137-verified) — NOT a result envelope. On timeout herdr exits 1 with plain text on stderr — that path surfaces as a TideError.",
+      "properties": {
+        "event": { "type": "string", "description": "e.g., 'pane.agent_status_changed'." },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "pane_id": { "type": "string" },
+            "workspace_id": { "type": "string" },
+            "agent_status": { "$ref": "#/$defs/agentStatus" }
+          }
+        }
+      }
     }
   },
   "properties": {
