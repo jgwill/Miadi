@@ -1,7 +1,7 @@
 # Miadi-Agent Copilot Payload Preparation Contract
 
 **Document ID**: `miadi-agent-copilot-payload-preparation-contract-v1`
-**Status**: Draft / MMOT-derived
+**Status**: Parked / provider-specific reference (unaffected by ep141 — the deployed daemon runs provider `openai-codex` with `hermes -z` oneshots and never exercises Copilot plugin subagents; this contract applies only to future Copilot waves)
 **Created**: 2026-05-25
 **Issue anchors**: `jgwill/Miadi#354`, `jgwill/Miadi#250`, `jgwill/Miadi#252`
 **Source MMOT**: `/a/src/Miadi-18/.pde/2605231700--f1c8840f-dc59-4544-9028-835de07f824d/mmot/README.md`

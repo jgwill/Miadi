@@ -8,7 +8,7 @@
 **Author session**: PDE `57479e30-544f-4be9-a2ef-9ddc4dd51ad3`
 **Worktree**: `/usr/local/src/mightyeagle-project-governance`
 **Branch context**: `feat/miadi-agent-runtime-250-gaia` @ `3200fd8`
-**Status**: Draft proposal · session-scoped · spec-only
+**Status**: Draft proposal · session-scoped · spec-only · **superseded-direction note (ep141, jgwill/Miadi#493)**: cross-repo coordination became real through a simpler path — GitHub webhooks → HMAC gateway → hermes daemon (`../herd-runtime/02`), `@miadi/stcbots` 1.0.0 for GitHub-native STC write-back (already shipping what §3-4's hypothetical repos propose), and conductor sessiondata as memory. If GitHub-as-memory advances, re-anchor it on that shipped reality.
 **Vocabulary**: RISE = Reverse-engineer → Intent-extract → Specify → Export
 **Anchor issue**: `jgwill/coaia-agent#18`
 

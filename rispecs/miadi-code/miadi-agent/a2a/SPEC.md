@@ -2,7 +2,7 @@
 
 **Version**: 1.0  
 **Document ID**: `miadi-agent-a2a-runtime-spec-v1.0`  
-**Status**: Sketch  
+**Status**: Sketch — **v1-historical** (ep141: A2A v2 = `@miadi/a2a-contracts`; deployed coordination = conductor receipts, see `../herd-runtime/06-package-substrate-map.spec.md`)  
 **Spec Family**: `/src/Miadi/rispecs/miadi-code/miadi-agent/a2a/`
 
 ---

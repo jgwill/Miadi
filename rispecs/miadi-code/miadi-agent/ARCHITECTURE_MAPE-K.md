@@ -13,6 +13,21 @@ To architect `miadi-agent` as a self-adaptive host process that manages the plat
 
 ---
 
+## ep141 Grounding (2026-07-18, jgwill/Miadi#493)
+
+The vision stays conceptual; the deployed herd already embodies each stage.
+Any MAPE-K elaboration starts from these realized mappings, not from the
+earlier Redis/Chronicle assumption:
+
+| MAPE-K stage | Realized form (herd-runtime specs) |
+|---|---|
+| Monitor | gateway webhook ingress (`02`) + `miadi_board_status` / `miadi_events_tail` (`03`) |
+| Analyze / Plan | the daemon's own reasoning (provider `openai-codex`) over board + events |
+| Execute | `miadi_event_append`, `miadi_api`, `miadi_episode_register`, `miadi_ilex_task`, `miadi_herdr_route` (`03`, `04`) |
+| Knowledge | `@miadi/hermes-conductor` ConductorState snapshots + TerminalEventContract JSONL under `/src/_sessiondata/<id>/` — not Redis |
+
+---
+
 ## MAPE-K Architecture Breakdown
 
 ### 1. Monitor (The Sensor)  
