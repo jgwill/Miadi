@@ -39,7 +39,17 @@ or write access.
   (`packages/inquiry-weave` storage contract).
 - **herdr**: `miadi_herdr_route` creates a labeled tab and starts a `claude`
   session with a prompt — the landing strip for routed compositions (ep139
-  relational-routing weave).
+  relational-routing weave). Launch-contract aware: `episode` and
+  `session_id` export as `MIADI_EPISODE` / `CONDUCTOR_SESSION_ID` env,
+  `cwd` and `mcp_config` shape the session, `idempotency_key` dedups
+  (state: `$HERMES_HOME/miadi-herdr-route.dedup`), and receipted routing
+  lands in the conductor session when `session_id` is given.
+
+Orchestration discipline (field-learned): when injecting a prompt into a
+RUNNING claude composer (send-text + Enter), the composer may swallow the
+first Enter — always verify submission by reading the pane, and re-send
+Enter if the text still sits in the input. (`herdr pane run` of a shell
+command is not affected.)
 
 ## Slash command
 

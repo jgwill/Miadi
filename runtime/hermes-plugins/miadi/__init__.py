@@ -101,6 +101,11 @@ def _herdr_route(args, **_kw) -> str:
             args.get("prompt", ""),
             args.get("tab_label", "mightyeagle-route"),
             args.get("workspace"),
+            episode=args.get("episode"),
+            session_id=args.get("session_id"),
+            cwd=args.get("cwd"),
+            mcp_config=args.get("mcp_config"),
+            idempotency_key=args.get("idempotency_key"),
         ))
     except Exception as e:
         return _dump({"error": str(e)})
@@ -211,13 +216,18 @@ SCHEMAS = {
     },
     "miadi_herdr_route": {
         "name": "miadi_herdr_route",
-        "description": "Route work into the running herdr multiplexer: create a labeled tab and start a claude session with the given prompt. This is the landing strip for routed compositions and delegated tasks.",
+        "description": "Route work into the running herdr multiplexer: create a labeled tab and start a claude session with the given prompt — launch-contract aware. This is the landing strip for routed compositions and delegated tasks. When session_id is given, the routing is receipted as a conductor event; pass idempotency_key so one routed intent never opens two tabs.",
         "parameters": {
             "type": "object",
             "properties": {
                 "prompt": {"type": "string", "description": "Initial prompt for the routed claude session"},
                 "tab_label": {"type": "string", "description": "herdr tab label (default mightyeagle-route)"},
                 "workspace": {"type": "string", "description": "herdr workspace id (defaults to the focused workspace)"},
+                "episode": {"type": "string", "description": "Episode identity — exported as MIADI_EPISODE into the routed session"},
+                "session_id": {"type": "string", "description": "Conductor session — exported as CONDUCTOR_SESSION_ID and used to receipt the routing"},
+                "cwd": {"type": "string", "description": "Working directory for the routed session (must exist)"},
+                "mcp_config": {"type": "string", "description": "Path to an MCP config file passed to claude --mcp-config"},
+                "idempotency_key": {"type": "string", "description": "Dedup key — a repeated key returns duplicate:true instead of opening another tab"},
             },
             "required": ["prompt"],
         },

@@ -15,6 +15,7 @@ File contracts mirrored here (source of truth in the mightyeagle repo):
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import time
@@ -222,12 +223,47 @@ def ilex_task(prompt: str, session_id: str = "ep141") -> dict:
     return result
 
 
-def herdr_route(prompt: str, tab_label: str = "mightyeagle-route", workspace: str | None = None) -> dict:
-    """Open a herdr tab and start a claude session with the given prompt."""
+def herdr_route(
+    prompt: str,
+    tab_label: str = "mightyeagle-route",
+    workspace: str | None = None,
+    episode: str | None = None,
+    session_id: str | None = None,
+    cwd: str | None = None,
+    mcp_config: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict:
+    """Open a herdr tab and start a claude session — launch-contract aware.
+
+    Carries the launch-contract fields the raw v1 lacked (MightyEagle's own
+    field diagnosis): episode + conductor session identity (exported as env
+    into the routed session), working directory, MCP profile, and an
+    idempotency key so one routed intent never opens two tabs. When
+    session_id is given, the routing itself is receipted as a
+    TerminalEventContract event.
+    """
     if not shutil.which("herdr"):
         return {"error": "herdr CLI not found in PATH — is this host running herdr?"}
     if not prompt:
         return {"error": "prompt is required"}
+
+    dedup_path = os.path.join(
+        os.environ.get("HERMES_HOME", os.path.expanduser("~/.hermes")),
+        "miadi-herdr-route.dedup",
+    )
+    if idempotency_key:
+        try:
+            with open(dedup_path) as f:
+                if idempotency_key in {line.strip() for line in f}:
+                    return {"routed": False, "duplicate": True, "idempotency_key": idempotency_key}
+        except FileNotFoundError:
+            pass
+
+    if cwd and not os.path.isdir(cwd):
+        return {"error": f"cwd does not exist: {cwd}"}
+    if mcp_config and not os.path.isfile(mcp_config):
+        return {"error": f"mcp_config file not found: {mcp_config}"}
+
     ws = workspace or os.environ.get("MIADI_HERDR_WORKSPACE", "")
     if not ws:
         try:
@@ -248,12 +284,51 @@ def herdr_route(prompt: str, tab_label: str = "mightyeagle-route", workspace: st
         tab_id = created["tab"]["tab_id"]
     except (subprocess.SubprocessError, KeyError, json.JSONDecodeError) as e:
         return {"error": f"herdr tab create failed: {e}"}
-    safe_prompt = prompt.replace("'", "'\\''")
+
+    cmd_parts = []
+    if cwd:
+        cmd_parts.append(f"cd {shlex.quote(cwd)}")
+    env_bits = []
+    if episode:
+        env_bits.append(f"MIADI_EPISODE={shlex.quote(episode)}")
+    if session_id:
+        env_bits.append(f"CONDUCTOR_SESSION_ID={shlex.quote(session_id)}")
+    claude_bits = env_bits + ["claude"]
+    if mcp_config:
+        claude_bits += ["--mcp-config", shlex.quote(mcp_config)]
+    claude_bits.append(shlex.quote(prompt))
+    cmd_parts.append(" ".join(claude_bits))
     try:
         subprocess.run(
-            ["herdr", "pane", "run", pane_id, f"claude '{safe_prompt}'"],
+            ["herdr", "pane", "run", pane_id, " && ".join(cmd_parts)],
             capture_output=True, text=True, timeout=10, check=True,
         )
     except subprocess.SubprocessError as e:
         return {"error": f"herdr pane run failed: {e}", "tab_id": tab_id, "pane_id": pane_id}
-    return {"routed": True, "workspace_id": ws, "tab_id": tab_id, "pane_id": pane_id, "label": tab_label}
+
+    correlation_id = idempotency_key or uuid.uuid4().hex
+    receipt = {
+        "routed": True,
+        "workspace_id": ws,
+        "tab_id": tab_id,
+        "pane_id": pane_id,
+        "label": tab_label,
+        "episode": episode,
+        "session_id": session_id,
+        "cwd": cwd,
+        "mcp_config": mcp_config,
+        "correlation_id": correlation_id,
+    }
+    if idempotency_key:
+        with open(dedup_path, "a") as f:
+            f.write(idempotency_key + "\n")
+    if session_id:
+        event_append(
+            session_id,
+            "builder_started_task",
+            f"herdr route opened tab {tab_id} ({tab_label})" + (f" for episode {episode}" if episode else ""),
+            detail={k: v for k, v in receipt.items() if v is not None},
+            agent_id="mightyeagle",
+            correlation_id=correlation_id,
+        )
+    return receipt
