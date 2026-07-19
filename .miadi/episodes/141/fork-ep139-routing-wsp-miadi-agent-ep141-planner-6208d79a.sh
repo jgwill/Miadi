@@ -1,0 +1,1 @@
+cd /usr/local/src/mightyeagle &&  claudeyolo --resume 6208d79a-b91e-4910-a989-13323d1f5674 --fork-session --session-id c66cf219-a32e-4d0d-8d65-faaa75fd6285 --mcp-config etc/mcp-config-mw-ilex.json --add-dir /home/mia/.hermes/
