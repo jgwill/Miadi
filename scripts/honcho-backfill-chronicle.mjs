@@ -10,7 +10,13 @@
  *
  * Usage:
  *   HONCHO_URL=http://localhost:8133 [HONCHO_WORKSPACE_ID=miadi] \
- *   node scripts/honcho-backfill-chronicle.mjs [--root <dir>] [--dry-run]
+ *   node scripts/honcho-backfill-chronicle.mjs [--root <dir>] [--dry-run] [--reconcile]
+ *
+ * --reconcile: registry rows whose dir no longer exists on disk (a rename or
+ * renumber strands the registration — honcho-lab receipt §8.2) get their
+ * metadata kind flipped to chronicle-episode-stale, so the census stops
+ * answering with yesterday's truth. Metadata is the mutable truth; message
+ * ids are opaque history.
  *
  * Default root: $MIADI_CHRONICLE_ROOT or /srv/miadi/episodes/miadi-chronicle
  */
@@ -25,9 +31,10 @@ const EPISODE_KIND = "chronicle-episode"
 const DIR_PATTERN = /^(\d{4}-\d{2}-\d{2})-episode-(\d+)-(.+)$/
 
 function parseArgs(argv) {
-  const parsed = { dryRun: false }
+  const parsed = { dryRun: false, reconcile: false }
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--dry-run") parsed.dryRun = true
+    else if (argv[i] === "--reconcile") parsed.reconcile = true
     else if (argv[i] === "--root") {
       parsed.root = argv[i + 1]
       i += 1
@@ -127,6 +134,7 @@ async function main() {
   })
 
   const existing = new Set()
+  const registryRows = []
   const page = await session.messages({
     filters: { metadata: { kind: EPISODE_KIND } },
     size: 100,
@@ -134,6 +142,24 @@ async function main() {
   for await (const message of page) {
     const meta = message.metadata || {}
     existing.add(`${meta.episode}::${meta.dir}`)
+    registryRows.push({ id: message.id, metadata: meta })
+  }
+
+  if (parsed.reconcile) {
+    const onDisk = new Set(entries.map((entry) => entry.dir))
+    const stranded = registryRows.filter((row) => !onDisk.has(row.metadata.dir))
+    for (const row of stranded) {
+      await session.updateMessage(row.id, {
+        ...row.metadata,
+        kind: "chronicle-episode-stale",
+        staleReason: "dir-missing-on-disk",
+        staleAt: new Date().toISOString(),
+      })
+      console.log(
+        `stale: ep${row.metadata.episode} ${row.metadata.dir} (marked chronicle-episode-stale)`
+      )
+    }
+    console.log(`reconcile: ${stranded.length} stranded registration(s) marked stale`)
   }
 
   const pending = entries.filter((entry) => !existing.has(`${entry.episode}::${entry.dir}`))

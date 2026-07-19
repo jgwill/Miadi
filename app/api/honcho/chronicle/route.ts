@@ -1,21 +1,37 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAuthError, createValidationError, validateToken } from "@/lib/auth-utils"
-import { checkEpisode, chronicleCensus, registerEpisode } from "@/lib/honcho-chronicle"
+import {
+  checkEpisode,
+  chronicleCensus,
+  listIntentions,
+  registerEpisode,
+  registerIntention,
+} from "@/lib/honcho-chronicle"
 import { isHonchoEnabled } from "@/lib/honcho-memory"
 import { trace } from "@/lib/tracer"
 
 export const maxDuration = 60
 
 /**
- * GET /api/honcho/chronicle            → census {count, highest, numbers, duplicates, gaps}
- * GET /api/honcho/chronicle?check=N    → {episode, taken, entries}
- * POST /api/honcho/chronicle           → register {number, title, slug?, date?, dir?, goal?}
- *                                        (writer auth)
+ * GET /api/honcho/chronicle              → census {count, highest, numbers, duplicates, gaps, intentions}
+ * GET /api/honcho/chronicle?check=N      → {episode, taken, entries}
+ * GET /api/honcho/chronicle?intentions=1 → {intentions: [...]} (direction memories)
+ * POST /api/honcho/chronicle             → register episode {number, title, slug?, date?, dir?, goal?}
+ *                                          or intention {intention, date?, source?, pr?}
+ *                                          (writer auth)
  */
 export async function GET(request: NextRequest) {
   if (!validateToken(request)) return createAuthError()
   if (!isHonchoEnabled()) {
     return NextResponse.json({ disabled: true }, { status: 503 })
+  }
+
+  if (request.nextUrl.searchParams.get("intentions") !== null) {
+    const intentions = await listIntentions()
+    if (!intentions) {
+      return NextResponse.json({ error: "Honcho unreachable" }, { status: 502 })
+    }
+    return NextResponse.json({ intentions })
   }
 
   const check = request.nextUrl.searchParams.get("check")
@@ -45,6 +61,18 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => null)
+
+  if (typeof body?.intention === "string" && body.intention.trim() !== "") {
+    trace("honcho.api.chronicle.intention", { source: body?.source })
+    const result = await registerIntention({
+      text: body.intention,
+      date: typeof body.date === "string" ? body.date : undefined,
+      source: typeof body.source === "string" ? body.source : undefined,
+      pr: typeof body.pr === "string" ? body.pr : undefined,
+    })
+    return NextResponse.json(result, { status: result.state === "error" ? 502 : 200 })
+  }
+
   const episode = Number(body?.number ?? body?.episode)
   if (!Number.isSafeInteger(episode) || episode < 1) {
     return createValidationError("number must be a positive integer")

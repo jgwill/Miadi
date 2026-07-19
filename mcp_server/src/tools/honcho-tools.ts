@@ -116,6 +116,25 @@ export const honchoTools = {
   },
 
   /**
+   * Direction memories: list intentions, or register one when text is given
+   * (registered as the observed human peer so it becomes dialectic-recallable).
+   */
+  chronicleIntention: async (
+    text?: string,
+    date?: string,
+    source?: string,
+    pr?: string
+  ): Promise<any> => {
+    if (text && text.trim() !== '') {
+      return callHoncho<any>('/api/honcho/chronicle', {
+        method: 'POST',
+        body: JSON.stringify({ intention: text, date, source: source ?? 'mcp', pr }),
+      });
+    }
+    return callHoncho<any>('/api/honcho/chronicle?intentions=1', { method: 'GET' });
+  },
+
+  /**
    * Is episode number N taken? Returns every registration under that number.
    */
   chronicleCheck: async (episode: number): Promise<any> => {

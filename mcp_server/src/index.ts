@@ -1451,6 +1451,23 @@ function defineAllTools(): void {
   });
 
   toolRegistry.register({
+    name: 'miadi-honcho-chronicle-intention',
+    category: 'honcho-memory',
+    description: 'Chronicle direction memories: list registered intentions, or register a new one when text is given. One well-formed intention outweighs the episode table for "where is this going" recall',
+    schema: {
+      text: z.string().optional().describe('Intention text to register; omit to list existing intentions'),
+      date: z.string().optional().describe('Intention date YYYY-MM-DD'),
+      source: z.string().optional().describe('Who/what authored this intention (e.g. ep141-coordinator)'),
+      pr: z.string().optional().describe('Tracking PR reference, e.g. jgwill/Miadi#502')
+    },
+    handler: async (args: any) => {
+      logToolUsage('miadi-honcho-chronicle-intention', args);
+      const result = await honchoTools.chronicleIntention(args.text, args.date, args.source, args.pr);
+      return createMCPResponse(result, 'miadi-honcho-chronicle-intention');
+    }
+  });
+
+  toolRegistry.register({
     name: 'miadi-honcho-chronicle-register',
     category: 'honcho-memory',
     description: 'Register a miadi-chronicle episode in the Honcho registry (idempotent on number+dir). This records knowing — the atomic number claim stays git-side (jgwill/Miadi#501)',
