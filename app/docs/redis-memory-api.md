@@ -2,6 +2,12 @@
 
 This guide explains how to use the Redis Memory API to store and retrieve data in various formats.
 
+> **Note:** This is the raw key-value memory layer. For episodic and persona
+> memory — dialectic recall, and the chronicle episode census (what exists, is
+> number `N` taken, highest number) — see the
+> [Honcho Memory Register](./memory/honcho-memory-register.md). The two are
+> complementary: the register does not replace the redis memory API.
+
 ## Overview
 
 The Redis Memory API provides access to data stored in Redis, supporting multiple Redis data types:
