@@ -204,6 +204,26 @@ git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 - do not treat old broad repo prose as more authoritative than the active rispecs and branch plans
 - do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested agent files as more current than `AGENTS.md` plus this file
 
+## Dispatch discipline (coordinator seats in this repo)
+
+Agents in this repo coordinate herds. Spawning is the **last** step, never the first.
+
+Before writing any mission brief or launching any lane, run all four and read the output:
+
+```bash
+herdr workspace list && herdr pane list     # already a workspace for this topic?
+tmux ls; sudo -n -u gmusic tmux ls          # every user on the box, not just yours
+ls /tmp/*<topic>*                           # deliverables already written?
+herdr agent read <pane> --source recent --lines 120   # on EVERY match
+```
+
+- An `idle` or `done` pane is **not spare capacity** — it is finished work nobody collected, or an agent stopped mid-task holding a question for Guillaume. Dispatching over it destroys the first result and asks the human the same thing twice.
+- **Never write a fact into a brief you did not verify in the same turn.** Every commit hash, path, branch, and divergence count must come from command output you just read. `git cat-file -t <hash>` before you cite a hash. Writing "context already verified" above an unverified claim is the failure mode: the receiving agent cannot tell an invented hash from a real one, acts on it, and writes the fiction forward as provenance.
+- Note the two chronicle paths below — `/srv/miadi/episodes/miadi-chronicle` is the vessel. A workspace checkout elsewhere is **not** it, and citing the wrong one produces a brief that is wrong in every commit it names.
+- If a lane already exists: `herdr agent send <pane> "<msg>"` then `herdr pane send-keys <pane> Enter`. Duplicate lanes are a coordination defect, not extra coverage.
+
+*(Forged from the ep250 misfire — a coordinator in this seat dispatched a scout at work five lanes had already finished, under a brief with a fabricated commit hash and the wrong repo.)*
+
 ## Data roots (do not conflate)
 
 - `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — episode ledger;
