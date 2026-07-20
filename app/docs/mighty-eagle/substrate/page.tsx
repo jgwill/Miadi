@@ -168,7 +168,7 @@ export default function SubstratePage() {
           substrate map names real versions and why dependency truth rules exist.
         </p>
         <div className="mt-4">
-          <IssuePill ref="jgwill/Miadi#467" label="Dependency truth rules" />
+          <IssuePill issue="jgwill/Miadi#467" label="Dependency truth rules" />
         </div>
       </Section>
 
@@ -184,7 +184,7 @@ export default function SubstratePage() {
         <div className="font-mono text-xs text-neutral-600 mb-3">Related issues</div>
         <div className="flex flex-wrap gap-2">
           {SUBSTRATE_ISSUE_REFS.map(([issueRef, label]) => (
-            <IssuePill key={issueRef} ref={issueRef} label={label} />
+            <IssuePill key={issueRef} issue={issueRef} label={label} />
           ))}
         </div>
       </footer>

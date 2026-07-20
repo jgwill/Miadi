@@ -71,7 +71,7 @@ export function Pill({ label, value }: { label: string; value: string }) {
  * Renders a full jgwill/Miadi#NNN reference as a link to the issue.
  * A bare #NNN is never rendered — the owner/repo prefix is the whole point.
  */
-export function IssuePill({ ref: issueRef, label }: { ref: string; label?: string }) {
+export function IssuePill({ issue: issueRef, label }: { issue: string; label?: string }) {
   const number = issueRef.split("#")[1] ?? ""
   const href = `https://github.com/jgwill/Miadi/issues/${number}`
   return (

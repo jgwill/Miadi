@@ -217,7 +217,7 @@ export default function YauponPage() {
         <div className="font-mono text-xs text-neutral-600 mb-3">Related issues</div>
         <div className="flex flex-wrap gap-2">
           {YAUPON_ISSUE_REFS.map(([issueRef, label]) => (
-            <IssuePill key={issueRef} ref={issueRef} label={label} />
+            <IssuePill key={issueRef} issue={issueRef} label={label} />
           ))}
         </div>
         <div className="font-mono text-xs text-neutral-600 mt-3">

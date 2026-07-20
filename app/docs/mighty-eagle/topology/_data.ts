@@ -39,6 +39,8 @@ curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 # 3 · record the landed SHA and match it against the herd pin
 git -C ~/.hermes/hermes-agent rev-parse HEAD
 
+# 4 · provider config — see the yaml block below
+
 # 5 · doctor must pass before the service is enabled
 hermes doctor`
 

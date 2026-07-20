@@ -55,7 +55,6 @@ export function DocsSectionNav({ sections = DOCS_SECTIONS, className = "" }: Doc
             <Link
               key={s.id}
               href={s.rootHref}
-              aria-current={isActive ? "true" : undefined}
               className={`shrink-0 flex items-baseline gap-2 rounded-lg px-3 py-1.5 border transition-colors ${
                 isActive
                   ? `${sAccent.bg} ${sAccent.border}`

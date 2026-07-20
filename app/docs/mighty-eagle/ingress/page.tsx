@@ -201,7 +201,7 @@ export default function IngressPage() {
         <div className="font-mono text-xs text-neutral-600 mb-3">Related issues</div>
         <div className="flex flex-wrap gap-2">
           {INGRESS_ISSUE_REFS.map(([issueRef, label]) => (
-            <IssuePill key={issueRef} ref={issueRef} label={label} />
+            <IssuePill key={issueRef} issue={issueRef} label={label} />
           ))}
         </div>
       </footer>

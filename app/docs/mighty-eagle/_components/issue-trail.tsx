@@ -51,7 +51,7 @@ export function IssueTrail({ entries }: { entries: TrailEntry[] }) {
         {filtered.map((e) => (
           <div key={e.ref} className="bg-neutral-900/50 border border-neutral-800 rounded-xl p-4">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <IssuePill ref={e.ref} />
+              <IssuePill issue={e.ref} />
               <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-600">
                 {e.track}
               </span>
