@@ -1,8 +1,15 @@
 import type React from "react"
+import { DocsSectionNav } from "@/components/docs/docs-section-nav"
+
 export default function DocsLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  return <div className="bg-gray-50 dark:bg-gray-900 min-h-screen">{children}</div>
+  return (
+    <div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
+      <DocsSectionNav />
+      {children}
+    </div>
+  )
 }

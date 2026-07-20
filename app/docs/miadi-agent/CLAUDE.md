@@ -23,7 +23,15 @@ Diagrams are authoritative architecture statements, not decorations. When runtim
 | `storyweaver/` | Multi-section interactive RISE/agent ecosystem |
 | `navigator/` | Hermes Navigator surface |
 | `terminal-ios/` | Mobile terminal reference |
-| `tide-live/` | Live Tide surface |
+
+## Sibling Surface
+
+`/docs/mighty-eagle` (`app/docs/mighty-eagle/`) narrates the MightyEagle phase —
+the deployed herd runtime that populated `runtime/hermes-agent`. Miadi-Agent is
+the runtime identity; MightyEagle is the phase that made it real. Both surfaces
+share the dark identity and are reached through the same layout-mounted nav;
+mighty-eagle accents emerald where this surface accents amber. Its working rules
+live in `app/docs/mighty-eagle/CLAUDE.md`.
 
 ## Key Decisions
 
