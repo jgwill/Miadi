@@ -716,7 +716,7 @@ test("multi-line messages cannot re-leak argv through a Command failed message",
     throw execErr
   }
   await assert.rejects(
-    () => sendKeysViaHerdr("w1:p2", "line-one\nsecret-line-two\nsecret-line-three", { runner }),
+    () => sendKeysViaHerdr("w1:p2", "line-one\nsecret-line-two\nsecret-line-three", { runner, gate: openGate }),
     (err: unknown) =>
       err instanceof TideError &&
       err.message.includes("exit code 1") &&
