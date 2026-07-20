@@ -186,7 +186,7 @@ controller:
             console.print(f"[dim]skip[/dim]  {dst}  (already exists; use --force to overwrite)")
             continue
         
-        dst.write_text(content.strip() + "\\n", encoding="utf-8")
+        dst.write_text(content.strip() + "\n", encoding="utf-8")
         console.print(f"[green]wrote[/green] {dst}")
 
     console.print(
@@ -314,6 +314,10 @@ def detect(ctx: click.Context, pane: str | None, cwd: str | None,
     detector = _get_detector(cfg)
 
     if not detector.domains:
+        if fmt == "json":
+            # detectResult contract is detectMatch | null — unconfigured means null, exit 0.
+            click.echo(json.dumps(None))
+            return
         config_root = get_config_dir()
         console.print(
             f"[yellow]No domains configured.[/yellow] "

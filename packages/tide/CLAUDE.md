@@ -12,16 +12,21 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 |-----------|-----------|------|
 | Daemon (Unix socket) | Socket available | `socket.ts` → `daemonRequest()` |
 | CLI (execFile) | Socket unavailable / operator verbs | `client.ts` → `pExecFile(tideBin, args)` |
+| herdr CLI (execFile) | `multiplexer: "herdr"` on `sendKeys`/`peek`, or the `*Herdr` verb family | `herdr.ts` → `runHerdr(args)` — live-verified on herdr 0.7.4 |
 
 - `TIDE_BIN` env var → `which tide` → `LEGACY_TIDE_BIN` fallback (`/home/jgi/anaconda3/bin/tide`)
+- `TIDE_HERDR_BIN` env var → `herdr` on PATH (herdr transport binary)
 - `TIDE_SOCKET` env var for socket path override
 - Socket default mirrors runtime state root: `${MIADI_HOME || ~/.miadi/navigator}/daemon.sock`
 - Operator verbs (`peek`, `steerProposal`, `send`) are CLI-only — daemon does not expose them
+- The `*Herdr` functions (`listHerdrPanes`, `readHerdrPane`, `runInHerdrPane`, `renameHerdrPane`, `waitForHerdrOutput`, `waitForHerdrAgentStatus`, `resolveHerdrPaneId`, …) are part of the stable surface: herdr pane ids are session-scoped (`w1:p2`), so pass `paneLabel` (set via `renameHerdrPane`) and every action re-resolves label → current id
 
 ## Key Files
 
 - `src/client.ts` — Verb implementations, transport switching
+- `src/herdr.ts` — herdr CLI transport (`multiplexer: "herdr"`): steer, read, run, rename, wait, inventory, label→id resolution
 - `src/socket.ts` — Daemon socket connection (`daemonRequest`, `isSocketAvailable`)
+- `src/errors.ts` — `TideError`
 - `src/types.ts` — `ContextSnapshot`, `TideTerminalsResult`, etc.
 - `src/index.ts` — Public exports
 

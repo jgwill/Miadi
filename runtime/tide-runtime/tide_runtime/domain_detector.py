@@ -71,7 +71,7 @@ class DomainDetector:
             self._domains = []
             return self._domains
 
-        entries = raw.get("domains", [])
+        entries = raw.get("domains") or []
         domains = []
         for entry in entries:
             relations = [

@@ -15,13 +15,16 @@ function paneCommand(eventLogDir: string, paneId: string): string {
 export class TmuxBackend implements MuxBackend {
   readonly descriptor = {
     name: "tmux",
-    transport: "control-mode",
+    // One-shot CLI argv, not tmux control mode (-CC) — nothing here speaks the
+    // control-mode protocol, and pane "events" are tail -F pipes, not tmux
+    // notifications (EP152 capability matrix, lanes/tmux-compatibility.md).
+    transport: "cli",
     capabilities: {
       createSessions: true,
       persistentSessions: true,
       structuredInventory: true,
       agentStatus: false,
-      eventSubscription: true
+      eventSubscription: false
     }
   } as const;
 

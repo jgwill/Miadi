@@ -104,11 +104,45 @@ export interface TideDetectMatch {
 
 export type TideDetectResult = TideDetectMatch | null
 
-export interface TidePeekResult {
-  pane?: string
-  lines?: string[]
+/**
+ * Peek response for a tmux pane, covenanted from the live EP152 cockpit
+ * receipt (the previously documented `pane?`/`lines?` fields were fiction —
+ * live 0.9.30 returns `{target, resolved, content}`). Absent discriminator
+ * means tmux. Kept loose: the route owns field evolution.
+ */
+export interface TideTmuxPeekResult {
+  multiplexer?: "tmux"
+  /** Resolved tmux pane target (e.g. "%13"). */
+  target: string
+  /** Resolved pane identity observed live: session/window/pane/cwd/pid plus attach/switch/select commands. Shape owned by the route; not yet independently covenanted. */
+  resolved: Record<string, unknown>
+  /** Captured scrollback text. */
+  content: string
   [key: string]: unknown
 }
+
+/**
+ * Peek response for a herdr pane, covenanted from the live EP152 cockpit
+ * receipt. When addressed by pane label, the resolved session-scoped id is
+ * surfaced in `pane`.
+ */
+export interface TideHerdrPeekResult {
+  multiplexer: "herdr"
+  /** Resolved herdr pane id (e.g. "w7:p4"). */
+  pane: string
+  /** Captured lines. */
+  lines: string[]
+  /** Captured text joined. */
+  text: string
+  [key: string]: unknown
+}
+
+/**
+ * Discriminated union on `multiplexer`; an absent discriminator means the
+ * tmux variant. Two live wire shapes exist for one endpoint (EP152
+ * cockpit-dogfood §1.4); this union covenants both without unifying them.
+ */
+export type TidePeekResult = TideTmuxPeekResult | TideHerdrPeekResult
 
 export interface TideSteerResult {
   [key: string]: unknown
@@ -167,6 +201,99 @@ export interface TideHerdrSendKeysResult {
 
 /** Discriminated union on `multiplexer`; an absent discriminator means the tmux variant. */
 export type TideSendKeysResult = TideTmuxSendKeysResult | TideHerdrSendKeysResult
+
+// ── herdr transport envelopes (herdr owns these shapes — typed loose) ───────
+
+/**
+ * One row from `herdr pane list` (fields observed live on herdr 0.7.4, EP137).
+ * `label` appears only after `herdr pane rename`; rows carry
+ * `terminal_title`/`terminal_title_stripped`, never `title`.
+ */
+export interface TideHerdrPaneInfo {
+  /** Session-scoped herdr pane id (e.g. "w1:p2"). */
+  pane_id?: string
+  /** Durable pane label set via `herdr pane rename` — the field label→id resolution matches. */
+  label?: string
+  focused?: boolean
+  agent_status?: TideAgentStatus | string
+  workspace_id?: string
+  tab_id?: string
+  cwd?: string
+  terminal_title?: string
+  terminal_title_stripped?: string
+  [key: string]: unknown
+}
+
+/** One row from `herdr workspace list` (loose — herdr owns the shape). */
+export interface TideHerdrWorkspaceInfo {
+  /** Session-scoped herdr workspace id (e.g. "w1"). */
+  workspace_id?: string
+  label?: string
+  focused?: boolean
+  [key: string]: unknown
+}
+
+/**
+ * One row from `herdr tab list` (loose — herdr owns the shape).
+ * `workspace_id` is annotated by getHerdrInventory; raw tab rows may not
+ * carry it.
+ */
+export interface TideHerdrTabInfo {
+  /** Session-scoped herdr tab id (e.g. "w1:t1"). */
+  tab_id?: string
+  label?: string
+  workspace_id?: string
+  [key: string]: unknown
+}
+
+/**
+ * One-call herdr inventory snapshot (getHerdrInventory) for cockpit surfaces:
+ * workspaces + panes, tabs on request. Ids are session-scoped — snapshots go
+ * stale across herdr restarts; durable addressing is by pane label.
+ */
+export interface TideHerdrInventory {
+  multiplexer: "herdr"
+  /** ISO timestamp of the snapshot. */
+  captured_at: string
+  workspaces: TideHerdrWorkspaceInfo[]
+  panes: TideHerdrPaneInfo[]
+  /** Present only when tabs were requested (extra CLI spawns per workspace). */
+  tabs?: TideHerdrTabInfo[]
+}
+
+/**
+ * Envelope printed by `herdr wait output` on a hit (herdr 0.7.4, EP137):
+ * `result.type` is "output_matched" with `matched_line` and a read transcript
+ * block. On timeout herdr exits 1 with error JSON on stderr — that path
+ * surfaces as a TideError, never as this shape.
+ */
+export interface TideHerdrWaitOutputResult {
+  id?: string
+  result?: {
+    type?: string
+    matched_line?: string
+    pane_id?: string
+    workspace_id?: string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
+/**
+ * EVENT envelope printed by `herdr wait agent-status` on a hit (herdr 0.7.4,
+ * EP137) — NOT a result envelope. On timeout herdr exits 1 with plain text on
+ * stderr — that path surfaces as a TideError.
+ */
+export interface TideHerdrAgentStatusEvent {
+  event?: string
+  data?: {
+    pane_id?: string
+    workspace_id?: string
+    agent_status?: TideAgentStatus | string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
 
 // ── Episode lane and continuation contracts ────────────────────────────────
 

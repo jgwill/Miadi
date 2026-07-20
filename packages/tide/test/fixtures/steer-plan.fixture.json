@@ -1,0 +1,79 @@
+{
+  "$comment": "EP152 gate G5 — cross-language steer-plan fixture. Byte-frozen argv for the tmux steer path, asserted by BOTH packages/tide/test/steer-plan-fixture.test.ts (node) and runtime/tide-runtime/tests/test_tide_covenant_fixtures.py (python). Commands are stored WITHOUT the executable: @miadi/tide's buildSendKeysPlan returns exactly these arrays; tide_runtime's build_operator_send_plan must produce ['tmux', ...command]. cross_language_cases use %-prefixed panes (both sides accept them verbatim); ts_normalization_cases cover @miadi/tide-only pane normalization.",
+  "captured": {
+    "episode": "EP152",
+    "host": "gaia",
+    "date": "2026-07-18",
+    "tmux": "3.4",
+    "ironsilk": "0.9.30"
+  },
+  "cross_language_cases": [
+    {
+      "name": "plain message, submit",
+      "pane": "%56",
+      "message": "hello world",
+      "submit": true,
+      "expected": {
+        "target": "%56",
+        "message": "hello world",
+        "submitted": true,
+        "literal_command": ["send-keys", "-l", "-t", "%56", "hello world"],
+        "submit_command": ["send-keys", "-t", "%56", "C-m"]
+      }
+    },
+    {
+      "name": "shell metacharacters stay literal (live-verified EP152: quotes, semicolon, $HOME reach the pane verbatim)",
+      "pane": "%7",
+      "message": "echo \"a; b\" 'c' $HOME EP152_LITERAL",
+      "submit": true,
+      "expected": {
+        "target": "%7",
+        "message": "echo \"a; b\" 'c' $HOME EP152_LITERAL",
+        "submitted": true,
+        "literal_command": ["send-keys", "-l", "-t", "%7", "echo \"a; b\" 'c' $HOME EP152_LITERAL"],
+        "submit_command": ["send-keys", "-t", "%7", "C-m"]
+      }
+    },
+    {
+      "name": "percent and backslash sequences pass through untouched (live-verified: printf %s \\n)",
+      "pane": "%16",
+      "message": "printf 'EP152_PROBE_OK:%s\\n' done",
+      "submit": true,
+      "expected": {
+        "target": "%16",
+        "message": "printf 'EP152_PROBE_OK:%s\\n' done",
+        "submitted": true,
+        "literal_command": ["send-keys", "-l", "-t", "%16", "printf 'EP152_PROBE_OK:%s\\n' done"],
+        "submit_command": ["send-keys", "-t", "%16", "C-m"]
+      }
+    }
+  ],
+  "ts_normalization_cases": [
+    {
+      "name": "bare index gains % prefix, submit:false leaves text unsubmitted",
+      "pane": "56",
+      "message": "ls -la",
+      "submit": false,
+      "expected": {
+        "target": "%56",
+        "message": "ls -la",
+        "submitted": false,
+        "literal_command": ["send-keys", "-l", "-t", "%56", "ls -la"],
+        "submit_command": null
+      }
+    },
+    {
+      "name": "surrounding whitespace trimmed from pane reference",
+      "pane": "  7 ",
+      "message": "echo hi",
+      "submit": true,
+      "expected": {
+        "target": "%7",
+        "message": "echo hi",
+        "submitted": true,
+        "literal_command": ["send-keys", "-l", "-t", "%7", "echo hi"],
+        "submit_command": ["send-keys", "-t", "%7", "C-m"]
+      }
+    }
+  ]
+}

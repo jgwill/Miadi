@@ -41,8 +41,16 @@ import {
   TideDaemonError,
 } from "./socket"
 import { TideError } from "./errors"
-import { sendKeysViaHerdr } from "./herdr"
+import {
+  HERDR_PANE_ID_PATTERN,
+  buildHerdrSendKeysPlan,
+  readHerdrPane,
+  resolveHerdrPaneId,
+  sendKeysViaHerdr,
+} from "./herdr"
 import type { HerdrCommandRunner } from "./herdr"
+import { requireSteerGate, acceptGateOverrides } from "./steer-gate"
+import type { SteerGateOverrides } from "./steer-gate"
 
 const pExecFile = promisify(execFile)
 
@@ -204,8 +212,29 @@ export function detect(opts: DetectOptions = {}): Promise<TideDetectResult> {
   return runTideJson<TideDetectResult>(args, { timeoutMs: 8_000, ...opts })
 }
 
-/** Operator cockpit — read scrollback for a pane without attaching. `pane` is the numeric index (no `%`). */
-export function peek(pane: string, lines = 30, opts?: TideRunOptions): Promise<TidePeekResult> {
+export interface PeekOptions extends TideRunOptions {
+  /** Absent or "tmux" keeps the historical tide-runtime peek; "herdr" reads via `herdr pane read`. */
+  multiplexer?: Multiplexer
+  /** herdr only: durable pane label, re-resolved to the current pane id at action time. */
+  paneLabel?: string
+  /** herdr only: injected command runner (tests). */
+  runner?: HerdrCommandRunner
+}
+
+/**
+ * Operator cockpit — read scrollback for a pane without attaching. tmux path:
+ * `pane` is the numeric index (no `%`). herdr path (`multiplexer: "herdr"`):
+ * `pane` is a herdr pane id (or pass `paneLabel`), and the recent-unwrapped
+ * text comes back split into `lines`.
+ */
+export async function peek(pane: string, lines = 30, opts: PeekOptions = {}): Promise<TidePeekResult> {
+  if (opts.multiplexer === "herdr") {
+    // Resolve the label here so the result reports the CURRENT pane id, not
+    // the raw (possibly empty) pane argument. Same CLI cost: one list + one read.
+    const target = opts.paneLabel ? await resolveHerdrPaneId(opts.paneLabel, opts) : pane
+    const text = await readHerdrPane(target, lines, { ...opts, paneLabel: undefined })
+    return { multiplexer: "herdr", pane: target, lines: text.split("\n"), text }
+  }
   return runTideJson<TidePeekResult>(
     ["operator", "peek", `%${pane}`, "--lines", String(lines), "--format", "json"],
     { timeoutMs: 8_000, ...opts },
@@ -277,6 +306,27 @@ export interface SendKeysOptions extends TideRunOptions {
   paneLabel?: string
   /** herdr only: injected command runner (tests). */
   runner?: HerdrCommandRunner
+  /**
+   * Steer-gate probe overrides (test seam / cockpit injection). The gate
+   * itself cannot be disabled — these only answer its three questions
+   * (live target, ACTIVE_CONTROLLER posture, interactive TTY). See
+   * steer-gate.ts (EP152 wave-2 W1).
+   */
+  gate?: SteerGateOverrides
+}
+
+/**
+ * Steer-gate liveness probe for the tmux path: the `%N` target must appear in
+ * the CURRENT `tmux list-panes -a` inventory (the direct-transport analog of
+ * the Python gate's `resolution_status == "resolved"`). Read-only.
+ */
+async function tmuxTargetResolved(
+  target: string,
+  bin: string,
+  runOpts: { timeout: number; cwd?: string },
+): Promise<boolean> {
+  const { stdout } = await pExecFile(bin, ["list-panes", "-a", "-F", "#{pane_id}"], runOpts)
+  return stdout.split("\n").some((line) => line.trim() === target)
 }
 
 /**
@@ -309,6 +359,11 @@ export function buildSendKeysPlan(
  * separate `C-m` submits it. If the literal step succeeds but the submit step
  * fails, the text is already on the pane's prompt (unsubmitted) — the thrown
  * `TideError` names which step failed so the caller can surface that partial state.
+ *
+ * Execution is steer-gated (EP152 wave-2 W1, both multiplexers): live-resolved
+ * target + ACTIVE_CONTROLLER posture + interactive TTY (or approval-fronted
+ * `TIDE_ALLOW_NON_INTERACTIVE_RUN=1`) — the same 3-part boundary as
+ * `tide operator send --run`. `buildSendKeysPlan` stays ungated (dry-run).
  */
 export async function sendKeys(
   pane: string,
@@ -320,10 +375,31 @@ export async function sendKeys(
   if (opts.multiplexer === "herdr") {
     return sendKeysViaHerdr(pane, message, opts)
   }
+  // herdr-only options on the tmux path would silently steer the raw tmux
+  // pane — the wrong-pane hazard labels exist to prevent. Fail loudly instead.
+  if (opts.paneLabel !== undefined || opts.runner !== undefined) {
+    throw new TideError(
+      `sendKeys: "paneLabel"/"runner" are herdr-only options — pass multiplexer: "herdr"`,
+    )
+  }
+  // Wrong-multiplexer dispatch assertion (EP152 wave-2 W2): a herdr-shaped id
+  // on the tmux path would be blindly %-prefixed into a bogus tmux target
+  // ("%w1:p2") — or worse, parse as tmux session:window syntax. Fail loudly.
+  if (HERDR_PANE_ID_PATTERN.test(pane.trim())) {
+    throw new TideError(
+      `"${pane.trim()}" is a herdr pane id but the tmux path was selected — pass multiplexer:"herdr" to steer herdr panes`,
+    )
+  }
   const submit = opts.submit ?? true
   const plan = buildSendKeysPlan(pane, message, submit)
   const bin = resolveTmuxBin()
   const runOpts = { timeout: opts.timeoutMs ?? 10_000, cwd: opts.cwd }
+  const gate = acceptGateOverrides(opts.gate)
+  await requireSteerGate({
+    ...gate,
+    target: plan.target,
+    resolveTarget: gate.resolveTarget ?? (() => tmuxTargetResolved(plan.target, bin, runOpts)),
+  })
   try {
     await pExecFile(bin, plan.literal_command, runOpts)
   } catch (err) {
@@ -465,13 +541,21 @@ export async function listPendingApprovals(
   }
 }
 
-/** Build a steer plan with lane context (wraps buildSendKeysPlan, adds lane_id). */
+/**
+ * Build a steer plan with lane context (adds lane_id). Dispatches on the
+ * pane-target format: contract-legal herdr targets like "w1:p2" (see
+ * `EpisodeLane.pane_target`) get a herdr plan — the tmux normalizer would
+ * otherwise mangle them into garbage like "%w1:p2". The two id grammars are
+ * disjoint (tmux: `%?digits`), so format detection is unambiguous.
+ */
 export function buildEpisodeSteerPlan(
   laneId: string,
   pane: string,
   message: string,
   submit = true,
-): ReturnType<typeof buildSendKeysPlan> & { lane_id: string } {
-  const plan = buildSendKeysPlan(pane, message, submit)
+): TideSendKeysResult & { lane_id: string } {
+  const plan = HERDR_PANE_ID_PATTERN.test(pane.trim())
+    ? buildHerdrSendKeysPlan(pane, message, submit)
+    : buildSendKeysPlan(pane, message, submit)
   return { ...plan, lane_id: laneId }
 }

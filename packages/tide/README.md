@@ -64,15 +64,80 @@ resolved via `TIDE_TMUX_BIN` -> `tmux` on `PATH`.
 herdr pane ids (`"w1:p2"` as of herdr 0.7; legacy `"1-2"` accepted) are **session-scoped** —
 they reset on herdr restart, and a stale id fails loudly with `pane_not_found`. Pass `paneLabel`
 (set via `herdr pane rename`) and the client re-resolves label → current id via
-`herdr pane list` before **every** action. Additional verbs:
-`runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `waitForHerdrOutput`,
-`waitForHerdrAgentStatus`, `listHerdrPanes/Workspaces/Tabs`. Binary resolution:
-`TIDE_HERDR_BIN` → `herdr` on `PATH`.
+`herdr pane list` before **every** action; duplicate labels throw rather than guess. Additional
+verbs: `runInHerdrPane`, `readHerdrPane` (recent-unwrapped text), `renameHerdrPane` (sets the
+durable label), `waitForHerdrOutput` (typed `TideHerdrWaitOutputResult`),
+`waitForHerdrAgentStatus` (typed `TideHerdrAgentStatusEvent` — live hits print an event
+envelope), `listHerdrPanes/Workspaces/Tabs`, and `getHerdrInventory({ includeTabs? })` — the
+one-call snapshot (`TideHerdrInventory`: workspaces + panes, tabs on request) behind
+`GET /api/tide/herdr`, so cockpit routes stay thin. `peek(pane, lines, { multiplexer: "herdr" })`
+reads herdr scrollback through the stable peek verb. Pane-id segments are alphanumeric
+(`w2:pE` past `p9`). Binary resolution: `TIDE_HERDR_BIN` → `herdr` on `PATH`.
 
 > **Readiness: `live-verified`.** Smoked against a real herdr 0.7.4 instance (EP137
 > herdr-smoke lane, 2026-07-16) — inventory parsing, send-text/send-keys, pane run, read,
 > wait output (hit + timeout exit codes), agent-status, and label→id resolution — in
 > addition to the injected-runner tests in `test/herdr.test.ts`.
+
+#### Observer inventory + capability advertisement (EP152, live-verified)
+
+```ts
+import { getHerdrSnapshot, describeHerdrCapabilities } from "@miadi/tide"
+
+const snap = await getHerdrSnapshot()
+// `herdr api snapshot` — the whole observer inventory in ONE socket round-trip
+// (socket method session.snapshot): workspaces, tabs, panes, detected agents,
+// the focus triple, and the server's version/protocol. Read-only, consistent
+// (no tearing across a workspace/tab/pane list stitch).
+
+const caps = await describeHerdrCapabilities()
+// `herdr api schema --json` — capability advertisement DERIVED from the live
+// schema document: { available, protocol, schema_version, methods[] } plus
+// deterministic boolean views (inventory, snapshot, labels, agents,
+// wait_output, wait_events, lifecycle_advertised). `lifecycle_authorized` is
+// constant false: the server ADVERTISING workspace.close does not authorize
+// this client to drive it — that flips only when the closure-receipts ladder
+// lands as code. Never throws: a failed probe returns { available: false,
+// reason } — safe for /api/tide/health.
+```
+
+Live receipts (herdr 0.7.4, protocol 16, EP152 2026-07-18): 85 advertised socket
+methods, all seven derived flags true, snapshot of 7 workspaces / 22 tabs / 44
+panes / 21 agents. That smoke also showed pane ids go **alphanumeric** past `p9`
+(`w2:pE`, `w7:pA`) — herdr's own schema types `pane_id` as a plain string — so the
+client id pattern accepts the family agreed with `@miadi/tide-contract` 0.2.3:
+`w[0-9A-Za-z]+:p[0-9A-Za-z]+` (the dashed legacy form stays digits-only).
+
+#### Steer gate — ACTIVE_CONTROLLER + TTY + live target (EP152 wave-2)
+
+Every steer **execution** (`sendKeys` tmux + herdr, `sendKeysViaHerdr`,
+`runInHerdrPane`) passes the 3-part gate ported from the Python runtime's
+`tide operator send --run` boundary (`src/steer-gate.ts`):
+
+1. **live-resolved target** — the pane must appear in the CURRENT multiplexer
+   inventory (`tmux list-panes -a` / `herdr pane list`; label resolution counts
+   as live proof);
+2. **ACTIVE_CONTROLLER posture** — `mode: controller` in
+   `${MIADI_HOME|~/.miadi/navigator}/config.yml`, with the controller TTL lease
+   applied on every read (an expired lease reads as observer, fail-closed);
+3. **interactive local TTY** — or `TIDE_ALLOW_NON_INTERACTIVE_RUN=1` set by an
+   approval-queue-fronted service after its own review.
+
+A refused steer throws `TideError` naming **every** failed check and never
+touches the multiplexer. Plan builders (`buildSendKeysPlan`,
+`buildHerdrSendKeysPlan`) stay ungated — dry-run is the covenant's default
+posture. `evaluateSteerGate`/`requireSteerGate`/`readNavigatorPosture` are
+exported for `/api/tide/health`-style surfaces. The `gate` option injects
+probes (tests, first-party wiring); it cannot disable the gate, and overrides
+are only accepted when branded by `trustSteerGateProbes()` — which is NOT on
+the package surface (direct module import only; the brand is a module-private
+non-enumerable Symbol, so JSON/request-derived gate options are structurally
+refused).
+
+Label hardening (same wave): resolution is NFC-normalized, label-only (the
+`title` fallback is gone), **duplicate labels are a hard refusal**, and
+`{ workspace: "w7" }` scopes resolution. Wrong-multiplexer dispatch fails
+loudly in both directions (a herdr-shaped id on the tmux path and vice versa).
 
 `getTerminals` and `detect` are the read-only surface behind `GET /api/tide/terminals`
 and `GET /api/tide/detect` — the typed half of operator-terminal triage and manual
@@ -114,11 +179,13 @@ Newline-delimited JSON over a Unix socket. Request
 (mirrors the runtime's `get_config_dir()`). Binary resolution for the CLI fallback:
 `TIDE_BIN` → `which tide` → legacy `/home/jgi/anaconda3/bin/tide`.
 
-## Operator-cockpit surface (next)
+## Operator-cockpit surface
 
-`describeTransport()` + `pingDaemon()` are the building blocks for a `GET /api/tide/health`
-endpoint so a Hermes/Ava/Miadi session can see *which transport is live and whether the daemon is
-answering* before it reads context or proposes a steer. See the foundations plan.
+`describeTransport()` + `pingDaemon()` back the shipped `GET /api/tide/health` route, so a
+Hermes/Ava/Miadi session can see *which transport is live and whether the daemon is answering*
+before it reads context or proposes a steer. The cockpit routes (`steer`, `peek`, `detect`,
+`terminals`) are still tmux-only — herdr reachability from `/api/tide/*` is tracked in
+jgwill/Miadi#494.
 
 ## Tests
 

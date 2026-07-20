@@ -22,6 +22,7 @@ import type {
   TideSendKeysResult,
   TideTmuxSendKeysResult,
   TideHerdrSendKeysResult,
+  TideHerdrInventory,
   EpisodeLane,
 } from "../src/index"
 
@@ -55,8 +56,10 @@ function patternOf(def: string, prop: string): RegExp {
 }
 
 const TMUX_TARGETS = ["%76", "76", "%0", "142"]
-// "w1:p2" is the live herdr 0.7 format (EP137 smoke); "1-2" is the legacy form.
-const HERDR_TARGETS = ["w1:p2", "w12:p34", "w0:p0", "1-2", "12-34", "0-0"]
+// "w1:p2" is the live herdr 0.7 format (EP137 smoke); segments are
+// alphanumeric — pane suffixes go "w2:pE" past p9 (live inventory,
+// 2026-07-18). "1-2" is the legacy form.
+const HERDR_TARGETS = ["w1:p2", "w12:p34", "w0:p0", "w2:pE", "w2:pJ", "1-2", "12-34", "0-0"]
 const INVALID_TARGETS = ["", "%", "abc", "1-", "-2", "%1-2", "1-2-3", "1:2", "1 2", "w1:t1", "w1p2", "w1:", ":p2"]
 
 test("widened pane-target patterns accept both tmux and herdr formats", () => {
@@ -142,6 +145,21 @@ test("typed fixtures satisfy the schema variants they discriminate to", () => {
   }
   assert.deepEqual(argvOf(tmuxResult), tmuxResult.literal_command)
   assert.deepEqual(argvOf(herdrResult), herdrResult.literal_command)
+})
+
+test("herdr inventory fixture carries every schema-required key", () => {
+  const inventory: TideHerdrInventory = {
+    multiplexer: "herdr",
+    captured_at: "2026-07-18T00:00:00.000Z",
+    workspaces: [{ workspace_id: "w1", label: "mightyeagle" }],
+    panes: [{ pane_id: "w1:p2", label: "tide-lane", agent_status: "working" }],
+    tabs: [{ tab_id: "w1:t1", label: "main", workspace_id: "w1" }],
+  }
+  const required = schema.$defs.herdrInventory?.required ?? []
+  assert.ok(required.length >= 4, "herdrInventory must declare required keys")
+  for (const key of required) {
+    assert.ok(key in inventory, `inventory fixture missing schema-required key "${key}"`)
+  }
 })
 
 test("episode lanes accept herdr pane targets with labels and agent status", () => {
