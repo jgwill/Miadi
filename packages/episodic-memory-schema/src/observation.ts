@@ -27,7 +27,14 @@ export interface EpisodeIdentityCandidate {
   value: string
 }
 
-export type ArtifactKind = "audio" | "transcript" | "image" | "text" | "other"
+export type ArtifactKind =
+  | "audio"
+  | "transcript"
+  | "image"
+  | "text"
+  | "midi"
+  | "video"
+  | "other"
 
 export interface ArtifactReference {
   id: string
@@ -67,6 +74,42 @@ export interface EpisodeSourceMetadata {
   primaryIssue?: string
 }
 
+/**
+ * One movement of a composition — the song-form unit a musician edits.
+ *
+ * `chords` is deliberately typed as a union: the current editor writes an
+ * array, older manifests and the documented schema write a delimited string.
+ * Both are real in the corpus, so neither is normalized away here.
+ */
+export interface CompositionSection {
+  name?: string
+  chords?: string[] | string
+  bpm?: number
+  lyrics?: string
+  strum?: string
+  /** Per-note MIDI arrays are summarized; the raw array stays in unmappedFields. */
+  midi?: { source?: string; noteCount?: number; duration?: number }
+  unmappedFields: Record<string, unknown>
+}
+
+/**
+ * The songwriting layer of a composition manifest.
+ *
+ * Present only when the source carried musical fields. Absent is meaningful —
+ * it distinguishes a hand-authored manifest that never had them from one whose
+ * musician left them at defaults.
+ */
+export interface CompositionMusicalMetadata {
+  /** Derived by the writer as the flat union of every section's chords. */
+  chords?: string[]
+  sections?: CompositionSection[]
+  rhythm?: string
+  bpm?: number | null
+  bpmDetected?: boolean
+  key?: string
+  capo?: string
+}
+
 export interface EpisodeObservation {
   id: string
   zone: EpisodeSourceZone
@@ -76,6 +119,8 @@ export interface EpisodeObservation {
   artifacts: ArtifactReference[]
   relations: EpisodeRelation[]
   diagnostics: CompatibilityDiagnostic[]
+  /** Present only for sources carrying musical metadata. */
+  musical?: CompositionMusicalMetadata
   /** Source fields that were preserved but not structurally projected. */
   unmappedFields: Record<string, unknown>
 }

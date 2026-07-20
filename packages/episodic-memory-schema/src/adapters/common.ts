@@ -91,7 +91,9 @@ export function inferArtifactKind(
   defaultKind: ArtifactKind = "other",
 ): ArtifactKind {
   const lower = filename.toLowerCase()
-  if (/\.(?:mp3|m4a|wav|ogg|flac|aac)$/.test(lower)) return "audio"
+  if (/\.(?:mid|midi)$/.test(lower)) return "midi"
+  if (/\.(?:mp4|mov|webm|mkv|avi)$/.test(lower)) return "video"
+  if (/\.(?:mp3|m4a|wav|ogg|flac|aac|opus|amr)$/.test(lower)) return "audio"
   if (/\.(?:png|jpe?g|gif|webp|bmp|svg)$/.test(lower)) return "image"
   if (/(?:transcript|transcription)/.test(lower)) return "transcript"
   if (/\.(?:md|mdx|txt|text|yaml|yml|json|twee|html?|sh)$/.test(lower)) return "text"

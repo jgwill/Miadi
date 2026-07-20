@@ -4,3 +4,19 @@ export * from "./observation.js"
 export * from "./adapters/composition.js"
 export * from "./adapters/episode-yaml.js"
 export * from "./adapters/directory.js"
+
+/**
+ * Shared source-reading helpers, exported so downstream packages read paths and
+ * infer identity the same way this package does rather than forking a second,
+ * drifting copy of the traversal validator.
+ */
+export {
+  inferArtifactKind,
+  extractEpisodeNumber,
+  validateRelativePath,
+  tryValidateRelativePath,
+  resolveSiblingPath,
+  resolveChildPath,
+  observationId,
+  pathBasename,
+} from "./adapters/common.js"
