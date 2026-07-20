@@ -15,7 +15,7 @@
     "src"
   ],
   "dependencies": {
-    "@miadi/tide-contract": "0.2.3"
+    "@miadi/tide-contract": "0.2.4"
   },
   "scripts": {
     "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-tide-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/packages/tide/test/*.test.js"

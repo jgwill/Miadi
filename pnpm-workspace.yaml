@@ -39,8 +39,8 @@ minimumReleaseAgeExclude:
   - '@medicine-wheel/app@0.4.13 || 0.5.0'
   - '@medicine-wheel/narrative-cluster@0.4.13 || 0.5.0'
   - '@medicine-wheel/perception-layer@0.4.13 || 0.5.0'
-  - '@miadi/tide-contract@0.2.0 || 0.2.1 || 0.2.2 || 0.2.3'
-  - '@miadi/tide@0.2.0 || 0.2.1 || 0.2.2 || 0.2.3'
+  - '@miadi/tide-contract@0.2.0 || 0.2.1 || 0.2.2 || 0.2.3 || 0.2.4'
+  - '@miadi/tide@0.2.0 || 0.2.1 || 0.2.2 || 0.2.3 || 0.3.0'
   - '@miadi/hermes-conductor@0.1.2'
   - '@medicine-wheel/mcp@4.5.0'
 
