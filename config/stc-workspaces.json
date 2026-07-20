@@ -844,6 +844,43 @@
       },
       "createdAt": "2026-04-27T16:03:49.850Z",
       "updatedAt": "2026-04-27T16:03:49.850Z"
+    },
+    {
+      "id": "jgwill-eury",
+      "repository": "jgwill/eury",
+      "localPath": "/opt/eury",
+      "description": "Relating to jgwill/gaia, it is the system that got constructed with @Gerico1007 and @guillaumedescoteauxisabelle (formely @jgwill to be replaced by a bot) and will be part of miadi-chronicle://259 and the jgwill/mamu Chimera's narrative",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md",
+          "STCKIN.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stckin": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-07-20T20:26:34.903Z",
+      "updatedAt": "2026-07-20T20:26:34.903Z"
     }
   ],
   "defaults": {
