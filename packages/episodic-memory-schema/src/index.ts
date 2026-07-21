@@ -1,6 +1,7 @@
 export * from "./types.js"
 export * from "./narrative.js"
 export * from "./observation.js"
+export * from "./chronicle-manifest.js"
 export * from "./adapters/composition.js"
 export * from "./adapters/episode-yaml.js"
 export * from "./adapters/directory.js"

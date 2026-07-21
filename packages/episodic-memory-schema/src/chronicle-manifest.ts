@@ -1,0 +1,154 @@
+/**
+ * The chronicle catalog — a list-of-episodes zone the app `/chronicle` surface
+ * and forgewright read identically (jgwill/Miadi#506, #507).
+ *
+ * Filesystem-free, like the rest of this package: it observes already-collected
+ * per-episode inputs (a folder name, and — when the episode is structured — its
+ * observed `episode.yaml`) and assembles the manifest. The enumerator that walks
+ * the chronicle root on disk and produces these inputs lives in
+ * `@miadi/inquiry-weave` (`catalog.ts`); this module only shapes and validates
+ * what it is handed, so the app and forgewright never fork the read-side.
+ */
+
+import type {
+  CompatibilityDiagnostic,
+  EpisodeObservation,
+  EpisodeRelation,
+} from "./observation.js"
+
+/** The medicine-wheel parent every chronicle episode node hangs under. */
+export const CHRONICLE_PARENT_NODE_ID = "chronicle:miadi-chronicle"
+export const CHRONICLE_SERIES = "miadi-chronicle"
+
+/**
+ * The medicine-wheel projection id for one episode.
+ * Mirrors `@miadi/inquiry-weave`'s `episodeNodeId` — the shared convention both
+ * the writer and the readers key on. Keyed on the folder name, never the number
+ * (numbers collide; folder names do not).
+ */
+export function chronicleEpisodeNodeId(name: string): string {
+  return `chronicle:${name}`
+}
+
+/** One row of the chronicle catalog, as both renderers consume it. */
+export interface EpisodeManifestEntry {
+  /** Folder basename — the true key. */
+  name: string
+  /** Medicine-wheel node id, `chronicle:<name>`. */
+  nodeId: string
+  /** Path relative to the chronicle root, `<name>/episode.yaml`. */
+  relativePath: string
+  /** Episode number when parseable from the folder name; may collide. */
+  number?: number
+  slug?: string
+  date?: string
+  title?: string
+  status?: string
+  type?: string
+  /** Lineage edges (`continues_from` / `relates_to` / `branch_of`) when structured. */
+  relations: EpisodeRelation[]
+  /** True when a structured `episode.yaml` was observed (vs. name-only). */
+  structured: boolean
+}
+
+/** What the enumerator collects per folder before manifest assembly. */
+export interface ChronicleManifestEntryInput {
+  name: string
+  number?: number
+  slug?: string
+  date?: string
+  /** Present when the episode carried a structured `episode.yaml`. */
+  observation?: EpisodeObservation
+}
+
+export interface ChronicleManifest {
+  zone: "chronicle"
+  series: string
+  /** Medicine-wheel parent node id all entries hang under. */
+  parentNodeId: string
+  generatedAt?: string
+  episodes: EpisodeManifestEntry[]
+  diagnostics: CompatibilityDiagnostic[]
+}
+
+export interface ObserveChronicleManifestOptions {
+  series?: string
+  parentNodeId?: string
+  /** When provided, stamps `generatedAt`; omit for a deterministic manifest. */
+  now?: () => Date
+}
+
+function readStringField(fields: Record<string, unknown>, key: string): string | undefined {
+  const value = fields[key]
+  return typeof value === "string" && value.trim() !== "" ? value : undefined
+}
+
+/**
+ * Assemble a ChronicleManifest from per-episode inputs.
+ *
+ * Non-destructive and compatibility-first: name-only episodes (the older
+ * `script.md` era) are catalogued alongside structured ones; observation
+ * diagnostics are lifted and path-scoped; number collisions are reported as an
+ * `info` diagnostic, never dropped. Output is ordered by folder name so the
+ * manifest is stable across runs.
+ */
+export function observeChronicleManifest(
+  inputs: readonly ChronicleManifestEntryInput[],
+  options: ObserveChronicleManifestOptions = {},
+): ChronicleManifest {
+  const series = options.series ?? CHRONICLE_SERIES
+  const parentNodeId = options.parentNodeId ?? CHRONICLE_PARENT_NODE_ID
+  const diagnostics: CompatibilityDiagnostic[] = []
+
+  const episodes: EpisodeManifestEntry[] = inputs.map((input) => {
+    const obs = input.observation
+    const entry: EpisodeManifestEntry = {
+      name: input.name,
+      nodeId: chronicleEpisodeNodeId(input.name),
+      relativePath: `${input.name}/episode.yaml`,
+      number: input.number,
+      slug: input.slug,
+      date: input.date ?? obs?.sourceMetadata.date,
+      title: obs?.sourceMetadata.title,
+      status: obs?.sourceMetadata.status,
+      type: obs ? readStringField(obs.unmappedFields, "type") : undefined,
+      relations: obs?.relations ?? [],
+      structured: obs !== undefined,
+    }
+    if (obs) {
+      for (const d of obs.diagnostics) {
+        diagnostics.push({ ...d, path: d.path ?? input.name })
+      }
+    }
+    return entry
+  })
+
+  const byNumber = new Map<number, string[]>()
+  for (const e of episodes) {
+    if (e.number === undefined) continue
+    const names = byNumber.get(e.number) ?? []
+    names.push(e.name)
+    byNumber.set(e.number, names)
+  }
+  for (const [num, names] of byNumber) {
+    if (names.length > 1) {
+      diagnostics.push({
+        level: "info",
+        code: "chronicle.episode-number-collision",
+        message: `episode number ${num} is shared by ${names.length} folders; the folder name is the key (${names.join(", ")})`,
+      })
+    }
+  }
+
+  episodes.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+
+  const manifest: ChronicleManifest = {
+    zone: "chronicle",
+    series,
+    parentNodeId,
+    episodes,
+    diagnostics,
+  }
+  if (options.now) manifest.generatedAt = options.now().toISOString()
+  return manifest
+}
