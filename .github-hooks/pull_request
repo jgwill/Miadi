@@ -1,0 +1,67 @@
+#!/bin/bash
+# .github-hooks/pull_request
+# Triggered on GitHub pull_request events.
+#
+# When a PR opens / reopens / updates / becomes ready for review, this hook
+# hands it to the constant-named tmux dispatcher (a persistent Claude Code
+# session) that reviews the change, decides whether to hotfix it, makes it
+# acceptable, and merges it when green. See handlers/pr_claude_dispatch.sh.
+#
+# The dispatch runs in the background so the webhook chain is never blocked.
+#
+# Ref: jgwill/Miadi#250 (runtime boundary)
+
+PAYLOAD=$(cat)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Extract PR information (ETL agent-friendly shape)
+PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
+PR_TITLE=$(echo "$PAYLOAD" | jq -r '.pullRequest.title // "No title"')
+PR_STATE=$(echo "$PAYLOAD" | jq -r '.pullRequest.state // "unknown"')
+PR_AUTHOR=$(echo "$PAYLOAD" | jq -r '.pullRequest.author // "unknown"')
+PR_DRAFT=$(echo "$PAYLOAD" | jq -r '.pullRequest.isDraft // false')
+HEAD_BRANCH=$(echo "$PAYLOAD" | jq -r '.pullRequest.headBranch // ""')
+BASE_BRANCH=$(echo "$PAYLOAD" | jq -r '.pullRequest.baseBranch // ""')
+
+WEBHOOK_OUTPUT_FILE="${WEBHOOK_OUTPUT_FILE:-/src/logs-webhook-output.log}"
+LOG_FILE="${MIADI_WEBHOOK_LOG_FILE:-/a/src/logs.miadi.log}"
+
+REPO_URL="https://github.com/${WEBHOOK_REPOSITORY}"
+PR_URL="${REPO_URL}/pull/${PR_NUMBER}"
+
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "🔀 Pull Request Event Hook Triggered" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "📁 Repository: [$WEBHOOK_REPOSITORY]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "🔢 PR: [#$PR_NUMBER]($PR_URL)" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "📝 Title: $PR_TITLE" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "🎯 Action: $WEBHOOK_ACTION" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "📊 State: $PR_STATE (draft: $PR_DRAFT)" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "🌿 $HEAD_BRANCH → $BASE_BRANCH" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "👤 Author: $PR_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.pull_request\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"pr\":$PR_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"title\":\"$(echo "$PR_TITLE" | head -c 50)\"}}" >> "$LOG_FILE" 2>/dev/null || true
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# CONSTANT-SESSION CLAUDE DISPATCH
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Only fan out on actions that change what needs reviewing. The handler applies
+# the same guard, but filtering here avoids spawning work for noise events.
+case "$WEBHOOK_ACTION" in
+  opened|reopened|synchronize|ready_for_review)
+    DISPATCH="$SCRIPT_DIR/handlers/pr_claude_dispatch.sh"
+    if [ -x "$DISPATCH" ]; then
+      echo "🤖 Dispatching PR #$PR_NUMBER to the constant tmux Claude session" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+      (echo "$PAYLOAD" | "$DISPATCH" 2>&1) &
+    else
+      echo "⚠️  pr_claude_dispatch.sh not executable — skipping dispatch" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+    fi
+    ;;
+  *)
+    echo "ℹ️  PR action '$WEBHOOK_ACTION' is not actionable — no dispatch" | tee -a "$WEBHOOK_OUTPUT_FILE" 2>/dev/null
+    ;;
+esac
+
+exit 0

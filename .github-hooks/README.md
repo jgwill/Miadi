@@ -137,6 +137,47 @@ issues hook triggered
 
 Story beats are created in Redis and traced in Langfuse for agent coordination.
 
+### Pull Request Auto-Review Loop (constant tmux Claude session)
+
+When a `pull_request` event fires with an actionable action
+(`opened`, `reopened`, `synchronize`, `ready_for_review`), the `pull_request`
+hook delegates to `handlers/pr_claude_dispatch.sh`, which closes the loop
+through a **single, constant-named multiplexer session**:
+
+\`\`\`
+GitHub pull_request event
+    ↓
+pull_request hook triggered
+    ├→ Extract PR metadata + log
+    └→ [Async] handlers/pr_claude_dispatch.sh
+        ├→ Compose a self-contained JSON brief (role + guardrails + decision
+        │  contract + PR data) → spooled under ~/.miadi/pr-reviewer/briefs/
+        ├→ tmux has-session -t miadi-pr-reviewer ?
+        │     ├─ exists   → REUSE: send-keys the dispatch into the live session
+        │     └─ missing  → CREATE: new-session -d starting a Claude Code session
+        └→ Claude reads the brief and runs the contract:
+           review → decide → implement/hotfix → make acceptable → merge when green
+\`\`\`
+
+The session name is always the same (`miadi-pr-reviewer`), so it is created
+once and reused for every subsequent PR — never duplicated. Each dispatch is a
+self-contained brief, so ordering and session age never corrupt state.
+
+**Configuration (all optional, production-sane defaults):**
+
+| Env var | Default | Purpose |
+|---------|---------|---------|
+| `MIADI_PR_TMUX_SESSION` | `miadi-pr-reviewer` | Constant multiplexer session name |
+| `MIADI_PR_CLAUDE_FLAGS` | `--dangerously-skip-permissions` | Flags for the autonomous Claude session |
+| `MIADI_PR_WORKDIR` | `/workspace/repos/<owner>/<name>` → repo root | Session working directory |
+| `MIADI_PR_BRIEF_DIR` | `~/.miadi/pr-reviewer/briefs` | Where JSON briefs are spooled |
+| `MIADI_PR_ACTIONS` | `opened reopened synchronize ready_for_review` | Actions that trigger a dispatch |
+| `MIADI_PR_DEDUP_WINDOW` | `10` | Redelivery dedup window (seconds) |
+
+Attach to watch the dispatcher work: `tmux attach -t miadi-pr-reviewer`.
+
+Test: `bash .github-hooks/tests/test_pr_claude_dispatch.sh`
+
 ## 🛠️ Testing Hooks
 
 \`\`\`bash
