@@ -32,9 +32,6 @@
       "@miadi/tide-contract": [
         "./packages/tide-contract/src/index.ts"
       ],
-      "@miadi/episodic-memory-schema": [
-        "./packages/episodic-memory-schema/src/index.ts"
-      ],
       "@miadi/tide": [
         "./packages/tide/src/index.ts"
       ]

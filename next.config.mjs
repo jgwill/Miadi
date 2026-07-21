@@ -18,6 +18,8 @@ const nextConfig = {
     unoptimized: true,
   },
   transpilePackages: [
+    '@miadi/inquiry-weave',
+    '@miadi/episodic-memory-schema',
     'coaia-visualizer',
     'medicine-wheel-ontology-core',
     'medicine-wheel-ceremony-protocol',

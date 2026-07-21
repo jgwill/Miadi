@@ -1,0 +1,57 @@
+import { notFound } from "next/navigation"
+import { getManifest } from "../lib/getManifest"
+import { enrichManifest, enrichEntry } from "../lib/inference"
+import { getEpisodeRoom } from "../lib/episodeRoom"
+import { EpisodeRoomView } from "../components/EpisodeRoom"
+import { PALETTE, FONT_SANS } from "../lib/theme"
+import type { ChronicleEntryView } from "../lib/types"
+import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
+
+export const dynamic = "force-dynamic"
+
+const ISSUE_RE = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)$/
+
+function issueLinks(refs: string[]) {
+  return refs.map((ref) => {
+    const m = ISSUE_RE.exec(ref.trim())
+    if (!m) return { ref, url: null as string | null }
+    return { ref, url: `https://github.com/${m[1]}/issues/${m[2]}` }
+  })
+}
+
+export default async function EpisodeRoomPage({ params }: { params: Promise<{ episode: string }> }) {
+  const { episode: raw } = await params
+  const episode = decodeURIComponent(raw)
+
+  const room = await getEpisodeRoom(episode)
+  if (!room) notFound()
+
+  const manifest = await getManifest()
+  const enriched = enrichManifest(manifest)
+  let entry: ChronicleEntryView | undefined = enriched.find((e) => e.name === episode)
+
+  // Some folders on disk are not catalogued (no parseable number). Still render
+  // a room, deriving direction/theme/arc from a synthetic entry.
+  if (!entry) {
+    const synthetic: EpisodeManifestEntry = {
+      name: episode,
+      nodeId: `chronicle:${episode}`,
+      relativePath: `${episode}/episode.yaml`,
+      number: room.number,
+      slug: undefined,
+      date: room.date,
+      title: room.title,
+      status: room.status,
+      type: room.type,
+      relations: [],
+      structured: Boolean(room.title),
+    }
+    entry = enrichEntry(synthetic, new Map(), new Map(), new Map())
+  }
+
+  return (
+    <div style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+      <EpisodeRoomView entry={entry} room={room} issues={issueLinks(room.issueRefs)} />
+    </div>
+  )
+}
