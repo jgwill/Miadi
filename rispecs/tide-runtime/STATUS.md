@@ -262,6 +262,35 @@ by workspace and steering by durable label when one exists.
 
 ---
 
+## Addendum — presence-first Studio + Python herdr client (2026-07-21)
+
+Branch `ironsilk` (current main consolidated). The Studio's terminal surface is
+being reworked toward **presence over geometry** — organizing by herdr detected
+agents + lifecycle status rather than tmux pane geometry. Full direction in
+[`14-presence-first-studio.spec.md`](./14-presence-first-studio.spec.md); a
+viewable mockup lives at `14-presence-first-studio-mockup.html`.
+
+- **Keystone shipped:** `tide_runtime/herdr.py` — a read-only Python herdr client
+  (the Python sibling of `packages/tide/src/herdr.ts`, previously TS-only):
+  `list_agents` parses herdr 0.7.0's `agent list`, degrades to `(False, [])` when
+  herdr is absent, and orders agents presence-first (`sort_agents_by_urgency`:
+  blocked → done → working → idle). Test-first (`tests/test_herdr.py`); suite
+  221 green.
+- **Live host runs herdr 0.7.0**, not 0.7.4 — the `agent list` / `agent wait`
+  seam, no `api snapshot`; `done` surfaces via poll+diff (agent-addressed `wait`
+  will not emit it).
+- **Lifecycle gated:** pane/workspace create/close blocked
+  (`lifecycle_authorized: false`) until closure-receipts; the Studio observes +
+  steers + approves only.
+- **Multiplexer parity:** recommended `MuxBackend` seam, herdr default, tmux
+  fallback (not removed) — pending William's confirmation.
+- **Package floor aligned:** root `@miadi/tide` / `@miadi/tide-contract` declared
+  `workspace:*`; `packages/miadi/js` `@miadi/tide` pin lifted `^0.2.1` → `^0.3.0`.
+- **Build path (staircase):** A observer rail (keystone done) → B project
+  lifecycle → C daemon PresenceEngine / mission-control.
+
+---
+
 ## Known Gaps / Future Work
 
 - Desktop overlay implementation not started.
