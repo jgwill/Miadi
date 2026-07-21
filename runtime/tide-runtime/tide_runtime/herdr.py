@@ -127,3 +127,150 @@ def list_agents(runner: Optional[HerdrRunner] = None) -> tuple[bool, list[HerdrA
     if rows is None:
         rows = payload.get("agents") or []
     return True, [_agent_from_row(row) for row in rows]
+
+
+# --- steering seam (write side) ----------------------------------------------
+# The read-only observer above sees the herd; this seam speaks BACK to one pane,
+# still through the runner (no shell). It never creates or closes a pane — the
+# lifecycle verbs stay out of reach. The Python analogue of herdr.ts's
+# sendKeysViaHerdr (two-step type-then-Enter) targeting the 0.7.0 `agent` verbs.
+
+
+@dataclass(frozen=True)
+class HerdrSteerResult:
+    """Outcome of one `send_line` — a typed line and whether Enter also landed."""
+
+    ok: bool
+    target: str
+    text: str
+    submitted: bool  # True only if the Enter step also succeeded
+    literal_command: list[str]  # ["herdr","agent","send",target,text]
+    submit_command: list[str] | None
+    error: str = ""
+
+
+@dataclass(frozen=True)
+class HerdrReadResult:
+    """Outcome of one `read_pane` — a captured tail, or an unavailable herd."""
+
+    available: bool
+    text: str
+    error: str = ""
+
+
+def build_agent_send_command(target: str, text: str) -> list[str]:
+    """Argv to TYPE `text` into a pane, unsubmitted (`agent send`)."""
+    return [resolve_herdr_bin(), "agent", "send", target, text]
+
+
+def build_pane_send_keys_command(pane_id: str, *keys: str) -> list[str]:
+    """Argv to send raw key names to a pane (`pane send-keys`); Enter submits."""
+    return [resolve_herdr_bin(), "pane", "send-keys", pane_id, *keys]
+
+
+def send_line(
+    pane_id: str,
+    text: str,
+    submit: bool = True,
+    runner: Optional[HerdrRunner] = None,
+) -> HerdrSteerResult:
+    """Type `text` into a pane, then optionally press Enter to submit it.
+
+    Two honest steps. The literal `agent send` types the text; only if it
+    succeeds and `submit` is set does the `pane send-keys Enter` fire. A failed
+    Enter is reported as ``submitted=False`` with the truth that the text was
+    typed but left unsubmitted — never a silent half-send. Never creates or
+    closes a pane.
+    """
+    run = runner or _default_runner
+    literal_command = build_agent_send_command(pane_id, text)
+    submit_command = build_pane_send_keys_command(pane_id, "Enter") if submit else None
+
+    try:
+        result = run(literal_command)
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout).strip()
+            return HerdrSteerResult(
+                ok=False, target=pane_id, text=text, submitted=False,
+                literal_command=literal_command, submit_command=submit_command,
+                error=f"agent send failed: {detail}",
+            )
+    except (FileNotFoundError, OSError, subprocess.SubprocessError) as exc:
+        return HerdrSteerResult(
+            ok=False, target=pane_id, text=text, submitted=False,
+            literal_command=literal_command, submit_command=submit_command,
+            error=f"agent send failed: {exc}",
+        )
+
+    if not submit:
+        return HerdrSteerResult(
+            ok=True, target=pane_id, text=text, submitted=False,
+            literal_command=literal_command, submit_command=None,
+        )
+
+    try:
+        submitted = run(submit_command)
+        if submitted.returncode != 0:
+            detail = (submitted.stderr or submitted.stdout).strip()
+            return HerdrSteerResult(
+                ok=False, target=pane_id, text=text, submitted=False,
+                literal_command=literal_command, submit_command=submit_command,
+                error=(
+                    "pane send-keys Enter failed (literal text typed but left "
+                    f"unsubmitted): {detail}"
+                ),
+            )
+    except (FileNotFoundError, OSError, subprocess.SubprocessError) as exc:
+        return HerdrSteerResult(
+            ok=False, target=pane_id, text=text, submitted=False,
+            literal_command=literal_command, submit_command=submit_command,
+            error=(
+                "pane send-keys Enter failed (literal text typed but left "
+                f"unsubmitted): {exc}"
+            ),
+        )
+
+    return HerdrSteerResult(
+        ok=True, target=pane_id, text=text, submitted=True,
+        literal_command=literal_command, submit_command=submit_command,
+    )
+
+
+def read_pane(
+    pane_id: str,
+    lines: int = 30,
+    runner: Optional[HerdrRunner] = None,
+    source: str = "recent",
+) -> HerdrReadResult:
+    """Capture the last `lines` of a pane via `agent read` — read-only.
+
+    Parses ``{"result":{"read":{"text":...}}}`` and tolerates the bare
+    ``{"read":{...}}`` and bare ``{"text":...}`` shapes. Degrades exactly like
+    ``list_agents``: any missing/broken herd yields ``available=False``.
+    """
+    import json
+
+    run = runner or _default_runner
+    command = [
+        resolve_herdr_bin(), "agent", "read", pane_id,
+        "--source", source, "--lines", str(lines),
+    ]
+    try:
+        result = run(command)
+        if result.returncode != 0:
+            return HerdrReadResult(
+                available=False, text="", error=(result.stderr or result.stdout).strip()
+            )
+        payload = json.loads(result.stdout)
+    except (FileNotFoundError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
+        # herdr not installed / not running / spoke garbage — degrade, never crash.
+        return HerdrReadResult(available=False, text="", error=str(exc))
+
+    read = (payload.get("result") or {}).get("read")
+    if read is None:
+        read = payload.get("read")
+    if read is not None:
+        text = read.get("text", "")
+    else:
+        text = payload.get("text", "")
+    return HerdrReadResult(available=True, text=text or "", error="")

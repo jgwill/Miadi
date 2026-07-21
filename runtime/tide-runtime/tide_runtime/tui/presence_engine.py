@@ -83,6 +83,9 @@ class PresenceEngine:
         self._unlooked_done: set[str] = set()
         # Panes whose done episode the human already looked at (locally cleared).
         self._acked_done: set[str] = set()
+        # Blocked panes whose CLAIM the human acknowledged without answering —
+        # dropped from tally/claim_queue until a fresh blocked episode re-arms.
+        self._dismissed_blocked: set[str] = set()
 
     def poll(self, agents: list[HerdrAgent]) -> list[Transition]:
         """Ingest a snapshot; return transitions since the previous poll.
@@ -100,6 +103,11 @@ class PresenceEngine:
             seen.add(pane_id)
             cur = agent.agent_status
             prev = self._prev.get(pane_id)
+
+            # A dismissal holds only for the SAME blocked episode. A fresh
+            # blocked (prev != "blocked") re-arms; leaving blocked drops it.
+            if cur != "blocked" or prev != "blocked":
+                self._dismissed_blocked.discard(pane_id)
 
             if cur == "done":
                 if prev != "done":
@@ -122,6 +130,7 @@ class PresenceEngine:
             del self._prev[pane_id]
             self._unlooked_done.discard(pane_id)
             self._acked_done.discard(pane_id)
+            self._dismissed_blocked.discard(pane_id)
 
         return transitions
 
@@ -130,6 +139,18 @@ class PresenceEngine:
         if pane_id in self._unlooked_done:
             self._unlooked_done.discard(pane_id)
             self._acked_done.add(pane_id)
+            return True
+        return False
+
+    def dismiss(self, pane_id: str) -> bool:
+        """Rail-local acknowledgement of a blocked CLAIM without answering it.
+
+        True only when the pane is currently blocked. Glyph stays ◆ (honest);
+        the claim drops from tally + claim_queue until a fresh blocked transition
+        re-arms.
+        """
+        if self._prev.get(pane_id) == "blocked":
+            self._dismissed_blocked.add(pane_id)
             return True
         return False
 
@@ -148,7 +169,10 @@ class PresenceEngine:
                 continue
             status = self.effective_status(agent)
             if status == "blocked":
-                blocked += 1
+                # A dismissed blocked claim is honestly still blocked, but the
+                # human already saw it — it no longer counts toward the tally.
+                if agent.pane_id not in self._dismissed_blocked:
+                    blocked += 1
             elif status == "done":
                 unlooked_done += 1
         return blocked, unlooked_done
@@ -165,4 +189,9 @@ class PresenceEngine:
             if agent.pane_id is not None
         ]
         ordered = sort_agents_by_urgency(effective)
-        return [a.pane_id for a in ordered if a.agent_status in ("blocked", "done")]
+        return [
+            a.pane_id
+            for a in ordered
+            if a.agent_status in ("blocked", "done")
+            and not (a.agent_status == "blocked" and a.pane_id in self._dismissed_blocked)
+        ]

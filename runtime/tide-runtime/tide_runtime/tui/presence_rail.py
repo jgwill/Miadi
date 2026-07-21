@@ -348,8 +348,16 @@ class PresenceRail(Static):
         return False
 
     def _restore_selection(self, pane_id: Optional[str]) -> None:
-        if pane_id is not None:
-            self.select_pane(pane_id)
+        if pane_id is not None and self.select_pane(pane_id):
+            return
+        # No remembered row — land the cursor on the first selectable row so a
+        # bare Enter has a target (a cursorless ListView swallows selection).
+        listview = self.query_one("#presence-list", ListView)
+        if listview.index is None:
+            for index, child in enumerate(listview.children):
+                if isinstance(child, PresenceRow):
+                    listview.index = index
+                    break
 
     def set_available(self, available: bool) -> None:
         """Show or hide the whole rail (herdr absent ⇒ nothing to render)."""

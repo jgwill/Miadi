@@ -28,10 +28,18 @@ from textual.message import Message
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static, TextArea
 
+from .event_log import EventLog
+from .focus_pane import FocusPane
 from .new_project_screen import NewProjectScreen
 from .presence_engine import PresenceEngine, hue_for_direction
 from .presence_rail import PresenceRail
-from tide_runtime.herdr import HerdrAgent, HerdrRunner, list_agents
+from tide_runtime.herdr import (
+    HerdrAgent,
+    HerdrRunner,
+    list_agents,
+    read_pane,
+    send_line,
+)
 from .project import (
     PROJECT_CONFIG_DIRNAME,
     PROJECT_CONFIG_DISPLAY,
@@ -82,8 +90,8 @@ _RESIZE_STEP_PERCENT = 4.0
 # Compact footer key legend — kept short so the cwd/domain/mode fields ahead of
 # it stay on screen at ~106 columns (the StatusBar clips, it never wraps).
 _STATUS_KEYS_HINT = (
-    "e/f/w=focus  n=new o=open a=scene s=session  r=refresh g=go  "
-    "^S=save  ^←→=explorer ^↑↓=file  q=quit ?=help"
+    "e=explorer f=files w=workspace  g=go  focus:⏎/e/x/s=steer ⌫=dismiss  "
+    "n/o/a/s/r  ^S=save  q=quit ?=help"
 )
 
 
@@ -664,10 +672,27 @@ class HelpScreen(ModalScreen[None]):
 ## Focus (where the keys go)
 
 - **e** — focus the Explorer file list
-- **f** — focus the File editor/preview
+- **f** — Files: swap the center back to the File editor/preview
 - **w** — focus the Workspace panel (sessions/scenes)
 
 The panel holding focus shows a highlighted border.
+
+## Focus Pane (steering the focused agent)
+
+Landing on an agent in the Presence Rail (click, or **g**) swaps the center to
+the Focus Pane — that agent's events, live pane tail, and a steer row. With the
+Focus Pane focused:
+
+- **Enter** — approve (send `y`)
+- **e** — edit: open a prompt prefilled with `y`, then send the entered line
+- **x** — reject (send `n`)
+- **s** — send…: open a prompt and send a free line
+- **Backspace** — dismiss: acknowledge a blocked claim locally (drops it from
+  the tally) without answering it — always allowed
+
+Steering is **controller-only**: in observer mode the steer keys speak the
+elevation truth and send nothing. Dismiss is a local acknowledgement, not
+steering, so it works in either mode.
 
 ## Actions
 
@@ -799,6 +824,27 @@ class TideStudio(App):
         border: round $success;
     }
 
+    FilePreviewPanel.hidden {
+        display: none;
+    }
+
+    /* Center swap: the Focus Pane shares the #main-pane top slot with the
+       FilePreviewPanel — one is hidden while the other holds the center. */
+    FocusPane {
+        width: 1fr;
+        height: 40%;
+        min-height: 12;
+        border: round $accent;
+    }
+
+    FocusPane.hidden {
+        display: none;
+    }
+
+    FocusPane:focus-within {
+        border: round $success;
+    }
+
     #row-resize-handle {
         width: 1fr;
         height: 1;
@@ -885,7 +931,7 @@ class TideStudio(App):
         ("g", "go_to_needer", "Go to whoever needs me"),
         # Focus jumps — the user can always steer keystrokes to a panel (D4).
         ("e", "focus_explorer", "Focus Explorer"),
-        ("f", "focus_file", "Focus File"),
+        ("f", "toggle_files", "Files"),
         ("w", "focus_workspace", "Focus Workspace"),
         # Keyboard-only panel resize (D7).
         ("ctrl+left", "shrink_explorer", "Explorer −"),
@@ -928,6 +974,15 @@ class TideStudio(App):
         self._presence_detector: Any = None
         self._presence_detector_built = False
 
+        # Focus Pane / steering-layer state (Ref: jgwill/Miadi#265). The center
+        # top slot swaps between the file preview and one focused agent; a
+        # per-pane event ring + a tail poller feed that agent's detail surface.
+        self._selected_focus_pane_id: str | None = None
+        self._tail_poll_seconds = float(os.environ.get("TIDE_TAIL_POLL_SECONDS", "2"))
+        self._tail_lines = int(os.environ.get("TIDE_TAIL_LINES", "12"))
+        self._tail_timer = None
+        self._event_log = EventLog()
+
     def compose(self) -> ComposeResult:
         yield Static(id="topbar")
         with Horizontal(id="body"):
@@ -935,6 +990,7 @@ class TideStudio(App):
             yield FileExplorer(self.cwd)
             yield PanelResizeHandle("x", id="column-resize-handle")
             with Vertical(id="main-pane"):
+                yield FocusPane(id="focus-pane", classes="hidden")
                 yield FilePreviewPanel()
                 yield PanelResizeHandle("y", id="row-resize-handle")
                 yield WorkspacePanel()
@@ -958,9 +1014,18 @@ class TideStudio(App):
         self._presence_tick()
         self._presence_timer = self.set_interval(self._poll_seconds, self._presence_tick)
 
+        # The focused agent's pane tail refreshes on its own cadence — a no-op
+        # until an agent is selected, so it costs nothing while the center shows
+        # the file preview.
+        self._tail_timer = self.set_interval(self._tail_poll_seconds, self._tail_tick)
+
     def _apply_panel_layout(self) -> None:
         self.query_one(FileExplorer).styles.width = f"{self._explorer_width_percent}%"
-        self.query_one(FilePreviewPanel).styles.height = f"{self._file_preview_height_percent}%"
+        height = f"{self._file_preview_height_percent}%"
+        self.query_one(FilePreviewPanel).styles.height = height
+        # The Focus Pane shares the slot — it tracks the same height so the swap
+        # is seamless.
+        self.query_one(FocusPane).styles.height = height
         self.query_one(WorkspacePanel).styles.height = "1fr"
 
     def _resize_columns(self, delta_columns: float) -> None:
@@ -1068,6 +1133,7 @@ class TideStudio(App):
         self._load_runtime_context()
         workspace = self.query_one(WorkspacePanel)
         self.query_one(FilePreviewPanel).set_mode(self.mode_label)
+        self.query_one(FocusPane).set_mode(self.mode_label)
         workspace.set_loading(True)
         workspace.set_project(self.project, self.project_root)
         await self.query_one(FileExplorer).refresh_listing(self.cwd)
@@ -1147,7 +1213,11 @@ class TideStudio(App):
     def action_focus_explorer(self) -> None:
         self.query_one(FileExplorer).focus_list()
 
-    def action_focus_file(self) -> None:
+    def action_toggle_files(self) -> None:
+        """`f` — return the center to the file preview, swapping the Focus Pane
+        out. The FilePreviewPanel is only hidden, never removed, so its file
+        editing surface stays queryable."""
+        self._show_center("files")
         self.query_one("#file-text", TextArea).focus()
 
     def action_focus_workspace(self) -> None:
@@ -1220,6 +1290,16 @@ class TideStudio(App):
         rail.set_available(True)
         transitions = self._presence_engine.poll(agents)
         self._presence_agents = agents
+
+        # Every transition joins its pane's event ring; if the human is looking
+        # at that pane in the Focus Pane, refresh the events block in place.
+        for transition in transitions:
+            self._event_log.record_transition(transition)
+        if self._selected_focus_pane_id is not None:
+            self.query_one(FocusPane).set_events(
+                self._event_log.events(self._selected_focus_pane_id, limit=8)
+            )
+
         rail.update_agents(agents, self._presence_engine, self._hue_for_agent)
         rail.set_tally(*self._presence_engine.tally(agents))
         self._update_chrome()
@@ -1310,6 +1390,7 @@ class TideStudio(App):
             return
         pane_id = queue[self._needer_index % len(queue)]
         self.query_one(PresenceRail).select_pane(pane_id)
+        self._focus_agent(pane_id)
         self._needer_index += 1
 
     def on_presence_rail_agent_selected(self, message: PresenceRail.AgentSelected) -> None:
@@ -1319,6 +1400,131 @@ class TideStudio(App):
             rail.update_agents(self._presence_agents, self._presence_engine, self._hue_for_agent)
             rail.set_tally(*self._presence_engine.tally(self._presence_agents))
             self._update_chrome()
+        # Landing on an agent brings it into the Focus Pane center.
+        self._focus_agent(message.pane_id)
+
+    # ── focus pane / steering layer (Ref: jgwill/Miadi#265) ──────────────
+    def _show_center(self, which: str) -> None:
+        """Swap the #main-pane top slot between the file preview and the Focus
+        Pane. ``which`` is ``"focus"`` or ``"files"``. Hidden ≠ removed — the
+        FilePreviewPanel stays queryable so its file tests keep passing."""
+        show_focus = which == "focus"
+        self.query_one(FocusPane).set_class(not show_focus, "hidden")
+        self.query_one(FilePreviewPanel).set_class(show_focus, "hidden")
+
+    def _name_for_pane(self, pane_id: str) -> str:
+        """Human name for a pane — agent, then label, then the pane id itself."""
+        agent = next(
+            (a for a in self._presence_agents if a.pane_id == pane_id), None
+        )
+        if agent is None:
+            return pane_id
+        return (
+            (getattr(agent, "agent", None) or "").strip()
+            or (getattr(agent, "label", None) or "").strip()
+            or pane_id
+        )
+
+    def _focus_agent(self, pane_id: str) -> None:
+        """Bring one detected agent into the Focus Pane center and focus it."""
+        agent = next(
+            (a for a in self._presence_agents if a.pane_id == pane_id), None
+        )
+        if agent is None:
+            return
+        self._selected_focus_pane_id = pane_id
+        self._show_center("focus")
+        fp = self.query_one(FocusPane)
+        status = self._presence_engine.effective_status(agent)
+        fp.set_agent(agent, status, self.mode_label, self._hue_for_agent(agent))
+        fp.set_events(self._event_log.events(pane_id, limit=8))
+        fp.set_tail("")
+        self.poll_tail()
+        fp.focus()
+
+    # ── pane-tail poller (three layers, mirrors the presence poller) ─────
+    def _tail_tick(self) -> None:
+        """Timer hook — refresh the focused pane's tail, if one is selected."""
+        if self._selected_focus_pane_id is not None:
+            self.poll_tail()
+
+    @work(exclusive=True, group="tail")
+    async def poll_tail(self) -> None:
+        await self._poll_tail()
+
+    async def _poll_tail(self) -> None:
+        """Read the focused pane's recent tail once and paint it (read-only).
+
+        Guards a selection race: the pane id is captured before the blocking
+        read and re-checked after — if the human moved to another agent while
+        the thread ran, the stale tail is discarded rather than painted over the
+        new selection.
+        """
+        pane_id = self._selected_focus_pane_id
+        if pane_id is None or not self._herdr_available:
+            return
+        result = await asyncio.to_thread(
+            read_pane, pane_id, self._tail_lines, self._herdr_runner
+        )
+        if self._selected_focus_pane_id != pane_id:
+            return
+        if result.available:
+            self.query_one(FocusPane).set_tail(result.text)
+
+    # ── steering (controller-gated, honest toasts) ──────────────────────
+    def on_focus_pane_steer_requested(self, message: FocusPane.SteerRequested) -> None:
+        """Steer the focused agent — gated to controller mode with a live herd.
+
+        Defense in depth: the widget already short-circuits observer mode, but
+        the app re-checks so no path reaches herdr without controller +
+        availability. Empty edit/send text is dropped; approve/reject carry the
+        canned ``y``/``n``.
+        """
+        if not (_is_controller_mode(self.mode_label) and self._herdr_available):
+            self.notify(
+                "observer — `tide mode controller` (human-only) to steer",
+                severity="warning",
+            )
+            return
+        text = message.text or ""
+        if message.verb in ("edit", "send"):
+            text = text.strip()
+            if not text:
+                return
+        elif message.verb not in ("approve", "reject"):
+            return
+        self.run_worker(
+            self._steer_worker(message.pane_id, text), exclusive=False
+        )
+
+    async def _steer_worker(self, pane_id: str, text: str) -> None:
+        """Type + submit a line to one pane through the herdr send seam, then
+        toast the outcome honestly — a failed Enter names that the text was
+        typed but left unsubmitted, never a silent half-send."""
+        result = await asyncio.to_thread(
+            send_line, pane_id, text, True, self._herdr_runner
+        )
+        name = self._name_for_pane(pane_id)
+        if result.ok and result.submitted:
+            self.notify(f"sent to {name}")
+        else:
+            # Any failure is spoken verbatim (covers submitted=False and the
+            # agent-send failure), severity error.
+            self.notify(result.error, severity="error")
+
+    def on_focus_pane_dismiss_requested(self, message: FocusPane.DismissRequested) -> None:
+        """Rail-local acknowledgement of a blocked claim — no steering, no gate.
+
+        The glyph stays ◆ (honest); the claim drops from the tally + claim queue
+        until a fresh blocked transition re-arms it."""
+        if not self._presence_engine.dismiss(message.pane_id):
+            return
+        rail = self.query_one(PresenceRail)
+        rail.update_agents(
+            self._presence_agents, self._presence_engine, self._hue_for_agent
+        )
+        rail.set_tally(*self._presence_engine.tally(self._presence_agents))
+        self._update_chrome()
 
     def action_new_project(self) -> None:
         self.push_screen(

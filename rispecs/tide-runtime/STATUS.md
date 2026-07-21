@@ -305,6 +305,16 @@ viewable mockup lives at `14-presence-first-studio-mockup.html`.
   StatusBar long-cwd collapse, `flat=True` button-label loss, scrollable help,
   keyboard resize, observer-mode session honesty (`recorded (observer — no
   terminal)`, never `active`; elevation path stays human-only).
+- **Steering layer landed (Slice A, second half).** The Studio center now swaps
+  from the file preview to a **Focus Pane** on agent selection: the focused
+  agent's newest-first **events** ring, its live read-only pane **tail**, and a
+  controller-gated **steer card** (`⏎` approve · `e` edit · `x` reject · `s`
+  send… · `⌫` dismiss). Backed by an additive `herdr.py` write seam
+  (`send_line` type-then-Enter, `read_pane` tail) that leaves the covenant
+  fixtures untouched; observer mode is disabled-with-truth (human-only), and
+  `dismiss` is a rail-local blocked-claim acknowledgement (glyph stays `◆`).
+  Suite **306 green** (7 steering tests + focus-pane/event-log/dismiss substrate
+  from the same wave).
 - Textual renders frames to **stderr by design** (`linux_driver.py` →
   `sys.__stderr__`) — documented in the studio docstring; don't redirect stderr
   when driving the TUI.

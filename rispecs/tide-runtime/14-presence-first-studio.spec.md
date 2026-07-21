@@ -68,6 +68,51 @@ Two channels that never fight: **hue = where** (medicine-wheel domain), **glyph
 
 ---
 
+## Steering Layer (Slice A, second half)
+
+The observer rail answers *who claims the human*; the steering layer answers
+*and now the human answers back*. Landing on an agent swaps the Studio center
+from the file preview to a **Focus Pane** — one agent shown in full: header
+(who + effective state + domain hue), its newest-first event trail, its live
+read-only pane tail, and a steer row (`⏎` approve · `e` edit · `x` reject ·
+`s` send… · `⌫` dismiss).
+
+- **Parallel herdr surface — the covenant stays untouched.** The write side is a
+  new, additive `tide_runtime/herdr.py` pair (`send_line` type-then-Enter,
+  `read_pane` recent tail) targeting the live 0.7.0 `agent`/`pane` verbs. It does
+  **not** reuse or edit the tmux `OperatorSendPlan` / `terminal_send.py` /
+  `terminal_inventory.py` surfaces, so the byte-identical Python↔JS covenant
+  fixtures are never touched. `send_line` never creates or closes a pane — the
+  lifecycle verbs stay out of reach.
+- **Observer gate is disabled-with-truth.** Steering is controller-only,
+  mirroring `FilePreviewPanel`'s read-only truth: in observer mode the steer
+  verbs speak the elevation line (`tide mode controller`, human-only) and send
+  nothing. The gate is enforced twice — the widget short-circuits itself, and
+  the app re-checks (`controller AND herdr_available`) before any call reaches
+  herdr. A queued **ApprovalQueue-for-herdr** path (proposal → human release →
+  send, the tmux-substrate executor's twin for herdr) is the deferred
+  **Level-B/C** direction; it is not built here, and no auto-elevation ever
+  happens.
+- **Dismiss vs. acknowledge — two honest local memories.** *Acknowledge* is the
+  looked-at-`done` self-clear (a finished pane the human saw drops to `idle`).
+  *Dismiss* is its blocked-side twin: a rail-local acknowledgement of a `blocked`
+  **claim** without answering it — the glyph stays `◆` (the pane is honestly
+  still blocked), but the claim leaves the tally + claim queue until a fresh
+  blocked transition re-arms it. Dismiss is never steering, so it is allowed in
+  either mode.
+- **`pane_id` is the key now; label re-resolution is deferred.** Every steering
+  and tail call addresses the pane by `pane_id`. Re-resolving a durable `label`
+  to its current pane before each action (surviving pane churn) is the same
+  **Level-B** work named in the `tide ⇄ herdr mapping` table; the send seam is
+  built to accept it without a shape change.
+
+Honest failure surfacing is load-bearing: a failed `Enter` reports
+`submitted=False` with the truth that the literal text was typed but left
+unsubmitted — never a silent half-send — and a stale herd surfaces its error in
+a toast, never silence.
+
+---
+
 ## Current Reality (honest)
 
 - The TUI today is **tmux-geometry-shaped** — a `FileExplorer` spine plus a
