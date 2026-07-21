@@ -17,6 +17,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `episodic-memory-schema` | npm | Episodic memory schema + types |
 | `inquiry-weave` | npm | Relate/sync IAIP inquiry artefacts ↔ GitHub issues ↔ chronicle episodes |
 | `passages` | npm | Narrative formulations + mkepisode chronicle episode vessels |
+| `composition` | npm | Read gmtermux composition folders, weave them into chronicle episodes |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
