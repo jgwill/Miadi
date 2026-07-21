@@ -360,12 +360,15 @@ function relationDedupKey(relation: EpisodeRelation): string {
 /**
  * Observe the `lineage:` block across every corpus dialect.
  *
- * House style: `continues_from` / `relates_to` — arrays of `{episode, path,
- * relation}`. Older dialect: `prior_episode` — a bare folder-name string naming
- * the continuation source (observed as a path-target continues-from edge).
- * `related_themes` and any other keys are preserved verbatim in the returned
- * `unmappedLineage`. Every edge is deduped so an episode carrying both dialects
- * for the same target reports a single relation.
+ * House style: `continues_from` / `relates_to` / `branch_of` — arrays of
+ * `{episode, path, relation}`. Corpus tolerances: a single-map entry stands for
+ * a one-element list (ep131 writes `branch_of: {episode: 128, ...}`), and an
+ * explicit `null` is an authored-empty field, not an error (ep290 writes
+ * `continues_from: null`). Older dialect: `prior_episode` — a bare folder-name
+ * string naming the continuation source (observed as a path-target
+ * continues-from edge). `related_themes` and any other keys are preserved
+ * verbatim in the returned `unmappedLineage`. Every edge is deduped so an
+ * episode carrying both dialects for the same target reports a single relation.
  */
 function observeLineage(
   value: unknown,
@@ -398,11 +401,13 @@ function observeLineage(
   const mappings: Array<[string, EpisodeRelationKind]> = [
     ["continues_from", "continues-from"],
     ["relates_to", "related-to"],
+    ["branch_of", "branch-of"],
   ]
 
   for (const [field, kind] of mappings) {
-    const entries = value[field]
-    if (entries === undefined) continue
+    const raw = value[field]
+    if (raw === undefined || raw === null) continue
+    const entries = Array.isArray(raw) ? raw : isRecord(raw) ? [raw] : raw
     if (!Array.isArray(entries)) {
       diagnostics.push({
         level: "warning",
@@ -452,7 +457,7 @@ function observeLineage(
     unmappedLineage.prior_episode = cloneValue(priorEpisode)
   }
 
-  const knownKeys = new Set(["continues_from", "relates_to", "prior_episode"])
+  const knownKeys = new Set(["continues_from", "relates_to", "branch_of", "prior_episode"])
   for (const [key, child] of Object.entries(value)) {
     if (knownKeys.has(key)) continue
     if (key in unmappedLineage) continue

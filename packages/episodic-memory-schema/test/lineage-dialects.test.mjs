@@ -112,3 +112,54 @@ test("is deterministic and non-mutating across the mixed dialect", () => {
     [["continues-from", "39"], ["related-to", "44"]],
   )
 })
+
+test("observes a single-map branch_of as one branch-of edge (ep131 shape)", () => {
+  const observation = observeEpisodeYamlManifest(
+    {
+      episode: 131,
+      lineage: {
+        branch_of: { episode: 128, relation: "interactive narrative and human routing surface" },
+        relates_to: [{ episode: 75, relation: "plan-presentation origin" }],
+      },
+    },
+    { relativePath: "2026-07-15-episode-131-every-device-one-song/episode.yaml" },
+  )
+  assert.deepEqual(
+    observation.relations.map((r) => [r.kind, r.target.value]),
+    [
+      ["related-to", "75"],
+      ["branch-of", "128"],
+    ],
+  )
+  assert.equal(observation.diagnostics.filter((d) => d.level === "warning").length, 0)
+})
+
+test("observes a list-shaped branch_of", () => {
+  const observation = observeEpisodeYamlManifest(
+    { episode: 1, lineage: { branch_of: [{ episode: 2 }, { episode: 3 }] } },
+    { relativePath: "x/episode.yaml" },
+  )
+  assert.deepEqual(
+    observation.relations.map((r) => [r.kind, r.target.value]),
+    [
+      ["branch-of", "2"],
+      ["branch-of", "3"],
+    ],
+  )
+})
+
+test("treats null lineage fields as authored-empty, not errors (ep290 shape)", () => {
+  const observation = observeEpisodeYamlManifest(
+    {
+      episode: 290,
+      lineage: { continues_from: null, relates_to: [{ episode: 259 }], branch_of: null },
+    },
+    { relativePath: "2026-07-20-episode-290-gaia-and-eury/episode.yaml" },
+  )
+  assert.deepEqual(
+    observation.relations.map((r) => [r.kind, r.target.value]),
+    [["related-to", "259"]],
+  )
+  assert.equal(observation.diagnostics.filter((d) => d.level === "warning").length, 0)
+  assert.equal(observation.unmappedFields.lineage, undefined)
+})
