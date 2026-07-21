@@ -41,6 +41,13 @@ interface RelationProjection {
   relations: EpisodeRelation[]
   unmappedLineage: Record<string, unknown>
   consumed: boolean
+  /** Dedup keys of every relation already emitted, shared with related_episodes. */
+  seen: Set<string>
+}
+
+interface RelatedEpisodesProjection {
+  relations: EpisodeRelation[]
+  consumed: boolean
 }
 
 /**
@@ -79,14 +86,20 @@ export function observeEpisodeYamlManifest(
   const metadataProjection = observeMetadata(input, base.diagnostics)
   base.sourceMetadata = metadataProjection.metadata
   base.identityCandidates = observeIdentity(input, relativePath, base.diagnostics)
-  base.artifacts = observeArtifactMap(input.artifacts, relativePath, base.diagnostics)
+  base.artifacts = observeArtifacts(input.artifacts, relativePath, base.diagnostics)
 
   const relationProjection = observeLineage(input.lineage, base.diagnostics)
-  base.relations = relationProjection.relations
+  const relatedEpisodes = observeRelatedEpisodes(
+    input.related_episodes,
+    relationProjection.seen,
+    base.diagnostics,
+  )
+  base.relations = [...relationProjection.relations, ...relatedEpisodes.relations]
   base.unmappedFields = preserveUnmappedFields(
     input,
     metadataProjection.consumedFields,
     relationProjection,
+    relatedEpisodes.consumed,
   )
 
   return base
@@ -196,7 +209,15 @@ function normalizeEpisodeNumber(value: unknown): string | undefined {
   return extractEpisodeNumber(value)
 }
 
-function observeArtifactMap(
+/**
+ * Observe the `artifacts:` field in either corpus shape.
+ *
+ * The authored house style is a (possibly nested) object map of label → path,
+ * but a large share of the corpus (e.g. ep014, ep044) writes `artifacts:` as a
+ * flat LIST of path strings. Both are real, so both are observed rather than
+ * one being warned away — kind is inferred per entry either way.
+ */
+function observeArtifacts(
   value: unknown,
   sourceDocumentPath: string,
   diagnostics: CompatibilityDiagnostic[],
@@ -210,11 +231,14 @@ function observeArtifactMap(
     })
     return []
   }
+  if (Array.isArray(value)) {
+    return observeArtifactList(value, sourceDocumentPath, diagnostics)
+  }
   if (!isRecord(value)) {
     diagnostics.push({
       level: "warning",
       code: "episode-yaml.invalid-artifact-map",
-      message: "Manifest field 'artifacts' must be an object when present.",
+      message: "Manifest field 'artifacts' must be an object map or a list of path strings when present.",
       path: "artifacts",
     })
     return []
@@ -222,6 +246,51 @@ function observeArtifactMap(
 
   const artifacts: ArtifactReference[] = []
   walkArtifactMap(value, [], sourceDocumentPath, diagnostics, artifacts)
+  return artifacts
+}
+
+/** Observe the list-shaped `artifacts:` — an ordered array of path strings. */
+function observeArtifactList(
+  entries: unknown[],
+  sourceDocumentPath: string,
+  diagnostics: CompatibilityDiagnostic[],
+): ArtifactReference[] {
+  const artifacts: ArtifactReference[] = []
+
+  entries.forEach((entry, index) => {
+    const manifestPath = `artifacts[${index}]`
+
+    if (typeof entry !== "string") {
+      diagnostics.push({
+        level: "warning",
+        code: "episode-yaml.invalid-artifact-entry",
+        message: "Artifact list entries must be relative path strings.",
+        path: manifestPath,
+      })
+      return
+    }
+
+    const relativePath = resolveSiblingPath(sourceDocumentPath, entry)
+    if (relativePath === undefined) {
+      diagnostics.push({
+        level: "warning",
+        code: "episode-yaml.unsafe-artifact-path",
+        message: "Artifact paths must be relative and must not contain traversal.",
+        path: manifestPath,
+      })
+      return
+    }
+
+    const kind = inferArtifactKind(entry)
+    artifacts.push({
+      id: `artifact:${kind}:${encodeURIComponent(relativePath)}:${encodeURIComponent(manifestPath)}`,
+      kind,
+      relativePath,
+      label: entry,
+      metadata: { manifestPath },
+    })
+  })
+
   return artifacts
 }
 
@@ -273,12 +342,38 @@ function walkArtifactMap(
   }
 }
 
+/**
+ * A stable key that collapses relations pointing at the same episode regardless
+ * of the dialect that expressed them. A path target like
+ * `2026-06-08-episode-039-...` and an episode-number target `39` resolve to the
+ * same key, so a house-style `continues_from` and an older `prior_episode` that
+ * name the same continuation are reported once, not twice.
+ */
+function relationDedupKey(relation: EpisodeRelation): string {
+  const { kind, target } = relation
+  if (target.kind === "episode-number") return `${kind}::ep:${target.value}`
+  const episodeNumber = extractEpisodeNumber(target.value)
+  if (episodeNumber !== undefined) return `${kind}::ep:${episodeNumber}`
+  return `${kind}::${target.kind}:${target.value}`
+}
+
+/**
+ * Observe the `lineage:` block across every corpus dialect.
+ *
+ * House style: `continues_from` / `relates_to` — arrays of `{episode, path,
+ * relation}`. Older dialect: `prior_episode` — a bare folder-name string naming
+ * the continuation source (observed as a path-target continues-from edge).
+ * `related_themes` and any other keys are preserved verbatim in the returned
+ * `unmappedLineage`. Every edge is deduped so an episode carrying both dialects
+ * for the same target reports a single relation.
+ */
 function observeLineage(
   value: unknown,
   diagnostics: CompatibilityDiagnostic[],
 ): RelationProjection {
+  const seen = new Set<string>()
   if (value === undefined) {
-    return { relations: [], unmappedLineage: {}, consumed: false }
+    return { relations: [], unmappedLineage: {}, consumed: false, seen }
   }
   if (!isRecord(value)) {
     diagnostics.push({
@@ -287,11 +382,19 @@ function observeLineage(
       message: "Manifest field 'lineage' must be an object when present.",
       path: "lineage",
     })
-    return { relations: [], unmappedLineage: {}, consumed: false }
+    return { relations: [], unmappedLineage: {}, consumed: false, seen }
   }
 
   const relations: EpisodeRelation[] = []
   const unmappedLineage: Record<string, unknown> = {}
+  const pushUnique = (relation: EpisodeRelation | undefined): void => {
+    if (relation === undefined) return
+    const key = relationDedupKey(relation)
+    if (seen.has(key)) return
+    seen.add(key)
+    relations.push(relation)
+  }
+
   const mappings: Array<[string, EpisodeRelationKind]> = [
     ["continues_from", "continues-from"],
     ["relates_to", "related-to"],
@@ -314,19 +417,82 @@ function observeLineage(
     const rejectedEntries: unknown[] = []
     entries.forEach((entry, index) => {
       const relation = observeRelationEntry(entry, kind, field, index, diagnostics)
-      if (relation !== undefined) relations.push(relation)
+      if (relation !== undefined) pushUnique(relation)
       else rejectedEntries.push(cloneValue(entry))
     })
     if (rejectedEntries.length > 0) unmappedLineage[field] = rejectedEntries
   }
 
-  for (const [key, child] of Object.entries(value)) {
-    if (!mappings.some(([field]) => field === key)) {
-      unmappedLineage[key] = cloneValue(child)
+  // Older dialect (ep040): `lineage.prior_episode: <folder-name string>`.
+  const priorEpisode = value.prior_episode
+  if (typeof priorEpisode === "string" && priorEpisode.length > 0) {
+    const relativeTargetPath = tryValidateRelativePath(priorEpisode)
+    if (relativeTargetPath === undefined) {
+      diagnostics.push({
+        level: "warning",
+        code: "episode-yaml.unsafe-lineage-path",
+        message: "Path-only lineage targets must be relative and must not contain traversal.",
+        path: "lineage.prior_episode",
+      })
+      unmappedLineage.prior_episode = cloneValue(priorEpisode)
+    } else {
+      pushUnique({
+        id: `relation:continues-from:path:${encodeURIComponent(relativeTargetPath)}:prior_episode`,
+        kind: "continues-from",
+        target: { kind: "path", value: relativeTargetPath },
+      })
     }
+  } else if (priorEpisode !== undefined) {
+    diagnostics.push({
+      level: "warning",
+      code: "episode-yaml.invalid-lineage-entry",
+      message: "Lineage field 'prior_episode' must be a folder-name string.",
+      path: "lineage.prior_episode",
+    })
+    unmappedLineage.prior_episode = cloneValue(priorEpisode)
   }
 
-  return { relations, unmappedLineage, consumed: true }
+  const knownKeys = new Set(["continues_from", "relates_to", "prior_episode"])
+  for (const [key, child] of Object.entries(value)) {
+    if (knownKeys.has(key)) continue
+    if (key in unmappedLineage) continue
+    unmappedLineage[key] = cloneValue(child)
+  }
+
+  return { relations, unmappedLineage, consumed: true, seen }
+}
+
+/**
+ * Observe the top-level `related_episodes` dialect (schema
+ * `voice-episode-workspace/v1`, e.g. ep039) — an array of `{episode, relation}`
+ * mapped to `related-to` edges, deduped against edges already found in `lineage`.
+ */
+function observeRelatedEpisodes(
+  value: unknown,
+  seen: Set<string>,
+  diagnostics: CompatibilityDiagnostic[],
+): RelatedEpisodesProjection {
+  if (value === undefined) return { relations: [], consumed: false }
+  if (!Array.isArray(value)) {
+    diagnostics.push({
+      level: "warning",
+      code: "episode-yaml.invalid-related-episodes",
+      message: "Top-level field 'related_episodes' must be an array when present.",
+      path: "related_episodes",
+    })
+    return { relations: [], consumed: false }
+  }
+
+  const relations: EpisodeRelation[] = []
+  value.forEach((entry, index) => {
+    const relation = observeRelationEntry(entry, "related-to", "related_episodes", index, diagnostics)
+    if (relation === undefined) return
+    const key = relationDedupKey(relation)
+    if (seen.has(key)) return
+    seen.add(key)
+    relations.push(relation)
+  })
+  return { relations, consumed: true }
 }
 
 function observeRelationEntry(
@@ -391,14 +557,16 @@ function preserveUnmappedFields(
   input: JsonRecord,
   consumedMetadataFields: Set<string>,
   lineage: RelationProjection,
+  relatedEpisodesConsumed: boolean,
 ): Record<string, unknown> {
   const unmapped: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(input)) {
     if (consumedMetadataFields.has(key)) continue
     if (key === "episode" && normalizeEpisodeNumber(value) !== undefined) continue
-    if (key === "artifacts" && isRecord(value)) continue
+    if (key === "artifacts" && (isRecord(value) || Array.isArray(value))) continue
     if (key === "lineage" && lineage.consumed) continue
+    if (key === "related_episodes" && relatedEpisodesConsumed) continue
     unmapped[key] = cloneValue(value)
   }
 

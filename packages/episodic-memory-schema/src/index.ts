@@ -2,9 +2,11 @@ export * from "./types.js"
 export * from "./narrative.js"
 export * from "./observation.js"
 export * from "./chronicle-manifest.js"
+export * from "./story-library-manifest.js"
 export * from "./adapters/composition.js"
 export * from "./adapters/episode-yaml.js"
 export * from "./adapters/directory.js"
+export * from "./adapters/segment-grammar.js"
 
 /**
  * Shared source-reading helpers, exported so downstream packages read paths and

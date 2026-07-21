@@ -15,6 +15,7 @@ import type {
   EpisodeObservation,
   EpisodeRelation,
 } from "./observation.js"
+import type { StoryManifestEntry } from "./story-library-manifest.js"
 
 /** The medicine-wheel parent every chronicle episode node hangs under. */
 export const CHRONICLE_PARENT_NODE_ID = "chronicle:miadi-chronicle"
@@ -49,6 +50,11 @@ export interface EpisodeManifestEntry {
   relations: EpisodeRelation[]
   /** True when a structured `episode.yaml` was observed (vs. name-only). */
   structured: boolean
+  /**
+   * Published book/story form(s) for this episode, attached by `linkStoryForms`
+   * from a `StoryLibraryManifest`. Absent when the episode has no published story.
+   */
+  stories?: StoryManifestEntry[]
 }
 
 /** What the enumerator collects per folder before manifest assembly. */
