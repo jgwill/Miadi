@@ -142,9 +142,16 @@ function emit(context: CommandContext, payload: unknown, human: string[]): void 
   }
 }
 
+const RELATE_PRESENT_VERB: Record<string, string> = {
+  related: "relate",
+  promoted: "promote",
+  woven: "weave",
+}
+
 function relateLines(result: RelateResult, verb = "related"): string[] {
+  const prefix = result.dryRun ? `would ${RELATE_PRESENT_VERB[verb] ?? verb}` : verb
   const lines = [
-    `${verb}: ${result.artefact}`,
+    `${prefix}: ${result.artefact}`,
     `  artefact: ${result.artefactDir}`,
     `  episode:  ${result.episodeDir}`,
     `  issue:    ${result.issue ?? "(none woven)"}${result.issueSource ? ` [${result.issueSource}]` : ""}`,
@@ -168,6 +175,7 @@ async function doRelate(context: CommandContext, artefact: ArtefactIdentity, epi
     issue: stringFlag(context.flags, "issue"),
     fallbackRepo: context.env.repo,
     now: context.now,
+    dryRun: context.flags.get("dry-run") === true,
   })
 }
 
@@ -186,19 +194,23 @@ async function commandPromote(context: CommandContext): Promise<number> {
   if ((newSlug === undefined) === (episodeRef === undefined)) {
     throw new UsageError("promote needs exactly one of --episode or --new-episode <slug>")
   }
+  const dryRun = context.flags.get("dry-run") === true
   const episode = newSlug
     ? await scaffoldEpisode(context.env.chronicleRoot, {
         slug: newSlug,
         title: stringFlag(context.flags, "title"),
+        dryRun,
       })
     : await resolveEpisode(context.env.chronicleRoot, episodeRef!)
   const related = await doRelate(context, artefact, episode)
   const synced = await syncArtefact(artefact.dir, episode.dir, {
-    dryRun: context.flags.get("dry-run") === true,
+    dryRun,
+    // promote previews a relation doRelate has deliberately not persisted in dry-run.
+    allowUnrelated: true,
     now: context.now,
   })
   emit(context, { related, synced }, [
-    ...(newSlug ? [`scaffolded episode: ${episode.dir}`] : []),
+    ...(newSlug ? [`${dryRun ? "would scaffold" : "scaffolded"} episode: ${episode.dir}`] : []),
     ...relateLines(related, "promoted"),
     ...syncLines(synced),
   ])
@@ -213,13 +225,14 @@ async function commandInquire(context: CommandContext): Promise<number> {
       `episode '${episode.name}' has no parseable number — artefact naming needs ep<NNN>`,
     )
   }
+  const dryRun = context.flags.get("dry-run") === true
   const name = buildArtefactName({ episodeNumber: episode.number, slug, date: context.now() })
   // The mystery boundary: an empty vessel only — no content is ever generated.
-  const artefact = await scaffoldVessel(context.env.inquiryRoot, name)
+  const artefact = await scaffoldVessel(context.env.inquiryRoot, name, { dryRun })
 
   let issue: string | undefined
   let issueUrl: string | undefined
-  if (context.flags.get("no-issue") !== true) {
+  if (!dryRun && context.flags.get("no-issue") !== true) {
     const created = await createIssue({
       title: stringFlag(context.flags, "title") ?? artefact.dir,
       body: `Inquiry artefact ${artefact.dir}\n\nRelated miadi-chronicle episode: ${episode.name}`,
@@ -238,9 +251,10 @@ async function commandInquire(context: CommandContext): Promise<number> {
     issueSource: issue ? "created" : undefined,
     fallbackRepo: context.env.repo,
     now: context.now,
+    dryRun,
   })
   emit(context, { vessel: artefact, related: result }, [
-    `vessel created: ${artefact.dir}`,
+    `${dryRun ? "would create vessel" : "vessel created"}: ${artefact.dir}`,
     "  (empty by design — the inquiry's content is yours to write)",
     ...relateLines(result, "woven"),
   ])

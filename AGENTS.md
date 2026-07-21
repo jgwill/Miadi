@@ -92,6 +92,24 @@ When recovering from mistakes, prefer non-destructive inspection first:
 - `git reflog --date=local`
 - `git fsck --unreachable --no-reflogs`
 
+## CI Signal
+
+`main` and every open PR display two failing checks that are known artifacts,
+not code defects:
+
+- **Vercel** deploy check — an external Vercel app that fails because CI and
+  agents lack access to the maintainer's Vercel account.
+- the github-actions **`build`** job of the GitHub-managed
+  **`pages-build-deployment`** workflow — a Pages/account-access artifact.
+
+`main` has no branch protection, so neither red ever blocks a merge. Agents must
+not treat these as merge blockers or as evidence that a change is broken. Judge
+correctness from package-level build and test instead:
+
+```bash
+cd packages/<pkg> && npm test
+```
+
 ## Knowledge Inquiry
 
 EURY/QMD is part of the intended Miadi-Agent capability surface. Use it when a

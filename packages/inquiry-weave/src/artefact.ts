@@ -48,11 +48,19 @@ export function buildArtefactName(parts: ArtefactNameParts): string {
   return `ep${parts.episodeNumber}-${parts.slug}-${yymmdd}-${parts.uuid ?? randomUUID()}`
 }
 
+export interface ScaffoldVesselOptions {
+  dryRun?: boolean
+}
+
 export async function scaffoldVessel(
   inquiryRoot: string,
   name: string,
+  options: ScaffoldVesselOptions = {},
 ): Promise<ArtefactIdentity> {
   const dir = join(inquiryRoot, name)
+  if (options.dryRun) {
+    return { name, dir }
+  }
   if (existsSync(dir)) {
     throw new ArtefactResolutionError(`artefact directory already exists: ${dir}`)
   }

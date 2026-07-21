@@ -35,6 +35,13 @@ export interface FreshnessReport {
 
 export interface SyncOptions {
   dryRun?: boolean
+  /**
+   * Allow a dry-run preview when the artefact is not yet related to the episode.
+   * Only `promote` sets this — it previews a relation it has deliberately not
+   * persisted. Standalone `sync` leaves it false so dry-run mirrors live: an
+   * unrelated pair is refused, not previewed.
+   */
+  allowUnrelated?: boolean
   now?: () => Date
 }
 
@@ -54,16 +61,26 @@ export async function syncArtefact(
   options: SyncOptions = {},
 ): Promise<SyncResult> {
   const artefactName = basename(artefactDir)
-  const weave = await readEpisodeWeave(episodeDir)
-  const entry = requireEntry(weave, artefactName)
   const copyDir = join(episodeDir, "inquiry", artefactName)
   const manifest = await hashTree(artefactDir)
+  const weave = await readEpisodeWeave(episodeDir)
+
+  if (options.dryRun) {
+    // Dry-run mirrors live behavior: the relation is required. `promote` is the
+    // sole exception (allowUnrelated) — it previews a relation it has not yet
+    // persisted, e.g. promote --new-episode --dry-run.
+    if (!options.allowUnrelated) requireEntry(weave, artefactName)
+    const entry = weave?.inquiries.find((inquiry) => inquiry.artefact === artefactName)
+    if (entry?.last_sync?.tree_sha256 === manifest.tree_sha256 && existsSync(copyDir)) {
+      return { status: "up-to-date", artefact: artefactName, episodeDir, copyDir, manifest }
+    }
+    return { status: "dry-run", artefact: artefactName, episodeDir, copyDir, manifest }
+  }
+
+  const entry = requireEntry(weave, artefactName)
 
   if (entry.last_sync?.tree_sha256 === manifest.tree_sha256 && existsSync(copyDir)) {
     return { status: "up-to-date", artefact: artefactName, episodeDir, copyDir, manifest }
-  }
-  if (options.dryRun) {
-    return { status: "dry-run", artefact: artefactName, episodeDir, copyDir, manifest }
   }
 
   const tmpDir = join(episodeDir, "inquiry", `.${artefactName}.tmp-${process.pid}`)

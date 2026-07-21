@@ -196,6 +196,25 @@ Normal fetch config should include all branches:
 git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 ```
 
+## CI signal (known red checks)
+
+`main` and every open PR show two red checks that are **not** merge blockers:
+
+- **Vercel** deploy check (external Vercel app) — fails because CI and agents
+  lack access to the maintainer's Vercel account, not because of a code defect.
+- the github-actions **`build`** job of the GitHub-managed
+  **`pages-build-deployment`** workflow — fails as a Pages/account-access
+  artifact, not a code defect.
+
+There is **no branch protection** on `main`
+(`gh api repos/jgwill/Miadi/branches/main/protection` returns 404), so these
+reds never block a merge. Do not treat them as merge blockers or as evidence a
+change is broken. Judge correctness from package-level build/test instead:
+
+```bash
+cd packages/<pkg> && npm test
+```
+
 ## What to avoid
 - do not collapse runtime code into random app folders
 - do not full-import upstream runtime unless explicitly decided
