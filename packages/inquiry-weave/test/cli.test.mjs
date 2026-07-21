@@ -290,3 +290,39 @@ test("promote --dry-run --new-episode writes nothing and shows projected plan", 
   // No weave files written to artefact
   assert.ok(!existsSync(join(roots.inquiryRoot, "ep130-y", ".weave.yaml")))
 })
+
+test("sync --dry-run refuses an unrelated artefact+episode, mirroring live sync", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  await makeArtefact(roots.inquiryRoot, "lonely", { files: { "00-a.md": "x" } })
+  const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-007-solo")
+
+  // Never related. Live sync refuses; dry-run must refuse identically, not preview.
+  const dry = await run(["sync", "--artefact", "lonely", "--episode", "7", "--dry-run"], { roots })
+  assert.equal(dry.code, 1, dry.stdout)
+  assert.match(dry.stderr, /not related/)
+  assert.ok(!existsSync(join(episodeDir, "inquiry", "lonely")))
+
+  // Same command without --dry-run also refuses — parity proven.
+  const live = await run(["sync", "--artefact", "lonely", "--episode", "7"], { roots })
+  assert.equal(live.code, 1)
+  assert.match(live.stderr, /not related/)
+})
+
+test("promote --dry-run --episode <existing> previews without persisting the relation", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  await makeArtefact(roots.inquiryRoot, "ep140-z", { files: { "00-a.md": "x" } })
+  const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-140-target")
+
+  // promote must still preview even though the relation is not yet persisted (allowUnrelated).
+  const result = await run(
+    ["promote", "--artefact", "ep140-z", "--episode", "140", "--dry-run"],
+    { roots },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /would promote/)
+  assert.match(result.stdout, /dry-run: ep140-z/)
+  assert.ok(!existsSync(join(roots.inquiryRoot, "ep140-z", ".weave.yaml")))
+  assert.ok(!existsSync(join(episodeDir, "inquiry", "ep140-z")))
+})

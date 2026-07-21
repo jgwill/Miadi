@@ -205,6 +205,8 @@ async function commandPromote(context: CommandContext): Promise<number> {
   const related = await doRelate(context, artefact, episode)
   const synced = await syncArtefact(artefact.dir, episode.dir, {
     dryRun,
+    // promote previews a relation doRelate has deliberately not persisted in dry-run.
+    allowUnrelated: true,
     now: context.now,
   })
   emit(context, { related, synced }, [

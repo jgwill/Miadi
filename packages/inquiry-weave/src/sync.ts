@@ -35,6 +35,13 @@ export interface FreshnessReport {
 
 export interface SyncOptions {
   dryRun?: boolean
+  /**
+   * Allow a dry-run preview when the artefact is not yet related to the episode.
+   * Only `promote` sets this — it previews a relation it has deliberately not
+   * persisted. Standalone `sync` leaves it false so dry-run mirrors live: an
+   * unrelated pair is refused, not previewed.
+   */
+  allowUnrelated?: boolean
   now?: () => Date
 }
 
@@ -59,8 +66,10 @@ export async function syncArtefact(
   const weave = await readEpisodeWeave(episodeDir)
 
   if (options.dryRun) {
-    // In dry-run mode, check if a relation already exists, but do not require it
-    // (the relation may not yet exist when promote --new-episode --dry-run is used).
+    // Dry-run mirrors live behavior: the relation is required. `promote` is the
+    // sole exception (allowUnrelated) — it previews a relation it has not yet
+    // persisted, e.g. promote --new-episode --dry-run.
+    if (!options.allowUnrelated) requireEntry(weave, artefactName)
     const entry = weave?.inquiries.find((inquiry) => inquiry.artefact === artefactName)
     if (entry?.last_sync?.tree_sha256 === manifest.tree_sha256 && existsSync(copyDir)) {
       return { status: "up-to-date", artefact: artefactName, episodeDir, copyDir, manifest }
