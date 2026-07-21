@@ -1,0 +1,8 @@
+{
+  "episode_id": "ep077",
+  "episode_folder": "/srv/miadi/episodes/miadi-chronicle/2026-06-21-episode-077-audio-delivery-and-plan-to-episode-accountability",
+  "resume_path": "/srv/miadi/episodes/miadi-chronicle/2026-06-21-episode-077-audio-delivery-and-plan-to-episode-accountability/RESUME.md",
+  "summary_excerpt": "# RESUME — Episode 077 Audio Delivery and Plan-to-Episode Accountability\n\n## Current episode folder\n\n`/srv/miadi/episodes/miadi-chronicle/2026-06-21-episode-077-audio-delivery-and-plan-to-episode-accountability`\n\n## Produced and sent\n\n- Status glyph MP3: `plan-review/episode077-status-glyph.mp3` — Telegram message `1925`.\n- Part 1 MP3: `plan-review/episode077-part1-miette-perspective.mp3` — Telegram message `1927`.\n- Part 2 MP3: `plan-review/episode077-part2-plan-overview.mp3` — Telegram message `1929`.\n- Manifest updated: `AUDIO-MANIFEST.md`.",
+  "commit_sha": "04e9836",
+  "produced_at": "2026-06-21T22:00:00Z"
+}

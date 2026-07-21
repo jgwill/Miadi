@@ -1,0 +1,20 @@
+{
+  "schema_version": 5,
+  "root_pde_id": "8a3d8445-19de-4826-8d16-d210fed23f1c",
+  "parent_pde_id": "8a3d8445-19de-4826-8d16-d210fed23f1c",
+  "child_kind": "follow-up",
+  "provenance": {
+    "kind": "follow-up"
+  },
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "add_dirs": [
+    "/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans"
+  ],
+  "session_id": "019e7f4d-1505-7e72-af05-b452ffa14def",
+  "session_id_source": "inherited",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-05-31T18:38:20.005Z",
+  "updated_at": "2026-05-31T18:38:20.023Z"
+}

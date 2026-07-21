@@ -1,0 +1,53 @@
+meta:
+  packet: tide-runtime-tmuxai
+  generated: 2026-06-05
+  method: deep-research-foundations
+  verification_status: mixed
+  notes: >
+    TmuxAI README + source verified by live fetch and shallow clone on
+    2026-06-05. Repo-local survey + tide-runtime specs verified in-tree.
+    Ecosystem/academic items are practitioner/preprint tier from the repo-local
+    2026 survey and were not all independently re-fetched in this pass.
+sources:
+  - id: tmuxai-readme
+    field: software-architecture / hci
+    title: "TmuxAI — intelligent terminal assistant (README)"
+    url: https://github.com/alvinunreal/tmuxai
+    supports: observe/prepare/watch modes, pane roles, squashing, KB, skills, MCP
+    verified: true
+  - id: tmuxai-src
+    field: software-architecture
+    title: "TmuxAI source (internal/: manager, exec_pane, squash, skill_registry, risk_scorer, mcp)"
+    url: https://github.com/alvinunreal/tmuxai
+    supports: harness internals, exec-pane isolation, risk scoring, context squash
+    verified: true
+  - id: repo-survey-2026
+    field: knowledge-organization / agentic-se
+    title: "Survey of Terminal Session Management & AI-Enabled Agents (2026)"
+    url: "repo: .mia/jgwill-Miadi-267-PR--Survey-on_Terminal_Management_Solutions.md (codex branch)"
+    supports: ecosystem comparators (tmuxp, WezTerm, Aider, Goose, OpenCode, Warp)
+    verified: true
+  - id: tide-runtime-master
+    field: software-architecture
+    title: "tide-runtime (hermes-navigator) master + mode/safety/threat/focus specs"
+    url: "repo: rispecs/tide-runtime/"
+    supports: current tide-runtime capability baseline and safety boundary
+    verified: true
+  - id: opendev-arxiv
+    field: agentic-software-engineering
+    title: "OpenDev / agentic software engineering (scaffolding, harness)"
+    url: https://arxiv.org/pdf/2603.05344.pdf
+    supports: scaffolding vs harness vocabulary; CLI agents operate on files
+    verified: false
+  - id: opencode-essay
+    field: agentic-software-engineering
+    title: "Why terminal agents won (OpenCode)"
+    url: https://dev.to/ji_ai/opencode-hit-140k-stars-why-terminal-agents-won-2026-aci
+    supports: files-not-buffers rationale; parallel plan/exec performance
+    verified: false
+  - id: wezterm
+    field: hci / software-architecture
+    title: "WezTerm — workspaces and session management"
+    url: https://wezterm.com/
+    supports: workspace/session substrate for universe reconstruction
+    verified: false

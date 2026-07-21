@@ -1,0 +1,60 @@
+packages:
+  - '.'
+  - 'packages/*'
+  - 'mcp_server'
+
+allowBuilds:
+  '@google/genai': true
+  '@scarf/scarf': true
+  '@tree-sitter-grammars/tree-sitter-yaml': true
+  core-js-pure: true
+  esbuild: true
+  koffi: true
+  node-pty: true
+  protobufjs: true
+  sharp: true
+  tree-sitter: true
+  tree-sitter-json: true
+
+minimumReleaseAgeExclude:
+  - mia-co@0.12.5
+  - '@medicine-wheel/ceremony-protocol@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/community-review@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/consent-lifecycle@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/data-store-postgres@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/data-store@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/fire-keeper@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/graph-viz@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/importance-unit@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/narrative-engine@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/ontology-core@0.4.8 || 0.4.13 || 0.5.0 || 0.5.1'
+  - '@medicine-wheel/prompt-decomposition@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/relational-index@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/relational-query@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/session-reader@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/storage-provider@0.4.8 || 0.4.13 || 0.5.0 || 0.5.1'
+  - '@medicine-wheel/transformation-tracker@0.4.8 || 0.4.13 || 0.5.0'
+  - '@medicine-wheel/ui-components@0.4.8 || 0.4.13 || 0.5.0'
+  - '@miadi/hooks-core@0.5.0'
+  - '@medicine-wheel/app@0.4.13 || 0.5.0'
+  - '@medicine-wheel/narrative-cluster@0.4.13 || 0.5.0'
+  - '@medicine-wheel/perception-layer@0.4.13 || 0.5.0'
+  - '@miadi/tide-contract@0.2.0 || 0.2.1 || 0.2.2 || 0.2.3 || 0.2.4'
+  - '@miadi/tide@0.2.0 || 0.2.1 || 0.2.2 || 0.2.3 || 0.3.0'
+  - '@miadi/hermes-conductor@0.1.2'
+  - '@medicine-wheel/mcp@4.5.0'
+  - '@medicine-wheel/ceremonial-diary@0.5.1'
+  - '@medicine-wheel/github-ceremony@0.5.1'
+
+onlyBuiltDependencies:
+  - '@scarf/scarf'
+  - '@tree-sitter-grammars/tree-sitter-yaml'
+  - core-js-pure
+  - node-pty
+  - sharp
+  - tree-sitter
+  - tree-sitter-json
+  - '@google/genai'
+  - esbuild
+  - koffi
+  - protobufjs

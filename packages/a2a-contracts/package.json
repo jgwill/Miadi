@@ -1,0 +1,41 @@
+{
+  "name": "@miadi/a2a-contracts",
+  "version": "0.1.1",
+  "description": "TypeScript contract types for the 16 standardized interfaces of Miadi-A2A v2, modeled on the HAWK hierarchical agent workflow framework (Cheng et al. 2025, arXiv:2507.04067). Functional stub: types only, zero runtime dependencies.",
+  "keywords": [
+    "miadi",
+    "a2a",
+    "multi-agent",
+    "hawk",
+    "agent-protocol",
+    "contracts",
+    "next-gen"
+  ],
+  "license": "MIT",
+  "author": "Miadi",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

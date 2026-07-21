@@ -1,0 +1,67 @@
+{
+  "$comment": "Generated mirror of src/manifest.ts (WAMPUM_FOUNDATION) for non-JS consumers (e.g. an Android app reading JSON). Regenerate with `pnpm sync`. Foundation content is cited from public Haudenosaunee/Great Lakes teachings; carry the governance block.",
+  "packet": "wampum-narrative-engine",
+  "repo": "Miadi-18",
+  "topicRoot": "foundations/wampum-narrative-engine/",
+  "date": "2026-06-15",
+  "method": "deep-research-foundations (Research Diamond, live-web-verified + local-source-grounded)",
+  "verificationStatus": "mixed",
+  "centralFinding": "The Wampum Narrative Engine is the structural answer to the four Western assumptions NCP inherits from Dramatica (linear sequence, individual protagonist, conflict-as-engine, subtext/storytelling split). It is NCP's second eye (Etuaptmumk), not its replacement.",
+  "fields": [
+    {
+      "id": "material-rhetoric-and-nonlinear-hypertext",
+      "discipline": "Digital Rhetoric / Hypertext Theory",
+      "summary": "How a belt *means*: nodes (beads) and links (sinew), layered material meaning, a living record read non-linearly across a 2D surface.",
+      "primaryAnchor": "Angela M. Haas, \"Wampum as Hypertext\" (SAIL 19.4, 2007)",
+      "engineConstructs": ["notation (W/P field)", "NarrativeAnchor (row,col)"],
+      "doc": "foundations/material-rhetoric-and-nonlinear-hypertext.md",
+      "sourceIds": ["haas-2007", "haas-grinnell", "mit-wampumcodes-talk", "engine-models"]
+    },
+    {
+      "id": "treaty-diplomatic-protocol-and-relational-governance",
+      "discipline": "Treaty Studies / Relational Governance",
+      "summary": "What belts *do*: hold living agreements (Kaswentha, Covenant Chain, Dish with One Spoon) that encode their own maintenance obligation — the belt is the agreement.",
+      "primaryAnchor": "Haudenosaunee Confederacy / Onondaga Nation public teachings; CBC treaty-wampum",
+      "engineConstructs": ["CommitmentLog (status, signatories)"],
+      "doc": "foundations/treaty-diplomatic-protocol-and-relational-governance.md",
+      "sourceIds": ["haudenosaunee-wampum", "onondaga-wampum", "ganondagan-wampum", "cbc-treaty-wampum", "ecampus-wampum"]
+    },
+    {
+      "id": "perspectival-narratology-and-prompt-layering",
+      "discipline": "Narratology / Multiperspectivity",
+      "summary": "Who *reads*: the same anchor read by ELDER/HOST/GUEST/OBSERVER yields co-valid tellings. Perspective is a generation layer, not a stored field — the prompt-layering the studio anticipated.",
+      "primaryAnchor": "RelationalPerspective system (engine source) + reading-as-performance (storywork)",
+      "engineConstructs": ["RelationalPerspective", "NarrativeAnchor.readings", "generateOralHistory(belt, notation, perspective)"],
+      "doc": "foundations/perspectival-narratology-and-prompt-layering.md",
+      "sourceIds": ["engine-models", "engine-gemini", "holistic-ncp-oral-tradition"]
+    },
+    {
+      "id": "indigenous-data-sovereignty-and-cultural-protocol",
+      "discipline": "Data Governance / Cultural Protocol",
+      "summary": "Under what *authority* this may be modeled at all: CARE + OCAP, custodianship (Onondaga as Keepers of the Central Fire), and the wampum.codes ethic — rewrite the code on Indigenous values, don't just debias it.",
+      "primaryAnchor": "CARE Principles (CODATA 2020) + OCAP (FNIGC) + wampum.codes",
+      "engineConstructs": ["custodianship/consent metadata (governance gate)"],
+      "doc": "foundations/indigenous-data-sovereignty-and-cultural-protocol.md",
+      "sourceIds": ["care-2020", "ocap-care-guide", "wampum-lab-gdc", "wampumcodes-seven-gen"]
+    }
+  ],
+  "governance": {
+    "frameworks": ["CARE (CODATA 2020)", "OCAP (FNIGC)", "wampum.codes / seven-generations ethic"],
+    "statement": "Belt meanings are cited from public Haudenosaunee/Great Lakes community teachings and scholarship — never authored, fixed, or owned by this packet.",
+    "custodians": "Wampum belts are living records held in custodianship; the Onondaga Nation are Keepers of the Central Fire.",
+    "permittedUse": "Reproduce the cited public/community-stated meanings as cited; build structural tooling (the loom). Carry this notice in any presentation.",
+    "forbiddenUse": "Do not author, 'correct', or claim authority over belt meanings; do not extend toward community-specific knowledge without consent/custodianship review. Build the loom; let the keepers weave."
+  },
+  "provenance": {
+    "canonicalRepo": "jgwill/Miadi",
+    "canonicalPath": "foundations/wampum-narrative-engine/",
+    "originArtifact": "/workspace/repos/jgwill/pto-wampum-belt-sequencing-non-linear-storytelling2606",
+    "pullRequest": "https://github.com/jgwill/Miadi/pull/440",
+    "issues": {
+      "foundations": "https://github.com/jgwill/Miadi/issues/437",
+      "ncpBridge": "https://github.com/jgwill/Miadi/issues/438",
+      "packageSurface": "https://github.com/jgwill/Miadi/issues/439"
+    },
+    "chronicleEpisode": "/srv/miadi/episodes/miadi-chronicle/2026-06-15-episode-057-miadi-wampum-narrative-engine-foundations"
+  }
+}

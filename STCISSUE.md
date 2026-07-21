@@ -1,0 +1,1572 @@
+
+## Issue #337 - hnavig: rename universe→domain and scene→workspace (taxonomy cleanup)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-19T01:06:50Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/337
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #338 - hnavig: Zellij as visual backend at the workspace level
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-19T01:07:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/338
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #339 - hermes-nav-plugin: Zellij WASM augmentation layer — Phase 1 scaffold
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-19T07:17:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/339
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #341 - Deep research foundations workflow for Miadi/Storyweaver design #250
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-19T19:07:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/341
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #341 - Deep research foundations workflow for Miadi/Storyweaver design #250
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-19T19:07:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/341
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #342 - skills/deep-research-foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-20T08:14:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/342
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #343 - investigate:_newsession_with_tmux_focus_narrative() potential applications
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T16:22:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/343
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #344 - hnavig 0.9.0 user experience expectations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T19:33:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/344
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #345 - Teach Miadi-Agent acceptance-aware live tmux steering
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/345
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #347 - Codify PR rebase fallback and telemetry preservation for Miadi-Agent work
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/347
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #346 - Add an issue-linked Iris-to-Miadi skill lineage ledger
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/346
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #348 - Promote foundations and Chronicle seed imports into Miadi-Agent runtime memory
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T20:15:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/348
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #350 - Define foundations-grounding issue type for academic loop closure
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T21:15:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/350
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #350 - Define foundations-grounding issue type for academic loop closure
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-21T21:15:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/350
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #351 - COAIA: supervise Iris tmux branches into Miadi runtime lineage
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T11:58:12Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/351
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #352 - QMD MCP Remote Config
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T16:45:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/352
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #353 - MMOT of: COAIA: supervise Iris tmux branches into Miadi runtime lineage #351
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T17:19:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/353
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #353 - MMOT of: COAIA: supervise Iris tmux branches into Miadi runtime lineage #351
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T17:19:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/353
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #353 - MMOT of: COAIA: supervise Iris tmux branches into Miadi runtime lineage #351
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-22T17:23:40Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/353
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #354 - Migrate claude_hooks plan-insight reaction into Miadi-18 platform
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-23T21:57:54Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/354
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #355 - android App Specs
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-24T04:31:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/355
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #356 - /src/Miadi/app/docs/miadi-agent/storyweaver/page.tsx
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-25T14:03:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/356
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #357 - Sync to Atlas
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T12:39:38Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/357
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #358 - ./foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T13:24:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/358
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #358 - package: miadi/foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T13:24:30Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/358
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #359 - Ironsilk Python Package naming and CLI
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-26T16:17:11Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/359
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #360 - feat: Notion webhook integration stub + deep-research-foundations cherry-pick
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-27T20:25:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/360
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #360 - feat: Notion webhook integration stub + deep-research-foundations cherry-pick
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-27T20:25:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/360
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #361 - packages/ncp-story-studio
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T11:51:33Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/361
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #362 - foundation: HAWK review stub
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T18:40:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/362
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #364 - Publish @miadi/episodic-memory-schema v0.1.x
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:13:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/364
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #365 - Publish @miadi/a2a-contracts v0.1.x
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:13:20Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/365
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #366 - A2A v2 — HAWK-inspired layered coordination layer
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:15:12Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/366
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #367 - Deprecate rispecs/edgehub-ava/agent-system/ spec family
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:17:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/367
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #368 - Retire root-level A2A docs and audit remaining references
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-28T19:18:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/368
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #356 - app/docs/miadi-agent/storyweaver
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-29T14:00:43Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/356
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #370 - miadi-ava-html-visualizer
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-29T17:51:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/370
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #371 - feat(operator-cockpit): Branch 1 — consolidate tide routes to typed boundary
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-30T02:01:42Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/371
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #372 - feat(@miadi/tide): typed client package for hermes-navigator boundary
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-30T02:02:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/372
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #374 - feat(@miadi/tide): daemon Unix-socket transport with CLI fallback (operator cockpit Slice 2)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-05-30T02:53:52Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/374
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #397 - Medicine Wheel: remote MCP-over-HTTP config + docker image refresh in mwsrv-manager
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T07:59:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/397
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #398 - Episode 030 branch map: agent event runtime propositions
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T11:10:28Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/398
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #400 - Present & visualize the Tide Stack — the narrative operator deck (beside the maturation tree)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T12:30:27Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/400
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #401 - Tide runtime naming convergence: runtime/tide-runtime, ironsilk PyPI, tide CLI
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-04T12:53:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/401
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #423 - miadi-chronicle/2026-06-11-episode-046-passages-needs-ears
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-11T19:07:24Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/423
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #424 - /srv/miadi/episodes/miadi-chronicle/2026-06-11-episode-047-coaiajs-coaiapy-review/AGENTS.md
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-11T19:12:10Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/424
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #425 - fix(hooks-core): publish runnable JS — 0.2.x ships .ts entrypoints that fail under Node ≥24 in node_modules
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-12T00:41:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/425
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #426 - @miadi/hooks-core: normalize routing metadata (platform/source/model) + session index sink
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-12T02:23:12Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/426
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #426 - @miadi/hooks-core: normalize routing metadata (platform/source/model) + session index sink
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-12T02:32:36Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/426
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #428 - gastown and BridgeMind temp
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-13T01:52:33Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/428
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #429 - Bridgemind new workspace analysis
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-13T13:25:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/429
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #430 - avadisabelle/ava-llms-txt#1
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-13T17:54:42Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/430
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #430 - avadisabelle/ava-llms-txt#1
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-13T17:54:46Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/430
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #431 - Test RISE Operating Surface Cockpit prototype for #428
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-14T01:21:14Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/431
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #431 - Test RISE Operating Surface Cockpit prototype for #428
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-14T01:30:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/431
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #431 - Test RISE Operating Surface Cockpit prototype for #428
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-14T01:32:06Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/431
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #432 - Reboot persistence: Tailscale VIP serve handlers wiped → mw/miadi tailnet access dead
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-14T20:35:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/432
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #433 - .mw/store/beats.json diff for triggering implementation correction
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-15T15:21:18Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/433
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #433 - .mw/store/beats.json diff for triggering implementation correction
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-15T15:21:18Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/433
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #433 - .mw/store/beats.json diff for triggering implementation correction
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-15T15:27:00Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/433
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #433 - .mw/store/beats.json diff for triggering implementation correction
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-15T15:36:26Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/433
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #434 - Capture repository short description from ping webhook payload
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-15T17:10:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/434
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #435 - Source-lifecycle activation pathway: actionable repo description → miadi-agent activation via hooks-core + tide
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-15T17:16:49Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/435
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #437 - Ground Wampum Narrative Engine foundations for Miadi
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-16T00:25:41Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/437
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #439 - Define @miadi/ncp-story-studio Wampum package surface
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-16T00:25:42Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/439
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #438 - Bridge Wampum Narrative Engine with Narrative Context Protocol
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-16T00:25:42Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/438
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #441 - fix(webhook): safe.directory glob inert on git 2.34 → 'dubious ownership' breaks auto-pull
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-16T23:26:17Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/441
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #443 - fix(webhook): serialize concurrent push-hook git ops; ff-only merge of checked-out branch (no reset)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-16T23:40:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/443
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #444 - Potential directions to evaluate  on where the cockpit lives
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-17T02:43:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/444
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #444 - Potential directions to evaluate  on where the cockpit lives
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-17T02:43:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/444
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #444 - Potential directions to evaluate  on where the cockpit lives
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-17T02:43:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/444
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #444 - Potential directions to evaluate  on where the cockpit lives
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-17T02:43:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/444
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #444 - Potential directions to evaluate  on where the cockpit lives
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-17T02:46:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/444
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #445 - miadi-chronicle/2026-06-21-episode-075-claude-plans-dothome-concepts
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-21T20:29:57Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/445
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #446 - AI-Native Terminal Multiplexer Integration Foundation
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-21T22:40:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/446
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #447 - Document Development branches for adequate Agent understanding
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-22T12:24:41Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/447
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #448 - dot-medicine-wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-22T19:44:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/448
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #449 - Episode 088 `/srv/miadi/episodes/miadi-chronicle/2026-06-23-episode-088-infrastructure-ai-runtime-revisions/AGENTS.md` which will maybe change the whole foundation bellow all that we plan to use (tmux)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-23T14:21:23Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/449
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #449 - Episode 088 `/srv/miadi/episodes/miadi-chronicle/2026-06-23-episode-088-infrastructure-ai-runtime-revisions/AGENTS.md` which will maybe change the whole foundation bellow all that we plan to use (tmux)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-23T14:21:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/449
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #450 - /a/src/Miadi-18/packages/foundations
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-23T14:43:29Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/450
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #450 - /a/src/Miadi-18/packages/foundations - packaging workflow for academic foundations in platform
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-23T14:45:28Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/450
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #452 - ep094/branch: agent hook-observation pattern for session fan-out
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-26T13:51:05Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/452
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #454 - Episode 089: Iris/Kaia branch-switch workflow atlas
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-28T14:53:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/454
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #455 - [mc] [WIP] Episode Followup - Winter Solstice Ceremony Prompt as Canvas Design Surface
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-29T10:45:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/455
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #455 - [mc] [WIP] Episode Followup - Winter Solstice Ceremony Prompt as Canvas Design Surface
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-29T10:45:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/455
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #455 - [mc] [WIP] Episode Followup - Winter Solstice Ceremony Prompt as Canvas Design Surface
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-29T10:45:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/455
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #456 - Episode 099 webhook review-loop pack for miadi-agent autonomy
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-30T22:15:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/456
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #457 - Episode 099 functional runtime spaces for miadi-agent
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-06-30T23:38:40Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/457
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #459 - Track @miadi/hooks-core dependency wait contract
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-01T00:43:24Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/459
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #466 - Miette PR-review artifacts for #465
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-10T15:41:57Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/466
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #466 - Miette PR-review artifacts for #465
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-10T15:42:17Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/466
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #467 - Codify Miadi package dependency rules after PR #465 placeholder dependency
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-10T15:55:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/467
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #468 - hooks-core: miadi-hooks is write-only — give a capture folder interpret / replay / publish verbs
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-12T20:53:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/468
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #469 - @miadi/plan-insight: the ExitPlanMode reaction as a package (Stage 3 of plan-to-episode-pipeline)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-12T21:51:55Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/469
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #470 - Tide multiplexer provider boundary: support Herdr workspaces, tabs, panes, and events
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T01:24:39Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/470
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #471 - Tide: extract provider-neutral multiplexer contract and tmux adapter
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T01:29:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/471
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #472 - Tide: add read-only Herdr workspace/tab/pane and event adapter
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T01:29:18Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/472
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #473 - Tide/hooks-core: formalize Herdr completion evidence and idempotent events
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T01:29:21Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/473
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #474 - Tide: add approval-gated Herdr actions and safe Hermes steering
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T01:29:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/474
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #475 - feat(episodic-memory-schema): publish EpisodeObservation adapters 0.2.0
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T06:45:17Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/475
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #475 - feat(episodic-memory-schema): publish EpisodeObservation adapters 0.2.0
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T06:46:19Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/475
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #478 - Episode 127: integrate Plan Insight with native agent planning lifecycles
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T18:59:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/478
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #466 - PR #465 review — technical overview + Miette perspective
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-13T22:13:41Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/466
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #464 - ep114a-miadi-hermes-agent-coordinator-260706
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T00:00:06Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/464
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #466 - PR #465 final review — merged v0.1 kernel + Miette perspective
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T00:10:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/466
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #466 - PR #465 final review — merged v0.1 kernel + Miette perspective
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T00:10:54Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/466
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #480 - Harden hermes-conductor persistence and mux safety after PR #465
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T00:20:39Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/480
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #481 - Episode 114 V2 — durable Hermes conductor runtime
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T00:39:54Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/481
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #482 - Request ForgeWrite repository access and connector integration for architecture mapping
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T21:46:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/482
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #482 - Request ForgeWrite repository access and connector integration for architecture mapping
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-14T21:47:23Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/482
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #483 - inquiry-weave: relate/sync IAIP inquiry artefacts, GitHub issues, and chronicle episodes
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-15T09:24:26Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/483
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #483 - inquiry-weave: relate/sync IAIP inquiry artefacts, GitHub issues, and chronicle episodes
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-15T10:15:37Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/483
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #484 - Episode 128: Plan Insight run manifests and live contribution receipts
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-15T13:25:58Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/484
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #484 - Episode 128: Plan Insight run manifests and live contribution receipts
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-15T13:32:59Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/484
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #485 - Episode 128 slice: run contracts (plan-insight 0.3.0), capture guards (hooks-core 0.5.0), gateway first slice (hooks-gateway 0.1.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-16T09:38:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/485
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #486 - ep137: tide learns herdr — second multiplexer behind a typed discriminator
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-16T10:10:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/486
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #487 - ep137: integrate medicine-wheel 0.4.13 + published @miadi pins across mightyeagle
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-16T10:10:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/487
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #485 - Episode 128 slice: run contracts (plan-insight 0.3.0), capture guards (hooks-core 0.5.0), gateway first slice (hooks-gateway 0.1.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-16T11:35:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/485
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #486 - ep137: tide learns herdr — second multiplexer behind a typed discriminator
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-16T17:56:39Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/486
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #484 - Episode 128: Plan Insight run manifests and live contribution receipts
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-16T18:16:24Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/484
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #490 - Vessels visible at birth — episode-card node registration in inquiry-weave/mkepisode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T01:08:53Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/490
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #490 - Vessels visible at birth — episode-card node registration in inquiry-weave/mkepisode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T01:25:06Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/490
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #487 - ep137: integrate medicine-wheel 0.4.13 + published @miadi pins across mightyeagle
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T01:25:58Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/487
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #493 - ep141: Miadi-Agent comes alive — MightyEagle (eury) + Yaupon (Ilex) hermes-agent herd
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T08:15:55Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/493
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #494 - tide 0.2.2 pair — finish the herdr transport: live-envelope covenant, verb-surface completion, conductor label parity
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T17:32:40Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/494
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #494 - tide 0.2.2 pair — finish the herdr transport: live-envelope covenant, verb-surface completion, conductor label parity
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T17:44:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/494
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #496 - MightyEagle daemon deployment topology: HERMES_HOME, hermes-gateway.service, rollback contract
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T17:53:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/496
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #497 - Herd delegation contract: receipted eury→Yaupon oneshots with shared correlationId
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T17:53:10Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/497
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #498 - Yaupon device runtime: hermes-agent on Ilex/Termux, oneshot-first
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T17:53:11Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/498
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #499 - Package substrate map for Miadi-Agent: name the load-bearing packages and their seams
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T17:53:11Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/499
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #501 - Episode number collision: agents must pull before claiming episode numbers
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-18T20:56:41Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/501
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+

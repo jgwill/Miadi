@@ -89,6 +89,7 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 - Message/task translation between Miadi and Hermes-agent
 - Logging, tracing, and run artifacts
 - Minimal wrapper scripts for launch and validation
+- Review-loop workers that can consume Episode 099 `miadi.*` events, prepare review packs, and route revision/approval decisions without starting execution
 
 ---
 
@@ -135,6 +136,7 @@ That gives Miadi a hard boundary around the runtime while leaving room for a loc
 - The runtime can be pinned to a specific upstream commit or tag.
 - Miadi-specific glue is kept in a thin adapter layer.
 - The runtime can expose an ACP-compatible session surface for editor clients without moving orchestration logic into the editor.
+- The runtime can participate in the Episode 099 review-loop contract at `/src/Miadi/rispecs/episode-099-review-loop/` while preserving approval vs execution authorization as separate gates.
 - Runtime changes do not require broad edits across the main app tree.
 - The boundary supports later extraction into a standalone repo or package if needed.
 

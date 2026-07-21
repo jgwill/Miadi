@@ -1,0 +1,105 @@
+{
+  "id": "f5760b3a-2b48-4b91-bb25-1d77bae55edd",
+  "timestamp": "2026-04-21T14:30:15.919Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "test probe",
+  "result": {
+    "primary": {
+      "action": "test",
+      "target": "probe",
+      "urgency": "session",
+      "confidence": 0.58
+    },
+    "secondary": [
+      {
+        "action": "probe",
+        "target": "system behavior",
+        "implicit": true,
+        "dependency": "primary action to assess whether the probe succeeds",
+        "confidence": 0.43
+      }
+    ],
+    "context": {
+      "files_needed": [],
+      "tools_required": [],
+      "assumptions": [
+        "The phrase is a minimal test prompt rather than a domain-specific request.",
+        "No specific file, system, or environment is identified."
+      ]
+    },
+    "outputs": {
+      "artifacts": [],
+      "updates": [],
+      "communications": []
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Determine whether the prompt is a simple connectivity or capability check.",
+          "confidence": 0.72,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Infer that no additional research or context is available from the prompt itself.",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate whether the input is intentionally minimal and whether the response should be diagnostic only.",
+          "confidence": 0.81,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Return a decomposition of the probe prompt as structured JSON.",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Identify the prompt as a minimal probe/test.",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Assess whether any hidden task is implied beyond a basic test.",
+        "direction": "south",
+        "dependency": "Identify the prompt as a minimal probe/test.",
+        "completed": false
+      },
+      {
+        "text": "Validate that the prompt contains no explicit files, tools, or deliverables.",
+        "direction": "west",
+        "dependency": "Assess whether any hidden task is implied beyond a basic test.",
+        "completed": false
+      },
+      {
+        "text": "Emit the JSON decomposition only.",
+        "direction": "north",
+        "dependency": "Validate that the prompt contains no explicit files, tools, or deliverables.",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The phrase \"test probe\" has no explicit objective beyond being a likely probe.",
+        "suggestion": "Clarify whether this is a connectivity check, a parsing test, or an instruction to examine a specific system."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604211030--f5760b3a-2b48-4b91-bb25-1d77bae55edd",
+  "pde_dir": "/a/src/Miadi-18/.pde/2604211030--f5760b3a-2b48-4b91-bb25-1d77bae55edd"
+}

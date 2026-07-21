@@ -1,0 +1,442 @@
+{
+  "id": "7d15e43f-1296-4a43-ab96-d7224f11cee9",
+  "timestamp": "2026-05-13T20:56:22.867Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Issue #316: Define and reconcile narrative clustering contracts for triage, Story Form/Beat candidate handling, and NCP schema evolution\n\nThis PR finalizes the #314 workpack contract direction by repairing handoff contradictions and tightening the implementation seam between docs/spec, runtime behavior, and tooling.\n\n## What changed\n\n- Resolved contract/handoff inconsistencies across the narrative clustering rispec set:\n  - fixed phase-1 bucket namespace decision (`ncp:bucket:*`, `ncp:buckets:*`, `ncp:bucket:review:queue`)\n  - completed parity vocabulary so TS-first, Python-first, shared-contract-first, and Python-only modes are all explicit\n  - clarified that app docs updates are deferred to the next wave\n  - locked the shared contract artifact to the repo-local JSON Schema\n  - documented production semantics for bucket identity and raw payload traceability\n  - clarified bucket state vs GitHub label mapping behavior\n  - marked NCP upgrade guidance as draft pending upstream submodule inspection\n\n- Extended the contract to support controlled extensibility:\n  - added `extensions` blocks requiring `intent` + `payload`\n  - added bounded extension intent values\n  - added story candidate fields to the contract shape (`story_form_candidates`, `story_beat_candidates`)\n\n- Updated Python clustering runtime to better support Story Form/Beat discovery:\n  - emits explicit `story_candidates`\n  - normalizes/sanitizes story beat candidate tokens with stable defaults\n\n- Added follow-up guidance for next implementation wave:\n  - UI/interaction survey starter\n  - QMD-aware ingest note\n  - collaborator-signal guidance\n  - milestone/session and branch/worktree inquiry prompts\n  - explicit checklist references for next-agent prompting\n\n- Improved local processing tooling:\n  - added optional conda environment mode for `tools/narrative-cluster-processing/setup.sh`\n  - documented conda and parity-oriented usage in tool README\n\n## Validation\n\n- Targeted schema and script validation:\n  - JSON schema syntax check passed\n  - shell syntax check for setup script passed\n- Targeted Python tests:\n  - `tests/test_narrative_clustering.py`\n  - `tests/test_narrative_clustering_replay.py`\n  - all passing",
+  "result": {
+    "primary": {
+      "action": "reconcile",
+      "target": "narrative clustering contracts for triage, Story Form/Beat handling, and NCP schema evolution",
+      "urgency": "immediate",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "resolve",
+        "target": "contract/handoff inconsistencies across narrative clustering rispec set",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "fix",
+        "target": "phase-1 bucket namespace decision (ncp:bucket:* vs ncp:buckets:*)",
+        "implicit": false,
+        "dependency": "resolve contract/handoff inconsistencies across narrative clustering rispec set",
+        "confidence": 0.9
+      },
+      {
+        "action": "complete",
+        "target": "parity vocabulary for TS-first, Python-first, shared-contract-first, Python-only modes",
+        "implicit": false,
+        "dependency": "resolve contract/handoff inconsistencies across narrative clustering rispec set",
+        "confidence": 0.9
+      },
+      {
+        "action": "clarify",
+        "target": "app docs updates deferred to next wave",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "lock",
+        "target": "shared contract artifact to repo-local JSON Schema",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "document",
+        "target": "production semantics for bucket identity and raw payload traceability",
+        "implicit": false,
+        "dependency": "lock shared contract artifact to repo-local JSON Schema",
+        "confidence": 0.85
+      },
+      {
+        "action": "clarify",
+        "target": "bucket state vs GitHub label mapping behavior",
+        "implicit": false,
+        "dependency": "document production semantics for bucket identity and raw payload traceability",
+        "confidence": 0.85
+      },
+      {
+        "action": "mark",
+        "target": "NCP upgrade guidance as draft pending upstream submodule inspection",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "extend",
+        "target": "contract to support controlled extensibility via extensions blocks",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "add",
+        "target": "story candidate fields (story_form_candidates, story_beat_candidates) to contract shape",
+        "implicit": false,
+        "dependency": "extend contract to support controlled extensibility via extensions blocks",
+        "confidence": 0.9
+      },
+      {
+        "action": "update",
+        "target": "Python clustering runtime to emit explicit story_candidates",
+        "implicit": false,
+        "dependency": "add story candidate fields (story_form_candidates, story_beat_candidates) to contract shape",
+        "confidence": 0.9
+      },
+      {
+        "action": "normalize",
+        "target": "story beat candidate tokens with stable defaults",
+        "implicit": false,
+        "dependency": "update Python clustering runtime to emit explicit story_candidates",
+        "confidence": 0.85
+      },
+      {
+        "action": "add",
+        "target": "follow-up guidance for next implementation wave",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "improve",
+        "target": "local processing tooling with optional conda environment mode",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "validate",
+        "target": "JSON schema syntax and shell syntax for setup script",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "test",
+        "target": "narrative clustering Python tests (test_narrative_clustering.py, test_narrative_clustering_replay.py)",
+        "implicit": false,
+        "dependency": "update Python clustering runtime to emit explicit story_candidates",
+        "confidence": 0.9
+      },
+      {
+        "action": "finalize",
+        "target": "#314 workpack contract direction",
+        "implicit": true,
+        "dependency": "resolve contract/handoff inconsistencies across narrative clustering rispec set",
+        "confidence": 0.85
+      },
+      {
+        "action": "repair",
+        "target": "handoff contradictions between docs/spec, runtime behavior, and tooling",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "tighten",
+        "target": "implementation seam between docs/spec, runtime behavior, and tooling",
+        "implicit": true,
+        "dependency": "repair handoff contradictions between docs/spec, runtime behavior, and tooling",
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "rispecs/narrative-clustering/*.spec.md",
+        "schemas/ncp-clustering-contract.json",
+        "lib/narrative_clustering.py",
+        "tests/test_narrative_clustering.py",
+        "tests/test_narrative_clustering_replay.py",
+        "tools/narrative-cluster-processing/setup.sh",
+        "tools/narrative-cluster-processing/README.md"
+      ],
+      "tools_required": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "Glob",
+        "Grep"
+      ],
+      "assumptions": [
+        "#314 workpack defined the contract direction that this PR finalizes",
+        "Narrative clustering rispec set already exists with contract/handoff inconsistencies",
+        "Phase-1 bucket namespace decision was ambiguous between ncp:bucket:* and ncp:buckets:*",
+        "Four parity vocabulary modes exist: TS-first, Python-first, shared-contract-first, Python-only",
+        "App docs updates can be safely deferred to next wave without blocking this work",
+        "Repo-local JSON Schema is the authoritative shared contract artifact",
+        "NCP upgrade guidance depends on upstream submodule inspection not yet completed",
+        "Story Form and Story Beat candidates are distinct types requiring separate fields",
+        "Python clustering runtime already exists but needs story candidate support",
+        "Conda environment is optional alternative to default setup",
+        "Tests were already written and passing validates the contract reconciliation"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "schemas/ncp-clustering-contract.json"
+      ],
+      "updates": [
+        "rispecs/narrative-clustering/*.spec.md",
+        "lib/narrative_clustering.py",
+        "tools/narrative-cluster-processing/setup.sh",
+        "tools/narrative-cluster-processing/README.md",
+        "tests/test_narrative_clustering.py",
+        "tests/test_narrative_clustering_replay.py"
+      ],
+      "communications": [
+        "PR #316 finalizing #314 workpack contract direction"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision narrative clustering contracts unified across triage, Story Form/Beat handling, NCP schema",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Clarify bucket namespace identity semantics (ncp:bucket:* vs ncp:buckets:*)",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Define controlled extensibility contract via extensions blocks",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Understand parity vocabulary modes for multi-language implementation",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Investigate contract/handoff inconsistencies across narrative clustering rispecs",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Research bucket state vs GitHub label mapping behavior",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Analyze NCP schema evolution requirements pending upstream submodule inspection",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Study Story Form vs Story Beat candidate field requirements",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate JSON schema syntax check passes",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Validate shell syntax check for setup script passes",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Test narrative clustering Python tests (test_narrative_clustering.py, test_narrative_clustering_replay.py)",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Review contract reconciliation against #314 workpack direction",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Resolve contract/handoff inconsistencies across narrative clustering rispec set",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Fix phase-1 bucket namespace decision",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Lock shared contract artifact to repo-local JSON Schema",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Add story candidate fields to contract shape",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Update Python clustering runtime to emit story_candidates",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Add conda environment mode to setup tooling",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read existing narrative clustering rispecs to identify contract/handoff inconsistencies",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read #314 workpack to understand contract direction context",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Fix phase-1 bucket namespace decision (ncp:bucket:* standardization)",
+        "direction": "north",
+        "dependency": "Read existing narrative clustering rispecs to identify contract/handoff inconsistencies",
+        "completed": false
+      },
+      {
+        "text": "Complete parity vocabulary for TS-first, Python-first, shared-contract-first, Python-only modes",
+        "direction": "north",
+        "dependency": "Fix phase-1 bucket namespace decision (ncp:bucket:* standardization)",
+        "completed": false
+      },
+      {
+        "text": "Lock shared contract artifact to repo-local JSON Schema",
+        "direction": "north",
+        "dependency": "Complete parity vocabulary for TS-first, Python-first, shared-contract-first, Python-only modes",
+        "completed": false
+      },
+      {
+        "text": "Document production semantics for bucket identity and raw payload traceability",
+        "direction": "north",
+        "dependency": "Lock shared contract artifact to repo-local JSON Schema",
+        "completed": false
+      },
+      {
+        "text": "Clarify bucket state vs GitHub label mapping behavior",
+        "direction": "north",
+        "dependency": "Document production semantics for bucket identity and raw payload traceability",
+        "completed": false
+      },
+      {
+        "text": "Add extensions blocks with intent + payload requirement to contract",
+        "direction": "north",
+        "dependency": "Lock shared contract artifact to repo-local JSON Schema",
+        "completed": false
+      },
+      {
+        "text": "Add story_form_candidates and story_beat_candidates fields to contract shape",
+        "direction": "north",
+        "dependency": "Add extensions blocks with intent + payload requirement to contract",
+        "completed": false
+      },
+      {
+        "text": "Update Python clustering runtime to emit explicit story_candidates",
+        "direction": "north",
+        "dependency": "Add story_form_candidates and story_beat_candidates fields to contract shape",
+        "completed": false
+      },
+      {
+        "text": "Normalize/sanitize story beat candidate tokens with stable defaults",
+        "direction": "north",
+        "dependency": "Update Python clustering runtime to emit explicit story_candidates",
+        "completed": false
+      },
+      {
+        "text": "Mark NCP upgrade guidance as draft pending upstream submodule inspection",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Add follow-up guidance for next implementation wave",
+        "direction": "north",
+        "dependency": "Clarify bucket state vs GitHub label mapping behavior",
+        "completed": false
+      },
+      {
+        "text": "Add optional conda environment mode to tools/narrative-cluster-processing/setup.sh",
+        "direction": "north",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Document conda and parity-oriented usage in tool README",
+        "direction": "north",
+        "dependency": "Add optional conda environment mode to tools/narrative-cluster-processing/setup.sh",
+        "completed": false
+      },
+      {
+        "text": "Validate JSON schema syntax check passes",
+        "direction": "west",
+        "dependency": "Add story_form_candidates and story_beat_candidates fields to contract shape",
+        "completed": false
+      },
+      {
+        "text": "Validate shell syntax check for setup script passes",
+        "direction": "west",
+        "dependency": "Add optional conda environment mode to tools/narrative-cluster-processing/setup.sh",
+        "completed": false
+      },
+      {
+        "text": "Run narrative clustering Python tests to verify contract reconciliation",
+        "direction": "west",
+        "dependency": "Normalize/sanitize story beat candidate tokens with stable defaults",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What #314 workpack contract direction entails",
+        "suggestion": "Read issue #314 to understand prior contract decisions and why reconciliation is needed"
+      },
+      {
+        "text": "What contract/handoff inconsistencies exist across rispecs",
+        "suggestion": "Enumerate specific contradictions: bucket namespace, vocabulary modes, schema artifacts"
+      },
+      {
+        "text": "What app docs updates are deferred to next wave",
+        "suggestion": "Clarify which app documentation is out of scope for this PR"
+      },
+      {
+        "text": "What upstream submodule inspection means for NCP upgrade guidance",
+        "suggestion": "Identify which NCP submodule needs inspection and what guidance depends on it"
+      },
+      {
+        "text": "What follow-up guidance for next implementation wave includes",
+        "suggestion": "List specific guidance artifacts: UI survey, QMD ingest, milestone/branch inquiry"
+      },
+      {
+        "text": "How Story Form candidates differ from Story Beat candidates",
+        "suggestion": "Define field semantics and discovery mechanisms for each candidate type"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605131656--7d15e43f-1296-4a43-ab96-d7224f11cee9",
+  "pde_dir": "/src/Miadi/.pde/2604291405--c8768ccc-78e0-4b05-97e2-565215da610a/2605131656--7d15e43f-1296-4a43-ab96-d7224f11cee9",
+  "parent_pde_id": "c8768ccc-78e0-4b05-97e2-565215da610a",
+  "child_kind": "issue"
+}

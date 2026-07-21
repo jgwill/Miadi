@@ -218,3 +218,18 @@ def test_unreadable_config_path_loads_empty(tmp_path: Path) -> None:
         blocked.chmod(0o700)
 
     assert det.domains == []
+
+
+# ---------------------------------------------------------------------------
+# Tests — null/comments-only domains key (EP152 W9, D8)
+# ---------------------------------------------------------------------------
+
+
+class TestNullDomainsKey:
+    def test_comments_only_domains_key_yields_empty(self, tmp_path: Path) -> None:
+        # The `tide init` scaffold leaves `domains:` with commented examples only,
+        # which YAML loads as None — must behave like an absent key, not crash.
+        config = tmp_path / "domains.yml"
+        config.write_text("# starter\ndomains:\n  # - name: my-project\n")
+        detector = DomainDetector(config)
+        assert detector.domains == []

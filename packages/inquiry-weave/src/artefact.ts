@@ -1,0 +1,85 @@
+/**
+ * Inquiry artefact identity and the empty vessel.
+ *
+ * The mystery boundary lives here: scaffoldVessel() creates a named, empty
+ * directory and nothing else. The inquiry's substance is written by humans
+ * (and their chosen ceremonies), never by this package.
+ */
+
+import { appendFile, mkdir, readFile } from "node:fs/promises"
+import { existsSync, statSync } from "node:fs"
+import { randomUUID } from "node:crypto"
+import { basename, isAbsolute, join, resolve } from "node:path"
+
+export interface ArtefactIdentity {
+  name: string
+  dir: string
+}
+
+export class ArtefactResolutionError extends Error {}
+
+export function resolveArtefact(inquiryRoot: string, ref: string): ArtefactIdentity {
+  const trimmed = ref.trim().replace(/\/+$/, "")
+  const candidates = [
+    join(inquiryRoot, trimmed),
+    isAbsolute(trimmed) ? trimmed : resolve(trimmed),
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate) && statSync(candidate).isDirectory()) {
+      return { name: basename(candidate), dir: candidate }
+    }
+  }
+  throw new ArtefactResolutionError(
+    `artefact not found: ${ref} (looked under ${inquiryRoot} and as a path)`,
+  )
+}
+
+export interface ArtefactNameParts {
+  episodeNumber: number
+  slug: string
+  date?: Date
+  uuid?: string
+}
+
+/** Newest convention observed in the wild: ep<NNN>-<slug>-<YYMMDD>-<uuid>. */
+export function buildArtefactName(parts: ArtefactNameParts): string {
+  const date = parts.date ?? new Date()
+  const yymmdd = date.toISOString().slice(2, 10).replace(/-/g, "")
+  return `ep${parts.episodeNumber}-${parts.slug}-${yymmdd}-${parts.uuid ?? randomUUID()}`
+}
+
+export async function scaffoldVessel(
+  inquiryRoot: string,
+  name: string,
+): Promise<ArtefactIdentity> {
+  const dir = join(inquiryRoot, name)
+  if (existsSync(dir)) {
+    throw new ArtefactResolutionError(`artefact directory already exists: ${dir}`)
+  }
+  await mkdir(dir, { recursive: true })
+  return { name, dir }
+}
+
+export interface BackLinkInput {
+  episodeAbsPath: string
+  issue?: string
+}
+
+/**
+ * Append the ep090-style back-link into the artefact's AGENTS.md — only when
+ * the episode path is not already mentioned. Never overwrites existing text.
+ */
+export async function appendBackLink(
+  artefactDir: string,
+  input: BackLinkInput,
+): Promise<boolean> {
+  const filePath = join(artefactDir, "AGENTS.md")
+  let existing = ""
+  if (existsSync(filePath)) existing = await readFile(filePath, "utf8")
+  if (existing.includes(input.episodeAbsPath)) return false
+  const lines = [`\`${input.episodeAbsPath}\``]
+  if (input.issue) lines.push(`related issue ${input.issue}`)
+  const separator = existing === "" || existing.endsWith("\n") ? "" : "\n"
+  await appendFile(filePath, `${separator}${existing === "" ? "" : "\n"}${lines.join("\n")}\n`)
+  return true
+}

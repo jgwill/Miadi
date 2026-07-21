@@ -1,0 +1,158 @@
+/**
+ * The Chronicle catalog — the root enumerator (jgwill/Miadi#506, #507).
+ *
+ * `buildChronicleCatalog` walks the chronicle root on disk into a
+ * `ChronicleManifest` (the shared, filesystem-free read-model owned by
+ * `@miadi/episodic-memory-schema`). `registerChronicleManifest` projects that
+ * manifest into medicine-wheel as the `chronicle_root` parent plus one
+ * `chronicle_episode` node per episode — the exact nodes the app `/chronicle`
+ * surface and forgewright read.
+ *
+ * This module owns the *catalog of episodes*. It never imports `@miadi/composition`
+ * (a single composition is a single episode's concern); the dependency edge stays
+ * `schema ← inquiry-weave ← composition`.
+ */
+
+import { readdir, readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { parse } from "yaml"
+import {
+  observeChronicleManifest,
+  observeEpisodeYamlManifest,
+  type ChronicleManifest,
+  type ChronicleManifestEntryInput,
+} from "@miadi/episodic-memory-schema"
+import { parseEpisodeName } from "./episode.js"
+import {
+  registerChronicleRootNode,
+  registerEpisodeNode,
+  type EpisodeNodeOutcome,
+} from "./episode-node.js"
+
+const EPISODE_YAML = "episode.yaml"
+
+/** Minimal, injectable filesystem seam — mirrors the transport seams elsewhere. */
+export interface CatalogFs {
+  readdir: (dir: string) => Promise<Array<{ name: string; isDirectory: () => boolean }>>
+  readFile: (path: string) => Promise<string>
+}
+
+const nodeFs: CatalogFs = {
+  readdir: (dir) => readdir(dir, { withFileTypes: true }),
+  readFile: (path) => readFile(path, "utf8"),
+}
+
+export interface BuildCatalogOptions {
+  series?: string
+  fs?: CatalogFs
+  /** When provided, stamps the manifest's `generatedAt`. */
+  now?: () => Date
+}
+
+/**
+ * Walk the chronicle root into a ChronicleManifest. Read-only, non-destructive.
+ *
+ * A directory is an episode when its name yields an episode number
+ * (`YYYY-MM-DD-episode-NNN-slug` or any `episode-NNN`). Episodes without a
+ * structured `episode.yaml` (the older `script.md` era) are still catalogued,
+ * as name-only entries — the manifest tolerates both metadata eras.
+ */
+export async function buildChronicleCatalog(
+  chronicleRoot: string,
+  options: BuildCatalogOptions = {},
+): Promise<ChronicleManifest> {
+  const fs = options.fs ?? nodeFs
+  const entries = await fs.readdir(chronicleRoot)
+  const inputs: ChronicleManifestEntryInput[] = []
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const parsed = parseEpisodeName(entry.name)
+    if (parsed.number === undefined) continue
+
+    let observation: ChronicleManifestEntryInput["observation"]
+    try {
+      const raw = await fs.readFile(join(chronicleRoot, entry.name, EPISODE_YAML))
+      observation = observeEpisodeYamlManifest(parse(raw), {
+        relativePath: `${entry.name}/${EPISODE_YAML}`,
+      })
+    } catch {
+      observation = undefined
+    }
+
+    inputs.push({
+      name: entry.name,
+      number: parsed.number,
+      slug: parsed.slug,
+      date: parsed.date,
+      observation,
+    })
+  }
+
+  return observeChronicleManifest(inputs, { series: options.series, now: options.now })
+}
+
+export interface RegisterChronicleManifestOptions {
+  fetchImpl?: typeof fetch
+  /** Register only these folder names (else every episode in the manifest). */
+  only?: readonly string[]
+}
+
+export interface RegisterChronicleManifestResult {
+  mwUrl: string
+  root: EpisodeNodeOutcome
+  episodes: EpisodeNodeOutcome[]
+  registered: number
+  alreadyRegistered: number
+  pending: number
+}
+
+function episodeCardName(episode: ChronicleManifest["episodes"][number]): string {
+  const label = episode.number !== undefined ? `Episode ${episode.number}` : episode.name
+  return episode.title ? `${label} — ${episode.title}` : label
+}
+
+/**
+ * Project a manifest into medicine-wheel: the `chronicle_root` parent, then one
+ * `chronicle_episode` node per episode. Each registration preflights and never
+ * overwrites, so re-running is safe. Fail-open — a node that cannot reach the
+ * wheel is reported `pending`, never thrown.
+ */
+export async function registerChronicleManifest(
+  mwUrl: string,
+  manifest: ChronicleManifest,
+  options: RegisterChronicleManifestOptions = {},
+): Promise<RegisterChronicleManifestResult> {
+  const only = options.only ? new Set(options.only) : undefined
+
+  const root = await registerChronicleRootNode(
+    mwUrl,
+    { episodeCount: manifest.episodes.length },
+    { fetchImpl: options.fetchImpl },
+  )
+
+  const episodes: EpisodeNodeOutcome[] = []
+  for (const episode of manifest.episodes) {
+    if (only && !only.has(episode.name)) continue
+    const description = [episode.date, episode.status].filter(Boolean).join(" · ")
+    episodes.push(
+      await registerEpisodeNode(
+        mwUrl,
+        { episodeName: episode.name, name: episodeCardName(episode), description },
+        { fetchImpl: options.fetchImpl },
+      ),
+    )
+  }
+
+  const count = (state: EpisodeNodeOutcome["state"]) =>
+    episodes.filter((e) => e.state === state).length
+
+  return {
+    mwUrl,
+    root,
+    episodes,
+    registered: count("registered"),
+    alreadyRegistered: count("already-registered"),
+    pending: count("pending"),
+  }
+}

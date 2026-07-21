@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.dev/schemas/tide-api.schema.json",
+  "title": "Tide API Contract",
+  "description": "Schema-first contract for the Miadi Tide operator cockpit boundary.",
+  "x-tide": {
+    "cliCommand": "tide",
+    "stateRootEnv": "MIADI_HOME",
+    "defaultStateRoot": "~/.miadi/navigator",
+    "daemonContractVersion": "miadi.tide.daemon.v2"
+  },
+  "type": "object",
+  "$defs": {
+    "multiplexer": {
+      "type": "string",
+      "enum": ["tmux", "herdr"],
+      "description": "Terminal multiplexer discriminator. Absent means 'tmux' (the historical default), so pre-0.2.0 payloads stay valid."
+    },
+    "agentStatus": {
+      "type": "string",
+      "enum": ["idle", "working", "blocked", "done", "unknown"],
+      "description": "Agent status detected by herdr for a pane. 'done' means the agent finished but that pane has not been looked at yet."
+    },
+    "observerControllerPosture": {
+      "type": "string",
+      "enum": ["observer", "controller", "auto"],
+      "description": "Distinguishes read-only observer mode from controller mode where mutations (send/accept) are allowed."
+    },
+    "episodeLaneRole": {
+      "type": "string",
+      "enum": ["planning", "perspective", "delivery", "implementation", "custom"],
+      "description": "Semantic role of an episode lane (extensible via 'custom')."
+    },
+    "episodeLaneVerificationState": {
+      "type": "string",
+      "enum": ["verified", "unverified", "unknown"],
+      "description": "Whether a pane identity for this lane has been verified."
+    },
+    "episodeLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "episode_id",
+        "lane_id",
+        "lane_role",
+        "verification_state",
+        "safe_to_close",
+        "posture"
+      ],
+      "properties": {
+        "episode_id": { "type": "string", "description": "Unique episode identifier." },
+        "lane_id": { "type": "string", "description": "Unique lane identifier within the episode (e.g., 'planning', 'delivery')." },
+        "lane_role": { "$ref": "#/$defs/episodeLaneRole" },
+        "pane_target": { "type": ["string", "null"], "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Optional pane target: tmux pane id (e.g., '%76' or '76') or herdr pane id (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
+        "pane_label": { "type": ["string", "null"], "description": "Durable pane label. herdr pane ids are session-scoped (they do not survive a herdr restart), so label→id resolution happens at action time." },
+        "agent_status": { "$ref": "#/$defs/agentStatus" },
+        "verification_state": { "$ref": "#/$defs/episodeLaneVerificationState" },
+        "domain_id": { "type": ["string", "null"] },
+        "safe_to_close": { "type": "boolean", "description": "Whether this lane can be closed without losing work." },
+        "continuation_note": { "type": ["string", "null"], "description": "Path or inline text for resumption context." },
+        "posture": { "$ref": "#/$defs/observerControllerPosture", "description": "Explicit observer/controller boundary." }
+      }
+    },
+    "episodeLaneTopology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episode_id", "session_name", "captured_at", "lanes"],
+      "properties": {
+        "episode_id": { "type": "string" },
+        "session_name": { "type": "string", "description": "tmux session name (e.g., 'miadi-episode-077-52')." },
+        "captured_at": { "type": "string" },
+        "lanes": { "type": "array", "items": { "$ref": "#/$defs/episodeLane" } }
+      }
+    },
+    "tideLaneCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoint_at", "episode_id", "lane_id", "safe_to_close"],
+      "properties": {
+        "checkpoint_at": { "type": "string", "description": "ISO 8601 timestamp." },
+        "episode_id": { "type": "string" },
+        "lane_id": { "type": "string" },
+        "pane_target": { "type": ["string", "null"] },
+        "pane_label": { "type": ["string", "null"], "description": "Durable pane label for re-resolving the (session-scoped) herdr pane id at action time." },
+        "continuation_note": { "type": ["string", "null"] },
+        "artifact_paths": { "type": "array", "items": { "type": "string" } },
+        "safe_to_close": { "type": "boolean" },
+        "checkpoint_path": { "type": ["string", "null"], "description": "Path to this checkpoint JSON file (for reference)." }
+      }
+    },
+    "tideResumeLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episode_id", "episode_folder", "resume_path"],
+      "properties": {
+        "episode_id": { "type": "string" },
+        "episode_folder": { "type": "string", "description": "Absolute path to episode folder." },
+        "resume_path": { "type": "string", "description": "Absolute path to RESUME.md." },
+        "summary_excerpt": { "type": ["string", "null"], "description": "First ~300 characters of RESUME.md body." },
+        "commit_sha": { "type": ["string", "null"] },
+        "produced_at": { "type": ["string", "null"] }
+      }
+    },
+    "tideAudioManifestLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episode_id", "episode_folder", "manifest_path", "entry_count"],
+      "properties": {
+        "episode_id": { "type": "string" },
+        "episode_folder": { "type": "string" },
+        "manifest_path": { "type": "string", "description": "Absolute path to AUDIO-MANIFEST.md." },
+        "entry_count": { "type": "integer", "minimum": 0 },
+        "last_mp3_path": { "type": ["string", "null"] },
+        "last_telegram_message_id": { "type": ["string", "null"] },
+        "updated_at": { "type": ["string", "null"] }
+      }
+    },
+    "tidePendingApproval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approval_id", "episode_id", "action_type", "requires_controller", "created_at"],
+      "properties": {
+        "approval_id": { "type": "string" },
+        "episode_id": { "type": "string" },
+        "lane_id": { "type": ["string", "null"] },
+        "pane_target": { "type": ["string", "null"] },
+        "pane_label": { "type": ["string", "null"], "description": "Durable pane label for re-resolving the (session-scoped) herdr pane id at action time." },
+        "agent_status": { "$ref": "#/$defs/agentStatus" },
+        "action_type": { "type": "string", "description": "e.g., 'steer', 'send', 'close', 'commit'." },
+        "proposal_text": { "type": ["string", "null"] },
+        "requires_controller": { "type": "boolean" },
+        "created_at": { "type": "string" }
+      }
+    },
+    "terminalContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tmux_pane",
+        "pid",
+        "cwd",
+        "domain_id",
+        "domain_confidence",
+        "is_active",
+        "recent_commands",
+        "captured_at"
+      ],
+      "properties": {
+        "multiplexer": { "$ref": "#/$defs/multiplexer" },
+        "tmux_pane": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Field name is historical." },
+        "pid": { "type": "integer" },
+        "cwd": { "type": "string" },
+        "domain_id": { "type": ["string", "null"] },
+        "domain_confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "is_active": { "type": "boolean" },
+        "recent_commands": { "type": "array", "items": { "type": "string" } },
+        "captured_at": { "type": "string" }
+      }
+    },
+    "windowEvent": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "window_id": { "type": "string" },
+        "app": { "type": "string" },
+        "title": { "type": "string" },
+        "domain_id": { "type": ["string", "null"] },
+        "domain_confidence": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "contextSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot_id", "timestamp", "domain_summary", "terminals"],
+      "properties": {
+        "snapshot_id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "domain_summary": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "terminals": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/terminalContext" }
+        },
+        "desktop_windows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/windowEvent" }
+        },
+        "editor_buffers": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "healthResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "transport", "daemon", "timestamp"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "transport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selected",
+            "effective",
+            "fallback",
+            "socketPath",
+            "socketAvailable"
+          ],
+          "properties": {
+            "selected": { "enum": ["socket", "cli"] },
+            "effective": { "enum": ["socket", "cli"] },
+            "fallback": { "const": "cli" },
+            "socketPath": { "type": "string" },
+            "socketAvailable": { "type": "boolean" }
+          }
+        },
+        "daemon": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pinged", "ok", "error"],
+          "properties": {
+            "pinged": { "type": "boolean" },
+            "ok": { "type": "boolean" },
+            "error": { "type": ["string", "null"] }
+          }
+        },
+        "timestamp": { "type": "string" }
+      }
+    },
+    "terminalTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "terminal_id",
+        "session_id",
+        "session_name",
+        "window_id",
+        "window_name",
+        "pane_id",
+        "cwd",
+        "pane_active",
+        "session_attached",
+        "pid",
+        "command",
+        "domain_id",
+        "domain_confidence",
+        "attach_command",
+        "switch_command",
+        "select_pane_command"
+      ],
+      "properties": {
+        "multiplexer": { "$ref": "#/$defs/multiplexer" },
+        "terminal_id": { "type": "string" },
+        "session_id": { "type": "string" },
+        "session_name": { "type": "string" },
+        "window_id": { "type": "string" },
+        "window_name": { "type": "string" },
+        "pane_id": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
+        "pane_label": { "type": "string", "description": "Durable pane label (herdr, set via `pane rename`); resolve label→id at action time — herdr ids are session-scoped and a stale id fails loudly with pane_not_found." },
+        "cwd": { "type": "string" },
+        "pane_active": { "type": "boolean" },
+        "session_attached": { "type": "integer", "minimum": 0 },
+        "pid": { "type": "integer" },
+        "command": { "type": "string" },
+        "domain_id": { "type": ["string", "null"] },
+        "domain_confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "attach_command": { "type": "string" },
+        "switch_command": { "type": "string" },
+        "select_pane_command": { "type": "string" }
+      }
+    },
+    "terminalsResult": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/terminalTarget" }
+    },
+    "detectMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain_id", "confidence", "signal_type", "source_detail"],
+      "properties": {
+        "domain_id": { "type": "string" },
+        "confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "signal_type": { "type": "string" },
+        "source_detail": { "type": "string" }
+      }
+    },
+    "detectResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/detectMatch" },
+        { "type": "null" }
+      ]
+    },
+    "looseOperatorResult": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "tmuxSendKeysResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "message", "submitted", "literal_command", "submit_command"],
+      "description": "Result/plan of a direct send-keys steer against a tmux pane. Byte-for-byte the pre-0.2.0 TideSendKeysResult shape: the discriminator is optional and absent means 'tmux'.",
+      "properties": {
+        "multiplexer": { "const": "tmux" },
+        "target": { "type": "string", "pattern": "^%?[0-9]+$", "description": "Resolved tmux pane target, %-prefixed after normalization (e.g., '%56')." },
+        "message": { "type": "string", "description": "The literal text typed into the pane." },
+        "submitted": { "type": "boolean", "description": "Whether a trailing Enter (C-m) was sent after the literal text." },
+        "literal_command": { "type": "array", "items": { "type": "string" }, "description": "Exact `tmux send-keys -l` argv used to type the literal text (no shell)." },
+        "submit_command": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Exact `tmux send-keys … C-m` argv used to submit, or null when 'submitted' is false." },
+        "sent_at": { "type": "string", "description": "ISO timestamp the keys were sent (omitted on a dry-run plan)." }
+      }
+    },
+    "herdrSendKeysResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["multiplexer", "target", "message", "submitted", "literal_command", "submit_command"],
+      "description": "Result/plan of a direct send-keys steer against a herdr pane. The argv fields carry herdr CLI arguments instead of tmux argv.",
+      "properties": {
+        "multiplexer": { "const": "herdr" },
+        "target": { "type": "string", "pattern": "^([0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Resolved herdr pane id (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted). Session-scoped, not durable across herdr restarts." },
+        "pane_label": { "type": "string", "description": "Durable pane label this target was resolved from, when label→id resolution ran." },
+        "message": { "type": "string", "description": "The literal text typed into the pane." },
+        "submitted": { "type": "boolean", "description": "Whether a real Enter key was sent after the literal text." },
+        "literal_command": { "type": "array", "items": { "type": "string" }, "description": "Exact herdr CLI argv used to type the literal text (e.g., ['pane','send-text','w1:p2', …])." },
+        "submit_command": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Exact herdr CLI argv used to submit Enter (['pane','send-keys','w1:p2','Enter']), or null when 'submitted' is false." },
+        "sent_at": { "type": "string", "description": "ISO timestamp the keys were sent (omitted on a dry-run plan)." }
+      }
+    },
+    "sendKeysResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/tmuxSendKeysResult" },
+        { "$ref": "#/$defs/herdrSendKeysResult" }
+      ],
+      "description": "Discriminated union on 'multiplexer'; an absent discriminator means the tmux variant."
+    },
+    "tmuxPeekResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["target", "resolved", "content"],
+      "description": "Peek response for a tmux pane, covenanted from the live EP152 cockpit receipt (one wire shape per multiplexer; absent discriminator means tmux). Kept loose: the route owns field evolution.",
+      "properties": {
+        "multiplexer": { "const": "tmux" },
+        "target": { "type": "string", "pattern": "^%?[0-9]+$", "description": "Resolved tmux pane target (e.g., '%13')." },
+        "resolved": { "type": "object", "additionalProperties": true, "description": "Resolved pane identity observed live: session/window/pane/cwd/pid plus attach/switch/select commands. Shape owned by the route; not yet independently covenanted." },
+        "content": { "type": "string", "description": "Captured scrollback text." }
+      }
+    },
+    "herdrPeekResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["multiplexer", "pane", "lines", "text"],
+      "description": "Peek response for a herdr pane, covenanted from the live EP152 cockpit receipt. When addressed by pane label, the resolved session-scoped id is surfaced in 'pane'.",
+      "properties": {
+        "multiplexer": { "const": "herdr" },
+        "pane": { "type": "string", "pattern": "^([0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Resolved herdr pane id (e.g., 'w7:p4')." },
+        "lines": { "type": "array", "items": { "type": "string" }, "description": "Captured lines." },
+        "text": { "type": "string", "description": "Captured text joined." }
+      }
+    },
+    "peekResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/tmuxPeekResult" },
+        { "$ref": "#/$defs/herdrPeekResult" }
+      ],
+      "description": "Discriminated union on 'multiplexer'; an absent discriminator means the tmux variant. Two live wire shapes exist for one endpoint (EP152 cockpit-dogfood §1.4); this def covenants both without unifying them."
+    },
+    "herdrPaneInfo": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "One row from `herdr pane list` (loose — herdr owns the shape; fields below observed live on herdr 0.7.4, EP137). `label` appears only after `herdr pane rename`; rows carry terminal_title/terminal_title_stripped, never `title`.",
+      "properties": {
+        "pane_id": { "type": "string", "description": "Session-scoped herdr pane id (e.g., 'w1:p2')." },
+        "label": { "type": "string", "description": "Durable pane label set via `herdr pane rename` — the field label→id resolution matches." },
+        "focused": { "type": "boolean" },
+        "agent_status": { "$ref": "#/$defs/agentStatus" },
+        "workspace_id": { "type": "string" },
+        "tab_id": { "type": "string" },
+        "cwd": { "type": "string" },
+        "terminal_title": { "type": "string" },
+        "terminal_title_stripped": { "type": "string" }
+      }
+    },
+    "herdrWorkspaceInfo": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "One row from `herdr workspace list` (loose — herdr owns the shape).",
+      "properties": {
+        "workspace_id": { "type": "string", "description": "Session-scoped herdr workspace id (e.g., 'w1')." },
+        "label": { "type": "string" },
+        "focused": { "type": "boolean" }
+      }
+    },
+    "herdrTabInfo": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "One row from `herdr tab list` (loose — herdr owns the shape). workspace_id is annotated by getHerdrInventory; raw tab rows may not carry it.",
+      "properties": {
+        "tab_id": { "type": "string", "description": "Session-scoped herdr tab id (e.g., 'w1:t1')." },
+        "label": { "type": "string" },
+        "workspace_id": { "type": "string" }
+      }
+    },
+    "herdrInventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["multiplexer", "captured_at", "workspaces", "panes"],
+      "description": "One-call herdr inventory snapshot (getHerdrInventory) for cockpit surfaces: workspaces + panes, tabs on request. Ids are session-scoped — snapshots go stale across herdr restarts; durable addressing is by pane label.",
+      "properties": {
+        "multiplexer": { "const": "herdr" },
+        "captured_at": { "type": "string", "description": "ISO timestamp of the snapshot." },
+        "workspaces": { "type": "array", "items": { "$ref": "#/$defs/herdrWorkspaceInfo" } },
+        "panes": { "type": "array", "items": { "$ref": "#/$defs/herdrPaneInfo" } },
+        "tabs": { "type": "array", "items": { "$ref": "#/$defs/herdrTabInfo" }, "description": "Present only when tabs were requested (extra CLI spawns per workspace)." }
+      }
+    },
+    "herdrWaitOutputResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Envelope printed by `herdr wait output` on a hit (herdr 0.7.4, EP137-verified): result.type is 'output_matched' with matched_line and a read transcript block. On timeout herdr exits 1 with an error JSON on stderr — that path surfaces as a TideError, never as this shape.",
+      "properties": {
+        "id": { "type": "string" },
+        "result": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "type": { "type": "string" },
+            "matched_line": { "type": "string" },
+            "pane_id": { "type": "string" },
+            "workspace_id": { "type": "string" }
+          }
+        }
+      }
+    },
+    "herdrAgentStatusEvent": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "EVENT envelope printed by `herdr wait agent-status` on a hit (herdr 0.7.4, EP137-verified) — NOT a result envelope. On timeout herdr exits 1 with plain text on stderr — that path surfaces as a TideError.",
+      "properties": {
+        "event": { "type": "string", "description": "e.g., 'pane.agent_status_changed'." },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "pane_id": { "type": "string" },
+            "workspace_id": { "type": "string" },
+            "agent_status": { "$ref": "#/$defs/agentStatus" }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "context": { "$ref": "#/$defs/contextSnapshot" },
+    "health": { "$ref": "#/$defs/healthResult" },
+    "terminals": { "$ref": "#/$defs/terminalsResult" },
+    "detect": { "$ref": "#/$defs/detectResult" },
+    "peek": { "$ref": "#/$defs/peekResult" },
+    "steer": { "$ref": "#/$defs/looseOperatorResult" },
+    "send": { "$ref": "#/$defs/looseOperatorResult" },
+    "sendKeys": { "$ref": "#/$defs/sendKeysResult" },
+    "episodeLaneTopology": { "$ref": "#/$defs/episodeLaneTopology" },
+    "tideLaneCheckpoint": { "$ref": "#/$defs/tideLaneCheckpoint" },
+    "tideResumeLink": { "$ref": "#/$defs/tideResumeLink" },
+    "tideAudioManifestLink": { "$ref": "#/$defs/tideAudioManifestLink" },
+    "tidePendingApproval": { "$ref": "#/$defs/tidePendingApproval" }
+  }
+}

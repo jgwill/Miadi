@@ -1,0 +1,306 @@
+{
+  "id": "d9bd4072-b512-4989-8c05-267572d2d69e",
+  "timestamp": "2026-04-29T18:17:52.731Z",
+  "engine": "claude",
+  "model": "sonnet",
+  "prompt": "Issue #265: Specify Hermes Navigator v1: Multiverse Focus Contract\n\nCreate `rispecs/tide-runtime/00-tide-runtime-v1.spec.md` as the implementation-sufficient RISE spec for Hermes Navigator v1. It defines the desired state: Miadi-agent holds NCP-shaped multiverse context across Engineer, Ceremony, and Story Engine perspectives, maps windows/terminals/editors to universes, and exposes `focus(universe)` so William can bring the windows belonging to one universe forward without hunting. It must name current reality, navigator contracts, confidence signals, Live Story Monitor threading, and acceptance criteria for a fresh agent to build the first slice from the spec alone.",
+  "result": {
+    "primary": {
+      "action": "create",
+      "target": "rispecs/tide-runtime/00-tide-runtime-v1.spec.md",
+      "urgency": "immediate",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "define",
+        "target": "NCP-shaped multiverse context structure",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "specify",
+        "target": "window/terminal/editor to universe mapping contract",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "design",
+        "target": "focus(universe) API surface",
+        "implicit": false,
+        "dependency": "specify",
+        "confidence": 0.85
+      },
+      {
+        "action": "document",
+        "target": "current reality vs desired state structural tension",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "establish",
+        "target": "confidence signals for context routing accuracy",
+        "implicit": false,
+        "dependency": "define",
+        "confidence": 0.8
+      },
+      {
+        "action": "specify",
+        "target": "Live Story Monitor integration threading",
+        "implicit": false,
+        "dependency": "design",
+        "confidence": 0.85
+      },
+      {
+        "action": "define",
+        "target": "acceptance criteria for first-slice implementation",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "align",
+        "target": "spec with RISE framework structure",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "ensure",
+        "target": "codebase-agnostic implementation sufficiency",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "llms/llms-rise-framework.txt",
+        "rispecs/README.md",
+        "stories/multiverse_3act_2512012121/schema/ncp-schema.yaml",
+        "app/live-story-monitor/page.tsx",
+        "types/multiverse.ts",
+        "rispecs/live-story-monitor/STATUS.md"
+      ],
+      "tools_required": [
+        "Read",
+        "Write",
+        "Glob",
+        "Grep"
+      ],
+      "assumptions": [
+        "RISE framework structure is documented in llms/llms-rise-framework.txt",
+        "NCP schema exists and is complete enough to base multiverse context on",
+        "Three universes (Engineer, Ceremony, Story Engine) are well-defined in existing codebase",
+        "William's workflow involves switching contexts between universes via window/terminal focus",
+        "Miadi-agent has capability to hold and route multiverse context",
+        "Live Story Monitor is the primary surface for multiverse navigation",
+        "A fresh agent can implement from spec alone implies no external conversation needed"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "rispecs/tide-runtime/00-tide-runtime-v1.spec.md"
+      ],
+      "updates": [
+        "rispecs/README.md"
+      ],
+      "communications": []
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision desired state: multiverse context routing via focus(universe)",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Clarify structural tension between current reality and Hermes Navigator existence",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Define what implementation-sufficient means for this spec",
+          "confidence": 0.85,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Research RISE framework structure and compliance requirements",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Investigate NCP schema to understand multiverse context shape",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Study existing rispecs for structural patterns",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Analyze Live Story Monitor threading mechanisms",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate spec is codebase-agnostic",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Review acceptance criteria for first-slice implementation completeness",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Verify confidence signals are measurable and actionable",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Write rispecs/tide-runtime/00-tide-runtime-v1.spec.md",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Document current reality state",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Specify navigator contracts and API surface",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Define acceptance criteria",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read RISE framework structure from llms/llms-rise-framework.txt",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Study existing rispecs for structural patterns",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Investigate NCP schema to understand multiverse context shape",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Analyze Live Story Monitor threading and navigation patterns",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Envision desired state and structural tension",
+        "direction": "east",
+        "dependency": "Investigate NCP schema to understand multiverse context shape",
+        "completed": false
+      },
+      {
+        "text": "Document current reality state in spec",
+        "direction": "north",
+        "dependency": "Envision desired state and structural tension",
+        "completed": false
+      },
+      {
+        "text": "Specify NCP-shaped multiverse context structure",
+        "direction": "north",
+        "dependency": "Document current reality state in spec",
+        "completed": false
+      },
+      {
+        "text": "Define window/terminal/editor to universe mapping contract",
+        "direction": "north",
+        "dependency": "Specify NCP-shaped multiverse context structure",
+        "completed": false
+      },
+      {
+        "text": "Design focus(universe) API surface and contract",
+        "direction": "north",
+        "dependency": "Define window/terminal/editor to universe mapping contract",
+        "completed": false
+      },
+      {
+        "text": "Establish confidence signals for context routing accuracy",
+        "direction": "north",
+        "dependency": "Specify NCP-shaped multiverse context structure",
+        "completed": false
+      },
+      {
+        "text": "Specify Live Story Monitor integration threading",
+        "direction": "north",
+        "dependency": "Design focus(universe) API surface and contract",
+        "completed": false
+      },
+      {
+        "text": "Define acceptance criteria for first-slice implementation",
+        "direction": "north",
+        "dependency": "Specify Live Story Monitor integration threading",
+        "completed": false
+      },
+      {
+        "text": "Validate spec is codebase-agnostic and implementation-sufficient",
+        "direction": "west",
+        "dependency": "Define acceptance criteria for first-slice implementation",
+        "completed": false
+      },
+      {
+        "text": "Update rispecs/README.md with new rispec reference",
+        "direction": "north",
+        "dependency": "Validate spec is codebase-agnostic and implementation-sufficient",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "What specific window management mechanism will focus() use",
+        "suggestion": "Clarify if this is OS-level window management, tmux panes, VS Code windows, or abstract context switching"
+      },
+      {
+        "text": "How Miadi-agent holds multiverse context",
+        "suggestion": "Define storage mechanism: in-memory, Redis, file-based state, or MCP tool state"
+      },
+      {
+        "text": "What confidence signals means for context routing",
+        "suggestion": "Specify metrics: accuracy score, user confirmation, fallback behavior on low confidence"
+      },
+      {
+        "text": "First-slice scope boundary",
+        "suggestion": "Define minimal viable implementation: is it read-only context display, or full window focus automation"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604291417--d9bd4072-b512-4989-8c05-267572d2d69e",
+  "pde_dir": "/src/Miadi/.pde/2604291417--d9bd4072-b512-4989-8c05-267572d2d69e",
+  "parent_pde_id": "c8768ccc-78e0-4b05-97e2-565215da610a",
+  "child_kind": "issue"
+}

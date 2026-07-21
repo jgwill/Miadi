@@ -43,7 +43,10 @@ case "$ACTION" in
       if [ ! -d "$CLONE_PATH" ]; then
         echo "📥 Cloning $REPO_FULL_NAME to workspace..." | tee -a "$WEBHOOK_OUTPUT_FILE"
         mkdir -p "$(dirname "$CLONE_PATH")"
-        git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
+        # git 2.34 honors only the literal '*' for safe.directory (no path-glob); guard avoids dupes
+        if ! git config --global --get-all safe.directory 2>/dev/null | grep -qxF '*'; then
+          git config --global --add safe.directory '*' 2>/dev/null
+        fi
         git clone "git@github.com:${REPO_FULL_NAME}.git" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
       fi
     done

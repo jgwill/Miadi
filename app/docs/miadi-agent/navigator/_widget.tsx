@@ -1,20 +1,20 @@
 'use client'
 
-import { UNIVERSES, SESSIONS, PROPOSALS } from './_data'
+import { DOMAINS, SESSIONS, PROPOSALS } from './_data'
 
 // ── Discreet Widget ───────────────────────────────────────────────────────
 
 export function HnavigWidget({
-  universe, peeking, onPeek, onCollapse, onPin,
+  domain, peeking, onPeek, onCollapse, onPin,
 }: {
-  universe: string
+  domain: string
   peeking: boolean
   onPeek: () => void
   onCollapse: () => void
   onPin: () => void
 }) {
-  const u = UNIVERSES.find(x => x.id === universe) || UNIVERSES[0]
-  const session = SESSIONS.find(s => s.universe === u.id && s.status === "active")
+  const d = DOMAINS.find(x => x.id === domain) || DOMAINS[0]
+  const session = SESSIONS.find(s => s.domain === d.id && s.status === "active")
   const pendingCount = PROPOSALS.filter(p => p.status === "pending").length
 
   if (!peeking) {
@@ -24,16 +24,16 @@ export function HnavigWidget({
         style={{
           display: "inline-flex", alignItems: "center", gap: 6,
           height: 28, padding: "0 10px",
-          background: "rgba(28,28,28,.92)", border: `1px solid ${u.color}`,
+          background: "rgba(28,28,28,.92)", border: `1px solid ${d.color}`,
           borderRadius: 999, backdropFilter: "blur(8px)",
           fontFamily: "monospace", fontSize: 12, color: "#f9f9f9",
           cursor: "pointer",
         }}
       >
-        <span style={{ width: 8, height: 8, borderRadius: "50%", background: u.color }} />
-        <span>{u.id}</span>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: d.color }} />
+        <span>{d.id}</span>
         <span style={{ color: "#959595" }}>·</span>
-        <span style={{ color: "#959595" }}>{u.terminals}</span>
+        <span style={{ color: "#959595" }}>{d.terminals}</span>
         {pendingCount > 0 && (
           <span style={{
             display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 4,
@@ -54,16 +54,16 @@ export function HnavigWidget({
       style={{
         width: 320, padding: "14px 16px",
         background: "rgba(36,36,36,.96)", border: `1px solid #404040`,
-        borderTop: `3px solid ${u.color}`,
+        borderTop: `3px solid ${d.color}`,
         borderRadius: 12, backdropFilter: "blur(10px)",
         fontFamily: "'Nunito', system-ui, sans-serif", color: "#f9f9f9",
       }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
-        <span style={{ width: 12, height: 12, borderRadius: "50%", background: u.color, flexShrink: 0, marginTop: 4 }} />
+        <span style={{ width: 12, height: 12, borderRadius: "50%", background: d.color, flexShrink: 0, marginTop: 4 }} />
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>{u.id}</div>
-          <div style={{ fontSize: 11, fontStyle: "italic", color: "#959595" }}>{u.ojibwe}</div>
+          <div style={{ fontSize: 16, fontWeight: 700 }}>{d.id}</div>
+          <div style={{ fontSize: 11, fontStyle: "italic", color: "#959595" }}>{d.ojibwe}</div>
         </div>
         <button onClick={onPin} title="Pin to fullscreen" style={{
           background: "none", border: "1px solid #404040", color: "#959595",
@@ -72,10 +72,10 @@ export function HnavigWidget({
         }}>⊕</button>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span style={{ fontFamily: "monospace", fontSize: 28, color: u.color }}>{u.terminals}</span>
+        <span style={{ fontFamily: "monospace", fontSize: 28, color: d.color }}>{d.terminals}</span>
         <span style={{ fontSize: 12, color: "#959595" }}>terminals</span>
       </div>
-      <div style={{ fontFamily: "monospace", fontSize: 11, color: "#959595", margin: "6px 0", wordBreak: "break-all" }}>{u.lastCwd}</div>
+      <div style={{ fontFamily: "monospace", fontSize: 11, color: "#959595", margin: "6px 0", wordBreak: "break-all" }}>{d.lastCwd}</div>
       {session && (
         <div style={{
           display: "flex", alignItems: "center", gap: 6, padding: "6px 8px",

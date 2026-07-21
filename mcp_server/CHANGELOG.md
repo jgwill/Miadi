@@ -2,6 +2,17 @@
 
 All notable changes to the Miadi MCP Server will be documented in this file.
 
+## [1.4.8] - 2026-06-07 (Issue jgwill/Miadi#408)
+
+### 🔄 Scoped Package Rebirth
+- **RENAMED**: Package officially moved to `[@miadi/mcp](https://www.npmjs.com/package/@miadi/mcp)`.
+- **LEGACY**: Final `miadi-mcp-server@1.4.8` published with deprecation notice and registry warning.
+- **UPDATED**: Binary commands renamed for brevity:
+  - `miadi-mcp-server` → `miadi-mcp`
+  - `miadi-mcp-server-remote` → `miadi-mcp-remote`
+- **CLEANUP**: Removed deprecation notices from documentation.
+- **SYNCHRONIZED**: All internal server identifiers and versions updated to `@miadi/mcp@1.4.8`.
+
 ## [2.1.0] - 2025-02-12
 
 ### 🔍 Tool Quality & Transparency

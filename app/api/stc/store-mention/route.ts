@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
+import type { STCBotName } from '@/lib/stc-bot-detector';
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -13,7 +14,7 @@ const redis = new Redis({
 
 export interface STCMention {
   id: string;
-  bot: 'stcgoal' | 'stcissue' | 'stcmastery';
+  bot: STCBotName;
   timestamp: string;
   context: 'issue' | 'comment' | 'pr' | 'assignment' | 'review' | 'member';
   

@@ -1,0 +1,28 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "f17b7b7c-796e-4f99-a894-435c1d54ef31",
+  "child_kind": "milestone",
+  "provenance": {
+    "episode": "ep023-ava-consultation-forest-pde-02-terminal-workspace-orchestration-miadi",
+    "branch_session": "20260529_195626_49fead",
+    "tmux": "tide-terminal-workspace-orchestration-67",
+    "purpose": "operator-cockpit-tide-parent",
+    "kind": "milestone"
+  },
+  "engine": "codex",
+  "model": "gpt-5.5",
+  "add_dirs": [
+    "/usr/local/src/ironsilk"
+  ],
+  "session_id": "019e7637-4ed5-7dc1-932c-9fc7c9c12b72",
+  "session_id_source": "engine",
+  "created_at": "2026-05-30T00:10:39.072Z",
+  "updated_at": "2026-05-30T00:11:53.992Z",
+  "children": [
+    {
+      "uuid": "fe9b43ca-d6eb-48d2-848f-cab8614c4f0a",
+      "kind": "issue",
+      "created_at": "2026-05-30T00:11:53.988Z"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "medicine-wheel": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "${MWCV}"
+      ],
+      "env": {
+        "MW_API_URL": "${MW_API_URL}"
+      }
+    }
+  }
+}

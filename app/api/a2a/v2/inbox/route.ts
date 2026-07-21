@@ -1,0 +1,79 @@
+/**
+ * A2A v2 Inbox API
+ *
+ * GET  /api/a2a/v2/inbox?moduleId=...&layer=...&iface=...
+ *   List typed envelopes addressed to this module. Optional `iface` narrows.
+ *
+ * POST /api/a2a/v2/inbox/ack
+ *   Body: { moduleId, layer, messageId } — acknowledge an envelope.
+ */
+
+import { NextRequest, NextResponse } from "next/server"
+import { A2ACoordinator } from "@/lib/a2a-v2"
+import type { InterfaceId, Layer, ModuleId } from "@miadi/a2a-contracts"
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url)
+  const moduleId = searchParams.get("moduleId") as ModuleId | null
+  const layer    = searchParams.get("layer") as Layer | null
+  const iface    = searchParams.get("iface") as InterfaceId | null
+
+  if (!moduleId || !layer) {
+    return NextResponse.json(
+      { error: "Missing required query params: moduleId, layer" },
+      { status: 400 },
+    )
+  }
+
+  try {
+    const coord = new A2ACoordinator({ moduleId, layer })
+    const envelopes = iface
+      ? await coord.inboxFor(iface)
+      : await coord.inbox()
+    return NextResponse.json({ ok: true, count: envelopes.length, envelopes })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    return NextResponse.json({ ok: false, error: message }, { status: 500 })
+  }
+}
+
+interface AckBody {
+  moduleId: ModuleId
+  layer: Layer
+  messageId: string
+}
+
+export async function POST(request: NextRequest) {
+  let body: AckBody
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+
+  if (!body.moduleId || !body.layer || !body.messageId) {
+    return NextResponse.json(
+      { error: "Missing required fields: moduleId, layer, messageId" },
+      { status: 400 },
+    )
+  }
+
+  try {
+    const coord = new A2ACoordinator({ moduleId: body.moduleId, layer: body.layer })
+    // Minimal envelope just for ack purposes
+    await coord.ack({
+      messageId: body.messageId,
+      traceId: "ack",
+      createdAt: new Date().toISOString(),
+      from: body.moduleId,
+      to: body.moduleId,
+      sourceLayer: body.layer,
+      targetLayer: body.layer,
+      payload: null,
+    })
+    return NextResponse.json({ ok: true })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    return NextResponse.json({ ok: false, error: message }, { status: 500 })
+  }
+}

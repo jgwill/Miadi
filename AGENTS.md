@@ -19,13 +19,20 @@ Miadi-Agent:
 - first concrete surface: launch contract, orchestration contract, and
   responsibility table
 
-Prefer the current runtime specs over old repository prose:
+**Canonical component specs:**
 
-- `CLAUDE.md`
-- `rispecs/miadi-code/miadi-agent/SPEC.md`
-- `rispecs/miadi-code/miadi-agent/STATUS.md`
-- `rispecs/miadi-code/miadi-agent/contracts/`
-- `rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md`
+| Component | Specification |
+|-----------|---------------|
+| **Runtime Boundary** | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` |
+| **Miadi-Agent Identity** | `/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md` |
+| **Miadi-Agent Status** | `/src/Miadi/rispecs/miadi-code/miadi-agent/STATUS.md` |
+| **Launch Contract** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/01-launch-contract.spec.md` |
+| **Orchestration Contract** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/02-orchestration-contract.spec.md` |
+| **Responsibility Table** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/03-responsibility-table.spec.md` |
+| **A2A Master Spec** | `/src/Miadi/rispecs/a2a/00-a2a-master.spec.md` |
+| **A2A Runtime Extension** | `/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md` |
+| **PDE Orchestration** | `/src/Miadi/rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md` |
+| **MAPE-K Architecture** | `/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md` |
 
 ## GitHub Issue Anchors
 
@@ -42,6 +49,7 @@ Use these anchors when choosing commit and PR traceability:
   orchestration
 - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
 - `jgwill/Miadi#262` - self-referential loops and deep-search survey
+- `jgwill/Miadi#467` - package dependency truth rules after PR #465
 
 No commit should land without an issue reference in the subject or body.
 
@@ -111,6 +119,32 @@ several explicit inquiries and record the useful findings in the final response
 or a project artifact. For instruction work, ten focused inquiries is the
 minimum research bar when the user asks for EURY grounding.
 
+## Packages to Consume
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory types & JSON Schema for narrative state |
+| `@miadi/a2a-contracts` | 0.1.1 | HAWK-inspired A2A v2 contract types |
+| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
+| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
+| `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelope, validators |
+
+Consume from this checkout's `packages/*` workspace via pnpm workspace resolution.
+
+Before adding or reviewing a package-to-package dependency, inspect the sibling
+package directly from the consuming package's `../` directory:
+
+```bash
+for f in ../*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done
+```
+
+Use the real package name and scope from the sibling manifest. Do not leave
+masked or fictional scopes such as `@******/...` in `package.json`, source,
+tests, examples, or README files. For local workspace packages, prefer
+`workspace:*` unless the issue explicitly requires testing a published version.
+Any package manifest change must update `pnpm-lock.yaml` and include install,
+build, and test verification, or record the exact blocker.
+
 ## Runtime Boundaries
 
 Miadi platform code owns routing, issue/spec traceability, persistence, product
@@ -128,8 +162,16 @@ Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
 reference to production substrate without a fresh contract and validation.
 
-## Multi-Host Discipline
+### Data roots — two roots, two purposes, never conflated
 
+- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — the episode
+  ledger. Episodes live here (defined in `.env`; global definition planned).
+- `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts: board
+  snapshots and TerminalEventContract JSONL per session (e.g. the ep141 herd
+  round-trip receipts). Not an episode store.
+
+## Multi-Host Discipline
+* **STATUS:** I did not really followed these branches bellow to the letter but agents might consider that in merging as mostly now works on gaia was used.
 Use host-local working branches where practical:
 
 - `gaia` -> `feat/miadi-agent-runtime-250-gaia`
@@ -145,3 +187,10 @@ canonical branch.
 For security work, keep exploit details out of public issue bodies. Put detailed
 analysis in local/private review artifacts and reference the high-level tracking
 issue, currently `#263` and follow-up orchestration issue `#264`.
+
+----
+
+## `BRANCHES.md`
+* Contains branches for adequate navigation during this major refactoring
+
+

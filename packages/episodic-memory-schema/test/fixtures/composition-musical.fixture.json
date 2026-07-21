@@ -1,0 +1,74 @@
+{
+  "title": "Every Device One Song",
+  "slug": "ep131-every-device-one-song",
+  "created": "2026-07-15T09:12:04.118Z",
+  "updated": "2026-07-15T16:41:52.006Z",
+  "chords": ["Am", "F", "C", "G"],
+  "sections": [
+    {
+      "name": "Verse",
+      "chords": ["Am", "F", "C", "G"],
+      "bpm": 96,
+      "strum": "↓ · ↓↑ · ↑↓↑",
+      "lyrics": "every device carries one song",
+      "midi": {
+        "source": "260715091204.mid",
+        "duration": 12.482,
+        "noteCount": 3,
+        "recordedAt": "2026-07-15T09:14:00.000Z",
+        "notes": [
+          { "note": "A3", "midi": 57, "hz": 220.0, "vel": 88, "start": 0.0, "dur": 0.51 },
+          { "note": "C4", "midi": 60, "hz": 261.63, "vel": 91, "start": 0.52, "dur": 0.48 },
+          { "note": "E4", "midi": 64, "hz": 329.63, "vel": 84, "start": 1.01, "dur": 0.62 }
+        ]
+      }
+    },
+    {
+      "name": "Chorus",
+      "chords": "C, G, Am, F",
+      "wobble": "unknown-section-field"
+    }
+  ],
+  "rhythm": "4/4 fingerpick",
+  "bpm": 96,
+  "bpmDetected": true,
+  "key": "A minor",
+  "capo": "2",
+  "notes": "Transmutation take — chronicle to passages.",
+  "clips": [
+    {
+      "filename": "260715091204.m4a",
+      "label": "OpeningTake",
+      "addedAt": "2026-07-15T09:12:04.140Z"
+    },
+    {
+      "filename": "260715093311.mp4",
+      "label": "VideoTake",
+      "addedAt": "2026-07-15T09:33:11.002Z"
+    }
+  ],
+  "texts": [
+    {
+      "filename": "transcription_20260715094102_FR.txt",
+      "lang": "fr",
+      "label": "FrenchTranscript",
+      "source": "260715091204.m4a",
+      "content": "Chaque appareil porte une seule chanson.",
+      "addedAt": "2026-07-15T09:41:02.311Z"
+    }
+  ],
+  "midi": [
+    {
+      "source": "260715102200.mid",
+      "duration": 4.25,
+      "noteCount": 1,
+      "recordedAt": "2026-07-15T10:22:00.000Z",
+      "notes": [
+        { "note": "D4", "midi": 62, "hz": 293.66, "vel": 77, "start": 0.0, "dur": 4.25 }
+      ]
+    }
+  ],
+  "relatedEpisodes": ["ep122-chronicle-runtime-and-forgewright-interface"],
+  "branchOf": "ep097-ceremony-agent-skills",
+  "futureConsumerHint": { "readOnly": true }
+}

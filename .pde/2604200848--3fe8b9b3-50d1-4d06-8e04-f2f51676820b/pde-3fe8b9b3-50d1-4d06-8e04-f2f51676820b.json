@@ -1,0 +1,361 @@
+{
+  "id": "3fe8b9b3-50d1-4d06-8e04-f2f51676820b",
+  "timestamp": "2026-04-20T12:48:23.829Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "milestone 2 title: 'Miadi Skill Ecology and Plugin-Oriented Agent Orchestration', its description: 'Advance the main orchestration flow used in Copilot CLI through the RISE framework — Reverse-Engineering, Intent, Specify, Export — together with the Prompt Decomposition Engine workflow.\nDefine which agents, skills, and plugins belong in each runtime context, improve private-to-public progression, and shape a more coherent multi-agent orchestration model for Miadi.'",
+  "result": {
+    "primary": {
+      "action": "advance",
+      "target": "main orchestration flow used in Copilot CLI through RISE framework and PDE workflow",
+      "urgency": "persistent",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "reverse-engineer",
+        "target": "main orchestration flow in Copilot CLI",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "extract-intent",
+        "target": "orchestration flow patterns",
+        "implicit": false,
+        "dependency": "reverse-engineer orchestration flow",
+        "confidence": 0.85
+      },
+      {
+        "action": "specify",
+        "target": "orchestration flow as RISE specification",
+        "implicit": false,
+        "dependency": "extract-intent from orchestration flow",
+        "confidence": 0.85
+      },
+      {
+        "action": "export",
+        "target": "specifications as reusable artifacts",
+        "implicit": false,
+        "dependency": "specify orchestration flow",
+        "confidence": 0.8
+      },
+      {
+        "action": "integrate",
+        "target": "Prompt Decomposition Engine workflow with RISE process",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "define",
+        "target": "which agents, skills, and plugins belong in each runtime context",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "improve",
+        "target": "private-to-public progression pathway",
+        "implicit": false,
+        "dependency": "define agents/skills/plugins per runtime context",
+        "confidence": 0.8
+      },
+      {
+        "action": "shape",
+        "target": "coherent multi-agent orchestration model for Miadi",
+        "implicit": false,
+        "dependency": "define agents/skills/plugins per runtime context",
+        "confidence": 0.85
+      },
+      {
+        "action": "classify",
+        "target": "runtime contexts where agents/skills/plugins operate",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "inventory",
+        "target": "existing agents, skills, and plugins currently in ecology",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "document",
+        "target": "private-to-public progression criteria",
+        "implicit": true,
+        "dependency": "improve private-to-public progression",
+        "confidence": 0.7
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "Copilot CLI orchestration source",
+        "llms-rise-framework.txt",
+        "rispecs/ directory",
+        "existing PDE workflow definitions",
+        "current agent/skill/plugin registries"
+      ],
+      "tools_required": [
+        "mcp-pde",
+        "RISE framework",
+        "rispec authoring tooling"
+      ],
+      "assumptions": [
+        "Copilot CLI has an identifiable main orchestration flow to reverse-engineer",
+        "RISE framework applies to orchestration flows (not only code features)",
+        "PDE workflow is already operational and can be woven into RISE",
+        "Agents, skills, and plugins are distinct first-class concepts in Miadi's ecology",
+        "Runtime contexts are enumerable and meaningful boundaries",
+        "A private-to-public progression already exists and can be improved",
+        "A more coherent orchestration model is achievable within this milestone scope"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "rispec for Copilot CLI main orchestration flow",
+        "skill ecology specification",
+        "runtime-context-to-agent/skill/plugin mapping",
+        "private-to-public progression specification",
+        "multi-agent orchestration model specification"
+      ],
+      "updates": [
+        "existing PDE workflow docs",
+        "existing agent/skill/plugin registries",
+        "Miadi orchestration documentation"
+      ],
+      "communications": [
+        "milestone 2 tracking issue",
+        "sub-issues for each RISE phase",
+        "sub-issue for skill ecology definition",
+        "sub-issue for private-to-public progression"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Envision the coherent multi-agent orchestration model for Miadi",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Clarify what 'Skill Ecology' means as a first-class construct",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Define runtime contexts as enumerable domains",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Reverse-engineer the main orchestration flow used in Copilot CLI",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Extract intent from current orchestration patterns",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Inventory existing agents, skills, and plugins",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Analyze current private-to-public progression pathway",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Study integration points between RISE and PDE workflows",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Validate runtime-context-to-agent/skill/plugin mapping coherence",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Review orchestration model against existing Miadi patterns",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Verify private-to-public progression improvements",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Specify orchestration flow as RISE-compliant rispec",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Export specifications as reusable artifacts",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Implement improved private-to-public progression",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Deliver coherent multi-agent orchestration model",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Define agents, skills, and plugins per runtime context",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Envision desired multi-agent orchestration model for Miadi",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Clarify Skill Ecology as first-class construct",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Enumerate runtime contexts within Miadi",
+        "direction": "east",
+        "dependency": "Clarify Skill Ecology as first-class construct",
+        "completed": false
+      },
+      {
+        "text": "Inventory existing agents, skills, and plugins",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Reverse-engineer Copilot CLI main orchestration flow",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Extract intent from orchestration flow",
+        "direction": "south",
+        "dependency": "Reverse-engineer Copilot CLI main orchestration flow",
+        "completed": false
+      },
+      {
+        "text": "Analyze current private-to-public progression",
+        "direction": "south",
+        "dependency": "Inventory existing agents, skills, and plugins",
+        "completed": false
+      },
+      {
+        "text": "Study RISE and PDE workflow integration points",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Specify orchestration flow as RISE rispec",
+        "direction": "north",
+        "dependency": "Extract intent from orchestration flow",
+        "completed": false
+      },
+      {
+        "text": "Define agents, skills, and plugins per runtime context",
+        "direction": "north",
+        "dependency": "Enumerate runtime contexts within Miadi",
+        "completed": false
+      },
+      {
+        "text": "Design improved private-to-public progression",
+        "direction": "north",
+        "dependency": "Analyze current private-to-public progression",
+        "completed": false
+      },
+      {
+        "text": "Shape coherent multi-agent orchestration model",
+        "direction": "north",
+        "dependency": "Define agents, skills, and plugins per runtime context",
+        "completed": false
+      },
+      {
+        "text": "Validate runtime-context mappings for coherence",
+        "direction": "west",
+        "dependency": "Define agents, skills, and plugins per runtime context",
+        "completed": false
+      },
+      {
+        "text": "Review orchestration model against existing Miadi patterns",
+        "direction": "west",
+        "dependency": "Shape coherent multi-agent orchestration model",
+        "completed": false
+      },
+      {
+        "text": "Verify private-to-public progression improvements",
+        "direction": "west",
+        "dependency": "Design improved private-to-public progression",
+        "completed": false
+      },
+      {
+        "text": "Export specifications as reusable artifacts",
+        "direction": "north",
+        "dependency": "Specify orchestration flow as RISE rispec",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "'main orchestration flow used in Copilot CLI' — which specific flow/entrypoint?",
+        "suggestion": "Identify the exact CLI entrypoint, command, or module considered 'the main orchestration flow'"
+      },
+      {
+        "text": "'runtime context' is not defined",
+        "suggestion": "Enumerate the specific runtime contexts (e.g., CLI session, webhook handler, MCP server, ceremony, interactive agent) being partitioned"
+      },
+      {
+        "text": "'private-to-public progression' lacks a defined pathway",
+        "suggestion": "Specify the stages (e.g., local → internal package → published plugin) and the criteria gating each transition"
+      },
+      {
+        "text": "Distinction between agents, skills, and plugins is not explicit",
+        "suggestion": "Define each concept and their relationships (e.g., plugins host skills, skills are invoked by agents)"
+      },
+      {
+        "text": "'more coherent' is a relative, unmeasured improvement",
+        "suggestion": "State concrete coherence criteria (composability, single entrypoint, no duplication, clear ownership)"
+      },
+      {
+        "text": "RISE + PDE integration scope is unspecified",
+        "suggestion": "Clarify whether PDE runs before, during, or after each RISE phase, and what artifacts flow between them"
+      },
+      {
+        "text": "Milestone 2 scope boundary unclear",
+        "suggestion": "State which deliverables close the milestone versus which spill into future milestones"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2604200848--3fe8b9b3-50d1-4d06-8e04-f2f51676820b",
+  "pde_dir": "/a/src/Miadi-18/.pde/2604200848--3fe8b9b3-50d1-4d06-8e04-f2f51676820b"
+}

@@ -333,3 +333,33 @@ path: /src/mia-code
 - **Event**: issue_comment
 - **Author**: jgwill
 - **Context**: # [Open Claude Letters Artefact](https://claude.ai/public/artifacts/db89b06f-f5a7-4e8b-a503-fa6ef24601cb)
+
+### Observation from GitHub Event (2026-05-08T21:37:57Z)
+
+- **Issue**: #248 - Observe evolution of : Miadi/.pde/2604230524--e2a4a449-19c6-4aa2-9475-d4a21ec56565
+- **Event**: issue_comment
+- **Author**: jgwill
+- **Context**: ## PDE Archive Update: Medicine Wheel Milestone-Root Meta Refresh
+
+**Folder**: `.pde/2604230524--e2a4a449-19c6-4aa2-9475-d4a21ec56565/`  
+**Committed**: Commit a04ef32  
+**Tracking**: jgwill/Miadi#303 (PDE forest archival initiative)
+
+Meta.json timestamp and status updated for milestone 3 (Medicine Wheel × Miadi — Full Integration v0.2) evolution tracking. PDE artifact lineage now complete and durable.
+
+
+### Observation from GitHub Event (2026-05-21T16:22:40Z)
+
+- **Issue**: #343 - investigate:_newsession_with_tmux_focus_narrative() potential applications
+- **Event**: issues
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-06-29T10:45:09Z)
+
+- **Issue**: #455 - [mc] [WIP] Episode Followup - Winter Solstice Ceremony Prompt as Canvas Design Surface
+- **Event**: issues
+- **Author**: miadisabelle
+- **Context**: No comment body
+

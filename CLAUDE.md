@@ -33,6 +33,7 @@ This branch is about shaping **Hermes-agent** into the runtime that becomes **Mi
 - `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain orchestration
 - `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
 - `jgwill/Miadi#262` - self-referential loop survey and context discipline
+- `jgwill/Miadi#467` - package dependency truth rules after PR #465
 
 ## Branch-specific architectural guidance
 
@@ -102,6 +103,20 @@ If A2A is reused later, it must be re-specified and revalidated from reality.
 - common lifecycle states
 - transcript/artifact layout
 - escalation / needs-human path
+
+## Package dependency truth
+
+Before editing a `packages/*/package.json` dependency, inspect the sibling
+manifests from that package's `../` directory and use the real `@miadi/*` name.
+For example, `packages/hooks-core/package.json` currently declares
+`@miadi/hooks-core@0.4.0`; a package depending on hooks-core must not invent or
+leave masked names such as `@******/hooks-core` anywhere in manifests, source,
+tests, or docs.
+
+For local workspace packages, prefer `workspace:*` unless the issue explicitly
+requires testing a published version. When a manifest changes, update
+`pnpm-lock.yaml` and run the affected package install/build/test checks, or
+record the exact blocker before asking for review.
 
 ## Multi-host branch strategy
 
@@ -189,6 +204,34 @@ git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 - do not treat old broad repo prose as more authoritative than the active rispecs and branch plans
 - do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested agent files as more current than `AGENTS.md` plus this file
 
+## Dispatch discipline (coordinator seats in this repo)
+
+Agents in this repo coordinate herds. Spawning is the **last** step, never the first.
+
+Before writing any mission brief or launching any lane, run all four and read the output:
+
+```bash
+herdr workspace list && herdr pane list     # already a workspace for this topic?
+tmux ls; sudo -n -u gmusic tmux ls          # every user on the box, not just yours
+ls /tmp/*<topic>*                           # deliverables already written?
+herdr agent read <pane> --source recent --lines 120   # on EVERY match
+```
+
+- An `idle` or `done` pane is **not spare capacity** — it is finished work nobody collected, or an agent stopped mid-task holding a question for Guillaume. Dispatching over it destroys the first result and asks the human the same thing twice.
+- **Never write a fact into a brief you did not verify in the same turn.** Every commit hash, path, branch, and divergence count must come from command output you just read. `git cat-file -t <hash>` before you cite a hash. Writing "context already verified" above an unverified claim is the failure mode: the receiving agent cannot tell an invented hash from a real one, acts on it, and writes the fiction forward as provenance.
+- Note the two chronicle paths below — `/srv/miadi/episodes/miadi-chronicle` is the vessel. A workspace checkout elsewhere is **not** it, and citing the wrong one produces a brief that is wrong in every commit it names.
+- If a lane already exists: `herdr agent send <pane> "<msg>"` then `herdr pane send-keys <pane> Enter`. Duplicate lanes are a coordination defect, not extra coverage.
+
+*(Forged from the ep250 misfire — a coordinator in this seat dispatched a scout at work five lanes had already finished, under a brief with a fabricated commit hash and the wrong repo.)*
+
+## Data roots (do not conflate)
+
+- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — episode ledger;
+  episodes are born and live here (`.env` defines it; global definition planned).
+- `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts only (board
+  snapshots, `_conductor_*.jsonl`). The ep141 herd receipts live in
+  `/src/_sessiondata/ep141/`; that path is not an episode.
+
 ## EURY / QMD inquiry discipline
 
 EURY-backed inquiry is part of the Miadi-Agent capability direction. Use it for
@@ -224,3 +267,8 @@ When unsure, read in this order:
 ## Short status
 
 This repo contains old material. For this branch, treat the **runtime rispecs + branch plans** as the active source of truth.
+
+----
+
+## `BRANCHES.md`                   
+* Contains branches for adequate navigation during this major refactoring

@@ -1,0 +1,22 @@
+{
+  "//": "Standalone build for `npm test`: compiles src+test to CJS so node --test can run without extension/ESM-resolution friction. `npm test` overrides outDir with a per-user `mktemp -d` (cross-user safe); the `.tmp-test` default below only applies to a bare `tsc -p` run and is gitignored. rootDir is the repo root so files pulled in via the @miadi/* paths alias (e.g. tide-contract src) emit under outDir instead of in place next to their sources. Not part of the app build.",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": ["node"],
+    "rootDir": "../../",
+    "outDir": "./.tmp-test",
+    "noEmit": false,
+    "incremental": false,
+    "baseUrl": "../../",
+    "paths": {
+      "@miadi/*": ["packages/*/src/index.ts", "packages/*/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

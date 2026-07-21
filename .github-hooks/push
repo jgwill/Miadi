@@ -56,27 +56,50 @@ CLONE_PATH="/workspace/repos/$REPO_FULL_NAME"
 
 echo "📍 Path: '$CLONE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-# Configure git to trust all repos in /workspace/repos/ (handles ownership mismatches)
-sudo -u "$GIT_USER" git config --global --add safe.directory "/workspace/repos/*" 2>/dev/null
-
-# CLONE it if not already present
-if [ ! -d "$CLONE_PATH" ]; then
-  echo "📥 Cloning repository to agent workspace (as user $GIT_USER) via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-  sudo -u "$GIT_USER" mkdir -p "/workspace/repos/$REPO_OWNER"
-  SSH_URL="git@github.com:${REPO_FULL_NAME}.git"
-  sudo -u "$GIT_USER" git clone "$SSH_URL" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  CLONE_RESULT=$?
-
-  if [ $CLONE_RESULT -eq 0 ]; then
-    echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    (cd "$CLONE_PATH" && sudo -u "$GIT_USER" git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-  else
-    echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
-  fi
+# Configure git to trust workspace repos (handles ownership mismatches).
+# git 2.34 has no path-glob support for safe.directory; only the literal '*' (trust-all)
+# is honored — '/workspace/repos/*' silently matches nothing and the pull fails with
+# "detected dubious ownership". The guard prevents unbounded duplicate entries on every push.
+if ! sudo -u "$GIT_USER" git config --global --get-all safe.directory 2>/dev/null | grep -qxF '*'; then
+  sudo -u "$GIT_USER" git config --global --add safe.directory '*' 2>/dev/null
 fi
 
-if [ -d "$CLONE_PATH" ]; then
-  DIRTY_STATUS=$(cd "$CLONE_PATH" && sudo -u "$GIT_USER" git status --porcelain 2>/dev/null)
+# Serialize all git operations on this clone behind a per-repo lock. Concurrent
+# webhook events for the same repository (e.g. a simultaneous main update and a
+# new-branch push) otherwise race on refs and the working tree, producing
+# "cannot lock ref 'refs/remotes/origin/main'" and a misleading
+# "local changes would be overwritten" abort whose "local changes" are only the
+# other process's in-flight checkout. We never run `git reset --hard` or
+# `git clean`: tracked local changes always cause a safe skip, never a forced update.
+GIT_LOCK_DIR="/tmp/miadi-webhook-git-locks"
+mkdir -p "$GIT_LOCK_DIR" 2>/dev/null
+LOCK_FILE="$GIT_LOCK_DIR/$(echo "$REPO_FULL_NAME" | tr '/' '_').lock"
+
+(
+  if ! flock -w 60 9; then
+    echo "⚠️ Could not acquire git lock for $REPO_FULL_NAME within 60s; skipping update to stay safe" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    exit 0
+  fi
+
+  # CLONE it if not already present
+  if [ ! -d "$CLONE_PATH" ]; then
+    echo "📥 Cloning repository to agent workspace (as user $GIT_USER) via SSH..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    sudo -u "$GIT_USER" mkdir -p "/workspace/repos/$REPO_OWNER"
+    SSH_URL="git@github.com:${REPO_FULL_NAME}.git"
+    sudo -u "$GIT_USER" git clone "$SSH_URL" "$CLONE_PATH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+    if [ "${PIPESTATUS[0]}" -eq 0 ]; then
+      echo "✅ Repository cloned successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      (cd "$CLONE_PATH" && sudo -u "$GIT_USER" git checkout "$BRANCH") 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "❌ Failed to clone repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+  fi
+
+  [ -d "$CLONE_PATH" ] || exit 0
+  cd "$CLONE_PATH" || exit 0
+
+  # Guard: never overwrite tracked local changes (no reset --hard, ever).
+  DIRTY_STATUS=$(sudo -u "$GIT_USER" git status --porcelain 2>/dev/null)
   BLOCKING_STATUS=$(printf '%s\n' "$DIRTY_STATUS" | grep -v '^?? ' || true)
   UNTRACKED_STATUS=$(printf '%s\n' "$DIRTY_STATUS" | grep '^?? ' || true)
 
@@ -87,25 +110,40 @@ if [ -d "$CLONE_PATH" ]; then
       echo "ⓘ Untracked files are present but were not the reason for skipping:" | tee -a "$WEBHOOK_OUTPUT_FILE"
       echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
-  else
-    (
-      cd "$CLONE_PATH" || exit 1
-      if [ -n "$UNTRACKED_STATUS" ]; then
-        echo "ⓘ Repository has untracked files; preserving them and attempting fast-forward update" | tee -a "$WEBHOOK_OUTPUT_FILE"
-        echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
-      fi
-      sudo -u "$GIT_USER" git pull --ff-only 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-      PULL_RESULT=${PIPESTATUS[0]}
-      if [ $PULL_RESULT -eq 0 ]; then
-        echo "✅ Repository updated successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
-      else
-        echo "❌ Failed to update repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
-      fi
-      exit $PULL_RESULT
-    )
+    exit 0
   fi
+
+  if [ -n "$UNTRACKED_STATUS" ]; then
+    echo "ⓘ Repository has untracked files; preserving them and attempting fast-forward update" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+
+  # Update remote-tracking refs only — this never touches the working tree.
+  sudo -u "$GIT_USER" git fetch --prune origin 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+  FETCH_RESULT=${PIPESTATUS[0]}
+  CURRENT_BRANCH=$(sudo -u "$GIT_USER" git rev-parse --abbrev-ref HEAD 2>/dev/null)
+
+  if [ "$FETCH_RESULT" -ne 0 ]; then
+    echo "❌ Failed to fetch repository" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  elif [ "$BRANCH" != "$CURRENT_BRANCH" ]; then
+    # The pushed branch is not the one checked out: refs are now up to date and
+    # the working tree is intentionally left untouched (no cross-branch checkout).
+    echo "ⓘ Push targeted '$BRANCH'; '$CURRENT_BRANCH' is checked out — fetched refs only, working tree untouched" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    # Fast-forward the checked-out branch only; --ff-only refuses to rewrite history
+    # and fails cleanly (no reset) if a fast-forward is not possible.
+    sudo -u "$GIT_USER" git merge --ff-only "origin/$CURRENT_BRANCH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+    if [ "${PIPESTATUS[0]}" -eq 0 ]; then
+      echo "✅ Repository updated successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    else
+      echo "❌ Could not fast-forward; leaving working tree untouched (no reset performed)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    fi
+  fi
+) 9>"$LOCK_FILE"
+
+if [ -d "$CLONE_PATH" ]; then
   sudo chmod -R g+rw /workspace/repos/ /src/_sessiondata &
-  	#unlock the repo for group (workaround, user jgi:jgi sometime locks his files
+  #unlock the repo for group (workaround, user jgi:jgi sometimes locks his files)
 fi
 
 

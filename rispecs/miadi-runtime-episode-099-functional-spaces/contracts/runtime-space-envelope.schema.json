@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.local/schemas/runtime-space-envelope.schema.json",
+  "title": "Miadi Runtime Functional Space",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "space_id",
+    "title",
+    "issue",
+    "desired_outcome",
+    "runtime_responsibilities",
+    "inputs",
+    "outputs",
+    "authority",
+    "acceptance_criteria"
+  ],
+  "properties": {
+    "space_id": { "type": "string" },
+    "title": { "type": "string" },
+    "issue": { "type": "string" },
+    "desired_outcome": { "type": "string" },
+    "runtime_responsibilities": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "authority": { "type": "string" },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "related_specs": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

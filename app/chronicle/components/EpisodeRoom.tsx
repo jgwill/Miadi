@@ -1,0 +1,341 @@
+"use client"
+
+import { useMemo, useRef, useState } from "react"
+import Link from "next/link"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
+import type { ChronicleEntryView } from "../lib/types"
+import type { EpisodeRoom } from "../lib/episodeRoom"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
+
+interface Panel {
+  id: string
+  label: string
+  scriptMd?: string
+  narrationText?: string
+  narrationIsMarkdown?: boolean
+  revisionMd?: string
+}
+
+const WEAVE_LINKS: Array<[string, string]> = [
+  ["Narrative Lattice", "/narrative-lattice"],
+  ["Ceremony", "/ceremony"],
+  ["Medicine Wheel Graph", "/graph"],
+]
+
+export function EpisodeRoomView({
+  entry,
+  room,
+  issues,
+}: {
+  entry: ChronicleEntryView
+  room: EpisodeRoom
+  issues: Array<{ ref: string; url: string | null }>
+}) {
+  const dm = DIRECTIONS[entry.direction]
+  const tm = THEMES[entry.theme] ?? THEMES.chronicle
+
+  const panels = useMemo<Panel[]>(() => {
+    const out: Panel[] = []
+    if (room.scriptMd) out.push({ id: "script", label: "Script", scriptMd: room.scriptMd })
+    if (room.narrationText)
+      out.push({ id: "narration", label: "Narration", narrationText: room.narrationText, narrationIsMarkdown: room.narrationIsMarkdown })
+    for (const s of room.segments) {
+      out.push({
+        id: s.id,
+        label: s.label,
+        scriptMd: s.scriptMd,
+        narrationText: s.narrationText,
+        narrationIsMarkdown: s.narrationIsMarkdown,
+        revisionMd: s.revisionMd,
+      })
+    }
+    if (room.revisionMd) out.push({ id: "revision", label: "Revision notes", revisionMd: room.revisionMd })
+    return out
+  }, [room])
+
+  const [tab, setTab] = useState(panels[0]?.id ?? "")
+  const active = panels.find((p) => p.id === tab) ?? panels[0]
+
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const primary = room.audioTracks.find((t) => t.primary) ?? room.audioTracks[0]
+  const [track, setTrack] = useState(primary?.file ?? "")
+  const audioSrc = (file: string) => `/chronicle/${encodeURIComponent(room.name)}/audio/${encodeURIComponent(file)}`
+
+  const play = (file: string) => {
+    setTrack(file)
+    const a = audioRef.current
+    if (a) {
+      a.src = audioSrc(file)
+      a.play().catch(() => {})
+    }
+  }
+
+  return (
+    <div style={{ maxWidth: 1440, margin: "0 auto", padding: "22px 22px 60px" }}>
+      {/* breadcrumb + header */}
+      <Link href="/chronicle" style={{ fontSize: 12, color: PALETTE.muted }}>
+        ‹ The Chronicle
+      </Link>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 10, flexWrap: "wrap" }}>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 13, fontWeight: 600, color: dm.color, border: `1px solid ${dm.color}`, padding: "2px 8px", borderRadius: 5 }}>
+          {entry.numStr}
+        </span>
+        <h1 style={{ margin: 0, fontSize: 27, fontWeight: 900, letterSpacing: "-0.01em" }}>{entry.title}</h1>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.muted }}>{entry.date}</span>
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 11 }}>
+        <Chip bg={`${dm.color}22`} border={`${dm.color}66`}>{`${dm.label} · ${dm.oj}`}</Chip>
+        <Chip bg={`${tm.color}22`} border={`${tm.color}66`}>{tm.label}</Chip>
+        <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.arc}</Chip>
+        {entry.type && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.type}</Chip>}
+        {entry.status && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.status}</Chip>}
+      </div>
+
+      <div style={{ display: "flex", gap: 16, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
+        {/* main reading column */}
+        <div
+          style={{
+            flex: "1 1 560px",
+            minWidth: 320,
+            border: `1px solid ${PALETTE.borderSubtle}`,
+            borderRadius: 12,
+            background: PALETTE.panel,
+            display: "flex",
+            flexDirection: "column",
+            minHeight: 400,
+          }}
+        >
+          {panels.length > 1 && (
+            <div style={{ display: "flex", gap: 4, padding: "10px 16px 0", borderBottom: `1px solid ${PALETTE.borderSubtle}`, flexWrap: "wrap" }}>
+              {panels.map((p) => {
+                const on = p.id === active?.id
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => setTab(p.id)}
+                    style={{
+                      padding: "8px 13px",
+                      border: "none",
+                      borderBottom: `2px solid ${on ? PALETTE.accent : "transparent"}`,
+                      background: on ? PALETTE.card : "transparent",
+                      color: on ? PALETTE.text : PALETTE.muted,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      borderRadius: "6px 6px 0 0",
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          <div style={{ padding: "24px 32px", overflow: "auto" }}>
+            {!active && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
+            {active?.scriptMd && (
+              <Section label="Episode script">
+                <Markdown>{active.scriptMd}</Markdown>
+              </Section>
+            )}
+            {active?.narrationText && (
+              <Section label="Narration · spoken transcript">
+                {active.narrationIsMarkdown ? <Markdown>{active.narrationText}</Markdown> : <PlainText>{active.narrationText}</PlainText>}
+              </Section>
+            )}
+            {active?.revisionMd && (
+              <Section label="Revision notes">
+                <Markdown>{active.revisionMd}</Markdown>
+              </Section>
+            )}
+          </div>
+        </div>
+
+        {/* right rail */}
+        <div style={{ flex: "1 1 320px", minWidth: 280, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
+          {/* voice */}
+          {room.audioTracks.length > 0 && (
+            <Card title="Voice">
+              <audio ref={audioRef} src={primary ? audioSrc(primary.file) : undefined} controls preload="none" style={{ width: "100%", height: 36 }} />
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
+                {room.audioTracks.map((t) => {
+                  const on = t.file === track
+                  return (
+                    <button
+                      key={t.file}
+                      onClick={() => play(t.file)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 11,
+                        textAlign: "left",
+                        padding: "9px 11px",
+                        borderRadius: 8,
+                        cursor: "pointer",
+                        fontFamily: "inherit",
+                        background: on ? PALETTE.card : "transparent",
+                        border: `1px solid ${on ? `${PALETTE.accent}88` : PALETTE.borderMid}`,
+                        color: PALETTE.text,
+                      }}
+                    >
+                      <span style={{ width: 24, height: 24, flex: "none", borderRadius: 999, background: t.primary ? PALETTE.accent : PALETTE.muted, color: PALETTE.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>▶</span>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25 }}>{t.label}</div>
+                        <div style={{ fontSize: 10.5, color: PALETTE.muted, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.file}</div>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </Card>
+          )}
+
+          {/* lineage */}
+          <Card title="Lineage">
+            {entry.relations.length === 0 && <div style={{ fontSize: 12.5, color: PALETTE.muted2, fontStyle: "italic" }}>No recorded lineage edges.</div>}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {entry.relations.map((r, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                  <span style={{ width: 9, height: 9, borderRadius: 2, background: PALETTE.accent, flex: "none" }} />
+                  <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted2, minWidth: 84 }}>{r.label}</span>
+                  {r.targetName ? (
+                    <Link href={`/chronicle/${encodeURIComponent(r.targetName)}`} style={{ fontSize: 12.5, color: PALETTE.textDim }}>
+                      {r.targetTitle ?? r.targetName}
+                    </Link>
+                  ) : (
+                    <span style={{ fontSize: 12.5, color: PALETTE.muted }}>episode {r.targetValue}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* issues */}
+          {issues.length > 0 && (
+            <Card title="Source issues">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {issues.map(({ ref, url }) =>
+                  url ? (
+                    <a key={ref} href={url} target="_blank" rel="noreferrer" style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.accent, border: `1px solid ${PALETTE.border}`, padding: "3px 8px", borderRadius: 6 }}>
+                      {ref}
+                    </a>
+                  ) : (
+                    <span key={ref} style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted, border: `1px solid ${PALETTE.border}`, padding: "3px 8px", borderRadius: 6 }}>
+                      {ref}
+                    </span>
+                  ),
+                )}
+              </div>
+            </Card>
+          )}
+
+          {/* documents in the folder */}
+          {room.docs.length > 0 && (
+            <Card title="Ledger & documents">
+              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                {room.docs.map((d) => (
+                  <div key={d.file} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: PALETTE.textDim3 }}>
+                    <span style={{ color: PALETTE.muted2 }}>▪</span>
+                    <span>{d.label}</span>
+                    <span style={{ marginLeft: "auto", fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.faint2 }}>{d.file}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {/* medicine-wheel node id + weave-into */}
+          <Card title="Medicine Wheel">
+            <div style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.textDim2, wordBreak: "break-all" }}>{entry.nodeId}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+              {WEAVE_LINKS.map(([label, href]) => (
+                <Link key={href} href={href} style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.borderSubtle}`, padding: "4px 9px", borderRadius: 999 }}>
+                  {label} →
+                </Link>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Chip({ children, bg, border }: { children: React.ReactNode; bg: string; border: string }) {
+  return (
+    <span
+      style={{
+        fontSize: 11.5,
+        fontWeight: 700,
+        padding: "3px 10px",
+        borderRadius: 999,
+        background: bg,
+        color: PALETTE.text,
+        border: `1px solid ${border}`,
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 15 }}>
+      <div style={{ fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 11 }}>{title}</div>
+      {children}
+    </div>
+  )
+}
+
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 22 }}>
+      <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 12 }}>{label}</div>
+      {children}
+    </div>
+  )
+}
+
+function PlainText({ children }: { children: string }) {
+  return (
+    <div style={{ maxWidth: 660 }}>
+      {children.split(/\n{2,}/).map((para, i) => (
+        <p key={i} style={{ fontSize: 15.5, lineHeight: 1.8, color: PALETTE.textStrong, whiteSpace: "pre-wrap", margin: "0 0 14px" }}>
+          {para.trim()}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function Markdown({ children }: { children: string }) {
+  return (
+    <div style={{ maxWidth: 680, fontSize: 15.5, lineHeight: 1.75, color: PALETTE.textDim }}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h1: (p) => <h1 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.text, margin: "24px 0 14px" }} {...p} />,
+          h2: (p) => <h2 style={{ fontSize: 20, fontWeight: 800, color: PALETTE.text, margin: "22px 0 12px" }} {...p} />,
+          h3: (p) => <h3 style={{ fontSize: 17, fontWeight: 800, color: PALETTE.text, margin: "18px 0 10px" }} {...p} />,
+          p: (p) => <p style={{ margin: "0 0 14px" }} {...p} />,
+          a: (p) => <a style={{ color: PALETTE.accent }} {...p} />,
+          strong: (p) => <strong style={{ color: PALETTE.text }} {...p} />,
+          ul: (p) => <ul style={{ paddingLeft: 22, margin: "0 0 14px" }} {...p} />,
+          ol: (p) => <ol style={{ paddingLeft: 22, margin: "0 0 14px" }} {...p} />,
+          li: (p) => <li style={{ margin: "0 0 6px" }} {...p} />,
+          blockquote: (p) => (
+            <blockquote style={{ margin: "18px 0", padding: "12px 18px", borderLeft: `3px solid ${PALETTE.accent}`, background: PALETTE.cardAlt, borderRadius: "0 8px 8px 0", color: PALETTE.accentSoft, fontStyle: "italic" }} {...p} />
+          ),
+          code: (p) => <code style={{ fontFamily: FONT_MONO, fontSize: "0.88em", background: PALETTE.card, padding: "1px 5px", borderRadius: 4 }} {...p} />,
+          hr: () => <hr style={{ border: "none", borderTop: `1px solid ${PALETTE.borderSubtle}`, margin: "22px 0" }} />,
+        }}
+      >
+        {children}
+      </ReactMarkdown>
+    </div>
+  )
+}

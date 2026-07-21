@@ -17,7 +17,7 @@ An LLM with this skill can create **clarity and direction in a project**. It lea
 - It can retrieve and display the current STC for a given repository.
 - It can add a new observation to a chart's `Current Reality`.
 - It can add a new action step to a chart's path forward.
-- It can understand a project's progress by analyzing the mentions and stats of the STC bots.
+- It can understand a project's progress by analyzing the mentions and stats of the STC bots, including kinship-oriented `@stckin` activity.
 
 ### What Makes This Valuable
 
@@ -44,7 +44,7 @@ This progression elevates the LLM from a simple tool to a strategic collaborator
 
 ## Supporting Structures: The Tools
 
-This skill is built upon the `stc` toolset, which provides a comprehensive interface for interacting with Structural Tension Charts.
+This skill is built upon the `stc` toolset, which provides a comprehensive interface for interacting with Structural Tension Charts and adjacent kinship records.
 
 ### 1. `miadi-stc-get-charts`
 - **Creative Purpose**: To **create a clear view of the project's strategic landscape**. This tool retrieves the full STC, including the desired outcome, current reality, and all action steps.
@@ -57,7 +57,7 @@ This skill is built upon the `stc` toolset, which provides a comprehensive inter
 - **Advancing Pattern**: This tool enables the LLM to directly contribute to the project's narrative. Adding an observation updates the `Current Reality`, while adding an action step helps define the path to the `Desired Outcome`.
 
 ### 3. `miadi-stc-get-mentions`
-- **Creative Purpose**: To **create awareness of recent project activity** as it relates to goals, issues, and mastery. This tool finds all recent mentions of the STC bots (@stcgoal, @stcissue, @stcmastery).
+- **Creative Purpose**: To **create awareness of recent project activity** as it relates to goals, issues, mastery, and kinship. This tool finds all recent mentions of the STC bots (@stcgoal, @stcissue, @stcmastery, @stckin).
 - **Parameters**: `bot`, `repository`, `context`, `limit`.
 - **Advancing Pattern**: Allows the LLM to synthesize a real-time story of the project's progress by seeing what the team is focused on.
 
@@ -104,3 +104,4 @@ An LLM has mastered this skill when it can:
 - ✅ Use the output of `miadi-stc-get-mentions` and `miadi-stc-get-stats` to make informed suggestions about what to work on next.
 - ✅ Frame its suggestions in the language of structural tension (e.g., "To help us move from our current reality toward the desired outcome, I suggest we...").
 - ✅ Understand the difference between an `issue` (a part of current reality) and a `goal` (a desired outcome).
+- ✅ Recognize when a `kinship` note is needed to carry lineage, sibling relations, or boundaries alongside the chart work.

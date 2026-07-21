@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miadi.local/schemas/episode099-review-loop-event.schema.json",
+  "title": "Episode 099 Review Loop Event",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["event_type", "event_id", "occurred_at", "episode_key", "source"],
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "miadi.composition.manifest.observed",
+        "miadi.composition.clip.added",
+        "miadi.composition.transcription.added",
+        "miadi.composition.image.added",
+        "miadi.plan.ready_for_review",
+        "miadi.miette.perspective.ready",
+        "miadi.assembly.audio_notification.requested",
+        "miadi.plan.audio_review.requested",
+        "miadi.plan.revision.requested",
+        "miadi.plan.approved",
+        "miadi.plan.execution.authorized"
+      ]
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "episode_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["system"],
+      "properties": {
+        "system": { "type": "string" },
+        "agent": { "type": "string" },
+        "channel": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "source_session_id": { "type": "string" },
+        "trace_id": { "type": "string" },
+        "plan_pane_id": { "type": "string" },
+        "plan_path": { "type": "string" },
+        "perspective_path": { "type": "string" },
+        "source_cwd": { "type": "string" },
+        "repo_root": { "type": "string" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "review_mode": { "type": "string" },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title"],
+            "additionalProperties": true,
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "source_range": { "type": "string" }
+            }
+          }
+        },
+        "delivery_target": { "type": "string" },
+        "voice_persona": { "type": "string" },
+        "expected_user_reply": { "type": "string" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "revision_summary": { "type": "string" },
+        "user_feedback_ref": { "type": "string" },
+        "requires_exit_plan_mode_rerun": { "type": "boolean" },
+        "approved_plan_path": { "type": "string" },
+        "approved_at": { "type": "string", "format": "date-time" },
+        "execution_authorized": { "type": "boolean" }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "approved_plan_path": { "type": "string" },
+        "approver": { "type": "string" },
+        "authorization_scope": { "type": "string" },
+        "authorized_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "event_type": { "const": "miadi.miette.perspective.ready" } }
+      },
+      "then": {
+        "required": ["provenance"],
+        "properties": {
+          "provenance": {
+            "required": ["source_session_id", "trace_id", "plan_pane_id", "plan_path", "perspective_path"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "event_type": { "const": "miadi.plan.audio_review.requested" } }
+      },
+      "then": {
+        "required": ["provenance", "review"],
+        "properties": {
+          "provenance": {
+            "required": ["source_session_id", "trace_id", "plan_pane_id", "plan_path", "perspective_path"]
+          },
+          "review": {
+            "required": ["review_mode", "sections", "delivery_target", "expected_user_reply"],
+            "properties": {
+              "review_mode": { "const": "section_pack" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "event_type": { "const": "miadi.plan.revision.requested" } }
+      },
+      "then": {
+        "required": ["provenance", "decision"],
+        "properties": {
+          "provenance": {
+            "required": ["source_session_id", "trace_id", "plan_pane_id", "plan_path"]
+          },
+          "decision": {
+            "required": ["revision_summary", "user_feedback_ref", "requires_exit_plan_mode_rerun"],
+            "properties": {
+              "requires_exit_plan_mode_rerun": { "const": true }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "event_type": { "const": "miadi.plan.approved" } }
+      },
+      "then": {
+        "required": ["provenance", "decision"],
+        "properties": {
+          "provenance": {
+            "required": ["source_session_id", "trace_id", "plan_pane_id", "plan_path"]
+          },
+          "decision": {
+            "required": ["approved_plan_path", "approved_at", "execution_authorized"],
+            "properties": {
+              "execution_authorized": { "const": false }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "event_type": { "const": "miadi.plan.execution.authorized" } }
+      },
+      "then": {
+        "required": ["provenance", "authorization"],
+        "properties": {
+          "provenance": {
+            "required": ["source_session_id", "trace_id", "plan_pane_id", "plan_path"]
+          },
+          "authorization": {
+            "required": ["approved_plan_path", "approver", "authorization_scope", "authorized_at"]
+          }
+        }
+      }
+    }
+  ]
+}

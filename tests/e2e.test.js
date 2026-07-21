@@ -8,7 +8,7 @@
 const http = require('http');
 const { URL } = require('url');
 
-const NODE_BASE_URL = 'http://localhost:3333';
+const NODE_BASE_URL = process.env.NODE_BASE_URL || 'http://localhost:3335';
 const PYTHON_BASE_URL = 'http://localhost:8000';
 
 class E2ETester {

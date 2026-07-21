@@ -277,6 +277,22 @@ ${CONTINUATION_CMD}
 CEREMONY_EOF
 
       echo "   ✅ Summary written to: $SUMMARY_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+      # ── PHASE 3 HOOK: Trigger PDE tree consume (harvest + ceremony perspectives + Redis) ──
+      if [ "$CHAIN_ROOT_PDE" != "unknown" ] && [ -n "$CHAIN_ROOT_PDE" ]; then
+        echo "🌳 Triggering PDE tree consume for root: $CHAIN_ROOT_PDE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        CONSUME_RESPONSE=$(curl -sS -X POST "${MIADI_API}/api/pde/consume" \
+          -H "Content-Type: application/json" \
+          -d "{\"pde_id\": \"$CHAIN_ROOT_PDE\"}" 2>&1 || echo '{"success":false,"error":"curl failed"}')
+        CONSUME_SUCCESS=$(echo "$CONSUME_RESPONSE" | jq -r '.success // false' 2>/dev/null)
+        if [ "$CONSUME_SUCCESS" = "true" ]; then
+          REDIS_KEY=$(echo "$CONSUME_RESPONSE" | jq -r '.redis_key')
+          ARTIFACTS=$(echo "$CONSUME_RESPONSE" | jq -r '.artifacts_count')
+          echo "   ✅ Consumed → $REDIS_KEY ($ARTIFACTS artifacts)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        else
+          echo "   ⚠️  Consume failed (non-blocking): $(echo "$CONSUME_RESPONSE" | jq -r '.error // "unknown"' 2>/dev/null)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        fi
+      fi
     else
       echo "   ⚠️  Status update response: $(echo "$STATUS_RESPONSE" | jq -r '.message // "unknown"')" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi

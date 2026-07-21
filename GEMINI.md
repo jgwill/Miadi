@@ -72,6 +72,8 @@ This document provides a comprehensive overview of the Miadi-18 project, its arc
 ## 🌟 Project Overview
 
 Miadi-18 (formerly EdgeHub) is a powerful narrative computing hub for distributed systems, designed to manage narrative-driven data structures and workflows. It offers a robust set of APIs and interfaces for various data types, including memory keys, redstones, and lattices, alongside advanced features like workflow management, agent communication, and narrative performance.
+THE REPO IS 'jgwill/Miadi' not 'jgwill/Miadi-18'
+
 
 ### ✨ Key Features
 
@@ -510,5 +512,11 @@ So, it's not a rigid rule, but the guiding essence that ensures our designs aren
 folder ./rispecs/
 ---- 
 
-in @__llms/llms-rise-framework.txt you have what we should build in parity with code feature in
- ./rispecs/
+in @llms/llms-rise-framework.txt you have what we should build in parity with code feature in  ./rispecs/
+
+ 
+----
+
+## `BRANCHES.md`                   
+* Contains branches for adequate navigation during this major refactoring
+

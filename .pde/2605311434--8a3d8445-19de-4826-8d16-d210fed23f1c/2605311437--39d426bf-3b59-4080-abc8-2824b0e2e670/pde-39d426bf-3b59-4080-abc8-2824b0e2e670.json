@@ -1,0 +1,125 @@
+{
+  "id": "39d426bf-3b59-4080-abc8-2824b0e2e670",
+  "timestamp": "2026-05-31T18:37:17.098Z",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "prompt": "# Child PDE 1 — Tide cockpit session identity and operator naming\n\nParent PDE: `8a3d8445-19de-4826-8d16-d210fed23f1c`\nPrimary source: `/src/Miadi/cliboards/followup-tide-260531.md`\nRelevant upstream context:\n- `/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/miette_perspective.md`\n- `/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans/fifteen_window_cockpit_handoff.md`\n\nFocus only on follow-up section 1 and closely related UI tensions.\n\nQuestions to decompose:\n1. What is the real user-facing intention behind showing only `miadi` and `unknown` in the UI?\n2. What naming surfaces should the Tide cockpit expose: tmux session name, domain, workspace, path prefix, inferred group, attachability?\n3. What is the smallest safe UX step now (for example showing tmux session name with a copy affordance) versus larger follow-up UX moves?\n4. Which current work is already resolved by the Fifteen-Window Cockpit scaffolding, and which gaps remain specifically for session identity clarity?\n5. What implementation sequence would reduce ambiguity for a future agent touching `@packages/tide`, `@packages/tide-contract`, and `app/tide`?\n\nExpected shape:\n- intention summary\n- resolved vs unresolved tensions\n- hidden dependencies\n- safe next actions\n- acceptance language for a future implementing agent\n",
+  "result": {
+    "primary": {
+      "action": "decompose",
+      "target": "the Tide cockpit session identity and operator naming child artifact (Child PDE 1) as an intention analysis for future execution",
+      "urgency": "session",
+      "confidence": 0.98
+    },
+    "secondary": [
+      {
+        "action": "infer",
+        "target": "the real user-facing intention behind showing only `miadi` and `unknown` in the UI",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.96
+      },
+      {
+        "action": "inventory",
+        "target": "the naming surfaces the Tide cockpit should expose",
+        "implicit": false,
+        "dependency": "the real user-facing intention behind showing only `miadi` and `unknown` in the UI",
+        "confidence": 0.95
+      },
+      {
+        "action": "choose",
+        "target": "the smallest safe UX step now and defer larger presentation changes",
+        "implicit": true,
+        "dependency": "the naming surfaces the Tide cockpit should expose",
+        "confidence": 0.91
+      },
+      {
+        "action": "separate",
+        "target": "what the Fifteen-Window Cockpit scaffolding already resolves from the remaining session-identity gaps",
+        "implicit": false,
+        "dependency": "the upstream Fifteen-Window Cockpit scaffolding and related docs",
+        "confidence": 0.93
+      },
+      {
+        "action": "sequence",
+        "target": "the implementation work across `@packages/tide`, `@packages/tide-contract`, and `app/tide`",
+        "implicit": false,
+        "dependency": "the remaining session-identity gaps",
+        "confidence": 0.92
+      },
+      {
+        "action": "define",
+        "target": "acceptance language for a future implementing agent",
+        "implicit": false,
+        "dependency": "the implementation work across `@packages/tide`, `@packages/tide-contract`, and `app/tide`",
+        "confidence": 0.9
+      },
+      {
+        "action": "distinguish",
+        "target": "which parts of the parent PDE this child advances versus diverges from",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.88
+      }
+    ],
+    "context": {
+      "files_needed": [],
+      "tools_required": [],
+      "assumptions": []
+    },
+    "outputs": {
+      "artifacts": [],
+      "updates": [],
+      "communications": []
+    },
+    "directions": {
+      "east": [],
+      "south": [],
+      "west": [],
+      "north": []
+    },
+    "actionStack": [],
+    "ambiguities": [
+      {
+        "text": "`miadi` and `unknown` could be an intentional fallback state, an error condition, or a missing-data symptom; the prompt does not say which.",
+        "suggestion": "State whether the current labels should be treated as a bug, a placeholder, or a deliberate fallback."
+      },
+      {
+        "text": "The naming surfaces are open-ended, so it is unclear whether tmux session name, domain, workspace, path prefix, inferred group, and attachability are required, optional, or merely examples.",
+        "suggestion": "Mark each surface as required, optional, or out of scope."
+      },
+      {
+        "text": "`smallest safe UX step` has no defined safety bar, so it is unclear what makes a change safe enough to ship first.",
+        "suggestion": "Define safety in terms of data availability, reversibility, and user-confusion risk."
+      },
+      {
+        "text": "‘Resolved by the Fifteen-Window Cockpit scaffolding’ assumes shared knowledge of what that scaffolding already guarantees, but those guarantees are not enumerated here.",
+        "suggestion": "List the specific behaviors the scaffold already covers before distinguishing new work."
+      },
+      {
+        "text": "The implementation sequence across `@packages/tide`, `@packages/tide-contract`, and `app/tide` depends on ownership and API boundaries that are not spelled out.",
+        "suggestion": "State the intended change order and the contract boundary between the packages."
+      },
+      {
+        "text": "The prompt asks for `acceptance language` but does not specify whether that means product acceptance criteria, engineering checks, or contract wording.",
+        "suggestion": "Name the audience and format for the acceptance language."
+      },
+      {
+        "text": "`follow-up section 1 and closely related UI tensions` is a fuzzy scope boundary, so it is unclear what adjacent concerns should be excluded.",
+        "suggestion": "Name the exact subsection and any adjacent topics that are in or out of scope."
+      },
+      {
+        "text": "Operator naming and session identity may be two separate concerns or one coupled lane, but the prompt does not decide.",
+        "suggestion": "Split them into separate lanes if they can evolve independently; otherwise state the shared source of truth."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2605311437--39d426bf-3b59-4080-abc8-2824b0e2e670",
+  "pde_dir": "/src/Miadi/.pde/2605311434--8a3d8445-19de-4826-8d16-d210fed23f1c/2605311437--39d426bf-3b59-4080-abc8-2824b0e2e670",
+  "parent_pde_id": "8a3d8445-19de-4826-8d16-d210fed23f1c",
+  "child_kind": "follow-up"
+}

@@ -1,0 +1,277 @@
+---
+# Storyweaver Foundations Source Ledger
+# Generated: 2026-05-19
+# Branch: feat/miadi-agent-runtime-250-gaia
+# Status: training-knowledge references; not live-verified. Verify DOIs via https://doi.org before citing in formal publications.
+
+meta:
+  session_id: 2605191404--fc39edd8-4d36-443d-b7d8-4e3617fc9835
+  research_method: diamond pattern, 4 parallel Sonnet agents + 2 inline stubs
+  verification_status: training-knowledge-only
+  live_verification_needed: true
+
+fields:
+
+  - id: hci-ia
+    name: Human-Computer Interaction & Information Architecture
+    folder: human-computer-interaction-and-information-architecture/
+    status: full
+    design_decisions_supported:
+      - tab structure
+      - agent card click-expand
+      - density toggle
+      - dual human/agent legibility
+      - progressive disclosure
+    references:
+      - id: few-2006
+        author: Few, S.
+        title: "Information Dashboard Design"
+        year: 2006
+        identifier: "ISBN 0-596-10016-7"
+        verified: false
+      - id: nielsen-2006
+        author: Nielsen, J.
+        title: "Progressive Disclosure"
+        year: 2006
+        url: https://www.nngroup.com/articles/progressive-disclosure/
+        verified: false
+      - id: shneiderman-1996
+        author: Shneiderman, B.
+        title: "The Eyes Have It"
+        year: 1996
+        doi: "10.1109/VL.1996.545307"
+        verified: false
+      - id: morville-rosenfeld-2006
+        author: "Morville, P. & Rosenfeld, L."
+        title: "Information Architecture for the World Wide Web (3rd ed.)"
+        year: 2006
+        identifier: "ISBN 0-596-52734-9"
+        verified: false
+      - id: sweller-1988
+        author: Sweller, J.
+        title: "Cognitive Load During Problem Solving"
+        year: 1988
+        doi: "10.1207/s15516709cog1202_4"
+        verified: false
+      - id: miller-1956
+        author: Miller, G.A.
+        title: "The Magical Number Seven, Plus or Minus Two"
+        year: 1956
+        doi: "10.1037/h0043158"
+        verified: false
+      - id: tufte-1983
+        author: Tufte, E.R.
+        title: "The Visual Display of Quantitative Information"
+        year: 1983
+        identifier: "ISBN 0-9613921-0-X"
+        verified: false
+      - id: ware-2004
+        author: Ware, C.
+        title: "Information Visualization: Perception for Design (2nd ed.)"
+        year: 2004
+        identifier: "ISBN 1-55860-819-9"
+        verified: false
+      - id: grudin-2009
+        author: Grudin, J.
+        title: "AI and HCI: Two Fields Divided by a Common Focus"
+        year: 2009
+        doi: "10.1609/aimag.v30i4.2271"
+        verified: false
+
+  - id: narrative
+    name: Narrative Studies & Digital Storytelling
+    folder: narrative-studies-and-digital-storytelling/
+    status: full
+    design_decisions_supported:
+      - 13-agent pipeline sequence
+      - story bible as continuity contract
+      - continuity ledger as active constraint
+      - episode memory structure
+      - agent mandate boundaries
+    references:
+      - id: jenkins-2003
+        author: Jenkins, H.
+        title: "Transmedia Storytelling"
+        year: 2003
+        doi: "10.1162/152638003322383589"
+        verified: false
+      - id: jenkins-2006
+        author: Jenkins, H.
+        title: "Convergence Culture"
+        year: 2006
+        identifier: "ISBN 978-0-8147-4295-2"
+        verified: false
+      - id: herman-2002
+        author: Herman, D.
+        title: "Story Logic"
+        year: 2002
+        identifier: "ISBN 978-0-8032-7334-5"
+        verified: false
+      - id: mckee-1997
+        author: McKee, R.
+        title: "Story"
+        year: 1997
+        identifier: "ISBN 978-0-06-039168-8"
+        verified: false
+      - id: ryan-2001
+        author: Ryan, M.-L.
+        title: "Narrative as Virtual Reality"
+        year: 2001
+        publisher: Johns Hopkins UP
+        verified: false
+      - id: mittell-2015
+        author: Mittell, J.
+        title: "Complex TV"
+        year: 2015
+        url: https://mcpress.media-commons.org/complextelevision/
+        verified: false
+      - id: dena-2009
+        author: Dena, C.
+        title: "Transmedia Practice (PhD thesis)"
+        year: 2009
+        url: https://www.christydena.com/phd/
+        verified: false
+      - id: chatman-1978
+        author: Chatman, S.
+        title: "Story and Discourse"
+        year: 1978
+        publisher: Cornell UP
+        verified: false
+
+  - id: archival
+    name: Knowledge Organization, Archives & Provenance
+    folder: knowledge-organization-archives-and-provenance/
+    status: full
+    design_decisions_supported:
+      - source-ledger.md schema
+      - story-metadata.json Dublin Core fields
+      - session folder naming convention
+      - export packet as OAIS AIP
+      - INDEX.md as finding aid
+    references:
+      - id: oais-2012
+        author: "CCSDS / ISO"
+        title: "Reference Model for an Open Archival Information System (OAIS) ISO 14721:2012"
+        year: 2012
+        url: https://public.ccsds.org/pubs/650x0m2.pdf
+        verified: false
+      - id: w3c-prov-2013
+        author: W3C
+        title: "PROV-DM: The PROV Data Model"
+        year: 2013
+        url: https://www.w3.org/TR/prov-dm/
+        verified: false
+      - id: wilkinson-2016
+        author: "Wilkinson, M.D. et al."
+        title: "The FAIR Guiding Principles for Scientific Data Management"
+        year: 2016
+        doi: "10.1038/sdata.2016.18"
+        verified: false
+      - id: bagit-rfc8493
+        author: "Kunze, J. et al."
+        title: "The BagIt File Packaging Format (RFC 8493)"
+        year: 2018
+        url: https://www.rfc-editor.org/rfc/rfc8493
+        verified: false
+      - id: dcmi-2020
+        author: "Dublin Core Metadata Initiative"
+        title: "DCMI Metadata Terms"
+        year: 2020
+        url: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/
+        verified: false
+
+  - id: mas
+    name: Multi-Agent Systems & Software Orchestration
+    folder: multi-agent-systems-and-software-orchestration/
+    status: full
+    design_decisions_supported:
+      - orchestration over choreography
+      - state.md as blackboard
+      - FIPA-inspired handoff contracts
+      - four pause routes
+      - JSON/YAML dual-surface artifact
+    references:
+      - id: wooldridge-jennings-1995
+        author: "Wooldridge, M. & Jennings, N.R."
+        title: "Intelligent Agents: Theory and Practice"
+        year: 1995
+        doi: "10.1017/S0269888900008122"
+        verified: false
+      - id: fipa-sc00029h
+        author: FIPA
+        title: "Contract Net Interaction Protocol Specification SC00029H"
+        year: 2002
+        url: http://www.fipa.org/specs/fipa00029/SC00029H.html
+        verified: false
+        note: "FIPA disbanded ~2005; use as design vocabulary, not active standard"
+      - id: peltz-2003
+        author: Peltz, C.
+        title: "Web Services Orchestration and Choreography"
+        year: 2003
+        doi: "10.1109/MC.2003.1236471"
+        verified: false
+      - id: erman-1980
+        author: "Erman, L.D. et al."
+        title: "The Hearsay-II Speech-Understanding System"
+        year: 1980
+        doi: "10.1145/356810.356816"
+        verified: false
+      - id: horvitz-1999
+        author: Horvitz, E.
+        title: "Principles of Mixed-Initiative User Interfaces"
+        year: 1999
+        doi: "10.1145/302979.303030"
+        verified: false
+      - id: van-der-aalst-1998
+        author: "van der Aalst, W.M.P."
+        title: "The Application of Petri Nets to Workflow Management"
+        year: 1998
+        doi: "10.1142/S0218126698000043"
+        verified: false
+      - id: amershi-2019
+        author: "Amershi, S. et al."
+        title: "Software Engineering for Machine Learning"
+        year: 2019
+        doi: "10.1109/ICSE-SEIP.2019.00042"
+        verified: false
+      - id: cheng-2025-hawk
+        author: "Cheng, Y., Xu, Y., Yu, C., Zhao, Y."
+        title: "HAWK: A Hierarchical Agent Workflow Framework for Multi-Agent Collaboration"
+        year: 2025
+        url: https://arxiv.org/abs/2507.04067
+        identifier: "arXiv:2507.04067v1"
+        local_pdf: foundations/sources/HAWK/2507.04067v1.pdf
+        verified: true
+        notes: |
+          5-layer hierarchical workflow (User, Workflow, Operator, Agent, Resource) + 16
+          standardized interfaces. CreAgentive prototype (multi-agent novel generation)
+          parallels Storyweaver directly. Key derivable artifacts: 10-predicate Decision
+          Agent rubric (coherence · progression · originality · tension · resonance ·
+          feasibility · consistency · interactivity · suspense · cohesion); versioned
+          environment + character memory per chapter for audit trail; two-tier goal
+          hierarchy (long-term from outline, short-term from CoT).
+        design_decisions_supported:
+          - 10-predicate evaluation rubric for Critique Reviewer & Developmental Editor
+          - versioned chapter-state audit trail in continuity layer
+          - episodic memory schema evaluations field
+
+  - id: learning
+    name: Learning Sciences & Cognitive Apprenticeship
+    folder: learning-sciences-cognitive-apprenticeship/
+    status: stub
+    expand_with: second research wave
+    design_decisions_supported:
+      - Brief→Story Bible demo scenario as worked example
+      - density toggle as scaffolding fading
+      - agent card click-expand as coaching move
+
+  - id: ritual
+    name: Ritual Design, Indigenous Research Paradigms & Relational Accountability
+    folder: ritual-design-indigenous-research-paradigms/
+    status: stub
+    expand_with: firekeeper-deep-search skill + Indigenous knowledge holder engagement
+    caution: "Do not expand from web search alone. Requires community engagement."
+    design_decisions_supported:
+      - soft Medicine Wheel compass (light dressing)
+      - Cultural Protocol Steward pause gate
+      - source ledger as relational accountability document

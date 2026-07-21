@@ -2,6 +2,11 @@
 
 This guide explains how agents can use the Narrative Group Database memory system.
 
+> Grown-up note: this covers the redis key-value memory. Agents also have an
+> episodic and chronicle memory register backed by Honcho, queried through the
+> `miadi-honcho-*` MCP tools (census, check, register, dialectic recall). See the
+> [Honcho Memory Register](../memory/honcho-memory-register.md).
+
 ## What is Memory?
 
 Memory allows agents to store and retrieve information. Think of it like a notebook where you can write down important things and look them up later.

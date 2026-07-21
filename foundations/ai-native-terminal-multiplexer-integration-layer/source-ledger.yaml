@@ -1,0 +1,21 @@
+meta:
+  packet: ai-native-terminal-multiplexer-integration-layer
+  generated: 2026-06-10
+  method: perplexity-deep-research
+  thread_url: https://www.perplexity.ai/search/bbce4c77-5dd2-4cb0-ba2e-94ff666c7429
+  verification_status: verified
+
+sources:
+  - id: perplexity-survey-260610
+    field: multi-agent-systems
+    title: "AI-Native Terminal Multiplexer Integration Layer: Academic Survey & Technical Specification"
+    url: https://www.perplexity.ai/search/bbce4c77-5dd2-4cb0-ba2e-94ff666c7429
+    supports: "Academic grounding and technical spec for AI-native terminal multiplexing (RMUX, Upterm, Tide)"
+    verified: true
+
+  - id: notebooklm-terminal-blueprint
+    field: multi-agent-systems
+    title: "AI-Native Terminal Blueprint (NotebookLM)"
+    url: https://notebooklm.google.com/notebook/c7611d1a-46f7-44e5-a53d-e3c856415f28
+    supports: "Visual presentation and source synthesis for the terminal integration layer"
+    verified: true

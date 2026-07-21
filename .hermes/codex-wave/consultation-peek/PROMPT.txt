@@ -1,0 +1,58 @@
+You are implementing a small visible slice in `/usr/local/src/mightyeagle`.
+
+Goal: create a static, screen-visible consultation lifecycle peek page that turns the current coordination/modeling work into an inspectable artifact.
+
+Required outcome:
+- new route: `app/consultation-peek/page.tsx`
+- new helper module: `lib/consultation-peek.ts`
+- new fixture module: `lib/consultation-peek-fixture.ts`
+- failing test first: `lib/consultation-peek.test.ts`
+
+Follow TDD strictly:
+1. Write the failing test first in `lib/consultation-peek.test.ts`.
+2. Run `node --experimental-transform-types --test lib/consultation-peek.test.ts` and verify it fails for the expected missing-symbol reason.
+3. Implement the minimum production code to pass.
+4. Re-run `node --experimental-transform-types --test lib/consultation-peek.test.ts`.
+5. Run `npm run type-check`.
+
+Feature scope:
+- Model the consultation lifecycle states from the current modeling lane:
+  - `ConsultationNeeded`
+  - `ConsultationInProgress`
+  - `ConsultationCaptured`
+  - `ModelingDraftReady`
+  - `VisibleSurfaceReady`
+  - `PrFeedbackReady`
+  - `Implementing`
+  - `ClosedWithArtifact`
+- Export a small helper API from `lib/consultation-peek.ts` that supports the page and is easy to test. Suggested exports:
+  - `CONSULTATION_FLOW`
+  - `isConsultationState(value)`
+  - `getNextConsultationState(state)`
+  - `buildConsultationPeekModel(entry)`
+- The fixture should be grounded in the actual current wave and include real-looking local artifact paths and anchors from this repo, for example:
+  - `./.hermes/artifacts/miadi-agent-runtime-250/coordination-board.md`
+  - `./.hermes/artifacts/miadi-agent-runtime-250/v0-claude-starter-packet.md`
+  - session keys like `kherix-gaia-smcraft-modeling-surface`
+  - issue anchors like `jgwill/Miadi#250`, `#256`, `#261`, `#239`
+- The page should clearly show:
+  - current state
+  - next transition
+  - lane/session key
+  - trace id
+  - linked artifacts
+  - issue anchors
+  - a simple timeline or ordered state list with the current state highlighted
+- Keep it static/local-first. No API routes, no database work, no environment variables, no network fetches.
+- Use existing UI components if they help, but prefer the smallest clean implementation.
+
+Constraints:
+- Do not touch unrelated files.
+- Do not rename existing routes or contracts.
+- Do not add backend/runtime code.
+- Keep the implementation narrow and visible.
+
+When done, print:
+- changed files
+- commands run
+- final test/type-check status

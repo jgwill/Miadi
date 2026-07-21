@@ -9,9 +9,34 @@ set -e
 PORT=3330
 ROLE=""
 
+show_help() {
+    echo "Usage: ./scripts/start-remote.sh [port] [--role <role_name>]"
+    echo ""
+    echo "Options:"
+    echo "  -p, --port <port>    The port to run the MCP server on (default: 3330)"
+    echo "  --role <role_name>   Select a tool-limiting role for the server"
+    echo "  -h, --help           Show this help message"
+    echo ""
+    echo "Available Roles (from ROLES.md):"
+    echo "  🧠 architect    - System architecture, forge, and management"
+    echo "  🌸 storyteller  - Narrative creation, performance, and monitoring"
+    echo "  🌊 keeper       - Memory, spiral, and data preservation"
+    echo "  ⚙️  operator     - Workflow execution and agent coordination"
+    echo "  🔍 analyst      - Research, RAG, and database intelligence"
+    echo "  🛠️  developer    - Full system access (all 100+ tools)"
+    echo "  🌱 minimal      - Core memory operations only"
+    echo ""
+    echo "Example:"
+    echo "  ./scripts/start-remote.sh 3335 --role architect"
+    exit 0
+}
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
+        -h|--help)
+            show_help
+            ;;
         --role)
             ROLE="$2"
             shift 2
@@ -70,9 +95,8 @@ load_environment() {
     fi
 
     if [[ -z "$EH_API_URL" ]]; then
-        echo "❌ Error: EH_API_URL environment variable is required"
-        echo "💡 Either export EH_API_URL or add it to $HOME/.env"
-        exit 1
+        echo "⚠️ Warning: EH_API_URL not set. Defaulting to http://localhost:3335"
+        export EH_API_URL="http://localhost:3335"
     fi
 }
 

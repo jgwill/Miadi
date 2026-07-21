@@ -6,11 +6,21 @@
 
 import fs from 'fs';
 import path from 'path';
+import type { STCBotName } from '@/lib/stc-bot-detector';
 
 export interface STCBotConfig {
   enabled: boolean;
   autoSync: boolean;
 }
+
+const DEFAULT_STC_FILES = ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md', 'STCKIN.md'] as const;
+
+const DEFAULT_BOTS: Record<STCBotName, STCBotConfig> = {
+  stcgoal: { enabled: true, autoSync: false },
+  stcissue: { enabled: true, autoSync: false },
+  stcmastery: { enabled: true, autoSync: false },
+  stckin: { enabled: true, autoSync: false },
+};
 
 export interface STCWorkspace {
   id: string;
@@ -26,6 +36,7 @@ export interface STCWorkspace {
     stcgoal: STCBotConfig;
     stcissue: STCBotConfig;
     stcmastery: STCBotConfig;
+    stckin: STCBotConfig;
   };
   createdAt: string;
   updatedAt: string;
@@ -41,6 +52,7 @@ export interface STCWorkspacesConfig {
       stcgoal: STCBotConfig;
       stcissue: STCBotConfig;
       stcmastery: STCBotConfig;
+      stckin: STCBotConfig;
     };
   };
 }
@@ -74,15 +86,35 @@ export function loadWorkspacesConfig(): STCWorkspacesConfig {
       workspaces: [],
       defaults: {
         autoClonePath: '/workspace/repos',
-        stcFiles: ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md'],
-        bots: {
-          stcgoal: { enabled: true, autoSync: false },
-          stcissue: { enabled: true, autoSync: false },
-          stcmastery: { enabled: true, autoSync: false },
-        },
+        stcFiles: [...DEFAULT_STC_FILES],
+        bots: { ...DEFAULT_BOTS },
       },
     };
   }
+}
+
+function normalizeBotConfig(bots?: Partial<Record<STCBotName, STCBotConfig>>): Record<STCBotName, STCBotConfig> {
+  return {
+    stcgoal: { ...DEFAULT_BOTS.stcgoal, ...bots?.stcgoal },
+    stcissue: { ...DEFAULT_BOTS.stcissue, ...bots?.stcissue },
+    stcmastery: { ...DEFAULT_BOTS.stcmastery, ...bots?.stcmastery },
+    stckin: { ...DEFAULT_BOTS.stckin, ...bots?.stckin },
+  };
+}
+
+function normalizeStcFiles(files?: string[]): string[] {
+  return Array.from(new Set([...(files || []), ...DEFAULT_STC_FILES]));
+}
+
+function normalizeWorkspace(workspace: STCWorkspace): STCWorkspace {
+  return {
+    ...workspace,
+    stcFiles: {
+      ...workspace.stcFiles,
+      files: normalizeStcFiles(workspace.stcFiles.files),
+    },
+    bots: normalizeBotConfig(workspace.bots),
+  };
 }
 
 /**
@@ -98,16 +130,24 @@ export function saveWorkspacesConfig(config: STCWorkspacesConfig): void {
  */
 export function resolveWorkspace(repository: string): ResolvedWorkspace | null {
   const config = loadWorkspacesConfig();
+  const defaults = {
+    ...config.defaults,
+    stcFiles: normalizeStcFiles(config.defaults.stcFiles),
+    bots: normalizeBotConfig(config.defaults.bots),
+  };
   
   // Find explicit mapping
   let workspace = config.workspaces.find(
     ws => ws.repository.toLowerCase() === repository.toLowerCase()
   );
+  if (workspace) {
+    workspace = normalizeWorkspace(workspace);
+  }
   
   // Fallback to auto-clone path
   if (!workspace) {
     const [owner, repo] = repository.split('/');
-    const fallbackPath = path.join(config.defaults.autoClonePath, owner, repo);
+    const fallbackPath = path.join(defaults.autoClonePath, owner, repo);
     
     workspace = {
       id: `auto-${owner}-${repo}`,
@@ -116,10 +156,10 @@ export function resolveWorkspace(repository: string): ResolvedWorkspace | null {
       description: 'Auto-resolved workspace',
       stcFiles: {
         enabled: true,
-        files: config.defaults.stcFiles,
+        files: defaults.stcFiles,
         autoCreate: false,
       },
-      bots: config.defaults.bots,
+      bots: defaults.bots,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -155,22 +195,23 @@ export function resolveWorkspace(repository: string): ResolvedWorkspace | null {
  */
 export function upsertWorkspace(workspace: STCWorkspace): STCWorkspace {
   const config = loadWorkspacesConfig();
+  const normalizedWorkspace = normalizeWorkspace(workspace);
   
   const existingIndex = config.workspaces.findIndex(
-    ws => ws.id === workspace.id || ws.repository.toLowerCase() === workspace.repository.toLowerCase()
+    ws => ws.id === normalizedWorkspace.id || ws.repository.toLowerCase() === normalizedWorkspace.repository.toLowerCase()
   );
   
-  workspace.updatedAt = new Date().toISOString();
+  normalizedWorkspace.updatedAt = new Date().toISOString();
   
   if (existingIndex >= 0) {
-    config.workspaces[existingIndex] = workspace;
+    config.workspaces[existingIndex] = normalizedWorkspace;
   } else {
-    workspace.createdAt = new Date().toISOString();
-    config.workspaces.push(workspace);
+    normalizedWorkspace.createdAt = new Date().toISOString();
+    config.workspaces.push(normalizedWorkspace);
   }
   
   saveWorkspacesConfig(config);
-  return workspace;
+  return normalizedWorkspace;
 }
 
 /**
@@ -197,7 +238,7 @@ export function deleteWorkspace(idOrRepo: string): boolean {
  */
 export function listWorkspaces(): STCWorkspace[] {
   const config = loadWorkspacesConfig();
-  return config.workspaces;
+  return config.workspaces.map(normalizeWorkspace);
 }
 
 /**
@@ -254,6 +295,7 @@ export function workspaceToEnv(repository: string): Record<string, string> | nul
     STC_STCGOAL_ENABLED: resolved.workspace.bots.stcgoal.enabled ? 'true' : 'false',
     STC_STCISSUE_ENABLED: resolved.workspace.bots.stcissue.enabled ? 'true' : 'false',
     STC_STCMASTERY_ENABLED: resolved.workspace.bots.stcmastery.enabled ? 'true' : 'false',
+    STC_STCKIN_ENABLED: resolved.workspace.bots.stckin.enabled ? 'true' : 'false',
   };
   
   // Add file paths and existence status

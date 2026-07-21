@@ -1,0 +1,1 @@
+claude --mcp-config /src/mcp-medicine-wheel/etc/mcp-config-tushell-medicine-wheel-v2.json /src/.mcp.pde-to-stc.json /src/.mcp.pde.json  /src/.mcp.github.jgwill.json --add-dir /workspace/ /a/src /b/trading/ /cesaret/ /home --resume "ceremony--4a4a3307-fe51-437c-b35a-ab6cab6be685--issue-214--260312"

@@ -1,0 +1,32 @@
+{
+  "schema_version": 5,
+  "root_pde_id": "8a3d8445-19de-4826-8d16-d210fed23f1c",
+  "engine": "codex",
+  "model": "gpt-5.4-mini",
+  "add_dirs": [
+    "/a/src/_sessiondata/1f25e2c6-d052-491c-ba0c-f5699c5be5c1/plans"
+  ],
+  "session_id": "019e7f4d-1505-7e72-af05-b452ffa14def",
+  "session_id_source": "engine",
+  "strategy": "iterative-refinement",
+  "strategy_pass_count": 4,
+  "created_at": "2026-05-31T18:34:20.337Z",
+  "updated_at": "2026-05-31T18:39:09.041Z",
+  "children": [
+    {
+      "uuid": "39d426bf-3b59-4080-abc8-2824b0e2e670",
+      "kind": "follow-up",
+      "created_at": "2026-05-31T18:37:17.098Z"
+    },
+    {
+      "uuid": "9c66bbfe-8d40-4a71-86a2-d85d3ca9989c",
+      "kind": "follow-up",
+      "created_at": "2026-05-31T18:38:20.001Z"
+    },
+    {
+      "uuid": "2585d0fb-2422-4695-8477-00217550f1e5",
+      "kind": "follow-up",
+      "created_at": "2026-05-31T18:39:09.035Z"
+    }
+  ]
+}

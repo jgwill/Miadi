@@ -1,0 +1,1 @@
+miaco decompose run --uuid b495547b-1695-4dc5-b6f5-d80c28737096  --engine claude --model opus --add-dir /usr/local/src/mightyeagle /usr/local/src/ironsilk/ --strategy iterative-refinement --prompt "$1"

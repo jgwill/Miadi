@@ -1,0 +1,13 @@
+{
+  "schema_version": 4,
+  "root_pde_id": "5efa8dce-f69f-4ba9-b894-c6f03c23bc6f",
+  "engine": "codex",
+  "model": "gpt-5.5",
+  "add_dirs": [
+    "/workspace/repos/jgwill/mino-bimaadizi-daa--5c0bc8cb-008e-4b77-b194-a23f8869f247--260201"
+  ],
+  "session_id": "019e0927-0a41-7972-b8af-7b5ddf6a9d68",
+  "session_id_source": "engine",
+  "created_at": "2026-05-08T19:54:32.210Z",
+  "updated_at": "2026-05-08T20:05:45.527Z"
+}

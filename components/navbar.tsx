@@ -4,7 +4,7 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Clipboard, Home, Lock, Unlock, RefreshCw, RefreshCcw, Search, BookOpen } from "lucide-react"
+import { Bird, Clipboard, Home, Lock, Unlock, RefreshCw, RefreshCcw, Search, BookOpen, ScrollText } from "lucide-react"
 
 // Add import for ThemeToggle
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -246,6 +246,24 @@ export default function Navbar({ forgeState }: NavbarProps) {
               >
                 <BookOpen size={18} />
               </Link>
+
+              {/* Chronicle link */}
+              <Link
+                href="/chronicle"
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                title="Chronicle"
+              >
+                <ScrollText size={18} />
+              </Link>
+
+              {/* MightyEagle docs link */}
+              <Link
+                href="/docs/mighty-eagle"
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                title="MightyEagle Docs"
+              >
+                <Bird size={18} />
+              </Link>
             </div>
 
             {/* Right side input fields */}
@@ -261,6 +279,7 @@ export default function Navbar({ forgeState }: NavbarProps) {
                   onChange={(e) => setClusterTerm(e.target.value)}
                   onKeyDown={handleClusterTermDown}
                   maxLength={250}
+                  suppressHydrationWarning
                 />
                 <button
                   onClick={navigateToCluster}
@@ -282,6 +301,7 @@ export default function Navbar({ forgeState }: NavbarProps) {
                   onChange={(e) => setRedstoneKey(e.target.value)}
                   onKeyDown={handleRedstoneKeyDown}
                   maxLength={250}
+                  suppressHydrationWarning
                 />
                 <button
                   onClick={handleRedstonePaste}
@@ -303,6 +323,7 @@ export default function Navbar({ forgeState }: NavbarProps) {
                   onChange={(e) => setLatticeKey(e.target.value)}
                   onKeyDown={handleLatticeKeyDown}
                   maxLength={250}
+                  suppressHydrationWarning
                 />
                 <button
                   onClick={handleLatticePaste}

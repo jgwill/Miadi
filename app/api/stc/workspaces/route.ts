@@ -77,13 +77,14 @@ export async function POST(request: NextRequest) {
       description: body.description || '',
       stcFiles: body.stcFiles || {
         enabled: true,
-        files: ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md'],
+        files: ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md', 'STCKIN.md'],
         autoCreate: false,
       },
       bots: body.bots || {
         stcgoal: { enabled: true, autoSync: false },
         stcissue: { enabled: true, autoSync: false },
         stcmastery: { enabled: true, autoSync: false },
+        stckin: { enabled: true, autoSync: false },
       },
       createdAt: body.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),

@@ -51,6 +51,24 @@ Redis-backed message handoff, trace-aware coordination, session inheritance, and
 - **Master Spec**: `00-mcp-server-master.spec.md`
 - **Status**: `STATUS.md` — tool-by-tool implementation status
 
+### 🎧 [episode-099-review-loop/](./episode-099-review-loop/)
+**Episode 099 Review Loop** — 🆕 RISE pack, implementation issue jgwill/Miadi#456
+
+Plan perspective -> sectioned audio review -> Jerry reply -> revision/approval event -> later execution authorization. This pack upgrades `plan-to-episode-pipeline`, `miadi-agent`, A2A, and webhook routing with an explicit two-gate authority model.
+
+- **Master Spec**: `00-episode-099-review-loop-master.spec.md`
+- **Evidence Ledger**: `01-sessiondata-evidence-ledger.md`
+- **Event Contract**: `02-event-contract-and-webhook-spine.spec.md`
+
+### 🧭 [miadi-runtime-episode-099-functional-spaces/](./miadi-runtime-episode-099-functional-spaces/)
+**Miadi Runtime Episode 099 Functional Spaces** — 🆕 RISE pack, implementation issue jgwill/Miadi#457
+
+Functional-space map for implementing Jerry's Episode 099 plan inside `miadi-agent` / `miadi-runtime`: event intake, composition eventgen, perspective review packs, voice/channel adapters, human reply return, execution gates, and Herdr observability.
+
+- **Master Spec**: `00-runtime-functional-spaces-master.spec.md`
+- **Space Specs**: `spaces/`
+- **Machine Map**: `fixtures/episode099-functional-space-map.json`
+
 ---
 
 ## Root-Level Specifications
@@ -195,5 +213,5 @@ See `edgehub-ava/README.md` for full RISE framework guidance.
 
 ---
 
-**Last Updated**: 2026-02-27
+**Last Updated**: 2026-06-30
 **Maintainer**: RISE Framework Process

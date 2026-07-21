@@ -1,7 +1,7 @@
 # Hermes-Agent Submodule and Fork Policy
 
 **Framework**: RISE v1.0
-**Status**: Draft
+**Status**: Adopted (ep141, 2026-07-18 — see Resolution Record below)
 **Scope**: How `runtime/hermes-agent` is brought into Mighty Eagle — submodule mechanics, fork decision, and pin policy
 **Tracking**: `jgwill/Miadi#254`
 **Parent spec**: `00-hermes-agent-runtime-master.spec.md`
@@ -20,10 +20,20 @@ When the decision to add `runtime/hermes-agent` is taken, there is a clear, agre
 
 ## Current Reality
 
-- `runtime/hermes-agent` does not yet exist in this repo.
-- The reference implementation lives at `/workspace/repos/miadisabelle/hermes-vscode`.
-- No fork of upstream Hermes-agent has been registered under the Miadi org.
-- The ACP preset contract (`contracts/04-acp-session-preset-contract.spec.md`) is the most concrete coupling point currently defined.
+- `runtime/hermes-agent` exists as a git submodule → upstream
+  `https://github.com/NousResearch/hermes-agent.git`, checked out at pin
+  `06c72970` (v0.18.2) — landed in ep141 (jgwill/Miadi#493, commit `44817707`).
+- The pin record lives **parent-side** at `runtime/hermes-agent.miadi-pin`
+  (pinned SHA, upstream URL, reason, issue, date).
+- No Miadi fork is registered — none is needed: every Miadi-specific behavior
+  lives in the adapter layer (`runtime/hermes-plugins/miadi/`,
+  `.github-hooks/handlers/mightyeagle_dispatch.sh`), per Tension A's
+  resolution signal.
+- The same pin runs live as the MightyEagle daemon on eury and the Yaupon
+  oneshot runtime on Ilex — submodule, service, and devices on one verified
+  runtime.
+- The ACP preset contract (`contracts/04-acp-session-preset-contract.spec.md`)
+  remains the most concrete *future* coupling point for editor sessions.
 
 ---
 
@@ -65,9 +75,12 @@ git submodule add <repo-url> runtime/hermes-agent
 git submodule update --init --recursive
 ```
 
-Create `runtime/hermes-agent/.miadi-pin`:
+Create `runtime/hermes-agent.miadi-pin` (**parent repo**, sibling of the
+submodule path — a parent repo cannot track a file inside a submodule it does
+not own):
 ```
 pinned: <SHA or tag>
+upstream: <repo url>
 reason: <one sentence>
 issue: jgwill/Miadi#254
 date: <YYYY-MM-DD>
@@ -88,7 +101,22 @@ cd runtime/hermes-agent && git fetch && git checkout <new-SHA-or-tag>
 cd ../.. && git add runtime/hermes-agent && git commit -m "chore(runtime): upgrade hermes-agent pin to <tag> #254"
 ```
 
-Update `.miadi-pin` with new SHA, reason, and date.
+Update `runtime/hermes-agent.miadi-pin` with new SHA, reason, and date.
+
+**Pin-bump checklist** (re-verify at EVERY pin change — capabilities the herd
+stands on, first verified at `06c72970` in ep141):
+1. Gateway webhook platform with per-route HMAC-V2 timestamp signatures
+   (`gateway/platforms/webhook.py` or successor).
+2. `hermes -z` oneshot mode (prompt in, final text out, non-interactive).
+3. Plugin `register(ctx)` API — `ctx.register_tool(name, toolset, schema,
+   handler)` signature unchanged.
+4. `platform_toolsets` + `known_plugin_toolsets` semantics — upstream
+   default-enables *unknown* plugin toolsets on every platform;
+   `known_plugin_toolsets` is the counter that keeps the capability tiers
+   channel-bound. A pin bump that changes this silently widens what
+   webhook-borne text can reach. Security-load-bearing.
+If a bump breaks any item: stay on the last known-good pin and record why in
+`runtime/hermes-agent.miadi-pin`.
 
 ---
 
@@ -102,8 +130,21 @@ Update `.miadi-pin` with new SHA, reason, and date.
 
 ---
 
-## Open Questions
+## Resolution Record (ep141 — jgwill/Miadi#493)
 
-- Which upstream repo URL should the submodule point at initially?
-- Does the Miadi org need a fork registered before this can land?
-- Should the pin file live at the repo root or inside the submodule directory?
+The open questions closed when the boundary became real:
+
+- **Upstream URL**: `https://github.com/NousResearch/hermes-agent.git` — the
+  submodule points at upstream directly. Per Tension A's resolution signal,
+  no fork: every Miadi-specific behavior lives in the adapter layer
+  (`runtime/hermes-plugins/miadi/`, `.github-hooks/handlers/mightyeagle_dispatch.sh`).
+  The old `miadisabelle/hermes-agent` fork is historical reference only.
+- **Fork registration**: not needed for landing; revisit only if a patch
+  cannot live in the adapter layer.
+- **Pin file location**: **parent repo**, at `runtime/hermes-agent.miadi-pin`
+  (sibling of the submodule path). A parent repo cannot track a file inside
+  a submodule it does not own; the sibling file travels with the submodule
+  pointer in the same commits.
+- **First pin**: `06c72970` (v0.18.2) — the SHA the eury MightyEagle daemon
+  runs and Ilex's Yaupon is checked out to. One verified runtime across
+  submodule, service, and devices.

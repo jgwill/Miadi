@@ -14,7 +14,7 @@ function getRedis() {
   return {
     get: async (key: string) => {
       // Use the same endpoint as the memory API
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory?key=${encodeURIComponent(key)}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory?key=${encodeURIComponent(key)}`, {
         headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
       })
       if (!response.ok) return null
@@ -24,8 +24,8 @@ function getRedis() {
     set: async (key: string, value: string, opts?: any) => {
       // Use the same endpoint as the memory API
       const url = opts?.ex 
-        ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/setex/${key}/${opts.ex}`
-        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/set/${key}`
+        ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory/setex/${key}/${opts.ex}`
+        : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory/set/${key}`
       
       await fetch(url, {
         method: 'POST',
@@ -38,7 +38,7 @@ function getRedis() {
     },
     scan: async (pattern: string) => {
       // Use the same endpoint as the memory API
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333'}/api/memory/scan?pattern=${encodeURIComponent(pattern)}&count=70`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory/scan?pattern=${encodeURIComponent(pattern)}&count=70`, {
         headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
       })
       if (!response.ok) return []
@@ -180,7 +180,7 @@ async function generateStory(content: any, perspective: string, length: string) 
   
   try {
     // Use external API URL if available, fallback to internal
-    const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3333'
+    const apiUrl = process.env.EH_API_URL || process.env.API_BASE_URL || 'http://localhost:3335'
     
     const modelId = "gemini-2.5-flash" //"ft:gpt-4.1-nano-2025-04-14:jgwill:coaia250709n1b3:BrWkpMDi"
     

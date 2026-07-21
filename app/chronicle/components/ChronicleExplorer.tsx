@@ -1,0 +1,334 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import Link from "next/link"
+import type { ChronicleEntryView } from "../lib/types"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, type DirectionKey } from "../lib/theme"
+import { LineageWeb } from "./LineageWeb"
+import { Almanac } from "./Almanac"
+import { OperatorConsole } from "./OperatorConsole"
+
+type ViewKey = "lineage" | "almanac" | "console"
+
+const VIEWS: Array<{ key: ViewKey; label: string; blurb: string }> = [
+  { key: "lineage", label: "Lineage Web", blurb: "A living constellation — the spine is time, the threads are kinship." },
+  { key: "almanac", label: "Directional Almanac", blurb: "Walkable by the Four Directions and by book arc." },
+  { key: "console", label: "Operator Console", blurb: "Dense, filterable index — the working-tool take." },
+]
+
+export function ChronicleExplorer({
+  entries,
+  generatedAt,
+  collisions,
+  series,
+}: {
+  entries: ChronicleEntryView[]
+  generatedAt?: string
+  collisions: number
+  series: string
+}) {
+  const [view, setView] = useState<ViewKey>("lineage")
+  const [q, setQ] = useState("")
+  const [dir, setDir] = useState<DirectionKey | "all">("all")
+  const [selected, setSelected] = useState<string | null>(entries[0]?.name ?? null)
+
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase()
+    return entries.filter(
+      (e) =>
+        (dir === "all" || e.direction === dir) &&
+        (!query ||
+          e.title.toLowerCase().includes(query) ||
+          e.name.toLowerCase().includes(query) ||
+          String(e.number ?? "").includes(query) ||
+          (e.type ?? "").toLowerCase().includes(query)),
+    )
+  }, [entries, q, dir])
+
+  const selectedEntry = useMemo(
+    () => entries.find((e) => e.name === selected) ?? null,
+    [entries, selected],
+  )
+
+  const counts = useMemo(() => {
+    const dates = entries.map((e) => e.date).filter(Boolean).sort() as string[]
+    const span = dates.length ? `${dates[0]} → ${dates[dates.length - 1]}` : ""
+    return {
+      total: entries.length,
+      voiced: entries.filter((e) => e.hasAudioHint).length,
+      arcs: 3,
+      span,
+    }
+  }, [entries])
+
+  const activeView = VIEWS.find((v) => v.key === view)!
+
+  return (
+    <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px 22px 60px" }}>
+      {/* ---- masthead ---- */}
+      <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+        <span
+          style={{
+            fontFamily: FONT_MONO,
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: "0.08em",
+            color: PALETTE.bg,
+            background: PALETTE.accent,
+            padding: "4px 10px",
+            borderRadius: 6,
+          }}
+        >
+          CHRONICLE
+        </span>
+        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 900, letterSpacing: "-0.01em" }}>The Chronicle</h1>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.muted2 }}>{series}</span>
+      </div>
+      <p style={{ margin: "10px 0 4px", maxWidth: 900, fontSize: 15, lineHeight: 1.6, color: PALETTE.textDim2 }}>
+        A native <b style={{ color: PALETTE.text }}>/chronicle</b> surface — the living lineage entered three ways. The
+        index is read straight from the episode folders (<b style={{ color: PALETTE.text }}>{counts.total}</b> episodes,
+        no hand-list), grouped by relation, by direction, and by book arc.
+      </p>
+      <p style={{ margin: "0 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
+        {counts.total} episodes · {counts.arcs} books · {counts.voiced} voiced · {counts.span}
+        {collisions > 0 && (
+          <span style={{ color: PALETTE.muted2 }}>
+            {"  ·  "}
+            {collisions} shared episode numbers — the folder name is the key
+          </span>
+        )}
+      </p>
+
+      {/* ---- weave-into quick links ---- */}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
+        {[
+          ["Medicine Wheel", "/graph"],
+          ["Narrative Lattice", "/narrative-lattice"],
+          ["Ceremony", "/ceremony"],
+          ["Cluster Search", "/c"],
+        ].map(([label, href]) => (
+          <Link
+            key={href}
+            href={href}
+            style={{
+              fontFamily: FONT_MONO,
+              fontSize: 11.5,
+              color: PALETTE.muted,
+              border: `1px solid ${PALETTE.borderSubtle}`,
+              padding: "4px 10px",
+              borderRadius: 999,
+            }}
+          >
+            {label} →
+          </Link>
+        ))}
+      </div>
+
+      {/* ---- controls: view tabs + search + direction chips ---- */}
+      <div
+        style={{
+          display: "flex",
+          gap: 12,
+          alignItems: "center",
+          flexWrap: "wrap",
+          marginBottom: 8,
+        }}
+      >
+        <div style={{ display: "flex", gap: 6 }}>
+          {VIEWS.map((v) => {
+            const active = v.key === view
+            return (
+              <button
+                key={v.key}
+                onClick={() => setView(v.key)}
+                style={{
+                  padding: "7px 14px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  background: active ? PALETTE.accent : "transparent",
+                  color: active ? PALETTE.bg : PALETTE.faint,
+                  border: `1px solid ${active ? PALETTE.accent : PALETTE.border}`,
+                }}
+              >
+                {v.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div style={{ position: "relative", flex: "1 1 260px", minWidth: 220 }}>
+          <span style={{ position: "absolute", left: 11, top: 8, color: PALETTE.muted2, fontSize: 14 }}>⌕</span>
+          <input
+            placeholder="Search episodes, number, type…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            style={{
+              width: "100%",
+              padding: "8px 12px 8px 32px",
+              borderRadius: 8,
+              background: PALETTE.card,
+              border: `1px solid ${PALETTE.border}`,
+              color: PALETTE.text,
+              fontSize: 13,
+              fontFamily: "inherit",
+            }}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
+        {(["all", ...DIRECTION_ORDER] as const).map((key) => {
+          const active = dir === key
+          const meta = key === "all" ? null : DIRECTIONS[key as DirectionKey]
+          const color = meta?.color ?? PALETTE.accent
+          return (
+            <button
+              key={key}
+              onClick={() => setDir(key as DirectionKey | "all")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "4px 11px",
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                background: active ? `${color}22` : "transparent",
+                color: active ? PALETTE.text : PALETTE.faint,
+                border: `1px solid ${active ? `${color}88` : PALETTE.border}`,
+              }}
+            >
+              {meta && <span style={{ width: 8, height: 8, borderRadius: 999, background: color }} />}
+              {key === "all" ? "All directions" : `${meta!.label} · ${meta!.oj}`}
+            </button>
+          )
+        })}
+      </div>
+
+      <div style={{ fontSize: 13, color: PALETTE.muted, marginBottom: 14 }}>{activeView.blurb}</div>
+
+      {/* ---- the active view ---- */}
+      {view === "lineage" && (
+        <LineageWeb entries={filtered} selected={selected} onSelect={setSelected} />
+      )}
+      {view === "almanac" && <Almanac entries={filtered} selected={selected} onSelect={setSelected} />}
+      {view === "console" && (
+        <OperatorConsole entries={filtered} selected={selected} onSelect={setSelected} />
+      )}
+
+      {/* ---- shared inspector ---- */}
+      {selectedEntry && <Inspector entry={selectedEntry} />}
+    </div>
+  )
+}
+
+function Inspector({ entry }: { entry: ChronicleEntryView }) {
+  const dm = DIRECTIONS[entry.direction]
+  const tm = THEMES[entry.theme] ?? THEMES.chronicle
+  return (
+    <div
+      style={{
+        marginTop: 18,
+        background: PALETTE.panelAlt,
+        border: `1px solid ${PALETTE.border}`,
+        borderLeft: `3px solid ${dm.color}`,
+        borderRadius: 12,
+        padding: "16px 20px",
+        display: "flex",
+        gap: 20,
+        flexWrap: "wrap",
+        alignItems: "flex-start",
+      }}
+    >
+      <div style={{ flex: "1 1 340px", minWidth: 280 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <span
+            style={{
+              fontFamily: FONT_MONO,
+              fontSize: 12,
+              fontWeight: 600,
+              color: dm.color,
+              border: `1px solid ${dm.color}`,
+              padding: "2px 7px",
+              borderRadius: 5,
+            }}
+          >
+            {entry.numStr}
+          </span>
+          <span style={{ fontSize: 11, color: PALETTE.muted, fontFamily: FONT_MONO }}>{entry.date}</span>
+          {entry.status && <span style={{ marginLeft: "auto", fontSize: 11, color: PALETTE.muted2 }}>{entry.status}</span>}
+        </div>
+        <h3 style={{ margin: "0 0 10px", fontSize: 20, fontWeight: 900, lineHeight: 1.15 }}>{entry.title}</h3>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+          <Chip bg={`${dm.color}22`} border={`${dm.color}66`}>{`${dm.label} · ${dm.oj}`}</Chip>
+          <Chip bg={`${tm.color}22`} border={`${tm.color}66`}>{tm.label}</Chip>
+          <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.arc}</Chip>
+          {entry.type && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.type}</Chip>}
+        </div>
+        <Link
+          href={`/chronicle/${encodeURIComponent(entry.name)}`}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 16px",
+            borderRadius: 8,
+            background: PALETTE.accent,
+            color: PALETTE.bg,
+            fontWeight: 800,
+            fontSize: 13.5,
+          }}
+        >
+          Open episode room →
+        </Link>
+      </div>
+
+      <div style={{ flex: "1 1 300px", minWidth: 260 }}>
+        <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: PALETTE.muted2, marginBottom: 8 }}>
+          Lineage
+        </div>
+        {entry.relations.length === 0 && (
+          <div style={{ fontSize: 12.5, color: PALETTE.muted2, fontStyle: "italic" }}>No recorded lineage edges.</div>
+        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+          {entry.relations.map((r, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+              <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted2, minWidth: 92 }}>{r.label}</span>
+              {r.targetName ? (
+                <Link href={`/chronicle/${encodeURIComponent(r.targetName)}`} style={{ color: PALETTE.textDim }}>
+                  {r.targetTitle ?? r.targetName}
+                </Link>
+              ) : (
+                <span style={{ color: PALETTE.muted }}>episode {r.targetValue}</span>
+              )}
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 12, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint2 }}>{entry.nodeId}</div>
+      </div>
+    </div>
+  )
+}
+
+function Chip({ children, bg, border }: { children: React.ReactNode; bg: string; border: string }) {
+  return (
+    <span
+      style={{
+        fontSize: 11.5,
+        fontWeight: 700,
+        padding: "3px 9px",
+        borderRadius: 999,
+        background: bg,
+        color: PALETTE.text,
+        border: `1px solid ${border}`,
+      }}
+    >
+      {children}
+    </span>
+  )
+}

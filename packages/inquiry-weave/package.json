@@ -1,0 +1,52 @@
+{
+  "name": "@miadi/inquiry-weave",
+  "version": "0.4.0",
+  "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only — never inquiry content.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "inquiry-weave": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "rispecs"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@miadi/episodic-memory-schema": "workspace:*",
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "inquiry",
+    "iaip",
+    "miadi-chronicle",
+    "episodic-memory",
+    "etuaptmumk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/inquiry-weave"
+  },
+  "license": "MIT"
+}

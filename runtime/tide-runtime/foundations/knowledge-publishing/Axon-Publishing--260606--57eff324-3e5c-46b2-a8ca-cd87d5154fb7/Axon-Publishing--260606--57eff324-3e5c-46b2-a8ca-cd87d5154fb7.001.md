@@ -68,4 +68,3 @@ What's the next constraint I should weight — budget for self-hosting, or which
 <div align="center">⁂</div>
 
 [^1]: Axon-survey-tmux-AI-260606-96ef8c91-c76a-4736-91e7-812b8d705403.001.md
-

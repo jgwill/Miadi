@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis"
-import { formatLatticeKey, singularFallbackKey, isStoryLattice } from "@/lib/lattice"
+import { formatLatticeKey } from "@/lib/lattice"
+import { normalizeLatticeListPattern, stripLatticeListPrefix, buildLatticeKeyList } from "@/lib/lattice-listing"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -11,11 +12,17 @@ function validateToken(request: Request, requireWriter = false): boolean {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return false
   const token = authHeader.substring(7)
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER
+    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
   }
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER
+  return (
+    token === process.env.ITERAX_TOKEN ||
+    token === process.env.ITERAX_TOKEN_READER ||
+    token === process.env.ITERAX_TOKEN_WRITER ||
+    token === process.env.THREEWAY_TOKEN
+  )
 }
 
+// GET endpoint to retrieve Lattice content via gather/list operations
 export async function GET(request: Request) {
   try {
     if (!validateToken(request)) {
@@ -26,91 +33,129 @@ export async function GET(request: Request) {
     }
 
     const url = new URL(request.url)
-    const pathParts = url.pathname.split("/")
-    const key = pathParts[pathParts.length - 1]
+    const { searchParams } = url
+    const pattern = searchParams.get("pattern") ?? undefined
+    const limit = Number.parseInt(searchParams.get("limit") || "100", 10)
+    const scanLimit = Number.parseInt(searchParams.get("scanLimit") || "3000", 10)
+    const list = searchParams.get("list")
 
-    if (!key || key === "lattices") {
+    try {
+      const redisPattern = normalizeLatticeListPattern(pattern)
+      const rawKeys = await redis.keys(redisPattern)
+
+      if (list === "true") {
+        return new Response(
+          JSON.stringify({
+            ...buildLatticeKeyList(rawKeys, redisPattern, limit, scanLimit),
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )
+      }
+
+      // Gather mode
+      const totalKeys = rawKeys.length
+      const scannedKeys = rawKeys.slice(0, scanLimit)
+      const limitedKeys = scannedKeys.slice(0, limit)
+
+      const items = await Promise.all(
+        limitedKeys.map(async (redisKey) => {
+          const value = await redis.get(redisKey)
+          return { key: stripLatticeListPrefix(redisKey), value }
+        }),
+      )
+
       return new Response(
-        JSON.stringify({ error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" }),
-        { status: 400, headers: { "Content-Type": "application/json" } },
+        JSON.stringify({
+          pattern: redisPattern,
+          items,
+          count: items.length,
+          scanned: scannedKeys.length,
+          total: totalKeys,
+          limit,
+          scanLimit,
+          timestamp: new Date().toISOString(),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )
+    } catch (error) {
+      console.error("Error gathering Lattices:", error)
+      return new Response(
+        JSON.stringify({ error: "Internal server error", message: "An error occurred while gathering Lattices" }),
+        { status: 500, headers: { "Content-Type": "application/json" } },
       )
     }
-
-    // Try lattices: then lattice: prefix
-    const primaryKey = formatLatticeKey(key)
-    let value = await redis.get(primaryKey)
-    let resolvedKey = primaryKey
-
-    if (value === null) {
-      const fallbackKey = singularFallbackKey(key)
-      value = await redis.get(fallbackKey)
-      if (value !== null) resolvedKey = fallbackKey
-    }
-
-    if (value === null) {
-      return new Response(
-        JSON.stringify({ error: "Lattice not found", message: `No Lattice found for key: ${key}` }),
-        { status: 404, headers: { "Content-Type": "application/json" } },
-      )
-    }
-
-    const isStructured = isStoryLattice(value) || (typeof value === "string" && (() => { try { return isStoryLattice(JSON.parse(value)) } catch { return false } })())
-
-    return new Response(
-      JSON.stringify({ key, resolvedKey, value, is_lattice: isStructured, timestamp: new Date().toISOString() }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    )
   } catch (error) {
-    console.error("Error fetching Lattice:", error)
+    console.error("Error fetching Lattices:", error)
     return new Response(
-      JSON.stringify({ error: "Internal server error", message: "An error occurred while fetching the Lattice" }),
+      JSON.stringify({ error: "Internal server error", message: "An error occurred while fetching Lattices" }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     )
   }
 }
 
+// POST endpoint to collect multiple Lattices
 export async function POST(request: Request) {
   try {
-    if (!validateToken(request, true)) {
+    if (!validateToken(request)) {
       return new Response(
-        JSON.stringify({ error: "Unauthorized", message: "Invalid or missing writer authentication token" }),
+        JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
-      )
-    }
-
-    const url = new URL(request.url)
-    const pathParts = url.pathname.split("/")
-    const key = pathParts[pathParts.length - 1]
-
-    if (!key || key === "lattices") {
-      return new Response(
-        JSON.stringify({ error: "Missing key parameter", message: "Please provide a Lattice key in the URL path" }),
-        { status: 400, headers: { "Content-Type": "application/json" } },
       )
     }
 
     const body = await request.json()
 
-    if (body.value === undefined) {
-      return new Response(
-        JSON.stringify({ error: "Missing value parameter", message: "Please provide a value in the request body" }),
-        { status: 400, headers: { "Content-Type": "application/json" } },
-      )
+    if (body.keys && Array.isArray(body.keys)) {
+      const keys: string[] = body.keys
+      const limit = typeof body.limit === "number" ? body.limit : keys.length
+
+      if (keys.length === 0) {
+        return new Response(
+          JSON.stringify({ error: "Missing keys", message: "Provide an array of Lattice keys in the request body" }),
+          { status: 400, headers: { "Content-Type": "application/json" } },
+        )
+      }
+
+      try {
+        const selected = keys.slice(0, limit)
+        const items = await Promise.all(
+          selected.map(async (key) => {
+            const value = await redis.get(formatLatticeKey(key))
+            return { key, value }
+          }),
+        )
+
+        return new Response(
+          JSON.stringify({
+            items,
+            count: items.length,
+            total: keys.length,
+            limit,
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )
+      } catch (error) {
+        console.error("Error collecting Lattices:", error)
+        return new Response(
+          JSON.stringify({ error: "Internal server error", message: "An error occurred while collecting Lattices" }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
+        )
+      }
     }
 
-    const redisKey = formatLatticeKey(key)
-    const isStructured = isStoryLattice(body.value)
-
-    await redis.set(redisKey, body.value)
-
     return new Response(
-      JSON.stringify({ key, redisKey, value: body.value, is_lattice: isStructured, timestamp: new Date().toISOString(), message: "Lattice stored successfully" }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
+      JSON.stringify({
+        error: "Invalid request",
+        message: "This endpoint only supports collect operations. Use /api/lattice/{key} for individual Lattice operations.",
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {
-    console.error("Error storing Lattice:", error)
+    console.error("Error in Lattice operation:", error)
     return new Response(
-      JSON.stringify({ error: "Internal server error", message: "An error occurred while storing the Lattice" }),
+      JSON.stringify({ error: "Internal server error", message: "An error occurred while processing the Lattice operation" }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     )
   }

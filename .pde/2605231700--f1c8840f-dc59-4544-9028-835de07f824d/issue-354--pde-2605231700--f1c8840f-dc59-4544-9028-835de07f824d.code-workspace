@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../../../../src/Miadi/miadi-chronicle"
+		},
+		{
+			"path": "../../../../../workspace/repos/jgwill/miadi-orchestration-kit"
+		}
+	],
+	"settings": {}
+}

@@ -22,8 +22,8 @@ try {
 
 // Create MCP server instance - EXACTLY like the guide
 const server = new McpServer({
-  name: 'miadi-mcp-server',
-  version: '1.0.0'
+  name: '@miadi/mcp',
+  version: '1.4.13'
 }, {
   capabilities: {
     tools: {},
@@ -163,8 +163,8 @@ app.use(express.json({ limit: '10mb' }));
 app.get('/health', (req, res) => {
   res.json({
     status: 'healthy',
-    server: 'miadi-mcp-server',
-    version: '1.0.0',
+    server: '@miadi/mcp',
+    version: '1.4.13',
     timestamp: new Date().toISOString()
   });
 });

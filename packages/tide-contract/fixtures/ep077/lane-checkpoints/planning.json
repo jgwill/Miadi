@@ -1,0 +1,14 @@
+{
+  "checkpoint_at": "2026-06-21T23:30:00Z",
+  "episode_id": "ep077",
+  "lane_id": "planning",
+  "pane_target": "%76",
+  "continuation_note": "Branch B planning session; current work: implementing tide-contract schemas and @miadi/tide episode-aware verbs",
+  "artifact_paths": [
+    "/home/jgi/.claude/plans/please-read-and-follow-compiled-walrus.md",
+    "/src/Miadi/packages/tide-contract/schema/tide-api.schema.json",
+    "/src/Miadi/packages/tide-contract/src/index.ts"
+  ],
+  "safe_to_close": false,
+  "checkpoint_path": "/srv/miadi/episodes/miadi-chronicle/2026-06-21-episode-077-audio-delivery-and-plan-to-episode-accountability/checkpoints/planning.json"
+}
