@@ -216,6 +216,10 @@ export async function getEpisodeRoom(episode: string): Promise<EpisodeRoom | nul
     if (rf.role === "audio") {
       const meta = audioLabel(rf.stem)
       room.audioTracks.push({ file, label: meta.label, sub: meta.sub, primary: meta.primary })
+      // Audio attaches to its segment via the `sub` filter during assembly; it
+      // must not seed a segment bucket on its own, or an audio-only stem (e.g.
+      // a `chapter-05.mp3` with no matching text) would render an empty panel.
+      continue
     }
     if (rf.role === "doc") {
       const key = rf.stem.toLowerCase()

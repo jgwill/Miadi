@@ -50,8 +50,8 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
   }
 
   return (
-    <div style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+    <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
       <EpisodeRoomView entry={entry} room={room} issues={issueLinks(room.issueRefs)} />
-    </div>
+    </main>
   )
 }

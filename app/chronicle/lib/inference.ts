@@ -82,6 +82,23 @@ function shortDate(date?: string): string {
 }
 
 /**
+ * Resolve a lineage `path` (a bare folder, an absolute path, or a
+ * `<folder>/episode.yaml`) to a catalogued entry. Walk segments from the end so
+ * the trailing `episode.yaml` is skipped and the folder segment wins.
+ */
+function resolveByPath(
+  raw: string,
+  byName: Map<string, EpisodeManifestEntry>,
+): EpisodeManifestEntry | undefined {
+  const segments = raw.split("/").filter(Boolean)
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const hit = byName.get(segments[i])
+    if (hit) return hit
+  }
+  return undefined
+}
+
+/**
  * Resolve a relation's numeric/slug/path target to a real folder route.
  * Numbers collide, so a number match may be ambiguous — we take the first
  * catalogued folder for that number, but prefer an unambiguous `path` basename
@@ -99,16 +116,18 @@ function resolveRelation(
     targetValue: rel.target.value,
   }
 
-  // 1) canonical path in metadata → exact folder basename.
-  const path = typeof rel.metadata?.path === "string" ? rel.metadata.path : undefined
-  if (path) {
-    const base = path.split("/").filter(Boolean).pop()
-    if (base && byName.has(base)) {
-      const hit = byName.get(base)!
-      view.targetName = hit.name
-      view.targetTitle = hit.title ?? hit.slug
-      return view
-    }
+  // 1) A path hint — metadata `path` (carried alongside an episode number) or a
+  // path-kind target — resolves to the catalogued folder it names. The hint may
+  // be a bare folder, an absolute path, or a `<folder>/episode.yaml`, so we walk
+  // its segments from the end and take the first that names a real folder.
+  const pathHint =
+    (typeof rel.metadata?.path === "string" ? rel.metadata.path : undefined) ??
+    (rel.target.kind === "path" ? rel.target.value : undefined)
+  const byPath = pathHint ? resolveByPath(pathHint, byName) : undefined
+  if (byPath) {
+    view.targetName = byPath.name
+    view.targetTitle = byPath.title ?? byPath.slug
+    return view
   }
 
   if (rel.target.kind === "episode-number") {

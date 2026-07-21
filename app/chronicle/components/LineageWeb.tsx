@@ -133,7 +133,14 @@ export function LineageWeb({
           position: "relative",
         }}
       >
-        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ display: "block", maxWidth: "none" }}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          width={W}
+          height={H}
+          role="img"
+          aria-label={`Lineage web — ${entries.length} episodes plotted by date and direction, with ${relationEdges.length} lineage edges`}
+          style={{ display: "block", maxWidth: "none" }}
+        >
           {/* band guides */}
           {DIRECTION_ORDER.map((k) => (
             <g key={k}>
@@ -171,6 +178,7 @@ export function LineageWeb({
                 onMouseLeave={() => setHover(null)}
                 onClick={() => onSelect(n.e.name)}
               >
+                <title>{`${n.e.numStr} · ${n.e.title}`}</title>
                 {isActive && <circle r={11} fill={color} opacity={0.22} />}
                 <circle
                   r={isSel ? 6 : n.e.hasAudioHint ? 4.5 : 3.5}

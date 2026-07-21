@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView } from "../lib/types"
-import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, ARCS } from "../lib/theme"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, ARCS, tint } from "../lib/theme"
 
 /** The directional almanac — episodes walked by Four Directions and by book arc. */
 export function Almanac({
@@ -56,7 +56,7 @@ export function Almanac({
               <span style={{ fontSize: 13, fontWeight: 800 }}>{arc.label}</span>
               <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.muted }}>{count}</span>
             </div>
-            <div style={{ height: 6, borderRadius: 999, background: "#333", overflow: "hidden" }}>
+            <div style={{ height: 6, borderRadius: 999, background: PALETTE.borderMid, overflow: "hidden" }}>
               <div style={{ height: "100%", width: `${(count / maxArc) * 100}%`, background: arc.color, borderRadius: 999 }} />
             </div>
             <div style={{ marginTop: 7, fontSize: 11, color: PALETTE.muted2, fontFamily: FONT_MONO }}>{span}</div>
@@ -115,7 +115,7 @@ export function Almanac({
                       padding: "8px 9px",
                       marginBottom: 3,
                       borderRadius: 7,
-                      background: isSel ? "rgba(212,168,67,0.12)" : "transparent",
+                      background: isSel ? tint(PALETTE.accent, "1f") : "transparent",
                       border: `1px solid ${isSel ? `${meta.color}88` : "transparent"}`,
                       color: PALETTE.text,
                     }}

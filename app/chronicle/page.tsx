@@ -12,7 +12,7 @@ export default async function ChroniclePage() {
   const collisions = manifest.diagnostics.filter((d) => d.code.includes("collision")).length
 
   return (
-    <div
+    <main
       style={{
         background: PALETTE.bg,
         color: PALETTE.text,
@@ -26,6 +26,6 @@ export default async function ChroniclePage() {
         collisions={collisions}
         series={manifest.series}
       />
-    </div>
+    </main>
   )
 }

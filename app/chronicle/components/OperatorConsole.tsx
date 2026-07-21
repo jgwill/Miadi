@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView } from "../lib/types"
-import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, tint } from "../lib/theme"
 
 type SortKey = "number" | "name" | "date" | "status" | "type"
 
@@ -48,7 +48,16 @@ export function OperatorConsole({
 
   const th = (label: string, k: SortKey, w?: number) => (
     <th
+      scope="col"
+      aria-sort={sort === k ? (asc ? "ascending" : "descending") : "none"}
+      tabIndex={0}
       onClick={() => toggle(k)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          toggle(k)
+        }
+      }}
       style={{
         textAlign: "left",
         padding: "8px 10px",
@@ -82,14 +91,14 @@ export function OperatorConsole({
         <thead>
           <tr>
             {th("#", "number", 56)}
-            <th style={{ padding: "8px 10px", fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: PALETTE.muted2, borderBottom: `1px solid ${PALETTE.border}`, width: 40 }}>
+            <th scope="col" style={{ padding: "8px 10px", fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: PALETTE.muted2, borderBottom: `1px solid ${PALETTE.border}`, width: 40 }}>
               Dir
             </th>
             {th("Name", "name")}
             {th("Date", "date", 96)}
             {th("Status", "status", 150)}
             {th("Type", "type", 180)}
-            <th style={{ padding: "8px 10px", fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: PALETTE.muted2, borderBottom: `1px solid ${PALETTE.border}`, width: 90 }}>
+            <th scope="col" style={{ padding: "8px 10px", fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: PALETTE.muted2, borderBottom: `1px solid ${PALETTE.border}`, width: 90 }}>
               Struct · ♪
             </th>
           </tr>
@@ -104,7 +113,7 @@ export function OperatorConsole({
                 key={e.name}
                 onMouseEnter={() => onSelect(e.name)}
                 style={{
-                  background: isSel ? "rgba(212,168,67,0.10)" : "transparent",
+                  background: isSel ? tint(PALETTE.accent, "1a") : "transparent",
                   borderLeft: `3px solid ${isSel ? dm.color : "transparent"}`,
                 }}
               >

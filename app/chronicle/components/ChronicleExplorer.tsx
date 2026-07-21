@@ -162,6 +162,7 @@ export function ChronicleExplorer({
         <div style={{ position: "relative", flex: "1 1 260px", minWidth: 220 }}>
           <span style={{ position: "absolute", left: 11, top: 8, color: PALETTE.muted2, fontSize: 14 }}>⌕</span>
           <input
+            aria-label="Search episodes by title, number, or type"
             placeholder="Search episodes, number, type…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
