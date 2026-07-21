@@ -112,6 +112,7 @@ export interface ScaffoldEpisodeOptions {
   title?: string
   date?: string
   number?: number
+  dryRun?: boolean
 }
 
 /** Local calendar date — an evening's episode belongs to that evening's date, not UTC's. */
@@ -129,6 +130,9 @@ export async function scaffoldEpisode(
   const date = options.date ?? localDateStamp()
   const name = `${date}-episode-${String(number).padStart(3, "0")}-${options.slug}`
   const dir = join(chronicleRoot, name)
+  if (options.dryRun) {
+    return { number, slug: options.slug, date, name, dir, path: name }
+  }
   if (existsSync(dir)) {
     throw new EpisodeResolutionError(`episode directory already exists: ${dir}`)
   }
