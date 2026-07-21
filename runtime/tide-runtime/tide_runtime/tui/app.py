@@ -24,6 +24,9 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static, TextArea
 
 from .new_project_screen import NewProjectScreen
+from .presence_engine import PresenceEngine, hue_for_direction
+from .presence_rail import PresenceRail
+from tide_runtime.herdr import HerdrAgent, HerdrRunner, list_agents
 from .project import (
     PROJECT_CONFIG_DIRNAME,
     PROJECT_CONFIG_DISPLAY,
@@ -582,9 +585,12 @@ class HelpScreen(ModalScreen[None]):
 - **s** — create a named session for this workspace
 - **r** — reload explorer, sessions, scenes, and project metadata
 - **Ctrl+S** — save the loaded text file when Studio is in controller mode
+- **g** — go to whoever needs me (blocked first, then done)
 - **Enter** in the explorer opens directories, opens project configs, or previews regular UTF-8 text files
 - Drag the vertical divider to resize Explorer vs. the editor/workspace area
 - Drag the horizontal divider to resize the file editor vs. Workspace panel
+
+Presence legend: ◆ blocked · ● done(unread) · ◓ working · ◦ idle · ∅ unknown
 
 Studio reads from `SessionStore`, `SceneStore`, and `.miadi/tide.yaml`
 without failing when those files do not exist yet. Legacy root project
@@ -626,6 +632,16 @@ class TideStudio(App):
 
     #body {
         height: 1fr;
+    }
+
+    #presence-rail {
+        width: 26%;
+        min-width: 22;
+        height: 1fr;
+    }
+
+    #presence-rail.hidden {
+        display: none;
     }
 
     FileExplorer {
@@ -743,10 +759,15 @@ class TideStudio(App):
         ("s", "new_session", "New Session"),
         ("r", "refresh", "Refresh"),
         ("ctrl+s", "save_file", "Save File"),
+        ("g", "go_to_needer", "Go to whoever needs me"),
         ("?", "help", "Help"),
     ]
 
-    def __init__(self, start_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        start_path: str | Path | None = None,
+        herdr_runner: "HerdrRunner | None" = None,
+    ) -> None:
         super().__init__()
         self.cwd = Path(start_path or os.getcwd()).expanduser().resolve()
         self.config: Any = None
@@ -758,9 +779,24 @@ class TideStudio(App):
         self._explorer_width_percent = _DEFAULT_EXPLORER_WIDTH_PERCENT
         self._file_preview_height_percent = _DEFAULT_FILE_PREVIEW_HEIGHT_PERCENT
 
+        # Presence Rail state — the herdr-observer seam (Ref: jgwill/Miadi#265).
+        self._herdr_runner = herdr_runner
+        self._presence_engine = PresenceEngine()
+        self._presence_seeded = False
+        self._needer_index = 0
+        self._poll_seconds = float(os.environ.get("TIDE_PRESENCE_POLL_SECONDS", "3"))
+        self._presence_timer = None
+        self._herdr_available: bool | None = None
+        self._presence_agents: list[HerdrAgent] = []
+        # cwd → domain hue, and a lazily-built detector shared across agents.
+        self._hue_cache: dict[str, str | None] = {}
+        self._presence_detector: Any = None
+        self._presence_detector_built = False
+
     def compose(self) -> ComposeResult:
         yield Static(id="topbar")
         with Horizontal(id="body"):
+            yield PresenceRail(id="presence-rail")
             yield FileExplorer(self.cwd)
             yield PanelResizeHandle("x", id="column-resize-handle")
             with Vertical(id="main-pane"):
@@ -780,6 +816,12 @@ class TideStudio(App):
             self._runtime_warning_sent = True
         self.refresh_workspace()
         self.query_one(FileExplorer).focus_list()
+
+        # Presence starts silent — the rail stays hidden until herdr answers.
+        # One immediate poll, then a steady tick (backed off when herdr is absent).
+        self.query_one(PresenceRail).set_available(False)
+        self._presence_tick()
+        self._presence_timer = self.set_interval(self._poll_seconds, self._presence_tick)
 
     def _apply_panel_layout(self) -> None:
         self.query_one(FileExplorer).styles.width = f"{self._explorer_width_percent}%"
@@ -817,10 +859,19 @@ class TideStudio(App):
             self._resize_rows(message.delta)
 
     def _update_chrome(self, message: str = "") -> None:
+        tally = ""
+        if self._herdr_available:
+            blocked, done = self._presence_engine.tally(self._presence_agents)
+            tally = (
+                "    all clear ∿"
+                if blocked == 0 and done == 0
+                else f"    ⟨ {blocked} blocked · {done} done ⟩"
+            )
         self.query_one("#topbar", Static).update(
             f"[bold]🧭 Tide Runtime Studio[/bold]    "
             f"[reverse]{escape(self.mode_label)}[/reverse] "
             f"[reverse]{escape(self.detected_domain or 'unknown')}[/reverse]"
+            f"{tally}"
         )
         self.query_one(StatusBar).update_status(
             self.cwd,
@@ -951,6 +1002,142 @@ class TideStudio(App):
 
     def action_refresh(self) -> None:
         self.refresh_workspace()
+
+    # ── presence (herdr observer seam) ───────────────────────────────────
+    def _presence_tick(self) -> None:
+        """Timer hook — kick an exclusive presence poll worker."""
+        self.poll_presence()
+
+    @work(exclusive=True, group="presence")
+    async def poll_presence(self) -> None:
+        await self._poll_presence()
+
+    async def _poll_presence(self) -> None:
+        """Read the herd once, diff into transitions, and repaint the rail.
+
+        Observer-only: never mutates herdr. Degrades silently to a hidden rail
+        when herdr is absent, backing the tick off to 15s until it recovers.
+        """
+        available, agents = await asyncio.to_thread(list_agents, self._herdr_runner)
+        rail = self.query_one(PresenceRail)
+
+        if not available:
+            was_available = self._herdr_available
+            self._herdr_available = False
+            rail.set_available(False)
+            self._update_chrome()
+            if was_available is not False:
+                # available/None → unavailable: slow the tick to spare the host.
+                self._set_poll_interval(15.0)
+            return
+
+        recovered = self._herdr_available is False
+        self._herdr_available = True
+        if recovered:
+            self._set_poll_interval(self._poll_seconds)
+
+        rail.set_available(True)
+        transitions = self._presence_engine.poll(agents)
+        self._presence_agents = agents
+        rail.update_agents(agents, self._presence_engine, self._hue_for_agent)
+        rail.set_tally(*self._presence_engine.tally(agents))
+        self._update_chrome()
+
+        if not self._presence_seeded:
+            # First sight of the herd — adopt it as baseline, stay quiet.
+            self._presence_seeded = True
+        else:
+            self._notify_transitions(transitions)
+
+    def _set_poll_interval(self, seconds: float) -> None:
+        """Swap the presence tick to a new cadence, replacing the timer."""
+        if self._presence_timer is not None:
+            self._presence_timer.stop()
+        self._presence_timer = self.set_interval(seconds, self._presence_tick)
+
+    def _presence_domain_detector(self) -> Any:
+        """Lazily build one DomainDetector, mirroring _load_runtime_context."""
+        if self._presence_detector_built:
+            return self._presence_detector
+        self._presence_detector_built = True
+        self._presence_detector = None
+        if DomainDetector is not None:
+            try:
+                self._presence_detector = DomainDetector(
+                    getattr(self.config, "domains_config_path", None)
+                )
+            except Exception:
+                self._presence_detector = None
+        return self._presence_detector
+
+    def _hue_for_agent(self, agent: "HerdrAgent") -> str | None:
+        """Domain hue for an agent's cwd — medicine-wheel direction → hue, cached."""
+        cwd = getattr(agent, "cwd", None)
+        if not cwd:
+            return None
+        cwd = str(cwd)
+        if cwd in self._hue_cache:
+            return self._hue_cache[cwd]
+
+        hue: str | None = None
+        try:
+            detector = self._presence_domain_detector()
+            if detector is not None:
+                match = detector.detect_from_path(cwd)
+                if match is not None:
+                    direction = None
+                    for domain in detector.domains:
+                        if domain.name == match.domain_id:
+                            direction = domain.direction
+                            break
+                    hue = hue_for_direction(direction)
+        except Exception:
+            hue = None
+
+        self._hue_cache[cwd] = hue
+        return hue
+
+    def _notify_transitions(self, transitions: list[Any]) -> None:
+        """Toast the claiming transitions only — blocked (warn), done (info)."""
+        claiming = [t for t in transitions if t.to_status in ("blocked", "done")]
+        shown = 0
+        for transition in claiming:
+            if shown >= 3:
+                break
+            agent = transition.agent
+            name = (
+                (getattr(agent, "label", None) or "").strip()
+                or (getattr(agent, "agent", None) or "").strip()
+                or transition.pane_id
+                or "agent"
+            )
+            if transition.to_status == "blocked":
+                self.notify(f"◆ {name} blocked", severity="warning")
+            else:
+                self.notify(f"● {name} finished", severity="information")
+            shown += 1
+        remaining = len(claiming) - shown
+        if remaining > 0:
+            self.notify(f"…and {remaining} more")
+
+    def action_go_to_needer(self) -> None:
+        """Hero verb `g` — jump to whoever claims the human, urgency-first."""
+        queue = self._presence_engine.claim_queue(self._presence_agents)
+        if not queue:
+            self.notify("all clear ∿")
+            self._needer_index = 0
+            return
+        pane_id = queue[self._needer_index % len(queue)]
+        self.query_one(PresenceRail).select_pane(pane_id)
+        self._needer_index += 1
+
+    def on_presence_rail_agent_selected(self, message: PresenceRail.AgentSelected) -> None:
+        """Looking is acknowledgement — a looked-at done self-clears to idle."""
+        if self._presence_engine.acknowledge(message.pane_id):
+            rail = self.query_one(PresenceRail)
+            rail.update_agents(self._presence_agents, self._presence_engine, self._hue_for_agent)
+            rail.set_tally(*self._presence_engine.tally(self._presence_agents))
+            self._update_chrome()
 
     def action_new_project(self) -> None:
         self.push_screen(
