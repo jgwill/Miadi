@@ -289,6 +289,26 @@ viewable mockup lives at `14-presence-first-studio-mockup.html`.
 - **Build path (staircase):** A observer rail (keystone done) → B project
   lifecycle → C daemon PresenceEngine / mission-control.
 
+### Addendum (2026-07-21, later same day) — Level A landed live
+
+- **Observer Presence Rail implemented and live-verified** (`tide studio`,
+  v0.9.31, commits `feat(...) Observer Presence Rail` + `fix(...) Studio defect
+  ledger`): `tui/presence_engine.py` (poll+diff, done-as-unread episodes,
+  looking-is-acknowledgement — Studio-local, herdr has no ack verb) +
+  `tui/presence_rail.py` (Shore skin ◆●◓◦∅, urgency bands, blocked-only pulse)
+  wired into `tui/app.py` (3s poll worker, 15s backoff when herdr absent,
+  single-fire transition toasts, `g` = go-to-whoever-needs-me, chrome tally).
+  Suite **256 green** (25 presence tests + 10 ledger pilot tests).
+- **Studio defect ledger cleared the same session** (11/11, live-verified in a
+  tmux lab with an independent tester lane): mount focus + visible focus +
+  `e/f/w` jumps (directory descent was never broken — focus was invisible),
+  StatusBar long-cwd collapse, `flat=True` button-label loss, scrollable help,
+  keyboard resize, observer-mode session honesty (`recorded (observer — no
+  terminal)`, never `active`; elevation path stays human-only).
+- Textual renders frames to **stderr by design** (`linux_driver.py` →
+  `sys.__stderr__`) — documented in the studio docstring; don't redirect stderr
+  when driving the TUI.
+
 ---
 
 ## Known Gaps / Future Work
