@@ -23,6 +23,12 @@ import {
 } from "./episode.js"
 import { createIssue, IssueCreationError } from "./issue.js"
 import { relate, type RelateResult } from "./relate.js"
+import {
+  appendLineageEdge,
+  LineageError,
+  type AppendLineageEdgeResult,
+  type LineageField,
+} from "./lineage.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
@@ -49,6 +55,8 @@ Commands:
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
   register (--episode <ref> | --artefact <ref>) [--dry-run]
+  lineage  --from <ref> --to <ref> --relation <text>
+           [--kind continues-from|relates-to] [--reverse [--reverse-relation <text>]]
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
@@ -71,8 +79,13 @@ const VALUE_FLAGS = new Set([
   "inquiry-root",
   "chronicle-root",
   "mw-url",
+  "from",
+  "to",
+  "relation",
+  "kind",
+  "reverse-relation",
 ])
-const BOOLEAN_FLAGS = new Set(["no-issue", "all", "dry-run", "json", "help"])
+const BOOLEAN_FLAGS = new Set(["no-issue", "all", "dry-run", "json", "help", "reverse"])
 
 interface ParsedArgs {
   command?: string
@@ -399,6 +412,76 @@ async function commandRegister(context: CommandContext): Promise<number> {
   return 0
 }
 
+function lineageFieldFromKind(kind: string): LineageField {
+  switch (kind) {
+    case "continues-from":
+    case "continues_from":
+      return "continues_from"
+    case "relates-to":
+    case "related-to":
+    case "relates_to":
+      return "relates_to"
+    default:
+      throw new UsageError(`--kind must be continues-from or relates-to (got '${kind}')`)
+  }
+}
+
+function lineageLines(result: AppendLineageEdgeResult): string[] {
+  const verb = result.alreadyPresent
+    ? "already present"
+    : result.dryRun
+      ? "would author"
+      : "authored"
+  const target =
+    result.entry.episode !== undefined ? `episode ${result.entry.episode}` : result.entry.path
+  const lines = [
+    `${verb}: lineage.${result.field} -> ${target}`,
+    `  in: ${result.episodeYamlPath}`,
+  ]
+  if (result.alreadyPresent) {
+    lines.push("  note: an equal edge already existed — left unchanged")
+  } else if (result.dryRun) {
+    lines.push("  note: dry-run — no file written")
+  }
+  return lines
+}
+
+async function commandLineage(context: CommandContext): Promise<number> {
+  const relation = requireFlag(context.flags, "relation")
+  const from = await resolveEpisode(context.env.chronicleRoot, requireFlag(context.flags, "from"))
+  const to = await resolveEpisode(context.env.chronicleRoot, requireFlag(context.flags, "to"))
+  const field = lineageFieldFromKind(stringFlag(context.flags, "kind") ?? "relates-to")
+  const dryRun = context.flags.get("dry-run") === true
+
+  const results: AppendLineageEdgeResult[] = []
+  results.push(
+    await appendLineageEdge({
+      episodeYamlPath: join(from.dir, "episode.yaml"),
+      field,
+      target: { episode: to.number, path: to.path },
+      relation,
+      dryRun,
+    }),
+  )
+
+  const reverseRelation = stringFlag(context.flags, "reverse-relation")
+  const wantReverse = context.flags.get("reverse") === true || reverseRelation !== undefined
+  if (wantReverse) {
+    results.push(
+      await appendLineageEdge({
+        episodeYamlPath: join(to.dir, "episode.yaml"),
+        field: "relates_to",
+        target: { episode: from.number, path: from.path },
+        relation: reverseRelation ?? relation,
+        dryRun,
+      }),
+    )
+  }
+
+  emit(context, results, results.flatMap(lineageLines))
+  return 0
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   promote: commandPromote,
@@ -406,6 +489,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   sync: commandSync,
   status: commandStatus,
   register: commandRegister,
+  lineage: commandLineage,
 }
 
 export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
@@ -447,7 +531,11 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 2
     }
-    if (error instanceof WeaveError || error instanceof IssueCreationError) {
+    if (
+      error instanceof WeaveError ||
+      error instanceof IssueCreationError ||
+      error instanceof LineageError
+    ) {
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 1
     }
