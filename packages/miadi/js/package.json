@@ -20,7 +20,7 @@
     "@miadi/inquiry-weave": "^0.2.0",
     "@miadi/mcp": "^1.4.12",
     "@miadi/plan-insight": "^0.3.1",
-    "@miadi/tide": "^0.2.1",
+    "@miadi/tide": "^0.3.0",
     "@miadi/tide-contract": "^0.2.1",
     "passages": "^0.1.3"
   }
