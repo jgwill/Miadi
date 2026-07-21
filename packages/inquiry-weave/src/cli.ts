@@ -29,6 +29,7 @@ import {
   type AppendLineageEdgeResult,
   type LineageField,
 } from "./lineage.js"
+import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
@@ -57,6 +58,7 @@ Commands:
   register (--episode <ref> | --artefact <ref>) [--dry-run]
   lineage  --from <ref> --to <ref> --relation <text>
            [--kind continues-from|relates-to] [--reverse [--reverse-relation <text>]]
+  skill    show | install [--global] [--force] [--claude-symlink]
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
@@ -85,7 +87,17 @@ const VALUE_FLAGS = new Set([
   "kind",
   "reverse-relation",
 ])
-const BOOLEAN_FLAGS = new Set(["no-issue", "all", "dry-run", "json", "help", "reverse"])
+const BOOLEAN_FLAGS = new Set([
+  "no-issue",
+  "all",
+  "dry-run",
+  "json",
+  "help",
+  "reverse",
+  "global",
+  "force",
+  "claude-symlink",
+])
 
 interface ParsedArgs {
   command?: string
@@ -482,6 +494,33 @@ async function commandLineage(context: CommandContext): Promise<number> {
   return 0
 }
 
+async function commandSkill(context: CommandContext): Promise<number> {
+  const action = stringFlag(context.flags, "subcommand")
+  if (action === "show" || action === undefined) {
+    context.out.write(skillMarkdown())
+    return 0
+  }
+  if (action !== "install") {
+    throw new UsageError(`skill knows 'show' and 'install', not '${action}'`)
+  }
+  const result = installSkill({
+    global: context.flags.get("global") === true,
+    force: context.flags.get("force") === true,
+    claudeSymlink: context.flags.get("claude-symlink") === true,
+  })
+  const lines = [
+    `installed: ${result.targetDir}`,
+    ...result.files.map((file) => `  ${file}`),
+  ]
+  if (result.claudeLink) {
+    lines.push(`claude symlink [${result.claudeLinkState}]: ${result.claudeLink}`)
+  } else {
+    lines.push("note: pass --claude-symlink to also link .claude/skills/inquiry-weave")
+  }
+  emit(context, result, lines)
+  return 0
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   promote: commandPromote,
@@ -490,6 +529,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   status: commandStatus,
   register: commandRegister,
   lineage: commandLineage,
+  skill: commandSkill,
 }
 
 export async function runCli(argv: string[], options: RunCliOptions = {}): Promise<number> {
@@ -497,7 +537,16 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
   const stderr = options.stderr ?? process.stderr
   const processEnv = options.env ?? process.env
   try {
-    const { command, flags } = parseArgs(argv)
+    // `skill` takes one positional action (show|install); every other command
+    // stays strictly flag-driven, so the extra token is lifted before parsing.
+    let effectiveArgv = argv
+    let skillAction: string | undefined
+    if (argv[0] === "skill" && argv[1] !== undefined && !argv[1].startsWith("-")) {
+      skillAction = argv[1]
+      effectiveArgv = [argv[0], ...argv.slice(2)]
+    }
+    const { command, flags } = parseArgs(effectiveArgv)
+    if (skillAction !== undefined) flags.set("subcommand", skillAction)
     if (command === undefined || flags.get("help") === true) {
       stdout.write(USAGE)
       return command === undefined && flags.get("help") !== true && argv.length > 0 ? 2 : 0
@@ -534,7 +583,8 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
     if (
       error instanceof WeaveError ||
       error instanceof IssueCreationError ||
-      error instanceof LineageError
+      error instanceof LineageError ||
+      error instanceof SkillInstallError
     ) {
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 1
