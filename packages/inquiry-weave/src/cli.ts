@@ -142,9 +142,14 @@ function emit(context: CommandContext, payload: unknown, human: string[]): void 
   }
 }
 
+const RELATE_PRESENT_VERB: Record<string, string> = {
+  related: "relate",
+  promoted: "promote",
+  woven: "weave",
+}
+
 function relateLines(result: RelateResult, verb = "related"): string[] {
-  const presentVerb = verb === "related" ? "relate" : verb === "promoted" ? "promote" : verb === "woven" ? "weave" : verb
-  const prefix = result.dryRun ? `would ${presentVerb}` : verb
+  const prefix = result.dryRun ? `would ${RELATE_PRESENT_VERB[verb] ?? verb}` : verb
   const lines = [
     `${prefix}: ${result.artefact}`,
     `  artefact: ${result.artefactDir}`,
