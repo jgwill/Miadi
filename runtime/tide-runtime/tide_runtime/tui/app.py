@@ -1,6 +1,11 @@
 """Tide Runtime Studio — Textual TUI workspace IDE.
 
 Launch via: tide studio
+
+Note: Textual's Linux driver writes its render frames to stderr by design
+(``textual.drivers.linux_driver.LinuxDriver._file = sys.__stderr__``). So
+``tide studio 2>log`` sends the live UI into ``log`` and leaves the terminal
+blank — redirect stdout, never stderr, when capturing Studio output.
 """
 # Ref: jgwill/Miadi#265
 
@@ -18,7 +23,7 @@ from rich.markup import escape
 from rich.text import Text
 from textual import events, work
 from textual.app import App, ComposeResult
-from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
+from textual.containers import Container, Horizontal, ScrollableContainer, Vertical, VerticalScroll
 from textual.message import Message
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static, TextArea
@@ -69,6 +74,37 @@ def _is_controller_mode(mode: str) -> bool:
 
 def _clamp(value: float, minimum: float, maximum: float) -> float:
     return max(minimum, min(maximum, value))
+
+
+# Keyboard nudge for the ctrl-arrow panel resize (D7), in layout percent.
+_RESIZE_STEP_PERCENT = 4.0
+
+# Compact footer key legend — kept short so the cwd/domain/mode fields ahead of
+# it stay on screen at ~106 columns (the StatusBar clips, it never wraps).
+_STATUS_KEYS_HINT = (
+    "e/f/w=focus  n=new o=open a=scene s=session  r=refresh g=go  "
+    "^S=save  ^←→=explorer ^↑↓=file  q=quit ?=help"
+)
+
+
+def _shorten_cwd(cwd: Path | str, max_len: int = 30) -> str:
+    """Compact, home-relative cwd for the footer.
+
+    A full path longer than the row collapses the whole StatusBar to a bare
+    ``cwd:`` (the long token word-wraps onto a hidden second line). Shortening
+    it keeps the domain/mode fields visible instead.
+    """
+    text = str(cwd)
+    home = str(Path.home())
+    if text == home:
+        return "~"
+    if text.startswith(home + "/"):
+        text = "~/" + text[len(home) + 1 :]
+    if len(text) <= max_len:
+        return text
+    segments = [seg for seg in text.split("/") if seg]
+    tail = "…/" + "/".join(segments[-2:])
+    return tail if len(tail) <= max_len else "…" + tail[-(max_len - 1) :]
 
 
 @dataclass(frozen=True)
@@ -188,9 +224,16 @@ class FileExplorer(Static):
         if not items:
             items.append(FileExplorerEntry(None, Text("(empty)", style="dim")))
         await listing.extend(items)
+        # Land a visible cursor on the first row so a focused list has an
+        # Enter target and the user can see where keystrokes will act (D4).
+        if listing.children:
+            listing.index = 0
 
     def focus_list(self) -> None:
-        self.query_one("#explorer-list", ListView).focus()
+        listing = self.query_one("#explorer-list", ListView)
+        if listing.index is None and listing.children:
+            listing.index = 0
+        listing.focus()
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         item = event.item
@@ -266,16 +309,27 @@ class WorkspacePanel(Static):
         self.query_one("#sessions-table", DataTable).loading = loading
         self.query_one("#scenes-table", DataTable).loading = loading
 
-    def set_sessions(self, sessions: list[Any]) -> None:
+    def set_sessions(
+        self,
+        sessions: list[Any],
+        observer_recorded: set[str] | None = None,
+    ) -> None:
         table = self.query_one("#sessions-table", DataTable)
         table.clear(columns=False)
         if not sessions:
             table.add_row("—", "empty", "—", "—")
             return
+        observer_recorded = observer_recorded or set()
         for session in sessions:
+            name = getattr(session, "name", "")
+            status = getattr(session, "status", "")
+            # Truth over optimism: a row this Studio recorded while in observer
+            # mode has no terminal behind it — never render it as "active" (T1).
+            if name in observer_recorded:
+                status = "recorded (observer — no terminal)"
             table.add_row(
-                getattr(session, "name", ""),
-                getattr(session, "status", ""),
+                name,
+                status,
                 str(getattr(session, "last_active", ""))[:19],
                 str(getattr(session, "session_id", ""))[:8],
             )
@@ -324,20 +378,21 @@ class FilePreviewPanel(Static):
                 tab_behavior="indent",
             )
             with Horizontal(id="file-actions"):
+                # Compact (no border) so the label owns the single row. `flat`
+                # adds a `border: block` that, squeezed to height 2, ate the
+                # label row and left a ▄▄▄▄/▀▀▀▀ blob (D3) — so it is gone.
                 yield Button(
                     "Save",
                     variant="success",
                     id="file-save",
                     disabled=True,
                     compact=True,
-                    flat=True,
                 )
                 yield Button(
                     "Revert",
                     id="file-revert",
                     disabled=True,
                     compact=True,
-                    flat=True,
                 )
 
     def on_mount(self) -> None:
@@ -375,7 +430,10 @@ class FilePreviewPanel(Static):
             self.notify("No editable text file is loaded.", severity="warning")
             return False
         if not self.can_edit:
-            self.notify("Saving files requires controller mode.", severity="warning")
+            self.notify(
+                "read-only (observer mode) — `tide mode controller` to edit",
+                severity="warning",
+            )
             self._sync_editor_state()
             return False
 
@@ -437,11 +495,28 @@ class PanelResizeHandle(Static):
             super().__init__()
 
     def __init__(self, axis: Literal["x", "y"], **kwargs: Any) -> None:
-        label = "|" if axis == "x" else "-"
-        super().__init__(label, **kwargs)
+        # A full-length bar instead of a lone floating dash (D5): a vertical
+        # column of ┃ between the columns, a horizontal ─ line between the rows.
+        self._bar_char = "┃" if axis == "x" else "─"
+        super().__init__(self._bar_char, **kwargs)
         self.axis = axis
         self._dragging = False
         self._last_position: float | None = None
+
+    def on_mount(self) -> None:
+        self._render_bar()
+
+    def on_resize(self, event: events.Resize) -> None:
+        self._render_bar()
+
+    def _render_bar(self) -> None:
+        """Fill the handle's whole span so it reads as a grab bar, not a dash."""
+        if self.axis == "x":
+            height = max(1, self.size.height)
+            self.update("\n".join(self._bar_char for _ in range(height)))
+        else:
+            width = max(1, self.size.width)
+            self.update(self._bar_char * width)
 
     def _event_position(self, event: events.MouseEvent) -> float:
         if self.axis == "x":
@@ -485,8 +560,10 @@ class StatusBar(Static):
         prefix = f"[dim]{escape(message)}[/dim]  │  " if message else ""
         self.update(
             prefix
-            + f"cwd: {escape(str(cwd))}  │  domain: [cyan]{escape(domain or 'unknown')}[/cyan]"
-            + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh ctrl+s=save q=quit ?=help drag dividers=resize"
+            + f"cwd: {escape(_shorten_cwd(cwd))}  │  "
+            + f"domain: [cyan]{escape(domain or '—')}[/cyan]  │  "
+            + f"mode: [bold]{escape(mode)}[/bold]  │  "
+            + f"[dim]{escape(_STATUS_KEYS_HINT)}[/dim]"
         )
 
 
@@ -560,10 +637,15 @@ class HelpScreen(ModalScreen[None]):
 
     #help-dialog {
         width: 80;
-        height: 24;
+        height: 90%;
+        max-height: 34;
         border: round $accent;
         background: $surface;
         padding: 1 2;
+    }
+
+    #help-body {
+        height: 1fr;
     }
 
     #help-close {
@@ -579,6 +661,16 @@ class HelpScreen(ModalScreen[None]):
         help_text = """
 # Tide Runtime Studio
 
+## Focus (where the keys go)
+
+- **e** — focus the Explorer file list
+- **f** — focus the File editor/preview
+- **w** — focus the Workspace panel (sessions/scenes)
+
+The panel holding focus shows a highlighted border.
+
+## Actions
+
 - **n** — create `.miadi/tide.yaml` in the current directory
 - **o** — discover and open the nearest project file
 - **a** — record the current directory as an active scene
@@ -587,8 +679,12 @@ class HelpScreen(ModalScreen[None]):
 - **Ctrl+S** — save the loaded text file when Studio is in controller mode
 - **g** — go to whoever needs me (blocked first, then done)
 - **Enter** in the explorer opens directories, opens project configs, or previews regular UTF-8 text files
-- Drag the vertical divider to resize Explorer vs. the editor/workspace area
-- Drag the horizontal divider to resize the file editor vs. Workspace panel
+
+## Resize
+
+- **Ctrl+←/→** — narrow / widen the Explorer column
+- **Ctrl+↑/↓** — shrink / grow the File editor row
+- Or drag the `┃` / `─` dividers between the panels
 
 Presence legend: ◆ blocked · ● done(unread) · ◓ working · ◦ idle · ∅ unknown
 
@@ -600,10 +696,14 @@ Explorer file preview is read-only in observer mode. In controller mode, the
 file panel becomes editable and writes only after an explicit Save.
         """
         with Container(id="help-dialog"):
-            with Vertical():
-                yield ScrollableContainer(Markdown(help_text))
-                with Container(id="help-close"):
-                    yield Button("Close", variant="primary", id="close")
+            yield VerticalScroll(Markdown(help_text), id="help-body")
+            with Container(id="help-close"):
+                yield Button("Close", variant="primary", id="close", compact=True)
+
+    def on_mount(self) -> None:
+        # Focus the scroller so ↑/↓/PgUp/PgDn move the body — no clipping at 38
+        # rows (D6).
+        self.query_one("#help-body", VerticalScroll).focus()
 
     def action_close(self) -> None:
         self.dismiss(None)
@@ -628,6 +728,8 @@ class TideStudio(App):
         background: $boost;
         color: $text;
         content-align: left middle;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
 
     #body {
@@ -650,6 +752,17 @@ class TideStudio(App):
         height: 1fr;
         border: round $primary;
         padding: 0 1;
+    }
+
+    /* Focused panel wears a bright accent border so the user always knows
+       where keystrokes land (D4). */
+    FileExplorer:focus-within {
+        border: round $accent;
+    }
+
+    #explorer-list:focus > ListItem.-highlight {
+        background: $accent;
+        color: $text;
     }
 
     PanelResizeHandle {
@@ -682,6 +795,10 @@ class TideStudio(App):
         padding: 0 1;
     }
 
+    FilePreviewPanel:focus-within {
+        border: round $success;
+    }
+
     #row-resize-handle {
         width: 1fr;
         height: 1;
@@ -692,6 +809,10 @@ class TideStudio(App):
         height: 1fr;
         border: round $secondary;
         padding: 0 1;
+    }
+
+    WorkspacePanel:focus-within {
+        border: round $accent;
     }
 
     #explorer-path {
@@ -710,7 +831,7 @@ class TideStudio(App):
     }
 
     #file-actions {
-        height: 2;
+        height: 1;
         margin-top: 0;
         align-horizontal: right;
     }
@@ -719,7 +840,7 @@ class TideStudio(App):
     #file-revert {
         width: 10;
         min-width: 8;
-        height: 2;
+        height: 1;
         margin-left: 1;
     }
 
@@ -748,6 +869,8 @@ class TideStudio(App):
         padding: 0 1;
         background: $panel;
         color: $text-muted;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
     """
 
@@ -760,6 +883,15 @@ class TideStudio(App):
         ("r", "refresh", "Refresh"),
         ("ctrl+s", "save_file", "Save File"),
         ("g", "go_to_needer", "Go to whoever needs me"),
+        # Focus jumps — the user can always steer keystrokes to a panel (D4).
+        ("e", "focus_explorer", "Focus Explorer"),
+        ("f", "focus_file", "Focus File"),
+        ("w", "focus_workspace", "Focus Workspace"),
+        # Keyboard-only panel resize (D7).
+        ("ctrl+left", "shrink_explorer", "Explorer −"),
+        ("ctrl+right", "grow_explorer", "Explorer +"),
+        ("ctrl+up", "shrink_file", "File −"),
+        ("ctrl+down", "grow_file", "File +"),
         ("?", "help", "Help"),
     ]
 
@@ -778,6 +910,9 @@ class TideStudio(App):
         self._runtime_warning_sent = False
         self._explorer_width_percent = _DEFAULT_EXPLORER_WIDTH_PERCENT
         self._file_preview_height_percent = _DEFAULT_FILE_PREVIEW_HEIGHT_PERCENT
+        # Names this Studio recorded while in observer mode (no terminal spawned)
+        # — displayed truthfully rather than as "active" (T1).
+        self._observer_recorded_sessions: set[str] = set()
 
         # Presence Rail state — the herdr-observer seam (Ref: jgwill/Miadi#265).
         self._herdr_runner = herdr_runner
@@ -867,10 +1002,15 @@ class TideStudio(App):
                 if blocked == 0 and done == 0
                 else f"    ⟨ {blocked} blocked · {done} done ⟩"
             )
+        project_name = self.project.name if self.project else ""
+        project_chip = (
+            f"  ·  project: [b]{escape(project_name)}[/b]" if project_name else ""
+        )
         self.query_one("#topbar", Static).update(
             f"[bold]🧭 Tide Runtime Studio[/bold]    "
-            f"[reverse]{escape(self.mode_label)}[/reverse] "
-            f"[reverse]{escape(self.detected_domain or 'unknown')}[/reverse]"
+            f"mode: [reverse] {escape(self.mode_label)} [/reverse]"
+            f"  ·  domain: [reverse] {escape(self.detected_domain or '—')} [/reverse]"
+            f"{project_chip}"
             f"{tally}"
         )
         self.query_one(StatusBar).update_status(
@@ -992,7 +1132,7 @@ class TideStudio(App):
             except Exception as exc:
                 self.notify(f"Workspace load failed: {exc}", severity="warning")
 
-        workspace.set_sessions(sessions)
+        workspace.set_sessions(sessions, self._observer_recorded_sessions)
         workspace.set_scenes(scenes)
         workspace.set_loading(False)
 
@@ -1002,6 +1142,47 @@ class TideStudio(App):
 
     def action_refresh(self) -> None:
         self.refresh_workspace()
+
+    # ── focus jumps (D4) ─────────────────────────────────────────────────
+    def action_focus_explorer(self) -> None:
+        self.query_one(FileExplorer).focus_list()
+
+    def action_focus_file(self) -> None:
+        self.query_one("#file-text", TextArea).focus()
+
+    def action_focus_workspace(self) -> None:
+        self.query_one("#sessions-table", DataTable).focus()
+
+    # ── keyboard panel resize (D7) ───────────────────────────────────────
+    def _nudge_explorer(self, delta_percent: float) -> None:
+        self._explorer_width_percent = _clamp(
+            self._explorer_width_percent + delta_percent,
+            _MIN_EXPLORER_WIDTH_PERCENT,
+            _MAX_EXPLORER_WIDTH_PERCENT,
+        )
+        self._apply_panel_layout()
+        self._update_chrome(f"Explorer {self._explorer_width_percent:.0f}%")
+
+    def _nudge_file(self, delta_percent: float) -> None:
+        self._file_preview_height_percent = _clamp(
+            self._file_preview_height_percent + delta_percent,
+            _MIN_FILE_PREVIEW_HEIGHT_PERCENT,
+            _MAX_FILE_PREVIEW_HEIGHT_PERCENT,
+        )
+        self._apply_panel_layout()
+        self._update_chrome(f"File panel {self._file_preview_height_percent:.0f}%")
+
+    def action_grow_explorer(self) -> None:
+        self._nudge_explorer(_RESIZE_STEP_PERCENT)
+
+    def action_shrink_explorer(self) -> None:
+        self._nudge_explorer(-_RESIZE_STEP_PERCENT)
+
+    def action_grow_file(self) -> None:
+        self._nudge_file(_RESIZE_STEP_PERCENT)
+
+    def action_shrink_file(self) -> None:
+        self._nudge_file(-_RESIZE_STEP_PERCENT)
 
     # ── presence (herdr observer seam) ───────────────────────────────────
     def _presence_tick(self) -> None:
@@ -1191,6 +1372,15 @@ class TideStudio(App):
         self.run_worker(self._new_session_worker(session_name), exclusive=False)
 
     async def _new_session_worker(self, session_name: str) -> None:
+        controller = _is_controller_mode(self.mode_label)
+        # Pre-flight the mode once: in observer mode no terminal will spawn, so
+        # name the human elevation path up front — never auto-elevate (T1).
+        if not controller:
+            self.notify(
+                "observer mode — no terminal will spawn; "
+                "`tide mode controller` (human-only) to run sessions",
+                severity="warning",
+            )
         self.notify(f"Creating session {session_name}")
         result = await self._run_subprocess(["tide", "session", "new", session_name, "--run"], cwd=self.cwd)
 
@@ -1207,6 +1397,13 @@ class TideStudio(App):
             except Exception as exc:
                 self.notify(f"Session store update failed: {exc}", severity="warning")
 
+        # A record made without a controller terminal is displayed truthfully,
+        # never as "active" (T1).
+        if local_recorded and not controller:
+            self._observer_recorded_sessions.add(session_name)
+        elif controller:
+            self._observer_recorded_sessions.discard(session_name)
+
         if result is None:
             await self._refresh_ui_state()
             return
@@ -1214,6 +1411,11 @@ class TideStudio(App):
         if result.returncode == 0:
             suffix = " (recorded in SessionStore)" if local_recorded else ""
             self.notify(f"Session ready: {session_name}{suffix}")
+        elif not controller and local_recorded:
+            self.notify(
+                f"recorded {session_name} (observer — no terminal)",
+                severity="warning",
+            )
         else:
             detail = (result.stderr or result.stdout or "session command failed").strip().splitlines()[-1]
             severity = "warning" if local_recorded else "error"
