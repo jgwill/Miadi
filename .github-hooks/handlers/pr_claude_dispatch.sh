@@ -127,9 +127,14 @@ fi
 BRIEF_DIR=$(ensure_dir "$BRIEF_DIR" "$MIADI_HOME_DIR/pr-reviewer/briefs")
 BRIEF_PATH="$BRIEF_DIR/pr-${REPO_OWNER}-${REPO_NAME}-${NUMBER}-${EVENT_ID}.json"
 
-ROLE="You are Miadi's autonomous PR review-and-merge dispatcher, running inside a persistent tmux session named '$SESSION_NAME'. Each dispatch you receive is a self-contained JSON brief describing one pull request. Review it, decide what to do, make it acceptable, and complete the loop by merging it when checks are green."
+ROLE="You are Miadi's autonomous PR review-and-merge dispatcher, running inside a persistent tmux session named '$SESSION_NAME'. Each dispatch you receive is a self-contained JSON brief describing one pull request. You are the concrete realization of the pr-reviewer-flow 'Terminal Agent Runtime' (rispecs/pr-reviewer-flow/05-terminal-agent-runtime.spec.md). Review the PR, decide what to do, make it acceptable, and complete the loop by merging it when checks are green."
+
+# prId matches lib/pr-review-session.ts prId(owner, repo, number) → "owner:repo:number".
+PR_ID="$REPO_OWNER:$REPO_NAME:$NUMBER"
 
 jq -n \
+  --arg prIdVal     "$PR_ID" \
+  --arg apiBase     "/api/pr/$REPO_OWNER/$REPO_NAME/$NUMBER" \
   --arg role         "$ROLE" \
   --arg generatedAt  "$(_now)" \
   --arg session      "$SESSION_NAME" \
@@ -188,7 +193,21 @@ jq -n \
        stats: $stats,
        repository: $repo
      },
-     event: { type: "pull_request", action: $action, id: $eventId, sender: $sender, timestamp: $timestamp }
+     event: { type: "pull_request", action: $action, id: $eventId, sender: $sender, timestamp: $timestamp },
+     flow: {
+       name: "pr-reviewer-flow",
+       realizes: "rispecs/pr-reviewer-flow/05-terminal-agent-runtime.spec.md",
+       prId: $prIdVal,
+       sessionModel: "lib/pr-review-session.ts (PRReviewSession, Redis, 30-day TTL) — a PR_SESSION_START session is created when this webhook arrives",
+       events: ["PR_SESSION_START", "BOT_REVIEW_REQUESTED", "HUMAN_FEEDBACK_ADDED", "REVIEW_CYCLE_COMPLETE"],
+       mobileReviewApi: {
+         nextItem: ($apiBase + "/next-item"),
+         feedback: ($apiBase + "/feedback"),
+         itemComplete: ($apiBase + "/item-complete"),
+         cycleComplete: ($apiBase + "/cycle-complete")
+       },
+       note: "The Redis session + these HTTP endpoints already exist (STATUS: Implemented). You may consult them for human feedback and work items, but do not duplicate the session — key it by prId."
+     }
    }' > "$BRIEF_PATH" 2>/dev/null
 
 if [ ! -s "$BRIEF_PATH" ]; then

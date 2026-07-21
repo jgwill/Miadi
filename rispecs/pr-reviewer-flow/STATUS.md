@@ -10,7 +10,7 @@
 | **Mobile Payload Consumer** | ✅ **NEW** | `lib/mobile-payload-consumer.ts` |
 | **Mobile Payload API** | ✅ **NEW** | `app/api/mobile-payload/route.ts` |
 | Bot Orchestrator | 📋 Specified | `rispecs/pr-reviewer-flow/04-bot-reviewer-orchestrator.spec.md` |
-| Terminal Agent Runtime | 📋 Specified | `rispecs/pr-reviewer-flow/05-terminal-agent-runtime.spec.md` |
+| Terminal Agent Runtime | ✅ Realized (webhook hook) | `.github-hooks/handlers/pr_claude_dispatch.sh` (spec: `05-terminal-agent-runtime.spec.md`) |
 | Apple Watch Shortcut | 📋 Specified | `rispecs/pr-reviewer-flow/03-mobile-interaction-api.spec.md` |
 | Master Specification | 📄 Complete | `rispecs/pr-reviewer-flow/00-pr-reviewer-flow-master.spec.md` |
 
@@ -28,6 +28,13 @@ Consumes `.pde/**/*.stc.jsonl` → transforms into mobile-ready action cards + d
 ## What Works Today
 
 1. **Session lifecycle**: PR review sessions are automatically created in Redis when `pull_request` webhooks arrive (opened, reopened, synchronize).
+
+   The **Terminal Agent Runtime** (spec 05) now has a concrete realization at the
+   webhook-hook layer: `.github-hooks/pull_request` → `handlers/pr_claude_dispatch.sh`
+   ensures a single constant-named tmux session (`miadi-pr-reviewer`) running a
+   Claude Code dispatcher, injecting a self-contained JSON brief (keyed by the same
+   `prId` = `owner:repo:number`) that references this flow's session model, event
+   vocabulary, and mobile-review API. Test: `bash .github-hooks/tests/test_pr_claude_dispatch.sh`.
 
 2. **Bot assignment**: When a reviewer is requested on a PR, the webhook handler records the bot in the session's `active_bots` list and emits a `BOT_REVIEW_REQUESTED` event.
 

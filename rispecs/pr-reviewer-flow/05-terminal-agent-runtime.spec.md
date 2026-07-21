@@ -2,13 +2,34 @@
 
 **Document ID**: pr-reviewer-flow-terminal-agent-v1.0  
 **Component**: Agent Runtime  
-**Status**: Planned
+**Status**: Realized (webhook-hook layer) — see Realization below
 
 ---
 
 ## 🎯 Desired Outcome Definition
 
 A server-side agent runtime that ingests PRs using MCP GitHub tools, generates per-file summaries and review prompts, populates the Redis work queue for mobile reviewers, and synthesizes collected feedback into a final GitHub review.
+
+---
+
+## Realization (webhook-hook layer)
+
+The first concrete realization of this runtime lives at the GitHub webhook-hook
+layer, not as a separate long-running server process:
+
+- **Entry**: `.github-hooks/pull_request` fires on `opened / reopened / synchronize /
+  ready_for_review` (the same actions that create the Redis `PRReviewSession`).
+- **Dispatch**: `.github-hooks/handlers/pr_claude_dispatch.sh` ensures a single
+  **constant-named tmux session** (`miadi-pr-reviewer`) running a Claude Code agent —
+  reused if it exists, created if not — and injects a self-contained JSON brief.
+- **Contract binding**: the brief is keyed by the same `prId` (`owner:repo:number`)
+  as `lib/pr-review-session.ts`, and carries this flow's event vocabulary
+  (`PR_SESSION_START` … `REVIEW_CYCLE_COMPLETE`) and the mobile-review API base
+  (`/api/pr/{owner}/{repo}/{number}/…`) so the agent can consult human feedback and
+  work items instead of duplicating the session.
+
+The MCP-tool-based server design below remains the target for the richer ingestion /
+synthesis passes; the hook realization completes the review-and-merge loop today.
 
 ---
 
