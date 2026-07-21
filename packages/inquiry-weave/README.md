@@ -50,6 +50,13 @@ Global flags: `--inquiry-root`, `--chronicle-root`, `--repo`, `--mw-url`, `--dry
 Exit codes: `0` ok, `1` operational error, `2` usage/resolution error (ambiguous episode
 numbers list their candidates — duplicates exist in the wild).
 
+`--dry-run` is **global**: every mutating command (`relate`, `promote`, `inquire`, `sync`,
+`register`) previews its plan and returns exit 0 without writing to the IAIP tree,
+the chronicle, GitHub, or medicine-wheel. The projected plan is byte-for-byte identical
+to the live output (prefixed `would <verb>:` for relation lines, `dry-run:` for sync lines).
+Fixed in v0.4.1 — prior to v0.4.1, `inquire`/`relate`/`promote` mutated real state during
+a dry run.
+
 ## Environment
 
 | Variable | Fallback chain | Default |

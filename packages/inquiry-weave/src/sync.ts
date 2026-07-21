@@ -54,16 +54,25 @@ export async function syncArtefact(
   options: SyncOptions = {},
 ): Promise<SyncResult> {
   const artefactName = basename(artefactDir)
-  const weave = await readEpisodeWeave(episodeDir)
-  const entry = requireEntry(weave, artefactName)
   const copyDir = join(episodeDir, "inquiry", artefactName)
   const manifest = await hashTree(artefactDir)
 
+  if (options.dryRun) {
+    // In dry-run mode, check if a relation already exists, but do not require it
+    // (the relation may not yet exist when promote --new-episode --dry-run is used).
+    const weave = await readEpisodeWeave(episodeDir)
+    const entry = weave?.inquiries.find((inquiry) => inquiry.artefact === artefactName)
+    if (entry?.last_sync?.tree_sha256 === manifest.tree_sha256 && existsSync(copyDir)) {
+      return { status: "up-to-date", artefact: artefactName, episodeDir, copyDir, manifest }
+    }
+    return { status: "dry-run", artefact: artefactName, episodeDir, copyDir, manifest }
+  }
+
+  const weave = await readEpisodeWeave(episodeDir)
+  const entry = requireEntry(weave, artefactName)
+
   if (entry.last_sync?.tree_sha256 === manifest.tree_sha256 && existsSync(copyDir)) {
     return { status: "up-to-date", artefact: artefactName, episodeDir, copyDir, manifest }
-  }
-  if (options.dryRun) {
-    return { status: "dry-run", artefact: artefactName, episodeDir, copyDir, manifest }
   }
 
   const tmpDir = join(episodeDir, "inquiry", `.${artefactName}.tmp-${process.pid}`)

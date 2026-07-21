@@ -30,6 +30,7 @@ export interface RelateInput {
   /** Repo assumed when legacy .hch knows only an issue id. */
   fallbackRepo: string
   now?: () => Date
+  dryRun?: boolean
 }
 
 export interface RelateResult {
@@ -42,6 +43,7 @@ export interface RelateResult {
   issueSource?: IssueSeedSource
   backLinkAppended: boolean
   diagnostics: string[]
+  dryRun: boolean
 }
 
 export async function relate(input: RelateInput): Promise<RelateResult> {
@@ -92,27 +94,31 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
     number: input.episode.number,
     related_at: relatedAt,
   })
-  await writeArtefactWeave(input.artefact.dir, artefactWeave)
 
-  const episodeWeave =
-    (await readEpisodeWeave(input.episode.dir)) ??
-    newEpisodeWeave({
-      number: input.episode.number,
-      slug: input.episode.slug,
-      path: input.episode.path,
+  let backLinkAppended = false
+  if (!input.dryRun) {
+    await writeArtefactWeave(input.artefact.dir, artefactWeave)
+
+    const episodeWeave =
+      (await readEpisodeWeave(input.episode.dir)) ??
+      newEpisodeWeave({
+        number: input.episode.number,
+        slug: input.episode.slug,
+        path: input.episode.path,
+      })
+    upsertInquiry(episodeWeave, {
+      artefact: input.artefact.name,
+      issue,
+      issue_url: issueUrl,
+      related_at: relatedAt,
     })
-  upsertInquiry(episodeWeave, {
-    artefact: input.artefact.name,
-    issue,
-    issue_url: issueUrl,
-    related_at: relatedAt,
-  })
-  await writeEpisodeWeave(input.episode.dir, episodeWeave)
+    await writeEpisodeWeave(input.episode.dir, episodeWeave)
 
-  const backLinkAppended = await appendBackLink(input.artefact.dir, {
-    episodeAbsPath: input.episode.dir,
-    issue,
-  })
+    backLinkAppended = await appendBackLink(input.artefact.dir, {
+      episodeAbsPath: input.episode.dir,
+      issue,
+    })
+  }
 
   return {
     artefact: input.artefact.name,
@@ -124,5 +130,6 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
     issueSource,
     backLinkAppended,
     diagnostics,
+    dryRun: input.dryRun === true,
   }
 }
