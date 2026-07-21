@@ -1,24 +1,22 @@
 /**
  * Ceremony List API — GET (list/filter) & POST (create)
  *
- * Uses the Medicine Wheel Data Store (Upstash Redis adapter)
- * for ceremony CRUD via medicine-wheel key patterns.
+ * Reads and writes ceremonies through `@medicine-wheel/storage-provider` over
+ * the one shared `.mw/store` (jsonl by default) — the SAME store the Medicine
+ * Wheel app (`:3339`) and the MW MCP use. This retired the orphan Upstash-Redis
+ * shadow (`lib/medicine-wheel-store.ts`) for this route.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  createCeremony,
-  getCeremony,
-  getAllCeremonies,
-  getCeremoniesByDirection,
-  getCeremoniesByType,
-  getCeremoniesTimeline,
-} from '@/lib/medicine-wheel-store';
 import type {
   DirectionName,
   CeremonyType,
   CeremonyLog,
-} from '@/lib/medicine-wheel-ontology';
+} from '@medicine-wheel/ontology-core';
+import { getMwStore } from '@/lib/mw-store';
+
+// Ceremony persistence is filesystem-backed; keep this route on the Node runtime.
+export const runtime = 'nodejs';
 
 const VALID_DIRECTIONS: DirectionName[] = ['east', 'south', 'west', 'north'];
 const VALID_TYPES: CeremonyType[] = [
@@ -39,6 +37,7 @@ const VALID_TYPES: CeremonyType[] = [
 
 export async function GET(request: NextRequest) {
   try {
+    const store = await getMwStore();
     const { searchParams } = new URL(request.url);
     const direction = searchParams.get('direction') as DirectionName | null;
     const type = searchParams.get('type') as CeremonyType | null;
@@ -48,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     // Single ceremony by ID
     if (id) {
-      const ceremony = await getCeremony(id);
+      const ceremony = await store.getCeremony(id);
       if (!ceremony) {
         return NextResponse.json({ error: `Ceremony '${id}' not found` }, { status: 404 });
       }
@@ -64,7 +63,7 @@ export async function GET(request: NextRequest) {
           { status: 400 }
         );
       }
-      ceremonies = await getCeremoniesByDirection(direction);
+      ceremonies = await store.getCeremoniesByDirection(direction);
     } else if (type) {
       if (!VALID_TYPES.includes(type)) {
         return NextResponse.json(
@@ -72,11 +71,11 @@ export async function GET(request: NextRequest) {
           { status: 400 }
         );
       }
-      ceremonies = await getCeremoniesByType(type);
+      ceremonies = await store.getCeremoniesByType(type);
     } else if (timeline) {
-      ceremonies = await getCeremoniesTimeline(limit);
+      ceremonies = await store.getCeremoniesTimeline(limit);
     } else {
-      ceremonies = await getAllCeremonies(limit);
+      ceremonies = await store.getAllCeremonies(limit);
     }
 
     return NextResponse.json({
@@ -102,6 +101,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const store = await getMwStore();
     const body = await request.json();
 
     // Validate required fields
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
         : undefined,
     };
 
-    await createCeremony(ceremony);
+    await store.logCeremony(ceremony);
 
     return NextResponse.json({ created: ceremony }, { status: 201 });
   } catch (err) {

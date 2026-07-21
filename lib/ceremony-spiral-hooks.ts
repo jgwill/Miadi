@@ -241,7 +241,7 @@ export function useUpdateConsensus() {
 // Medicine Wheel Hooks (aligned with medicine-wheel-data-store patterns)
 // ============================================================================
 
-import type { CeremonyLog, DirectionName, CeremonyType } from '@/lib/medicine-wheel-ontology';
+import type { CeremonyLog, DirectionName, CeremonyType } from '@medicine-wheel/ontology-core';
 
 /**
  * Fetch ceremonies from the medicine-wheel-aligned /api/ceremony/list endpoint

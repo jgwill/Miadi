@@ -1,16 +1,19 @@
 /**
  * Ceremonial Diary API Route
- * 
- * Provides CRUD operations for ceremonial diary entries following
- * the Five-Phase Ceremonial Technology Methodology.
- * 
+ *
+ * CRUD for ceremonial diary entries across the Five-Phase Ceremonial Technology
+ * Methodology, backed by `@medicine-wheel/ceremonial-diary` +
+ * `@medicine-wheel/storage-provider` over the one shared `.mw/store`
+ * (`diary-entries.jsonl`). Replaces the retired Upstash-Redis diary service
+ * (`lib/ceremonial-diary-service.ts`). Where an entry references a chronicle
+ * episode, the entry is projected into the wheel (fail-open).
+ *
  * Endpoints:
  * - POST /api/ceremonial-diary - Create new diary entry
  * - GET /api/ceremonial-diary - Query diary entries
  * - GET /api/ceremonial-diary?stats=true - Get diary statistics
  * - GET /api/ceremonial-diary?export=markdown - Export to Markdown
- * 
- * @see lib/ceremonial-diary-service.ts
+ *
  * @ceremonialAlignment All Five Phases
  */
 
@@ -26,12 +29,18 @@ import {
   findDiaryPatterns,
   exportToMarkdown,
   createJourneySummary,
+  projectEntryToWheel,
   type DiaryEntry,
   type CeremonialPhase,
-  type EntryType,
+  type DiaryEntryType as EntryType,
+  type DiaryEntryMetadata,
   type Participant,
-} from '@/lib/ceremonial-diary-service';
+} from '@medicine-wheel/ceremonial-diary';
+import { getMwStore } from '@/lib/mw-store';
 import { trace } from '@/lib/tracer';
+
+// The diary persists through the filesystem-backed jsonl store; Node runtime.
+export const runtime = 'nodejs';
 
 // ============================================================================
 // Type Definitions
@@ -43,32 +52,25 @@ interface DiaryCreateRequest {
   phase: CeremonialPhase;
   entryType: EntryType;
   agent?: string;
-  metadata?: {
-    location?: {
-      lat: number;
-      lon: number;
-      name?: string;
-    };
-    activity?: string;
-    weather?: string;
-    emotionalTone?: string;
-    tags?: string[];
-    [key: string]: any;
-  };
+  /** Optional chronicle episode reference (`chronicle:<episode-folder>`). */
+  chronicle?: string;
+  metadata?: DiaryEntryMetadata;
 }
 
 interface IntentionCreateRequest {
   intention: string;
   participant: Participant;
   agent?: string;
-  metadata?: any;
+  chronicle?: string;
+  metadata?: DiaryEntryMetadata;
 }
 
 interface ReflectionCreateRequest {
   reflection: string;
   participant: Participant;
   agent?: string;
-  metadata?: any;
+  chronicle?: string;
+  metadata?: DiaryEntryMetadata;
 }
 
 interface WalkingEntryRequest {
@@ -80,7 +82,29 @@ interface WalkingEntryRequest {
     name?: string;
   };
   agent?: string;
-  metadata?: any;
+  chronicle?: string;
+  metadata?: DiaryEntryMetadata;
+}
+
+// ============================================================================
+// Chronicle projection (fail-open)
+// ============================================================================
+
+/**
+ * Project an entry into the wheel when it references a chronicle episode.
+ * Fail-open: a projection failure never invalidates the stored entry.
+ */
+async function maybeProjectToWheel(entry: DiaryEntry) {
+  if (!entry.chronicle) return undefined;
+  try {
+    const store = await getMwStore();
+    const result = await projectEntryToWheel(store, entry);
+    trace('api.diary.project', { id: entry.id, projected: result.projected });
+    return result;
+  } catch (error: any) {
+    trace('api.diary.project.error', { id: entry.id, error: error?.message });
+    return { projected: false, error: error?.message };
+  }
 }
 
 // ============================================================================
@@ -142,26 +166,21 @@ async function handleCreateDiaryEntry(
     entryType: body.entryType,
   });
 
-  try {
-    const entry = await createDiaryEntry(
-      body.content,
-      body.participant,
-      body.phase,
-      body.entryType,
-      body.metadata || {},
-      body.agent
-    );
+  const store = await getMwStore();
+  const entry = await createDiaryEntry(store, {
+    content: body.content,
+    participant: body.participant,
+    phase: body.phase,
+    entryType: body.entryType,
+    metadata: body.metadata || {},
+    agent: body.agent,
+    chronicle: body.chronicle,
+  });
 
-    trace('api.diary.create.success', { id: entry.id });
+  const projection = await maybeProjectToWheel(entry);
+  trace('api.diary.create.success', { id: entry.id });
 
-    return NextResponse.json({
-      success: true,
-      entry,
-    });
-  } catch (error: any) {
-    trace('api.diary.create.error', { error: error.message });
-    throw error;
-  }
+  return NextResponse.json({ success: true, entry, ...(projection ? { projection } : {}) });
 }
 
 /**
@@ -183,25 +202,24 @@ async function handleCreateIntention(
 
   trace('api.diary.intention', { participant: body.participant });
 
-  try {
-    const entry = await createIntentionEntry(
-      body.intention,
-      body.participant,
-      body.agent,
-      body.metadata
-    );
+  const store = await getMwStore();
+  const entry = await createIntentionEntry(store, {
+    intention: body.intention,
+    participant: body.participant,
+    agent: body.agent,
+    chronicle: body.chronicle,
+    metadata: body.metadata,
+  });
 
-    trace('api.diary.intention.success', { id: entry.id });
+  const projection = await maybeProjectToWheel(entry);
+  trace('api.diary.intention.success', { id: entry.id });
 
-    return NextResponse.json({
-      success: true,
-      entry,
-      message: 'Intention set - ceremonial space opened',
-    });
-  } catch (error: any) {
-    trace('api.diary.intention.error', { error: error.message });
-    throw error;
-  }
+  return NextResponse.json({
+    success: true,
+    entry,
+    ...(projection ? { projection } : {}),
+    message: 'Intention set - ceremonial space opened',
+  });
 }
 
 /**
@@ -223,25 +241,24 @@ async function handleCreateReflection(
 
   trace('api.diary.reflection', { participant: body.participant });
 
-  try {
-    const entry = await createReflectionEntry(
-      body.reflection,
-      body.participant,
-      body.agent,
-      body.metadata
-    );
+  const store = await getMwStore();
+  const entry = await createReflectionEntry(store, {
+    reflection: body.reflection,
+    participant: body.participant,
+    agent: body.agent,
+    chronicle: body.chronicle,
+    metadata: body.metadata,
+  });
 
-    trace('api.diary.reflection.success', { id: entry.id });
+  const projection = await maybeProjectToWheel(entry);
+  trace('api.diary.reflection.success', { id: entry.id });
 
-    return NextResponse.json({
-      success: true,
-      entry,
-      message: 'Reflection captured - ceremony honored',
-    });
-  } catch (error: any) {
-    trace('api.diary.reflection.error', { error: error.message });
-    throw error;
-  }
+  return NextResponse.json({
+    success: true,
+    entry,
+    ...(projection ? { projection } : {}),
+    message: 'Reflection captured - ceremony honored',
+  });
 }
 
 /**
@@ -266,26 +283,25 @@ async function handleCreateWalkingEntry(
     location: body.location,
   });
 
-  try {
-    const entry = await createWalkingEntry(
-      body.content,
-      body.participant,
-      body.location,
-      body.agent,
-      body.metadata
-    );
+  const store = await getMwStore();
+  const entry = await createWalkingEntry(store, {
+    content: body.content,
+    participant: body.participant,
+    location: body.location,
+    agent: body.agent,
+    chronicle: body.chronicle,
+    metadata: body.metadata,
+  });
 
-    trace('api.diary.walking.success', { id: entry.id });
+  const projection = await maybeProjectToWheel(entry);
+  trace('api.diary.walking.success', { id: entry.id });
 
-    return NextResponse.json({
-      success: true,
-      entry,
-      message: 'Walking reflection captured',
-    });
-  } catch (error: any) {
-    trace('api.diary.walking.error', { error: error.message });
-    throw error;
-  }
+  return NextResponse.json({
+    success: true,
+    entry,
+    ...(projection ? { projection } : {}),
+    message: 'Walking reflection captured',
+  });
 }
 
 // ============================================================================
@@ -343,7 +359,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Handle query request
-    const entries = await queryDiaryEntries({
+    const store = await getMwStore();
+    const entries = await queryDiaryEntries(store, {
       participant: participant || undefined,
       phase: phase || undefined,
       entryType: entryType || undefined,
@@ -380,19 +397,12 @@ async function handleGetStatistics(
 ): Promise<NextResponse> {
   trace('api.diary.stats', { participant });
 
-  try {
-    const stats = await getDiaryStatistics(participant);
+  const store = await getMwStore();
+  const stats = await getDiaryStatistics(store, participant);
 
-    trace('api.diary.stats.success', { totalEntries: stats.totalEntries });
+  trace('api.diary.stats.success', { totalEntries: stats.totalEntries });
 
-    return NextResponse.json({
-      success: true,
-      stats,
-    });
-  } catch (error: any) {
-    trace('api.diary.stats.error', { error: error.message });
-    throw error;
-  }
+  return NextResponse.json({ success: true, stats });
 }
 
 /**
@@ -403,19 +413,12 @@ async function handleGetPatterns(
 ): Promise<NextResponse> {
   trace('api.diary.patterns', { participant });
 
-  try {
-    const patterns = await findDiaryPatterns(participant);
+  const store = await getMwStore();
+  const patterns = await findDiaryPatterns(store, participant);
 
-    trace('api.diary.patterns.success', patterns);
+  trace('api.diary.patterns.success', patterns);
 
-    return NextResponse.json({
-      success: true,
-      patterns,
-    });
-  } catch (error: any) {
-    trace('api.diary.patterns.error', { error: error.message });
-    throw error;
-  }
+  return NextResponse.json({ success: true, patterns });
 }
 
 /**
@@ -426,29 +429,22 @@ async function handleGetLastEntry(
 ): Promise<NextResponse> {
   trace('api.diary.last', { participant });
 
-  try {
-    const entry = await getLastDiaryEntry(participant);
+  const store = await getMwStore();
+  const entry = await getLastDiaryEntry(store, participant);
 
-    if (!entry) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'No diary entries found',
-        },
-        { status: 404 }
-      );
-    }
-
-    trace('api.diary.last.success', { id: entry.id });
-
-    return NextResponse.json({
-      success: true,
-      entry,
-    });
-  } catch (error: any) {
-    trace('api.diary.last.error', { error: error.message });
-    throw error;
+  if (!entry) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'No diary entries found',
+      },
+      { status: 404 }
+    );
   }
+
+  trace('api.diary.last.success', { id: entry.id });
+
+  return NextResponse.json({ success: true, entry });
 }
 
 /**
@@ -460,32 +456,61 @@ async function handleExport(
 ): Promise<NextResponse> {
   trace('api.diary.export', { format });
 
+  const store = await getMwStore();
+  const entries = await queryDiaryEntries(store, query);
+
+  const content =
+    format === 'summary'
+      ? createJourneySummary(entries)
+      : exportToMarkdown(entries, true);
+
+  trace('api.diary.export.success', {
+    format,
+    entriesCount: entries.length,
+  });
+
+  return new NextResponse(content, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/markdown',
+      'Content-Disposition': `attachment; filename="diary-export-${Date.now()}.md"`,
+    },
+  });
+}
+
+// ============================================================================
+// DELETE Handler - Release a Diary Entry
+// ============================================================================
+
+// DELETE /api/ceremonial-diary?id=<entry-id>
+export async function DELETE(request: NextRequest) {
   try {
-    const entries = await queryDiaryEntries(query);
-
-    let content: string;
-
-    if (format === 'summary') {
-      content = createJourneySummary(entries);
-    } else {
-      content = exportToMarkdown(entries, true);
+    const url = new URL(request.url);
+    const id = url.searchParams.get('id');
+    if (!id) {
+      return NextResponse.json(
+        { error: 'Missing required query param "id"' },
+        { status: 400 }
+      );
     }
 
-    trace('api.diary.export.success', {
-      format,
-      entriesCount: entries.length,
-    });
+    trace('api.diary.delete', { id });
 
-    return new NextResponse(content, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/markdown',
-        'Content-Disposition': `attachment; filename="diary-export-${Date.now()}.md"`,
-      },
-    });
+    const store = await getMwStore();
+    await store.deleteDiaryEntry(id);
+
+    trace('api.diary.delete.success', { id });
+
+    return NextResponse.json({ success: true, id });
   } catch (error: any) {
-    trace('api.diary.export.error', { error: error.message });
-    throw error;
+    trace('api.diary.delete.error', { error: error.message });
+    return NextResponse.json(
+      {
+        error: 'Failed to delete diary entry',
+        message: error.message,
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -493,12 +518,12 @@ async function handleExport(
 // OPTIONS Handler - CORS Support
 // ============================================================================
 
-export async function OPTIONS(request: NextRequest) {
+export async function OPTIONS() {
   return new NextResponse(null, {
     status: 200,
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     },
   });
