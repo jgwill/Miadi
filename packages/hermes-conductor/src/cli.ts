@@ -10,6 +10,7 @@
 // Environment variables:
 //   MIADI_CONDUCTOR_SESSION_ROOT — sessiondata root (preferred; default: /src/_sessiondata)
 //   CONDUCTOR_SESSION_ROOT       — legacy alias, still honored for backward compatibility
+//   MIADI_SESSIONDATA_ROOT       — shared ecosystem override (hooks-core / plan-insight), honored after the conductor vars
 //   CONDUCTOR_SESSION_ID         — session id (default: conductor-default)
 //   CONDUCTOR_LOG_DIR            — directory for per-pane event logs
 

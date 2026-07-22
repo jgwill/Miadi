@@ -16,6 +16,21 @@ test("resolveSessionRoot falls back to legacy CONDUCTOR_SESSION_ROOT when the na
   assert.equal(root, "/legacy/root");
 });
 
+test("resolveSessionRoot honors the shared MIADI_SESSIONDATA_ROOT after the conductor vars", () => {
+  assert.equal(
+    resolveSessionRoot({ MIADI_SESSIONDATA_ROOT: "/shared/root" }),
+    "/shared/root"
+  );
+  // conductor-specific vars still win over the shared override
+  assert.equal(
+    resolveSessionRoot({
+      CONDUCTOR_SESSION_ROOT: "/legacy/root",
+      MIADI_SESSIONDATA_ROOT: "/shared/root"
+    }),
+    "/legacy/root"
+  );
+});
+
 test("resolveSessionRoot uses the default when both vars are absent", () => {
   const root = resolveSessionRoot({});
   assert.equal(root, DEFAULT_SESSION_ROOT);
