@@ -36,7 +36,14 @@ address itself.
 
 ## Directive form
 
-The inline DSL `{{ uri | options }}` renders richer shapes. A card:
+The inline DSL renders richer shapes. Written literally (code regions are
+inert territory — the pre-pass never transforms inside a fence):
+
+```text
+{{ miadi-chronicle://126 | show=card, label="Mila — AI & Indigenous gathering" }}
+```
+
+And rendered live, as a card:
 
 {{ miadi-chronicle://126 | show=card, label="Mila — AI & Indigenous gathering" }}
 

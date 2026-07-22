@@ -63,6 +63,14 @@ framing). `miadi-chronicle://092/126` = "episode 126, arrived at through
 episode 092." Resolvers MUST resolve the target and SHOULD resolve waypoints;
 an unresolvable waypoint does not fail the target.
 
+**Ambiguity rule.** The catalog genuinely holds duplicate numbers (two
+`episode-011`, two `episode-016` folders). When a segment matches more than
+one episode, resolution is deterministic — lexicographically first folder
+name, which is the earliest date — and every other match is surfaced in the
+resolution's `alternates` list. Ambiguity is data, never hidden and never an
+error. The slug rule matches only the true folder slug (the tail after the
+date and `episode-NNN-` prefixes), not arbitrary suffixes.
+
 ### Reserved query parameters
 
 | key | values | role |
@@ -80,6 +88,15 @@ Unknown parameters are preserved, never fatal.
 
 In-episode navigation, passed through to the episode room URL verbatim:
 `#scene=river`, `#verse=3`, `#thread=west-quadrant`.
+
+### Leniency (Postel rule)
+
+The grammar above is what producers SHOULD emit. Parsers accept looser input
+and MUST NOT throw: the scheme matches case-insensitively (RFC 3986), query
+and fragment accept any characters in their slots, and malformed
+percent-escapes (`%zz`, trailing `%`) decode as literal text rather than
+raising. A reference that cannot be parsed at all is simply not a chronicle
+reference.
 
 ---
 
@@ -141,6 +158,19 @@ One rendering pathway (the `a` override) therefore serves both forms. Engines
 that know nothing about miadi render the fallback: links stay links,
 un-preprocessed directives stay literal `{{ … }}` text.
 
+**Inert territory.** Directives inside fenced code blocks (``` / ~~~) or
+inline code spans are never transformed — code that *documents* the DSL must
+stay literal. The pre-pass splits on code regions and rewrites only the prose
+between them.
+
+**Single-line rule.** A directive opens and closes on one line (`wsp` is
+space/tab only). An unclosed `{{` therefore stays literal text instead of
+swallowing every paragraph up to the next `}}` in the document.
+
+**Label safety.** When the fold emits link text, the characters `[`, `]`, `\`
+are backslash-escaped so a label can never close the bracket early or forge a
+different link destination. The raw label still rides in `mc.label`.
+
 ---
 
 ## 4. Resolution API
@@ -176,6 +206,9 @@ Response `200`:
   }
 }
 ```
+
+When a segment matched several episodes, its ref additionally carries
+`"alternates": ["<folder-name>", …]` (§1 ambiguity rule).
 
 - Unparseable URI → `400 { ok:false, error, usage }`.
 - Parseable but unresolvable target → `200` with `resolution.resolved: false`

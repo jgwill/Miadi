@@ -9,9 +9,9 @@ import {
   isMiadiChronicleUri,
   parseMiadiChronicleUri,
   transformDirectives,
-  extractChronicleUris,
 } from '@/app/chronicle/lib/dsl';
-import { resolveChronicleRef, type ChronicleResolution } from '@/app/chronicle/lib/resolveRef';
+import { resolveChronicleRef } from '@/app/chronicle/lib/resolveRef';
+import type { ChronicleEntryView } from '@/app/chronicle/lib/types';
 import { ChronicleRef } from '../components/ChronicleRef';
 
 export const dynamic = 'force-dynamic';
@@ -19,9 +19,10 @@ export const dynamic = 'force-dynamic';
 /**
  * miadi-chronicle:// DSL wiring (rispecs/miadi-chronicle-dsl/SPEC.md):
  * 1. transformDirectives folds `{{ uri | opts }}` into standard links.
- * 2. Every chronicle URI is resolved server-side against the catalog once.
- * 3. The `a` override swaps scheme-matching links for <ChronicleRef>.
- * 4. urlTransform must whitelist the scheme — react-markdown's default
+ * 2. The catalog is loaded once per request; the `a` override resolves each
+ *    scheme-matching href synchronously from the markdown AST, so every link
+ *    form (inline, autolink, reference-style, entity-decoded) gets a chip.
+ * 3. urlTransform must whitelist the scheme — react-markdown's default
  *    strips protocols it does not know, which would blank every href.
  */
 const urlTransform = (url: string) =>
@@ -34,13 +35,14 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
 
   const content = transformDirectives(article.content);
 
-  const chronicleUris = extractChronicleUris(content);
-  const resolutions = new Map<string, ChronicleResolution>();
-  if (chronicleUris.length > 0) {
-    const entries = enrichManifest(await getManifest());
-    for (const uri of chronicleUris) {
-      const parsed = parseMiadiChronicleUri(uri);
-      if (parsed) resolutions.set(uri, resolveChronicleRef(parsed, entries));
+  let entries: ChronicleEntryView[] = [];
+  if (/miadi-chronicle:/i.test(content)) {
+    try {
+      entries = enrichManifest(await getManifest());
+    } catch {
+      // Missing/unreadable chronicle root (e.g. a host without the vessel):
+      // an empty catalog degrades every reference to an unresolved chip
+      // instead of failing the page.
     }
   }
 
@@ -80,15 +82,21 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           remarkPlugins={[remarkGfm]}
           urlTransform={urlTransform}
           components={{
-            a: ({ href, children }) => {
+            a: ({ node: _node, ...props }) => {
+              const { href, children } = props;
               if (isMiadiChronicleUri(href)) {
                 const parsed = parseMiadiChronicleUri(href!);
-                const resolution = parsed && resolutions.get(href!);
-                if (parsed && resolution) {
-                  return <ChronicleRef parsed={parsed} resolution={resolution}>{children}</ChronicleRef>;
+                if (parsed) {
+                  return (
+                    <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>
+                      {children}
+                    </ChronicleRef>
+                  );
                 }
               }
-              return <a href={href}>{children}</a>;
+              // Spread, don't rebuild: `[t](url "title")` titles and GFM
+              // footnote back-ref attributes must survive the override.
+              return <a {...props} />;
             },
           }}
         >

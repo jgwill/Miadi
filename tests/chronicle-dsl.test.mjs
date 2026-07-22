@@ -10,7 +10,7 @@
  */
 
 import { execSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs"
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -20,13 +20,35 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 const outDir = mkdtempSync(join(tmpdir(), "miadi-dsl-test-"))
 
 execSync(
-  `npx tsc app/chronicle/lib/dsl.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
+  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
   { cwd: repoRoot, stdio: "inherit" },
 )
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
+// tsc emits extensionless relative imports; Node ESM requires the .js suffix.
+const emittedResolveRef = join(outDir, "resolveRef.js")
+writeFileSync(
+  emittedResolveRef,
+  readFileSync(emittedResolveRef, "utf8").replace(/from "\.\/dsl"/g, 'from "./dsl.js"'),
+)
 
 const dsl = await import(pathToFileURL(join(outDir, "dsl.js")).href)
 const { parseMiadiChronicleUri, transformDirectives, findDirectives, extractChronicleUris, isMiadiChronicleUri } = dsl
+const { resolveChronicleUri } = await import(pathToFileURL(join(outDir, "resolveRef.js")).href)
+
+/** Fixture mirroring the real catalog's shape — including duplicate numbers. */
+const entry = (name, number, date, extra = {}) => ({
+  name, number, date,
+  nodeId: `chronicle:${name}`, numStr: String(number).padStart(3, "0"),
+  dateShort: date, title: name, structured: true, hasAudioHint: false,
+  direction: "east", theme: "chronicle", arc: "book-i", relations: [], ...extra,
+})
+const ENTRIES = [
+  entry("2026-05-11-episode-011-tushell-portal", 11, "2026-05-11"),
+  entry("2026-05-11-episode-011-two-track-orchestration", 11, "2026-05-11"),
+  entry("2026-06-24-episode-092-relational-accountability-in-practice", 92, "2026-06-24"),
+  entry("2026-07-13-episode-126-mila-ai-indigenous-gathering", 126, "2026-07-13"),
+  entry("2026-05-21-autonomous-foundations-loop", undefined, "2026-05-21"),
+]
 
 let passed = 0
 function test(name, fn) {
@@ -111,6 +133,124 @@ test("extractChronicleUris collects link + directive forms, deduped", () => {
   ].join("\n")
   const uris = extractChronicleUris(md)
   assert.deepEqual(uris.sort(), ["miadi-chronicle://092/126?x=1#f", "miadi-chronicle://126"].sort())
+})
+
+test("malformed percent-escapes decode as literals, never throw", () => {
+  const p = parseMiadiChronicleUri("miadi-chronicle://126?x=%zz&y=%")
+  assert.deepEqual(p.query, { x: "%zz", y: "%" })
+  // directive path must not throw either
+  const out = transformDirectives("{{ miadi-chronicle://126?x=% }}")
+  assert.ok(out.includes("](miadi-chronicle://126?x=%25)"))
+})
+
+test("scheme matches case-insensitively (RFC 3986)", () => {
+  assert.equal(isMiadiChronicleUri("MIADI-CHRONICLE://126"), true)
+  const p = parseMiadiChronicleUri("Miadi-Chronicle://092/126")
+  assert.deepEqual(p.segments, ["092", "126"])
+})
+
+test("unclosed directive stays literal — no prose swallowing", () => {
+  const src =
+    "A {{ miadi-chronicle://126 | show=card\n\nInnocent paragraph.\n\n{{ miadi-chronicle://092 | show=card }} tail"
+  const out = transformDirectives(src)
+  assert.ok(out.includes("Innocent paragraph."))
+  assert.ok(out.startsWith("A {{ miadi-chronicle://126 | show=card"))
+  assert.ok(out.includes("[092](miadi-chronicle://092?mc.show=card) tail"))
+})
+
+test("label metacharacters are escaped — no link forgery", () => {
+  const out = transformDirectives('{{ miadi-chronicle://126 | label="x](https://evil.com)" }}')
+  assert.ok(out.startsWith("[x\\](https://evil.com)]("))
+  assert.ok(out.includes("](miadi-chronicle://126?mc.label=x%5D(https%3A%2F%2Fevil.com)"))
+})
+
+test("extractChronicleUris also catches autolinks", () => {
+  const uris = extractChronicleUris("see <miadi-chronicle://092/126> inline")
+  assert.deepEqual(uris, ["miadi-chronicle://092/126"])
+})
+
+test("directives inside code fences and inline code stay literal", () => {
+  const src = [
+    "prose {{ miadi-chronicle://126 }} more",
+    "```",
+    "{{ miadi-chronicle://092 | show=card }}",
+    "```",
+    "inline `{{ miadi-chronicle://024 }}` stays",
+    "~~~",
+    "{{ miadi-chronicle://011 }}",
+    "~~~",
+  ].join("\n")
+  const out = transformDirectives(src)
+  assert.match(out, /^prose \[126\]\(miadi-chronicle:\/\/126\) more/)
+  assert.ok(out.includes("```\n{{ miadi-chronicle://092 | show=card }}\n```"))
+  assert.ok(out.includes("`{{ miadi-chronicle://024 }}`"))
+  assert.ok(out.includes("~~~\n{{ miadi-chronicle://011 }}\n~~~"))
+})
+
+console.log("\nmiadi-chronicle resolver")
+
+test("resolves journey 092/126 with waypoint", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://092/126#scene=river", ENTRIES)
+  assert.equal(resolution.resolved, true)
+  assert.equal(resolution.target.number, 126)
+  assert.equal(resolution.target.route, "/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering#scene=river")
+  assert.equal(resolution.waypoints.length, 1)
+  assert.equal(resolution.waypoints[0].number, 92)
+  assert.equal(resolution.waypoints[0].route, "/chronicle/2026-06-24-episode-092-relational-accountability-in-practice")
+})
+
+test("zero-padding ignored on number match", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://092", ENTRIES)
+  assert.equal(resolution.target.matchedBy, "number")
+  assert.equal(resolution.target.number, 92)
+})
+
+test("duplicate numbers resolve deterministically with alternates", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://011", ENTRIES)
+  assert.equal(resolution.resolved, true)
+  assert.equal(resolution.target.name, "2026-05-11-episode-011-tushell-portal")
+  assert.deepEqual(resolution.target.alternates, ["2026-05-11-episode-011-two-track-orchestration"])
+})
+
+test("slug matches only the true folder tail", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://mila-ai-indigenous-gathering", ENTRIES)
+  assert.equal(resolution.target.matchedBy, "slug")
+  assert.equal(resolution.target.number, 126)
+  // suffix of a slug must NOT match ("gathering" is not the folder slug)
+  const loose = resolveChronicleUri("miadi-chronicle://gathering", ENTRIES)
+  assert.equal(loose.resolution.resolved, false)
+})
+
+test("non-episode folder resolves by its slug", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://autonomous-foundations-loop", ENTRIES)
+  assert.equal(resolution.target.matchedBy, "slug")
+  assert.equal(resolution.target.name, "2026-05-21-autonomous-foundations-loop")
+})
+
+test("date match", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://2026-07-13", ENTRIES)
+  assert.equal(resolution.target.matchedBy, "date")
+  assert.equal(resolution.target.number, 126)
+})
+
+test("folder-name match wins over everything", () => {
+  const { resolution } = resolveChronicleUri(
+    "miadi-chronicle://2026-05-11-episode-011-two-track-orchestration", ENTRIES)
+  assert.equal(resolution.target.matchedBy, "folder-name")
+  assert.equal(resolution.target.alternates, undefined)
+})
+
+test("unresolvable waypoint does not fail the target", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://999/126", ENTRIES)
+  assert.equal(resolution.resolved, true)
+  assert.equal(resolution.target.number, 126)
+  assert.equal(resolution.waypoints[0].resolved, false)
+})
+
+test("unresolvable target reports resolved:false", () => {
+  const { resolution } = resolveChronicleUri("miadi-chronicle://999/does-not-exist", ENTRIES)
+  assert.equal(resolution.resolved, false)
+  assert.equal(resolution.target.resolved, false)
 })
 
 rmSync(outDir, { recursive: true, force: true })

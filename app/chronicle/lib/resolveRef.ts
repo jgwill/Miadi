@@ -25,6 +25,13 @@ export interface ResolvedEpisodeRef {
   theme?: string
   /** App route to the episode room, fragment already attached for targets. */
   route?: string
+  /**
+   * Folder names of OTHER episodes the segment also matched. The catalog
+   * really does hold duplicate numbers (two episode-011, two episode-016);
+   * resolution stays deterministic (lexicographically first folder name,
+   * i.e. earliest date) and the ambiguity is surfaced instead of hidden.
+   */
+  alternates?: string[]
 }
 
 export interface ChronicleResolution {
@@ -34,27 +41,53 @@ export interface ChronicleResolution {
   waypoints: ResolvedEpisodeRef[]
 }
 
-function matchSegment(
-  segment: string,
-  entries: ChronicleEntryView[],
-): { entry: ChronicleEntryView; matchedBy: MatchedBy } | null {
+/** Folder-name tail after date and episode-number prefixes: the true slug.
+ *  "2026-07-13-episode-126-mila-ai-indigenous-gathering" → "mila-ai-indigenous-gathering"
+ *  "2026-05-21-autonomous-foundations-loop"              → "autonomous-foundations-loop" */
+function folderSlug(name: string): string {
+  return name.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/^episode-\d+-*/, "")
+}
+
+interface SegmentMatch {
+  entry: ChronicleEntryView
+  matchedBy: MatchedBy
+  alternates?: string[]
+}
+
+/** Deterministic pick over possibly-multiple matches: lexicographically first
+ *  folder name (= earliest date), remaining matches surfaced as alternates. */
+function pick(matches: ChronicleEntryView[], matchedBy: MatchedBy): SegmentMatch | null {
+  if (matches.length === 0) return null
+  const sorted = [...matches].sort((a, b) => a.name.localeCompare(b.name))
+  return {
+    entry: sorted[0],
+    matchedBy,
+    alternates: sorted.length > 1 ? sorted.slice(1).map((e) => e.name) : undefined,
+  }
+}
+
+function matchSegment(segment: string, entries: ChronicleEntryView[]): SegmentMatch | null {
   const exact = entries.find((e) => e.name === segment)
   if (exact) return { entry: exact, matchedBy: "folder-name" }
 
   if (/^\d+$/.test(segment)) {
     const num = parseInt(segment, 10)
-    const byNumber = entries.find((e) => e.number === num)
-    if (byNumber) return { entry: byNumber, matchedBy: "number" }
+    const byNumber = pick(entries.filter((e) => e.number === num), "number")
+    if (byNumber) return byNumber
   }
 
-  const bySlug = entries.find(
-    (e) => e.slug === segment || e.name.endsWith(`-${segment}`),
+  const bySlug = pick(
+    entries.filter((e) => e.slug === segment || folderSlug(e.name) === segment),
+    "slug",
   )
-  if (bySlug) return { entry: bySlug, matchedBy: "slug" }
+  if (bySlug) return bySlug
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(segment)) {
-    const byDate = entries.find((e) => e.date === segment || e.name.startsWith(segment))
-    if (byDate) return { entry: byDate, matchedBy: "date" }
+    const byDate = pick(
+      entries.filter((e) => e.date === segment || e.name.startsWith(`${segment}-`)),
+      "date",
+    )
+    if (byDate) return byDate
   }
 
   return null
@@ -62,11 +95,11 @@ function matchSegment(
 
 function toRef(
   segment: string,
-  match: { entry: ChronicleEntryView; matchedBy: MatchedBy } | null,
+  match: SegmentMatch | null,
   fragment?: string,
 ): ResolvedEpisodeRef {
   if (!match) return { segment, resolved: false }
-  const { entry, matchedBy } = match
+  const { entry, matchedBy, alternates } = match
   const fragmentPart = fragment ? `#${fragment}` : ""
   return {
     segment,
@@ -79,6 +112,7 @@ function toRef(
     direction: entry.direction,
     theme: entry.theme,
     route: `/chronicle/${encodeURIComponent(entry.name)}${fragmentPart}`,
+    alternates,
   }
 }
 

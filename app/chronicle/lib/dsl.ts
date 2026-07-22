@@ -19,12 +19,15 @@ export const OPTION_PREFIX = "mc."
 
 // Numbered groups (repo tsc target is ES6; named groups need ES2018):
 // URI_RE      → [1]=path  [2]=query  [3]=fragment
-// DIRECTIVE_RE → [1]=uri  [2]=opts
+// The scheme is case-insensitive per RFC 3986; the path is not.
 const URI_RE =
-  /^miadi-chronicle:\/\/([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)(?:\?([^#]*))?(?:#(.*))?$/
+  /^miadi-chronicle:\/\/([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)(?:\?([^#]*))?(?:#(.*))?$/i
 
+// DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
+// letting the option tail cross newlines made an unclosed `{{` swallow every
+// following paragraph up to the next `}}` in the document.
 const DIRECTIVE_RE =
-  /\{\{\s*(miadi-chronicle:\/\/[^|}\s]+)\s*(?:\|\s*([^}]*?))?\s*\}\}/g
+  /\{\{[ \t]*(miadi-chronicle:\/\/[^|}\s]+)[ \t]*(?:\|[ \t]*([^}\n]*?))?[ \t]*\}\}/gi
 
 export interface ParsedChronicleUri {
   /** The full original URI. */
@@ -42,7 +45,17 @@ export interface ParsedChronicleUri {
 }
 
 export function isMiadiChronicleUri(href: string | undefined): boolean {
-  return typeof href === "string" && href.startsWith(MIADI_CHRONICLE_SCHEME)
+  return typeof href === "string" && /^miadi-chronicle:/i.test(href)
+}
+
+/** decodeURIComponent that shrugs at malformed escapes ("%zz", trailing "%")
+ *  instead of throwing — the parse contract is "never throws". */
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
 }
 
 /** Parse one URI. Returns null on anything malformed — never throws. */
@@ -57,8 +70,8 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
     for (const pair of rawQuery.split("&")) {
       if (!pair) continue
       const eq = pair.indexOf("=")
-      const key = decodeURIComponent(eq === -1 ? pair : pair.slice(0, eq))
-      const value = eq === -1 ? "" : decodeURIComponent(pair.slice(eq + 1))
+      const key = safeDecode(eq === -1 ? pair : pair.slice(0, eq))
+      const value = eq === -1 ? "" : safeDecode(pair.slice(eq + 1))
       if (key.startsWith(OPTION_PREFIX)) options[key.slice(OPTION_PREFIX.length)] = value
       else query[key] = value
     }
@@ -107,43 +120,65 @@ export function findDirectives(text: string): DirectiveMatch[] {
   return out
 }
 
+// Fenced blocks and inline code spans are inert territory: directives inside
+// them must stay literal (SPEC §3 — Markdown fallback). The capture group
+// makes String.split return code parts at odd indices.
+const CODE_SPAN_RE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g
+
+function rewriteDirective(raw: string, uriGroup: string, optsGroup?: string): string {
+  const parsed = parseMiadiChronicleUri(uriGroup)
+  if (!parsed) return raw
+  const options = parseOptionTail(optsGroup)
+  const label = options.label || parsed.episodePath
+
+  const params: string[] = []
+  for (const [k, v] of Object.entries(parsed.query)) {
+    params.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+  }
+  // label rides along as mc.label even though it is also the link text, so
+  // API consumers resolving the folded URI see the same display intent.
+  for (const [k, v] of Object.entries({ ...parsed.options, ...options })) {
+    params.push(`${OPTION_PREFIX}${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+  }
+
+  const queryPart = params.length ? `?${params.join("&")}` : ""
+  const fragmentPart = parsed.fragment ? `#${parsed.fragment}` : ""
+  // Escape link-text metacharacters so a label like `Fig. 2] notes` (or a
+  // hostile `x](https://…)`) cannot close the bracket early and forge a link.
+  const safeLabel = label.replace(/([\\\[\]])/g, "\\$1")
+  return `[${safeLabel}](miadi-chronicle://${parsed.episodePath}${queryPart}${fragmentPart})`
+}
+
 /**
  * Markdown pre-pass: rewrite each `{{ uri | opts }}` directive into a
  * standard markdown link, folding options into the URI as mc.* params:
  *   {{ miadi-chronicle://126 | show=card, label="Mila" }}
  *   → [Mila](miadi-chronicle://126?mc.show=card&mc.label=Mila)
- * Invalid URIs are left as literal text (graceful degradation).
+ * Invalid URIs, and directives inside code fences or inline code spans, are
+ * left as literal text (graceful degradation).
  */
 export function transformDirectives(markdown: string): string {
-  return markdown.replace(DIRECTIVE_RE, (raw, uriGroup: string, optsGroup?: string) => {
-    const parsed = parseMiadiChronicleUri(uriGroup)
-    if (!parsed) return raw
-    const options = parseOptionTail(optsGroup)
-    const label = options.label || parsed.episodePath
-
-    const params: string[] = []
-    for (const [k, v] of Object.entries(parsed.query)) {
-      params.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-    }
-    for (const [k, v] of Object.entries({ ...parsed.options, ...options })) {
-      if (k === "label" && v === label) {
-        // label is already the link text; still carried for API consumers
-      }
-      params.push(`${OPTION_PREFIX}${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-    }
-
-    const queryPart = params.length ? `?${params.join("&")}` : ""
-    const fragmentPart = parsed.fragment ? `#${parsed.fragment}` : ""
-    return `[${label}](miadi-chronicle://${parsed.episodePath}${queryPart}${fragmentPart})`
-  })
+  return markdown
+    .split(CODE_SPAN_RE)
+    .map((part, i) =>
+      i % 2 === 1 ? part : part.replace(DIRECTIVE_RE, rewriteDirective),
+    )
+    .join("")
 }
 
-/** Collect every chronicle reference (link-form hrefs must be added by caller). */
+/**
+ * Collect chronicle references for embedding/metadata consumers. Covers the
+ * directive form, inline links `[t](uri)`, and autolinks `<uri>`. It is a
+ * text-level HINT, not the render path: reference-style links and character
+ * references need a real markdown parse, which the articles renderer does —
+ * rendering resolves from the AST-provided href, never from this list.
+ */
 export function extractChronicleUris(markdown: string): string[] {
   const uris = new Set<string>()
   for (const d of findDirectives(markdown)) uris.add(d.uri)
-  // Link form: [text](miadi-chronicle://…)
-  const LINK_RE = /\]\((miadi-chronicle:\/\/[^)\s]+)\)/g
+  const LINK_RE = /\]\((miadi-chronicle:\/\/[^)\s]+)\)/gi
   for (const m of markdown.matchAll(LINK_RE)) uris.add(m[1])
+  const AUTOLINK_RE = /<(miadi-chronicle:\/\/[^>\s]+)>/gi
+  for (const m of markdown.matchAll(AUTOLINK_RE)) uris.add(m[1])
   return [...uris]
 }

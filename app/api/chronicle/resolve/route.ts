@@ -41,8 +41,12 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const manifest = await getManifest()
-  const entries = enrichManifest(manifest)
+  // Missing/unreadable chronicle root degrades to an empty catalog: the URI
+  // still parses, resolution reports resolved:false — data, not a 500.
+  let entries: ReturnType<typeof enrichManifest> = []
+  try {
+    entries = enrichManifest(await getManifest())
+  } catch {}
   const resolution = resolveChronicleRef(parsed, entries)
 
   return NextResponse.json({
