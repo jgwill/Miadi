@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import SwaggerUI from "swagger-ui-react"
 import "swagger-ui-react/swagger-ui.css"
-import yaml from "js-yaml"
+import * as yaml from "js-yaml"
 
 export default function SwaggerUIPage() {
   const [isClient, setIsClient] = useState(false)
