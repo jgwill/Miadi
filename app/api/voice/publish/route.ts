@@ -1,7 +1,7 @@
 // POST /api/voice/publish — the "publish voice" entry point.
 // { text, persona?, lang?, source?, project_path? } → produce() → 201 { message }.
 import { NextResponse } from "next/server";
-import { produce } from "@miadi/voice";
+import { produce, isKnownPersona, MAX_TEXT_LENGTH, MAX_FIELD_LENGTH } from "@miadi/voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +19,18 @@ export async function POST(req: Request) {
   if (!text.trim()) {
     return NextResponse.json({ error: "text is required" }, { status: 400 });
   }
+  if (text.length > MAX_TEXT_LENGTH) {
+    return NextResponse.json(
+      { error: `text exceeds ${MAX_TEXT_LENGTH} characters` },
+      { status: 400 },
+    );
+  }
+  if (b.persona !== undefined && (typeof b.persona !== "string" || !isKnownPersona(b.persona))) {
+    return NextResponse.json({ error: "unknown persona" }, { status: 400 });
+  }
+  if (b.source !== undefined && (typeof b.source !== "string" || b.source.length > MAX_FIELD_LENGTH)) {
+    return NextResponse.json({ error: "invalid source" }, { status: 400 });
+  }
 
   const lang = b.lang === "fr" || b.lang === "en" ? b.lang : undefined;
 
@@ -32,9 +44,8 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ message }, { status: 201 });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Producer failed" },
-      { status: 500 },
-    );
+    const msg = e instanceof Error ? e.message : "Producer failed";
+    const status = /timed out/i.test(msg) ? 504 : 500;
+    return NextResponse.json({ error: msg }, { status });
   }
 }

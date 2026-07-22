@@ -1,7 +1,7 @@
 // @miadi/voice — the reusable voice layer for the Assembly-Voice absorption.
 export * from "./types";
 export { ASSEMBLY_PERSONAS, PERSONA_IDS, getPersona } from "./personas";
-export { VOICE_MAP, resolveVoice } from "./voice-map";
+export { VOICE_MAP, resolveVoice, isKnownPersona } from "./voice-map";
 export {
   type AudioStore,
   type AudioFetch,
@@ -18,7 +18,14 @@ export {
   KvVoiceLedger,
   getLedger,
 } from "./ledger";
-export { produce, type ProduceOptions, type ProduceDeps } from "./producer";
+export {
+  produce,
+  sanitizePwd,
+  MAX_TEXT_LENGTH,
+  MAX_FIELD_LENGTH,
+  type ProduceOptions,
+  type ProduceDeps,
+} from "./producer";
 export {
   AssemblyVoiceAdapter,
   getAssemblyVoiceAdapter,

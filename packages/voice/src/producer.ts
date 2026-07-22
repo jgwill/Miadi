@@ -32,6 +32,25 @@ export interface ProduceDeps {
 /** Personas the verbatim Python engine accepts via --persona (argparse choices). */
 const PYTHON_KNOWN_PERSONAS = new Set(Object.keys(VOICE_MAP.persona_to_lang));
 
+/** Hard cap on spoken text (shared by routes for the 400 boundary check). */
+export const MAX_TEXT_LENGTH = Number(process.env.ASSEMBLY_VOICE_MAX_TEXT || 4000);
+
+/** Max length for opaque trace/source strings (session/pane/pack ids, source). */
+export const MAX_FIELD_LENGTH = 200;
+
+/** Subprocess wall-clock budget for the Edge-TTS engine. */
+const TTS_TIMEOUT_MS = Number(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS || 120_000);
+
+/** A `pwd` safe to embed in `cd <pwd>` / `ssh … "cd <pwd> && exec bash"` copy
+ *  strings: absolute-path-ish, no spaces or shell metacharacters. Returns the
+ *  value if valid, else undefined (caller falls back to a trusted default). */
+export function sanitizePwd(candidate?: string | null): string | undefined {
+  if (typeof candidate !== "string") return undefined;
+  const v = candidate.trim();
+  if (!v || v.length > 512) return undefined;
+  return /^[A-Za-z0-9._/~-]+$/.test(v) ? v : undefined;
+}
+
 function scriptPath(): string {
   // Prefer an explicit absolute path (survives Next bundling, where
   // import.meta.url points into .next/ and the relative walk would miss).
@@ -77,6 +96,8 @@ export async function produce(
 ): Promise<VoiceMessage> {
   const text = (opts.text ?? "").trim();
   if (!text) throw new Error("text is required");
+  if (text.length > MAX_TEXT_LENGTH)
+    throw new Error(`text exceeds ${MAX_TEXT_LENGTH} characters`);
 
   const store = deps.store ?? getAudioStore();
   const ledger = deps.ledger ?? getLedger();
@@ -86,27 +107,37 @@ export async function produce(
     lang: opts.lang,
   });
   const source: VoiceSource = opts.source ?? "agent";
+  const safeProjectPath = sanitizePwd(opts.projectPath);
 
   const root = await fs.mkdtemp(path.join(tmpDirBase(), "assembly-voice-"));
   try {
     const args = [scriptPath(), "--text", text, "--lang", lang, "--source", source];
     if (PYTHON_KNOWN_PERSONAS.has(persona)) args.push("--persona", persona);
-    if (opts.projectPath) args.push("--project-path", opts.projectPath);
+    if (safeProjectPath) args.push("--project-path", safeProjectPath);
 
-    await execFileAsync(python(), args, {
-      cwd: root,
-      env: {
-        ...process.env,
-        // Confine the engine to the throwaway temp root. Override the audio dir
-        // and manifest to RELATIVE names so a Node-level absolute
-        // ASSEMBLY_VOICE_AUDIO_DIR (the LocalAudioStore target) does not make
-        // the engine write straight into the store and skip the lift step.
-        ASSEMBLY_VOICE_ROOT: root,
-        ASSEMBLY_VOICE_AUDIO_DIR: "audio",
-        ASSEMBLY_VOICE_MESSAGES_FILE: "messages.json",
-      },
-      maxBuffer: 1024 * 1024,
-    });
+    try {
+      await execFileAsync(python(), args, {
+        cwd: root,
+        env: {
+          ...process.env,
+          // Confine the engine to the throwaway temp root. Override the audio dir
+          // and manifest to RELATIVE names so a Node-level absolute
+          // ASSEMBLY_VOICE_AUDIO_DIR (the LocalAudioStore target) does not make
+          // the engine write straight into the store and skip the lift step.
+          ASSEMBLY_VOICE_ROOT: root,
+          ASSEMBLY_VOICE_AUDIO_DIR: "audio",
+          ASSEMBLY_VOICE_MESSAGES_FILE: "messages.json",
+        },
+        maxBuffer: 1024 * 1024,
+        timeout: TTS_TIMEOUT_MS,
+      });
+    } catch (e) {
+      const err = e as NodeJS.ErrnoException & { killed?: boolean; signal?: string };
+      if (err.killed || err.signal === "SIGTERM" || err.code === "ETIMEDOUT") {
+        throw new Error(`TTS engine timed out after ${TTS_TIMEOUT_MS}ms`);
+      }
+      throw e;
+    }
 
     const entry = await readLastEntry(root);
     const audioAbs = path.join(root, entry.audio_file);
@@ -115,10 +146,12 @@ export async function produce(
     const key = `${entry.id}.mp3`;
     const putResult = await store.put(key, bytes, "audio/mpeg");
 
+    // pwd is embedded in copy-to-clipboard shell strings — only sanitized,
+    // trusted values may reach it (never raw client input or the engine's cwd).
     const pwd =
-      opts.projectPath ||
-      process.env.ASSEMBLY_VOICE_DEFAULT_PWD ||
-      entry.pwd ||
+      safeProjectPath ??
+      sanitizePwd(process.env.ASSEMBLY_VOICE_DEFAULT_PWD) ??
+      sanitizePwd(entry.pwd) ??
       process.cwd();
 
     const metadata: Record<string, unknown> = { voice, ...(opts.metadata ?? {}) };
@@ -136,7 +169,7 @@ export async function produce(
       source,
       metadata,
     };
-    if (opts.projectPath) record.project_path = opts.projectPath;
+    if (safeProjectPath) record.project_path = safeProjectPath;
 
     await ledger.append(record);
     return record;

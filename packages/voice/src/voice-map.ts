@@ -29,6 +29,13 @@ export const VOICE_MAP: VoiceMap = {
   },
 };
 
+/** A persona the producer/engine actually accepts (has a voice mapping). Used
+ *  by routes to reject an unknown persona at the 400 boundary rather than
+ *  silently falling back to the language default. */
+export function isKnownPersona(persona: string): boolean {
+  return Object.prototype.hasOwnProperty.call(VOICE_MAP.persona_to_lang, persona);
+}
+
 /**
  * Resolve (lang, persona, voice) the same way tts-generate.py does:
  *   lang    = explicit lang | persona's default lang | "fr"

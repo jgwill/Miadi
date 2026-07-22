@@ -3,7 +3,13 @@
 // Voice channel adapter, and returns the delivery manifest. `?dry_run=1` (or
 // body `{ dry_run: true }`) produces a manifest with no live TTS/network.
 import { NextResponse } from "next/server";
-import { getAssemblyVoiceAdapter, type AudioReviewRequest } from "@miadi/voice";
+import {
+  getAssemblyVoiceAdapter,
+  isKnownPersona,
+  MAX_TEXT_LENGTH,
+  MAX_FIELD_LENGTH,
+  type AudioReviewRequest,
+} from "@miadi/voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +22,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
   const b = (body ?? {}) as Record<string, unknown>;
+
+  const text = typeof b.text === "string" ? b.text : "";
+  if (!text.trim()) {
+    return NextResponse.json({ error: "text is required" }, { status: 400 });
+  }
+  if (text.length > MAX_TEXT_LENGTH) {
+    return NextResponse.json(
+      { error: `text exceeds ${MAX_TEXT_LENGTH} characters` },
+      { status: 400 },
+    );
+  }
+  if (b.persona !== undefined && (typeof b.persona !== "string" || !isKnownPersona(b.persona))) {
+    return NextResponse.json({ error: "unknown persona" }, { status: 400 });
+  }
+  for (const f of ["target", "source_session_id", "plan_pane_id", "review_pack_id"] as const) {
+    const v = b[f];
+    if (v !== undefined && (typeof v !== "string" || v.length > MAX_FIELD_LENGTH)) {
+      return NextResponse.json({ error: `invalid ${f}` }, { status: 400 });
+    }
+  }
 
   const url = new URL(req.url);
   const dryRun = url.searchParams.get("dry_run") === "1" || b.dry_run === true;
