@@ -4,7 +4,6 @@
   "description": "Miadi voice layer — Edge-TTS producer, persona/voice map, KV-backed ledger, and the #457 channel adapter (Assembly-Voice absorption).",
   "license": "MIT",
   "author": "Miadi",
-  "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -18,6 +17,29 @@
     "scripts",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/voice"
+  },
+  "keywords": [
+    "miadi",
+    "voice",
+    "tts",
+    "edge-tts",
+    "assembly-voice",
+    "personas",
+    "channel-adapter"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.38.0"
+  },
+  "optionalDependencies": {
+    "@vercel/blob": "^2.6.1"
+  },
   "scripts": {
     "type-check": "../../node_modules/.bin/tsc -p tsconfig.json --noEmit"
   },
