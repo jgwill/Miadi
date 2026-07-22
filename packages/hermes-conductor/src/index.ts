@@ -61,3 +61,6 @@ export {
 
 // hooks-core sink
 export { recordTerminalEvent, type HooksSinkOptions } from "./hooksSink";
+
+// Environment resolution
+export { DEFAULT_SESSION_ROOT, resolveSessionRoot } from "./env";

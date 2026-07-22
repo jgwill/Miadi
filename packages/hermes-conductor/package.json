@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hermes-conductor",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.",
   "keywords": [
     "hermes",

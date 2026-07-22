@@ -8,14 +8,17 @@
 //   hermes-conductor help     — show this help
 //
 // Environment variables:
-//   CONDUCTOR_SESSION_ROOT  — sessiondata root (default: /src/_sessiondata)
-//   CONDUCTOR_SESSION_ID    — session id (default: conductor-default)
-//   CONDUCTOR_LOG_DIR       — directory for per-pane event logs
+//   MIADI_CONDUCTOR_SESSION_ROOT — sessiondata root (preferred; default: /src/_sessiondata)
+//   CONDUCTOR_SESSION_ROOT       — legacy alias, still honored for backward compatibility
+//   CONDUCTOR_SESSION_ID         — session id (default: conductor-default)
+//   CONDUCTOR_LOG_DIR            — directory for per-pane event logs
 
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const SESSION_ROOT = process.env["CONDUCTOR_SESSION_ROOT"] ?? "/src/_sessiondata";
+import { resolveSessionRoot } from "./env";
+
+const SESSION_ROOT = resolveSessionRoot();
 const SESSION_ID = process.env["CONDUCTOR_SESSION_ID"] ?? "conductor-default";
 const LOG_DIR = process.env["CONDUCTOR_LOG_DIR"] ?? join(SESSION_ROOT, SESSION_ID);
 
@@ -30,7 +33,7 @@ function help(): void {
     "  help      Show this help",
     "",
     "Environment:",
-    `  CONDUCTOR_SESSION_ROOT  (${SESSION_ROOT})`,
+    `  MIADI_CONDUCTOR_SESSION_ROOT  (${SESSION_ROOT})  [legacy: CONDUCTOR_SESSION_ROOT]`,
     `  CONDUCTOR_SESSION_ID    (${SESSION_ID})`,
     `  CONDUCTOR_LOG_DIR       (${LOG_DIR})`,
     "",

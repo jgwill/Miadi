@@ -162,9 +162,12 @@ CONDUCTOR_SESSION_ID=my-board hermes-conductor mux | bash
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CONDUCTOR_SESSION_ROOT` | `/src/_sessiondata` | sessiondata root (hooks-core compatible) |
+| `MIADI_CONDUCTOR_SESSION_ROOT` | `/src/_sessiondata` | sessiondata root (hooks-core compatible). **Preferred** namespaced variable. |
+| `CONDUCTOR_SESSION_ROOT` | `/src/_sessiondata` | Legacy alias for the session root, still supported for backward compatibility. Used only when `MIADI_CONDUCTOR_SESSION_ROOT` is unset or empty. |
 | `CONDUCTOR_SESSION_ID`   | `conductor-default` | session id for the board |
-| `CONDUCTOR_LOG_DIR`      | `$CONDUCTOR_SESSION_ROOT/$CONDUCTOR_SESSION_ID` | per-pane event log directory |
+| `CONDUCTOR_LOG_DIR`      | `$MIADI_CONDUCTOR_SESSION_ROOT/$CONDUCTOR_SESSION_ID` | per-pane event log directory |
+
+Session-root resolution precedence: `MIADI_CONDUCTOR_SESSION_ROOT` (if set and non-empty) → `CONDUCTOR_SESSION_ROOT` (if set and non-empty) → default `/src/_sessiondata`.
 
 ---
 
