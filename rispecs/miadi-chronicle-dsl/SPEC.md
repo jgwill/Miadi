@@ -1,0 +1,214 @@
+# miadi-chronicle:// URI Scheme & Inline DSL — v1 Contract
+
+> Status: **implemented v1** (2026-07-22) · Surface: `app/articles` → `app/chronicle`
+> Origin: miadi-dsl remote-control session; derived from the episodic-memory
+> Chronicle direction (jgwill/Miadi#506 catalog work).
+
+The **miadi-chronicle** scheme is a URI and inline-DSL used to address and
+navigate episodes in the Chronicle, and to let Markdown text drive rendering
+and (later) memory operations. It follows the generic URI model from RFC 3986
+so existing parsers can handle it, while defining its own episode-oriented
+path, query, and fragment semantics.
+
+---
+
+## 1. URI scheme
+
+### Shape
+
+```text
+miadi-chronicle://episode-path[?query][#fragment]
+```
+
+Examples (all resolvable against the live catalog):
+
+```text
+miadi-chronicle://126
+miadi-chronicle://092/126
+miadi-chronicle://092/126?view=wheel&agent=self#scene=river
+miadi-chronicle://2026-07-13-episode-126-mila-ai-indigenous-gathering
+```
+
+### Grammar (BNF-style, RFC 3986-aligned)
+
+```bnf
+miadi-uri      ::= "miadi-chronicle://" episode-path [ "?" query ] [ "#" fragment ]
+
+episode-path   ::= segment *( "/" segment )
+segment        ::= 1*( unreserved )
+
+query          ::= param *( "&" param )
+param          ::= key [ "=" value ]
+key            ::= 1*( unreserved / "." )
+value          ::= 1*( unreserved / "/" )
+
+fragment       ::= 1*( unreserved / "/" / "?" / "=" / "&" )
+
+unreserved     ::= ALPHA / DIGIT / "-" / "." / "_" / "~"
+```
+
+### Path semantics (v1 — grounded in the real catalog)
+
+The chronicle root holds folders named `YYYY-MM-DD-episode-NNN-slug`. A
+`segment` addresses one episode by, in **match precedence** order:
+
+1. **folder name** — exact match (`2026-07-13-episode-126-mila-ai-indigenous-gathering`)
+2. **episode number** — bare integer, zero-padding ignored (`126`, `092`)
+3. **slug** — the catalog `slug` field or the folder-name tail (`mila-ai-indigenous-gathering`)
+4. **date** — `YYYY-MM-DD`; first episode of that date (`2026-07-13`)
+
+A multi-segment path is a **journey**: the **last** segment is the *target*
+episode; every preceding segment is a *context waypoint* (lineage, echo,
+framing). `miadi-chronicle://092/126` = "episode 126, arrived at through
+episode 092." Resolvers MUST resolve the target and SHOULD resolve waypoints;
+an unresolvable waypoint does not fail the target.
+
+### Reserved query parameters
+
+| key | values | role |
+| --- | --- | --- |
+| `view` | `wheel` \| `list` \| `timeline` \| `map` \| `room` | which viewer renders the target |
+| `agent` | free | viewpoint / renderer identity |
+| `relation` | `echo-of` \| `counterpart` \| `preceded-by` \| … | typed relation the reference asserts |
+| `lens` | `emotional` \| `spatial` \| `ceremonial` \| … | interpretive lens |
+| `mood` | free | affective hint |
+| `mc.*` | see §3 | rendering options folded in by the directive pre-pass |
+
+Unknown parameters are preserved, never fatal.
+
+### Fragment
+
+In-episode navigation, passed through to the episode room URL verbatim:
+`#scene=river`, `#verse=3`, `#thread=west-quadrant`.
+
+---
+
+## 2. Markdown link form
+
+Any Markdown link whose URL uses the scheme is an episode reference:
+
+```markdown
+[gentle river walk](miadi-chronicle://092/126?mood=soft&agent=self#scene=river)
+```
+
+Rendering (articles surface):
+
+- The ReactMarkdown `a` override detects the scheme and renders a
+  **ChronicleRef chip**: direction-colored, `⟐ ep NNN` badge + label, linking
+  to `/chronicle/<folder-name>[#fragment]`.
+- react-markdown ≥9 strips unknown protocols via `defaultUrlTransform`; the
+  articles page supplies a `urlTransform` that whitelists `miadi-chronicle:`.
+- Unresolved references degrade to a muted "broken reference" chip — never a
+  hard error (spec rule: graceful degradation).
+
+---
+
+## 3. Inline directive form (embedded DSL)
+
+### Syntax
+
+```text
+{{ miadi-chronicle://episode-path[?query][#fragment] [| option-list] }}
+```
+
+```bnf
+directive   ::= "{{" wsp* miadi-uri wsp* [ "|" wsp* option-list ] wsp* "}}"
+option-list ::= option *( wsp* "," wsp* option )
+option      ::= opt-key "=" opt-value
+opt-value   ::= '"' text-no-quote '"' / 1*( unreserved / "/" )
+```
+
+### Options (v1)
+
+| option | values | effect |
+| --- | --- | --- |
+| `show` | `chip` (default) \| `card` | inline chip vs. block episode card (title, date, direction, theme) |
+| `label` | quoted string | display label override |
+| `highlight` | `true`/`false` | emphasized border |
+
+### Mechanism — single-channel fold-in
+
+The directive pre-pass (`transformDirectives`) runs **before** Markdown
+parsing and rewrites each directive into a standard link, folding options into
+the URI query under the reserved `mc.` prefix:
+
+```text
+{{ miadi-chronicle://126 | show=card, label="Mila gathering" }}
+→ [Mila gathering](miadi-chronicle://126?mc.show=card&mc.label=Mila%20gathering)
+```
+
+One rendering pathway (the `a` override) therefore serves both forms. Engines
+that know nothing about miadi render the fallback: links stay links,
+un-preprocessed directives stay literal `{{ … }}` text.
+
+---
+
+## 4. Resolution API
+
+`GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle URI>`
+
+Implemented at `app/api/chronicle/resolve/route.ts`. The fragment survives
+because the whole URI travels url-encoded inside the `uri` query parameter.
+
+Response `200`:
+
+```jsonc
+{
+  "ok": true,
+  "uri": "miadi-chronicle://092/126#scene=river",
+  "parsed": {
+    "episodePath": "092/126",
+    "segments": ["092", "126"],
+    "query": {},
+    "options": {},          // mc.* folded options
+    "fragment": "scene=river"
+  },
+  "resolution": {
+    "resolved": true,
+    "matchedBy": "number",  // folder-name | number | slug | date
+    "target": {
+      "name": "2026-07-13-episode-126-mila-ai-indigenous-gathering",
+      "number": 126, "title": "…", "date": "2026-07-13",
+      "direction": "…", "theme": "…",
+      "route": "/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering#scene=river"
+    },
+    "waypoints": [ { "segment": "092", "resolved": true, "name": "…", "route": "…" } ]
+  }
+}
+```
+
+- Unparseable URI → `400 { ok:false, error, usage }`.
+- Parseable but unresolvable target → `200` with `resolution.resolved: false`
+  (a broken reference is data, not a server error).
+- No `uri` param → `400` with a usage document (self-describing endpoint).
+
+---
+
+## 5. Module map
+
+| concern | file |
+| --- | --- |
+| parser (pure, no deps) | `app/chronicle/lib/dsl.ts` |
+| resolver (catalog match) | `app/chronicle/lib/resolveRef.ts` |
+| HTTP resolution API | `app/api/chronicle/resolve/route.ts` |
+| chip/card renderer | `app/articles/components/ChronicleRef.tsx` |
+| articles wiring | `app/articles/[slug]/page.tsx` |
+| unit tests | `tests/chronicle-dsl.test.mjs` (compiles `dsl.ts` via `tsc`, no new deps) |
+| demo / living doc | `app/articles/files/miadi-chronicle-dsl-the-chronicle-learns-an-address-202607220400.md` |
+
+## 6. Embedding & memory hooks (forward-looking, not yet implemented)
+
+When chunking article text for embeddings, each reference SHOULD become
+metadata on its chunk: `episodePath`, resolved `name`/`number`, `relation`,
+`lens`, `fragment`. Directives MAY act as chunk boundaries. This enables
+queries like "all text that references episode 126 through an echo-of
+relation." Deferred until the embedding pipeline lands on the articles
+surface.
+
+## 7. Evolution guardrails
+
+- The scheme name, path precedence, `mc.` fold-in, and graceful-degradation
+  rule are the **stable surface** — breaking them requires a v2 spec.
+- New query keys and directive options are additive and free.
+- Cross-store addressing (other chronicle roots) would extend the authority
+  slot (`miadi-chronicle://root@…/`) — reserved, unimplemented.
