@@ -1,0 +1,51 @@
+// Ported verbatim from source-specs/resources/config/voice-map.json
+// (data unchanged; typed as VoiceMap). persona→lang, persona→voice, defaults.
+import type { VoiceLang, VoiceMap } from "./types";
+
+export const VOICE_MAP: VoiceMap = {
+  persona_to_lang: {
+    aureon: "fr",
+    salix: "fr",
+    nyro: "en",
+    jamai: "en",
+    synth: "en",
+    jerry: "en",
+  },
+  persona_to_voice: {
+    aureon: "fr-FR-DeniseNeural",
+    salix: "fr-FR-HenriNeural",
+    nyro: "en-US-AriaNeural",
+    jamai: "en-US-AndrewNeural",
+    synth: "en-US-GuyNeural",
+    jerry: "en-US-GuyNeural",
+  },
+  default_voices: {
+    fr: "fr-FR-DeniseNeural",
+    en: "en-US-AriaNeural",
+  },
+  default_persona_by_lang: {
+    fr: "aureon",
+    en: "nyro",
+  },
+};
+
+/**
+ * Resolve (lang, persona, voice) the same way tts-generate.py does:
+ *   lang    = explicit lang | persona's default lang | "fr"
+ *   persona = explicit persona | default_persona_by_lang[lang]
+ *   voice   = persona_to_voice[persona] | default_voices[lang]
+ * This mirrors the Python resolution so the Node producer and the engine agree.
+ */
+export function resolveVoice(opts: {
+  persona?: string;
+  lang?: VoiceLang;
+}): { lang: VoiceLang; persona: string; voice: string } {
+  const lang: VoiceLang =
+    opts.lang ??
+    (opts.persona ? VOICE_MAP.persona_to_lang[opts.persona] : undefined) ??
+    "fr";
+  const persona = opts.persona ?? VOICE_MAP.default_persona_by_lang[lang];
+  const voice =
+    VOICE_MAP.persona_to_voice[persona] ?? VOICE_MAP.default_voices[lang];
+  return { lang, persona, voice };
+}

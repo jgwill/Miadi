@@ -34,6 +34,9 @@
       ],
       "@miadi/tide": [
         "./packages/tide/src/index.ts"
+      ],
+      "@miadi/voice": [
+        "./packages/voice/src/index.ts"
       ]
     }
   },

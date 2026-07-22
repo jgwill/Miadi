@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gmusic.local/schemas/assembly-voice/voice-message.schema.json",
+  "title": "Assembly Voice Message",
+  "type": "object",
+  "required": ["id", "timestamp", "text", "lang", "persona", "listened"],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lang": {
+      "type": "string",
+      "enum": ["fr", "en"]
+    },
+    "persona": {
+      "type": "string"
+    },
+    "audio_file": {
+      "type": ["string", "null"],
+      "description": "Relative path such as audio/file.mp3. May be null for non-TTS messages."
+    },
+    "pwd": {
+      "type": ["string", "null"]
+    },
+    "listened": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string"
+    },
+    "project_path": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

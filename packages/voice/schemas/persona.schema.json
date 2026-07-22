@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gmusic.local/schemas/assembly-voice/persona.schema.json",
+  "title": "Assembly Voice Persona",
+  "type": "object",
+  "required": ["id", "name", "symbol", "role", "description"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "symbol": { "type": "string" },
+    "role": { "type": "string" },
+    "description": { "type": "string" },
+    "personality": {
+      "type": "object",
+      "properties": {
+        "style": { "type": "string" },
+        "focus": { "type": "string" },
+        "approach": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "specialties": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "voiceCharacteristics": {
+      "type": "object",
+      "properties": {
+        "tone": { "type": "string" },
+        "tempo": { "type": "string" },
+        "language": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
