@@ -5,6 +5,10 @@ export async function GET() {
     status: "healthy",
     timestamp: new Date().toISOString(),
     version: "2.0",
+    // Runtime mode is otherwise invisible; surface it so a dev↔prod switch
+    // is verifiable via `npm run health` (jgwill/Miadi#515).
+    mode: process.env.NODE_ENV ?? "unknown",
+    port: process.env.PORT ?? "3335",
     features: {
       memory_api: true,
       session_management: true,
