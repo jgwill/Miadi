@@ -1,6 +1,21 @@
 // @miadi/voice — the reusable voice layer for the Assembly-Voice absorption.
-// P0 surface: types, personas, voice-map. Producer/ledger/adapter land in
-// P1/P5 once the audio storage backend (Blob/R2) is resolved.
 export * from "./types";
 export { ASSEMBLY_PERSONAS, PERSONA_IDS, getPersona } from "./personas";
 export { VOICE_MAP, resolveVoice } from "./voice-map";
+export {
+  type AudioStore,
+  type AudioFetch,
+  type PutResult,
+  LocalAudioStore,
+  BlobAudioStore,
+  getAudioStore,
+  assertSafeKey,
+  contentTypeFor,
+} from "./audio-store";
+export {
+  type VoiceLedger,
+  type Manifest,
+  KvVoiceLedger,
+  getLedger,
+} from "./ledger";
+export { produce, type ProduceOptions, type ProduceDeps } from "./producer";
