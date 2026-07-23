@@ -4,13 +4,15 @@
 //   - on ledger change: `new_message` exactly once per message id
 // A per-connection seen-set (seeded from the current ledger) + lastBroadcastId
 // dedupe guarantees one emit per id even if the poll sees the same append twice.
-import { getLedger, PERSONA_IDS } from "@miadi/voice";
+import { getLedger, PERSONA_IDS, posNum } from "@miadi/voice";
 import type { VoiceMessage } from "@miadi/voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const POLL_MS = Number(process.env.ASSEMBLY_VOICE_SSE_POLL_MS || 2000);
+// posNum-guarded: a non-numeric env would make Number(...) NaN → setInterval
+// coerces NaN to 0 → a tight poll loop hammering the ledger every tick.
+const POLL_MS = posNum(process.env.ASSEMBLY_VOICE_SSE_POLL_MS, 2000);
 const HEARTBEAT_MS = 25000;
 
 function sse(event: string, data: unknown): string {

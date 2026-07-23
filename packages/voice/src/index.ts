@@ -2,6 +2,7 @@
 export * from "./types";
 export { ASSEMBLY_PERSONAS, PERSONA_IDS, getPersona } from "./personas";
 export { VOICE_MAP, resolveVoice, isKnownPersona } from "./voice-map";
+export { posNum } from "./env";
 export {
   type AudioStore,
   type AudioFetch,

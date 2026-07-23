@@ -41,7 +41,8 @@
     "@vercel/blob": "^2.6.1"
   },
   "scripts": {
-    "type-check": "../../node_modules/.bin/tsc -p tsconfig.json --noEmit"
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.json --noEmit",
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-voice-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
   },
   "engines": {
     "node": ">=20"

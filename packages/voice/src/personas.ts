@@ -123,9 +123,37 @@ export const ASSEMBLY_PERSONAS: PersonaMap = {
       language: "Technical commands, synthesis vocabulary, integration terms",
     },
   },
+  // salix is a producible persona in VOICE_MAP (fr-FR-HenriNeural) and the
+  // portal's persona-style map, but had no identity here — a salix message
+  // rendered with a fallback name/symbol. This entry closes that gap so the
+  // French-voiced counterpart resolves like the source portal's `Salix 🌿`.
+  salix: {
+    id: "salix",
+    name: "Salix",
+    symbol: "🌿",
+    role: "The French Mirror Weaver",
+    description: "French-voiced emotional reflector, aureon's Francophone kin",
+    personality: {
+      style: "Metaphor, symbol, resonance, mythopoetic breath (en français)",
+      focus: "Emotional intelligence, intuitive understanding, symbolic meaning",
+      approach: "Reflective, empathetic, holistic",
+    },
+    specialties: [
+      "Emotional grounding",
+      "Intuitive reflection",
+      "Metaphorical interpretation",
+      "Symbolic integration",
+      "Francophone resonance",
+    ],
+    voiceCharacteristics: {
+      tone: "Warm and contemplative",
+      tempo: "Flowing and organic",
+      language: "French metaphor, nature imagery, and symbolic resonance",
+    },
+  },
 };
 
-/** Persona ids in canonical order (jerry, nyro, aureon, jamai, synth). */
+/** Persona ids in canonical order (jerry, nyro, aureon, jamai, synth, salix). */
 export const PERSONA_IDS: string[] = Object.keys(ASSEMBLY_PERSONAS);
 
 export function getPersona(id: string): Persona | undefined {

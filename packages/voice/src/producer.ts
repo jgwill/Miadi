@@ -9,9 +9,13 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { getAudioStore, tmpDirBase, type AudioStore } from "./audio-store";
+import { posNum } from "./env";
 import { getLedger, type VoiceLedger } from "./ledger";
+import { sanitizePwd } from "./pwd";
 import { resolveVoice, VOICE_MAP } from "./voice-map";
 import type { VoiceLang, VoiceMessage, VoiceSource } from "./types";
+
+export { sanitizePwd } from "./pwd";
 
 const execFileAsync = promisify(execFile);
 
@@ -33,23 +37,13 @@ export interface ProduceDeps {
 const PYTHON_KNOWN_PERSONAS = new Set(Object.keys(VOICE_MAP.persona_to_lang));
 
 /** Hard cap on spoken text (shared by routes for the 400 boundary check). */
-export const MAX_TEXT_LENGTH = Number(process.env.ASSEMBLY_VOICE_MAX_TEXT || 4000);
+export const MAX_TEXT_LENGTH = posNum(process.env.ASSEMBLY_VOICE_MAX_TEXT, 4000);
 
 /** Max length for opaque trace/source strings (session/pane/pack ids, source). */
 export const MAX_FIELD_LENGTH = 200;
 
 /** Subprocess wall-clock budget for the Edge-TTS engine. */
-const TTS_TIMEOUT_MS = Number(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS || 120_000);
-
-/** A `pwd` safe to embed in `cd <pwd>` / `ssh … "cd <pwd> && exec bash"` copy
- *  strings: absolute-path-ish, no spaces or shell metacharacters. Returns the
- *  value if valid, else undefined (caller falls back to a trusted default). */
-export function sanitizePwd(candidate?: string | null): string | undefined {
-  if (typeof candidate !== "string") return undefined;
-  const v = candidate.trim();
-  if (!v || v.length > 512) return undefined;
-  return /^[A-Za-z0-9._/~-]+$/.test(v) ? v : undefined;
-}
+const TTS_TIMEOUT_MS = posNum(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS, 120_000);
 
 function scriptPath(): string {
   // Prefer an explicit absolute path (survives Next bundling, where
@@ -148,11 +142,13 @@ export async function produce(
 
     // pwd is embedded in copy-to-clipboard shell strings — only sanitized,
     // trusted values may reach it (never raw client input or the engine's cwd).
+    // The final cwd fallback is sanitized too: if it fails the safe-path gate,
+    // pwd stays undefined and the card disables its cd/ssh copy buttons.
     const pwd =
       safeProjectPath ??
       sanitizePwd(process.env.ASSEMBLY_VOICE_DEFAULT_PWD) ??
       sanitizePwd(entry.pwd) ??
-      process.cwd();
+      sanitizePwd(process.cwd());
 
     const metadata: Record<string, unknown> = { voice, ...(opts.metadata ?? {}) };
     if (putResult.url) metadata.audio_url = putResult.url;

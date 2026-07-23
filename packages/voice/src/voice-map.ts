@@ -39,9 +39,12 @@ export function isKnownPersona(persona: string): boolean {
 /**
  * Resolve (lang, persona, voice) the same way tts-generate.py does:
  *   lang    = explicit lang | persona's default lang | "fr"
- *   persona = explicit persona | default_persona_by_lang[lang]
+ *   persona = explicit-and-known persona | default_persona_by_lang[lang]
  *   voice   = persona_to_voice[persona] | default_voices[lang]
  * This mirrors the Python resolution so the Node producer and the engine agree.
+ * An unknown persona is normalized to the language default so the returned
+ * persona always has a real voice — the ledgered record then names the persona
+ * that actually spoke, not one the engine silently discarded.
  */
 export function resolveVoice(opts: {
   persona?: string;
@@ -51,7 +54,10 @@ export function resolveVoice(opts: {
     opts.lang ??
     (opts.persona ? VOICE_MAP.persona_to_lang[opts.persona] : undefined) ??
     "fr";
-  const persona = opts.persona ?? VOICE_MAP.default_persona_by_lang[lang];
+  const persona =
+    opts.persona && isKnownPersona(opts.persona)
+      ? opts.persona
+      : VOICE_MAP.default_persona_by_lang[lang];
   const voice =
     VOICE_MAP.persona_to_voice[persona] ?? VOICE_MAP.default_voices[lang];
   return { lang, persona, voice };
