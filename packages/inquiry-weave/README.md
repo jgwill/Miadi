@@ -67,7 +67,7 @@ state during a dry run. v0.4.2 restores the not-related guard on `sync --dry-run
 | `MIADI_CHRONICLE_ROOT` | — | `/srv/miadi/episodes/miadi-chronicle` |
 | `MIADI_INQUIRY_REPO` | — | `miadisabelle/Etuaptmumk-RSM` |
 | `INQUIRY_WEAVE_ISSUE_LIB` | → `/a/src/scripts/fn_github_issue.sh` → `/src/scripts/fn_github_issue.sh` | — |
-| `MW_API_URL` | — | `http://192.168.2.30:3940` |
+| `MW_API_URL` | — | `http://127.0.0.1:8040` |
 
 ## Metadata contract
 

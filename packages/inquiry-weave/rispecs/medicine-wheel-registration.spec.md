@@ -16,7 +16,7 @@ Status: **implemented in v0.2** — `register` targets `POST {MW_API_URL}/api/in
   number/slug/path) plus `lastSync` — and `toWeaveRecords(episodeWeave, inquiryRoot)`.
 - A medicine-wheel MCP server is already configured for chronicle work:
   `/a/src/Miadi/etc/mcp-config-mw-ilex.json`, server `medicine-wheel-miadi-chronicle`
-  (`npx ${MWCV}`, `MW_API_URL=http://192.168.2.30:3940`). It is the candidate storage
+  (`npx ${MWCV}`, `MW_API_URL=http://127.0.0.1:8040`). It is the candidate storage
   interface; nothing registers weaves into it today.
 - forgewright renders episode data from medicine-wheel but has no notion of an Inquiry
   Weave.
