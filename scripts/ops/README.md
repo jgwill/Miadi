@@ -1,0 +1,109 @@
+# Miadi Ops — service lifecycle & daily delivery
+
+Canonical, versioned home for the scripts that install, refresh, and run the
+Miadi service. These were previously driven out of `/a/src/gaia/linux_migration/`;
+those copies are now frozen provenance. **Make changes here.**
+
+| Script | Purpose | Builds? | Downtime |
+|---|---|---|---|
+| `miadi-refresh.sh` | **Daily entry point.** Update first-party deps → install → build (if prod) → restart → health check | mode-aware | none until build succeeds |
+| `miadi-quick-restart.sh` | Restart in current mode | ✗ | seconds |
+| `miadi-mode.sh` | Show or switch mode (`dev`/`prod`) | prod only | dev: seconds |
+| `miadi-prod-rebuild.sh` | Legacy full deploy: stop → prod → build → start | ✓ | 3–5 min |
+| `miadi-fresh-restart.sh` | Nuclear: wipe `.next` + `node_modules`, reinstall, restart | ✗ | minutes |
+| `miadi-autostart.sh` | One-time installer: config, launcher, systemd units, ngrok, tailscale | — | — |
+| `miadi-paths.sh` | Sourced helper resolving the install prefix | — | — |
+
+## The daily refresh
+
+Other teams publish `mia-co`, `@medicine-wheel/*` and `@miadi/*` on their own
+cadence. One command absorbs a delivery:
+
+```bash
+./miadi-refresh.sh              # newest within existing ranges
+./miadi-refresh.sh --latest     # jump ranges (new minors/majors)
+./miadi-refresh.sh --no-restart # update + build only
+```
+
+### Why this stopped hurting
+
+pnpm 11 enables supply-chain protection by default: `minimumReleaseAge=1440`
+rejects any package published less than 24 h ago. Every fresh first-party
+publish tripped it, and the workaround was to hand-pin an exact `name@version`
+into `minimumReleaseAgeExclude` and commit — visible as a near-daily `chore(deps)`
+in the log.
+
+`pnpm-workspace.yaml` now excludes the scopes we author **by pattern**:
+
+```yaml
+minimumReleaseAgeExclude:
+  - mia-co
+  - '@medicine-wheel/*'
+  - '@miadi/*'
+```
+
+Three lines, never edited again. The cooldown still guards all ~1600
+third-party dependencies — it only ever added friction, never protection, on
+packages we publish ourselves. This also retires the `.npmrc` backup/restore
+dance in `scripts/mia-co-upgrade.sh`, which only covered `mia-co`.
+
+**Never reintroduce a per-version pin.** If a new first-party scope appears, add
+the scope glob — not a version.
+
+## Guarded flip (why `miadi-refresh.sh` over `miadi-prod-rebuild.sh`)
+
+`miadi-prod-rebuild.sh` stops the server and sets the mode flag to `prod`
+*before* building, then exits on build failure — stranding a stopped server in
+prod mode with no `.next/BUILD_ID`, which the launcher refuses to start. That is
+an outage requiring a human.
+
+`miadi-refresh.sh` builds **first**, while the current server keeps serving, and
+only restarts once `.next/BUILD_ID` exists. A failed build costs nothing.
+
+## Install prefix: `/etc/miadi`
+
+New installs target `/etc/miadi/` — product-scoped and portable, instead of the
+personal `/etc/jgwill/` drawer that also holds unrelated personal secrets.
+
+| What | Path |
+|---|---|
+| Mode flag | `/etc/miadi/mode` |
+| Launcher | `/etc/miadi/miadi-server.sh` |
+| ngrok authtoken | `/etc/miadi/ngrok/<tunnel>/ngrok.yml` (mode 600) |
+| systemd units | `~/.config/systemd/user/{miadi-server,ngrok-miadi,tailscale-svc-miadi}.service` |
+| PID / log | `/tmp/miadi-server.pid` · `/tmp/miadi-server.log` |
+
+`miadi-paths.sh` resolves the prefix and **falls back to the legacy
+`/etc/jgwill` layout** when `/etc/miadi/mode` is absent, so a host mid-cutover
+keeps working. The cutover itself is re-running `miadi-autostart.sh`; it
+rewrites the launcher and systemd units and is a deliberate, separate act from
+a normal refresh.
+
+## Modes
+
+| Mode | Launch | First hit | Use when |
+|---|---|---|---|
+| `dev` | `pnpm dev` | slow (compiles on demand) | editing Miadi code |
+| `prod` | `pnpm start` (needs prior build) | fast | deployed, stable |
+
+The mode flag persists across reboots. Prod refuses to start without
+`.next/BUILD_ID` — a deliberate guard against serving a half-finished build.
+
+## Troubleshooting
+
+```bash
+systemctl --user status miadi-server
+journalctl --user -u miadi-server -n 50 -f
+curl -s http://localhost:3335/api/health | jq .
+sudo ss -tlnp | grep 3335          # who holds the port
+```
+
+- **"No build found (BUILD_ID missing)"** — prod requested without a build. Run
+  `./miadi-refresh.sh --build`.
+- **Build fails** — check disk (`df -h`), then `./miadi-fresh-restart.sh`.
+- **Uncommitted work is live.** Next builds from the *filesystem*, not git, so
+  untracked packages under `packages/*` and routes under `app/*` are included in
+  a prod build. Confirm what you are shipping with `git status --short` before
+  a rebuild.
+
+Deeper history and tunnel/tailnet runbooks: `/a/src/gaia/linux_migration/MIADI-OPS.md`.

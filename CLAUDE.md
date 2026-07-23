@@ -118,6 +118,40 @@ requires testing a published version. When a manifest changes, update
 `pnpm-lock.yaml` and run the affected package install/build/test checks, or
 record the exact blocker before asking for review.
 
+## Daily dependency refresh and the service (`scripts/ops/`)
+
+Other teams publish `mia-co`, `@medicine-wheel/*` and `@miadi/*` on their own
+cadence. Absorbing a delivery is one command:
+
+```bash
+./scripts/ops/miadi-refresh.sh            # newest within existing ranges
+./scripts/ops/miadi-refresh.sh --latest   # jump ranges
+```
+
+It updates the first-party scopes, installs, builds only if the mode is `prod`,
+then restarts and health-checks. It builds **before** stopping anything, so a
+failed build costs no downtime.
+
+**Do not hand-pin versions into `minimumReleaseAgeExclude`.** pnpm 11 enables
+supply-chain protection by default (`minimumReleaseAge=1440` — nothing in this
+repo sets it), which rejects packages published in the last 24 h.
+`pnpm-workspace.yaml` excludes the scopes we author *by pattern* — `mia-co`,
+`@medicine-wheel/*`, `@miadi/*` — so fresh first-party publishes install
+immediately. Adding a `name@version` entry recreates the daily churn those globs
+removed. Third-party packages keep the full cooldown; they get no exceptions.
+
+Service control lives in `scripts/ops/` (installer, mode switch, refresh,
+restarts) — the canonical home, migrated from `/a/src/gaia/linux_migration/`,
+whose copies are frozen provenance and must not be edited or driven from. New
+installs target the `/etc/miadi` prefix rather than the personal `/etc/jgwill`
+drawer; `miadi-paths.sh` falls back to the legacy layout so a host mid-cutover
+keeps working. Read `scripts/ops/README.md` before touching the service.
+
+Port `3335` is the single public surface and where Guillaume looks — dev and
+prod contend for it, one occupant at a time. Next builds from the filesystem,
+not git, so untracked work under `app/` and `packages/` ships in a prod build:
+run `git status --short` and state what is shipping before any rebuild.
+
 ## Multi-host branch strategy
 
 Use host-local working branches, then consolidate into the canonical branch.
