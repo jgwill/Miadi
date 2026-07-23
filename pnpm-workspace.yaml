@@ -45,6 +45,7 @@ minimumReleaseAgeExclude:
   - '@medicine-wheel/mcp@4.5.0'
   - '@medicine-wheel/ceremonial-diary@0.5.1'
   - '@medicine-wheel/github-ceremony@0.5.1'
+  - mia-co@0.12.10
 
 onlyBuiltDependencies:
   - '@scarf/scarf'
