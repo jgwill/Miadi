@@ -1,0 +1,86 @@
+meta:
+  packet: event-driven-documentation
+  issue: jgwill/Miadi#530
+  generated: 2026-07-23
+  method: deep-research-foundations
+  verification_status: training-knowledge  # EDA/MAPE-K sources named from established literature; live-verify before external transmission
+  reuse:
+    # fields grounded by crosswalk, not re-researched here
+    - foundations/knowledge-organization-archives-and-provenance
+    - foundations/content-visualization-and-exposure
+    - foundations/multi-agent-systems-and-software-orchestration
+  canonical_terms:
+    - event-driven-documentation
+    - becoming-model
+    - fold
+    - deterministic-transcription
+    - open-gate
+    - MAPE-K
+
+sources:
+  # ── Event-Driven Architecture ─────────────────────────────────────────────
+  - id: hohpe-woolf-2003
+    field: event-driven-architecture
+    title: "Enterprise Integration Patterns: Designing, Building, and Deploying Messaging Solutions"
+    author: Hohpe, G. & Woolf, B.
+    year: 2003
+    type: book
+    isbn: "978-0321200686"
+    supports: "events as decoupled authorship signal; publish/subscribe and idempotent delivery"
+    verified: false
+  - id: fowler-eda
+    field: event-driven-architecture
+    title: "What do you mean by “Event-Driven”?"
+    author: Fowler, M.
+    year: 2017
+    type: practitioner article
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    supports: "distinguishing event notification / event-carried state / event sourcing"
+    verified: false
+
+  # ── Autonomic computing / MAPE-K ──────────────────────────────────────────
+  - id: kephart-chess-2003
+    field: autonomic-computing
+    title: "The Vision of Autonomic Computing"
+    author: Kephart, J. O. & Chess, D. M.
+    year: 2003
+    type: peer-reviewed journal (IEEE Computer)
+    doi: 10.1109/MC.2003.1160055
+    supports: "self-managing systems; the autonomic loop rationale"
+    verified: false
+  - id: ibm-autonomic-blueprint-2005
+    field: autonomic-computing
+    title: "An Architectural Blueprint for Autonomic Computing (4th ed.)"
+    author: IBM
+    year: 2005
+    type: white paper / standard reference
+    supports: "the MAPE-K loop: Monitor, Analyze, Plan, Execute over Knowledge"
+    verified: false
+
+  # ── Provenance (supports the reused knowledge-org packet) ─────────────────
+  - id: w3c-prov-dm-2013
+    field: knowledge-organization-provenance
+    title: "PROV-DM: The PROV Data Model (W3C Recommendation)"
+    author: W3C
+    year: 2013
+    type: standard
+    url: https://www.w3.org/TR/prov-dm/
+    supports: "provenance chains for the becoming-model and open-gate ledger"
+    verified: false
+
+  # ── Documentation-as-code (practice grounding for the workflow) ───────────
+  - id: docs-as-code
+    field: event-driven-documentation
+    title: "Docs as Code"
+    author: Write the Docs (community)
+    year: 2024
+    type: practitioner reference
+    url: https://www.writethedocs.org/guide/docs-as-code/
+    supports: "documentation authored/rendered through the same event pipeline as code"
+    verified: false
+
+crosswalk_sources:
+  # representative anchors already grounded in reused packets (not re-listed in full)
+  - id: shneiderman-1996
+    packet: content-visualization-and-exposure
+    note: "information-visualization taxonomy; grounds the exposure/render layer"
