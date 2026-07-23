@@ -9,7 +9,7 @@
 export const DEFAULT_INQUIRY_ROOT = "/src/IAIP/prototypes/artefacts"
 export const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
 export const DEFAULT_INQUIRY_REPO = "miadisabelle/Etuaptmumk-RSM"
-export const DEFAULT_MW_URL = "http://192.168.2.30:3940"
+export const DEFAULT_MW_URL = "http://127.0.0.1:8040"
 
 export interface WeaveEnvOptions {
   inquiryRoot?: string
