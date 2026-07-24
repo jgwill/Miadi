@@ -4,7 +4,7 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Bird, Clipboard, Home, Lock, Unlock, RefreshCw, RefreshCcw, Search, BookOpen, ScrollText } from "lucide-react"
+import { Bird, Clipboard, Home, Lock, Unlock, RefreshCw, RefreshCcw, Search, BookOpen, ScrollText, Volume2 } from "lucide-react"
 
 // Add import for ThemeToggle
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -254,6 +254,15 @@ export default function Navbar({ forgeState }: NavbarProps) {
                 title="Chronicle"
               >
                 <ScrollText size={18} />
+              </Link>
+
+              {/* Voice portal link */}
+              <Link
+                href="/voice"
+                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                title="Voice"
+              >
+                <Volume2 size={18} />
               </Link>
 
               {/* MightyEagle docs link */}
