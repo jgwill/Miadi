@@ -1,0 +1,54 @@
+{
+  "name": "@miadi/foundations",
+  "version": "0.1.0",
+  "description": "Access every Miadi foundation packet (academic grounding for design/engineering decisions) plus the deep-research-foundations method that produces them. Bundles foundations/* at build time; zero runtime dependencies.",
+  "keywords": [
+    "miadi",
+    "foundations",
+    "deep-research",
+    "academic-grounding",
+    "provenance",
+    "source-ledger",
+    "storyweaver"
+  ],
+  "license": "MIT",
+  "author": "Miadi",
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/foundations",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/foundations"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./manifest.json": "./manifest.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "miadi-foundations": "./cli.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "cli.js",
+    "manifest.json",
+    "foundations",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "prepack": "node scripts/bundle.mjs",
+    "prepublishOnly": "node scripts/bundle.mjs",
+    "test": "node scripts/bundle.mjs && node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -77,3 +77,7 @@ packages/tide-contract/.tmp-test/
 
 runtime/tide-runtime-plugin/target/debug/
 runtime/tide-runtime-plugin/target/
+
+# @miadi/foundations — generated bundle (built at pack/publish by scripts/bundle.mjs)
+packages/foundations/foundations/
+packages/foundations/manifest.json
