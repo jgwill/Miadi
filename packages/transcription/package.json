@@ -1,0 +1,54 @@
+{
+  "name": "@miadi/transcription",
+  "version": "0.1.0-alpha.0",
+  "description": "Read a composition's transcriptions by form and intent: label-grammar parsing, prose segmentation, and the semantic-correction advisory that warns and never rewrites.",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "miadi-transcription": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "rispecs"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "miadi",
+    "transcription",
+    "composition",
+    "gmtermux",
+    "whisper",
+    "segmentation",
+    "intent",
+    "structural-tension"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/transcription"
+  },
+  "license": "MIT"
+}

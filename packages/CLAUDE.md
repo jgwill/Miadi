@@ -18,6 +18,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `inquiry-weave` | npm | Relate/sync IAIP inquiry artefacts ↔ GitHub issues ↔ chronicle episodes |
 | `passages` | npm | Narrative formulations + mkepisode chronicle episode vessels |
 | `composition` | npm | Read gmtermux composition folders, weave them into chronicle episodes |
+| `transcription` | npm | Read a composition's transcriptions by form and intent; segmentation + semantic-correction advisory |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
