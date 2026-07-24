@@ -12,6 +12,11 @@ meta:
     - jgwill/Miadi#520
     - jgwill/Miadi#515
 
+fields:
+  - Software Supply-Chain Security
+  - Release Engineering & Continuous Delivery
+  - Configuration Management
+
 sources:
   # --- live-verified this session ---
   - id: pnpm-minimum-release-age
