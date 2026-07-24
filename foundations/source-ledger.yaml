@@ -275,3 +275,20 @@ fields:
       - soft Medicine Wheel compass (light dressing)
       - Cultural Protocol Steward pause gate
       - source ledger as relational accountability document
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Crosswalk — fielded packets that live in their own subfolder with a local
+# source-ledger.yaml (skill: deep-research-foundations). The `fields:` list above
+# is the original Storyweaver packet; entries below are self-contained packets.
+# ─────────────────────────────────────────────────────────────────────────────
+packets:
+  - id: software-supply-chain-and-release-engineering
+    folder: software-supply-chain-and-release-engineering/
+    generated: 2026-07-24
+    ledger: software-supply-chain-and-release-engineering/source-ledger.yaml
+    fields:
+      - Software Supply-Chain Security
+      - Release Engineering & Continuous Delivery
+      - Configuration Management
+    grounds_issues: [jgwill/Miadi#521, jgwill/Miadi#520, jgwill/Miadi#515]
+    bundled_by: "@miadi/foundations"

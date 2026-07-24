@@ -1,0 +1,125 @@
+---
+# Source Ledger — Software Supply-Chain & Release Engineering
+# Generated: 2026-07-24 · Method: deep-research-foundations
+meta:
+  packet: software-supply-chain-and-release-engineering
+  generated: 2026-07-24
+  method: deep-research-foundations
+  verification_status: mixed  # 2 live-verified this session; academic anchors training-knowledge
+  live_verification_needed: true
+  grounds_issues:
+    - jgwill/Miadi#521
+    - jgwill/Miadi#520
+    - jgwill/Miadi#515
+
+sources:
+  # --- live-verified this session ---
+  - id: pnpm-minimum-release-age
+    field: supply-chain-security
+    title: "pnpm — minimumReleaseAge / minimumReleaseAgeExclude; supply-chain protection on by default (v11)"
+    url: https://pnpm.io/settings#minimumreleaseage
+    supports: "24h cooldown default (1440); exclude accepts scope-glob patterns; on-by-default in pnpm 11"
+    verified: true
+    verification: "pnpm docs via Context7 + local pnpm 11.8.0 behavior, 2026-07-24"
+  - id: npm-registry-foundations-free
+    field: configuration-management
+    title: "npm registry — @miadi/foundations unregistered (HTTP 404)"
+    url: https://registry.npmjs.org/@miadi%2ffoundations
+    supports: "package name is available to publish"
+    verified: true
+    verification: "npm view returned E404, 2026-07-24"
+
+  # --- academic / standards anchors (training-knowledge; confirm before formal citation) ---
+  - id: saltzer-schroeder-1975
+    field: cross-cutting
+    title: "The Protection of Information in Computer Systems"
+    authors: "Saltzer, J. H.; Schroeder, M. D."
+    year: 1975
+    venue: "Proceedings of the IEEE 63(9)"
+    doi: 10.1109/PROC.1975.9939
+    supports: "fail-safe defaults; least privilege; economy of mechanism — policies match their threat model"
+    verified: false
+  - id: in-toto-2019
+    field: supply-chain-security
+    title: "in-toto: Providing farm-to-table guarantees for bits and bytes"
+    authors: "Torres-Arias, S.; Afzali, H.; Kuppusamy, T. K.; Curtmola, R.; Cappos, J."
+    year: 2019
+    venue: "USENIX Security Symposium"
+    url: https://www.usenix.org/conference/usenixsecurity19/presentation/torres-arias
+    supports: "software provenance attestation across the supply chain"
+    verified: false
+  - id: ohm-2020
+    field: supply-chain-security
+    title: "Backstabber's Knife Collection: A Review of Open Source Software Supply Chain Attacks"
+    authors: "Ohm, M.; Plate, H.; Sykosch, A.; Meier, M."
+    year: 2020
+    venue: "DIMVA 2020"
+    doi: 10.1007/978-3-030-52683-2_2
+    supports: "publish-time compromise of legitimate packages is a dominant attack class"
+    verified: false
+  - id: slsa
+    field: supply-chain-security
+    title: "SLSA — Supply-chain Levels for Software Artifacts"
+    url: https://slsa.dev
+    supports: "graded provenance/integrity ladder"
+    verified: false
+  - id: w3c-prov-dm
+    field: supply-chain-security
+    title: "PROV-DM: The PROV Data Model (W3C Recommendation)"
+    year: 2013
+    url: https://www.w3.org/TR/prov-dm/
+    supports: "provenance vocabulary; shared with @miadi/episodic-memory-schema"
+    verified: false
+  - id: eo-14028
+    field: supply-chain-security
+    title: "Executive Order 14028 — Improving the Nation's Cybersecurity (SBOM mandate)"
+    year: 2021
+    url: https://www.federalregister.gov/d/2021-10460
+    supports: "SBOM / supply-chain integrity as policy baseline"
+    verified: false
+  - id: humble-farley-2010
+    field: release-engineering
+    title: "Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment Automation"
+    authors: "Humble, J.; Farley, D."
+    year: 2010
+    venue: "Addison-Wesley"
+    supports: "deployment pipeline; separation of build from release; config management"
+    verified: false
+  - id: adams-mcintosh-2016
+    field: release-engineering
+    title: "Modern Release Engineering in a Nutshell: Why Researchers Should Care"
+    authors: "Adams, B.; McIntosh, S."
+    year: 2016
+    venue: "SANER 2016"
+    doi: 10.1109/SANER.2016.108
+    supports: "release engineering as a first-class discipline"
+    verified: false
+  - id: accelerate-2018
+    field: release-engineering
+    title: "Accelerate: The Science of Lean Software and DevOps"
+    authors: "Forsgren, N.; Humble, J.; Kim, G."
+    year: 2018
+    venue: "IT Revolution Press"
+    supports: "delivery performance metrics (DORA)"
+    verified: false
+  - id: ieee-828
+    field: configuration-management
+    title: "IEEE Std 828 — Configuration Management in Systems and Software Engineering"
+    supports: "configuration items; controlled change; single source of truth"
+    verified: false
+  - id: berczuk-appleton-2003
+    field: configuration-management
+    title: "Software Configuration Management Patterns: Effective Teamwork, Practical Integration"
+    authors: "Berczuk, S. P.; Appleton, B."
+    year: 2003
+    venue: "Addison-Wesley"
+    supports: "SCM patterns; versioned single source of truth"
+    verified: false
+  - id: morris-2016
+    field: configuration-management
+    title: "Infrastructure as Code: Managing Servers in the Cloud"
+    authors: "Morris, K."
+    year: 2016
+    venue: "O'Reilly"
+    supports: "config as code; reproducibility; drift avoidance"
+    verified: false
