@@ -24,6 +24,9 @@ PERSONA_TO_LANG = {
     "jamai": "en",
     "synth": "en",
     "jerry": "en",
+    # Miadi-native extensions (keep in sync with src/voice-map.ts)
+    "ava": "en",
+    "tushell": "en",
 }
 
 PERSONA_TO_VOICE = {
@@ -33,6 +36,9 @@ PERSONA_TO_VOICE = {
     "jamai": "en-US-AndrewNeural",
     "synth": "en-US-GuyNeural",
     "jerry": "en-US-GuyNeural",
+    # Miadi-native extensions (keep in sync with src/voice-map.ts)
+    "ava": "en-US-AvaNeural",
+    "tushell": "en-GB-RyanNeural",
 }
 
 DEFAULT_VOICES = {
