@@ -38,6 +38,15 @@ services, write memory, call an LLM, use SSH, or load credentials.
 
 The existing Next.js route at `app/api/session/plan-insight` is a **future consumer**. It is not this package's transport or runtime boundary.
 
+## Shell prototype lineage
+
+The generator this package carries for was proven first as a shell prototype
+under `/opt/binscripts/` (the perspective engines, the multi-agent hooks, and a
+next-version `/plan-insight` skill scaffold). That prototype is a **transition
+form** converging into this package (carriage) and `@miadi/hooks-core` (hooks),
+and hands off to this package's `dist/bin.js register` via `MIADI_PLAN_INSIGHT_BIN`.
+See [`PROVENANCE.md`](PROVENANCE.md) for the full lineage and traceability index.
+
 ## Perspective carriage
 
 ```bash
