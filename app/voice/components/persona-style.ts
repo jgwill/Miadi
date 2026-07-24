@@ -14,6 +14,8 @@ const PERSONA_COLORS: Record<string, string> = {
   jamai: "#ec4899", // pink
   synth: "#06b6d4", // cyan
   salix: "#3b82f6", // blue
+  ava: "#f43f5e", // rose
+  tushell: "#14b8a6", // teal
 };
 
 const FALLBACK_COLOR = "#64748b";

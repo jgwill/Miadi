@@ -10,6 +10,8 @@ export const VOICE_MAP: VoiceMap = {
     jamai: "en",
     synth: "en",
     jerry: "en",
+    ava: "en",
+    tushell: "en",
   },
   persona_to_voice: {
     aureon: "fr-FR-DeniseNeural",
@@ -18,6 +20,8 @@ export const VOICE_MAP: VoiceMap = {
     jamai: "en-US-AndrewNeural",
     synth: "en-US-GuyNeural",
     jerry: "en-US-GuyNeural",
+    ava: "en-US-AvaNeural",
+    tushell: "en-GB-RyanNeural",
   },
   default_voices: {
     fr: "fr-FR-DeniseNeural",
