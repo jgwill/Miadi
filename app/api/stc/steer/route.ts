@@ -1,0 +1,147 @@
+/**
+ * POST /api/stc/steer — the single funnel.
+ *
+ * Content received by any means lands here and is steered to the agent in the
+ * configured tmux session. Accepts either the camelCase SteerInput shape or the
+ * snake_case mention shape that .github-hooks/stc already builds, so the webhook
+ * can post its existing payload unchanged.
+ *
+ * GET /api/stc/steer — target liveness, config summary, recent dispatches.
+ *
+ * Ref: jgwill/Miadi#549
+ */
+
+import { NextResponse } from 'next/server';
+
+import { trace } from '@/lib/tracer';
+import { steer, steeringStatus, normalizeBot, type SteerInput } from '@/lib/stc/steering';
+
+/**
+ * Writer gate. Follows the house pattern used by the other webhook-ish routes
+ * (`app/api/stc/store-mention`, `app/api/workflow/webhook`, `app/api/notion/webhook`,
+ * `app/api/pde/webhook`): enforced in production, open outside it so local
+ * development keeps working. Accepts the same tokens as `lib/auth-utils.ts`.
+ *
+ * This is the sharpest edge in the STC surface: POST here types text into a live
+ * tmux session and presses Enter, and several seats on this host run with
+ * confirmation bypassed. The port is published through an ngrok tunnel, so an
+ * ungated POST is remote code execution by way of an agent's keyboard.
+ *
+ * The gate runs before the body is read, and applies to dry runs too — the
+ * checked property must not depend on attacker-supplied input.
+ *
+ * The live caller is `.github-hooks/stc`, which sends `ITERAX_TOKEN_WRITER`.
+ *
+ * Ref: jgwill/Miadi#556
+ */
+function isAuthorizedWriter(request: Request): boolean {
+  const authHeader = request.headers.get('authorization');
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
+  return Boolean(
+    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+  );
+}
+
+function pick<T>(...values: (T | undefined | null)[]): T | undefined {
+  for (const v of values) {
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return undefined;
+}
+
+/** Map either payload dialect onto SteerInput. */
+function toSteerInput(body: Record<string, any>): SteerInput {
+  return {
+    bot: String(pick(body.bot, body.stcBotName, body.bot_name) ?? ''),
+    repository: pick<string>(body.repository, body.repo_full_name, body.repository?.fullName),
+    issueNumber: pick(body.issueNumber, body.issue_number),
+    issueTitle: pick<string>(body.issueTitle, body.issue_title),
+    issueUrl: pick<string>(body.issueUrl, body.issue_url),
+    prNumber: pick(body.prNumber, body.pr_number),
+    commentBody: pick<string>(body.commentBody, body.comment_body),
+    author: pick<string>(body.author, body.comment_author, body.sender),
+    eventType: pick<string>(body.eventType, body.event_type),
+    action: pick<string>(body.action, body.webhook_action),
+    context: pick<string>(body.context),
+    mentionId: pick<string>(body.mentionId, body.mention_id, body.id),
+    dryRun: typeof body.dryRun === 'boolean' ? body.dryRun : undefined,
+    source: pick<string>(body.source) ?? 'api',
+  };
+}
+
+export async function POST(request: Request) {
+  if (!isAuthorizedWriter(request)) {
+    if (process.env.NODE_ENV === 'production') {
+      trace('stc.steer.unauthorized', { source: 'http' });
+      return NextResponse.json(
+        { error: 'Unauthorized', message: 'Writer token required to steer a session' },
+        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+      );
+    }
+    // Outside production, serve the request but make the gap audible rather
+    // than silent — this is the line that tells us a caller needs the header.
+    console.warn('[stc/steer] unauthenticated dispatch accepted (NODE_ENV != production)');
+  }
+
+  let body: Record<string, any>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: 'Bad Request', message: 'body must be valid JSON' },
+      { status: 400 },
+    );
+  }
+
+  const input = toSteerInput(body);
+
+  if (!input.bot) {
+    return NextResponse.json(
+      { error: 'Bad Request', message: 'bot is required (stc, stcgoal, stcissue, stcmastery, or stckin)' },
+      { status: 400 },
+    );
+  }
+  if (!normalizeBot(input.bot)) {
+    return NextResponse.json(
+      { error: 'Bad Request', message: `unknown bot "${input.bot}" — expected stc, stcgoal, stcissue, stcmastery, or stckin` },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await steer(input);
+    trace('stc.steer.dispatch', {
+      dispatchId: result.dispatchId,
+      bot: result.bot,
+      repository: input.repository ?? null,
+      source: result.source,
+      dryRun: result.dryRun,
+      dispatched: result.dispatched,
+      session: result.target.session,
+      alive: result.target.alive,
+      triageKey: result.triageKey,
+      chars: result.sentText?.length ?? 0,
+      error: result.error ?? null,
+    });
+
+    // A refused dispatch is a real answer, not a server fault: 409 so a caller
+    // can tell "we could not send" apart from "we crashed".
+    const status = result.success ? 200 : 409;
+    return NextResponse.json(result, { status });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    trace('stc.steer.error', { message, bot: input.bot });
+    return NextResponse.json({ error: 'Steer Failed', message }, { status: 500 });
+  }
+}
+
+export async function GET() {
+  try {
+    const status = await steeringStatus();
+    return NextResponse.json({ success: true, ...status });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    trace('stc.steer.status.error', { message });
+    return NextResponse.json({ error: 'Status Failed', message }, { status: 500 });
+  }
+}
