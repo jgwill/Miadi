@@ -47,10 +47,49 @@ export interface STCMention {
   actions_taken: string[];
 }
 
+/**
+ * Retention for the mention log. Three months by default — long enough for a
+ * session to become a chronicle episode, short enough that an anonymous or
+ * runaway writer cannot grow the two list keys without bound.
+ */
+const MENTION_TTL_SECONDS = Number.parseInt(process.env.STC_MENTION_TTL || '7776000', 10);
+
+/**
+ * Writer gate. Follows the house pattern used by the other webhook-ish routes
+ * (`app/api/workflow/webhook`, `app/api/notion/webhook`, `app/api/pde/webhook`):
+ * enforced in production, open outside it so local development keeps working.
+ * Accepts the same tokens as `lib/auth-utils.ts`.
+ *
+ * The only live caller is `.github-hooks/stc`, whose curl runs backgrounded with
+ * output discarded — so a 401 here would be invisible. It must send the header;
+ * `ITERAX_TOKEN_WRITER` is already in the environment the hook inherits.
+ *
+ * Ref: jgwill/Miadi#556
+ */
+function isAuthorizedWriter(request: NextRequest): boolean {
+  const authHeader = request.headers.get('authorization');
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
+  return Boolean(
+    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+  );
+}
+
 export async function POST(request: NextRequest) {
   try {
+    if (!isAuthorizedWriter(request)) {
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Unauthorized', message: 'Writer token required to store a mention' },
+          { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+        );
+      }
+      // Outside production, serve the request but make the gap audible rather
+      // than silent — this is the line that tells us a caller needs the header.
+      console.warn('[stc/store-mention] unauthenticated write accepted (NODE_ENV != production)');
+    }
+
     const mention: STCMention = await request.json();
-    
+
     // Validate required fields
     if (!mention.id || !mention.bot || !mention.timestamp) {
       return NextResponse.json(
@@ -58,7 +97,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    
+
     // Generate keys
     const date = new Date(mention.timestamp).toISOString().split('T')[0];
     const mentionKey = `stc:mention:${mention.id}`;
@@ -75,10 +114,15 @@ export async function POST(request: NextRequest) {
     
     // Add to daily list (store full mention JSON)
     await redis.lpush(dailyListKey, JSON.stringify(mention));
-    
+
     // Add to bot-specific index
     await redis.lpush(botIndexKey, mention.id);
-    
+
+    // Bound the two append-only lists. Without this they grow forever; the
+    // daily list is naturally finite but the bot index is not.
+    await redis.expire(dailyListKey, MENTION_TTL_SECONDS);
+    await redis.expire(botIndexKey, MENTION_TTL_SECONDS);
+
     // Update latest pointer
     await redis.set('stc:mentions:latest', mention.id);
     

@@ -1,4 +1,10 @@
 import { Redis } from "@upstash/redis"
+import {
+  decideReaderPattern,
+  readerPatternRefusal,
+  readerScanIsStrict,
+  type PatternDecision,
+} from "@/lib/scan-allowlist"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -68,31 +74,21 @@ export async function GET(request: Request) {
     // Get the limit parameter (default to 100 if not provided)
     const limit = Number.parseInt(searchParams.get("limit") || "3500", 10)
 
+    // Remember what was asked before any substitution, so the response can say so
+    const requestedPattern = pattern
+    let decision: PatternDecision | undefined
+
     // If not a writer, restrict to allowed patterns
     if (!isWriter) {
-      // Allow agent-related patterns and standard prefixes for non-writers
-      const isAllowedPattern = 
-        pattern.startsWith("redstones:") ||
-        pattern.startsWith("lattice:") ||
-        pattern.startsWith("lattices:") ||
-        pattern.startsWith("Mia:") ||
-        pattern.startsWith("Miette:") ||
-        pattern.startsWith("ResoNova:") ||
-        pattern.startsWith("Seraphine:") ||
-        pattern.startsWith("Workspace.") ||
-        pattern === "redstones:*" ||
-        pattern === "lattice:*" ||
-        pattern === "lattices:*" ||
-        pattern === "Mia:*" ||
-        pattern === "Miette:*" ||
-        pattern === "ResoNova:*" ||
-        pattern === "Seraphine:*" ||
-        pattern === "Workspace.*"
+      decision = decideReaderPattern(pattern)
 
-      if (!isAllowedPattern) {
-        // Override with a safe default that shows all allowed prefixes
-        pattern = "{redstones:*,lattice:*,lattices:*,Mia:*,Miette:*,ResoNova:*,Seraphine:*,Workspace.*}"
+      // Strict deployments refuse rather than substitute — same shape as the
+      // regex denial immediately below. Opt-in; see lib/scan-allowlist.ts.
+      if (decision.clamped && readerScanIsStrict()) {
+        return readerPatternRefusal(decision)
       }
+
+      pattern = decision.effectivePattern
 
       // Disallow regex for non-writers
       if (regexPattern) {
@@ -115,14 +111,20 @@ export async function GET(request: Request) {
     if (regexPattern && isWriter) {
       // Get all keys and then filter using the provided regex
       const scanResult = await redis.scan("0", { match: "*", count: 10000 })
-      const allKeys = Array.isArray(scanResult) && scanResult.length === 2 ? scanResult[1] : scanResult
+      // redis.scan returns a [cursor, keys[]] tuple; the second element is the
+      // key list. Narrowed explicitly — the previous form left this as
+      // `string | string[]` and failed typecheck.
+      const allKeys: string[] =
+        Array.isArray(scanResult) && scanResult.length === 2 && Array.isArray(scanResult[1])
+          ? (scanResult[1] as string[])
+          : []
 
       try {
         // Create a RegExp object from the provided pattern
         const regex = new RegExp(regexPattern)
 
         // Filter keys using the regex
-        keys = Array.isArray(allKeys) ? allKeys.filter((key) => regex.test(key)) : []
+        keys = allKeys.filter((key) => regex.test(key))
       } catch (regexError) {
         return new Response(
           JSON.stringify({
@@ -149,7 +151,12 @@ export async function GET(request: Request) {
     // Return the keys as JSON
     return new Response(
       JSON.stringify({
+        // `pattern` keeps its historical meaning — what was actually scanned.
+        // The two fields beside it make a substitution visible instead of silent.
         pattern,
+        requestedPattern,
+        effectivePattern: pattern,
+        clamped: decision?.clamped ?? false,
         regex: regexPattern || undefined,
         keys,
         count: keys.length,

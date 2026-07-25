@@ -1,5 +1,11 @@
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
+import {
+  decideReaderPattern,
+  readerPatternRefusal,
+  readerScanIsStrict,
+  type PatternDecision,
+} from "@/lib/scan-allowlist"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -38,29 +44,15 @@ export async function GET(request: Request) {
     const limit = Number.parseInt(searchParams.get("limit") || "100", 10)
     const scanLimit = Number.parseInt(searchParams.get("scanLimit") || "3000", 10)
 
-    if (!isWriter) {
-      // Allow agent-related patterns and standard prefixes for non-writers
-      const isAllowedPattern = 
-        pattern.startsWith("redstones:") ||
-        pattern.startsWith("lattice:") ||
-        pattern.startsWith("lattices:") ||
-        pattern.startsWith("Mia:") ||
-        pattern.startsWith("Miette:") ||
-        pattern.startsWith("ResoNova:") ||
-        pattern.startsWith("Seraphine:") ||
-        pattern.startsWith("Workspace.") ||
-        pattern === "redstones:*" ||
-        pattern === "lattice:*" ||
-        pattern === "lattices:*" ||
-        pattern === "Mia:*" ||
-        pattern === "Miette:*" ||
-        pattern === "ResoNova:*" ||
-        pattern === "Seraphine:*" ||
-        pattern === "Workspace.*"
+    const requestedPattern = pattern
+    let decision: PatternDecision | undefined
 
-      if (!isAllowedPattern) {
-        pattern = "{redstones:*,lattice:*,lattices:*,Mia:*,Miette:*,ResoNova:*,Seraphine:*,Workspace.*}"
+    if (!isWriter) {
+      decision = decideReaderPattern(pattern)
+      if (decision.clamped && readerScanIsStrict()) {
+        return readerPatternRefusal(decision)
       }
+      pattern = decision.effectivePattern
       if (regexPattern) {
         return new Response(
           JSON.stringify({ error: "Forbidden", message: "Regex pattern matching is only available for writer tokens" }),
@@ -97,7 +89,13 @@ export async function GET(request: Request) {
     )
 
     const resBody = {
+      // `pattern` keeps its historical meaning — what was actually scanned — so
+      // existing callers are unaffected. The two fields beside it make a
+      // substitution visible instead of silent.
       pattern,
+      requestedPattern,
+      effectivePattern: pattern,
+      clamped: decision?.clamped ?? false,
       regex: regexPattern || undefined,
       items,
       count: items.length,
@@ -106,7 +104,7 @@ export async function GET(request: Request) {
       limit,
       timestamp: new Date().toISOString(),
     }
-    trace("gather.res", { count: items.length, total: totalKeys })
+    trace("gather.res", { count: items.length, total: totalKeys, clamped: decision?.clamped ?? false })
     return new Response(
       JSON.stringify(resBody),
       { status: 200, headers: { "Content-Type": "application/json" } },
