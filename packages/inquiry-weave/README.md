@@ -131,10 +131,12 @@ Sync is one-way (artefact → episode): the episode copy is a snapshot, deletion
 propagate, and local edits to the copy are flagged as `episode-copy-diverged` before
 being overwritten.
 
-**Vercel API evaluation note:** `https://etuaptmumk.vercel.app/` exposes only
+**Deployment API evaluation note:** the deployment evaluated for this exposed only
 `/api/articles` and `/api/articles/seed` (which read `prototypes/artefacts` markdown into
-Redis) — there is no inquiry CRUD. It is a documented future interface; v0 has no
-dependency on it.
+Redis) — there is no inquiry CRUD. It is a documented future interface; **v0 has no
+dependency on it**, so no host is named here: the URL belongs to a deployment, not to the
+package, and hard-coding one into a published README ships someone's infrastructure to
+everybody who installs it. Set `INQUIRY_WEAVE_API_URL` if a future version needs it.
 
 **Deferred decision, explicitly named:** absorbing IAIP into Miadi packages is out of
 scope and not planned here.
