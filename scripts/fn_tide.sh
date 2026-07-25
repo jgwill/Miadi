@@ -35,10 +35,38 @@ _tide_get_params() {
         curl -sS -G "${TIDE_API_BASE}${path}" "$@" | _tide_jq
 }
 
+_tide_token() {
+        # Resolve the writer token: environment first, then the repo .env, then
+        # /src/_env.sh — the same order as scripts/stc-triage-key.sh, so the token
+        # never has to be typed into a shell or pasted into a pane.
+        # POST /api/tide/steer types keystrokes into a live pane, so it is gated in
+        # production. Ref: jgwill/Miadi#559
+        if [ -n "${ITERAX_TOKEN_WRITER:-}" ]; then
+                printf '%s' "$ITERAX_TOKEN_WRITER"; return 0
+        fi
+        local script_dir repo_root tok=""
+        script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+        repo_root="$(dirname "$script_dir")"
+        if [ -f "$repo_root/.env" ]; then
+                tok=$(grep -E '^ITERAX_TOKEN_WRITER=' "$repo_root/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+        fi
+        if [ -z "$tok" ] && [ -f /src/_env.sh ]; then
+                # shellcheck disable=SC1091
+                tok=$( . /src/_env.sh 2>/dev/null; printf '%s' "${ITERAX_TOKEN_WRITER:-}" )
+        fi
+        printf '%s' "$tok"
+}
+
 _tide_post() {
         # _tide_post <path> <json-body>
+        local tok; tok="$(_tide_token)"
+        if [ -z "$tok" ]; then
+                echo "⚠ no ITERAX_TOKEN_WRITER available — /api/tide/steer will answer 401 in production." >&2
+                echo "  export it, or add it to the repo .env. Ref: jgwill/Miadi#559" >&2
+        fi
         curl -sS -X POST "${TIDE_API_BASE}$1" \
                 -H "Content-Type: application/json" \
+                -H "Authorization: Bearer ${tok}" \
                 -d "$2" | _tide_jq
 }
 

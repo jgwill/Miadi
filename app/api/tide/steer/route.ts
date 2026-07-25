@@ -2,6 +2,32 @@ import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
 
 /**
+ * Writer gate. Same shape as `app/api/stc/steer` and `app/api/stc/store-mention`:
+ * enforced in production, loud warning and continue outside it so local
+ * development keeps working. Accepts the same tokens as `lib/auth-utils.ts`.
+ *
+ * This is the widest keystroke funnel in the app. POST here types text into a
+ * pane and presses Enter, across **both** tmux and herdr — and herdr seats are
+ * spawned with `--dangerously-skip-permissions`, so nothing sits between injected
+ * text and execution. Port 3335 is published through an ngrok tunnel.
+ *
+ * The gate runs before the body is read, and applies to `preview` too — the
+ * checked property must not depend on attacker-supplied input.
+ *
+ * Callers carry the token: `scripts/fn_tide.sh` resolves ITERAX_TOKEN_WRITER
+ * (env → repo .env → /src/_env.sh) in `_tide_post`.
+ *
+ * Ref: jgwill/Miadi#559
+ */
+function isAuthorizedWriter(request: NextRequest): boolean {
+  const authHeader = request.headers.get("authorization")
+  const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined
+  return Boolean(
+    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+  )
+}
+
+/**
  * Steer a tmux pane. One direct round-trip — `tmux send-keys` via the @miadi/tide
  * client (execFile arg-arrays, no shell). No reviewed-proposal pipeline.
  *
@@ -17,6 +43,18 @@ import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATT
  *                (survives herdr restarts)
  */
 export async function POST(req: NextRequest) {
+  if (!isAuthorizedWriter(req)) {
+    if (process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Unauthorized", message: "Writer token required to steer a pane" },
+        { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+      )
+    }
+    // Outside production, serve the request but make the gap audible rather than
+    // silent — this is the line that tells us a caller needs the header.
+    console.warn("[tide/steer] unauthenticated keystroke injection accepted (NODE_ENV != production)")
+  }
+
   let body: {
     pane?: unknown
     message?: unknown
