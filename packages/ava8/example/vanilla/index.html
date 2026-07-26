@@ -6,41 +6,80 @@
 <title>@miadi/ava8 — vanilla ESM consumer</title>
 
 <!--
-  A plain page. No framework, no bundler, no build step: this file is the whole
-  application, and it consumes the *built* `@miadi/ava8` over an import map.
+  A plain page. No framework, no bundler, no build step: this file and `app.js`
+  are the whole application, and they consume the *built* `@miadi/ava8` over an
+  import map.
 
-  The map points at `dist/` inside this package and at the two sibling packages
-  through `node_modules`, which is how a real consumer's `node_modules` would be
-  laid out. abcjs itself arrives through the package's own `strategy:'cdn'`
-  loader, so nothing has to be mapped for it.
+  ## Why the map is built at load time instead of being written out below
 
-  `midi-writer-js` is mapped because `notesToMidiBytes` reaches it through a
-  dynamic `import()` — the "Download MIDI" button below is what triggers it.
-  Until `@miadi/ava8-core@0.2.0` that import was *static*, which meant this page
-  could not run at all: the browser refused the whole module graph with
-  `The requested module 'midi-writer-js' does not provide an export named
-  'default'` before a line of this file's code executed. Press the button and
-  you are exercising the fix.
+  An import map gives one target per bare specifier and has no fallbacks. But
+  where a package sits under `node_modules` is the installer's decision, and the
+  two layouts do not agree:
 
-  Serve this directory over http (see example/README.md). Browsers refuse ES
-  modules on `file://` URLs; when that happens the page says so and falls back to
-  a CDN-only engraving so there is still a staff on the screen.
+    npm / yarn (hoisted)   node_modules/@miadi/ava8-core/dist/index.js
+    pnpm       (nested)    node_modules/@miadi/ava8/node_modules/@miadi/ava8-core/dist/index.js
+
+  A map written for either one 404s under the other. `@miadi/ava8@0.2.0` shipped
+  with the pnpm paths hard-coded — correct in the monorepo it was verified in,
+  broken for every consumer who installed it with npm.
+
+  So the candidates are listed below in resolution order, the bootstrap at the
+  end of this file probes them with `fetch`, and only then writes the map and
+  loads `app.js`. Nothing to edit, either way.
+
+  ## What this page requires
+
+  Serve, over http, the directory that *contains* `node_modules`, and open the
+  page underneath it:
+
+    npx http-server . -p 8081
+    # http://127.0.0.1:8081/node_modules/@miadi/ava8/example/vanilla/index.html
+
+  The relative candidates are resolved by the browser against the page's URL, so
+  serving a directory further down (the package's own folder, say) puts the
+  sibling packages above the server root where nothing can reach them. The page
+  says so, by name and by path, rather than guessing.
+
+  ## `midi-writer-js`
+
+  `notesToMidiBytes` reaches it through a dynamic `import()` — the "Download
+  MIDI" button is what triggers it, and nothing else on this page resolves that
+  specifier. Engraving and playback need no entry for it at all. The last
+  candidate is the CDN copy, which is the line to paste into a hand-written
+  import map when there is no local install to point at:
+
+    "midi-writer-js": "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"
+
+  abcjs is *not* in the map either: the page calls
+  `setDefaultAbcjsSource({ strategy: 'cdn' })`, so the package fetches its own
+  pinned build when it needs it.
 -->
-<script type="importmap">
+<script type="application/json" id="ava8-import-candidates">
 {
-  "imports": {
-    "@miadi/ava8": "../../dist/index.js",
-    "@miadi/ava8-core": "../../node_modules/@miadi/ava8-core/dist/index.js",
-    "@miadi/ava8-abcjs": "../../node_modules/@miadi/ava8-abcjs/dist/index.js",
-    "midi-writer-js": "../../node_modules/@miadi/ava8-core/node_modules/midi-writer-js/build/index.browser.js"
-  }
+  "@miadi/ava8": [
+    "../../dist/index.js"
+  ],
+  "@miadi/ava8-core": [
+    "../../../ava8-core/dist/index.js",
+    "../../node_modules/@miadi/ava8-core/dist/index.js"
+  ],
+  "@miadi/ava8-abcjs": [
+    "../../../ava8-abcjs/dist/index.js",
+    "../../node_modules/@miadi/ava8-abcjs/dist/index.js"
+  ],
+  "midi-writer-js": [
+    "../../../../midi-writer-js/build/index.browser.js",
+    "../../node_modules/midi-writer-js/build/index.browser.js",
+    "../../node_modules/@miadi/ava8-core/node_modules/midi-writer-js/build/index.browser.js",
+    "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"
+  ]
 }
 </script>
 
 <style>
-  :root { color-scheme: light dark; --ink: #1a1a22; --paper: #fbfbfd; --edge: #d8d8e2; --accent: #5b4bdb; }
+  :root { color-scheme: light dark; --ink: #1a1a22; --paper: #fbfbfd; --edge: #d8d8e2; --accent: #5b4bdb; --alarm: #b3261e; }
   @media (prefers-color-scheme: dark) {
-    :root { --ink: #e8e8f2; --paper: #14141b; --edge: #2e2e3c; --accent: #9d92ff; }
+    :root { --ink: #e8e8f2; --paper: #14141b; --edge: #2e2e3c; --accent: #9d92ff; --alarm: #ff8a80; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 2rem 1.25rem 4rem; background: var(--paper); color: var(--ink);
@@ -63,22 +102,31 @@
   #banner { display: none; margin: 0 0 1.25rem; padding: .75rem 1rem; font-size: .8125rem;
     border: 1px solid var(--edge); border-left: 3px solid var(--accent); border-radius: .375rem; }
   #banner code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #banner ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+  #banner li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #banner p { margin: .5rem 0 0; }
+  /* The package did not load. Nothing subtle about it. */
+  #banner.not-ava8 { color: var(--alarm); border-color: var(--alarm); border-left-width: 5px; }
+  #banner.not-ava8 strong { font-size: 1rem; }
+  #not-ava8-label { display: none; margin: 0 0 .5rem; font-size: .8125rem; font-weight: 700; color: var(--alarm); }
+  body[data-ava8="cdn-fallback"] #not-ava8-label { display: block; }
   /* The playback cursor: abcjs hands back the note elements, this colours them. */
   #score .ava8-playing, #score .ava8-playing * { fill: var(--accent); stroke: var(--accent); }
 </style>
 </head>
-<body>
+<body data-ava8="loading">
 <main>
   <h1>@miadi/ava8 in a plain page</h1>
   <p class="sub">No framework, no build step — the built package over an import map.</p>
 
-  <p id="banner"></p>
+  <div id="banner"></div>
 
   <div class="row">
     <select id="glyph" aria-label="Glyph"></select>
     <button id="midi" type="button" disabled>Download MIDI</button>
   </div>
 
+  <p id="not-ava8-label">NOT @miadi/ava8 — this staff was drawn by abcjs straight from a CDN.</p>
   <div id="score" aria-label="Score"></div>
 
   <div class="row">
@@ -90,236 +138,165 @@
     <label for="volume">Volume <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume"></label>
   </div>
 
-  <div class="row"><span id="status">loading @miadi/ava8…</span></div>
+  <div class="row"><span id="status">resolving @miadi/ava8…</span></div>
 </main>
 
-<script type="module">
-  // If this line never runs, the import map or the module fetch failed — the
-  // classic script at the bottom notices and takes over.
-  window.__ava8ModulesRan = true
-
-  import {
-    abcBodyToNotes, getGlyph, glyphIds, notesToMidiBytes,
-    renderScore, createPlayer, stopAllAudio, unlockAudio, setDefaultAbcjsSource,
-  } from '@miadi/ava8'
-
-  // abcjs comes from the pinned CDN build the package already knows about, so
-  // this page needs no `node_modules` entry for it.
-  setDefaultAbcjsSource({ strategy: 'cdn' })
+<script>
+/**
+ * The bootstrap. A classic script, so it runs before any module is fetched.
+ *
+ * 1. probe the candidates above against the page's own URL,
+ * 2. install an import map naming whatever resolved,
+ * 3. load `app.js`, which is the example.
+ *
+ * Everything it reports names the specifier and the paths it tried. A 404 is a
+ * 404 and is described as one — the version of this page that shipped in 0.2.0
+ * blamed `file://` for whatever went wrong and then quietly drew a CDN score,
+ * which is how a broken install could look like a working package.
+ */
+(() => {
+  const CANDIDATES = JSON.parse(document.getElementById('ava8-import-candidates').textContent)
+  const CDN_ABCJS = 'https://cdn.jsdelivr.net/npm/abcjs@6.6.4/dist/abcjs-basic-min.js'
+  const SPIRAL = 'X:1\nT:The Spiral Awakens\nM:4/4\nL:1/8\nK:Cmin\nC2E2G2c2|G2E2C4|'
 
   const el = (id) => document.getElementById(id)
-  const status = el('status')
-  const say = (message) => { status.textContent = message }
+  const say = (message) => { el('status').textContent = message }
+  const absolute = (candidate) => /^https?:\/\//i.test(candidate)
 
-  let player = null
-  let seeking = false
-  let highlighted = []
-
-  const clock = (seconds) => {
-    const whole = Math.max(0, Math.floor(seconds || 0))
-    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
-  }
-
-  const showClock = (elapsedSeconds) => {
-    el('clock').textContent = `${clock(elapsedSeconds)} / ${clock(player?.durationSeconds)}`
-  }
-
-  const clearCursor = () => {
-    for (const node of highlighted) node.classList.remove('ava8-playing')
-    highlighted = []
-  }
-
-  // `onEvent` hands back the very nodes abcjs engraved — which is only true
-  // because `visualObj` below is the one `renderScore` returned. Parse the ABC
-  // twice and the cursor lands on a detached tree and paints nothing.
-  const paintCursor = (event) => {
-    clearCursor()
-    if (!event?.elements) return
-    for (const group of event.elements) {
-      for (const node of group) {
-        node.classList.add('ava8-playing')
-        highlighted.push(node)
+  /** Did the server give us this file? A thrown `fetch` is never a 404, and is not reported as one. */
+  const reachable = async (url) => {
+    for (const method of ['HEAD', 'GET']) {
+      let response
+      try {
+        response = await fetch(url, { method })
+      } catch (err) {
+        return { ok: false, why: `fetch failed (${err.message ?? err})` }
       }
+      // A static server that refuses HEAD is refusing the method, not the file.
+      if (!response.ok && method === 'HEAD' && (response.status === 405 || response.status === 501)) continue
+      return response.ok ? { ok: true } : { ok: false, why: `HTTP ${response.status}` }
     }
+    return { ok: false, why: 'unreachable' }
   }
 
-  const transport = (state) => {
-    el('play').disabled = !player || state === 'playing'
-    el('pause').disabled = state !== 'playing' && state !== 'paused'
-    el('stop').disabled = state === 'idle'
-    el('seek').disabled = state === 'idle'
-    el('pause').textContent = state === 'paused' ? 'Resume' : 'Pause'
-  }
+  /** The first candidate the server actually serves, per specifier. */
+  const resolveImports = async () => {
+    const imports = {}
+    const unresolved = []
 
-  for (const id of glyphIds()) {
-    const glyph = getGlyph(id)
-    const option = document.createElement('option')
-    option.value = id
-    option.textContent = `${glyph.emoji}  ${glyph.name}`
-    el('glyph').appendChild(option)
-  }
+    for (const [specifier, candidates] of Object.entries(CANDIDATES)) {
+      const tried = []
+      let chosen = null
 
-  async function show(id) {
-    const glyph = getGlyph(id)
-    say(`engraving ${glyph.name}…`)
+      for (const candidate of candidates) {
+        // An absolute URL is a deliberate last resort (the CDN copy), not a
+        // guess about the consumer's node_modules — it is taken unprobed so the
+        // page still boots with no network.
+        if (absolute(candidate)) { chosen = candidate; break }
+        const probe = await reachable(new URL(candidate, location.href).href)
+        if (probe.ok) { chosen = candidate; break }
+        tried.push(`${candidate} — ${probe.why}`)
+      }
 
-    if (player) { player.destroy(); player = null }
-    clearCursor()
-    transport('idle')
-    el('play').disabled = true
-    el('midi').disabled = true
-
-    const { svg, visualObj, warnings } = await renderScore(el('score'), glyph.abcNotation, {
-      responsive: true,
-      selectionColor: 'currentColor',
-    })
-    if (!svg) { say('abcjs drew nothing'); return }
-
-    player = await createPlayer(glyph.abcNotation, {
-      instrumentId: 'triangle',
-      tempo: 108,
-      // Reusing the engraved tune is what makes the cursor land on the score
-      // the reader is looking at.
-      visualObj,
-      volume: Number(el('volume').value) / 100,
-      onEvent: (event) => { event ? paintCursor(event) : ended() },
-      // abcjs's third argument is the total in *milliseconds*; the player's
-      // `durationSeconds` is the same quantity in the unit this page shows.
-      onBeat: (beat, totalBeats) => {
-        if (!totalBeats) return
-        const fraction = beat / totalBeats
-        if (!seeking) el('seek').value = String(Math.round(fraction * 1000))
-        showClock(fraction * (player?.durationSeconds ?? 0))
-      },
-      onEnded: ended,
-      onError: (err) => say(String(err.message ?? err)),
-    })
-
-    el('play').disabled = false
-    el('midi').disabled = false
-    el('seek').value = '0'
-    showClock(0)
-    say(warnings.length ? `ready — ${warnings.join('; ')}` : `ready — ${player.durationSeconds.toFixed(1)}s`)
-  }
-
-  function ended() {
-    clearCursor()
-    transport('idle')
-    el('seek').value = '0'
-    showClock(0)
-    say('done')
-  }
-
-  el('glyph').addEventListener('change', (event) => { show(event.target.value).catch((err) => say(String(err))) })
-
-  el('play').addEventListener('click', async () => {
-    await unlockAudio()          // iOS wants a gesture before any audio starts
-    if (!player) return
-    transport('playing')
-    say('playing')
-    await player.play()
-    showClock(0)
-  })
-
-  el('pause').addEventListener('click', () => {
-    if (!player) return
-    if (player.isPlaying) { player.pause(); transport('paused'); say('paused') }
-    else { player.resume(); transport('playing'); say('playing') }
-  })
-
-  el('stop').addEventListener('click', () => {
-    if (player) player.stop()
-    stopAllAudio()
-    clearCursor()
-    transport('idle')
-    el('seek').value = '0'
-    showClock(0)
-    say('stopped')
-  })
-
-  el('seek').addEventListener('input', () => { seeking = true })
-  el('seek').addEventListener('change', (event) => {
-    seeking = false
-    const fraction = Number(event.target.value) / 1000
-    player?.seek(fraction, 'percent')
-    showClock(fraction * (player?.durationSeconds ?? 0))
-  })
-
-  el('volume').addEventListener('input', (event) => {
-    player?.setVolume(Number(event.target.value) / 100)
-  })
-
-  // The MIDI path, and the proof that core's CommonJS dependency now loads in a
-  // browser: `notesToMidiBytes` dynamic-imports `midi-writer-js` on this click.
-  // `abcBodyToNotes` transcribes the same ABC the score was engraved from, so
-  // the file carries the tune's real rhythm rather than one flat note length.
-  el('midi').addEventListener('click', async () => {
-    const glyph = getGlyph(el('glyph').value || glyphIds()[0])
-    try {
-      const bytes = await notesToMidiBytes(abcBodyToNotes(glyph.abcNotation), { tempo: 108 })
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/midi' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${glyph.id}.mid`
-      link.click()
-      URL.revokeObjectURL(url)
-      say(`${glyph.id}.mid — ${bytes.byteLength} bytes`)
-    } catch (err) {
-      say(`MIDI export failed: ${err.message ?? err}`)
+      if (chosen) imports[specifier] = chosen
+      else unresolved.push({ specifier, tried })
     }
-  })
 
-  show(glyphIds()[0]).catch((err) => say(String(err)))
-</script>
+    return { imports, unresolved }
+  }
 
-<script>
-// file:// fallback. Browsers block ES modules on file:// URLs, so when the
-// module above never ran, this draws the same tune straight from the CDN abcjs
-// build. It is a courtesy, not the example: served over http, this never fires.
-(function () {
-  var SPIRAL = 'X:1\nT:The Spiral Awakens\nM:4/4\nL:1/8\nK:Cmin\nC2E2G2c2|G2E2C4|'
+  /**
+   * Say what failed, then draw the tune from the CDN so the page is not blank —
+   * loudly labelled, because a staff on the screen is exactly what made the
+   * previous version of this fallback look like a working package.
+   */
+  const notAva8 = (headline, details) => {
+    document.body.dataset.ava8 = 'cdn-fallback'
+    say('fallback — NOT @miadi/ava8')
 
-  function fallback() {
-    var banner = document.getElementById('banner')
+    const banner = el('banner')
+    banner.className = 'not-ava8'
     banner.style.display = 'block'
-    banner.innerHTML = 'ES modules are blocked on <code>file://</code> URLs, so the built ' +
-      '<code>@miadi/ava8</code> could not load. Serve this folder over http ' +
-      '(<code>npx http-server packages/ava8</code>) to run the real example. ' +
-      'Below is a CDN-only engraving of the same tune.'
+    banner.innerHTML =
+      '<strong>Not @miadi/ava8.</strong> Nothing below is exercising the package — the staff is drawn by ' +
+      'abcjs straight from a CDN. ' + headline +
+      (details.length ? `<ul>${details.map((line) => `<li>${line}</li>`).join('')}</ul>` : '') +
+      '<p>Serve the directory that contains <code>node_modules</code> over http and open this page beneath it — ' +
+      '<code>npx http-server . -p 8081</code>, then ' +
+      '<code>/node_modules/@miadi/ava8/example/vanilla/index.html</code>.</p>'
 
-    var script = document.createElement('script')
-    script.src = 'https://cdn.jsdelivr.net/npm/abcjs@6.6.4/dist/abcjs-basic-min.js'
-    script.onload = function () {
-      var visual = ABCJS.renderAbc('score', SPIRAL, {
+    const script = document.createElement('script')
+    script.src = CDN_ABCJS
+    script.onload = () => {
+      const visual = ABCJS.renderAbc('score', SPIRAL, {
         responsive: 'resize', add_classes: true, scale: 1,
-        clickListener: function () {}
+        clickListener: () => {},
       })[0]
-      var synth = null
-      document.getElementById('status').textContent = 'ready (fallback)'
-      document.getElementById('play').disabled = false
-      document.getElementById('play').onclick = async function () {
+      let synth = null
+      el('play').disabled = false
+      el('play').onclick = async () => {
         synth = new ABCJS.synth.CreateSynth()
         await synth.init({ visualObj: visual, options: {
-          soundFontUrl: 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/'
+          soundFontUrl: 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/',
         } })
         await synth.prime()
         await synth.start()
-        document.getElementById('stop').disabled = false
+        el('stop').disabled = false
       }
-      document.getElementById('stop').onclick = function () {
+      el('stop').onclick = () => {
         if (synth) synth.stop()
-        document.getElementById('stop').disabled = true
+        el('stop').disabled = true
       }
     }
-    script.onerror = function () {
-      document.getElementById('status').textContent = 'no modules and no network — nothing to engrave'
-    }
+    script.onerror = () => { say('fallback failed too — no @miadi/ava8 and no network') }
     document.head.appendChild(script)
   }
 
-  window.addEventListener('load', function () {
-    setTimeout(function () { if (!window.__ava8ModulesRan) fallback() }, 250)
-  })
+  const start = async () => {
+    // `file://` really does block ES modules *and* `fetch` — but it is only ever
+    // reported when it is true.
+    if (location.protocol === 'file:') {
+      notAva8(
+        'This page was opened from a <code>file://</code> URL, where browsers block both ES modules and <code>fetch</code>,' +
+        ' so the package could not even be looked for.',
+        [],
+      )
+      return
+    }
+
+    const { imports, unresolved } = await resolveImports()
+    if (unresolved.length) {
+      notAva8(
+        `${unresolved.map((entry) => `<code>${entry.specifier}</code>`).join(' and ')} ` +
+        'could not be resolved — every candidate path 404ed. Paths tried, relative to this page:',
+        unresolved.flatMap((entry) => entry.tried.map((line) => `${entry.specifier}: ${line}`)),
+      )
+      return
+    }
+
+    const map = document.createElement('script')
+    map.type = 'importmap'
+    map.textContent = JSON.stringify({ imports }, null, 2)
+    document.head.appendChild(map)
+    say('loading @miadi/ava8…')
+
+    const app = document.createElement('script')
+    app.type = 'module'
+    app.src = './app.js'
+    // A module script fires `error` when its graph fails to load or link; a
+    // failure while it evaluates reaches `window`. Both mean the package did not
+    // run, and both are the page's business to report.
+    app.addEventListener('error', () => {
+      notAva8('<code>app.js</code> did not load, though every package path resolved.', [])
+    })
+    window.addEventListener('error', (event) => {
+      if (document.body.dataset.ava8 === 'package') return
+      notAva8(`Loading the example threw: <code>${event.message}</code>.`, [])
+    }, { once: true })
+    document.body.appendChild(app)
+  }
+
+  start()
 })()
 </script>
 </body>

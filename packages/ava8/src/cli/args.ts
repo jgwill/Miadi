@@ -29,6 +29,10 @@ const VALUE_FLAGS = new Set([
   'padding',
   'tune-index',
   'selection-color',
+  'fps',
+  'from',
+  'to',
+  'cursor-class',
 ])
 
 export interface ParsedArgs {

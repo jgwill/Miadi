@@ -20,8 +20,10 @@ import {
 } from '@miadi/ava8-core'
 import {
   abcToMidiBytes,
+  renderScoreFrameToSvgString,
   renderScoreToSvgString,
   renderTunebookToSvgStrings,
+  scoreTimings,
   type SvgExportOptions,
 } from '@miadi/ava8-abcjs'
 
@@ -58,6 +60,28 @@ export function cliVersion(): string {
   return pkg.version ?? '0.0.0'
 }
 
+/** `ava8 frames --fps` when the caller names none. Film rate, and the film spec's own. */
+const DEFAULT_FPS = 30
+
+/**
+ * The upper bound on `--fps`.
+ *
+ * Every frame is a full engraving, so the cost of a run is linear in the count
+ * and a mistyped `--fps 3000` on a three-minute tune is 540,000 files. 120 is
+ * past every display rate a frame sequence is encoded for; beyond it the flag is
+ * a typo, and a typo that writes for an hour is worse than one that exits.
+ */
+const MAX_FPS = 120
+
+/**
+ * `--cursor-class` when the caller names none.
+ *
+ * Equal to `@miadi/ava8-abcjs`'s own default, restated here so `--help` can
+ * print it. The two must stay equal: one stylesheet rule dresses both a frame on
+ * disk and a live cursor in a browser.
+ */
+const DEFAULT_CURSOR_CLASS = 'ava8-cursor'
+
 const HELP = `ava8 — the Ava8 symphony on the command line
 
 Usage: ava8 <verb> [options]
@@ -66,6 +90,7 @@ Verbs:
   glyphs                                     list the loaded cosmology
   render <file.abc|-> [-o out.svg]           headless SVG via jsdom
   tunebook <file.abc|-> -o <dir>             one SVG per tune of a multi-tune file
+  frames <file.abc|-> -o <dir>               one SVG per frame, cursor on the sounding note
   midi   <file.abc|-> [-o out.mid]           ABC -> MIDI
   export <glyph>      [-o out.mid]           glyph melody -> MIDI
   symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]
@@ -82,7 +107,7 @@ Options:
       --help            this text
       --version         package version
 
-Engraving (render, tunebook):
+Engraving (render, tunebook, frames):
       --scale <n>        engraving scale, 1 is unscaled. Needs --no-responsive:
                          abcjs drops scale whenever responsive is on.
       --staff-width <n>  engraved staff width in points. Default 740.
@@ -96,6 +121,18 @@ Engraving (render, tunebook):
       --tune-index <n>   which tune of a multi-tune file to engrave, 0-based.
       --selection-color <css>  note highlight. abcjs hard-codes #ff0000 otherwise.
       --all-tunes        render every tune, like \`ava8 tunebook\`. Needs -o <dir>.
+
+Frames (frames):
+      --fps <n>          frames per second, a whole number from 1 to ${MAX_FPS}.
+                         Default ${DEFAULT_FPS}.
+      --from <ms>        moment of the first frame. Default 0.
+      --to <ms>          stop here instead of at the end of the tune.
+      --cursor-class <c> class written on the sounding note. Default ${DEFAULT_CURSOR_CLASS}.
+      --tempo <bpm>      tempo the timeline is computed at. Omit it and the
+                         tune's own Q: decides.
+
+\`frames\` writes SVG, exactly as \`render\` and \`tunebook\` do. Turning a frame
+directory into a video is \`ffmpeg\`'s work, not this package's.
 
 A file argument of "-" reads stdin. Omitting -o writes stdout.
 Validation failures exit non-zero with the reason on stderr.
@@ -293,6 +330,99 @@ async function verbTunebook(args: ParsedArgs): Promise<number> {
   return writeTunebook(args, abc, label)
 }
 
+/** `--fps`, or the default — a whole number of frames inside one second. */
+function framesPerSecond(args: ParsedArgs): number {
+  const fps = numberFlag(args, 'fps') ?? DEFAULT_FPS
+  if (!Number.isInteger(fps) || fps <= 0 || fps > MAX_FPS) {
+    throw new CliUsageError(
+      `--fps expects a whole number from 1 to ${MAX_FPS}, got ${fps}`,
+    )
+  }
+  return fps
+}
+
+/**
+ * One SVG file per frame, into a directory — the temporal sibling of
+ * `writeTunebook`.
+ *
+ * `tunebook` splits one ABC file across **space**: one tune, one file. This
+ * splits the same file across **time**: one moment, one file, with the note
+ * sounding at that moment carrying `--cursor-class`. Everything the two share is
+ * shared on purpose — `-o <dir>` required because more than one file is more
+ * than stdout can carry, `mkdir -p`, zero-padding to the digit width of the
+ * count, the engraving flags, and the standalone SVG `render` writes.
+ *
+ * It writes SVG and stops there. No rasteriser, no encoder, no headless browser:
+ * turning a frame directory into a video is `ffmpeg`'s work and belongs to
+ * whoever is making a film, not to a music package.
+ */
+async function verbFrames(args: ParsedArgs): Promise<number> {
+  const abc = await readAbcArgument(args, 'frames')
+  const label = sourceLabel(args)
+  assertValidAbc(abc, label)
+
+  const target = flagValue(args, 'o', 'out')
+  if (target === undefined) {
+    throw new CliUsageError('one SVG per frame is many files — give a directory with -o <dir>')
+  }
+
+  const fps = framesPerSecond(args)
+  const tempo = numberFlag(args, 'tempo')
+  const tempoOption: { tempo?: number } = tempo === undefined ? {} : { tempo }
+  const cursorClassName = flagValue(args, 'cursor-class') ?? DEFAULT_CURSOR_CLASS
+
+  // How long the tune is, asked of the tune. `scoreTimings` is the same
+  // arithmetic the cursor lands on, so the last frame of a default run is the
+  // last moment the score has — not a duration this CLI guessed.
+  const timeline = await scoreTimings(abc, tempoOption)
+  const last = timeline[timeline.length - 1]
+  const tuneEndMs = last ? last.startMs + last.durationMs : 0
+
+  const from = numberFlag(args, 'from') ?? 0
+  const toFlag = numberFlag(args, 'to')
+  const to = toFlag ?? tuneEndMs
+  if (!(from < to)) {
+    throw new CliUsageError(
+      toFlag === undefined
+        ? `--from ${from} is not inside ${label}, whose timeline ends at ${tuneEndMs} ms. Pass --to <ms> to render past the end of the tune.`
+        : `--from ${from} is not before --to ${to} — a frame window runs forward`,
+    )
+  }
+
+  // Ceil, so a window that does not divide evenly by the frame interval ends
+  // inside itself rather than one frame short. `[from, to)` is half-open: the
+  // frame at `to` is the first frame of whatever comes next.
+  const count = Math.ceil(((to - from) * fps) / 1000)
+
+  const dir = resolve(target)
+  await mkdir(dir, { recursive: true })
+
+  const width = String(count).length
+  for (let index = 0; index < count; index += 1) {
+    // Each moment is computed from its own index, never from a running total.
+    // `atMs += 1000 / fps` accumulates one rounding per frame — 1000/30 is not
+    // representable — and by frame 2700 the drift is large enough to put the
+    // cursor on the wrong note near the end of a long tune. `index * 1000` is
+    // exact for every integer index, so one division is the whole error.
+    const atMs = from + (index * 1000) / fps
+    const svg = await renderScoreFrameToSvgString(abc, {
+      ...svgOptions(args),
+      ...tempoOption,
+      atMs,
+      cursorClassName,
+    })
+    await writeFile(resolve(dir, `frame-${String(index + 1).padStart(width, '0')}.svg`), svg, 'utf8')
+  }
+
+  // The count and the directory, on stderr, exactly as `tunebook` reports its
+  // own. The paths are deliberately *not* listed on stdout the way `tunebook`
+  // lists tunes: a tunebook is a handful of files a person wrote, a frame run is
+  // `fps × duration` of them, and 2700 lines is not a summary. The zero-padded
+  // names are the ordering, so `frame-%04d.svg` and a glob both already work.
+  err(`Wrote ${count} frame${count === 1 ? '' : 's'} to ${dir}\n`)
+  return 0
+}
+
 async function verbMidi(args: ParsedArgs): Promise<number> {
   const abc = await readAbcArgument(args, 'midi')
   assertValidAbc(abc, sourceLabel(args))
@@ -454,6 +584,11 @@ const VERBS: Record<string, VerbSpec> = {
     run: verbRender,
   },
   tunebook: { flags: ['o', 'out', ...SVG_FLAGS], positionals: 1, run: verbTunebook },
+  frames: {
+    flags: ['o', 'out', 'fps', 'from', 'to', 'cursor-class', 'tempo', ...SVG_FLAGS],
+    positionals: 1,
+    run: verbFrames,
+  },
   midi: { flags: ['o', 'out', 'tempo', 'instrument'], positionals: 1, run: verbMidi },
   export: { flags: ['o', 'out', 'tempo', 'instrument'], positionals: 1, run: verbExport },
   symphony: {

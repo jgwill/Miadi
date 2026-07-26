@@ -14,7 +14,7 @@ npm run build
 | Example | Shape | Needs |
 | --- | --- | --- |
 | [`node/compose.mjs`](./node/compose.mjs) | a script | node 20+ |
-| [`vanilla/index.html`](./vanilla/index.html) | a page with no framework and no build step | any static server + network for the abcjs CDN |
+| [`vanilla/index.html`](./vanilla/index.html) + [`vanilla/app.js`](./vanilla/app.js) | a page with no framework and no build step | any static server, serving the directory above `node_modules` + network for the abcjs CDN |
 | [`react/App.tsx`](./react/App.tsx) | a React component | any React 18/19 app |
 
 ---
@@ -49,27 +49,52 @@ on `glyphIds()` would fail.
 
 ## `vanilla/index.html` — a plain page
 
-No framework, no bundler, no build step: the file is the whole application. It
-consumes the built `@miadi/ava8` through an **import map**:
+No framework, no bundler, no build step. Two files: `index.html` resolves the
+packages and installs the import map, `app.js` is the example.
+
+Four bare specifiers have to be resolved, because the browser resolves them
+itself: the umbrella, its two siblings — `@miadi/ava8` re-exports both — and
+core's one runtime dependency. **abcjs is not among them**: the page calls
+`setDefaultAbcjsSource({ strategy: 'cdn' })`, so the package fetches its own
+pinned build (`abcjs@6.6.4`) at the moment it is needed.
+
+**Why the map is written at load time.** Where the sibling packages sit under
+`node_modules` is the installer's decision, and an import map has one target per
+specifier and no fallbacks:
+
+| Installer | `@miadi/ava8-core` lands at |
+| --- | --- |
+| npm, yarn | `node_modules/@miadi/ava8-core/dist/index.js` |
+| pnpm | `node_modules/@miadi/ava8/node_modules/@miadi/ava8-core/dist/index.js` |
+
+`@miadi/ava8@0.2.0` shipped a written-out map holding the pnpm paths — correct in
+this monorepo, which is where it was verified, and a 404 for everyone who
+installed it with npm. So `index.html` now carries its candidates as JSON:
 
 ```json
 {
-  "@miadi/ava8":       "../../dist/index.js",
-  "@miadi/ava8-core":  "../../node_modules/@miadi/ava8-core/dist/index.js",
-  "@miadi/ava8-abcjs": "../../node_modules/@miadi/ava8-abcjs/dist/index.js",
-  "midi-writer-js":    "../../node_modules/@miadi/ava8-core/node_modules/midi-writer-js/build/index.browser.js"
+  "@miadi/ava8":       ["../../dist/index.js"],
+  "@miadi/ava8-core":  ["../../../ava8-core/dist/index.js",
+                        "../../node_modules/@miadi/ava8-core/dist/index.js"],
+  "@miadi/ava8-abcjs": ["../../../ava8-abcjs/dist/index.js",
+                        "../../node_modules/@miadi/ava8-abcjs/dist/index.js"],
+  "midi-writer-js":    ["../../../../midi-writer-js/build/index.browser.js",
+                        "../../node_modules/midi-writer-js/build/index.browser.js",
+                        "../../node_modules/@miadi/ava8-core/node_modules/midi-writer-js/build/index.browser.js",
+                        "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"]
 }
 ```
 
-Four entries, because the browser resolves bare specifiers itself: the umbrella,
-its two siblings, and core's one runtime dependency. **abcjs is not in the map** —
-the page calls `setDefaultAbcjsSource({ strategy: 'cdn' })`, so the package fetches
-its own pinned build (`abcjs@6.6.4`) at the moment it is needed.
+A classic script probes them with `fetch` in order, writes an import map naming
+whatever answered, and only then loads `app.js` — which is why `app.js` is a
+separate file: an import map has to be installed before any module script loads.
 
-`midi-writer-js` is mapped for the "Download MIDI" button alone: `notesToMidiBytes`
-reaches it through a dynamic `import()`, so nothing resolves that specifier until
-you press it. Before `@miadi/ava8-core@0.2.0` that import was *static*, and this
-page could not run at all — the browser rejected the whole module graph with
+`midi-writer-js` is resolved for the "Download MIDI" button alone. `notesToMidiBytes`
+reaches it through a dynamic `import()`, so nothing touches that specifier until you
+press it, and engraving and playback need it not at all — leave it unmapped and only
+the export fails, with `MidiWriterUnavailableError` naming the specifier and the CDN
+line that satisfies it. Before `@miadi/ava8-core@0.2.0` that import was *static*, and
+this page could not run at all — the browser rejected the whole module graph with
 `The requested module 'midi-writer-js' does not provide an export named 'default'`
 before a line of the page's own code executed.
 
@@ -80,11 +105,18 @@ pause/resume. The cursor works only because the page hands `createPlayer` the
 time into a detached target, and the timing events address nodes that are not on
 the page.
 
-Serve the package directory over http and open the page:
+**Serve, over http, the directory that contains `node_modules`**, and open the
+page underneath it. The candidates are resolved by the browser against the page's
+URL, so serving a directory further down puts the sibling packages above the
+server root, where nothing can reach them.
 
 ```bash
-cd packages/ava8
+# an installed copy
 npx http-server . -p 8081       # or: python3 -m http.server 8081
+# then open http://127.0.0.1:8081/node_modules/@miadi/ava8/example/vanilla/index.html
+
+# in this monorepo, from packages/ or from packages/ava8 — both resolve
+cd packages/ava8 && python3 -m http.server 8081
 # then open http://127.0.0.1:8081/example/vanilla/index.html
 ```
 
@@ -95,12 +127,13 @@ Two browser requirements, both met by any current Chrome, Firefox or Safari:
 import maps, and JSON import attributes (core loads its cosmology with
 `import … with { type: 'json' }`).
 
-**Why it must be served.** Browsers refuse ES modules on `file://` URLs — the
-origin is `null` and the module fetch is blocked by CORS. Opening the file
-directly is therefore not a failure of the example; the page detects it, shows a
-banner saying so, and falls back to engraving the same tune with the CDN abcjs
-build alone, so a staff still appears. Served over http, the fallback never fires
-and every note on the screen came through `@miadi/ava8`.
+**When it cannot load the package it says so, and says why.** A path that 404s is
+reported as a 404, with every path tried; a `file://` origin is reported as
+`file://` — and only when the page really was opened that way, which browsers
+block for both ES modules and `fetch`. In either case the page still engraves the
+tune from the CDN abcjs build so the screen is not blank, and labels it, twice and
+in red, as **not** `@miadi/ava8`. `document.body.dataset.ava8` is `package` when
+every note came through the package and `cdn-fallback` when none did.
 
 `ava8 serve` is the other way to see a score in a browser with nothing installed:
 

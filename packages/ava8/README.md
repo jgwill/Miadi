@@ -57,7 +57,7 @@ All four packages are built and green.
 | `@miadi/ava8-core` | **built** — `node --test`, including a resolver hook that makes `midi-writer-js` unreachable and imports the package anyway |
 | `@miadi/ava8-abcjs` | **built** — `abcjs` pinned exactly `6.6.4` |
 | `@miadi/ava8-react` | **built** — jsdom + `react-dom/client` |
-| `@miadi/ava8` (this package) | **built** — 72 assertions: every CLI verb as a spawned process, the server over real HTTP, the storage layer against a real filesystem, and `example/node/compose.mjs` as a consumer |
+| `@miadi/ava8` (this package) | **built** — 86 assertions: every CLI verb as a spawned process, the server over real HTTP, the storage layer against a real filesystem, `example/node/compose.mjs` as a consumer, the vanilla example resolved against a planted hoisted `node_modules` as well as a nested one, and `ava8 frames` read back off disk with the cursor required to cross the staff |
 
 The frozen API surface each package was built to is `rispecs/ABSORPTION-CONTRACT.md`;
 what this package did with it, and where it went beyond it, is
@@ -235,11 +235,55 @@ addresses real nodes that are not on the page — so highlighting them paints no
 `{strategy:'inject', abcjs}` for tests and SSR. Concurrent `loadAbcjs()` calls share one
 in-flight promise.
 
-This page ships as `example/vanilla/index.html`, with the cursor, a seek bar, a volume
-slider and a MIDI download. It reaches the built package through a four-entry **import
-map** and takes abcjs from the pinned CDN build, so there is no bundler anywhere. Serve
-the package directory and open it — browsers block ES modules on `file://` URLs, and the
-page says so and falls back to a CDN-only engraving when you try.
+This page ships as `example/vanilla/index.html` + `example/vanilla/app.js`, with the
+cursor, a seek bar, a volume slider and a MIDI download. There is no bundler anywhere:
+it reaches the built package through an **import map**, and takes abcjs from the pinned
+CDN build.
+
+#### Browser, without a bundler — what the import map needs
+
+A bundler resolves all of this for you. A plain page resolves it itself, and the
+entries are not equally urgent:
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "@miadi/ava8":       "/node_modules/@miadi/ava8/dist/index.js",
+    "@miadi/ava8-core":  "/node_modules/@miadi/ava8-core/dist/index.js",
+    "@miadi/ava8-abcjs": "/node_modules/@miadi/ava8-abcjs/dist/index.js",
+    "midi-writer-js":    "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"
+  }
+}
+</script>
+```
+
+- **The umbrella and its two siblings** are what `@miadi/ava8` re-exports, so the
+  browser resolves all three when the page imports the package by name.
+  **Engraving, playback, the cursor, transport and volume all work with exactly
+  these three** — abcjs is *not* mapped, because `setDefaultAbcjsSource({strategy:'cdn'})`
+  makes the package fetch its own pinned build.
+- **`midi-writer-js` is needed by `notesToMidiBytes` and nothing else.** Core reaches
+  its CommonJS dependency through a dynamic `import()`, so an absent mapping surfaces
+  the first time MIDI bytes are asked for — as `MidiWriterUnavailableError`, which
+  names the specifier and quotes the line above. Leave it out and the score still
+  engraves and plays; only the export fails. The CDN copy is verified against
+  `midi-writer-js@3.2.1`; `/node_modules/midi-writer-js/build/index.browser.js` is the
+  offline equivalent.
+
+Where the sibling packages sit under `node_modules` is the installer's decision — npm
+and yarn hoist, pnpm nests — and an import map has one target per specifier and no
+fallbacks. The shipped example therefore lists its candidate paths, probes them with
+`fetch`, and writes the map before loading `app.js`, so the same two files work under
+either installer. Serve, over http, the directory that **contains** `node_modules`:
+
+```bash
+npx http-server . -p 8081
+# http://127.0.0.1:8081/node_modules/@miadi/ava8/example/vanilla/index.html
+```
+
+If a package path cannot be reached the page says which specifier failed and every path
+it tried, and labels the CDN-only staff it draws instead as **not** `@miadi/ava8`.
 
 ### 3. React app
 
@@ -291,6 +335,7 @@ Bin name `ava8`, compiled to `dist/bin.js`.
 | `ava8 glyphs` | list the cosmology |
 | `ava8 render <file.abc\|-> [-o out.svg]` | headless standalone SVG via jsdom |
 | `ava8 tunebook <file.abc\|-> -o <dir>` | one SVG per tune of a multi-tune file |
+| `ava8 frames <file.abc\|-> -o <dir>` | one SVG per frame, cursor on the sounding note |
 | `ava8 midi <file.abc\|-> [-o out.mid]` | ABC → MIDI |
 | `ava8 export <glyph> [-o out.mid]` | glyph melody → MIDI |
 | `ava8 symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]` | compose a multi-movement score |
@@ -308,12 +353,13 @@ ava8 glyphs
 ava8 render tune.abc -o tune.svg
 ava8 render tune.abc --no-responsive --scale 1.5 --staff-width 900 -o big.svg
 ava8 tunebook symphony.abc -o ./score      # tune-1.svg, tune-2.svg, …
+ava8 frames tune.abc -o ./frames --fps 30  # frame-001.svg, frame-002.svg, …
 cat tune.abc | ava8 midi - > tune.mid
 ava8 symphony --glyphs spiral,puzzle --tempo 120 --title Probe -o probe.abc
 ava8 serve --port 8480 --data ./melodies
 ```
 
-### Engraving flags — `render` and `tunebook`
+### Engraving flags — `render`, `tunebook` and `frames`
 
 | Flag | Does |
 | --- | --- |
@@ -330,6 +376,62 @@ ava8 serve --port 8480 --data ./melodies
 `ava8 render` on a file holding more than one tune engraves one and **says so on
 stderr**. `ava8 info` reports the count under `Tunes:`. `symphonyToAbc` emits
 multi-tune ABC by design, so this is the common case, not the exotic one.
+
+### Frame sequences — `ava8 frames`
+
+`tunebook` splits one ABC file across **space**: one tune, one file. `frames`
+splits the same file across **time**: one moment, one file, with the note
+sounding at that moment carrying a class you can style. The contract is the same
+one — `-o <dir>` is required, the directory is created, and the names are
+zero-padded to the digit width of the count, so `frame-001.svg` sorts and globs
+in order.
+
+```bash
+ava8 frames tune.abc -o ./frames                       # the whole tune, 30 fps
+ava8 frames tune.abc -o ./frames --fps 12 --tempo 84   # slower reading, fewer files
+ava8 frames tune.abc -o ./lead-in --from 0 --to 2000   # one window of it
+ava8 frames tune.abc -o ./frames --cursor-class tide   # your class, your stylesheet
+```
+
+| Flag | Does |
+| --- | --- |
+| `--fps <n>` | frames per second, a whole number from 1 to 120. Default `30` |
+| `--from <ms>` | moment of the first frame. Default `0` |
+| `--to <ms>` | stop here instead of at the end of the tune. The window is `[from, to)` |
+| `--cursor-class <c>` | class written on the sounding note. Default `ava8-cursor`, the same class `@miadi/ava8-react`'s cursor uses |
+| `--tempo <bpm>` | tempo the timeline is computed at. Omit it and the tune's own `Q:` decides |
+
+The frame count comes from the tune: `scoreTimings` is asked where the score
+ends, and that is the same arithmetic the cursor lands on, so the last frame of a
+default run is the last moment the score has. Each frame's moment is computed
+from its own index rather than by adding an interval to the previous one — over
+2700 frames an accumulated `1000 / fps` drifts far enough to light the wrong
+note. A moment before the first note or past the last one is a frame with no
+cursor on it, not an error: a film's lead-in and tail are legitimate frames of
+the same score.
+
+No CSS ships with the frames. One rule of your own dresses them, and dresses a
+live cursor in a browser at the same time:
+
+```css
+.ava8-cursor { fill: #e26d5c; stroke: #e26d5c; }
+```
+
+**`frames` writes SVG and stops there** — exactly as `render` and `tunebook` do.
+There is no rasteriser, no encoder and no headless browser in this package.
+Turning a frame directory into a video is **`ffmpeg`**'s work, and it belongs to
+whoever is making the film:
+
+```bash
+ava8 frames tune.abc -o ./frames --fps 30
+# SVG is vector; rasterise first unless your ffmpeg was built with librsvg.
+for f in ./frames/*.svg; do rsvg-convert -w 1920 "$f" -o "${f%.svg}.png"; done
+ffmpeg -framerate 30 -i ./frames/frame-%03d.png -pix_fmt yuv420p tune.mp4
+```
+
+Keeping SVG as the master is the point of stopping here: the frames are
+re-encodable at any size, and a package that starts shelling out to encoders has
+stopped being a music package.
 
 Two flags reach every verb: `--json` for machine-readable output where it makes sense
 (`glyphs`, `info`, `symphony`), and `--music-data <file>` — also honoured as
