@@ -1,0 +1,552 @@
+/**
+ * STC Steering — Mino-Bimaadizi-Daa
+ *
+ * Content received by any means (GitHub webhook via .github-hooks/stc, a direct
+ * API call, or the console UI) is rendered through an editable prompt set and
+ * handed to the agent living in a tmux session. The agent's triage lands in the
+ * `stc:triage:*` namespace, which is deliberately separate from the passive
+ * `stc:mention:*` firehose the webhook already fills.
+ *
+ * Config lives on disk at config/stc-steering.json and is editable at runtime.
+ * Saves validate, then back up, then write (the convention in
+ * app/api/admin/config/modes/route.ts) rather than the bare overwrite in
+ * workspace-resolver.ts.
+ *
+ * Why not @miadi/tide's sendKeys(): that transport addresses a single pane id
+ * (`%56`), caps a message at 2000 chars, and is fronted by requireSteerGate,
+ * which needs an interactive TTY or a global TIDE_ALLOW_NON_INTERACTIVE_RUN=1.
+ * Steering is driven by webhooks that have no TTY, addresses a session by NAME
+ * so the pane can be replaced without reconfiguration, and sends longer prompts.
+ * Turning that gate off process-wide to fit would weaken a protection that
+ * exists deliberately, so this module keeps its own session-addressed dispatch —
+ * same execFile arg-array discipline, no shell.
+ *
+ * Ref: jgwill/Miadi#549
+ */
+
+import { execFile } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import { promisify } from 'util';
+
+import { resolveWorkspace } from './workspace-resolver';
+
+const execFileAsync = promisify(execFile);
+
+export type SteerBotName = 'stc' | 'stcgoal' | 'stcissue' | 'stcmastery' | 'stckin';
+
+export const STEER_BOTS: readonly SteerBotName[] = ['stc', 'stcgoal', 'stcissue', 'stcmastery', 'stckin'];
+
+export interface SteerTemplate {
+  label: string;
+  enabled: boolean;
+  direction: string;
+  stateVai: string;
+  stcFile: string;
+  prompt: string;
+}
+
+export interface SteerTarget {
+  kind: 'tmux';
+  session: string;
+  sendEnter: boolean;
+  enterDelayMs: number;
+  flattenNewlines: boolean;
+  maxChars: number;
+}
+
+export interface SteeringConfig {
+  version: string;
+  enabled: boolean;
+  description?: string;
+  target: SteerTarget;
+  defaults: {
+    dryRun: boolean;
+    triageKeyPrefix: string;
+    triageTtlSeconds: number;
+    triageHelper: string;
+  };
+  preamble: string;
+  postamble: string;
+  templates: Record<string, SteerTemplate>;
+}
+
+/** Anything a received mention can carry. Every field is optional so that a
+ *  partial payload still steers rather than failing. */
+export interface SteerInput {
+  bot: string;
+  repository?: string;
+  issueNumber?: number | string;
+  issueTitle?: string;
+  issueUrl?: string;
+  prNumber?: number | string;
+  commentBody?: string;
+  author?: string;
+  eventType?: string;
+  action?: string;
+  context?: string;
+  mentionId?: string;
+  /** Render only — never touch tmux. */
+  dryRun?: boolean;
+  /** Where this content came from, for the log: webhook | api | ui | practice */
+  source?: string;
+}
+
+export interface SteerResult {
+  success: boolean;
+  bot: SteerBotName;
+  dryRun: boolean;
+  rendered: string;
+  sentText?: string;
+  dispatched: boolean;
+  triageKey: string;
+  target: { kind: string; session: string; alive: boolean };
+  unresolved: string[];
+  warnings: string[];
+  dispatchId: string;
+  timestamp: string;
+  source: string;
+  error?: string;
+}
+
+export interface DispatchRecord {
+  dispatchId: string;
+  timestamp: string;
+  bot: SteerBotName;
+  repository: string;
+  issueNumber: string;
+  source: string;
+  dryRun: boolean;
+  dispatched: boolean;
+  triageKey: string;
+  session: string;
+  chars: number;
+  unresolved: string[];
+  error?: string;
+}
+
+const CONFIG_PATH = path.join(process.cwd(), 'config', 'stc-steering.json');
+const BACKUP_DIR = path.join(process.cwd(), 'config', 'backups');
+const LOG_DIR = path.join(process.cwd(), '.stc');
+const LOG_PATH = path.join(LOG_DIR, 'dispatches.jsonl');
+
+const FALLBACK_TARGET: SteerTarget = {
+  kind: 'tmux',
+  session: 'stcbot',
+  sendEnter: true,
+  enterDelayMs: 400,
+  flattenNewlines: true,
+  maxChars: 6000,
+};
+
+/** Used when config/stc-steering.json is missing or unreadable. Steering is
+ *  disabled in that state so a broken file never silently sends anything. */
+export function fallbackConfig(): SteeringConfig {
+  return {
+    version: '0.0.0',
+    enabled: false,
+    description: 'config/stc-steering.json missing or unreadable — steering disabled',
+    target: { ...FALLBACK_TARGET },
+    defaults: {
+      dryRun: true,
+      triageKeyPrefix: 'stc:triage',
+      triageTtlSeconds: 604800,
+      triageHelper: 'scripts/stc-triage-key.sh',
+    },
+    preamble: '',
+    postamble: '',
+    templates: {},
+  };
+}
+
+export function loadSteeringConfig(): SteeringConfig {
+  try {
+    const raw = fs.readFileSync(CONFIG_PATH, 'utf-8');
+    const parsed = JSON.parse(raw) as SteeringConfig;
+    return {
+      ...fallbackConfig(),
+      ...parsed,
+      target: { ...FALLBACK_TARGET, ...(parsed.target || {}) },
+      defaults: { ...fallbackConfig().defaults, ...(parsed.defaults || {}) },
+      templates: parsed.templates || {},
+    };
+  } catch {
+    return fallbackConfig();
+  }
+}
+
+/** Validate before writing so the UI cannot persist a config that would break
+ *  dispatch. Returns the list of problems; empty means good. */
+export function validateSteeringConfig(candidate: unknown): string[] {
+  const problems: string[] = [];
+  const c = candidate as Partial<SteeringConfig>;
+
+  if (!c || typeof c !== 'object') return ['config must be an object'];
+  if (typeof c.enabled !== 'boolean') problems.push('enabled must be a boolean');
+  if (!c.target || typeof c.target !== 'object') {
+    problems.push('target is required');
+  } else {
+    if (c.target.kind !== 'tmux') problems.push('target.kind must be "tmux" (the only implemented transport)');
+    if (!c.target.session || typeof c.target.session !== 'string') problems.push('target.session must be a non-empty string');
+    else if (!/^[A-Za-z0-9_.:-]+$/.test(c.target.session)) problems.push('target.session may only contain letters, digits, and _ . : -');
+    const max = c.target.maxChars;
+    if (typeof max !== 'number' || max < 200 || max > 50000) problems.push('target.maxChars must be a number between 200 and 50000');
+  }
+  if (!c.templates || typeof c.templates !== 'object') {
+    problems.push('templates is required');
+  } else {
+    for (const [name, tpl] of Object.entries(c.templates)) {
+      if (!STEER_BOTS.includes(name as SteerBotName)) {
+        problems.push(`unknown template "${name}" — expected one of ${STEER_BOTS.join(', ')}`);
+        continue;
+      }
+      if (!tpl || typeof tpl.prompt !== 'string' || !tpl.prompt.trim()) {
+        problems.push(`templates.${name}.prompt must be a non-empty string`);
+      }
+    }
+  }
+  if (c.defaults && typeof c.defaults.triageKeyPrefix === 'string' && !c.defaults.triageKeyPrefix.startsWith('stc:triage')) {
+    problems.push('defaults.triageKeyPrefix must start with "stc:triage" so triage stays out of the stc:mention namespace');
+  }
+  return problems;
+}
+
+/** Validate, back up the current file, then write. The backup is what makes a
+ *  bad edit from the console recoverable. */
+export function saveSteeringConfig(config: SteeringConfig): { backup: string | null } {
+  const problems = validateSteeringConfig(config);
+  if (problems.length) throw new Error(`invalid steering config: ${problems.join('; ')}`);
+
+  fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
+
+  let backup: string | null = null;
+  if (fs.existsSync(CONFIG_PATH)) {
+    try {
+      fs.mkdirSync(BACKUP_DIR, { recursive: true });
+      const stamp = new Date().toISOString().replace(/:/g, '-');
+      backup = path.join(BACKUP_DIR, `stc-steering.${stamp}.json`);
+      fs.copyFileSync(CONFIG_PATH, backup);
+    } catch {
+      backup = null;
+    }
+  }
+
+  // Write to a sibling then rename so a crash mid-write cannot leave a truncated
+  // config that would disable steering on the next read.
+  const tmp = `${CONFIG_PATH}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(config, null, 2) + '\n', 'utf-8');
+  fs.renameSync(tmp, CONFIG_PATH);
+
+  return { backup };
+}
+
+export function normalizeBot(bot: string): SteerBotName | null {
+  const b = (bot || '').trim().toLowerCase().replace(/^@/, '');
+  return STEER_BOTS.includes(b as SteerBotName) ? (b as SteerBotName) : null;
+}
+
+function slug(value: string): string {
+  return (value || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'unknown';
+}
+
+export function buildTriageKey(
+  prefix: string,
+  repository: string,
+  bot: SteerBotName,
+  discriminator: string,
+): string {
+  return [prefix, slug(repository), bot, slug(discriminator)].join(':');
+}
+
+/** The variables a prompt template may interpolate. Exported so the UI can
+ *  show an accurate reference list rather than a hand-maintained one. */
+export const STEER_VARIABLES = [
+  'bot', 'botLabel', 'direction', 'stateVai', 'stcFile',
+  'repository', 'owner', 'repo',
+  'issueNumber', 'issueTitle', 'issueUrl', 'prNumber',
+  'commentBody', 'author', 'eventType', 'action', 'context',
+  'workspacePath', 'workspaceExists',
+  'mentionId', 'triageKey', 'triageHelper', 'triageTtl', 'timestamp',
+] as const;
+
+export function buildVariables(
+  input: SteerInput,
+  bot: SteerBotName,
+  tpl: SteerTemplate,
+  config: SteeringConfig,
+): Record<string, string> {
+  const repository = input.repository || 'unknown/unknown';
+  const [owner = 'unknown', repo = 'unknown'] = repository.split('/');
+  const issueNumber = input.issueNumber != null ? String(input.issueNumber) : '';
+  const prNumber = input.prNumber != null ? String(input.prNumber) : '';
+  const mentionId = input.mentionId || `steer_${Date.now()}_${bot}`;
+
+  let workspacePath = '';
+  let workspaceExists = 'false';
+  try {
+    const resolved = resolveWorkspace(repository);
+    if (resolved) {
+      workspacePath = resolved.workspace.localPath;
+      workspaceExists = resolved.exists ? 'true' : 'false';
+    }
+  } catch {
+    // Resolution is a convenience for the prompt; never fail a dispatch on it.
+  }
+
+  const discriminator = issueNumber || prNumber || mentionId;
+  const triageKey = buildTriageKey(config.defaults.triageKeyPrefix, repository, bot, discriminator);
+
+  const helper = config.defaults.triageHelper;
+  const triageHelper = path.isAbsolute(helper) ? helper : path.join(process.cwd(), helper);
+
+  return {
+    bot,
+    botLabel: tpl.label || bot,
+    direction: tpl.direction || '',
+    stateVai: tpl.stateVai || '',
+    stcFile: tpl.stcFile || '',
+    repository,
+    owner,
+    repo,
+    issueNumber,
+    issueTitle: input.issueTitle || '',
+    issueUrl: input.issueUrl || (issueNumber ? `https://github.com/${repository}/issues/${issueNumber}` : ''),
+    prNumber,
+    commentBody: (input.commentBody || '').trim(),
+    author: input.author || 'unknown',
+    eventType: input.eventType || 'manual',
+    action: input.action || '',
+    context: input.context || '',
+    workspacePath,
+    workspaceExists,
+    mentionId,
+    triageKey,
+    triageHelper,
+    triageTtl: String(config.defaults.triageTtlSeconds),
+    timestamp: new Date().toISOString(),
+  };
+}
+
+export interface RenderOutput {
+  text: string;
+  unresolved: string[];
+}
+
+/** Substitute {{name}} placeholders. Unknown names render empty and are
+ *  reported rather than left as literal braces in an agent's prompt. */
+export function renderTemplate(template: string, vars: Record<string, string>): RenderOutput {
+  const unresolved = new Set<string>();
+  const text = (template || '').replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (_m, name: string) => {
+    if (Object.prototype.hasOwnProperty.call(vars, name)) return vars[name];
+    unresolved.add(name);
+    return '';
+  });
+  return { text, unresolved: Array.from(unresolved) };
+}
+
+export function composePrompt(
+  config: SteeringConfig,
+  bot: SteerBotName,
+  input: SteerInput,
+): { rendered: string; unresolved: string[]; vars: Record<string, string>; tpl: SteerTemplate } {
+  const tpl = config.templates[bot];
+  if (!tpl) throw new Error(`no template configured for "${bot}"`);
+  const vars = buildVariables(input, bot, tpl, config);
+  const parts = [config.preamble, tpl.prompt, config.postamble].filter((p) => p && p.trim());
+  const unresolved = new Set<string>();
+  const rendered = parts
+    .map((part) => {
+      const out = renderTemplate(part, vars);
+      out.unresolved.forEach((u) => unresolved.add(u));
+      return out.text.trim();
+    })
+    .join('\n\n');
+  return { rendered, unresolved: Array.from(unresolved), vars, tpl };
+}
+
+/** The target pane holds an interactive agent whose composer submits on Enter,
+ *  so a multi-line prompt would fire off in fragments. Collapse to one line and
+ *  keep the readable version in the log. */
+export function prepareForTmux(text: string, target: SteerTarget): { sendText: string; warnings: string[] } {
+  const warnings: string[] = [];
+  let out = text;
+  if (target.flattenNewlines) {
+    out = out.replace(/\r/g, '').replace(/\n{2,}/g, ' — ').replace(/\n/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  } else if (/\n/.test(out)) {
+    warnings.push('prompt contains newlines and flattenNewlines is off — the target composer may submit it in fragments');
+  }
+  if (out.length > target.maxChars) {
+    out = out.slice(0, target.maxChars - 3) + '...';
+    warnings.push(`prompt truncated to target.maxChars (${target.maxChars})`);
+  }
+  return { sendText: out, warnings };
+}
+
+export async function tmuxSessionAlive(session: string): Promise<boolean> {
+  try {
+    await execFileAsync('tmux', ['has-session', '-t', session], { timeout: 5000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Send literal text to the session, then Enter as a separate keystroke.
+ *  execFile (not a shell) keeps arbitrary comment bodies from being interpreted. */
+export async function sendToTmux(
+  session: string,
+  text: string,
+  opts: { sendEnter: boolean; enterDelayMs: number },
+): Promise<void> {
+  await execFileAsync('tmux', ['send-keys', '-t', session, '-l', '--', text], { timeout: 15000 });
+  if (opts.sendEnter) {
+    if (opts.enterDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(opts.enterDelayMs, 5000)));
+    }
+    await execFileAsync('tmux', ['send-keys', '-t', session, 'Enter'], { timeout: 5000 });
+  }
+}
+
+export function recordDispatch(record: DispatchRecord): void {
+  try {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+    fs.appendFileSync(LOG_PATH, JSON.stringify(record) + '\n', 'utf-8');
+  } catch {
+    // The log is a convenience; losing a line must never fail a dispatch.
+  }
+}
+
+export function readDispatches(limit = 50): DispatchRecord[] {
+  try {
+    const lines = fs.readFileSync(LOG_PATH, 'utf-8').trim().split('\n').filter(Boolean);
+    return lines
+      .slice(-Math.max(1, Math.min(limit, 500)))
+      .map((line) => {
+        try {
+          return JSON.parse(line) as DispatchRecord;
+        } catch {
+          return null;
+        }
+      })
+      .filter((r): r is DispatchRecord => r !== null)
+      .reverse();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The single funnel. Render the configured prompt for this bot and hand it to
+ * the target session.
+ */
+export async function steer(input: SteerInput): Promise<SteerResult> {
+  const config = loadSteeringConfig();
+  const timestamp = new Date().toISOString();
+  const dispatchId = `steer_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const source = input.source || 'api';
+
+  const bot = normalizeBot(input.bot);
+  if (!bot) {
+    throw new Error(`unknown bot "${input.bot}" — expected one of ${STEER_BOTS.join(', ')}`);
+  }
+
+  const tpl = config.templates[bot];
+  const warnings: string[] = [];
+  const target = config.target;
+  const alive = await tmuxSessionAlive(target.session);
+
+  const base = {
+    bot,
+    dispatchId,
+    timestamp,
+    source,
+    target: { kind: target.kind, session: target.session, alive },
+  };
+
+  if (!tpl) {
+    const err = `no template configured for "${bot}"`;
+    return {
+      ...base, success: false, dryRun: true, rendered: '', dispatched: false,
+      triageKey: '', unresolved: [], warnings, error: err,
+    };
+  }
+
+  const { rendered, unresolved, vars } = composePrompt(config, bot, input);
+  const dryRun = input.dryRun ?? config.defaults.dryRun;
+  const { sendText, warnings: prepWarnings } = prepareForTmux(rendered, target);
+  warnings.push(...prepWarnings);
+  if (unresolved.length) {
+    warnings.push(`template referenced unknown variables: ${unresolved.join(', ')}`);
+  }
+
+  const result: SteerResult = {
+    ...base,
+    success: false,
+    dryRun,
+    rendered,
+    sentText: sendText,
+    dispatched: false,
+    triageKey: vars.triageKey,
+    unresolved,
+    warnings,
+  };
+
+  if (!config.enabled) {
+    result.error = 'steering is disabled in config/stc-steering.json';
+  } else if (!tpl.enabled) {
+    result.error = `template "${bot}" is disabled`;
+  } else if (dryRun) {
+    result.success = true;
+  } else if (!alive) {
+    result.error = `tmux session "${target.session}" is not running — nothing was sent`;
+  } else {
+    try {
+      await sendToTmux(target.session, sendText, {
+        sendEnter: target.sendEnter,
+        enterDelayMs: target.enterDelayMs,
+      });
+      result.dispatched = true;
+      result.success = true;
+    } catch (error) {
+      result.error = `tmux dispatch failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  }
+
+  recordDispatch({
+    dispatchId,
+    timestamp,
+    bot,
+    repository: vars.repository,
+    issueNumber: vars.issueNumber || vars.prNumber || '',
+    source,
+    dryRun,
+    dispatched: result.dispatched,
+    triageKey: result.triageKey,
+    session: target.session,
+    chars: sendText.length,
+    unresolved,
+    error: result.error,
+  });
+
+  return result;
+}
+
+export async function steeringStatus() {
+  const config = loadSteeringConfig();
+  const alive = await tmuxSessionAlive(config.target.session);
+  return {
+    enabled: config.enabled,
+    version: config.version,
+    target: { ...config.target, alive },
+    defaults: config.defaults,
+    bots: STEER_BOTS.map((bot) => ({
+      bot,
+      configured: Boolean(config.templates[bot]),
+      enabled: Boolean(config.templates[bot]?.enabled),
+      label: config.templates[bot]?.label || '',
+      direction: config.templates[bot]?.direction || '',
+    })),
+    variables: [...STEER_VARIABLES],
+    recent: readDispatches(20),
+  };
+}
