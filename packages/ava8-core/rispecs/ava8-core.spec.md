@@ -88,8 +88,9 @@ already right.
 | `src/tempo.ts` | tempo naming and clamping |
 | `src/glyphs.ts` | cosmology accessors and the glyph cycle |
 | `src/config.ts` | `ava8Config` + the cosmology swap |
+| `src/timeline.ts` | per-note onsets in milliseconds at a tempo (v0.3.0) |
 | `src/symphony.ts` | many glyphs → one multi-movement score |
-| `src/errors.ts` | `Ava8Error` and its three subclasses |
+| `src/errors.ts` | `Ava8Error` and its five subclasses |
 
 **The cosmology is data the caller may replace.** `loadMusicData(data)` swaps it;
 `resetMusicData()` restores what ships. Every derived value reads through:
@@ -100,7 +101,13 @@ had, and the specific structure this package must not have.
 **Failure is typed and loud.** `noteToMidiNumber` throws `InvalidNoteError`
 carrying the offending string. `getGlyph` throws `UnknownGlyphError` carrying the
 ids that do exist. `loadMusicData` throws `InvalidMusicDataError` and leaves the
-previous cosmology standing. Nothing returns `NaN`, nothing returns silently.
+previous cosmology standing. `notesToMidiBytes` throws
+`MidiWriterUnavailableError` when its deferred `import('midi-writer-js')` cannot
+be satisfied — the dynamic import is what keeps a CommonJS module out of this
+package's ESM graph, and its price is that the failure arrives at call time,
+where the browser's own `Failed to resolve module specifier` names neither this
+package nor the import-map line that fixes it. The error names both, and carries
+the original failure as `cause`. Nothing returns `NaN`, nothing returns silently.
 
 **Bytes, not browser objects.** `notesToMidiBytes` returns `Uint8Array` (as of
 v0.2.0, a `Promise<Uint8Array>`). The package contains no `document`, no
@@ -206,3 +213,61 @@ it meant, byte for byte.
 
 Added to the frozen surface: `abcBodyToNotes`, `abcKeyAccidentals`,
 `UnsupportedAbcError`, and the types `NoteSpec` and `AbcNotesOptions`.
+
+---
+
+## Revision — v0.3.0
+
+One thing the v0.2.0 specification did not see.
+
+**The rhythm was computed and then discarded.** `abcBodyToNotes` reads every
+length exactly — 512 ticks to a whole note, a tie adding its ticks to the event
+before it, a chord taking one count for all its pitches — and the last thing it
+does is hand each integer to `ticksToDuration`, which returns `'4'`, `'d8'` or
+`'T137'`. The token is what a MIDI writer needs, and it is the only thing that
+leaves the function. The tick count is never exported, so a consumer who wants to
+know *when* a note begins can only re-parse the token it was collapsed into. The
+one other number about time this package returned, `symphonyDurationBeats`, is a
+single scalar for a whole piece counted from `notes.length` rather than from the
+ABC rhythm. Below abcjs there was no way to ask when a note sounds.
+
+That is the same shape as the defects the two earlier revisions resolved:
+knowledge this layer holds and does not hand back. `noteToMidiNumber` held a
+failure and returned `NaN`; `createMidiFile` held bytes and returned a `Blob`;
+the transcriber holds time and returned a token.
+
+`src/timeline.ts` returns it:
+
+```ts
+noteTimeline(abc, opts?): NoteOnset[]      // { index, startMs, durationMs, pitch, rest }
+timelineDurationMs(timeline): number
+noteAtMs(timeline, ms): NoteOnset | null
+```
+
+`noteTimeline` and `abcBodyToNotes` read the tune through one internal parse,
+`transcribeAbc`, which returns pitches and ticks; the first times them, the
+second names them. Their results have the same length, in the same order, at the
+same index, for every input. Two readings of one rhythm are free to disagree, and
+removing that from consumers is the whole reason `abcBodyToNotes` exists — it may
+not be reintroduced inside the package.
+
+Tempo resolves `opts.tempo`, then the tune's own `Q:`, then
+`ava8Config.defaults.tempo`, clamped to `tempoLimits`, so a timeline can never
+carry a `NaN` millisecond. Onsets are computed from each event's cumulative tick
+offset rather than a running sum of milliseconds: ticks are exact, milliseconds
+at an arbitrary tempo are not, and a sum carries every rounding forward until the
+error is large enough to select the wrong note at the end of a long piece — the
+suite asserts that difference over 240 notes rather than describing it. A rest is
+an entry with real time and no pitch, so "nothing is sounding" is an answer the
+package gives rather than a hole a caller has to interpret. `noteAtMs` is a
+binary search over the half-open interval `[startMs, startMs + durationMs)`,
+because a caller animating a score asks it once per frame.
+
+What advances: a score can carry a playback cursor with no audio and no browser.
+`@miadi/ava8-abcjs` can engrave the frame at a given millisecond because
+something below it can say which note that is; a test can assert where the cursor
+sits instead of asserting that a callback fired; a practice tool can align a
+click track to notation without a renderer present.
+
+Added to the frozen surface: `noteTimeline`, `timelineDurationMs`, `noteAtMs`,
+and the types `NoteOnset` and `NoteTimelineOptions`.

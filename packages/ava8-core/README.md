@@ -61,10 +61,8 @@ To consume it you need one of: a bundler (Vite, esbuild, Rollup, webpack 5,
 Next.js), `"type": "module"` in your own `package.json`, an `.mjs` file
 extension, or a runtime-only `await import('@miadi/ava8-core')` from CommonJS.
 
-Node 18.17 or newer. Browsers: any that support ES modules — but note that
-`notesToMidiBytes` resolves `midi-writer-js`, so a browser page needs a bundler
-or an import map for that specifier before it calls that one function. Every
-other export works with no bundler at all.
+Node 18.17 or newer. Browsers: any that support ES modules — with one extra
+import-map entry that only MIDI export needs, below.
 
 ## Install
 
@@ -72,6 +70,57 @@ other export works with no bundler at all.
 npm i @miadi/ava8-core
 # or: pnpm add @miadi/ava8-core   /   yarn add @miadi/ava8-core
 ```
+
+## Browser, without a bundler
+
+A bundler (Vite, webpack, esbuild, Next.js) resolves everything this package
+reaches for, and there is nothing to configure. A plain page with an import map
+has to resolve two specifiers itself, and they are not equally urgent:
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "@miadi/ava8-core": "/node_modules/@miadi/ava8-core/dist/index.js",
+    "midi-writer-js": "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"
+  }
+}
+</script>
+```
+
+**The package itself is the only entry you need to import it and use it.** The
+ABC model, transcription, notes, pitches, instruments, tempo, glyphs and
+symphony composition all run with nothing else mapped — engraving and playback,
+one layer up in `@miadi/ava8-abcjs`, need nothing else either.
+
+**`midi-writer-js` is needed by exactly one function.** `notesToMidiBytes`
+reaches its CommonJS dependency through a dynamic `import()` — deliberately, so
+that a CommonJS module never enters this package's ESM graph (see *Why
+`notesToMidiBytes` is async*). That defers the resolution to the moment MIDI
+bytes are asked for, so a missing mapping is not a load error but a **call-time**
+one:
+
+```js
+await notesToMidiBytes(['C4'])
+// MidiWriterUnavailableError: midi-writer-js could not be loaded:
+// Failed to resolve module specifier 'midi-writer-js'. notesToMidiBytes resolves it
+// with a dynamic import() at call time, so it must be resolvable from @miadi/ava8-core.
+// A bundler does this for you; a browser page with no bundler needs the specifier in
+// its import map: "midi-writer-js": "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"
+```
+
+The CDN copy above is verified against `midi-writer-js@3.2.1`. To stay offline,
+point at the installed one instead — `build/index.browser.js` is the ESM build
+in the same tarball:
+
+```json
+"midi-writer-js": "/node_modules/midi-writer-js/build/index.browser.js"
+```
+
+Where that file sits under `node_modules` depends on your installer: npm and
+yarn hoist it to the root, pnpm nests it under the package that depends on it.
+`example/vanilla/index.html` in `@miadi/ava8` probes both before it writes its
+map, and is the working page to copy from.
 
 ## The swappable cosmology
 
@@ -213,6 +262,64 @@ All four arrays spell naturals, so none of them carries its tune's key
 signature: `K:Cmin` flattens spiral's E, `K:D` sharpens crystal's F, `K:A`
 sharpens feather's C.
 
+## When each note sounds — `src/timeline.ts`
+
+`abcBodyToNotes` computes every duration exactly, in ticks, and then names each
+count as a midi-writer-js token — the right answer for a MIDI writer, and no
+answer at all for anything that has to know *when*. `noteTimeline` reads the same
+ticks through the same parse and states them as milliseconds:
+
+```js
+import { noteTimeline, timelineDurationMs, noteAtMs } from '@miadi/ava8-core'
+
+const timeline = noteTimeline('X:1\nM:4/4\nL:1/4\nQ:120\nK:C\nCDEF|')
+// [ { index: 0, startMs: 0,    durationMs: 500, pitch: ['C4'], rest: false },
+//   { index: 1, startMs: 500,  durationMs: 500, pitch: ['D4'], rest: false },
+//   { index: 2, startMs: 1000, durationMs: 500, pitch: ['E4'], rest: false },
+//   { index: 3, startMs: 1500, durationMs: 500, pitch: ['F4'], rest: false } ]
+
+timelineDurationMs(timeline)   // 2000
+noteAtMs(timeline, 500)        // the D — the interval is [startMs, startMs + durationMs)
+noteAtMs(timeline, 2000)       // null — the piece is over
+```
+
+```ts
+interface NoteOnset { index: number; startMs: number; durationMs: number; pitch: string[]; rest: boolean }
+
+function noteTimeline(abc: string, opts?: NoteTimelineOptions): NoteOnset[]
+function timelineDurationMs(timeline: NoteOnset[]): number
+function noteAtMs(timeline: NoteOnset[], ms: number): NoteOnset | null
+```
+
+- **`index` is the index into `abcBodyToNotes(abc, opts)`.** Both functions read
+  the tune through one parse, so `timeline[i]` describes `notes[i]` and the two
+  lengths are equal for every input — by construction, not by coincidence.
+- **Tempo resolution:** `opts.tempo`, then the tune's own `Q:`, then
+  `ava8Config.defaults.tempo` (84), folded through `clampTempo`.
+  `NoteTimelineOptions` extends `AbcNotesOptions`, so `applyKeySignature` works
+  here too.
+- **Rests are entries** — `rest: true`, `pitch: []`, a real `durationMs`. A
+  millisecond inside a rest returns the rest, because silence is something the
+  piece is doing.
+- **A chord is one entry** carrying every sounding pitch, at one duration.
+- **A tie is one entry** whose `durationMs` covers both halves, and the note
+  after it starts when the tie ends.
+- **`noteAtMs` is a binary search**, because an animation asks it once per
+  frame. `null` before the first onset and at or after the end; a non-finite
+  `ms` is a `TypeError` rather than a silent "the piece is over".
+
+Onsets are computed from each note's cumulative **tick** offset, never by
+summing the previous `durationMs` values. Ticks are exact; milliseconds at an
+arbitrary tempo are not, and a running sum carries every rounding forward until
+the cursor lands on the wrong note near the end of a long piece. Over 240 eighth
+notes at 84 bpm the two methods already differ, and the drifted value selects
+the note *before* the one that sounds — the suite asserts that difference rather
+than describing it.
+
+Whatever `abcBodyToNotes` refuses, this refuses identically: `UnsupportedAbcError`
+naming the construct, `InvalidNoteError`, `TypeError`. Nothing is caught and
+degraded into a timeline missing a sound.
+
 ## Notes and MIDI — `src/notes.ts`, `src/midi.ts`
 
 ```js
@@ -302,8 +409,11 @@ gesture semantics, preserved. `getGlyph` on an unknown id throws
 `InvalidNoteError` (unparseable or out-of-range pitch, carrying `value`),
 `UnknownGlyphError` (id absent from the loaded cosmology, carrying `id` and
 `available`), `UnsupportedAbcError` (an ABC construct `abcBodyToNotes` will not
-guess at, carrying `construct` and sometimes `position`) and
-`InvalidMusicDataError` (unusable `loadMusicData` argument) extend it.
+guess at, carrying `construct` and sometimes `position`),
+`InvalidMusicDataError` (unusable `loadMusicData` argument) and
+`MidiWriterUnavailableError` (`midi-writer-js` could not be loaded when
+`notesToMidiBytes` asked for it, carrying `specifier` and the original failure as
+`cause`) extend it.
 
 ## Absorbed from
 
@@ -357,7 +467,8 @@ The suite asserts bytes, strings, numbers and thrown errors — MIDI header byte
 and tempo meta-events, note-on/note-off counts and delta times parsed back out
 of the emitted file, every MIDI number round-tripped through `midiNumberToNote`,
 header parsing against all four real glyph tunes, ABC transcription against
-those same tunes' `notes` arrays, every `tempoName` boundary, `nextGlyph`
+those same tunes' `notes` arrays, every onset of a 240-note tune against an
+independently computed millisecond, every `tempoName` boundary, `nextGlyph`
 wraparound both ways, a full cosmology swap and restore, and `X:` renumbering.
 One test walks the built output and fails if any DOM global or unexpected import
 appears in it. Another registers a resolver hook that makes `midi-writer-js`

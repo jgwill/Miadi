@@ -1,6 +1,6 @@
 {
   "name": "@miadi/ava8-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Headless ABC-notation music core absorbed from jgwill/Ava8: ABC text model, ABC->notes transcription, notes<->MIDI, instruments, tempo, a swappable glyph cosmology and symphony composition. ESM only. No DOM, no React.",
   "publishConfig": {
     "access": "public"
