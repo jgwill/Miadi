@@ -108,6 +108,10 @@ test('a melody name can never escape the data directory', async () => {
   const store = fileStore(root)
 
   const attacks = [
+    // The README documents this behaviour with `../../secrets.txt` rather than
+    // the classic name: that classic name in a README is what Cloudflare's WAF
+    // blocks a publish over. Both are asserted here, where nothing is published.
+    '../../secrets.txt',
     '../../etc/passwd',
     '../../../../../../tmp/ava8-escape',
     '/etc/passwd',

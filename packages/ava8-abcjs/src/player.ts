@@ -2,8 +2,16 @@ import { clampTempo, instrumentMidiProgram, parseAbcHeaders } from '@miadi/ava8-
 
 import { getWindow, runWithDom } from './env.js'
 import { Ava8AbcjsError, toError } from './errors.js'
+import { clampVolume, MasterGain } from './gain.js'
 import { loadAbcjs, loadedAbcjsModules, type AbcjsSource } from './loader.js'
-import type { AbcjsModule, AbcjsSynthInstance, AbcjsVisualObj } from './types.js'
+import type {
+  AbcjsModule,
+  AbcjsNoteTimingEvent,
+  AbcjsProgressUnit,
+  AbcjsSynthInstance,
+  AbcjsTimingCallbacks,
+  AbcjsVisualObj,
+} from './types.js'
 
 /** The soundfont the prototype hard-coded in `echo-composer.tsx:215`. */
 export const defaultSoundFontUrl = 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/'
@@ -24,6 +32,25 @@ export interface PlayerOptions {
    * and never doubled.
    */
   onError?: (err: Error) => void
+  /**
+   * Reuse an already-engraved tune so cursor callbacks address the **visible**
+   * svg.
+   *
+   * Without it `createPlayer` parses the ABC a second time into `renderAbc('*')`
+   * — a throwaway target — and the `elements` on every timing event belong to
+   * that detached parse. They are real nodes with real classes and they are not
+   * on the page, so highlighting them paints nothing. Hand back the `visualObj`
+   * from `renderScore` and the cursor lands on the score the reader is looking
+   * at.
+   */
+  visualObj?: AbcjsVisualObj
+  /** Fires per note. abcjs calls it with `null` once the tune is over. */
+  onEvent?: (event: AbcjsNoteTimingEvent | null) => void
+  onBeat?: (beat: number, totalBeats: number, totalTime: number) => void
+  /** How many callbacks per beat `onBeat` wants. Default abcjs's `1`. */
+  beatSubdivisions?: number
+  /** 0..1, applied via the synth's gain. */
+  volume?: number
 }
 
 export interface Ava8Player {
@@ -33,6 +60,14 @@ export interface Ava8Player {
   setTempo(bpm: number): void
   readonly isPlaying: boolean
   readonly durationSeconds: number
+  /** Milliseconds into the tune. Driven by abcjs's timing when a cursor is running. */
+  readonly currentMs: number
+  /** The current level, 0..1. */
+  readonly volume: number
+  setVolume(v: number): void
+  seek(position: number, units?: AbcjsProgressUnit): void
+  pause(): void
+  resume(): void
 }
 
 function reportTeardown(what: string, err: unknown): void {
@@ -85,15 +120,64 @@ function tuneDuration(visualObj: AbcjsVisualObj | null, qpm: number | undefined)
   return 0
 }
 
+/**
+ * Where the playhead is when abcjs is not telling us.
+ *
+ * `TimingCallbacks.currentMillisecond()` is the truth whenever a cursor is
+ * running. Without one — no `onEvent`, no `onBeat`, or a build with no
+ * `TimingCallbacks` — this wall clock answers instead, so `currentMs` never
+ * silently returns zero for a tune that is halfway through.
+ */
+class Playhead {
+  private offsetMs = 0
+  private startedAt: number | null = null
+
+  start(): void {
+    this.offsetMs = 0
+    this.startedAt = Date.now()
+  }
+
+  pause(): void {
+    if (this.startedAt === null) return
+    this.offsetMs += Date.now() - this.startedAt
+    this.startedAt = null
+  }
+
+  resume(): void {
+    if (this.startedAt === null) this.startedAt = Date.now()
+  }
+
+  seek(ms: number, playing: boolean): void {
+    this.offsetMs = Math.max(0, ms)
+    this.startedAt = playing ? Date.now() : null
+  }
+
+  reset(): void {
+    this.offsetMs = 0
+    this.startedAt = null
+  }
+
+  get elapsedMs(): number {
+    if (this.startedAt === null) return this.offsetMs
+    return this.offsetMs + (Date.now() - this.startedAt)
+  }
+}
+
 const activePlayers = new Set<Ava8PlayerImpl>()
 
 class Ava8PlayerImpl implements Ava8Player {
   private synth: AbcjsSynthInstance | null = null
+  private timing: AbcjsTimingCallbacks | null = null
   private endTimer: ReturnType<typeof setTimeout> | null = null
   private playing = false
+  private paused = false
   private destroyed = false
   private duration: number
   private qpm: number | undefined
+  private readonly gain = new MasterGain()
+  private readonly playhead = new Playhead()
+  private volumeWanted = false
+  private warnedAboutVolume = false
 
   constructor(
     private readonly abcjs: AbcjsModule,
@@ -103,6 +187,10 @@ class Ava8PlayerImpl implements Ava8Player {
   ) {
     this.qpm = resolveQpm(abc, opts)
     this.duration = tuneDuration(visualObj, this.qpm)
+    if (typeof opts.volume === 'number') {
+      this.volumeWanted = true
+      this.gain.setLevel(opts.volume)
+    }
   }
 
   get isPlaying(): boolean {
@@ -113,9 +201,32 @@ class Ava8PlayerImpl implements Ava8Player {
     return this.duration
   }
 
+  get volume(): number {
+    return this.gain.level
+  }
+
+  get currentMs(): number {
+    const timing = this.timing
+    if (timing && typeof timing.currentMillisecond === 'function') {
+      try {
+        const ms = timing.currentMillisecond()
+        if (typeof ms === 'number' && Number.isFinite(ms)) return ms
+      } catch (err) {
+        reportTeardown('timing.currentMillisecond', err)
+      }
+    }
+    return this.playhead.elapsedMs
+  }
+
   setTempo(bpm: number): void {
     this.qpm = clampTempo(bpm)
     this.duration = tuneDuration(this.visualObj, this.qpm)
+  }
+
+  setVolume(v: number): void {
+    this.volumeWanted = true
+    this.gain.setLevel(v)
+    if (this.playing) this.warnIfVolumeUnreachable()
   }
 
   async play(): Promise<void> {
@@ -152,10 +263,15 @@ class Ava8PlayerImpl implements Ava8Player {
       await synth.start()
 
       this.playing = true
+      this.paused = false
       if (typeof synth.duration === 'number' && synth.duration > 0) {
         this.duration = synth.duration
       }
-      this.scheduleEnd()
+      this.gain.attach(synth.directSource)
+      this.warnIfVolumeUnreachable()
+      this.playhead.start()
+      this.startTiming()
+      this.scheduleEnd(this.duration * 1000)
     } catch (err) {
       if (this.synth === synth) this.synth = null
       this.playing = false
@@ -180,6 +296,10 @@ class Ava8PlayerImpl implements Ava8Player {
    */
   stop(): void {
     this.clearEndTimer()
+    this.stopTiming()
+    this.gain.detach()
+    this.playhead.reset()
+    this.paused = false
 
     const synth = this.synth
     this.synth = null
@@ -204,15 +324,147 @@ class Ava8PlayerImpl implements Ava8Player {
     this.playing = false
   }
 
+  /**
+   * Hold the tune where it is.
+   *
+   * abcjs's `MidiBuffer` already has `pause`/`resume`/`seek` — this is a mapping,
+   * not a reimplementation. The end timer is re-armed on `resume()` for the time
+   * that is actually left, so a pause never shortens a tune.
+   */
+  pause(): void {
+    if (!this.playing) return
+    const synth = this.synth
+    try {
+      if (typeof synth?.pause === 'function') synth.pause()
+    } catch (err) {
+      reportTeardown('synth.pause', err)
+    }
+    try {
+      this.timing?.pause()
+    } catch (err) {
+      reportTeardown('timing.pause', err)
+    }
+    this.clearEndTimer()
+    this.playhead.pause()
+    this.playing = false
+    this.paused = true
+  }
+
+  resume(): void {
+    if (!this.paused || this.destroyed) return
+    const synth = this.synth
+    try {
+      if (typeof synth?.resume === 'function') synth.resume()
+    } catch (err) {
+      reportTeardown('synth.resume', err)
+    }
+    try {
+      this.timing?.start()
+    } catch (err) {
+      reportTeardown('timing.start', err)
+    }
+    this.playhead.resume()
+    this.paused = false
+    this.playing = true
+    this.scheduleEnd(this.duration * 1000 - this.playhead.elapsedMs)
+  }
+
+  seek(position: number, units: AbcjsProgressUnit = 'seconds'): void {
+    const synth = this.synth
+    try {
+      if (typeof synth?.seek === 'function') synth.seek(position, units)
+    } catch (err) {
+      reportTeardown('synth.seek', err)
+    }
+    try {
+      this.timing?.setProgress(position, units)
+    } catch (err) {
+      reportTeardown('timing.setProgress', err)
+    }
+    this.playhead.seek(this.toMilliseconds(position, units), this.playing)
+    if (this.playing) this.scheduleEnd(this.duration * 1000 - this.playhead.elapsedMs)
+  }
+
   destroy(): void {
     this.stop()
     this.destroyed = true
     activePlayers.delete(this)
   }
 
-  private scheduleEnd(): void {
+  private toMilliseconds(position: number, units: AbcjsProgressUnit): number {
+    const totalMs = this.duration * 1000
+    if (units === 'seconds') return position * 1000
+    if (units === 'percent') return position * totalMs
+    const beats = this.visualObj?.getTotalBeats?.()
+    if (typeof beats === 'number' && beats > 0) return (position / beats) * totalMs
+    return 0
+  }
+
+  /**
+   * Start the cursor.
+   *
+   * Only built when there is something to drive it: a `visualObj` and at least
+   * one callback. Building one unconditionally would spin a
+   * `requestAnimationFrame` loop for every silent player on the page.
+   */
+  private startTiming(): void {
+    const { onEvent, onBeat } = this.opts
+    if (!onEvent && !onBeat) return
+    const visualObj = this.visualObj
+    const Timing = this.abcjs.TimingCallbacks
+    if (!visualObj || typeof Timing !== 'function') return
+
+    try {
+      const timing = new Timing(visualObj, {
+        ...(this.qpm !== undefined ? { qpm: this.qpm } : {}),
+        ...(this.opts.beatSubdivisions !== undefined
+          ? { beatSubdivisions: this.opts.beatSubdivisions }
+          : {}),
+        ...(onEvent ? { eventCallback: (event: AbcjsNoteTimingEvent | null) => onEvent(event) } : {}),
+        ...(onBeat
+          ? {
+              beatCallback: (beat: number, totalBeats: number, totalTime: number) =>
+                onBeat(beat, totalBeats, totalTime),
+            }
+          : {}),
+      })
+      this.timing = timing
+      timing.start()
+    } catch (err) {
+      this.timing = null
+      reportTeardown('new TimingCallbacks', err)
+    }
+  }
+
+  private stopTiming(): void {
+    const timing = this.timing
+    this.timing = null
+    if (!timing) return
+    try {
+      timing.stop()
+    } catch (err) {
+      reportTeardown('timing.stop', err)
+    }
+  }
+
+  /**
+   * A requested volume that cannot be reached must say so.
+   *
+   * abcjs wires its buffer sources straight to `context.destination`; without
+   * that graph — bare node, a build with no `directSource` — there is nothing to
+   * splice a gain node into, and a silent no-op would look exactly like working
+   * code with the slider at the wrong end.
+   */
+  private warnIfVolumeUnreachable(): void {
+    if (!this.volumeWanted || this.gain.isAttached || this.warnedAboutVolume) return
+    this.warnedAboutVolume = true
+    console.warn(
+      `[ava8-abcjs] volume ${this.gain.level} could not be applied: this abcjs build exposes no \`synth.directSource\` to route through a GainNode. Playback continues at full level.`,
+    )
+  }
+
+  private scheduleEnd(ms: number): void {
     this.clearEndTimer()
-    const ms = this.duration * 1000
     if (!(ms > 0)) return
     this.endTimer = setTimeout(() => {
       this.endTimer = null
@@ -238,17 +490,27 @@ class Ava8PlayerImpl implements Ava8Player {
 /**
  * Build a player for one tune.
  *
- * abcjs needs the tune parsed before a synth can be initialised; the `'*'`
- * target is the prototype's trick for parsing without painting.
+ * abcjs needs the tune parsed before a synth can be initialised. Pass
+ * `opts.visualObj` — the one `renderScore` returned — and that parse is reused,
+ * which is the only way a cursor callback can address the engraved score. With
+ * no `visualObj` the tune is parsed into the `'*'` target, the prototype's trick
+ * for parsing without painting: audio is identical, cursor callbacks point at
+ * nodes that are not on the page.
  */
 export async function createPlayer(abc: string, opts: PlayerOptions = {}): Promise<Ava8Player> {
   const abcjs = await loadAbcjs(opts.source)
-  const parsed = await runWithDom(() => abcjs.renderAbc('*', abc))
-  const visualObj = Array.isArray(parsed) ? (parsed[0] ?? null) : null
+  let visualObj: AbcjsVisualObj | null = opts.visualObj ?? null
+  if (!visualObj) {
+    const parsed = await runWithDom(() => abcjs.renderAbc('*', abc))
+    visualObj = Array.isArray(parsed) ? (parsed[0] ?? null) : null
+  }
   const player = new Ava8PlayerImpl(abcjs, visualObj, opts, abc)
   activePlayers.add(player)
   return player
 }
+
+/** 0..1, the same clamp `setVolume` applies. Exported so a UI can show the value it will get. */
+export { clampVolume }
 
 /**
  * Silence everything this module started.

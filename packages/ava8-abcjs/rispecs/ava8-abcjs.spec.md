@@ -3,9 +3,11 @@
 Governing contract: `packages/ava8/rispecs/ABSORPTION-CONTRACT.md` (frozen API surface).
 Source prototype: `jgwill/Ava8@3cf080a`, branch `main` — read only.
 
-Status: **implemented in v0.1.0** — every name the contract freezes for
-`@miadi/ava8-abcjs` is reachable from the package root, `tsc --strict` is clean,
-and 47 `node --test` cases pass.
+Status: **implemented in v0.1.0, revised in v0.2.0** — every name the contract
+freezes for `@miadi/ava8-abcjs` is reachable from the package root,
+`tsc --strict` is clean, and 73 `node --test` cases pass. The v0.2.0 revision is
+recorded at the end of this document: it closes the display defects the first
+implementation shipped, none of which the contract had named.
 
 ---
 
@@ -219,3 +221,66 @@ which hard-codes the four glyph ids and disagrees with `lib/music-data.ts:52-63`
 the moment a cosmology is swapped) belongs to `@miadi/ava8-react`. It is named
 here only so the pattern is not repeated: this package hard-codes no cosmology,
 and reads every glyph through `@miadi/ava8-core`.
+
+---
+
+## Revision v0.2.0 — adequate displaying of ABC
+
+v0.1.0 resolved *where the abcjs knowledge lives*. It did not examine *what the
+knowledge draws*. Four reviews of the shipped package converged on the same
+place: the display. Every finding below was verified by execution before it was
+acted on.
+
+### Current reality the revision met
+
+| What | Where | Measured |
+| --- | --- | --- |
+| All four paddings forced to `0` | `abcjsRenderParams` | ink bounds `740×439`, L`0` R`0` B`0`; `R:air` shaved to `air`, composer line on the right edge, last staff cut off. Raw abcjs: `770×469`, L`15` R`15` T`30` B`15` |
+| `padding` all-or-nothing | `padding.top ?? 0` per side | `padding: { top: 15 }` forced the other three to `0` |
+| `svg.outerHTML` | `renderScoreToSvgString` | emits `xmlns:xlink`, **no** `xmlns` — rejected by `<img src>`, Inkscape, every XML parser |
+| the string form inherited `responsive` | same | `position:absolute`, no dimensions; a host div collapsed to **4px** |
+| the cursor unreachable | `createPlayer` -> `renderAbc('*')` | the player's `visualObj` and the visible score's are different objects; timing `elements` are detached |
+| no volume anywhere | — | the prototype had a master `GainNode` and a mute toggle; core still carries `defaults.volume: 71` |
+| multi-tune truncation | `visualObjs[0]`, `parsed[0]` | a real 2-tune file: **1 svg, `warnings === []`** — and `symphonyToAbc` emits multi-tune ABC by design |
+| six knobs over abcjs's ~40 | closed object literal, no `...rest` | `format`, `tablature`, `wrap`, `selectionColor` unreachable; `scale` silently dead under `responsive` |
+| errors indistinguishable from empty | `collectWarnings` flattening | `renderScore(el, '')` and a keyless tune both returned an svg and no signal |
+| container mutation not undone | `el.innerHTML = ''` | `padding-bottom: 15.29%` and `abcjs-container` survive teardown |
+
+### The structure that resolves it
+
+The tension is not "add options". It is that **the caller and abcjs were separated
+by a wall this package built** — a closed parameter literal, a private re-parse,
+a serialiser that dropped a namespace — and every finding above is that wall seen
+from a different side. The resolving structure is the same in each case: hand the
+caller the thing itself.
+
+- Padding: send no key rather than a wrong one, so abcjs's own default is what
+  applies. Absence is a decision the caller can make; `0` was one this package
+  made for them.
+- `abcjsParams`, applied last: the wall gets a door that cannot be outgrown,
+  because it is not an enumeration.
+- `visualObj` as a `PlayerOptions` field: the score the reader sees and the score
+  the cursor addresses become one object. Verified end to end —
+  `elements[0][0].isConnected === true` and `svg.contains(node)` for all seven
+  notes of the spiral glyph.
+- `warnings` and `validation` side by side: two channels that were never the same
+  channel stop being flattened into one.
+- `renderTunebook`: abcjs already accepted an array of targets. The capability was
+  never missing; only the call was.
+- `MasterGain`: abcjs offers no volume API, so the level lives at the one edge
+  abcjs leaves exposed — `directSource[n] -> destination` — which is precisely
+  where the prototype's master gain lived.
+
+The advancing order: **the display was measured → each measurement named one
+closed decision → the decision became the caller's → the tests hold the new
+decision open.** No step repairs a previous one.
+
+### What each fix is held closed by
+
+Every capability is asserted by an observable outcome, never "a function was
+called": measured svg widths (`770` default, `740` at `padding: 0`, `795` at
+`padding: { left: 40 }`), a re-parsed XML document's `namespaceURI`, one staff
+line becoming seven under `wrap`, two svgs and two titles from a two-tune ABC,
+`class`/`style` restored byte for byte, the ordered audio-graph log
+`createGain → disconnect → connect → disconnect → connect → gain.connect`, and a
+`setTargetAtTime(0.25, 12.5, 0.01)` argument triple.

@@ -141,8 +141,9 @@ The intent has four parts:
 
 `@miadi/ava8-react` is a React 18/19 package that:
 
-- exports `AbcScore`, `AbcPlayer`, `useAbcScore`, `useAbcPlayer`, `useGlyphs`,
-  `Ava8Provider`, `useAva8` — and nothing else at runtime;
+- exports `AbcScore`, `AbcPlayer`, `useAbcScore`, `useAbcPlayer`, `useAbcCursor`,
+  `useAbcExport`, `useGlyphs`, `Ava8Provider`, `useAva8` and
+  `defaultCursorClassName` — and nothing else at runtime;
 - declares `react` and `react-dom` as peer dependencies and imports exactly four
   specifiers in its build: `react`, `react/jsx-runtime`, `@miadi/ava8-abcjs`,
   `@miadi/ava8-core`;
@@ -164,8 +165,20 @@ The intent has four parts:
   `nextGlyph()` accessors on every render, so a `loadMusicData()` cosmology swap —
   including one with a different glyph count and no Ava8 glyph in it — is
   reflected;
-- surfaces a render failure through `onError` and a `data-ava8-status="error"`
-  attribute rather than throwing into the host's React tree;
+- engraves the tune **once** per `<AbcPlayer>` and hands that engraving to the
+  synth, so playback events address the score on the page and a cursor can be
+  drawn on it — rather than engraving a second, detached copy nobody can see;
+- gives abcjs an inner element of its own, because abcjs writes the `class` and
+  `style` of whatever it paints into, and releases that element's attributes as
+  well as its children on teardown;
+- forwards the whole of `RenderOptions` rather than a named subset, so an option
+  a consumer passes is never accepted and then dropped;
+- surfaces a render failure through `onError`, a `data-ava8-status="error"`
+  attribute and an optional `renderError` node, with abcjs's parse `warnings` and
+  core's structural `validation` reported apart, rather than throwing into the
+  host's React tree;
+- mirrors the names of the layer below wherever the same thing is named twice
+  (`durationSeconds`, `currentMs`, `volume`, `seek`, `pause`, `resume`);
 - hands `AbcPlayer`'s `children` render prop the whole `UseAbcPlayerResult`, and
   falls back to a single unstyled semantic `<button>` when there is none.
 

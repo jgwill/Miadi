@@ -28,6 +28,8 @@ test('the package imports itself by name through its exports map', async () => {
     'tempoName', 'clampTempo', 'tempoLimits',
     'ava8Config', 'loadMusicData', 'resetMusicData', 'defaultMusicData',
     'Ava8Error', 'InvalidNoteError', 'UnknownGlyphError', 'InvalidMusicDataError',
+    // ava8-core, new in 0.2.0
+    'abcBodyToNotes', 'abcKeyAccidentals', 'UnsupportedAbcError',
     // ava8-abcjs
     'loadAbcjs', 'setDefaultAbcjsSource', 'getDefaultAbcjsSource', 'resetAbcjsCache',
     'renderScore', 'renderScoreToSvgString', 'abcjsRenderParams',
@@ -36,6 +38,8 @@ test('the package imports itself by name through its exports map', async () => {
     'getAudioContext', 'unlockAudio', 'isIOSDevice',
     'abcjsPinnedVersion', 'defaultAbcjsCdnUrl',
     'Ava8AbcjsError', 'AbcjsLoadError', 'MissingDomError',
+    // ava8-abcjs, new in 0.2.0
+    'renderTunebook', 'renderTunebookToSvgStrings', 'releaseScoreContainer', 'clampVolume',
   ]
 
   const missing = expected.filter((name) => ava8[name] === undefined)
@@ -45,6 +49,44 @@ test('the package imports itself by name through its exports map', async () => {
   assert.equal(ava8.getGlyph('spiral').name, 'The Spiral Awakens')
   assert.equal(ava8.abcjsPinnedVersion, '6.6.4')
   assert.equal(ava8.instrumentMidiProgram('triangle'), 73)
+})
+
+test('notesToMidiBytes is async through the umbrella, and there is no sync twin', async () => {
+  const { notesToMidiBytes, abcBodyToNotes, getGlyph } = await import('@miadi/ava8')
+
+  // 0.2.0 moved midi-writer-js behind a dynamic import(); the return value is a
+  // promise, and a caller that forgets to await gets an object, not bytes.
+  const pending = notesToMidiBytes(['C4', 'E4', 'G4'], { tempo: 96 })
+  assert.ok(pending instanceof Promise, 'notesToMidiBytes must return a promise')
+
+  const bytes = await pending
+  assert.ok(bytes instanceof Uint8Array)
+  assert.equal(Buffer.from(bytes.subarray(0, 4)).toString('latin1'), 'MThd')
+
+  const ava8 = await import('@miadi/ava8')
+  assert.equal(ava8.notesToMidiBytesSync, undefined, 'a sync path would need the import that broke the browser')
+
+  // The transcription path, and the drift it exists to expose.
+  //
+  // `spiral` is `K:Cmin`, and the shipped `notes` array spells its thirds `E4`
+  // — a natural, under a key signature with three flats. The two
+  // representations of this melody have disagreed since the prototype, and
+  // nothing could see it until there was a function that read both.
+  const spiral = getGlyph('spiral')
+
+  assert.deepEqual(
+    abcBodyToNotes(spiral.abcNotation, { applyKeySignature: false }).map((s) => s.pitch),
+    spiral.notes,
+    'letter-for-letter, the ABC transcribes to exactly the notes array',
+  )
+  assert.deepEqual(
+    abcBodyToNotes(spiral.abcNotation).map((s) => s.pitch),
+    ['C4', 'Eb4', 'G4', 'C5', 'G4', 'Eb4', 'C4'],
+    'and read as notation — which is what K:Cmin means — the thirds are flat',
+  )
+
+  const fromAbc = await notesToMidiBytes(abcBodyToNotes(spiral.abcNotation), { tempo: 108 })
+  assert.equal(Buffer.from(fromAbc.subarray(0, 4)).toString('latin1'), 'MThd')
 })
 
 test('importing the root export installs no DOM globals and pulls in no React', async () => {
@@ -67,7 +109,8 @@ function staticSpecifiers(source) {
   return [...found]
 }
 
-test('nothing in the eager module graph of "." reaches for react, react-dom or jsdom', async () => {
+/** Walk the eager graph of one entry, returning the files seen and the bare specifiers reached. */
+async function walkEagerGraph(entry) {
   const entries = {
     '@miadi/ava8-core': resolve(packageRoot, '../ava8-core/dist/index.js'),
     '@miadi/ava8-abcjs': resolve(packageRoot, '../ava8-abcjs/dist/index.js'),
@@ -75,7 +118,8 @@ test('nothing in the eager module graph of "." reaches for react, react-dom or j
 
   const seen = new Set()
   const bare = new Set()
-  const queue = [resolve(packageRoot, 'dist/index.js')]
+  const sources = []
+  const queue = [entry]
 
   while (queue.length > 0) {
     const file = queue.pop()
@@ -83,6 +127,7 @@ test('nothing in the eager module graph of "." reaches for react, react-dom or j
     seen.add(file)
 
     const source = await readFile(file, 'utf8')
+    sources.push(source)
     for (const specifier of staticSpecifiers(source)) {
       if (specifier.startsWith('.')) {
         queue.push(resolve(dirname(file), specifier))
@@ -93,15 +138,39 @@ test('nothing in the eager module graph of "." reaches for react, react-dom or j
     }
   }
 
+  return { seen, bare, sources }
+}
+
+test('nothing in the eager module graph of "." reaches for react, react-dom or jsdom', async () => {
+  const { seen, bare } = await walkEagerGraph(resolve(packageRoot, 'dist/index.js'))
+
   assert.ok(seen.size > 10, `the walk should have visited the whole graph, it saw ${seen.size} files`)
+
+  // 0.2.0: `midi-writer-js` left this list. It is pure CommonJS, and a *static*
+  // import of it made evaluating the whole graph fail in a browser and in an
+  // ESM-first bundler, taking every unrelated export down with it.
   assert.deepEqual(
     [...bare].sort(),
-    ['@miadi/ava8-abcjs', '@miadi/ava8-core', 'midi-writer-js'],
-    'the browser-facing entry may depend on exactly these three',
+    ['@miadi/ava8-abcjs', '@miadi/ava8-core'],
+    'the browser-facing entry may depend on exactly these two',
   )
   for (const forbidden of ['react', 'react-dom', 'jsdom', 'next', 'abcjs', '@upstash/redis', 'node:http', 'node:fs']) {
     assert.ok(!bare.has(forbidden), `"${forbidden}" must not be an eager dependency of the root export`)
   }
+})
+
+test('midi-writer-js is still reachable — through a dynamic import, in exactly one place', async () => {
+  const { sources } = await walkEagerGraph(resolve(packageRoot, 'dist/index.js'))
+
+  const dynamic = sources.flatMap((source) => [
+    ...source.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g),
+  ].map((m) => m[1]))
+
+  assert.deepEqual(
+    dynamic.filter((s) => s === 'midi-writer-js').length,
+    1,
+    'the CommonJS dependency belongs behind one dynamic import, not none and not several',
+  )
 })
 
 test('the server subpath loads on its own and exports the storage layer', async () => {
@@ -128,17 +197,13 @@ test('the server subpath loads on its own and exports the storage layer', async 
 
 test('the react subpath re-exports @miadi/ava8-react whole', async () => {
   const react = await import('@miadi/ava8/react')
+  const declared = await import('@miadi/ava8-react')
 
-  assert.deepEqual(Object.keys(react).sort(), [
-    'AbcPlayer',
-    'AbcScore',
-    'Ava8Provider',
-    'useAbcPlayer',
-    'useAbcScore',
-    'useAva8',
-    'useGlyphs',
-  ])
-  for (const name of Object.keys(react)) {
+  // The umbrella adds nothing and hides nothing: whatever the React package
+  // exports today is what `@miadi/ava8/react` hands on.
+  assert.deepEqual(Object.keys(react).sort(), Object.keys(declared).sort())
+
+  for (const name of ['AbcScore', 'AbcPlayer', 'useAbcScore', 'useAbcPlayer', 'useGlyphs', 'Ava8Provider', 'useAva8']) {
     assert.equal(typeof react[name], 'function', `${name} should be a component or a hook`)
   }
 

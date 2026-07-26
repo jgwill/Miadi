@@ -39,6 +39,31 @@ export class UnknownGlyphError extends Ava8Error {
   }
 }
 
+/**
+ * Raised by `abcBodyToNotes` when the tune uses an ABC construct this package
+ * does not transcribe.
+ *
+ * The transcriber refuses rather than guessing: a grace-note group, a tuplet or
+ * a broken-rhythm pair silently dropped would change the music without saying
+ * so. `construct` names exactly what was found.
+ */
+export class UnsupportedAbcError extends Ava8Error {
+  /** The ABC construct, quoted as it appears in the tune. */
+  readonly construct: string
+  /** Zero-based offset into the tune body, when the failure has a position. */
+  readonly position?: number
+
+  constructor(construct: string, detail?: string, position?: number) {
+    super(
+      `Unsupported ABC construct ${construct}${detail ? `: ${detail}` : ''}` +
+        (position === undefined ? '' : ` (at offset ${position})`),
+    )
+    this.name = 'UnsupportedAbcError'
+    this.construct = construct
+    if (position !== undefined) this.position = position
+  }
+}
+
 /** Raised by `loadMusicData` when the supplied cosmology is not usable. */
 export class InvalidMusicDataError extends Ava8Error {
   constructor(detail: string) {

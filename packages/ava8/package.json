@@ -1,12 +1,13 @@
 {
   "name": "@miadi/ava8",
-  "version": "0.1.0",
-  "description": "The Ava8 symphony as a Miadi package — umbrella re-export of the ABC core, abcjs binding and React layer, plus the ava8 CLI and a standalone symphony server.",
+  "version": "0.2.0",
+  "description": "The Ava8 symphony as a Miadi package — umbrella re-export of the ABC core, abcjs binding and React layer, plus the ava8 CLI (render, tunebook, midi, symphony, serve) and a standalone symphony server. ESM only.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
   },
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -37,6 +38,13 @@
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/ava8"
+  },
+  "homepage": "https://www.npmjs.com/package/@miadi/ava8",
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=18.17"
   },
   "keywords": [
     "miadi",

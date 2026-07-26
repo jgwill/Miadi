@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +11,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
 const dist = join(root, 'dist')
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const readme = readFileSync(join(root, 'README.md'), 'utf8')
+const require = createRequire(import.meta.url)
 
 const distFiles = readdirSync(dist)
 const jsFiles = distFiles.filter((name) => name.endsWith('.js'))
@@ -19,6 +22,9 @@ test('the frozen contract surface is exactly what this package exports at runtim
     'AbcPlayer',
     'AbcScore',
     'Ava8Provider',
+    'defaultCursorClassName',
+    'useAbcCursor',
+    'useAbcExport',
     'useAbcPlayer',
     'useAbcScore',
     'useAva8',
@@ -26,8 +32,12 @@ test('the frozen contract surface is exactly what this package exports at runtim
   ])
 
   for (const name of Object.keys(ava8React)) {
+    if (name === 'defaultCursorClassName') continue
     assert.equal(typeof ava8React[name], 'function', `${name} is callable`)
   }
+
+  // The one value export, and the one class name this package ever writes.
+  assert.equal(ava8React.defaultCursorClassName, 'ava8-cursor')
 })
 
 test('the emitted types declare the contracted signatures', () => {
@@ -35,11 +45,19 @@ test('the emitted types declare the contracted signatures', () => {
 
   assert.match(
     declaration('use-abc-score.d.ts'),
-    /export declare function useAbcScore\(ref: RefObject<HTMLElement \| null>, abc: string, opts\?: RenderOptions\): UseAbcScoreResult;/,
+    /export declare function useAbcScore\(ref: RefObject<HTMLElement \| null>, abc: string, opts\?: UseAbcScoreOptions\): UseAbcScoreResult;/,
   )
   assert.match(
     declaration('use-abc-player.d.ts'),
-    /export declare function useAbcPlayer\(abc: string, opts\?: PlayerOptions\): UseAbcPlayerResult;/,
+    /export declare function useAbcPlayer\(abc: string, opts\?: UseAbcPlayerOptions\): UseAbcPlayerResult;/,
+  )
+  assert.match(
+    declaration('use-abc-cursor.d.ts'),
+    /export declare function useAbcCursor\(player: UseAbcPlayerResult, opts\?: UseAbcCursorOptions\): void;/,
+  )
+  assert.match(
+    declaration('use-abc-export.d.ts'),
+    /export declare function useAbcExport\(result: RenderResult \| null\): UseAbcExportResult;/,
   )
   assert.match(
     declaration('use-glyphs.d.ts'),
@@ -123,6 +141,86 @@ test('this package ships no CSS', () => {
   assert.deepEqual(styles, [], 'the host app owns every pixel')
   assert.equal(manifest.style, undefined)
   assert.equal(manifest.exports['./styles.css'], undefined)
+})
+
+test('the transport is named exactly as the layer below names it', () => {
+  // The failure this guards against is a real one: a reviewer moving between
+  // `@miadi/ava8-abcjs` and this package wrote `duration`, `glyphs`, `current`
+  // and `abcjsSource`, and four of four typechecks failed — because this layer
+  // had quietly renamed things on the way up.
+  const player = readFileSync(
+    require.resolve('@miadi/ava8-abcjs/package.json').replace(/package\.json$/, 'dist/player.d.ts'),
+    'utf8',
+  )
+  const block = player.slice(
+    player.indexOf('export interface Ava8Player {'),
+    player.indexOf('\n}', player.indexOf('export interface Ava8Player {')),
+  )
+  const below = new Set([...block.matchAll(/^ {4}(?:readonly )?(\w+)[(?:]/gm)].map((m) => m[1]))
+
+  const result = readFileSync(join(dist, 'use-abc-player.d.ts'), 'utf8')
+  const resultBlock = result.slice(
+    result.indexOf('export interface UseAbcPlayerResult {'),
+    result.indexOf('\n}', result.indexOf('export interface UseAbcPlayerResult {')),
+  )
+  const above = [...resultBlock.matchAll(/^ {4}(\w+)[(?:]/gm)].map((m) => m[1])
+
+  for (const shared of ['play', 'stop', 'pause', 'resume', 'seek', 'setVolume']) {
+    assert.ok(below.has(shared), `Ava8Player.${shared} is the name being mirrored`)
+    assert.ok(above.includes(shared), `UseAbcPlayerResult must call it ${shared} too`)
+  }
+  for (const shared of ['isPlaying', 'durationSeconds', 'currentMs', 'volume']) {
+    assert.ok(below.has(shared), `Ava8Player.${shared} is the name being mirrored`)
+    assert.ok(above.includes(shared), `UseAbcPlayerResult must call it ${shared} too`)
+  }
+
+  assert.equal(above.includes('duration'), false, 'renamed in 0.2.0; the abcjs layer never said it')
+  assert.equal(above.includes('current'), false)
+  assert.equal(above.includes('abcjsSource'), false)
+})
+
+test('the manifest carries what npm shows on a package page', () => {
+  assert.equal(manifest.version, '0.2.0')
+  assert.equal(manifest.type, 'module')
+  assert.equal(manifest.sideEffects, false, 'a bundler may drop what a host does not import')
+  assert.equal(manifest.homepage, 'https://www.npmjs.com/package/@miadi/ava8-react')
+  assert.equal(manifest.bugs.url, 'https://github.com/jgwill/Miadi/issues')
+  assert.ok(manifest.engines.node, 'the node floor is stated, not guessed at install time')
+
+  // The repository is private, so it 404s anonymously — that is still the true
+  // source of record and must not be swapped for an invented public one.
+  assert.equal(manifest.repository.url, 'git+https://github.com/jgwill/Miadi.git')
+  assert.equal(manifest.repository.directory, 'packages/ava8-react')
+
+  // ESM only: one condition, no `require`, no `main` pointing at CJS.
+  assert.deepEqual(Object.keys(manifest.exports['.']), ['types', 'import'])
+  assert.equal(manifest.exports['.'].require, undefined)
+})
+
+test('README.md is publishable and its links survive leaving the repository', () => {
+  // Cloudflare's WAF matches this string in the plaintext README npm sends in
+  // the publish body and answers with a bare 403. It has happened.
+  assert.equal(
+    readme.includes('etc/passwd'),
+    false,
+    'this string blocks `npm publish` with a bare 403',
+  )
+
+  // Relative links are resolved against registry.npmjs.com, where they 404.
+  const relative = [...readme.matchAll(/\]\((\.[^)]*)\)/g)].map((match) => match[1])
+  assert.deepEqual(relative, [], 'every link must be absolute — npmjs.com is not this repo')
+
+  for (const sibling of ['ava8-core', 'ava8-abcjs']) {
+    assert.ok(
+      readme.includes(`https://www.npmjs.com/package/@miadi/${sibling}`),
+      `${sibling} is linked where a reader can actually follow it`,
+    )
+  }
+
+  assert.match(readme, /\*\*ESM only\.\*\*/, 'the module system is stated, not discovered')
+  assert.match(readme, /npm i @miadi\/ava8-react/)
+  assert.match(readme, /^## 0\.2\.0$/m, 'the release notes name the breaking change')
+  assert.match(readme, /`duration` → `durationSeconds`/)
 })
 
 test('react is a peer dependency, never a dependency', () => {

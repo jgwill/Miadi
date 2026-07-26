@@ -27,13 +27,17 @@ node example/node/compose.mjs /tmp/out   # or wherever you like
 ```
 
 This is the load-bearing example. It defines **The Harbour Cycle** — three
-invented glyphs (`lantern`, `tideline`, `kestrel`), their own notes, their own
-ABC tunes, two invented instruments — hands it to `loadMusicData()`, and from
-that line on every accessor in `@miadi/ava8` reads the new cosmology. It then
+invented glyphs (`lantern`, `tideline`, `kestrel`), their own ABC tunes, two
+invented instruments — hands it to `loadMusicData()`, and from that line on every
+accessor in `@miadi/ava8` reads the new cosmology. Each glyph's `notes` array is
+*derived* from its ABC by `abcBodyToNotes()` rather than typed out beside it, so
+the two representations of one melody cannot drift apart. It then
 
 1. builds a symphony with `buildSymphony()` (no glyph list: every glyph it can see),
 2. writes `harbour-cycle.abc` from `symphonyToAbc()`,
-3. writes `harbour-cycle.mid` from `notesToMidiBytes()` over every movement's notes,
+3. writes `harbour-cycle.mid` from `await notesToMidiBytes()` over every movement's
+   notes — **transcribed from the same ABC the score is engraved from**, with
+   `abcBodyToNotes()`, so the melody is written once instead of twice,
 4. engraves the opening movement to `harbour-cycle.svg` with `renderScoreToSvgString()`
    — the abcjs layer, headless, under node,
 5. **verifies what landed on disk** and exits non-zero if the MIDI does not begin
@@ -61,6 +65,20 @@ Four entries, because the browser resolves bare specifiers itself: the umbrella,
 its two siblings, and core's one runtime dependency. **abcjs is not in the map** —
 the page calls `setDefaultAbcjsSource({ strategy: 'cdn' })`, so the package fetches
 its own pinned build (`abcjs@6.6.4`) at the moment it is needed.
+
+`midi-writer-js` is mapped for the "Download MIDI" button alone: `notesToMidiBytes`
+reaches it through a dynamic `import()`, so nothing resolves that specifier until
+you press it. Before `@miadi/ava8-core@0.2.0` that import was *static*, and this
+page could not run at all — the browser rejected the whole module graph with
+`The requested module 'midi-writer-js' does not provide an export named 'default'`
+before a line of the page's own code executed.
+
+The page shows what the packages can actually do: a **playback cursor** that
+follows the tune across the engraved score, a seek bar, a volume slider, and
+pause/resume. The cursor works only because the page hands `createPlayer` the
+`visualObj` that `renderScore` returned — without it abcjs parses the ABC a second
+time into a detached target, and the timing events address nodes that are not on
+the page.
 
 Serve the package directory over http and open the page:
 
@@ -106,11 +124,21 @@ the component modules ship `"use client"`, so no wrapper is needed. `react` and
 install of `@miadi/ava8`.
 
 It shows both levels of control at once: `<AbcPlayer>` draws the score, and its
-render-prop child receives `{ play, stop, toggle, isPlaying, duration, ready, error }`
-so the transport UI stays the application's. `useGlyphs()` walks the cosmology —
-whichever cosmology `<Ava8Provider musicData={…}>` installed.
+render-prop child receives the whole `UseAbcPlayerResult` — `play`, `stop`,
+`toggle`, `pause`, `resume`, `seek`, `setVolume`, `isPlaying`, `isPaused`,
+`durationSeconds`, `currentMs`, `volume`, `ready`, `error` — so the transport UI
+stays the application's. `useGlyphs()` walks the cosmology — whichever cosmology
+`<Ava8Provider musicData={…}>` installed.
+
+**0.2.0 renamed `duration` to `durationSeconds`**, matching
+`Ava8Player.durationSeconds` one layer down. The playback cursor is on by default:
+`highlightClassName` names the class the sounding notes carry, and since the
+package ships no CSS, the one rule at the top of `App.tsx` is what makes it
+visible.
 
 This example is illustrative: it is not compiled by `npm run build` (the package's
 `tsconfig.build.json` compiles `src` only) and it is not part of `npm test`, which
-runs in node without a React renderer. The types it uses are checked where they
-live, in [`packages/ava8-react`](../../ava8-react).
+runs in node without a React renderer. It *is* checked, though — a test reads every
+name the render prop destructures and fails if `@miadi/ava8-react`'s built
+`UseAbcPlayerResult` does not declare it, which is what would have caught
+`duration` surviving the rename.

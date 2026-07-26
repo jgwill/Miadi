@@ -14,6 +14,14 @@
   laid out. abcjs itself arrives through the package's own `strategy:'cdn'`
   loader, so nothing has to be mapped for it.
 
+  `midi-writer-js` is mapped because `notesToMidiBytes` reaches it through a
+  dynamic `import()` — the "Download MIDI" button below is what triggers it.
+  Until `@miadi/ava8-core@0.2.0` that import was *static*, which meant this page
+  could not run at all: the browser refused the whole module graph with
+  `The requested module 'midi-writer-js' does not provide an export named
+  'default'` before a line of this file's code executed. Press the button and
+  you are exercising the fix.
+
   Serve this directory over http (see example/README.md). Browsers refuse ES
   modules on `file://` URLs; when that happens the page says so and falls back to
   a CDN-only engraving so there is still a staff on the screen.
@@ -43,14 +51,20 @@
   #score { background: #fff; border: 1px solid var(--edge); border-radius: .5rem; padding: .5rem; min-height: 8rem; }
   #score svg { max-width: 100%; }
   .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+  .row label { font-size: .8125rem; opacity: .75; display: flex; gap: .4rem; align-items: center; }
   button, select { font: inherit; color: var(--accent); background: transparent;
     border: 1px solid var(--accent); border-radius: .375rem; padding: .4rem .85rem; cursor: pointer; }
   select { color: inherit; border-color: var(--edge); }
   button:disabled { opacity: .45; cursor: default; }
+  input[type=range] { accent-color: var(--accent); }
+  #seek { flex: 1 1 12rem; min-width: 8rem; }
+  #clock { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .75; }
   #status { font-size: .8125rem; opacity: .75; min-height: 1.25rem; }
   #banner { display: none; margin: 0 0 1.25rem; padding: .75rem 1rem; font-size: .8125rem;
     border: 1px solid var(--edge); border-left: 3px solid var(--accent); border-radius: .375rem; }
   #banner code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  /* The playback cursor: abcjs hands back the note elements, this colours them. */
+  #score .ava8-playing, #score .ava8-playing * { fill: var(--accent); stroke: var(--accent); }
 </style>
 </head>
 <body>
@@ -62,11 +76,19 @@
 
   <div class="row">
     <select id="glyph" aria-label="Glyph"></select>
-    <button id="play" type="button" disabled>Play</button>
-    <button id="stop" type="button" disabled>Stop</button>
+    <button id="midi" type="button" disabled>Download MIDI</button>
   </div>
 
   <div id="score" aria-label="Score"></div>
+
+  <div class="row">
+    <button id="play" type="button" disabled>Play</button>
+    <button id="pause" type="button" disabled>Pause</button>
+    <button id="stop" type="button" disabled>Stop</button>
+    <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" disabled>
+    <span id="clock">0:00 / 0:00</span>
+    <label for="volume">Volume <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume"></label>
+  </div>
 
   <div class="row"><span id="status">loading @miadi/ava8…</span></div>
 </main>
@@ -77,7 +99,7 @@
   window.__ava8ModulesRan = true
 
   import {
-    getGlyph, glyphIds,
+    abcBodyToNotes, getGlyph, glyphIds, notesToMidiBytes,
     renderScore, createPlayer, stopAllAudio, unlockAudio, setDefaultAbcjsSource,
   } from '@miadi/ava8'
 
@@ -90,6 +112,44 @@
   const say = (message) => { status.textContent = message }
 
   let player = null
+  let seeking = false
+  let highlighted = []
+
+  const clock = (seconds) => {
+    const whole = Math.max(0, Math.floor(seconds || 0))
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+  }
+
+  const showClock = (elapsedSeconds) => {
+    el('clock').textContent = `${clock(elapsedSeconds)} / ${clock(player?.durationSeconds)}`
+  }
+
+  const clearCursor = () => {
+    for (const node of highlighted) node.classList.remove('ava8-playing')
+    highlighted = []
+  }
+
+  // `onEvent` hands back the very nodes abcjs engraved — which is only true
+  // because `visualObj` below is the one `renderScore` returned. Parse the ABC
+  // twice and the cursor lands on a detached tree and paints nothing.
+  const paintCursor = (event) => {
+    clearCursor()
+    if (!event?.elements) return
+    for (const group of event.elements) {
+      for (const node of group) {
+        node.classList.add('ava8-playing')
+        highlighted.push(node)
+      }
+    }
+  }
+
+  const transport = (state) => {
+    el('play').disabled = !player || state === 'playing'
+    el('pause').disabled = state !== 'playing' && state !== 'paused'
+    el('stop').disabled = state === 'idle'
+    el('seek').disabled = state === 'idle'
+    el('pause').textContent = state === 'paused' ? 'Resume' : 'Pause'
+  }
 
   for (const id of glyphIds()) {
     const glyph = getGlyph(id)
@@ -104,21 +164,50 @@
     say(`engraving ${glyph.name}…`)
 
     if (player) { player.destroy(); player = null }
+    clearCursor()
+    transport('idle')
     el('play').disabled = true
-    el('stop').disabled = true
+    el('midi').disabled = true
 
-    const { svg, warnings } = await renderScore(el('score'), glyph.abcNotation, { responsive: true, scale: 1 })
+    const { svg, visualObj, warnings } = await renderScore(el('score'), glyph.abcNotation, {
+      responsive: true,
+      selectionColor: 'currentColor',
+    })
     if (!svg) { say('abcjs drew nothing'); return }
 
     player = await createPlayer(glyph.abcNotation, {
       instrumentId: 'triangle',
       tempo: 108,
-      onEnded: () => { el('stop').disabled = true; say('done') },
+      // Reusing the engraved tune is what makes the cursor land on the score
+      // the reader is looking at.
+      visualObj,
+      volume: Number(el('volume').value) / 100,
+      onEvent: (event) => { event ? paintCursor(event) : ended() },
+      // abcjs's third argument is the total in *milliseconds*; the player's
+      // `durationSeconds` is the same quantity in the unit this page shows.
+      onBeat: (beat, totalBeats) => {
+        if (!totalBeats) return
+        const fraction = beat / totalBeats
+        if (!seeking) el('seek').value = String(Math.round(fraction * 1000))
+        showClock(fraction * (player?.durationSeconds ?? 0))
+      },
+      onEnded: ended,
       onError: (err) => say(String(err.message ?? err)),
     })
 
     el('play').disabled = false
+    el('midi').disabled = false
+    el('seek').value = '0'
+    showClock(0)
     say(warnings.length ? `ready — ${warnings.join('; ')}` : `ready — ${player.durationSeconds.toFixed(1)}s`)
+  }
+
+  function ended() {
+    clearCursor()
+    transport('idle')
+    el('seek').value = '0'
+    showClock(0)
+    say('done')
   }
 
   el('glyph').addEventListener('change', (event) => { show(event.target.value).catch((err) => say(String(err))) })
@@ -126,16 +215,58 @@
   el('play').addEventListener('click', async () => {
     await unlockAudio()          // iOS wants a gesture before any audio starts
     if (!player) return
-    el('stop').disabled = false
+    transport('playing')
     say('playing')
     await player.play()
+    showClock(0)
+  })
+
+  el('pause').addEventListener('click', () => {
+    if (!player) return
+    if (player.isPlaying) { player.pause(); transport('paused'); say('paused') }
+    else { player.resume(); transport('playing'); say('playing') }
   })
 
   el('stop').addEventListener('click', () => {
     if (player) player.stop()
     stopAllAudio()
-    el('stop').disabled = true
+    clearCursor()
+    transport('idle')
+    el('seek').value = '0'
+    showClock(0)
     say('stopped')
+  })
+
+  el('seek').addEventListener('input', () => { seeking = true })
+  el('seek').addEventListener('change', (event) => {
+    seeking = false
+    const fraction = Number(event.target.value) / 1000
+    player?.seek(fraction, 'percent')
+    showClock(fraction * (player?.durationSeconds ?? 0))
+  })
+
+  el('volume').addEventListener('input', (event) => {
+    player?.setVolume(Number(event.target.value) / 100)
+  })
+
+  // The MIDI path, and the proof that core's CommonJS dependency now loads in a
+  // browser: `notesToMidiBytes` dynamic-imports `midi-writer-js` on this click.
+  // `abcBodyToNotes` transcribes the same ABC the score was engraved from, so
+  // the file carries the tune's real rhythm rather than one flat note length.
+  el('midi').addEventListener('click', async () => {
+    const glyph = getGlyph(el('glyph').value || glyphIds()[0])
+    try {
+      const bytes = await notesToMidiBytes(abcBodyToNotes(glyph.abcNotation), { tempo: 108 })
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/midi' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${glyph.id}.mid`
+      link.click()
+      URL.revokeObjectURL(url)
+      say(`${glyph.id}.mid — ${bytes.byteLength} bytes`)
+    } catch (err) {
+      say(`MIDI export failed: ${err.message ?? err}`)
+    }
   })
 
   show(glyphIds()[0]).catch((err) => say(String(err)))
@@ -161,7 +292,6 @@
     script.onload = function () {
       var visual = ABCJS.renderAbc('score', SPIRAL, {
         responsive: 'resize', add_classes: true, scale: 1,
-        paddingtop: 0, paddingright: 0, paddingbottom: 0, paddingleft: 0,
         clickListener: function () {}
       })[0]
       var synth = null

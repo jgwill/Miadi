@@ -3,9 +3,10 @@
 Governing contract: `packages/ava8/rispecs/ABSORPTION-CONTRACT.md` (frozen API surface).
 Source prototype: `jgwill/Ava8@3cf080a`, branch `main` — read only.
 
-Status: **implemented in v0.1.0** — every name the contract freezes for
-`@miadi/ava8-core` is reachable from the package root and covered by
-`node --test`.
+Status: **implemented in v0.1.0, revised in v0.2.0** — every name the contract
+freezes for `@miadi/ava8-core` is reachable from the package root and covered by
+`node --test`. v0.2.0 changes one frozen signature and adds to the surface; see
+*Revision — v0.2.0* below.
 
 ---
 
@@ -101,10 +102,11 @@ carrying the offending string. `getGlyph` throws `UnknownGlyphError` carrying th
 ids that do exist. `loadMusicData` throws `InvalidMusicDataError` and leaves the
 previous cosmology standing. Nothing returns `NaN`, nothing returns silently.
 
-**Bytes, not browser objects.** `notesToMidiBytes` returns `Uint8Array`. The
-package contains no `document`, no `window`, no `Blob`, no `URL.createObjectURL`
-— asserted by a test that walks the built output. Wrapping bytes for download is
-the caller's decision, made where the caller knows whether a DOM exists.
+**Bytes, not browser objects.** `notesToMidiBytes` returns `Uint8Array` (as of
+v0.2.0, a `Promise<Uint8Array>`). The package contains no `document`, no
+`window`, no `Blob`, no `URL.createObjectURL` — asserted by a test that walks the
+built output. Wrapping bytes for download is the caller's decision, made where
+the caller knows whether a DOM exists.
 
 **Validation without a renderer.** `validateAbc` is structural: missing `X:`,
 missing `K:`, body before `K:`, empty body block; unknown header letters and
@@ -146,11 +148,61 @@ that is not Chaosophia becomes a `loadMusicData()` call rather than a fork.
 
 ## Exportation
 
-- Package: `@miadi/ava8-core@0.1.0`, `"type": "module"`, tsc → `dist`, published
-  with `dist`, `README.md`, `rispecs`.
+- Package: `@miadi/ava8-core@0.2.0`, `"type": "module"`, `"sideEffects": false`,
+  `engines.node >= 18.17`, tsc → `dist`, published with `dist`, `README.md`,
+  `rispecs`. ESM only — no CommonJS build, and the README says so before a
+  consumer meets `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 - Runtime dependency: `midi-writer-js@^3.2.1` — the prototype's `"latest"`
   resolved to a real pin.
 - Downstream: `@miadi/ava8-abcjs`, `@miadi/ava8-react` and `@miadi/ava8` take it
   as `workspace:*`. It takes nothing from them; the dependency runs one way.
 - Provenance: `README.md` § *Absorbed from* names the prototype file behind every
   module, so a reader can walk back to `jgwill/Ava8@3cf080a` for any line.
+
+---
+
+## Revision — v0.2.0
+
+Three things the v0.1.0 specification did not see.
+
+**The one dependency is CommonJS, and a static import of it is load-bearing.**
+`midi-writer-js@3.2.1` ends in `module.exports = main` and declares no ESM
+export, though its `exports` map serves that file under the `import` condition.
+`src/index.ts` re-exported `./midi.js`, which imported it statically, so the
+whole package failed to *link* in a browser and in an ESM-first bundler — before
+any code ran, taking every unrelated export down with it, and `@miadi/ava8-abcjs`
+with them. v0.1.0's README claim that it "imports cleanly … in a browser" was
+false.
+
+The import now lives inside `notesToMidiBytes` as a dynamic `import()`, which
+makes that function async:
+
+```ts
+notesToMidiBytes(notes: NoteSpec[], opts?: MidiRenderOptions): Promise<Uint8Array>
+```
+
+This is a **breaking change to a frozen name** and the governing
+`ABSORPTION-CONTRACT.md`, which declares the synchronous signature, has to follow
+it. There is no synchronous variant: one would need either the top-level import
+(the defect) or `node:module`'s `createRequire` (a node-only import in a package
+that must run in a browser). A test registers a resolve hook that makes
+`midi-writer-js` unreachable, imports the package anyway, and fails if
+evaluating the module graph needed it.
+
+**A melody had to be written twice.** A consumer wrote each tune once as ABC text
+for the score and once as `string[]` for MIDI, with nothing checking the two
+agreed — and in the shipped cosmology, three of the four glyphs disagree with
+themselves. `abcBodyToNotes(abc, opts?): NoteSpec[]` derives the second from the
+first: key signature, unit note length, octave marks, accidentals with
+measure-long persistence, lengths, rests, chords, ties, barlines as separators.
+Anything it cannot transcribe raises `UnsupportedAbcError` naming the construct
+rather than being dropped — a silently discarded grace note is a changed melody
+that never announced itself, which is the same defect as the prototype's `NaN`.
+
+**One note, one global duration.** `notesToMidiBytes` wrote every pitch as a
+single-note event at one length for the whole sequence: no chords, no rests, no
+rhythm. `NoteSpec` adds all three per event, and a bare `string` still means what
+it meant, byte for byte.
+
+Added to the frozen surface: `abcBodyToNotes`, `abcKeyAccidentals`,
+`UnsupportedAbcError`, and the types `NoteSpec` and `AbcNotesOptions`.

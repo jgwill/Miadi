@@ -18,10 +18,26 @@ import {
   validateAbc,
   type Ava8MusicData,
 } from '@miadi/ava8-core'
-import { abcToMidiBytes, renderScoreToSvgString } from '@miadi/ava8-abcjs'
+import {
+  abcToMidiBytes,
+  renderScoreToSvgString,
+  renderTunebookToSvgStrings,
+  type SvgExportOptions,
+} from '@miadi/ava8-abcjs'
 
 import { createAva8Server, defaultAva8Port } from '../server/index.js'
-import { CliUsageError, flagPresent, flagValue, numberFlag, parseArgs, type ParsedArgs } from './args.js'
+import {
+  assertKnownFlags,
+  assertPositionals,
+  booleanFlag,
+  CliUsageError,
+  flagPresent,
+  flagValue,
+  integerFlag,
+  numberFlag,
+  parseArgs,
+  type ParsedArgs,
+} from './args.js'
 
 /** Thrown to end a run with a message and an exit code. */
 class CliError extends Error {
@@ -49,6 +65,7 @@ Usage: ava8 <verb> [options]
 Verbs:
   glyphs                                     list the loaded cosmology
   render <file.abc|-> [-o out.svg]           headless SVG via jsdom
+  tunebook <file.abc|-> -o <dir>             one SVG per tune of a multi-tune file
   midi   <file.abc|-> [-o out.mid]           ABC -> MIDI
   export <glyph>      [-o out.mid]           glyph melody -> MIDI
   symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]
@@ -57,16 +74,32 @@ Verbs:
   info   <file.abc|->                        parsed headers + validation report
 
 Options:
-  -o, --out <file>     write to a file instead of stdout
-      --json           machine-readable output (glyphs, info)
-      --tempo <bpm>    tempo for export/symphony/midi
+  -o, --out <file>      write to a file instead of stdout
+      --json            machine-readable output (glyphs, info, symphony)
+      --tempo <bpm>     tempo for export/symphony/midi
       --instrument <id> instrument id for export/symphony
-      --music-data <f> load a cosmology from JSON (also: MUSIC_DATA_PATH)
-      --help           this text
-      --version        package version
+      --music-data <f>  load a cosmology from JSON (also: MUSIC_DATA_PATH)
+      --help            this text
+      --version         package version
+
+Engraving (render, tunebook):
+      --scale <n>        engraving scale, 1 is unscaled. Needs --no-responsive:
+                         abcjs drops scale whenever responsive is on.
+      --staff-width <n>  engraved staff width in points. Default 740.
+      --responsive       size from the container instead of the staff width.
+                         Off by default for a file — a string has no container.
+      --no-responsive    the default, stated out loud.
+      --padding <n>      engraving margin on all four sides, in points.
+      --print            page layout rather than screen layout.
+      --no-standalone    omit the width/height a detached <svg> needs. Only for
+                         markup you are re-parenting into a container you styled.
+      --tune-index <n>   which tune of a multi-tune file to engrave, 0-based.
+      --selection-color <css>  note highlight. abcjs hard-codes #ff0000 otherwise.
+      --all-tunes        render every tune, like \`ava8 tunebook\`. Needs -o <dir>.
 
 A file argument of "-" reads stdin. Omitting -o writes stdout.
 Validation failures exit non-zero with the reason on stderr.
+An unknown flag is an error — nothing is accepted and discarded.
 `
 
 function out(text: string): void {
@@ -160,17 +193,109 @@ async function verbGlyphs(args: ParsedArgs): Promise<number> {
   return 0
 }
 
+/**
+ * The display flags, threaded into the one options object the library reads.
+ *
+ * Every key is omitted unless the user set it, so `@miadi/ava8-abcjs` applies its
+ * own default rather than this CLI restating a second one. 0.1.0 called
+ * `renderScoreToSvgString(abc)` with no options at all: `--scale`,
+ * `--staff-width` and `--responsive` parsed and then vanished, and the output
+ * was byte-identical whatever you passed.
+ */
+function svgOptions(args: ParsedArgs): SvgExportOptions {
+  const responsive = booleanFlag(args, 'responsive')
+  const standalone = booleanFlag(args, 'standalone')
+  const print = booleanFlag(args, 'print')
+  const scale = numberFlag(args, 'scale')
+  const staffWidth = numberFlag(args, 'staff-width')
+  const padding = numberFlag(args, 'padding')
+  const selectionColor = flagValue(args, 'selection-color')
+
+  return {
+    ...(responsive === undefined ? {} : { responsive }),
+    ...(standalone === undefined ? {} : { standalone }),
+    ...(print === undefined ? {} : { print }),
+    ...(scale === undefined ? {} : { scale }),
+    ...(staffWidth === undefined ? {} : { staffWidth }),
+    ...(padding === undefined ? {} : { padding }),
+    ...(selectionColor === undefined ? {} : { selectionColor }),
+  }
+}
+
+/** What to call the input in a message: a path, or `stdin`. */
+function sourceLabel(args: ParsedArgs): string {
+  return args.positionals[0] === '-' ? 'stdin' : String(args.positionals[0])
+}
+
+/**
+ * One SVG file per tune, into a directory.
+ *
+ * `symphonyToAbc` emits multi-tune ABC by design and the 0.1.0 renderer painted
+ * tune 1 and dropped the rest without a word. This is where the rest go.
+ */
+async function writeTunebook(args: ParsedArgs, abc: string, label: string): Promise<number> {
+  const target = flagValue(args, 'o', 'out')
+  if (target === undefined) {
+    throw new CliUsageError('one SVG per tune is more than one file — give a directory with -o <dir>')
+  }
+
+  const svgs = await renderTunebookToSvgStrings(abc, svgOptions(args))
+  const dir = resolve(target)
+  await mkdir(dir, { recursive: true })
+
+  const width = String(svgs.length).length
+  const written: string[] = []
+  for (const [index, svg] of svgs.entries()) {
+    const path = resolve(dir, `tune-${String(index + 1).padStart(width, '0')}.svg`)
+    await writeFile(path, svg, 'utf8')
+    written.push(path)
+  }
+
+  err(`Wrote ${written.length} tune${written.length === 1 ? '' : 's'} from ${label} to ${dir}\n`)
+  out(`${written.join('\n')}\n`)
+  return 0
+}
+
 async function verbRender(args: ParsedArgs): Promise<number> {
   const abc = await readAbcArgument(args, 'render')
-  assertValidAbc(abc, args.positionals[0] === '-' ? 'stdin' : String(args.positionals[0]))
-  const svg = await renderScoreToSvgString(abc)
+  const label = sourceLabel(args)
+  assertValidAbc(abc, label)
+
+  if (flagPresent(args, 'all-tunes')) return writeTunebook(args, abc, label)
+
+  const tunes = splitAbcTunes(abc)
+  const tuneIndex = integerFlag(args, 'tune-index') ?? 0
+  if (tuneIndex >= tunes.length) {
+    throw new CliUsageError(
+      `--tune-index ${tuneIndex} is past the end: ${label} holds ${tunes.length} tune${tunes.length === 1 ? '' : 's'}, so the last index is ${tunes.length - 1}`,
+    )
+  }
+
+  const svg = await renderScoreToSvgString(abc, { ...svgOptions(args), tuneIndex })
+
+  // Truncation, said out loud. The renderer paints one tune; this is the only
+  // place that knows how many it was handed.
+  if (tunes.length > 1) {
+    err(
+      `ava8: ${label} holds ${tunes.length} tunes; engraved tune ${tuneIndex + 1} only. ` +
+        'Use `ava8 tunebook` (or --all-tunes) for one SVG per tune, or --tune-index to choose another.\n',
+    )
+  }
+
   await emit(args, svg)
   return 0
 }
 
+async function verbTunebook(args: ParsedArgs): Promise<number> {
+  const abc = await readAbcArgument(args, 'tunebook')
+  const label = sourceLabel(args)
+  assertValidAbc(abc, label)
+  return writeTunebook(args, abc, label)
+}
+
 async function verbMidi(args: ParsedArgs): Promise<number> {
   const abc = await readAbcArgument(args, 'midi')
-  assertValidAbc(abc, args.positionals[0] === '-' ? 'stdin' : String(args.positionals[0]))
+  assertValidAbc(abc, sourceLabel(args))
 
   const tempo = numberFlag(args, 'tempo')
   const instrumentId = flagValue(args, 'instrument')
@@ -189,7 +314,9 @@ async function verbExport(args: ParsedArgs): Promise<number> {
   const glyph = getGlyph(id)
   const tempo = numberFlag(args, 'tempo') ?? 120
   const instrumentId = flagValue(args, 'instrument')
-  const bytes = notesToMidiBytes(glyph.notes, {
+  // `notesToMidiBytes` is async as of `@miadi/ava8-core@0.2.0` — midi-writer-js
+  // is pure CommonJS and now arrives through a dynamic `import()`.
+  const bytes = await notesToMidiBytes(glyph.notes, {
     tempo,
     ...(instrumentId === undefined ? {} : { program: instrumentMidiProgram(instrumentId) }),
   })
@@ -297,6 +424,48 @@ async function verbInfo(args: ParsedArgs): Promise<number> {
   return verdict.valid ? 0 : 1
 }
 
+/** Flags every verb accepts. */
+const GLOBAL_FLAGS = ['help', 'h', 'version', 'v', 'music-data'] as const
+
+/** The engraving flags, shared by `render` and `tunebook`. */
+const SVG_FLAGS = [
+  'scale',
+  'staff-width',
+  'responsive',
+  'padding',
+  'print',
+  'standalone',
+  'selection-color',
+] as const
+
+interface VerbSpec {
+  /** Beyond `GLOBAL_FLAGS`. Anything else is an error, never a silent no-op. */
+  flags: readonly string[]
+  /** How many positionals this verb reads; a further one is a typo, not input. */
+  positionals: number
+  run: (args: ParsedArgs, env: NodeJS.ProcessEnv) => Promise<number>
+}
+
+const VERBS: Record<string, VerbSpec> = {
+  glyphs: { flags: ['json', 'o', 'out'], positionals: 0, run: verbGlyphs },
+  render: {
+    flags: ['o', 'out', 'tune-index', 'all-tunes', ...SVG_FLAGS],
+    positionals: 1,
+    run: verbRender,
+  },
+  tunebook: { flags: ['o', 'out', ...SVG_FLAGS], positionals: 1, run: verbTunebook },
+  midi: { flags: ['o', 'out', 'tempo', 'instrument'], positionals: 1, run: verbMidi },
+  export: { flags: ['o', 'out', 'tempo', 'instrument'], positionals: 1, run: verbExport },
+  symphony: {
+    flags: ['o', 'out', 'json', 'glyphs', 'tempo', 'title', 'instrument'],
+    positionals: 0,
+    run: verbSymphony,
+  },
+  serve: { flags: ['port', 'host', 'data'], positionals: 0, run: verbServe },
+  init: { flags: ['force'], positionals: 1, run: verbInit },
+  info: { flags: ['json', 'o', 'out'], positionals: 1, run: verbInfo },
+}
+
 /**
  * Run one command line.
  *
@@ -324,30 +493,18 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
     return 0
   }
 
-  try {
-    await applyMusicData(args, env)
+  const spec = VERBS[args.verb]
+  if (spec === undefined) {
+    err(`ava8: unknown verb ${JSON.stringify(args.verb)}\n\n${HELP}`)
+    return 1
+  }
 
-    switch (args.verb) {
-      case 'glyphs':
-        return await verbGlyphs(args)
-      case 'render':
-        return await verbRender(args)
-      case 'midi':
-        return await verbMidi(args)
-      case 'export':
-        return await verbExport(args)
-      case 'symphony':
-        return await verbSymphony(args)
-      case 'serve':
-        return await verbServe(args, env)
-      case 'init':
-        return await verbInit(args)
-      case 'info':
-        return await verbInfo(args)
-      default:
-        err(`ava8: unknown verb ${JSON.stringify(args.verb)}\n\n${HELP}`)
-        return 1
-    }
+  try {
+    assertKnownFlags(args, args.verb, [...GLOBAL_FLAGS, ...spec.flags])
+    assertPositionals(args, args.verb, spec.positionals)
+
+    await applyMusicData(args, env)
+    return await spec.run(args, env)
   } catch (error) {
     if (error instanceof CliError) {
       err(`ava8: ${error.message}\n`)

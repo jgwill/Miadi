@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import test, { after, before } from 'node:test'
@@ -41,11 +41,19 @@ test('--version prints exactly the version in package.json', async () => {
   assert.equal(result.stderr, '')
 })
 
-test('--help names every verb the contract froze', async () => {
+test('--help names every verb and every engraving flag', async () => {
   const result = await runAva8(['--help'])
   assert.equal(result.code, 0)
-  for (const verb of ['glyphs', 'render', 'midi', 'export', 'symphony', 'serve', 'init', 'info']) {
+  for (const verb of ['glyphs', 'render', 'tunebook', 'midi', 'export', 'symphony', 'serve', 'init', 'info']) {
     assert.match(result.text, new RegExp(`\\b${verb}\\b`), `--help does not document ${verb}`)
+  }
+  // A flag documented nowhere is a flag nobody will pass. All eight display
+  // flags shipped unusable in 0.1.0 partly because none of them was in here.
+  for (const flag of [
+    '--scale', '--staff-width', '--responsive', '--no-responsive',
+    '--padding', '--print', '--no-standalone', '--tune-index', '--selection-color', '--all-tunes',
+  ]) {
+    assert.match(result.text, new RegExp(`\\${flag}\\b`), `--help does not document ${flag}`)
   }
 })
 
@@ -68,7 +76,7 @@ test('glyphs --json emits the cosmology as data', async () => {
   assert.match(cosmology.spiral.abcNotation, /^X:1/)
 })
 
-test('render writes real engraved SVG to stdout', async () => {
+test('render writes a standalone engraved SVG to stdout', async () => {
   const result = await runAva8(['render', tunePath])
   assert.equal(result.code, 0, result.stderr)
   assert.ok(result.text.startsWith('<svg'), `expected an <svg> root, got ${result.text.slice(0, 60)}`)
@@ -79,6 +87,111 @@ test('render writes real engraved SVG to stdout', async () => {
   assert.equal((result.text.match(/class="abcjs-notehead"/g) ?? []).length, 7)
   assert.ok((result.text.match(/<path/g) ?? []).length >= 20, 'a drawn score, not an empty box')
   assert.ok(result.text.trimEnd().endsWith('</svg>'))
+
+  // 0.2.0. Without the namespace no browser and no vector editor opens the file
+  // as SVG; without width/height it collapses to 4px wherever it is dropped.
+  assert.match(result.text, /^<svg[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/, 'a file with no xmlns is not SVG')
+  assert.match(result.text, /^<svg[^>]*\swidth="[\d.]+"/, 'a detached svg needs its own width')
+  assert.match(result.text, /^<svg[^>]*\sheight="[\d.]+"/, 'and its own height')
+  assert.doesNotMatch(result.text.slice(0, 400), /position:\s*absolute/, 'and must not jump to the viewport corner')
+})
+
+/**
+ * The heart of the 0.2.0 CLI fix.
+ *
+ * `verbRender` used to call `renderScoreToSvgString(abc)` with no options at
+ * all. Every flag below parsed into a map nothing read, so the bytes on stdout
+ * were identical whatever was passed — no warning, no error, no difference.
+ * Each case here asserts an *observable* change in the output.
+ */
+test('every engraving flag reaches the renderer and changes the output', async () => {
+  const plain = await runAva8(['render', tunePath])
+  assert.equal(plain.code, 0, plain.stderr)
+  const baseline = plain.text
+
+  const attr = (svg, name) => new RegExp(`^<svg[^>]*\\s${name}="([^"]*)"`).exec(svg)?.[1]
+
+  // --scale, which only means anything with responsive off (abcjs drops it
+  // otherwise: `if (responsive === "resize") scale = undefined`).
+  const scaled = await runAva8(['render', tunePath, '--no-responsive', '--scale', '2'])
+  assert.equal(scaled.code, 0, scaled.stderr)
+  assert.notEqual(scaled.text, baseline, '--scale was discarded')
+  assert.match(scaled.text, /^<svg[^>]*style="[^"]*scale\(2/, '--scale did not reach the transform')
+
+  // --staff-width
+  const narrow = await runAva8(['render', tunePath, '--staff-width', '300'])
+  assert.equal(narrow.code, 0, narrow.stderr)
+  assert.ok(
+    Number(attr(narrow.text, 'width')) < Number(attr(baseline, 'width')),
+    `--staff-width 300 should engrave narrower than the 740 default, got ${attr(narrow.text, 'width')}`,
+  )
+
+  // --responsive: a responsive svg is sized by a viewBox, not by a staff width.
+  const responsive = await runAva8(['render', tunePath, '--responsive'])
+  assert.equal(responsive.code, 0, responsive.stderr)
+  assert.match(responsive.text, /^<svg[^>]*\sviewBox="/, '--responsive did not reach abcjs')
+  assert.doesNotMatch(baseline, /^<svg[^>]*\sviewBox="/, 'the string form must not be responsive by default')
+
+  // --responsive=false and --no-responsive are the same statement.
+  const negated = await runAva8(['render', tunePath, '--no-responsive'])
+  const equals = await runAva8(['render', tunePath, '--responsive=false'])
+  assert.equal(negated.text, equals.text, '--no-responsive and --responsive=false must agree')
+  assert.equal(negated.text, baseline, 'and both must equal the default for the string form')
+
+  // --padding
+  const padded = await runAva8(['render', tunePath, '--padding', '20'])
+  assert.equal(padded.code, 0, padded.stderr)
+  assert.ok(
+    Number(attr(padded.text, 'height')) > Number(attr(baseline, 'height')),
+    '--padding did not grow the engraving',
+  )
+
+  // --print is page layout, not screen layout.
+  const printed = await runAva8(['render', tunePath, '--print'])
+  assert.equal(printed.code, 0, printed.stderr)
+  assert.equal(attr(printed.text, 'height'), '1056', '--print should engrave a page')
+
+  // --no-standalone leaves the responsive markup exactly as abcjs wrote it.
+  const detached = await runAva8(['render', tunePath, '--responsive', '--no-standalone'])
+  assert.equal(detached.code, 0, detached.stderr)
+  assert.match(detached.text, /^<svg[^>]*style="[^"]*position:\s*absolute/, '--no-standalone did not reach the export')
+  assert.doesNotMatch(detached.text, /^<svg[^>]*\swidth="/, 'a non-standalone svg carries no width')
+
+  // --selection-color is opaque CSS abcjs applies on selection, so it changes
+  // no static markup. What it must not do is be rejected here and accepted
+  // nowhere: the flag is real, and the near-miss spelling is not.
+  const coloured = await runAva8(['render', tunePath, '--selection-color', '#00ff00'])
+  assert.equal(coloured.code, 0, coloured.stderr)
+  assert.ok(coloured.text.startsWith('<svg'))
+  const misspelled = await runAva8(['render', tunePath, '--selectioncolor', '#00ff00'])
+  assert.equal(misspelled.code, 2)
+  assert.match(misspelled.stderr, /render does not take --selectioncolor/)
+})
+
+test('an unknown flag is an error on every verb, never a silent no-op', async () => {
+  const unknown = await runAva8(['render', tunePath, '--frobnicate'])
+  assert.equal(unknown.code, 2)
+  assert.equal(unknown.stdout.byteLength, 0, 'nothing is emitted for a command line we did not understand')
+  assert.match(unknown.stderr, /render does not take --frobnicate/)
+
+  // A flag that exists — on another verb.
+  const wrongVerb = await runAva8(['midi', tunePath, '--selection-color', 'red'])
+  assert.equal(wrongVerb.code, 2)
+  assert.match(wrongVerb.stderr, /midi does not take --selection-color/)
+
+  // `--responsive false` is the shape that used to lose the value silently:
+  // `responsive` is a boolean flag, so `false` lands as a stray positional.
+  const stray = await runAva8(['render', tunePath, '--responsive', 'false'])
+  assert.equal(stray.code, 2)
+  assert.match(stray.stderr, /render takes at most 1 positional argument/)
+
+  const nonsense = await runAva8(['render', tunePath, '--responsive=maybe'])
+  assert.equal(nonsense.code, 2)
+  assert.match(nonsense.stderr, /--responsive expects true or false/)
+
+  const badNumber = await runAva8(['render', tunePath, '--scale', 'wide'])
+  assert.equal(badNumber.code, 2)
+  assert.match(badNumber.stderr, /--scale expects a number/)
 })
 
 test('render reads stdin when the file argument is "-"', async () => {
@@ -98,6 +211,110 @@ test('render -o writes the SVG to a file and says where', async () => {
   const svg = await readFile(target, 'utf8')
   assert.ok(svg.startsWith('<svg'))
   assert.match(svg, /class="abcjs-notehead"/)
+})
+
+/**
+ * `symphonyToAbc` emits multi-tune ABC as its normal output, and the 0.1.0
+ * renderer painted tune 1 and dropped the rest with `warnings === []`.
+ */
+test('render on a multi-tune file engraves one tune and says so on stderr', async () => {
+  const book = join(dir, 'book.abc')
+  const composed = await runAva8(['symphony', '--glyphs', 'spiral,puzzle,feather', '-o', book])
+  assert.equal(composed.code, 0, composed.stderr)
+
+  const first = await runAva8(['render', book])
+  assert.equal(first.code, 0, first.stderr)
+  assert.match(first.text, /Sheet Music for &quot;CHAOSOPHIA Symphony — The Spiral Awakens&quot;/)
+  assert.match(first.stderr, /holds 3 tunes; engraved tune 1 only/)
+  assert.match(first.stderr, /ava8 tunebook/, 'the warning has to name the way out')
+
+  // --tune-index picks another one, and the warning follows it.
+  const third = await runAva8(['render', book, '--tune-index', '2'])
+  assert.equal(third.code, 0, third.stderr)
+  assert.match(third.text, /Sheet Music for &quot;CHAOSOPHIA Symphony — The Feather Flies&quot;/)
+  assert.match(third.stderr, /engraved tune 3 only/)
+
+  // A single-tune file gets no warning at all.
+  const single = await runAva8(['render', tunePath])
+  assert.equal(single.stderr, '', `a one-tune file must warn about nothing, got ${JSON.stringify(single.stderr)}`)
+
+  const past = await runAva8(['render', book, '--tune-index', '9'])
+  assert.equal(past.code, 2)
+  assert.match(past.stderr, /--tune-index 9 is past the end.*holds 3 tunes/s)
+
+  const fractional = await runAva8(['render', book, '--tune-index', '1.5'])
+  assert.equal(fractional.code, 2)
+  assert.match(fractional.stderr, /--tune-index expects a whole number/)
+})
+
+test('tunebook writes one SVG per tune, and render --all-tunes is the same thing', async () => {
+  const book = join(dir, 'book.abc')
+  await runAva8(['symphony', '--glyphs', 'spiral,puzzle,feather', '-o', book])
+
+  const outDir = join(dir, 'tunebook')
+  const result = await runAva8(['tunebook', book, '-o', outDir])
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stderr, /Wrote 3 tunes/)
+
+  const files = (await readdir(outDir)).sort()
+  assert.deepEqual(files, ['tune-1.svg', 'tune-2.svg', 'tune-3.svg'])
+  assert.equal(result.text.trim().split('\n').length, 3, 'the written paths go to stdout, one per line')
+
+  const titles = []
+  for (const file of files) {
+    const svg = await readFile(join(outDir, file), 'utf8')
+    assert.match(svg, /^<svg[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, `${file} is not a standalone SVG`)
+    assert.match(svg, /class="abcjs-notehead"/, `${file} holds no notes`)
+    titles.push(/aria-label="Sheet Music for &quot;(.+?)&quot;"/.exec(svg)?.[1])
+  }
+  assert.deepEqual(titles, [
+    'CHAOSOPHIA Symphony — The Spiral Awakens',
+    'CHAOSOPHIA Symphony — The Puzzle Connects',
+    'CHAOSOPHIA Symphony — The Feather Flies',
+  ], 'each file must hold its own tune, not three copies of the first')
+
+  // `render --all-tunes` is the same path under the verb people reach for first.
+  const viaRender = join(dir, 'all-tunes')
+  const alias = await runAva8(['render', book, '--all-tunes', '-o', viaRender])
+  assert.equal(alias.code, 0, alias.stderr)
+  assert.deepEqual((await readdir(viaRender)).sort(), ['tune-1.svg', 'tune-2.svg', 'tune-3.svg'])
+  assert.equal(
+    await readFile(join(viaRender, 'tune-2.svg'), 'utf8'),
+    await readFile(join(outDir, 'tune-2.svg'), 'utf8'),
+  )
+
+  // One SVG per tune is more than one file, so stdout is not an option.
+  const noTarget = await runAva8(['tunebook', book])
+  assert.equal(noTarget.code, 2)
+  assert.equal(noTarget.stdout.byteLength, 0)
+  assert.match(noTarget.stderr, /give a directory with -o <dir>/)
+
+  // The engraving flags reach this path too.
+  const wide = join(dir, 'tunebook-wide')
+  const flagged = await runAva8(['tunebook', book, '-o', wide, '--staff-width', '300'])
+  assert.equal(flagged.code, 0, flagged.stderr)
+  const narrowSvg = await readFile(join(wide, 'tune-1.svg'), 'utf8')
+  const wideSvg = await readFile(join(outDir, 'tune-1.svg'), 'utf8')
+  assert.notEqual(narrowSvg, wideSvg, '--staff-width was discarded by tunebook')
+
+  // A single-tune file is a one-entry tunebook, not an error.
+  const lone = join(dir, 'tunebook-one')
+  const oneTune = await runAva8(['tunebook', tunePath, '-o', lone])
+  assert.equal(oneTune.code, 0, oneTune.stderr)
+  assert.deepEqual(await readdir(lone), ['tune-1.svg'])
+  assert.match(oneTune.stderr, /Wrote 1 tune\b/)
+})
+
+test('tunebook refuses invalid ABC and reads stdin like every other verb', async () => {
+  const broken = await runAva8(['tunebook', brokenPath, '-o', join(dir, 'never')])
+  assert.notEqual(broken.code, 0)
+  assert.match(broken.stderr, /is not valid ABC/)
+
+  const outDir = join(dir, 'tunebook-stdin')
+  const piped = await runAva8(['tunebook', '-', '-o', outDir], { input: TUNE })
+  assert.equal(piped.code, 0, piped.stderr)
+  assert.deepEqual(await readdir(outDir), ['tune-1.svg'])
+  assert.match(piped.stderr, /from stdin to/)
 })
 
 test('midi writes Standard MIDI File bytes to stdout', async () => {

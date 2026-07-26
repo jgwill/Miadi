@@ -1,11 +1,12 @@
 {
   "name": "@miadi/ava8-abcjs",
-  "version": "0.1.0",
-  "description": "The abcjs binding for Ava8: one score renderer with a pluggable loader (module/global/cdn/inject), synth playback with a leak-free lifecycle, ABC->MIDI bytes, and iOS audio unlock. Runs in a browser and, with jsdom, in bare node.",
+  "version": "0.2.0",
+  "description": "The abcjs binding for Ava8: one score renderer with a pluggable loader (module/global/cdn/inject), multi-tune tunebook rendering, standalone SVG export, synth playback with a playback cursor, master volume and a leak-free lifecycle, ABC->MIDI bytes, and iOS audio unlock. ESM only. Runs in a browser and, with jsdom, in bare node.",
   "publishConfig": {
     "access": "public"
   },
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -33,6 +34,9 @@
     "jsdom": "^29.1.1",
     "typescript": "^5.4.0"
   },
+  "peerDependencies": {
+    "jsdom": "*"
+  },
   "peerDependenciesMeta": {
     "jsdom": {
       "optional": true
@@ -52,6 +56,10 @@
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/ava8-abcjs"
+  },
+  "homepage": "https://www.npmjs.com/package/@miadi/ava8-abcjs",
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
   },
   "license": "MIT"
 }
