@@ -1,0 +1,41 @@
+'use client'
+
+/**
+ * `@miadi/ava8-react` — the React layer absorbed from `jgwill/Ava8@3cf080a`.
+ *
+ * Headless and unstyled: no `next/*`, no radix, no tailwind, no icon library,
+ * no CSS file. `react` and `react-dom` are peer dependencies, so this drops into
+ * any React 18/19 app. Every module carries `"use client"`, which is what makes
+ * a Next.js App Router consumer work with no wrapper.
+ *
+ * Everything musical lives one and two layers down and is re-exported here as
+ * types only: `@miadi/ava8-abcjs` for engraving and playback, `@miadi/ava8-core`
+ * for the ABC model and the swappable glyph cosmology.
+ */
+
+export { AbcScore } from './abc-score.js'
+export type { AbcScoreProps } from './abc-score.js'
+
+export { AbcPlayer } from './abc-player.js'
+export type { AbcPlayerProps } from './abc-player.js'
+
+export { useAbcScore } from './use-abc-score.js'
+export type { UseAbcScoreResult } from './use-abc-score.js'
+
+export { useAbcPlayer } from './use-abc-player.js'
+export type { UseAbcPlayerResult } from './use-abc-player.js'
+
+export { useGlyphs } from './use-glyphs.js'
+export type { UseGlyphsResult } from './use-glyphs.js'
+
+export { Ava8Provider, useAva8 } from './context.js'
+export type { Ava8ContextValue, Ava8ProviderProps } from './context.js'
+
+export type {
+  AbcjsSource,
+  Ava8Player,
+  PlayerOptions,
+  RenderOptions,
+  RenderResult,
+} from '@miadi/ava8-abcjs'
+export type { Ava8Glyph, Ava8Instrument, Ava8MusicData } from '@miadi/ava8-core'
