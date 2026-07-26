@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+/**
+ * The `ava8` executable.
+ *
+ * It supersedes the prototype's `bin/chaosophia.js`, whose `start` verb shelled
+ * out to `npx next build` in the user's working directory before it could play
+ * anything. Nothing here spawns a build: every verb answers from the packages.
+ */
+
+import { runCli } from './cli/run.js'
+
+const code = await runCli(process.argv.slice(2))
+process.exitCode = code

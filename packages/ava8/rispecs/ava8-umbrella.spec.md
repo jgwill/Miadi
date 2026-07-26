@@ -1,0 +1,189 @@
+# RISE Spec: the Ava8 application → `@miadi/ava8`
+
+Governing contract: [`ABSORPTION-CONTRACT.md`](./ABSORPTION-CONTRACT.md) (frozen API surface).
+Source prototype: `jgwill/Ava8@3cf080a`, branch `main`, plus the CLI exploration on
+`origin/codex/explore-creating-distributable-package-with-cli-2025-06-21-22-18-57` — read only.
+
+Status: **implemented in v0.1.0** — umbrella exports, `./react` and `./server`
+subpaths, the `ava8` binary, the standalone server and three example consumers,
+under `node --test`.
+
+Sibling specs: [`../../ava8-core/rispecs/ava8-core.spec.md`](../../ava8-core/rispecs/ava8-core.spec.md),
+[`../../ava8-abcjs/rispecs/ava8-abcjs.spec.md`](../../ava8-abcjs/rispecs/ava8-abcjs.spec.md).
+This one covers what the other three do not: **distribution**. How the symphony
+reaches somebody who does not have the repository.
+
+---
+
+## Reverse Engineering — current reality of the prototype's distribution
+
+The three specs beside this one describe knowledge that was fused to the wrong
+substrate. This one describes something else: knowledge that had no way out of
+the building.
+
+**There is exactly one way to hear a tune, and it is a Next.js application.**
+The prototype is `jgwill/Ava8`, a Next.js 15 app. Its four glyph melodies are
+real, its ABC transcriptions are real, its MIDI export works. None of it is
+reachable without `git clone`, `pnpm install` over ~50 UI dependencies, and
+`next dev`. A person who wants to engrave one ABC string as an SVG installs
+radix, tailwind, and the whole App Router to get it.
+
+**The exploratory CLI made the coupling explicit rather than resolving it.**
+`bin/chaosophia.js` on the exploration branch offers `start`, `build`, `prepare`,
+`init`. `start` (`:20-38`) checks for `.next` in the user's working directory and,
+finding none, runs `npx next build` there before `npx next start`. The CLI is a
+wrapper around the application, so it inherits the application's requirements: a
+consumer's cwd must be able to build a Next.js app before it can play a note. Two
+of its four verbs are `next` with extra steps. What survives the absorption is
+`init`/`prepare` — copying `music-data.json` so a consumer can bring their own
+cosmology — and that verb was already reaching past the app toward a library.
+
+**Saving a melody requires a Redis account.** `app/api/melodies/route.ts` builds an
+Upstash client at module load:
+
+```ts
+const redis = new Redis({
+  url: process.env.MELO_UPSTASH_REDIS_REST_URL || "",
+  token: process.env.MELO_UPSTASH_REDIS_REST_TOKEN || "",
+})
+```
+
+The `|| ""` is the whole story. With no credentials the client still constructs —
+nothing fails at boot, nothing warns. Every later call fails instead, and both
+handlers convert whatever went wrong into one response:
+
+```ts
+} catch (error) {
+  console.error("Error fetching melodies:", error)
+  return NextResponse.json({ error: "Failed to fetch melodies" }, { status: 500 })
+}
+```
+
+A missing credential, a malformed melody and a network outage are indistinguishable
+to the caller: all three are `500 Failed to fetch melodies`. The one case the code
+does distinguish is a melody with no name or no ABC, which correctly returns 400 —
+and that discrimination is thrown away the moment storage is involved. Meanwhile
+`seedInitialData()` holds something genuinely valuable: the glyph cosmology
+becomes the starting melody library, `melody:<glyph name>` → `{name, abc}`, seeded
+only when the store is empty. That behaviour deserves to outlive the vendor it was
+written against.
+
+**Nothing in the repository proves the library is a library.** Every consumer of
+the ABC knowledge is a React component inside the same app, reading the same four
+glyphs from the same JSON. There is no artefact anywhere that demonstrates an
+unrelated project taking this and composing something else, so the claim "this is
+reusable" is untested — and, in the state described by the three sibling specs, it
+was also untrue.
+
+## Desired state
+
+One installable package, and four ways to reach the symphony that do not involve
+cloning anything:
+
+1. **`import '@miadi/ava8'`** — the whole music model and the abcjs binding in one
+   specifier, browser-safe, with React and node behind their own subpaths so a
+   node script never installs React and a browser bundle never sees `node:http`.
+2. **`npx ava8 <verb>`** — glyphs, render, midi, export, symphony, serve, init,
+   info. A file argument of `-` reads stdin, no `-o` writes stdout, validation
+   failures exit non-zero with the reason on stderr. Every verb answers from the
+   packages; none of them spawns a build in the caller's working directory.
+3. **`ava8 serve`** — a standalone symphony server on plain node `http`, answering
+   on the first request, with storage chosen from what is actually configured:
+   Upstash when both credentials are present, files when a directory is given,
+   memory otherwise. Seeded from the cosmology exactly as `seedInitialData()` did.
+4. **`example/`** — three consumers, one per shape, that run: a node script that
+   composes a cosmology which is *not* Chaosophia, a framework-free browser page,
+   and a React component.
+
+Storage becomes an interface with three implementations, none of them required.
+`upstashStore` keeps the prototype's key layout and becomes an *optional*
+dependency, imported lazily, failing with `MissingUpstashError` naming the
+specifier rather than with a 500 naming nothing.
+
+## The structural tension the packaging resolves
+
+Current reality: the knowledge exists, works, and is reachable only by rebuilding
+the application that happens to contain it. Desired state: the knowledge is
+reachable by `npm install`, by one command, or by opening one HTML file.
+
+The tension between those two resolves along one seam — **the distance between
+having the knowledge and using it** — and every part of this package is one move
+along it:
+
+| Current reality | Advancing move | Desired state |
+| --- | --- | --- |
+| `git clone` + `pnpm install` + `next dev` to hear a tune | umbrella package, two subpaths | `pnpm add @miadi/ava8` |
+| `chaosophia start` runs `next build` in your cwd | `createAva8Server` on node `http` | `ava8 serve` answers immediately |
+| melody storage 500s without Upstash credentials | `MelodyStore` + a three-rung selection ladder | storage is configuration, and none of it is required |
+| every consumer is a component in the same app | `example/node`, `example/vanilla`, `example/react` | three consumers that run outside the app |
+| "reusable" asserted, never demonstrated | `loadMusicData()` driven by an invented cosmology in `example/node/compose.mjs` | reusability is a test that fails if it stops being true |
+
+Each row keeps its own tension alive after the move: the tests assert the *new*
+state, so a regression toward the old one fails the suite rather than passing
+quietly. `example/node/compose.mjs` builds The Harbour Cycle — three glyphs the
+Ava8 cosmology has never heard of — and exits non-zero if the MIDI it wrote is not
+a real `MThd` file or if a Chaosophia glyph reappears in the output. The
+path-traversal test asserts a melody named `../../etc/passwd` lands inside the data
+directory. The module-graph test walks the eager imports of `.` and fails if
+`react`, `jsdom` or `node:http` ever appear there.
+
+## Exportation — what shipped
+
+### Exports
+
+| Subpath | Holds | Eager dependencies |
+| --- | --- | --- |
+| `.` | all of `@miadi/ava8-core` + all of `@miadi/ava8-abcjs` | `midi-writer-js` only |
+| `./react` | all of `@miadi/ava8-react` | `react` (optional peer) |
+| `./server` | `createAva8Server`, `MelodyStore` and its three implementations, `playerPage` | `node:http`, `node:fs`, `node:crypto` |
+
+`.` is a two-line file: `export *` from each of the two lower packages. The names
+do not collide, so nothing is renamed and nothing is hidden — the umbrella adds no
+surface of its own, which is what makes "take only the layer you need" honest.
+
+### Melody storage
+
+`memoryStore` (a `Map`), `fileStore` (one JSON file per melody) and `upstashStore`
+(the prototype's `melody:<name>` keys). `fileStore` never lets a melody name become
+a path: the file name is a slug of `[a-z0-9-]` plus a truncated SHA-256 of the
+original name, so `../../etc/passwd` becomes `etc-passwd-<digest>.json` inside the
+directory, two names that slug alike still get two files, and the real name lives
+inside the JSON rather than in the file name.
+
+`upstashStore` throws immediately on an empty `url` or `token` — the prototype's
+`|| ""` discovered that one request later — and imports its client lazily, so
+`import('@miadi/ava8')` and `createAva8Server()` both work with `@upstash/redis`
+absent.
+
+### The CLI
+
+`serve` supersedes `start`: same intent, no Next.js build in the caller's cwd.
+`init` keeps parity with `init`/`prepare`, writing the built-in cosmology as
+`music-data.json`, now creating the target directory and refusing to overwrite
+without `--force`. `--music-data` / `MUSIC_DATA_PATH` reaches **every** verb, where
+the prototype set it for `next start` alone. `build` and `prepare` are gone:
+`build` was `npx next build`, and `prepare` is `init` with an argument.
+
+### Deviations from the frozen contract
+
+All additive; none removes or renames anything the contract froze.
+
+| Deviation | Reason |
+| --- | --- |
+| the binary is `dist/bin.js`, not `bin/ava8.js` | the manifest's `bin.ava8` field, written before this work started, points at the compiled output; the CLI is TypeScript like the rest of the package |
+| `upstashStore` accepts `module` and `client` | the absent-dependency path has to be exercisable on a machine that *has* `@upstash/redis` installed, and an injected client tests the key layout without a network |
+| `createAva8Server` accepts `store`, `storeKind`, `env`, `seed`, `logger`, `host` | the ladder is testable without mutating `process.env`, and `host` defaults to `127.0.0.1` rather than every interface |
+| `melodyFileName`, `normalizeMelody`, `resolveMelodyStore`, `glyphSeedMelodies`, `seedIfEmpty`, `playerPage` are exported | they are the security boundary, the validation rule, the selection ladder and the seeding behaviour; each is asserted directly by a test |
+| CLI flags `--json`, `--instrument`, `--host`, `--force`, `--music-data` | machine-readable output, and the cosmology swap the prototype CLI reached for |
+| `example/vanilla/index.html` falls back to a CDN engraving on `file://` | browsers block ES modules on `file://` URLs; the page says so and still shows a staff. Served over http, the fallback never fires and every note comes through the package |
+
+### The proof
+
+`npm test` runs 55 `node --test` assertions: the CLI as a spawned child process
+with real exit codes and real bytes on stdout, the server over real HTTP on an
+ephemeral port, the storage layer against a real filesystem, and
+`example/node/compose.mjs` as a consumer. The browser pass is the one thing tests
+cannot claim: `example/vanilla/index.html` and `ava8 serve`'s `GET /` were both
+driven in a real Chromium — seven noteheads and twenty-nine `<path>` elements for
+the spiral tune, eight for the crystal, the melody list arriving from
+`/api/melodies`, and a melody saved from the page reaching the store.

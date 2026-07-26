@@ -1,0 +1,116 @@
+# `@miadi/ava8` examples
+
+Three consumers, one per shape the package is meant to be taken in. They exist to
+prove the absorption did what it claimed: that the Ava8 symphony can be consumed
+without a Next.js app, and without the four Chaosophia glyphs.
+
+Build the package first — every example runs against `dist/`:
+
+```bash
+cd packages/ava8
+npm run build
+```
+
+| Example | Shape | Needs |
+| --- | --- | --- |
+| [`node/compose.mjs`](./node/compose.mjs) | a script | node 20+ |
+| [`vanilla/index.html`](./vanilla/index.html) | a page with no framework and no build step | any static server + network for the abcjs CDN |
+| [`react/App.tsx`](./react/App.tsx) | a React component | any React 18/19 app |
+
+---
+
+## `node/compose.mjs` — a composition that is not Chaosophia
+
+```bash
+node example/node/compose.mjs            # writes example/node/out/
+node example/node/compose.mjs /tmp/out   # or wherever you like
+```
+
+This is the load-bearing example. It defines **The Harbour Cycle** — three
+invented glyphs (`lantern`, `tideline`, `kestrel`), their own notes, their own
+ABC tunes, two invented instruments — hands it to `loadMusicData()`, and from
+that line on every accessor in `@miadi/ava8` reads the new cosmology. It then
+
+1. builds a symphony with `buildSymphony()` (no glyph list: every glyph it can see),
+2. writes `harbour-cycle.abc` from `symphonyToAbc()`,
+3. writes `harbour-cycle.mid` from `notesToMidiBytes()` over every movement's notes,
+4. engraves the opening movement to `harbour-cycle.svg` with `renderScoreToSvgString()`
+   — the abcjs layer, headless, under node,
+5. **verifies what landed on disk** and exits non-zero if the MIDI does not begin
+   with `MThd` or the SVG does not begin with `<svg>`.
+
+`npm test` runs this file as a test. If the library were still hard-wired to the
+Ava8 glyphs, step 1 would compose spiral/puzzle/feather/crystal and the assertion
+on `glyphIds()` would fail.
+
+## `vanilla/index.html` — a plain page
+
+No framework, no bundler, no build step: the file is the whole application. It
+consumes the built `@miadi/ava8` through an **import map**:
+
+```json
+{
+  "@miadi/ava8":       "../../dist/index.js",
+  "@miadi/ava8-core":  "../../node_modules/@miadi/ava8-core/dist/index.js",
+  "@miadi/ava8-abcjs": "../../node_modules/@miadi/ava8-abcjs/dist/index.js",
+  "midi-writer-js":    "../../node_modules/@miadi/ava8-core/node_modules/midi-writer-js/build/index.browser.js"
+}
+```
+
+Four entries, because the browser resolves bare specifiers itself: the umbrella,
+its two siblings, and core's one runtime dependency. **abcjs is not in the map** —
+the page calls `setDefaultAbcjsSource({ strategy: 'cdn' })`, so the package fetches
+its own pinned build (`abcjs@6.6.4`) at the moment it is needed.
+
+Serve the package directory over http and open the page:
+
+```bash
+cd packages/ava8
+npx http-server . -p 8081       # or: python3 -m http.server 8081
+# then open http://127.0.0.1:8081/example/vanilla/index.html
+```
+
+Anything that serves static files works, as long as it follows symlinks —
+`node_modules/@miadi/*` are pnpm workspace links.
+
+Two browser requirements, both met by any current Chrome, Firefox or Safari:
+import maps, and JSON import attributes (core loads its cosmology with
+`import … with { type: 'json' }`).
+
+**Why it must be served.** Browsers refuse ES modules on `file://` URLs — the
+origin is `null` and the module fetch is blocked by CORS. Opening the file
+directly is therefore not a failure of the example; the page detects it, shows a
+banner saying so, and falls back to engraving the same tune with the CDN abcjs
+build alone, so a staff still appears. Served over http, the fallback never fires
+and every note on the screen came through `@miadi/ava8`.
+
+`ava8 serve` is the other way to see a score in a browser with nothing installed:
+
+```bash
+node dist/bin.js serve --port 8480
+# http://127.0.0.1:8480/?abc=X%3A1%0AK%3AC%0ACDEF%7CGABc%7C
+```
+
+That page is served by the package itself (`playerPage()` from
+`@miadi/ava8/server`) and needs no import map at all.
+
+## `react/App.tsx` — a component
+
+```tsx
+import { AbcPlayer, Ava8Provider, useGlyphs } from '@miadi/ava8/react'
+```
+
+Drop the file into any React 18/19 app — Vite, CRA, or a Next.js App Router route;
+the component modules ship `"use client"`, so no wrapper is needed. `react` and
+`react-dom` are **peer** dependencies, which is what keeps them out of a node-only
+install of `@miadi/ava8`.
+
+It shows both levels of control at once: `<AbcPlayer>` draws the score, and its
+render-prop child receives `{ play, stop, toggle, isPlaying, duration, ready, error }`
+so the transport UI stays the application's. `useGlyphs()` walks the cosmology —
+whichever cosmology `<Ava8Provider musicData={…}>` installed.
+
+This example is illustrative: it is not compiled by `npm run build` (the package's
+`tsconfig.build.json` compiles `src` only) and it is not part of `npm test`, which
+runs in node without a React renderer. The types it uses are checked where they
+live, in [`packages/ava8-react`](../../ava8-react).
