@@ -491,12 +491,72 @@ function exportOptions(opts: SvgExportOptions): RenderOptions {
   return { ...opts, responsive: opts.responsive ?? false }
 }
 
-function finishExport(svg: SVGSVGElement | null, opts: SvgExportOptions, view: DomView | null): string {
+/**
+ * Standalone-ise and serialise. **Internal**, and deliberately the only place the
+ * string forms turn a live `<svg>` into markup: a frame and a plain export that
+ * disagreed about `standalone` or about `xmlns` would be the v0.1.0 defect —
+ * "the same feature, written twice" — reintroduced one layer down.
+ */
+export function finishExport(
+  svg: SVGSVGElement | null,
+  opts: SvgExportOptions,
+  view: DomView | null,
+): string {
   if (!svg) {
     throw new Ava8AbcjsError('abcjs rendered no <svg> for this tune.')
   }
   if (opts.standalone ?? true) makeStandalone(svg)
   return serializeSvg(svg, view)
+}
+
+/**
+ * Engrave into a scratch container owned by this call, hand the live result to
+ * `use`, and tear the container down whatever `use` does. **Internal.**
+ *
+ * `use` runs while the nodes are still attached, so it may read `visualObj`,
+ * walk the engraved elements and mutate them — which is what
+ * `renderScoreFrameToSvgString` needs and what `renderScoreToSvgString` could
+ * never offer, because it destroyed the container before returning. Whatever
+ * `use` returns must already be a value that outlives the DOM (a string, a
+ * number, a plain object); the nodes themselves do not.
+ *
+ * The container is released through `releaseScoreContainer` before it is
+ * removed, so abcjs's `class` / `style` mutations are undone by the one function
+ * that owns that contract rather than by dropping the element on the floor.
+ */
+export async function withExportContainer<T>(
+  opts: SvgExportOptions,
+  use: (container: HTMLElement, view: DomView | null) => Promise<T>,
+): Promise<T> {
+  const { doc, view } = await exportDocument(opts)
+  const host = doc.body ?? doc.documentElement
+  const container = doc.createElement('div')
+  host.appendChild(container)
+  try {
+    return await use(container, view)
+  } finally {
+    releaseScoreContainer(container)
+    container.remove()
+  }
+}
+
+/**
+ * The single-tune export path: one document resolution, one `renderScore`, one
+ * teardown. **Internal.**
+ *
+ * Every string form of a single tune goes through here, so `responsive`
+ * defaulting to `false`, the `standalone` repair and the scratch container's
+ * lifetime are decided once.
+ */
+export async function withScoreExport<T>(
+  abc: string,
+  opts: SvgExportOptions,
+  use: (result: RenderResult, view: DomView | null) => T | Promise<T>,
+): Promise<T> {
+  return withExportContainer(opts, async (container, view) => {
+    const result = await renderScore(container, abc, exportOptions(opts))
+    return use(result, view)
+  })
 }
 
 /**
@@ -510,16 +570,7 @@ export async function renderScoreToSvgString(
   abc: string,
   opts: SvgExportOptions = {},
 ): Promise<string> {
-  const { doc, view } = await exportDocument(opts)
-  const host = doc.body ?? doc.documentElement
-  const container = doc.createElement('div')
-  host.appendChild(container)
-  try {
-    const result = await renderScore(container, abc, exportOptions(opts))
-    return finishExport(result.svg, opts, view)
-  } finally {
-    container.remove()
-  }
+  return withScoreExport(abc, opts, (result, view) => finishExport(result.svg, opts, view))
 }
 
 /** One standalone SVG string per tune — the multi-tune counterpart of `renderScoreToSvgString`. */
@@ -527,14 +578,8 @@ export async function renderTunebookToSvgStrings(
   abc: string,
   opts: SvgExportOptions = {},
 ): Promise<string[]> {
-  const { doc, view } = await exportDocument(opts)
-  const host = doc.body ?? doc.documentElement
-  const container = doc.createElement('div')
-  host.appendChild(container)
-  try {
+  return withExportContainer(opts, async (container, view) => {
     const { tunes } = await renderTunebook(container, abc, exportOptions(opts))
     return tunes.map((tune) => finishExport(tune.svg, opts, view))
-  } finally {
-    container.remove()
-  }
+  })
 }
