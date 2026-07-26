@@ -35,6 +35,29 @@ export {
 } from './file-parser';
 
 export {
+  steer,
+  steeringStatus,
+  loadSteeringConfig,
+  saveSteeringConfig,
+  validateSteeringConfig,
+  composePrompt,
+  renderTemplate,
+  prepareForTmux,
+  normalizeBot,
+  buildTriageKey,
+  readDispatches,
+  tmuxSessionAlive,
+  STEER_BOTS,
+  STEER_VARIABLES,
+  type SteerBotName,
+  type SteerInput,
+  type SteerResult,
+  type SteerTemplate,
+  type SteeringConfig,
+  type DispatchRecord,
+} from './steering';
+
+export {
   initializeWorkspaceChart,
   getWorkspaceChart,
   listWorkspaceCharts,

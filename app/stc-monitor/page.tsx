@@ -89,9 +89,14 @@ export default function STCMonitorPage() {
             <p className="text-gray-400">Real-time overview of all structural tension charts across workspaces</p>
             <p className="text-gray-500 text-sm mt-1">Auto-refreshes every 30s • Click charts to expand actions</p>
           </div>
-          <Link href="/stc-config" className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 rounded text-sm font-medium transition-colors">
-            🔧 Configure
-          </Link>
+          <div className="flex gap-2 flex-shrink-0">
+            <Link href="/stc-steering" className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm font-medium transition-colors">
+              🌿 Steering
+            </Link>
+            <Link href="/stc-config" className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 rounded text-sm font-medium transition-colors">
+              🔧 Configure
+            </Link>
+          </div>
         </header>
 
         {loading && charts.length === 0 ? (

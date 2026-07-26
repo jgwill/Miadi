@@ -209,14 +209,30 @@ echo "$LOG_ENTRY" >> "$LOG_FILE"
 
 REDIS_KEY="stc:${REPO_FULL_NAME//\//:}:${BOT_NAME}:${ISSUE_NUMBER}"
 
-curl -s -X POST "http://localhost:3335/api/memory" \
-  -H "Content-Type: application/json" \
-  -d "$(jq -n \
-    --arg key "$REDIS_KEY" \
-    --arg value "$LOG_ENTRY" \
-    --argjson ttl 86400 \
-    '{key: $key, value: $value, ttl: $ttl}')" \
-  2>/dev/null || echo "   ⚠️ Redis store unavailable" | tee -a "$WEBHOOK_OUTPUT_FILE"
+# /api/memory requires a writer token; without it this call returned 401 and the
+# state was silently lost. Resolve the token the same way scripts/stc-triage-key.sh does.
+MEM_TOKEN="${ITERAX_TOKEN_WRITER:-}"
+if [ -z "$MEM_TOKEN" ] && [ -f "$REPO_ROOT/.env" ]; then
+  MEM_TOKEN=$(grep -E '^ITERAX_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+fi
+
+if [ -z "$MEM_TOKEN" ]; then
+  echo "   ⚠️ No ITERAX_TOKEN_WRITER — skipping memory store for $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+else
+  MEM_CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -X POST "http://localhost:3335/api/memory" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $MEM_TOKEN" \
+    -d "$(jq -n \
+      --arg key "$REDIS_KEY" \
+      --arg value "$LOG_ENTRY" \
+      --argjson ttl 86400 \
+      '{key: $key, value: $value, ttl: $ttl}')" 2>/dev/null)
+  if [ "$MEM_CODE" = "200" ] || [ "$MEM_CODE" = "201" ]; then
+    echo "   ✓ Stored state: $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    echo "   ⚠️ Memory store failed (http ${MEM_CODE:-000}) for $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # DELEGATE TO MAIN STC HANDLER (non-recursive)

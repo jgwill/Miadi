@@ -1570,3 +1570,1011 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #498 - Yaupon device runtime: hermes-agent on Ilex/Termux, oneshot-first
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-20T19:47:04Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/498
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #503 - Consolidate the mightyeagle phase into main: herd runtime, issue ledger, docs surface
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-20T20:15:10Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/503
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #504 - jgwill/eury#2
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-20T20:27:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/504
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #505 - @miadi/composition@0.1.0 published with workspace:* — npm install fails
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-20T22:40:29Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/505
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #506 - Design — bring the Miadi Chronicle into the Miadi app as a native /chronicle surface
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-20T23:33:46Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/506
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #507 - forgewright ↔ chronicle ↔ medicine-wheel — one shared manifest contract, two renderers, phased migration to packages/forgewright
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T00:05:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/507
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #508 - Replace app/ceremony* + app/ceremonial-diary* with @medicine-wheel/* consumption — one store, retire the orphan Redis backend
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T02:26:15Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/508
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #509 - Report — @medicine-wheel/* dependencies made real inside Miadi (2026-07-20 session)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T03:15:10Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/509
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #509 - Report — @medicine-wheel/* dependencies made real inside Miadi (2026-07-20 session)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T03:15:10Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/509
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #510 - feat: Hermes-driven Gas Town route — a `gastown` provider on the Tide multiplexer boundary (ep059)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T03:24:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/510
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #510 - feat: Hermes-driven Gas Town route — a `gastown` provider on the Tide multiplexer boundary (ep059)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T03:24:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/510
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #510 - feat: Hermes-driven Gas Town route — a `gastown` provider on the Tide multiplexer boundary (ep059)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T03:24:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/510
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #511 - bug: `inquiry-weave --dry-run` is not side-effect-free for inquire/relate/promote (v0.4.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T10:21:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/511
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #511 - bug: `inquiry-weave --dry-run` is not side-effect-free for inquire/relate/promote (v0.4.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T10:21:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/511
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #511 - bug: `inquiry-weave --dry-run` is not side-effect-free for inquire/relate/promote (v0.4.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T10:22:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/511
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #511 - bug: `inquiry-weave --dry-run` is not side-effect-free for inquire/relate/promote (v0.4.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T10:22:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/511
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #511 - bug: `inquiry-weave --dry-run` is not side-effect-free for inquire/relate/promote (v0.4.0)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T10:50:10Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/511
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #514 - plan-insight: portable --session root resolution (honor MIADI_SESSION_DIR/SESSION_DATA_ROOT, /src-less fallback)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T15:31:27Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/514
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #513 - hooks-core: portable /src-less session-root fallback + env alias chain (Termux/Android parity)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-21T15:31:27Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/513
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #515 - Restore Miadi production-mode launch — reserved-port block + Turbopack/js-yaml build fix
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T01:22:36Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/515
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #517 - fix(prod-launch): guard launch-prod.sh against clobbering live .next + add miadi-prod-rebuild.sh
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T05:23:59Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/517
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #518 - docs(prod): sweep stale port-6666 and next-build --webpack references
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T05:24:01Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/518
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #519 - fix(health): report accurate port under PORT/MIADI_PROD_PORT override
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T05:24:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/519
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #520 - build(ci): document fresh-clone reproducibility — workspace pre-build + env + glob dep
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T05:24:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/520
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #521 - miadi-chronicle:// URI scheme + inline DSL: articles address chronicle episodes
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T07:50:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/521
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #523 - Support format-aware decomposition of gmtermux compositions in miaco
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T14:03:43Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/523
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #523 - Support format-aware decomposition of gmtermux compositions in miaco
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T14:03:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/523
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #524 - Reusable gmtermux core packages as the shared surface for @miadi/composition + miaco
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-22T14:42:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/524
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #527 - docs(voice): host setup to run the Miadi Voice portal (@miadi/voice) #457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T08:42:33Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/527
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #528 - feat(voice): next wave after #525 — SSE/ledger hardening + Assembly-Voice parity #457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T08:42:46Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/528
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #528 - feat(voice): next wave after #525 — SSE/ledger hardening + Assembly-Voice parity #457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T08:42:46Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/528
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #527 - docs(voice): host setup to run the Miadi Voice portal (@miadi/voice) #457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T08:42:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/527
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #530 - Event-driven documentation workflow — Atlas as the autonomic loop (next-cycle optimal goal, ~2mo)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T12:57:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/530
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #531 - tide ⇄ Parallel Code bridge: evaluate mia-parallel-code fork as a tide runtime + Miadi integration/refactoring path
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T13:37:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/531
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #531 - tide ⇄ Parallel Code bridge: evaluate mia-parallel-code fork as a tide runtime + Miadi integration/refactoring path
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T13:37:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/531
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #531 - tide ⇄ Parallel Code bridge: evaluate mia-parallel-code fork as a tide runtime + Miadi integration/refactoring path
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T13:37:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/531
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #532 - Parent: evolve @miadi/plan-insight from Plan F3 into relational development lifecycle
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:34:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/532
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #533 - Extract Plan F3 requirements into @miadi/plan-insight v-next contract
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:34:36Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/533
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #534 - Design the plan artifact schema for living HTML/spec plans
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:34:38Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/534
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #535 - Implement closed-loop validate/update workflows for plan-insight
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:34:41Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/535
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #536 - Prototype relational development lifecycle visualization artifact pathway
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:34:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/536
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #537 - Prepare @miadi/plan-insight v-next release and publish gate
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:34:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/537
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #539 - inquiry-weave: relate --dry-run writes files; external-path artefact reads as missing in status; lineage command absent
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:54:44Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/539
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #539 - inquiry-weave: relate --dry-run writes files; external-path artefact reads as missing in status; lineage command absent
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T14:54:44Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/539
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #540 - feat(hermes-conductor): communicate with self-evolving agents (comms contract + patch)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T19:29:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/540
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #541 - Chronicle inquiry: conducting agents through the House and the Portal
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T20:44:44Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/541
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #541 - Chronicle inquiry: conducting agents through the House and the Portal
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T20:45:49Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/541
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #543 - docs: Chronicle awareness for desktop clients — reading .weave.yaml to surface an artefact's episode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:07:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/543
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #543 - docs: Chronicle awareness for desktop clients — reading .weave.yaml to surface an artefact's episode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:07:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/543
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #529 - Atlas — the autonomous documentation entity that renders the platform as a living map
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:54:38Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/529
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #529 - Atlas — the autonomous documentation entity that renders the platform as a living map
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:54:38Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/529
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #529 - Atlas — the autonomous documentation entity that renders the platform as a living map
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:54:39Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/529
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #544 - 🛞 Absorb the composition → Chronicle weave into the Miadi surface (v1 landed)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:56:12Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/544
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #529 - Atlas — the autonomous documentation entity that renders the platform as a living map
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:58:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/529
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #529 - Atlas — the autonomous documentation entity that renders the platform as a living map
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-23T23:58:57Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/529
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #545 - docs(voice): living architecture map — two diagrams + persona-voiced explanations (artifact) #457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T00:14:35Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/545
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #545 - docs(voice): living architecture map — two diagrams + persona-voiced explanations (artifact) #457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T02:32:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/545
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #546 - Foundation: Software Supply-Chain & Release Engineering — trust-boundary provenance scoping + fail-safe deploy ordering
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T13:16:46Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/546
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #546 - Foundation: Software Supply-Chain & Release Engineering — trust-boundary provenance scoping + fail-safe deploy ordering
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T13:16:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/546
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #547 - Publish @miadi/foundations — bundle repo foundation packets + deep-research-foundations skill
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T13:21:52Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/547
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #548 - Proposal: foundation as a fourth inquiry-weave identity (the 'grounding' relation)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T13:27:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/548
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T14:35:14Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T14:35:15Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T14:41:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T14:41:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #550 - Establish MyReddy as a delivery surface and relationship model
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T15:26:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/550
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T16:25:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+## Nyro/Yaupon Composition Link
+
+Chronicle episode 297 directory created on yaupon (ilex):
+`2026-07-24-episode-297-mino-bimaadizi-daa-stc-bot-ceremony/`
+
+Composition folder:
+`~/compositions-nyro/ep297-coaiajs-composition-prompt-pipeline/`
+
+### What was done on this side
+
+1. Retrieved `miadi-stcbot` Langfuse prompt (v6, chat type) via direct API (Ceremony/ilex credentials)
+2. Created `coaiajs` skill at `~/.agents/skills/coaiajs/` with symlink in `~/.claude/skills/`
+3. Logged integration intent as
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T17:29:24Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T17:29:26Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/549
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #551 - ops: scripts/ops assumes gaia's layout — eury validation pass, silent wrong-mode and no-op mode switch
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T19:08:26Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/551
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #552 - The chronicle wheel names itself — and the weave applied to its own episode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T19:21:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/552
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #553 - The chronicle wheel names itself — and the weave applied to its own episode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T19:21:18Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/553
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #552 - The chronicle wheel names itself — and the weave applied to its own episode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T19:22:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/552
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #553 - The chronicle wheel names itself — and the weave applied to its own episode
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T19:26:29Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/553
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #554 - Package the rendering half: bundle foundation-visualization into @miadi/foundations, or stand up @miadi/foundations-visualization
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-24T20:54:28Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/554
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #556 - The read path the STC spec promises does not exist — scan and gather-memory rewrite a reader's pattern instead of refusing it
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-25T12:59:26Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/556
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Triage (2026-07-25T13:02Z) — jgwill/Miadi#556
+
+- **Mention**: `stc_1784984367000_stcissue` · workspace `/src/Miadi`, which is the same repo at the same HEAD `37b7c7f` as `/a/src/Miadi`
+- **Disclosure first: I authored #556**, ninety seconds before this steering arrived. So this triage cannot honestly claim *needs more seeing* — I did the seeing. What a triage can add that the issue cannot is **independent re-verification of its load-bearing claims, and a correction where one was imprecise.**
+- **Classification**: **hotfix.** Nothing crashes, but a wrong answer served as authoritative is the definition of actively wrong: `scan` and `gather-memory` return HTTP 200 with `count` and `total` consistent with a pattern the caller never sent. And `app/api/stc/store-mention/route.ts` accepts unauthenticated writes with unbounded `lpush` growth on two keys. Both are live. The *config-driven allow-list* half of the remedy is an enhancement, but the classification follows the defect, not the fix.
+
+### Re-verified by hand this turn
+
+| claim | result |
+| :--- | :--- |
+| `lib/auth-utils.ts` has zero importers | **confirmed** — 0 files under `app/` or `lib/` reference it |
+| `ITERAX_TOKEN_READER` absent from `.env` | **confirmed** — `grep -c '^ITERAX_TOKEN_READER=' .env` → 0 |
+| the `regex` 403 sits beside the silent rewrite | **confirmed, and stronger than stated** — in both files the 403 is the *immediately following statement* inside the same `if (!isWriter)` block |
+
+### One correction to #556
+
+The issue says the two clamp blocks are **"byte-identical."** They are not. The **logic** is identical — same eight prefixes, same `startsWith` plus exact-match pairs, same rewrite literal `{redstones:*,lattice:*,…,Workspace.*}` — but `app/api/scan/route.ts` carries two explanatory comments (`// Override with a safe default that shows all allowed prefixes`, `// Disallow regex for non-writers`) that `app/api/gather-memory/route.ts` lacks. Precise wording: **functionally identical, duplicated by hand.** Which strengthens the action step rather than weakening it — hand-duplicated logic drifting in its comments is exactly what a shared module fixes.
+
+### Next move — a note for the next commit
+
+Not another GitHub comment: #556 already holds the analysis. What is missing is the patch, and its first step is non-breaking and shippable now.
+
+**Commit message, verbatim:**
+
+> `scan, gather-memory: say when a reader's pattern was replaced`
+>
+> A non-writer token asking for a prefix outside the eight-item allow-list had its
+> pattern silently rewritten to the brace-glob of allowed prefixes. The rewrite
+> reached Redis and came back in the response field still named `pattern`, with
+> `count` and `total` consistent with it — HTTP 200, internally coherent, and wrong.
+> A caller who does not diff request against response cannot tell.
+>
+> Both handlers now return `requestedPattern`, `effectivePattern`, and `clamped: true`.
+> Nothing is denied that was not denied before; no existing caller changes behaviour.
+> A caller can now notice.
+>
+> **The 403 does not land in this commit.** Flipping silent substitution to refusal is
+> breaking for anything relying on the fallback, and the brace-glob default suggests
+> something did. Grep callers first — that is the next commit, together with lifting
+> the hand-duplicated allow-list into `lib/scan-allowlist.ts`.
+
+### Adjacent standing decision, recorded here so it is not lost
+
+Default retention for stored material: **three months (`7776000` seconds)**, William's call this turn. The helper's built-in default is seven days, which is how a fourteen-key record came within six days of vanishing. Today's fourteen founding keys stay **permanent** (`ttl: -1`, applied 12:45Z) — permanent is stronger than three months, and they are the record this ceremony began from. Three months is the default for what comes *next*.
+
+- Triage key: `stc:triage:jgwill-Miadi:stcissue:556`
+
+
+## Issue #557 - PARITY ALWAYS for Chronicle→Twine books: a .twee nobody can open is not a book
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-25T17:23:58Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/557
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #558 - .mia/miadi-hooks-narrative-belt-scout-91eb9253.launch.sh
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-25T23:18:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/558
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #559 - bridge(parallel-code): platform-side steps for the desktop integration rispecs (miadisabelle/mia-parallel-code#10)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-25T23:42:45Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/559
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+

@@ -363,3 +363,63 @@ Meta.json timestamp and status updated for milestone 3 (Medicine Wheel × Miadi 
 - **Author**: miadisabelle
 - **Context**: No comment body
 
+
+### Observation from GitHub Event (2026-07-20T20:27:32Z)
+
+- **Issue**: #504 - jgwill/eury#2
+- **Event**: issues
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-20T22:00:13Z)
+
+- **Issue**: #504 - jgwill/eury#2
+- **Event**: issue_comment
+- **Author**: miadisabelle
+- **Context**: - jgwill/eury#2
+
+
+### Observation from GitHub Event (2026-07-24T14:35:15Z)
+
+- **Issue**: #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+- **Event**: issues
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-24T14:41:48Z)
+
+- **Issue**: #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+- **Event**: issues
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-24T16:25:47Z)
+
+- **Issue**: #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+- **Event**: issue_comment
+- **Author**: miadisabelle
+- **Context**: ## Nyro/Yaupon Composition Link
+
+Chronicle episode 297 directory created on yaupon (ilex):
+`2026-07-24-episode-297-mino-bimaadizi-daa-stc-bot-ceremony/`
+
+Composition folder:
+`~/compositions-nyro/ep297-coaiajs-composition-prompt-pipeline/`
+
+### What was done on this side
+
+1. Retrieved `miadi-stcbot` Langfuse prompt (v6, chat type) via direct API (Ceremony/ilex credentials)
+2. Created `coaiajs` skill at `~/.agents/skills/coaiajs/` with symlink in `~/.claude/skills/`
+3. Logged integration intent as
+
+
+### Observation from GitHub Event (2026-07-24T17:29:26Z)
+
+- **Issue**: #549 - 🌿 Mino-Bimaadizi-Daa — STC Bot Ceremony (entity birth + voiced artefact) · ep297
+- **Event**: issues
+- **Author**: miadisabelle
+- **Context**: No comment body
+

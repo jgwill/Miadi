@@ -492,11 +492,66 @@ EOF
 )
 
 # Store via API (background)
-(curl -X POST http://localhost:3335/api/stc/store-mention \
+# The writer token is required in production and its absence would be invisible
+# here, since this curl is backgrounded. Failures now land in the webhook log
+# instead of /dev/null. See jgwill/Miadi#556.
+(curl -sS -X POST http://localhost:3335/api/stc/store-mention \
   -H "Content-Type: application/json" \
-  -d "$MENTION_JSON" 2>&1) &
+  -H "Authorization: Bearer ${ITERAX_TOKEN_WRITER}" \
+  -d "$MENTION_JSON" >>"$WEBHOOK_OUTPUT_FILE" 2>&1) &
 
 echo "💾 Stored mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# STEERING - Hand the mention to the agent in the tmux session
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# The API owns the decision: it reads config/stc-steering.json and refuses if
+# steering is disabled, the per-bot template is off, or the session is down.
+# Every outcome is recorded in the dispatch log, so a refusal is visible rather
+# than silent. Ref: jgwill/Miadi#549
+
+echo "🌿 Steering to the agent session..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+STEER_REQUEST=$(jq -n \
+  --arg bot "$BOT_NAME" \
+  --arg repository "$REPO_FULL_NAME" \
+  --arg issue_title "$ISSUE_TITLE" \
+  --arg comment_body "$COMMENT_BODY" \
+  --arg author "$COMMENT_AUTHOR" \
+  --arg event_type "$EVENT_TYPE" \
+  --arg action "$WEBHOOK_ACTION" \
+  --arg context "$CONTEXT" \
+  --arg mention_id "$MENTION_ID" \
+  --argjson issue_number "${ISSUE_NUMBER:-0}" \
+  --argjson pr_number "${PR_NUMBER:-0}" \
+  '{bot:$bot, repository:$repository, issue_number:$issue_number,
+    issue_title:$issue_title, pr_number:$pr_number, comment_body:$comment_body,
+    author:$author, event_type:$event_type, action:$action, context:$context,
+    mention_id:$mention_id, source:"webhook"}' 2>/dev/null)
+
+if [ -n "$STEER_REQUEST" ]; then
+  # The writer token is required in production. This curl captures its response,
+  # so a 401 surfaces below as "Not steered" rather than vanishing.
+  # See jgwill/Miadi#556.
+  STEER_RESPONSE=$(curl -s -m 25 -X POST http://localhost:3335/api/stc/steer \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer ${ITERAX_TOKEN_WRITER}" \
+    -d "$STEER_REQUEST" 2>/dev/null)
+
+  STEER_DISPATCHED=$(echo "$STEER_RESPONSE" | jq -r '.dispatched // false' 2>/dev/null)
+  STEER_SESSION=$(echo "$STEER_RESPONSE" | jq -r '.target.session // "unknown"' 2>/dev/null)
+  STEER_TRIAGE_KEY=$(echo "$STEER_RESPONSE" | jq -r '.triageKey // ""' 2>/dev/null)
+  STEER_ERROR=$(echo "$STEER_RESPONSE" | jq -r '.error // .message // ""' 2>/dev/null)
+
+  if [ "$STEER_DISPATCHED" = "true" ]; then
+    echo "   ✓ Handed to '$STEER_SESSION' — awaiting triage key $STEER_TRIAGE_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  else
+    echo "   ⓘ Not steered: ${STEER_ERROR:-steering unavailable}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  fi
+else
+  echo "   ⚠ Could not build steer request (is jq installed?)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+fi
+echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # NARRATIVE BEAT GENERATION - Create story beat via narrative-bridge API
