@@ -86,6 +86,28 @@ test("notesToMidiBytes is the only thing that reaches for midi-writer-js", async
   assert.equal(resolutions, 2)
 })
 
+test("the call-time failure names midi-writer-js and the line that satisfies it", async () => {
+  // Deferring the import moves the failure out of module linking and into this
+  // one call, where the browser's own words are `Failed to resolve module
+  // specifier 'midi-writer-js'` — true, and useless to whoever has to fix it.
+  const api = await import("../dist/index.js")
+  const error = await api.notesToMidiBytes(["C4"]).then(() => null, (err) => err)
+
+  assert.ok(error instanceof api.MidiWriterUnavailableError, `expected MidiWriterUnavailableError, got ${error}`)
+  assert.ok(error instanceof api.Ava8Error, "one catch still covers the package")
+  assert.equal(error.specifier, "midi-writer-js")
+  assert.match(error.message, /must be resolvable/)
+  assert.match(error.message, /import map/)
+  assert.match(
+    error.message,
+    /"midi-writer-js": "https:\/\/cdn\.jsdelivr\.net\/npm\/midi-writer-js@3\.2\.1\/\+esm"/,
+    "the documented mapping is quoted verbatim, so it can be pasted",
+  )
+
+  // Diagnosing, not swallowing: whatever really went wrong is still readable.
+  assert.match(String(error.cause), new RegExp(SENTINEL))
+})
+
 test("a bad note name fails before the dependency is ever needed", async () => {
   const api = await import("../dist/index.js")
   const before = resolutions

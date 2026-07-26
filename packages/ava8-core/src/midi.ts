@@ -1,4 +1,5 @@
 import type { MidiWriterModule, NoteEventFields } from 'midi-writer-js'
+import { MidiWriterUnavailableError } from './errors.js'
 import { noteToMidiNumber } from './notes.js'
 import { clampTempo } from './tempo.js'
 import { instrumentMidiProgram } from './instruments.js'
@@ -65,10 +66,19 @@ let midiWriterPromise: Promise<MidiWriterModule> | undefined
  * Node hands a CommonJS module's `module.exports` back as `default`; a bundler
  * that has already interop-wrapped it hands the namespace itself. Both shapes
  * are accepted, and neither is reached until a caller asks for MIDI bytes.
+ *
+ * Deferring the import moves the failure from load time to call time, so the
+ * resolution error has to carry its own diagnosis: what specifier failed, that
+ * it must be resolvable, and the import-map line a no-bundler page needs.
  */
 async function loadMidiWriter(): Promise<MidiWriterModule> {
   if (midiWriterPromise === undefined) {
     midiWriterPromise = import('midi-writer-js')
+      .catch((cause: unknown) => {
+        // `Failed to resolve module specifier 'midi-writer-js'` on its own says
+        // nothing about where the specifier came from or how to satisfy it.
+        throw new MidiWriterUnavailableError(cause)
+      })
       .then((mod) => {
         const namespace = mod as unknown as { default?: MidiWriterModule }
         const api = namespace.default ?? (mod as unknown as MidiWriterModule)
@@ -142,6 +152,8 @@ function resolveEvent(spec: NoteSpec, duration: string, velocity: number): Resol
  *
  * @throws {InvalidNoteError} on the first note name that does not parse.
  * @throws {TypeError} when `notes` is not an array, or an entry carries no pitch.
+ * @throws {MidiWriterUnavailableError} when `midi-writer-js` cannot be loaded — the
+ *   one call in this package that needs it, and so the one that can report it.
  */
 export async function notesToMidiBytes(
   notes: NoteSpec[],

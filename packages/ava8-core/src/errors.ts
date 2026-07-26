@@ -71,3 +71,32 @@ export class InvalidMusicDataError extends Ava8Error {
     this.name = 'InvalidMusicDataError'
   }
 }
+
+/**
+ * Raised by `notesToMidiBytes` when `midi-writer-js` cannot be loaded.
+ *
+ * The dependency is reached through a dynamic `import()` so that importing this
+ * package never puts a CommonJS module in an ESM graph — which means an absent
+ * mapping is not a load-time failure but a *call-time* one, arriving as a bare
+ * `Failed to resolve module specifier 'midi-writer-js'` that names neither this
+ * package nor the one line that fixes it. This error names both.
+ *
+ * A bundler resolves the specifier on its own. A no-bundler browser page has to
+ * map it, and only for MIDI export — engraving and playback never reach it.
+ */
+export class MidiWriterUnavailableError extends Ava8Error {
+  /** The specifier that could not be loaded. */
+  readonly specifier = 'midi-writer-js'
+
+  constructor(cause: unknown) {
+    super(
+      `midi-writer-js could not be loaded: ${cause instanceof Error ? cause.message : String(cause)}. ` +
+        'notesToMidiBytes resolves it with a dynamic import() at call time, so it must be resolvable ' +
+        'from @miadi/ava8-core. A bundler does this for you; a browser page with no bundler needs the ' +
+        'specifier in its import map: ' +
+        '"midi-writer-js": "https://cdn.jsdelivr.net/npm/midi-writer-js@3.2.1/+esm"',
+    )
+    this.name = 'MidiWriterUnavailableError'
+    this.cause = cause
+  }
+}

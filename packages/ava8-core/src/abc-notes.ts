@@ -29,8 +29,13 @@ export interface AbcNotesOptions {
   applyKeySignature?: boolean
 }
 
-/** midi-writer-js counts 128 ticks to a quarter note, so 512 to a whole note. */
-const WHOLE_NOTE_TICKS = 512
+/**
+ * midi-writer-js counts 128 ticks to a quarter note, so 512 to a whole note.
+ *
+ * Internal: `src/timeline.ts` derives its millisecond grid from this number
+ * rather than restating 128, so there is one tick constant in the package.
+ */
+export const WHOLE_NOTE_TICKS = 512
 
 /** Exact duration tokens; anything else is emitted as an explicit tick count. */
 const TICKS_TO_TOKEN = new Map<number, string>([
@@ -61,8 +66,14 @@ const BLOCKING_BODY_FIELDS = new Set(['K', 'L', 'M', 'V', 'P'])
 /** Pitch-neutral marks dropped without comment: they cannot change a transcription. */
 const IGNORED_MARKS = new Set(['.', '~', 'u', 'v', ')', '\\', 'y', '*', '`'])
 
-/** One transcribed sound, before its tick count is named. */
-interface TranscribedEvent {
+/**
+ * One transcribed sound, before its tick count is named.
+ *
+ * Internal: the shared result of `transcribeAbc`, consumed by `abcBodyToNotes`
+ * (which names the ticks) and by `src/timeline.ts` (which times them). Not
+ * re-exported from the package root.
+ */
+export interface TranscribedEvent {
   pitches: string[]
   ticks: number
   rest: boolean
@@ -242,32 +253,21 @@ function readNote(
 }
 
 /**
- * Parse an ABC tune into note specs suitable for `notesToMidiBytes`.
+ * The one reading of an ABC tune's rhythm: pitches and exact tick counts.
  *
- * Accepts a whole tune (headers included) or a bare body. `K:` supplies the
- * accidentals, `L:` the unit note length — falling back to `M:` and then to
- * 1/8, exactly as ABC v2.1 specifies.
+ * Internal, and deliberately shared. `abcBodyToNotes` names each tick count as a
+ * midi-writer-js duration token; `noteTimeline` turns the same counts into
+ * milliseconds. Both call this, so they agree by construction — two parsers for
+ * one rhythm would be free to disagree, and a second reading of the same notation
+ * is exactly the defect `abcBodyToNotes` was written to remove from consumers.
  *
- * ```js
- * abcBodyToNotes('X:1\nM:4/4\nL:1/8\nK:C\nC2E2G2c2|')
- * // [ { pitch: 'C4', duration: '4' }, { pitch: 'E4', duration: '4' },
- * //   { pitch: 'G4', duration: '4' }, { pitch: 'C5', duration: '4' } ]
- * ```
- *
- * Transcribed: note letters with octave marks (`C`, `c`, `C,`, `c'`),
- * accidentals (`^`, `_`, `=`, `^^`, `__`) with measure-long persistence,
- * lengths (`C2`, `C/2`, `C/`, `C3/2`), rests (`z`, `x`), chords (`[CEG]`,
- * `[CEG]2`), ties between identical pitches (`C-C`), barlines and repeat marks
- * as separators, slurs, decorations, `"..."` annotations.
- *
- * @throws {UnsupportedAbcError} naming the construct, for anything else —
- * grace notes, tuplets, broken rhythm, multi-measure rests, voice overlays,
- * inline `K:`/`L:`/`M:`/`V:`/`P:` fields.
+ * @throws {TypeError} when `abc` is not a string.
+ * @throws {UnsupportedAbcError} naming any construct that is not transcribed.
  * @throws {InvalidNoteError} when a note lands outside MIDI 0..127.
  */
-export function abcBodyToNotes(abc: string, opts: AbcNotesOptions = {}): NoteSpec[] {
+export function transcribeAbc(abc: string, opts: AbcNotesOptions = {}): TranscribedEvent[] {
   if (typeof abc !== 'string') {
-    throw new TypeError('abcBodyToNotes expects an ABC string')
+    throw new TypeError(`ABC input must be a string, got ${abc === null ? 'null' : typeof abc}`)
   }
 
   const info = parseAbcHeaders(abc)
@@ -415,7 +415,40 @@ export function abcBodyToNotes(abc: string, opts: AbcNotesOptions = {}): NoteSpe
     at = note.end
   }
 
-  return events.map((event) =>
+  return events
+}
+
+/**
+ * Parse an ABC tune into note specs suitable for `notesToMidiBytes`.
+ *
+ * Accepts a whole tune (headers included) or a bare body. `K:` supplies the
+ * accidentals, `L:` the unit note length — falling back to `M:` and then to
+ * 1/8, exactly as ABC v2.1 specifies.
+ *
+ * ```js
+ * abcBodyToNotes('X:1\nM:4/4\nL:1/8\nK:C\nC2E2G2c2|')
+ * // [ { pitch: 'C4', duration: '4' }, { pitch: 'E4', duration: '4' },
+ * //   { pitch: 'G4', duration: '4' }, { pitch: 'C5', duration: '4' } ]
+ * ```
+ *
+ * Transcribed: note letters with octave marks (`C`, `c`, `C,`, `c'`),
+ * accidentals (`^`, `_`, `=`, `^^`, `__`) with measure-long persistence,
+ * lengths (`C2`, `C/2`, `C/`, `C3/2`), rests (`z`, `x`), chords (`[CEG]`,
+ * `[CEG]2`), ties between identical pitches (`C-C`), barlines and repeat marks
+ * as separators, slurs, decorations, `"..."` annotations.
+ *
+ * The tick count behind each duration token is the same one `noteTimeline`
+ * times: both read the tune through `transcribeAbc`, so index `i` here and
+ * index `i` there describe one sound.
+ *
+ * @throws {UnsupportedAbcError} naming the construct, for anything else —
+ * grace notes, tuplets, broken rhythm, multi-measure rests, voice overlays,
+ * inline `K:`/`L:`/`M:`/`V:`/`P:` fields.
+ * @throws {InvalidNoteError} when a note lands outside MIDI 0..127.
+ * @throws {TypeError} when `abc` is not a string.
+ */
+export function abcBodyToNotes(abc: string, opts: AbcNotesOptions = {}): NoteSpec[] {
+  return transcribeAbc(abc, opts).map((event) =>
     event.rest
       ? { pitch: [], duration: ticksToDuration(event.ticks), rest: true }
       : {

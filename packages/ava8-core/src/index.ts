@@ -25,6 +25,7 @@ export {
   UnknownGlyphError,
   InvalidMusicDataError,
   UnsupportedAbcError,
+  MidiWriterUnavailableError,
 } from './errors.js'
 
 export type { AbcTuneInfo, AbcHeaderField } from './abc.js'
@@ -40,6 +41,9 @@ export {
 
 export type { AbcNotesOptions } from './abc-notes.js'
 export { abcBodyToNotes, abcKeyAccidentals } from './abc-notes.js'
+
+export type { NoteOnset, NoteTimelineOptions } from './timeline.js'
+export { noteTimeline, timelineDurationMs, noteAtMs } from './timeline.js'
 
 export { noteToMidiNumber, midiNumberToNote, noteToFrequency, transposeNote, midiRange } from './notes.js'
 
