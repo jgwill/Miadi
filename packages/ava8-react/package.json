@@ -1,6 +1,6 @@
 {
   "name": "@miadi/ava8-react",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "React components and hooks for ABC notation: engraving, playback, a playback cursor on the visible score, transport and volume, and SVG/print export — headless, unstyled, ESM only, over @miadi/ava8-core and @miadi/ava8-abcjs.",
   "license": "MIT",
   "publishConfig": {
