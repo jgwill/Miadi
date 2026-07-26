@@ -1,0 +1,49 @@
+{
+  "name": "@miadi/ava8-core",
+  "version": "0.1.0",
+  "description": "Headless ABC-notation music core absorbed from jgwill/Ava8: ABC text model, notes<->MIDI, instruments, tempo, a swappable glyph cosmology and symphony composition. No DOM, no React.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "rispecs"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "midi-writer-js": "^3.2.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "ava8",
+    "abc-notation",
+    "midi",
+    "music",
+    "chaosophia",
+    "glyphs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/ava8-core"
+  },
+  "license": "MIT"
+}

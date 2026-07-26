@@ -1,0 +1,156 @@
+# RISE Spec: Ava8's music layer → `@miadi/ava8-core`
+
+Governing contract: `packages/ava8/rispecs/ABSORPTION-CONTRACT.md` (frozen API surface).
+Source prototype: `jgwill/Ava8@3cf080a`, branch `main` — read only.
+
+Status: **implemented in v0.1.0** — every name the contract freezes for
+`@miadi/ava8-core` is reachable from the package root and covered by
+`node --test`.
+
+---
+
+## Reverse Engineering (current reality of the prototype's music layer)
+
+Ava8 is a Next.js application called CHAOSOPHIA. Its musical knowledge is real
+and it works — four glyph melodies, five synthesised instruments, ABC
+transcriptions, MIDI export, tempo naming, a swipe-driven glyph cycle. What
+follows is where that knowledge actually sits.
+
+**The knowledge is distributed across three incompatible homes.**
+
+1. **`lib/` modules that import JSON at module load.** `lib/music-data.ts`
+   imports `./music-data.json` and immediately evaluates six parallel
+   `Record<string, …>` maps — `abcNotations`, `glyphNotes`, `glyphDescriptions`,
+   `glyphColors`, `glyphEmojis`, `glyphNames` — each with the literal keys
+   `spiral`, `puzzle`, `feather`, `crystal` written out by hand. Adding a fifth
+   glyph to the JSON changes nothing until six source files are edited.
+   `lib/instruments.ts` does the same for instruments: `Object.values(...)`
+   executed once, at import, producing a frozen array.
+
+2. **A UI component holding data.** `components/echo-composer.tsx` defines
+   `formatTempo` (lines 176-185) and `getInstrumentMidiProgram` (lines 251-266)
+   as closures inside a React component. Neither reads props, neither reads
+   state, neither touches the DOM. The instrument→General-MIDI table is a
+   `switch` of six constants and it can only be reached by mounting a component.
+
+3. **Browser globals fused to pure computation.** `lib/midi-export.ts` has three
+   functions: `createMidiFile` (pure, except it wraps its result in a `Blob`),
+   `downloadMidi` (`document.createElement`, `URL.createObjectURL`), and
+   `exportGlyphAsMidi` which composes them. There is no way to obtain MIDI bytes
+   without a `Blob`, and no way to call any of it under node.
+
+**Two defects follow structurally from that arrangement.**
+
+- `noteToMidiNumber` looks a note name up in a 12-entry map keyed by natural
+  names and sharps. `"Bb3"` is not a key, so `notes[noteName]` is `undefined`,
+  `undefined + (3 - 4) * 12` is `NaN`, and the `NaN` travels into
+  `MidiWriter.NoteEvent` unremarked. A caller cannot distinguish a bad note name
+  from a good one; the file simply comes out wrong.
+- `formatTempo` compares with strict `<` against each tempo range's `max`, while
+  `lib/config.json` declares ranges as inclusive spans (`largo: {min:40,max:59}`,
+  `adagio: {min:60,max:75}`). Every boundary bpm is named one range too high: 59
+  reads "Adagio", 75 reads "Andante", 199 reads "Presto".
+
+**The cosmology is not swappable.** Nothing accepts a different music dataset.
+The CLI exploration branch reached for `MUSIC_DATA_PATH` as an environment
+variable, which is a signal that the need was felt — but a library consumer has
+no seat at all. A user who wants to write a piece that is not Chaosophia must
+fork.
+
+**There is no ABC text layer.** ABC strings are string literals in JSON, passed
+whole into abcjs inside a React component. Nothing reads a header, sets a
+header, validates a tune, or knows that a file may hold more than one tune.
+Every one of the four shipped tunes declares `X:1`, so they cannot be
+concatenated into a single score without collision.
+
+---
+
+## Intent
+
+Make the musical knowledge of Ava8 **usable without Ava8** — by a node script, a
+CLI, a browser page, a test harness, or a composition that has nothing to do
+with glyphs — while keeping the working behaviour byte-identical where it was
+already right.
+
+---
+
+## Specifications (desired state this package holds)
+
+**One module per concern, each importable in bare node.**
+
+| Module | Holds |
+| --- | --- |
+| `src/abc.ts` | header read/write, normalization, structural validation, multi-tune split/join |
+| `src/notes.ts` | note names ↔ MIDI numbers ↔ frequencies, transposition |
+| `src/midi.ts` | note sequence → Standard MIDI File bytes |
+| `src/instruments.ts` | the instrument registry + the GM program table |
+| `src/tempo.ts` | tempo naming and clamping |
+| `src/glyphs.ts` | cosmology accessors and the glyph cycle |
+| `src/config.ts` | `ava8Config` + the cosmology swap |
+| `src/symphony.ts` | many glyphs → one multi-movement score |
+| `src/errors.ts` | `Ava8Error` and its three subclasses |
+
+**The cosmology is data the caller may replace.** `loadMusicData(data)` swaps it;
+`resetMusicData()` restores what ships. Every derived value reads through:
+accessor functions for the glyph surface, an ESM live binding for `instruments`.
+Nothing is frozen at module load — that is the specific structure the prototype
+had, and the specific structure this package must not have.
+
+**Failure is typed and loud.** `noteToMidiNumber` throws `InvalidNoteError`
+carrying the offending string. `getGlyph` throws `UnknownGlyphError` carrying the
+ids that do exist. `loadMusicData` throws `InvalidMusicDataError` and leaves the
+previous cosmology standing. Nothing returns `NaN`, nothing returns silently.
+
+**Bytes, not browser objects.** `notesToMidiBytes` returns `Uint8Array`. The
+package contains no `document`, no `window`, no `Blob`, no `URL.createObjectURL`
+— asserted by a test that walks the built output. Wrapping bytes for download is
+the caller's decision, made where the caller knows whether a DOM exists.
+
+**Validation without a renderer.** `validateAbc` is structural: missing `X:`,
+missing `K:`, body before `K:`, empty body block; unknown header letters and
+missing `T:`/`M:` warn. No abcjs — a package that must run in node cannot make
+its correctness depend on a rendering library.
+
+**The tempo boundary is corrected, not preserved.** Each configured range owns
+its own `max`. This is the one place where absorbed behaviour deliberately
+changes, because the prototype's code and the prototype's own configuration
+disagreed with each other, and the configuration is the authority.
+
+---
+
+## Structural tension the extraction resolves
+
+The prototype's music layer is held between two states it cannot occupy at once.
+
+**Current reality:** the knowledge is correct but *situated* — it exists only
+inside a Next.js render tree. A tempo name requires a mounted component. MIDI
+bytes require a browser `Blob`. A glyph list requires the four names hard-coded
+in six places. The knowledge is real and the reach is zero.
+
+**Desired state:** the same knowledge, callable from anywhere, over any
+cosmology, with failures that announce themselves.
+
+The tension resolves by moving one seam: **data out of behaviour, behaviour out
+of the DOM.** Every item above is one instance of that single move —
+`getInstrumentMidiProgram` leaving a component, `createMidiFile` leaving `Blob`,
+`glyphNotes` leaving its literal keys, `noteToMidiNumber` leaving `NaN`. None of
+them is a separate decision; they are one structure expressing itself in seven
+places.
+
+What advances once the tension resolves: `@miadi/ava8-abcjs` can bind abcjs
+without owning the note model, `@miadi/ava8-react` can render without owning
+either, the `ava8` CLI can export MIDI with no browser present, and a composition
+that is not Chaosophia becomes a `loadMusicData()` call rather than a fork.
+
+---
+
+## Exportation
+
+- Package: `@miadi/ava8-core@0.1.0`, `"type": "module"`, tsc → `dist`, published
+  with `dist`, `README.md`, `rispecs`.
+- Runtime dependency: `midi-writer-js@^3.2.1` — the prototype's `"latest"`
+  resolved to a real pin.
+- Downstream: `@miadi/ava8-abcjs`, `@miadi/ava8-react` and `@miadi/ava8` take it
+  as `workspace:*`. It takes nothing from them; the dependency runs one way.
+- Provenance: `README.md` § *Absorbed from* names the prototype file behind every
+  module, so a reader can walk back to `jgwill/Ava8@3cf080a` for any line.
