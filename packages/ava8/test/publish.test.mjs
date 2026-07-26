@@ -159,7 +159,7 @@ test('the README documents the breaking changes a 0.1.0 consumer will hit', asyn
 })
 
 test('the manifest carries the metadata a consumer looks for on the npm page', () => {
-  assert.equal(pkg.version, '0.3.0')
+  assert.equal(pkg.version, '0.3.1')
   assert.equal(pkg.sideEffects, false, 'nothing here runs on import, so a bundler may drop what is unused')
 
   assert.equal(typeof pkg.homepage, 'string')

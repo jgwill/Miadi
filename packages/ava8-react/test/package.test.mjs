@@ -180,7 +180,7 @@ test('the transport is named exactly as the layer below names it', () => {
 })
 
 test('the manifest carries what npm shows on a package page', () => {
-  assert.equal(manifest.version, '0.3.0')
+  assert.equal(manifest.version, '0.3.1')
   assert.equal(manifest.type, 'module')
   assert.equal(manifest.sideEffects, false, 'a bundler may drop what a host does not import')
   assert.equal(manifest.homepage, 'https://www.npmjs.com/package/@miadi/ava8-react')
