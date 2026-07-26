@@ -7,9 +7,9 @@ No React, no Next.js, no UI kit. It runs in a browser, and with the optional
 `jsdom` it runs headless in node — which is what `ava8 render` is built on.
 
 Everything musical that does not need abcjs lives one layer down in
-[`@miadi/ava8-core`](../ava8-core): the ABC text model, notes↔MIDI, the
-instrument registry, tempo naming and the swappable glyph cosmology. This
-package uses core rather than restating it.
+[`@miadi/ava8-core`](https://www.npmjs.com/package/@miadi/ava8-core): the ABC
+text model, notes↔MIDI, the instrument registry, tempo naming and the swappable
+glyph cosmology. This package uses core rather than restating it.
 
 ## Install
 
@@ -17,8 +17,15 @@ package uses core rather than restating it.
 pnpm add @miadi/ava8-abcjs
 ```
 
-`abcjs` comes with it. `jsdom` does not — it is an *optional* peer, wanted only
-by the node-side rendering paths. A browser consumer never installs it.
+**ESM only.** There is no CommonJS build and no `require()` entry point: the
+package is `"type": "module"` with a single `import` condition. In a CommonJS
+file, reach it with `await import('@miadi/ava8-abcjs')`.
+
+`abcjs` comes with it, types included — you never add abcjs to your own
+dependencies to describe a `visualObj`, because this package re-exports
+`TuneObject`, `AbcElem` and `NoteTimingEvent`. `jsdom` does not come with it: it
+is an *optional* peer, wanted only by the node-side rendering paths. A browser
+consumer never installs it.
 
 ## Why abcjs is pinned to 6.6.4
 
@@ -70,13 +77,20 @@ loud. The reconciliation:
 - **Loading became a parameter**, not a fork in the code — `AbcjsSource` with
   four strategies. B's dynamic import is `strategy:'module'`, the default. A's
   script tag is `strategy:'cdn'`, now pointing at the pinned version.
-- **A's defaults win every conflict.** `responsive` and `scale` are options
-  rather than constants, the staff width default is `740`, and an empty
+- **A's defaults win every conflict but one.** `responsive` and `scale` are
+  options rather than constants, the staff width default is `740`, and an empty
   `clickListener` is always supplied so abcjs installs its note-selection
   handling. B's `500` / `0.8` were one component's layout preference; they belong
   in a caller's props, not in a library.
-- **Errors are returned, not swallowed** — `renderScore` resolves with
-  `warnings`, and throws only when abcjs itself fails.
+- **Padding is the exception.** Variant A forced all four sides to `0`, and that
+  choice reached every consumer of this package. Measured ink bounds at
+  `740×439`: left `0`, right `0`, bottom `0` — `R:air` shaved to `air` at the
+  left edge, the composer line against the right edge, the last staff cut off.
+  Ask for `padding` and you get it; ask for nothing and the four `padding*` keys
+  are not sent at all, so abcjs's own margins apply.
+- **Errors are returned, not swallowed** — `renderScore` resolves with abcjs's
+  `warnings` *and* core's `validation`, separately, and throws only when abcjs
+  itself fails or when you asked for `strict`.
 
 One function, `renderScore`, now covers both call sites.
 
@@ -117,26 +131,120 @@ import { renderScore, renderScoreToSvgString } from '@miadi/ava8-abcjs'
 import { getGlyph } from '@miadi/ava8-core'
 
 // In a browser — into an element you own. The container is cleared first.
-const { svg, visualObj, warnings } = await renderScore(el, getGlyph('spiral').abcNotation, {
-  responsive: true,        // default -> abcjs responsive:'resize'
-  scale: 1,                // default
-  staffWidth: 740,         // default, used only when responsive === false
-  addClasses: true,        // default
-  padding: { top: 0, right: 0, bottom: 0, left: 0 },  // default
-  clickListener: () => {}, // default
-})
+const { svg, visualObj, warnings, validation, cleanup } =
+  await renderScore(el, getGlyph('spiral').abcNotation)
 
-// Headless — a standalone SVG string. This is what `ava8 render` runs.
+// Headless — one standalone SVG document. This is what `ava8 render` runs.
 const svgText = await renderScoreToSvgString(getGlyph('spiral').abcNotation)
 ```
 
-`warnings` merges abcjs's own parse warnings with core's structural verdict from
-`validateAbc`, so `X:1\nT:Keyless\nM:4/4\nCDEF|` reports `Missing K: key header`
-even though abcjs will happily engrave it.
+### Options
 
-**Document resolution** for `renderScoreToSvgString`, in order: the `document`
-you pass, the global one, then a JSDOM built on demand. Only the last needs the
-optional dependency; without it you get a `MissingDomError` that says so.
+| Option | Default | What it does |
+| --- | --- | --- |
+| `responsive` | `true` for `renderScore`, **`false`** for the string forms | abcjs `responsive:'resize'` |
+| `scale` | `1` | Ignored while `responsive` is on — see below |
+| `staffWidth` | `740` when `responsive` is off | Honoured in both modes when you pass it |
+| `addClasses` | `true` | The `abcjs-note` / `abcjs-staff` classes highlighting needs |
+| `padding` | abcjs's own margins | `12`, or `{ top, right, bottom, left }` — sides you leave out fall back independently |
+| `clickListener` | an empty one | Receives one named `AbcClickEvent`, not five positional `unknown`s |
+| `tuneIndex` | `0` | Which tune of a multi-tune ABC to engrave -> abcjs `startingTune` |
+| `format` | — | abcjs's 25 typography attributes, so a score can match a design system |
+| `selectionColor`, `dragColor` | abcjs's hard-coded `#ff0000` | The worst possible colour on a dark theme |
+| `wrap` | — | Real line reflow. With `staffWidth`, this is how a score fits a phone |
+| `tablature` | — | Guitar / mandolin tab |
+| `visualTranspose` | — | Engrave in another key without touching the ABC |
+| `ariaLabel` | abcjs's `Sheet Music for "<title>"` | |
+| `print` | — | abcjs `print: true`, page layout rather than screen layout |
+| `strict` | `false` | Reject instead of painting when `validateAbc()` reports errors |
+| `abcjsParams` | — | **The escape hatch**, applied last and overriding everything above |
+
+`abcjsParams` is there so this package is never the reason you cannot reach
+abcjs. Anything not named above — `jazzchords`, `oneSvgPerLine`, `lineBreaks`,
+`germanAlphabet`, `showDebug` — goes through verbatim:
+
+```js
+await renderScore(el, abc, { abcjsParams: { jazzchords: true, oneSvgPerLine: true } })
+```
+
+### `scale` and `responsive` do not combine
+
+abcjs drops `scale` whenever `responsive` is on — `engraver-controller.js` reads
+`if (responsive === "resize") scale = undefined`. A responsive score is sized by
+its container, which is what makes it responsive. Since `responsive` defaults to
+`true` for `renderScore`, `scale: 2` on the default path has always been inert;
+now it says so on `console.warn` rather than quietly doing nothing. Pass
+`responsive: false` for `scale` to mean anything.
+
+### Warnings and validation are two different things
+
+```js
+const { warnings, validation } = await renderScore(el, 'X:1\nT:Keyless\nM:4/4\nCDEF|')
+
+warnings    // [] — abcjs engraves it happily and says nothing
+validation  // { valid: false, errors: ['Missing K: key header', …], warnings: [] }
+```
+
+`warnings` is abcjs's parse output alone. `validation` is core's `validateAbc`
+verdict, unflattened — an error stays an error and a warning stays a warning.
+`renderScore(el, '')` and a keyless tune both used to come back with an svg,
+`status: 'ready'` and nothing at all to distinguish them from a clean render.
+Pass `strict: true` and a tune with errors rejects instead of painting.
+
+### The container is yours, and abcjs will write on it
+
+abcjs mutates the element you hand it: `display:inline-block; position:relative;
+width:100%; padding-bottom:<aspect>%; overflow:hidden`, plus `abcjs-container`
+appended to its `class`. Clearing `innerHTML` undoes none of that, so a div that
+once held a score keeps a phantom aspect ratio forever.
+
+```js
+const result = await renderScore(el, abc)
+result.cleanup()               // clears it and puts back the original class/style
+releaseScoreContainer(el)      // the same, when you did not keep the result
+```
+
+`@miadi/ava8-react` should still pass an **inner div it owns exclusively**:
+restoring attributes cannot restore a layout a host stylesheet already computed
+against the phantom padding.
+
+### Multi-tune ABC
+
+`renderAbc` paints one tune per target element, so a two-tune tunebook handed to
+one element came back with one svg and `warnings === []` — tune two gone with
+zero signal, while core's `symphonyToAbc` emits multi-tune ABC *by design*.
+
+```js
+import { renderTunebook, renderTunebookToSvgStrings } from '@miadi/ava8-abcjs'
+
+const { tunes } = await renderTunebook(el, abc)   // one owned child <div> per tune
+tunes[1].svg                                      // the second movement, engraved
+
+const svgs = await renderTunebookToSvgStrings(abc)  // one standalone document each
+```
+
+`renderScore` still engraves one tune — `tuneIndex` picks which — but it now
+reports `tuneCount` and pushes a warning naming what it left out. Silent
+truncation is gone either way.
+
+### The string forms are standalone documents
+
+`renderScoreToSvgString` used to return `svg.outerHTML`, which carries
+`xmlns:xlink` and **no** `xmlns="http://www.w3.org/2000/svg"` — rejected by
+`<img src>`, by Inkscape and by every XML parser. It now serialises through
+`XMLSerializer`, which writes the namespace.
+
+It also inherited `responsive: true`, so the string carried `position:absolute`
+with no width or height: measured in a browser, the host div collapsed to **4px**
+and the score jumped to the corner of the viewport. A live element has a
+container to be responsive *to*; a string does not, so `responsive` defaults to
+`false` here. `standalone` (default `true`) guarantees dimensions and no absolute
+positioning even when you ask for `responsive: true` anyway; pass
+`standalone: false` for abcjs's raw fragment.
+
+**Document resolution** for the string forms, in order: the `document` you pass,
+the global one, then a JSDOM built on demand. Only the last needs the optional
+dependency; without it you get a `MissingDomError` that says so.
 
 abcjs reads the bare `document` global rather than an element's `ownerDocument`,
 so on the node path this package publishes the element's own view onto
@@ -154,14 +262,20 @@ const player = await createPlayer(abc, {
   instrumentId: 'triangle',   // -> GM program 73, resolved through @miadi/ava8-core
   tempo: 96,                  // qpm; omitted -> the tune's own Q: header
   soundFontUrl: 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/',  // default
+  volume: 0.71,               // 0..1, live
   onEnded: () => setPlaying(false),
   onError: (err) => toast.error(err.message),
 })
 
 await player.play()
 player.durationSeconds   // seconds, re-timed whenever setTempo is called
+player.currentMs         // milliseconds into the tune
 player.isPlaying
 player.setTempo(132)     // clamped to Ava8's 40..240; applies on the next play()
+player.setVolume(0)      // the mute toggle
+player.pause()
+player.resume()
+player.seek(0.5, 'percent')   // or 'seconds' (default) or 'beats'
 player.stop()
 player.destroy()         // always call this on unmount
 ```
@@ -172,6 +286,52 @@ The lifecycle abcjs demands is preserved exactly: `new synth.CreateSynth()` →
 `onError` is the error channel when you supply one — `play()` reports and
 resolves. Without it, `play()` rejects. The error is never lost and never
 delivered twice.
+
+`pause`, `resume` and `seek` are a **mapping** onto abcjs's `MidiBuffer`, which
+already has all three; the end timer is re-armed on `resume()` for the time that
+is actually left, so a pause never shortens a tune.
+
+### The playback cursor
+
+Hand the player the tune you already engraved and the cursor addresses the
+**visible** svg:
+
+```js
+const { visualObj } = await renderScore(el, abc)
+
+const player = await createPlayer(abc, {
+  visualObj,                                    // <- this is the whole trick
+  onEvent: (e) => e?.elements?.[0]?.[0]?.classList.add('is-playing'),
+  onBeat: (beat, totalBeats, totalTime) => setProgress(beat / totalBeats),
+  beatSubdivisions: 2,
+})
+```
+
+Without `visualObj`, `createPlayer` parses the ABC a second time into
+`renderAbc('*')` — a throwaway target. The audio is identical, but every
+`elements[0][0]` on a timing event belongs to that detached parse: real `<g
+class="abcjs-note …">` nodes that are not on the page, so highlighting them
+paints nothing. There was no way for a consumer holding the right object to hand
+it over. Now there is.
+
+A `TimingCallbacks` is built only when `onEvent` or `onBeat` is supplied — an
+unwatched `requestAnimationFrame` loop per silent player is not free — and it is
+started and stopped alongside `synth.start()` / `stop()`.
+
+### Volume
+
+abcjs 6.6 has no volume API. `CreateSynth` bakes
+`soundFontVolumeMultiplier` into the rendered buffer at `prime()`, where it can
+no longer move, and then connects every `directSource[n]` straight to
+`context.destination`. That edge is the only place a live level can live, so
+`volume` / `setVolume` splices a `GainNode` into exactly that edge — which is
+what the prototype's master gain (`app/page.tsx:86-88`) did, and what core's
+`defaults.volume: 71` has been describing to nobody ever since.
+
+Volume changes ramp with the prototype's `setTargetAtTime(…, 0.01)`; the initial
+attach is immediate, because a ramp there would fade in the start of every tune.
+A runtime with no Web Audio graph cannot have a live level, and says so on
+`console.warn` once rather than no-oping in silence.
 
 ### ABC → MIDI
 
@@ -210,7 +370,12 @@ Beyond the frozen absorption contract:
 | `abcjsRenderParams` | the reconciled defaults as data, so `@miadi/ava8-react` and the `ava8` CLI apply one set rather than three |
 | `resetAbcjsCache`, `getDefaultAbcjsSource` | loader control for tests and for runtime CDN swaps |
 | `defaultSoundFontUrl` | the prototype's hard-coded soundfont, now nameable |
+| `renderTunebook`, `renderTunebookToSvgStrings` | multi-tune ABC, which core emits and this layer used to drop |
+| `releaseScoreContainer` | undo abcjs's mutations of a container you own |
+| `clampVolume` | the same 0..1 clamp `setVolume` applies, so a slider can show the value it will get |
 | `Ava8AbcjsError`, `AbcjsLoadError`, `MissingDomError` | typed failures |
+| `AbcClickEvent`, `AbcjsNoteTimingEvent`, `AbcjsProgressUnit`, `AbcjsTimingCallbacks` | the abcjs shapes this package hands you, named |
+| `TuneObject`, `AbcElem`, `NoteTimingEvent`, `AbcVisualParams` | abcjs's own declarations, re-exported so you never install them yourself |
 
 ## Absorbed from
 
@@ -277,19 +442,32 @@ npm run build   # ../../node_modules/.bin/tsc -p tsconfig.build.json, strict, ze
 npm test        # build, then node --test test/*.test.mjs
 ```
 
-47 tests, asserting engraved SVG markup, ordered call logs, argument values,
-MIDI bytes and timer state:
+73 tests, asserting engraved SVG markup, measured widths, ordered call logs,
+argument values, audio-graph topology, MIDI bytes and timer state:
 
 - `renderScoreToSvgString` on every glyph in the shipped cosmology, checking
   staff, clef, key signature, note heads, stems, bar lines and `<path>` geometry
   — not merely that a string came back
+- the exported string parsed back as XML, checking `documentElement.namespaceURI`
+- padding: `770` wide by default, `740` with `padding: 0`, `795` with
+  `padding: { left: 40 }` — one side named leaves the other three alone
+- `wrap` turning one 1305px staff line into seven that fit in 430px
+- two tunes in, two svgs out, `Tune One` in the first and not in the second
+- the container's `class` and `style` restored byte for byte after `cleanup()`
 - the loader injecting exactly one `<script>` for two concurrent calls, and
   retrying after a rejection
 - the player lifecycle driven against an injected fake, asserting
   `new CreateSynth → init → prime → start` with the resolved `program`, `qpm` and
   `soundFontUrl`
+- volume: every buffer source disconnected from the speakers and reconnected to
+  a gain node, in that order, with the gain reaching `destination` last
+- the cursor built against the tune the reader can see — driven through real
+  abcjs, asserting `elements[0][0].isConnected` and `svg.contains(node)` for all
+  seven notes
 - the stale-timer regression: play, stop at 3s, replay, advance past the first
   run's 10s mark, and `isPlaying` is still true
+- pause for an hour, resume, and the tune still has exactly its remaining six
+  seconds
 - `unlockAudio` removing all three listeners, and a later gesture resuming
   nothing
 - every instrument id reaching the MIDI bytes as a real `0xC0` program change

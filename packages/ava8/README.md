@@ -3,25 +3,69 @@
 The Ava8 symphony, absorbed from `jgwill/Ava8@3cf080a` into four packages that can
 be taken separately.
 
+**ESM only.** Every one of the four is `"type": "module"` with a single `import`
+condition and no CommonJS build. `require('@miadi/ava8')` fails with
+`ERR_PACKAGE_PATH_NOT_EXPORTED`; from a CommonJS file, reach it with
+`await import('@miadi/ava8')`. Node 18.17 or newer.
+
+## 0.2.0
+
+Four packages moved together. Two of the changes are breaking.
+
+**Breaking — `notesToMidiBytes` is async.** It returns `Promise<Uint8Array>`.
+
+```diff
+-const bytes = notesToMidiBytes(glyph.notes, { tempo: 108 })
++const bytes = await notesToMidiBytes(glyph.notes, { tempo: 108 })
+```
+
+`midi-writer-js@3.2.1` is pure CommonJS. Importing it statically put a CommonJS
+module in `@miadi/ava8-core`'s ESM graph, and the failure landed at *module
+evaluation* — so it took down every unrelated export of core, and of
+`@miadi/ava8-abcjs` through it, before a line of code ran. A no-bundler browser
+page could not import this package at all. The import now lives inside the one
+function that needs it, which is what makes that function async. There is no
+`notesToMidiBytesSync`.
+
+**Breaking — `UseAbcPlayerResult.duration` is now `durationSeconds`**, named
+exactly as `Ava8Player.durationSeconds` one layer down.
+
+Everything else is additive:
+
+| Package | New in 0.2.0 |
+| --- | --- |
+| `@miadi/ava8-core` | `abcBodyToNotes` transcribes an ABC tune into note specs, so a melody is written once instead of twice. `notesToMidiBytes` takes chords, rests and per-note durations. `abcKeyAccidentals`, `UnsupportedAbcError`, `NoteSpec`. |
+| `@miadi/ava8-abcjs` | `renderScoreToSvgString` takes `SvgExportOptions` and serialises through `XMLSerializer`, so the markup carries `xmlns` and its own `width`/`height`. `renderTunebook` / `renderTunebookToSvgStrings` paint every tune. `RenderResult` carries `tuneIndex`/`tuneCount`. The player grew `pause`, `resume`, `seek`, `setVolume`, `currentMs` and a playback cursor. |
+| `@miadi/ava8-react` | `pause`/`resume`/`seek`/`setVolume` on the hook, a cursor on by default (`highlightClassName`), `useAbcCursor`, `useAbcExport`, `scoreClassName`/`scoreStyle`, `renderError`. |
+| `@miadi/ava8` (this package) | `ava8 tunebook`, and the engraving flags `--scale`, `--staff-width`, `--responsive`, `--padding`, `--print`, `--no-standalone`, `--tune-index`, `--selection-color` — which parsed and were then **discarded** for the whole of 0.1.0. An unknown flag is now an error. The served player page gained a transport and a cursor. |
+
+Two defects this release closes, both of which produced no error message at all:
+
+- `ava8 render` called the renderer with **zero options**. Every display flag
+  parsed and vanished; the output was byte-identical whatever you passed. There
+  was no CLI invocation that produced a correctly-sized SVG.
+- That output carried no `xmlns` and, in responsive mode, no `width`/`height`.
+  Dropped into a host page it collapsed to 4px in the viewport corner, and
+  neither a browser nor Inkscape would open the file as SVG.
+
 ## Build status on this branch
 
 All four packages are built and green.
 
 | Package | State on this branch |
 | --- | --- |
-| `@miadi/ava8-core` | **built** — 83 `node --test` assertions passing |
-| `@miadi/ava8-abcjs` | **built** — 47 assertions, `abcjs` pinned exactly `6.6.4` |
-| `@miadi/ava8-react` | **built** — 33 assertions under jsdom + `react-dom/client` |
-| `@miadi/ava8` (this package) | **built** — 55 assertions: the CLI as a spawned process, the server over real HTTP, the storage layer against a real filesystem, and `example/node/compose.mjs` as a consumer |
+| `@miadi/ava8-core` | **built** — `node --test`, including a resolver hook that makes `midi-writer-js` unreachable and imports the package anyway |
+| `@miadi/ava8-abcjs` | **built** — `abcjs` pinned exactly `6.6.4` |
+| `@miadi/ava8-react` | **built** — jsdom + `react-dom/client` |
+| `@miadi/ava8` (this package) | **built** — 72 assertions: every CLI verb as a spawned process, the server over real HTTP, the storage layer against a real filesystem, and `example/node/compose.mjs` as a consumer |
 
-Every section below runs today. The frozen API surface each package was built to is
-[`rispecs/ABSORPTION-CONTRACT.md`](./rispecs/ABSORPTION-CONTRACT.md); what this package
-did with it, and where it went beyond it, is
-[`rispecs/ava8-umbrella.spec.md`](./rispecs/ava8-umbrella.spec.md).
+The frozen API surface each package was built to is `rispecs/ABSORPTION-CONTRACT.md`;
+what this package did with it, and where it went beyond it, is
+`rispecs/ava8-umbrella.spec.md`. Both ship in the tarball.
 
-Three runnable consumers live in [`example/`](./example/README.md) — a node script that
-composes a cosmology which is *not* Chaosophia, a framework-free browser page, and a
-React component.
+Three runnable consumers live in `example/` — a node script that composes a
+cosmology which is *not* Chaosophia, a framework-free browser page, and a React
+component. `example/README.md` has the commands.
 
 ## What the Ava8 symphony is
 
@@ -43,10 +87,10 @@ the Chaosophia glyphs.
 
 | Package | Runs where | Depends on | Take it when you want |
 | --- | --- | --- | --- |
-| `@miadi/ava8-core` | node + browser, no DOM, no React | `midi-writer-js` | ABC text model, notes↔MIDI, instruments, tempo, glyph cosmology, symphony composition — with no rendering and no audio |
-| `@miadi/ava8-abcjs` | browser + node (jsdom) | `ava8-core`, `abcjs` | score rendering and soundfont playback, driven from your own UI or from none |
-| `@miadi/ava8-react` | React 18/19 | `ava8-core`, `ava8-abcjs`, `react` (peer) | components and hooks that already own the render/play lifecycle — no radix, no tailwind |
-| `@miadi/ava8` | node + browser | all three | one import for everything, plus the `ava8` CLI and the standalone symphony server |
+| [`@miadi/ava8-core`](https://www.npmjs.com/package/@miadi/ava8-core) | node + browser, no DOM, no React | `midi-writer-js` | ABC text model, ABC→notes transcription, notes↔MIDI, instruments, tempo, glyph cosmology, symphony composition — with no rendering and no audio |
+| [`@miadi/ava8-abcjs`](https://www.npmjs.com/package/@miadi/ava8-abcjs) | browser + node (jsdom) | `ava8-core`, `abcjs` | score rendering, standalone SVG export and soundfont playback, driven from your own UI or from none |
+| [`@miadi/ava8-react`](https://www.npmjs.com/package/@miadi/ava8-react) | React 18/19 | `ava8-core`, `ava8-abcjs`, `react` (peer) | components and hooks that already own the render/play lifecycle — no radix, no tailwind |
+| [`@miadi/ava8`](https://www.npmjs.com/package/@miadi/ava8) | node + browser | all three | one import for everything, plus the `ava8` CLI and the standalone symphony server |
 
 Rules the split enforces:
 
@@ -61,12 +105,13 @@ Rules the split enforces:
 
 ```bash
 # everything, including the CLI and the server
-pnpm add @miadi/ava8
+npm i @miadi/ava8
+# or: pnpm add @miadi/ava8   /   yarn add @miadi/ava8
 
 # or take only the layer you need
-pnpm add @miadi/ava8-core                 # headless music model
-pnpm add @miadi/ava8-abcjs                # + rendering and playback
-pnpm add @miadi/ava8-react react react-dom  # + components and hooks
+npm i @miadi/ava8-core                  # headless music model
+npm i @miadi/ava8-abcjs                 # + rendering and playback
+npm i @miadi/ava8-react react react-dom # + components and hooks
 ```
 
 Subpath exports of `@miadi/ava8`:
@@ -89,7 +134,7 @@ symbol here is exported from the built `@miadi/ava8-core`.
 import { writeFile } from 'node:fs/promises'
 import {
   buildSymphony, symphonyToAbc, symphonyDurationBeats,
-  getGlyph, notesToMidiBytes, instrumentMidiProgram,
+  getGlyph, abcBodyToNotes, notesToMidiBytes, instrumentMidiProgram,
   parseAbcHeaders, validateAbc, tempoName,
 } from '@miadi/ava8-core'
 
@@ -102,13 +147,36 @@ parseAbcHeaders(abc).title                   // 'Ava8 — The Spiral Awakens'
 validateAbc(abc).valid                       // true
 
 const spiral = getGlyph('spiral')
-const bytes = notesToMidiBytes(spiral.notes, {
+const bytes = await notesToMidiBytes(spiral.notes, {   // async since 0.2.0
   tempo: 108,
   program: instrumentMidiProgram('triangle'),  // 73, GM Flute
 })
 
 await writeFile('ava8.abc', abc)
 await writeFile('spiral.mid', bytes)          // Uint8Array, never a Blob
+```
+
+A glyph carries its melody twice — as ABC text and as a `notes` array — and until
+0.2.0 nothing checked the two agreed. `abcBodyToNotes` derives the second from the
+first, with the tune's real rhythm rather than one flat note length:
+
+```js
+abcBodyToNotes(spiral.abcNotation)
+// [ { pitch: 'C4', duration: '4' }, { pitch: 'Eb4', duration: '4' }, … ]
+
+await notesToMidiBytes(abcBodyToNotes(spiral.abcNotation), { tempo: 108 })
+```
+
+The first thing it found was a disagreement in the shipped cosmology itself.
+`spiral` is `K:Cmin` and its `notes` array spells the thirds `E4` — a natural,
+under a key signature carrying three flats. Read as notation the tune has an
+`Eb4` there, and the two spellings have differed since the prototype.
+`applyKeySignature: false` transcribes letter-for-letter and reproduces the array
+as shipped; the default reads the notation as written. Neither is guessed at:
+
+```js
+abcBodyToNotes(spiral.abcNotation, { applyKeySignature: false }).map((n) => n.pitch)
+// ['C4', 'E4', 'G4', 'C5', 'G4', 'E4', 'C4']  — the notes array, exactly
 ```
 
 Swapping the cosmology is one call — this is what makes the library usable for a
@@ -126,20 +194,25 @@ resetMusicData()  // back to spiral / puzzle / feather / crystal
 
 ### 2. Vanilla browser page
 
-Plain ESM, no framework. Renders a score into an element and plays it.
+Plain ESM, no framework. Renders a score, plays it, follows it with a cursor.
 
 ```html
 <div id="score"></div>
 <button id="play">Play</button>
+<style>.ava8-playing, .ava8-playing * { fill: #5b4bdb; stroke: #5b4bdb; }</style>
 
 <script type="module">
-  import { getGlyph } from '@miadi/ava8'
-  import { renderScore, createPlayer, unlockAudio } from '@miadi/ava8'
+  import { getGlyph, renderScore, createPlayer, unlockAudio } from '@miadi/ava8'
 
   const abc = getGlyph('spiral').abcNotation
-  await renderScore(document.getElementById('score'), abc, { responsive: true, scale: 1 })
+  const { visualObj } = await renderScore(document.getElementById('score'), abc, { responsive: true })
 
-  const player = await createPlayer(abc, { instrumentId: 'triangle', tempo: 108 })
+  const player = await createPlayer(abc, {
+    instrumentId: 'triangle', tempo: 108,
+    visualObj,                       // reuse the engraved tune — see below
+    onEvent: (event) => { /* event.elements are the notes sounding right now */ },
+  })
+
   document.getElementById('play').onclick = async () => {
     await unlockAudio()          // iOS needs a gesture before audio starts
     player.isPlaying ? player.stop() : await player.play()
@@ -148,18 +221,25 @@ Plain ESM, no framework. Renders a score into an element and plays it.
 ```
 
 `renderScore` clears the container before drawing. `createPlayer` returns an
-`Ava8Player` with `play()`, `stop()`, `destroy()`, `setTempo(bpm)`, and the readonly
-`isPlaying` / `durationSeconds`. `stopAllAudio()` is the process-wide teardown.
+`Ava8Player` with `play()`, `stop()`, `pause()`, `resume()`, `seek(position, units)`,
+`setVolume(0..1)`, `destroy()`, `setTempo(bpm)`, and the readonly `isPlaying`,
+`durationSeconds`, `currentMs` and `volume`. `stopAllAudio()` is the process-wide
+teardown.
+
+Handing `visualObj` back is what makes a cursor possible: without it `createPlayer`
+parses the ABC a second time into a throwaway target, and every timing event
+addresses real nodes that are not on the page — so highlighting them paints nothing.
+
 `loadAbcjs(source)` / `setDefaultAbcjsSource(source)` choose how abcjs arrives —
 `{strategy:'module'}` (default), `{strategy:'global'}`, `{strategy:'cdn', url?}`, or
 `{strategy:'inject', abcjs}` for tests and SSR. Concurrent `loadAbcjs()` calls share one
 in-flight promise.
 
-This page ships as [`example/vanilla/index.html`](./example/vanilla/index.html). It reaches
-the built package through a four-entry **import map** and takes abcjs from the pinned CDN
-build, so there is no bundler anywhere. Serve the package directory and open it —
-browsers block ES modules on `file://` URLs, and the page says so and falls back to a
-CDN-only engraving when you try. [`example/README.md`](./example/README.md) has the commands.
+This page ships as `example/vanilla/index.html`, with the cursor, a seek bar, a volume
+slider and a MIDI download. It reaches the built package through a four-entry **import
+map** and takes abcjs from the pinned CDN build, so there is no bundler anywhere. Serve
+the package directory and open it — browsers block ES modules on `file://` URLs, and the
+page says so and falls back to a CDN-only engraving when you try.
 
 ### 3. React app
 
@@ -180,16 +260,27 @@ export default function App() {
 UI stays yours. Drop to the hooks when you want to draw every control yourself:
 
 ```tsx
-const { play, stop, toggle, isPlaying, duration, error, ready } = useAbcPlayer(abc, { tempo: 108 })
+const {
+  play, stop, toggle, pause, resume, seek, setVolume,
+  isPlaying, isPaused, durationSeconds, currentMs, volume, error, ready,
+} = useAbcPlayer(abc, { tempo: 108 })
+
 const { glyph, glyphId, setGlyph, next, prev, ids } = useGlyphs('spiral')
 ```
 
-`AbcScore` renders without playback; `useAbcScore(ref, abc, opts)` does the same against
-an element you own. Component modules ship `"use client"`, so Next.js App Router
-consumers import them unchanged. Every effect tears its player down on unmount **and**
-on `abc` change.
+The playback cursor is on by default: the sounding notes carry
+`highlightClassName` (default `ava8-cursor`), and since this package ships no CSS,
+one rule in your stylesheet is what turns it on. `currentMs` is a ref-backed
+getter rather than state — abcjs fires timing on every animation frame, and
+publishing that as state would re-render the host subtree sixty times a second.
 
-This component ships as [`example/react/App.tsx`](./example/react/App.tsx).
+`AbcScore` renders without playback; `useAbcScore(ref, abc, opts)` does the same against
+an element you own; `useAbcExport(result)` turns what is on screen into a standalone SVG
+string, a blob, or a print job. Component modules ship `"use client"`, so Next.js App
+Router consumers import them unchanged. Every effect tears its player down on unmount
+**and** on `abc` change.
+
+This component ships as `example/react/App.tsx`.
 
 ## CLI
 
@@ -198,7 +289,8 @@ Bin name `ava8`, compiled to `dist/bin.js`.
 | Verb | Does |
 | --- | --- |
 | `ava8 glyphs` | list the cosmology |
-| `ava8 render <file.abc\|-> [-o out.svg]` | headless SVG via jsdom |
+| `ava8 render <file.abc\|-> [-o out.svg]` | headless standalone SVG via jsdom |
+| `ava8 tunebook <file.abc\|-> -o <dir>` | one SVG per tune of a multi-tune file |
 | `ava8 midi <file.abc\|-> [-o out.mid]` | ABC → MIDI |
 | `ava8 export <glyph> [-o out.mid]` | glyph melody → MIDI |
 | `ava8 symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]` | compose a multi-movement score |
@@ -208,15 +300,36 @@ Bin name `ava8`, compiled to `dist/bin.js`.
 | `--help` / `--version` | |
 
 A `-` file argument reads stdin; omitting `-o` writes stdout. Validation errors exit
-non-zero with the reason on stderr.
+non-zero with the reason on stderr. **An unknown flag is an error** — nothing is
+accepted and then discarded.
 
 ```bash
 ava8 glyphs
 ava8 render tune.abc -o tune.svg
+ava8 render tune.abc --no-responsive --scale 1.5 --staff-width 900 -o big.svg
+ava8 tunebook symphony.abc -o ./score      # tune-1.svg, tune-2.svg, …
 cat tune.abc | ava8 midi - > tune.mid
 ava8 symphony --glyphs spiral,puzzle --tempo 120 --title Probe -o probe.abc
 ava8 serve --port 8480 --data ./melodies
 ```
+
+### Engraving flags — `render` and `tunebook`
+
+| Flag | Does |
+| --- | --- |
+| `--scale <n>` | engraving scale. **abcjs ignores it while responsive is on**, so pass `--no-responsive` too |
+| `--staff-width <n>` | engraved staff width in points, default `740` |
+| `--responsive` / `--no-responsive` | size from a container instead of the staff width. Off by default for a file: a string has no container to be responsive to |
+| `--padding <n>` | engraving margin on all four sides |
+| `--print` | page layout rather than screen layout |
+| `--no-standalone` | omit the `width`/`height` a detached `<svg>` needs. Only for markup you are re-parenting into a container you styled yourself |
+| `--tune-index <n>` | which tune of a multi-tune file to engrave, 0-based |
+| `--selection-color <css>` | note highlight. abcjs hard-codes `#ff0000` otherwise — the worst possible colour on a dark theme |
+| `--all-tunes` | on `render`, behave as `tunebook`. Needs `-o <dir>` |
+
+`ava8 render` on a file holding more than one tune engraves one and **says so on
+stderr**. `ava8 info` reports the count under `Tunes:`. `symphonyToAbc` emits
+multi-tune ABC by design, so this is the common case, not the exotic one.
 
 Two flags reach every verb: `--json` for machine-readable output where it makes sense
 (`glyphs`, `info`, `symphony`), and `--music-data <file>` — also honoured as
@@ -239,6 +352,11 @@ Next.js.
 | `GET /api/glyphs` | the cosmology |
 | `GET /api/health` | `{ok:true, store:'file'\|'memory'\|'upstash', glyphs:n}` |
 | `GET /` | a self-contained player page consuming the bundle over `?abc=` |
+
+The player page has a full transport — play, pause/resume, stop, a seek bar and a
+volume slider — and follows the tune with a cursor. Its render parameters are
+`abcjsRenderParams()` serialised into the page rather than restated there, so the
+page, `ava8 render` and `@miadi/ava8-react` engrave the same ABC the same way.
 
 Storage is an interface, not a vendor:
 
@@ -274,7 +392,7 @@ await server.close()
 
 `fileStore` writes one JSON file per melody and never lets a melody name become a path:
 the file name is a slug plus a truncated SHA-256 of the original name, so a melody called
-`../../etc/passwd` lands inside the data directory like any other. `upstashStore` keeps
+`../../secrets.txt` lands inside the data directory like any other. `upstashStore` keeps
 the prototype's `melody:<name>` keys, refuses empty credentials at construction, and
 imports `@upstash/redis` lazily — absent, it raises `MissingUpstashError` naming the
 specifier instead of a blanket 500.
@@ -299,19 +417,35 @@ answering a missing credential, a malformed melody and a network outage with the
 HTTP 500.
 
 Moving the `jgwill/Ava8` app itself onto these packages, file by file:
-[`rispecs/MIGRATION-from-Ava8-app.md`](./rispecs/MIGRATION-from-Ava8-app.md).
+`rispecs/MIGRATION-from-Ava8-app.md`.
 
 ## Documents
 
+Every one of these ships inside the published tarball.
+
 | Document | Holds |
 | --- | --- |
-| [`rispecs/ABSORPTION-CONTRACT.md`](./rispecs/ABSORPTION-CONTRACT.md) | the frozen four-package API surface and the testing bar |
-| [`rispecs/ava8-umbrella.spec.md`](./rispecs/ava8-umbrella.spec.md) | why this package exists: the distribution the prototype had no way to offer |
-| [`rispecs/MIGRATION-from-Ava8-app.md`](./rispecs/MIGRATION-from-Ava8-app.md) | prototype file → replacement import, one row per file |
-| [`example/README.md`](./example/README.md) | how to run the three consumers |
-| [`../ava8-core/README.md`](../ava8-core/README.md) | the headless music layer |
-| [`../ava8-abcjs/README.md`](../ava8-abcjs/README.md) | the abcjs binding |
-| [`../ava8-react/README.md`](../ava8-react/README.md) | the React components and hooks |
+| `rispecs/ABSORPTION-CONTRACT.md` | the four-package API surface and the testing bar |
+| `rispecs/ava8-umbrella.spec.md` | why this package exists: the distribution the prototype had no way to offer |
+| `rispecs/MIGRATION-from-Ava8-app.md` | prototype file → replacement import, one row per file |
+| `example/README.md` | how to run the three consumers |
+
+The three sibling READMEs are on npm:
+[`@miadi/ava8-core`](https://www.npmjs.com/package/@miadi/ava8-core),
+[`@miadi/ava8-abcjs`](https://www.npmjs.com/package/@miadi/ava8-abcjs),
+[`@miadi/ava8-react`](https://www.npmjs.com/package/@miadi/ava8-react).
+
+## Build and test
+
+```bash
+npm run build   # tsc -p tsconfig.build.json, strict
+npm test        # build, then node --test test/*.test.mjs
+```
+
+Every CLI verb is exercised as a real child process, with assertions on exit codes and
+on the bytes that reach stdout and disk. The server is driven over real HTTP. The
+storage layer runs against a real filesystem. `example/node/compose.mjs` is run as a
+consumer and its output files are parsed back.
 
 ## License
 

@@ -49,12 +49,17 @@ test("no DOM or browser-only global reaches the built output", async () => {
 
 test("midi-writer-js is the only runtime dependency the output imports", async () => {
   const allowed = new Set(["midi-writer-js"])
+  // Static `from "x"` and dynamic `import("x")` alike — 0.2.0 moved the one
+  // dependency to the second form, and the scan has to follow it there.
+  const specifiers = [/from\s+['"]([^'"]+)['"]/g, /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g]
 
   for (const { file, code } of await distSources()) {
-    for (const match of code.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
-      const specifier = match[1]
-      if (specifier.startsWith(".")) continue
-      assert.ok(allowed.has(specifier), `${path.relative(distDir, file)} imports "${specifier}"`)
+    for (const pattern of specifiers) {
+      for (const match of code.matchAll(pattern)) {
+        const specifier = match[1]
+        if (specifier.startsWith(".")) continue
+        assert.ok(allowed.has(specifier), `${path.relative(distDir, file)} imports "${specifier}"`)
+      }
     }
   }
 })
@@ -63,8 +68,9 @@ test("package.json declares exactly the dependency the code uses", () => {
   const pkg = require("../package.json")
 
   assert.equal(pkg.name, "@miadi/ava8-core")
-  assert.equal(pkg.version, "0.1.0")
+  assert.equal(pkg.version, "0.2.0")
   assert.equal(pkg.type, "module")
+  assert.equal(pkg.sideEffects, false, "nothing here runs on import, so a bundler may drop what is unused")
   assert.deepEqual(Object.keys(pkg.dependencies), ["midi-writer-js"])
   assert.equal(pkg.dependencies["midi-writer-js"].startsWith("^3."), true)
   assert.equal(pkg.peerDependencies, undefined, "no react, no abcjs")
@@ -76,6 +82,41 @@ test("package.json declares exactly the dependency the code uses", () => {
   assert.equal(pkg.publishConfig.access, "public")
   assert.deepEqual(pkg.files, ["dist", "README.md", "rispecs"])
   assert.equal(pkg.repository.directory, "packages/ava8-core")
+})
+
+test("package.json carries the metadata a consumer looks for on the npm page", () => {
+  const pkg = require("../package.json")
+
+  assert.equal(typeof pkg.homepage, "string")
+  assert.ok(pkg.homepage.startsWith("https://"), `homepage must be absolute, got ${pkg.homepage}`)
+  assert.equal(typeof pkg.bugs?.url, "string")
+  assert.ok(pkg.bugs.url.startsWith("https://"), `bugs.url must be absolute, got ${pkg.bugs.url}`)
+  assert.equal(typeof pkg.engines?.node, "string", "an ESM-only package has to state its node floor")
+  assert.match(pkg.engines.node, /^>=/)
+  assert.ok(pkg.description.includes("ESM only"), "the CJS wall belongs in the one line npm shows first")
+})
+
+test("README states the ESM-only constraint and links absolutely", async () => {
+  const readme = await readFile(path.join(here, "..", "README.md"), "utf8")
+
+  assert.match(readme, /## 0\.2\.0/, "the breaking change is recorded at the top")
+  assert.match(readme, /ESM only/i)
+  assert.match(readme, /ERR_PACKAGE_PATH_NOT_EXPORTED/, "a CJS consumer deserves the error name in advance")
+  assert.equal(
+    /]\((?!https:|#)/.test(readme.replace(/^\s*\|.*$/gm, "")),
+    false,
+    "relative links 404 on npmjs.com — every link must be absolute",
+  )
+  // Cloudflare's WAF in front of registry.npmjs.org blocks a publish whose
+  // README contains a path-traversal string. `@miadi/ava8` never published for
+  // exactly this reason; the tarball is opaque to the WAF but the README is not.
+  assert.equal(readme.includes("etc/passwd"), false, "this string blocks `npm publish` with a bare 403")
+  assert.equal(
+    /(?:\.\.|%2e%2e)(?:\/|%2f)(?:\.\.|%2e%2e)?(?:\/|%2f)?(?:etc|proc|sys|root|windows|winnt)\b/i.test(readme),
+    false,
+    "a path-traversal sequence into a system directory is what the WAF matches",
+  )
+  assert.match(readme, /npm i @miadi\/ava8-core/, "npm users should not have to translate a pnpm command")
 })
 
 test("the cosmology JSON ships in dist so the built package is self-contained", async () => {
@@ -95,6 +136,8 @@ test("every name the absorption contract freezes is reachable from the package r
     "splitAbcTunes", "joinAbcTunes",
     // notes.ts
     "noteToMidiNumber", "midiNumberToNote", "noteToFrequency", "transposeNote",
+    // abc-notes.ts
+    "abcBodyToNotes", "abcKeyAccidentals",
     // midi.ts
     "notesToMidiBytes",
     // instruments.ts
@@ -115,4 +158,5 @@ test("every name the absorption contract freezes is reachable from the package r
   }
 
   assert.equal(typeof api.InvalidNoteError, "function", "the typed note error is exported")
+  assert.equal(typeof api.UnsupportedAbcError, "function", "so is the typed ABC error")
 })

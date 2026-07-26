@@ -116,10 +116,10 @@ Four exports, three destinations:
 
 ```diff
 -import { exportGlyphAsMidi } from "@/lib/midi-export"
-+import { getGlyph, notesToMidiBytes, instrumentMidiProgram } from '@miadi/ava8-core'
++import { getGlyph, abcBodyToNotes, notesToMidiBytes, instrumentMidiProgram } from '@miadi/ava8-core'
 
 -exportGlyphAsMidi(glyphNotes, currentGlyph, tempo)
-+const bytes = notesToMidiBytes(getGlyph(currentGlyph).notes, {
++const bytes = await notesToMidiBytes(getGlyph(currentGlyph).notes, {
 +  tempo,
 +  program: instrumentMidiProgram(instrumentId),
 +})
@@ -130,6 +130,15 @@ Four exports, three destinations:
 `document.createElement` are browser concerns and stay on the app side of the boundary.
 The prototype's MIDI file carried no program change; passing `program` is new capability,
 not a required argument.
+
+**`notesToMidiBytes` is `async` as of core `0.2.0`** — `await` it, or the `Blob` you
+hand `downloadMidi` wraps a `Promise` and the downloaded file is unopenable. The call
+site must therefore be an `async` handler, which `app/page.tsx:396` already is.
+
+The glyph's `notes` array is one of the two places its melody is written; the other is
+`abcNotation`, and they can disagree. `abcBodyToNotes(getGlyph(id).abcNotation)` gives
+the same sequence transcribed from the notation, with the tune's real rhythm — pass that
+instead of `notes` when the exported MIDI should match the score the reader is looking at.
 
 ### `lib/config.json` → core `ava8Config`
 

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 
 import {
+  abcBodyToNotes,
   buildSymphony,
   getGlyph,
   glyphIds,
@@ -31,36 +32,50 @@ import {
   validateAbc,
 } from '@miadi/ava8'
 
+/**
+ * One melody, written once.
+ *
+ * A glyph carries the tune twice: as ABC text for the score and as a `notes`
+ * array for MIDI. Before `abcBodyToNotes` (core 0.2.0) nothing checked that the
+ * two agreed — you could transpose the ABC and the exported MIDI would keep
+ * playing the old pitches, silently, forever. Here the ABC is the source and
+ * `notes` is derived from it, so they cannot drift.
+ */
+function glyphFromAbc(glyph) {
+  const specs = abcBodyToNotes(glyph.abcNotation)
+  return {
+    ...glyph,
+    notes: specs.filter((spec) => !spec.rest).map((spec) => (Array.isArray(spec.pitch) ? spec.pitch[0] : spec.pitch)),
+  }
+}
+
 /** An original cosmology: three glyphs, two instruments, no Ava8 anywhere. */
 const harbourCycle = {
   glyphs: {
-    lantern: {
+    lantern: glyphFromAbc({
       id: 'lantern',
       name: 'The Lantern Keeps Watch',
       emoji: '🏮',
       color: '#e8a33d',
       description: 'A held light on a wet pier, counting the hours in threes.',
-      notes: ['F4', 'A4', 'C5', 'A4', 'F4', 'C4'],
       abcNotation: 'X:1\nT:The Lantern Keeps Watch\nM:3/4\nL:1/8\nK:F\nF2A2c2|A2F2C4|',
-    },
-    tideline: {
+    }),
+    tideline: glyphFromAbc({
       id: 'tideline',
       name: 'The Tideline Answers',
       emoji: '🌊',
       color: '#2f7f96',
       description: 'The water writes a line, erases it, writes it again.',
-      notes: ['Bb3', 'D4', 'F4', 'Bb4', 'F4', 'D4', 'Bb3'],
       abcNotation: 'X:1\nT:The Tideline Answers\nM:4/4\nL:1/8\nK:Bb\nB,2D2F2B2|F2D2B,4|',
-    },
-    kestrel: {
+    }),
+    kestrel: glyphFromAbc({
       id: 'kestrel',
       name: 'The Kestrel Circles',
       emoji: '🪁',
       color: '#6b4f9e',
       description: 'Six beats to a turn, and the turn never quite closes.',
-      notes: ['E4', 'G4', 'B4', 'E5', 'B4', 'G4', 'E4'],
       abcNotation: 'X:1\nT:The Kestrel Circles\nM:6/8\nL:1/8\nK:Em\nE2G2B2e2|B2G2E4|',
-    },
+    }),
   },
   instruments: {
     glass: {
@@ -117,8 +132,16 @@ if (headers.title !== 'The Harbour Cycle — The Lantern Keeps Watch') {
 }
 
 // 3. Render the whole cycle as one MIDI track, movement after movement.
-const notes = symphony.movements.flatMap((movement) => getGlyph(movement.glyph).notes)
-const midi = notesToMidiBytes(notes, { tempo: 96, program: instrumentMidiProgram('sawtooth') })
+//
+// The note specs are transcribed from the same ABC the score is engraved from,
+// so the MIDI carries the tune's real rhythm — `C2` is a quarter note, `C4` a
+// half — instead of flattening every pitch to one global duration.
+//
+// `notesToMidiBytes` is async as of `@miadi/ava8-core@0.2.0`: `midi-writer-js`
+// is pure CommonJS and now arrives through a dynamic `import()` inside this one
+// function, which is what lets a browser import the package at all.
+const notes = symphony.movements.flatMap((movement) => abcBodyToNotes(getGlyph(movement.glyph).abcNotation))
+const midi = await notesToMidiBytes(notes, { tempo: 96, program: instrumentMidiProgram('sawtooth') })
 
 // 4. Engrave the opening movement. This is the abcjs layer, headless, under node.
 const svg = await renderScoreToSvgString(getGlyph('lantern').abcNotation)

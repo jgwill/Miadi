@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import test, { after, before } from 'node:test'
 
 import { glyphs } from '@miadi/ava8'
-import { createAva8Server, memoryStore, resolveMelodyStore } from '@miadi/ava8/server'
+import { createAva8Server, memoryStore, playerPage, resolveMelodyStore } from '@miadi/ava8/server'
 
 import { removeDir, tempDir } from './helpers/cli.mjs'
 
@@ -150,6 +150,57 @@ test('GET / serves a self-contained player page', async () => {
     assert.match(html, /CreateSynth/)
     assert.doesNotMatch(html, /next\/script|__NEXT_DATA__/, 'no Next.js anywhere in the served page')
   })
+})
+
+test('the player page takes its render defaults from abcjsRenderParams, not from a fourth copy', async () => {
+  const { abcjsRenderParams } = await import('@miadi/ava8-abcjs')
+  const html = playerPage()
+
+  // The library exports these defaults precisely so that this page, `ava8
+  // render` and @miadi/ava8-react cannot disagree. Until 0.2.0 the page
+  // restated them inline and was the fourth independent copy.
+  assert.match(
+    html,
+    new RegExp(`var RENDER_PARAMS = ${JSON.stringify(abcjsRenderParams()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+    'the page must inline abcjsRenderParams(), verbatim',
+  )
+  assert.doesNotMatch(
+    html,
+    /responsive:\s*'resize',\s*add_classes:\s*true,\s*scale:\s*1/,
+    'the inline restatement of the defaults must be gone',
+  )
+
+  // JSON carries no functions, so the empty clickListener — whose presence is
+  // what enables abcjs note selection — has to be put back in the page.
+  assert.equal(JSON.stringify(abcjsRenderParams()).includes('clickListener'), false)
+  assert.match(html, /opts\.clickListener = function \(\) \{\}/)
+})
+
+test('the player page carries a transport and a playback cursor', async () => {
+  const html = playerPage()
+
+  for (const id of ['play', 'pause', 'stop', 'seek', 'volume', 'clock']) {
+    assert.match(html, new RegExp(`id="${id}"`), `the page has no #${id} control`)
+  }
+
+  // Transport, mapped onto abcjs's own MidiBuffer API rather than reimplemented.
+  assert.match(html, /synth\.pause\(\)/)
+  assert.match(html, /synth\.resume\(\)/)
+  assert.match(html, /synth\.seek\(fraction, 'percent'\)/)
+
+  // The cursor: abcjs's TimingCallbacks hands back the engraved note elements.
+  assert.match(html, /new ABCJS\.TimingCallbacks\(/)
+  assert.match(html, /classList\.add\('ava8-playing'\)/)
+  assert.match(html, /\.ava8-playing/, 'the class needs a rule or the cursor is invisible')
+
+  // Volume: abcjs 6.6 has none, so a GainNode is spliced onto the one edge that
+  // exists — exactly what @miadi/ava8-abcjs does one layer down.
+  assert.match(html, /ctx\.createGain\(\)/)
+  assert.match(html, /gainNode\.connect\(ctx\.destination\)/)
+
+  // The soundfont comes from the package's own constant, not a fourth URL.
+  const { defaultSoundFontUrl } = await import('@miadi/ava8-abcjs')
+  assert.match(html, new RegExp(defaultSoundFontUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
 })
 
 test('unknown routes are 404 and the wrong method is 405', async () => {

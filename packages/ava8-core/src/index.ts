@@ -2,8 +2,11 @@
  * `@miadi/ava8-core` — the headless music layer absorbed from `jgwill/Ava8@3cf080a`.
  *
  * No `window`, no `document`, no React. The only runtime dependency is
- * `midi-writer-js`. Everything reachable from this module is part of the frozen
- * absorption contract in `packages/ava8/rispecs/ABSORPTION-CONTRACT.md`.
+ * `midi-writer-js`, and it is reached through a dynamic `import()` inside
+ * `notesToMidiBytes` — evaluating this module touches nothing outside the
+ * package, so a plain browser page can import it. Everything reachable from
+ * this module is part of the frozen absorption contract in
+ * `packages/ava8/rispecs/ABSORPTION-CONTRACT.md`.
  */
 
 export type {
@@ -16,7 +19,13 @@ export type {
   Ava8OscillatorType,
 } from './types.js'
 
-export { Ava8Error, InvalidNoteError, UnknownGlyphError, InvalidMusicDataError } from './errors.js'
+export {
+  Ava8Error,
+  InvalidNoteError,
+  UnknownGlyphError,
+  InvalidMusicDataError,
+  UnsupportedAbcError,
+} from './errors.js'
 
 export type { AbcTuneInfo, AbcHeaderField } from './abc.js'
 export {
@@ -29,9 +38,12 @@ export {
   joinAbcTunes,
 } from './abc.js'
 
+export type { AbcNotesOptions } from './abc-notes.js'
+export { abcBodyToNotes, abcKeyAccidentals } from './abc-notes.js'
+
 export { noteToMidiNumber, midiNumberToNote, noteToFrequency, transposeNote, midiRange } from './notes.js'
 
-export type { MidiRenderOptions } from './midi.js'
+export type { MidiRenderOptions, NoteSpec } from './midi.js'
 export { notesToMidiBytes } from './midi.js'
 
 export { instruments, getInstrumentById, instrumentMidiProgram } from './instruments.js'

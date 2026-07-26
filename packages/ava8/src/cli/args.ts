@@ -6,7 +6,13 @@
  * express `-o`, so this is the smallest thing that can.
  */
 
-/** Flags that consume the next token when written as `--flag value`. */
+/**
+ * Flags that consume the next token when written as `--flag value`.
+ *
+ * A boolean flag is deliberately **not** in here: `--responsive` followed by a
+ * file name must not swallow the file name. Booleans take a value only in the
+ * `--flag=value` form, which the parser reads without needing this set.
+ */
 const VALUE_FLAGS = new Set([
   'o',
   'out',
@@ -18,6 +24,11 @@ const VALUE_FLAGS = new Set([
   'title',
   'instrument',
   'music-data',
+  'scale',
+  'staff-width',
+  'padding',
+  'tune-index',
+  'selection-color',
 ])
 
 export interface ParsedArgs {
@@ -107,4 +118,75 @@ export function numberFlag(args: ParsedArgs, ...names: string[]): number | undef
   const value = Number(raw)
   if (!Number.isFinite(value)) throw new CliUsageError(`--${names[0]} expects a number, got ${JSON.stringify(raw)}`)
   return value
+}
+
+const TRUE_WORDS = new Set(['', 'true', 'yes', 'on', '1'])
+const FALSE_WORDS = new Set(['false', 'no', 'off', '0'])
+
+/**
+ * A three-state boolean: `--flag`, `--flag=false` and `--no-flag` all read here.
+ *
+ * `undefined` means the user said nothing, which is what lets the library's own
+ * default apply instead of this CLI restating it. Before 0.2.0 the display flags
+ * parsed into a `Map` that no verb ever read, so `--no-responsive` and
+ * `--responsive=false` produced byte-identical output with no warning.
+ */
+export function booleanFlag(args: ParsedArgs, name: string): boolean | undefined {
+  if (args.flags.has(`no-${name}`)) {
+    const negated = args.flags.get(`no-${name}`)
+    if (typeof negated === 'string') {
+      throw new CliUsageError(`--no-${name} takes no value — write --${name}=${negated} instead`)
+    }
+    if (args.flags.has(name)) {
+      throw new CliUsageError(`--${name} and --no-${name} contradict each other`)
+    }
+    return false
+  }
+
+  if (!args.flags.has(name)) return undefined
+
+  const value = args.flags.get(name)
+  if (value === true) return true
+  const word = String(value).toLowerCase()
+  if (TRUE_WORDS.has(word)) return true
+  if (FALSE_WORDS.has(word)) return false
+  throw new CliUsageError(`--${name} expects true or false, got ${JSON.stringify(value)}`)
+}
+
+/** A number flag that must also be a non-negative integer. */
+export function integerFlag(args: ParsedArgs, name: string): number | undefined {
+  const value = numberFlag(args, name)
+  if (value === undefined) return undefined
+  if (!Number.isInteger(value) || value < 0) {
+    throw new CliUsageError(`--${name} expects a whole number 0 or greater, got ${value}`)
+  }
+  return value
+}
+
+/**
+ * Refuse a flag this verb does not implement.
+ *
+ * An ignored flag is the worst of the three outcomes — the user believes the
+ * option took effect and the output never says otherwise. `--scale` on
+ * `ava8 render` was accepted and discarded for the whole of 0.1.0.
+ */
+export function assertKnownFlags(args: ParsedArgs, verb: string, allowed: readonly string[]): void {
+  const known = new Set(allowed)
+  for (const name of args.flags.keys()) {
+    if (known.has(name)) continue
+    // `--no-x` is spelled by the user, never stored under `x`.
+    if (name.startsWith('no-') && known.has(name.slice(3))) continue
+    const near = [...known].filter((candidate) => candidate.length > 1 && candidate.startsWith(name.slice(0, 2)))
+    const hint = near.length > 0 ? ` — did you mean ${near.map((n) => `--${n}`).join(', ')}?` : ''
+    throw new CliUsageError(`${verb} does not take --${name}${hint}`)
+  }
+}
+
+/** Refuse trailing junk, which is how `--responsive false` used to disappear. */
+export function assertPositionals(args: ParsedArgs, verb: string, max: number): void {
+  if (args.positionals.length <= max) return
+  const extra = args.positionals.slice(max).map((value) => JSON.stringify(value)).join(', ')
+  throw new CliUsageError(
+    `${verb} takes ${max === 0 ? 'no' : `at most ${max}`} positional argument${max === 1 ? '' : 's'}; got extra: ${extra}`,
+  )
 }

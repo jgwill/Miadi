@@ -131,6 +131,20 @@ export function parseAbcHeaders(abc: string): AbcTuneInfo {
   return info
 }
 
+/**
+ * Everything after the header block — the music, with the headers removed.
+ *
+ * Input that is already a bare body (no header lines at all) comes back
+ * unchanged, so `abcBodyToNotes` accepts a whole tune or just its body.
+ *
+ * Internal: consumed by `src/abc-notes.ts`, not re-exported from the package
+ * root.
+ */
+export function abcBody(abc: string): string {
+  const lines = toLines(abc)
+  return lines.slice(headerBlockEnd(lines)).join('\n')
+}
+
 /** `T:` of the tune, or `undefined`. */
 export function abcTitle(abc: string): string | undefined {
   return parseAbcHeaders(abc).title

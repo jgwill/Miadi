@@ -1,11 +1,12 @@
 {
   "name": "@miadi/ava8-core",
-  "version": "0.1.0",
-  "description": "Headless ABC-notation music core absorbed from jgwill/Ava8: ABC text model, notes<->MIDI, instruments, tempo, a swappable glyph cosmology and symphony composition. No DOM, no React.",
+  "version": "0.2.0",
+  "description": "Headless ABC-notation music core absorbed from jgwill/Ava8: ABC text model, ABC->notes transcription, notes<->MIDI, instruments, tempo, a swappable glyph cosmology and symphony composition. ESM only. No DOM, no React.",
   "publishConfig": {
     "access": "public"
   },
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -37,13 +38,21 @@
     "abc-notation",
     "midi",
     "music",
+    "esm",
     "chaosophia",
     "glyphs"
   ],
+  "homepage": "https://www.npmjs.com/package/@miadi/ava8-core",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/ava8-core"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=18.17"
   },
   "license": "MIT"
 }

@@ -29,7 +29,11 @@ test('toggle() starts the tune and stop() silences it — synth state, not a cal
 
   assert.equal(harness.result.current.isPlaying, true)
   assert.equal(harness.result.current.error, null)
-  assert.equal(harness.result.current.duration, 4, 'duration comes from the tune, via the synth')
+  assert.equal(
+    harness.result.current.durationSeconds,
+    4,
+    'durationSeconds comes from the tune, via the synth — same name as Ava8Player.durationSeconds',
+  )
   assert.equal(fake.sounding(), 1, 'one synth is actually running')
 
   // The whole abcjs lifecycle ran, in the only order abcjs accepts.
@@ -192,7 +196,7 @@ test('AbcPlayer children is a render prop over the whole player state', async ()
       return createElement(
         'output',
         { 'data-transport': '' },
-        `${state.isPlaying ? 'sounding' : 'silent'} ${state.duration}s`,
+        `${state.isPlaying ? 'sounding' : 'silent'} ${state.durationSeconds}s`,
       )
     }),
   )
@@ -205,14 +209,24 @@ test('AbcPlayer children is a render prop over the whole player state', async ()
 
   const latest = states[states.length - 1]
   assert.deepEqual(Object.keys(latest).sort(), [
-    'duration',
+    'currentMs',
+    'durationSeconds',
     'error',
+    'isPaused',
     'isPlaying',
+    'pause',
     'play',
     'ready',
+    'resume',
+    'seek',
+    'setVolume',
     'stop',
     'toggle',
+    'volume',
   ])
+  // The cursor channel travels beside the result, not on it: nothing internal
+  // leaks into the state a consumer destructures.
+  assert.equal(Object.getOwnPropertySymbols(latest).length, 0)
 
   await harness.run(() => latest.play())
   assert.equal(harness.container.querySelector('[data-transport]').textContent, 'sounding 4s')
@@ -220,6 +234,36 @@ test('AbcPlayer children is a render prop over the whole player state', async ()
 
   await harness.unmount()
   assert.equal(fake.sounding(), 0)
+})
+
+test('the wrapper and the nested score are dressed separately', async () => {
+  const { source } = withFake()
+  const harness = await mount(
+    createElement(AbcPlayer, {
+      abc: spiral,
+      source,
+      className: 'transport',
+      style: { gap: '8px' },
+      scoreClassName: 'staff',
+      scoreStyle: { overflowX: 'auto' },
+    }),
+  )
+
+  const wrapper = harness.container.querySelector('[data-ava8-player]')
+  const score = harness.container.querySelector('[data-ava8-score]')
+
+  assert.equal(wrapper.getAttribute('class'), 'transport')
+  assert.equal(wrapper.style.gap, '8px')
+  assert.equal(
+    score.getAttribute('class'),
+    'staff',
+    'the score inside a player was unstylable before 0.2.0',
+  )
+  assert.equal(score.style.overflowX, 'auto')
+  assert.equal(score.style.gap, '', 'and the two sets of styles do not bleed into each other')
+  assert.ok(wrapper.contains(score))
+
+  await harness.unmount()
 })
 
 test('autoPlay starts on mount and follows the tune when abc changes', async () => {

@@ -175,6 +175,101 @@ test('onRendered hands back the RenderResult with the live <svg>', async () => {
   await harness.unmount()
 })
 
+test('renderError replaces the blank box, and can tell an invalid tune from a missing abcjs', async () => {
+  // abcjs itself is broken; the ABC is perfectly good.
+  const broken = withFake({ throwOnRender: true })
+  const shown = []
+  const harness = await mount(
+    createElement(AbcScore, {
+      abc: spiral,
+      source: broken.source,
+      renderError: (message, validation) => {
+        shown.push({ message, validation })
+        return createElement(
+          'p',
+          { 'data-score-error': validation.valid ? 'engine' : 'tune' },
+          message,
+        )
+      },
+    }),
+  )
+
+  const shownEl = harness.container.querySelector('[data-score-error]')
+  assert.ok(shownEl, 'the failure is something a reader can see, not just a data attribute')
+  assert.equal(shownEl.textContent, 'abcjs could not parse this tune')
+  assert.equal(
+    shownEl.getAttribute('data-score-error'),
+    'engine',
+    'the tune validates, so this is not the tune’s fault',
+  )
+  assert.equal(shown[shown.length - 1].validation.valid, true)
+  assert.deepEqual(shown[shown.length - 1].validation.errors, [])
+
+  // And the other way round: a healthy abcjs, a tune that is not a tune.
+  const healthy = withFake()
+  await harness.update(
+    createElement(AbcScore, {
+      abc: 'not an abc file at all',
+      source: healthy.source,
+      strict: true,
+      renderError: (message, validation) =>
+        createElement(
+          'p',
+          { 'data-score-error': validation.valid ? 'engine' : 'tune' },
+          validation.errors.join('; '),
+        ),
+    }),
+  )
+
+  const second = harness.container.querySelector('[data-score-error]')
+  assert.equal(second.getAttribute('data-score-error'), 'tune')
+  assert.match(second.textContent, /X:|K:/, 'and it says what is missing')
+
+  await harness.unmount()
+})
+
+test('warnings and validation are separate: "no title" is not "invalid tune"', async () => {
+  const { source } = withFake()
+  const untitled = 'X:1\nM:4/4\nL:1/8\nK:C\nCDEF|'
+
+  const harness = await renderHook((props) => {
+    const ref = useRef(null)
+    ref.current = props.host
+    return useAbcScore(ref, props.abc, { source })
+  }, { abc: untitled, host: document.body.appendChild(document.createElement('div')) })
+
+  const state = harness.result.current
+  assert.equal(state.ready, true, 'an untitled tune still engraves')
+  assert.equal(state.error, null)
+  assert.equal(state.validation.valid, true, 'and it is a valid tune')
+  assert.ok(
+    state.validation.warnings.some((w) => /T:/.test(w)),
+    'the missing title is a warning, where a consumer can find it',
+  )
+  assert.deepEqual(state.validation.errors, [])
+  assert.deepEqual(state.warnings, [], 'abcjs itself had nothing to complain about')
+
+  await harness.unmount()
+})
+
+test('validation is available before the first engraving lands', async () => {
+  const { source } = withFake()
+  const seen = []
+
+  await renderHook((props) => {
+    const ref = useRef(null)
+    ref.current = props.host
+    const state = useAbcScore(ref, props.abc, { source })
+    seen.push({ ready: state.ready, valid: state.validation.valid })
+    return state
+  }, { abc: spiral, host: document.body.appendChild(document.createElement('div')) }).then(
+    (harness) => harness.unmount(),
+  )
+
+  assert.equal(seen[0].ready, false, 'the first render has nothing engraved yet')
+  assert.equal(seen[0].valid, true, 'and already knows the tune is sound')
+})
+
 test('useAbcScore engraves into a ref the caller owns', async () => {
   const { fake, source } = withFake()
 

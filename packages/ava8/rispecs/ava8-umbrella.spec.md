@@ -83,8 +83,8 @@ cloning anything:
 1. **`import '@miadi/ava8'`** — the whole music model and the abcjs binding in one
    specifier, browser-safe, with React and node behind their own subpaths so a
    node script never installs React and a browser bundle never sees `node:http`.
-2. **`npx ava8 <verb>`** — glyphs, render, midi, export, symphony, serve, init,
-   info. A file argument of `-` reads stdin, no `-o` writes stdout, validation
+2. **`npx ava8 <verb>`** — glyphs, render, tunebook, midi, export, symphony, serve,
+   init, info. A file argument of `-` reads stdin, no `-o` writes stdout, validation
    failures exit non-zero with the reason on stderr. Every verb answers from the
    packages; none of them spawns a build in the caller's working directory.
 3. **`ava8 serve`** — a standalone symphony server on plain node `http`, answering
@@ -123,7 +123,7 @@ state, so a regression toward the old one fails the suite rather than passing
 quietly. `example/node/compose.mjs` builds The Harbour Cycle — three glyphs the
 Ava8 cosmology has never heard of — and exits non-zero if the MIDI it wrote is not
 a real `MThd` file or if a Chaosophia glyph reappears in the output. The
-path-traversal test asserts a melody named `../../etc/passwd` lands inside the data
+path-traversal test asserts a melody named `../../secrets.txt` lands inside the data
 directory. The module-graph test walks the eager imports of `.` and fails if
 `react`, `jsdom` or `node:http` ever appear there.
 
@@ -146,7 +146,7 @@ surface of its own, which is what makes "take only the layer you need" honest.
 `memoryStore` (a `Map`), `fileStore` (one JSON file per melody) and `upstashStore`
 (the prototype's `melody:<name>` keys). `fileStore` never lets a melody name become
 a path: the file name is a slug of `[a-z0-9-]` plus a truncated SHA-256 of the
-original name, so `../../etc/passwd` becomes `etc-passwd-<digest>.json` inside the
+original name, so `../../secrets.txt` becomes `secrets-txt-<digest>.json` inside the
 directory, two names that slug alike still get two files, and the real name lives
 inside the JSON rather than in the file name.
 
@@ -175,15 +175,25 @@ All additive; none removes or renames anything the contract froze.
 | `createAva8Server` accepts `store`, `storeKind`, `env`, `seed`, `logger`, `host` | the ladder is testable without mutating `process.env`, and `host` defaults to `127.0.0.1` rather than every interface |
 | `melodyFileName`, `normalizeMelody`, `resolveMelodyStore`, `glyphSeedMelodies`, `seedIfEmpty`, `playerPage` are exported | they are the security boundary, the validation rule, the selection ladder and the seeding behaviour; each is asserted directly by a test |
 | CLI flags `--json`, `--instrument`, `--host`, `--force`, `--music-data` | machine-readable output, and the cosmology swap the prototype CLI reached for |
+| `ava8 tunebook`, and `render --all-tunes` (0.2.0) | `symphonyToAbc` emits multi-tune ABC as its normal output, and the renderer paints one tune per target element. Without this verb the composition layer's own output was silently truncated |
+| CLI engraving flags `--scale`, `--staff-width`, `--responsive`, `--padding`, `--print`, `--no-standalone`, `--tune-index`, `--selection-color` (0.2.0) | `SvgExportOptions` exists; before this every one of these parsed into a map no verb read |
+| an unknown flag exits 2 rather than being ignored (0.2.0) | an ignored flag is worse than a rejected one — the user believes it took effect and the output never contradicts them |
 | `example/vanilla/index.html` falls back to a CDN engraving on `file://` | browsers block ES modules on `file://` URLs; the page says so and still shows a staff. Served over http, the fallback never fires and every note comes through the package |
 
 ### The proof
 
-`npm test` runs 55 `node --test` assertions: the CLI as a spawned child process
-with real exit codes and real bytes on stdout, the server over real HTTP on an
-ephemeral port, the storage layer against a real filesystem, and
+`npm test` runs 72 `node --test` assertions: every CLI verb as a spawned child
+process with real exit codes and real bytes on stdout and disk, the server over
+real HTTP on an ephemeral port, the storage layer against a real filesystem, and
 `example/node/compose.mjs` as a consumer. The browser pass is the one thing tests
-cannot claim: `example/vanilla/index.html` and `ava8 serve`'s `GET /` were both
-driven in a real Chromium — seven noteheads and twenty-nine `<path>` elements for
-the spiral tune, eight for the crystal, the melody list arriving from
-`/api/melodies`, and a melody saved from the page reaching the store.
+cannot claim, and it was driven in a real Chromium against both
+`example/vanilla/index.html` and `ava8 serve`'s `GET /`:
+
+- seven noteheads for the spiral tune, twenty-four for a six-bar probe, the
+  melody list arriving from `/api/melodies`;
+- `notesToMidiBytes` returning 96 bytes beginning `MThd` **in the browser** —
+  the dynamic `import('midi-writer-js')` that 0.1.0 could not perform at all;
+- the cursor class landing on the sounding notes, the seek bar advancing 0 → 125
+  → 250 → 375 → 500 across a 4.4s tune, pause holding the playhead and resume
+  releasing it, a seek to 80% moving the readout to `0:09 / 0:12`, and stop
+  clearing the highlight and disabling the transport.
