@@ -188,6 +188,48 @@ reference to production substrate without a fresh contract and validation.
   snapshots and TerminalEventContract JSONL per session (e.g. the ep141 herd
   round-trip receipts). Not an episode store.
 
+### The chronicle medicine wheel — one wheel, named explicitly
+
+Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
+
+- `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the ilex wheel, reached over
+  the ssh tunnel started from `miadisabelle/gmtermux/scripts`. `MW_API_URL`
+  defaults to it; set both when spawning a lane so a missing env cannot
+  silently redirect a write.
+
+Two decoys exist and are **not** the chronicle wheel:
+
+- the docker wheel `mw-miadi` / `mw.tail3b11eb.ts.net` driven from
+  `/src/Miadi/.mw` (the `MW_*` vars in this repo's `.env` describe *that*
+  container — image, cert dir, tailscale host — not a write target);
+- `.mw/store/*.jsonl` **inside this repo**. That is the jsonl storage provider
+  catching writes when a process inherits no `MW_API_URL`. Episode nodes
+  appearing in a `git diff` of `.mw/store/nodes.jsonl` are misrouted writes,
+  not records. Re-POST them to the chronicle wheel and revert the file — a
+  store rewrite there can drop an unrelated node on its way in.
+
+Verify before claiming a registration landed:
+
+```bash
+curl -s "$MIADI_CHRONICLE_MW_URL/api/nodes/chronicle:<episode-folder>" | head -c 200
+```
+
+### inquiry-weave — relate, do not copy
+
+Episode ↔ artefact ↔ issue relations are authored with the `inquiry-weave` CLI,
+never by hand-editing yaml or by pasting content between vessels:
+
+```bash
+inquiry-weave status   --episode <num>                  # what is woven, what is stale
+inquiry-weave relate   --artefact <name|path> --episode <num> --issue owner/repo#N
+inquiry-weave register --episode <num> [--dry-run]      # push weaves to the chronicle wheel
+inquiry-weave lineage  --from <num> --to <num> --relation "<sentence>" --reverse --dry-run
+```
+
+Every episode carrying a `source_issue` should reach `register`. A lineage
+relation sentence must read true from **both** doorways, and the proof is the
+link rendering on the `/chronicle` surface — not the yaml edit.
+
 ## Multi-Host Discipline
 * **STATUS:** I did not really followed these branches bellow to the letter but agents might consider that in merging as mostly now works on gaia was used.
 Use host-local working branches where practical:

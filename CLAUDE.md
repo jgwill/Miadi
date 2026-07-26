@@ -284,6 +284,19 @@ herdr agent read <pane> --source recent --lines 120   # on EVERY match
 - `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts only (board
   snapshots, `_conductor_*.jsonl`). The ep141 herd receipts live in
   `/src/_sessiondata/ep141/`; that path is not an episode.
+- `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the chronicle medicine wheel
+  (ilex, over the gmtermux ssh tunnel). `MW_API_URL` defaults to it.
+
+**Never write episode nodes to `.mw/store/*.jsonl` in this repo.** That jsonl
+provider catches writes from any process that inherited no `MW_API_URL`, and the
+`MW_*` entries in `.env` describe the unrelated `mw-miadi` docker container, not
+a write target. If `git diff .mw/store/nodes.jsonl` shows a `chronicle:*` node,
+that is a misrouted write: re-POST it to `$MIADI_CHRONICLE_MW_URL/api/nodes`,
+then revert the file — and check what the rewrite silently dropped.
+
+Relate episodes, artefacts, and issues with the `inquiry-weave` CLI
+(`status` / `relate` / `register` / `lineage`), never by hand-editing yaml. See
+`AGENTS.md` → *The chronicle medicine wheel* for the full rule.
 
 ## EURY / QMD inquiry discipline
 
