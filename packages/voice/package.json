@@ -1,0 +1,50 @@
+{
+  "name": "@miadi/voice",
+  "version": "0.1.0",
+  "description": "Miadi voice layer — Edge-TTS producer, persona/voice map, KV-backed ledger, and the #457 channel adapter (Assembly-Voice absorption).",
+  "license": "MIT",
+  "author": "Miadi",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "schemas",
+    "scripts",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/voice"
+  },
+  "keywords": [
+    "miadi",
+    "voice",
+    "tts",
+    "edge-tts",
+    "assembly-voice",
+    "personas",
+    "channel-adapter"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.38.0"
+  },
+  "optionalDependencies": {
+    "@vercel/blob": "^2.6.1"
+  },
+  "scripts": {
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.json --noEmit",
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-voice-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
