@@ -251,6 +251,48 @@ so on the node path this package publishes the element's own view onto
 `globalThis` for the duration of the call and restores the previous descriptors
 in a `finally`. Importing this package in bare node touches no DOM global at all.
 
+### A score at one moment — `renderScoreFrameToSvgString`
+
+The cursor below runs in a browser, driven by sound. `renderScoreFrameToSvgString`
+asks the same question with no audio, no browser and no `TimingCallbacks`: *what
+does this score look like at 8400 ms?*
+
+```js
+import { renderScoreFrameToSvgString, scoreTimings } from '@miadi/ava8-abcjs'
+
+const timeline = await scoreTimings(abc)
+// [{ index: 0, startMs: 0, durationMs: 333 }, { index: 1, startMs: 333, ... }]
+
+const frame = await renderScoreFrameToSvgString(abc, { atMs: 8400 })
+const first = await renderScoreFrameToSvgString(abc, { noteIndex: 0 })
+```
+
+The note sounding at that moment carries `cursorClassName` (default
+`'ava8-cursor'` — the same class `useAbcCursor` writes in `@miadi/ava8-react`, so
+one stylesheet rule dresses a live cursor and a rendered frame alike). No CSS
+ships with it:
+
+```css
+.ava8-cursor { fill: #e26d5c; stroke: #e26d5c; }
+```
+
+Everything the string forms guarantee still holds, because it is the same code
+producing it: `xmlns`, real `width` / `height`, `responsive` off, `standalone`
+on, and every engraving option above. A frame opens in `<img src>` exactly as a
+plain export does.
+
+| | |
+| --- | --- |
+| `atMs` **or** `noteIndex` | two ways to name one moment. Passing both throws — a caller who believes they are different is about to get the next frame wrong too. |
+| out of range | **not** an error. Before the first note or past the last, you get the score with nothing lit: a film's lead-in and its tail are legitimate frames of the same tune. |
+| neither | the plain export, byte for byte. No moment named, no note lit. |
+| `tempo` | qpm, clamped by core's `clampTempo`, so a frame and `createPlayer({ tempo })` cannot disagree. Omitted means the tune's own `Q:`. |
+
+`scoreTimings` engraves to obtain the numbers — abcjs computes them against the
+elements it drew — but nothing engraved survives the call. Rests are counted:
+abcjs emits them as timing events with real `elements`, a browser cursor moves
+onto them, and `noteIndex` addresses the same sequence a browser cursor walks.
+
 ## Playback
 
 ```js
@@ -371,6 +413,7 @@ Beyond the frozen absorption contract:
 | `resetAbcjsCache`, `getDefaultAbcjsSource` | loader control for tests and for runtime CDN swaps |
 | `defaultSoundFontUrl` | the prototype's hard-coded soundfont, now nameable |
 | `renderTunebook`, `renderTunebookToSvgStrings` | multi-tune ABC, which core emits and this layer used to drop |
+| `renderScoreFrameToSvgString`, `scoreTimings` | the score at a moment, and the timeline it is a moment of — `noteTimings` was declared here and never read |
 | `releaseScoreContainer` | undo abcjs's mutations of a container you own |
 | `clampVolume` | the same 0..1 clamp `setVolume` applies, so a slider can show the value it will get |
 | `Ava8AbcjsError`, `AbcjsLoadError`, `MissingDomError` | typed failures |
@@ -442,7 +485,7 @@ npm run build   # ../../node_modules/.bin/tsc -p tsconfig.build.json, strict, ze
 npm test        # build, then node --test test/*.test.mjs
 ```
 
-73 tests, asserting engraved SVG markup, measured widths, ordered call logs,
+83 tests, asserting engraved SVG markup, measured widths, ordered call logs,
 argument values, audio-graph topology, MIDI bytes and timer state:
 
 - `renderScoreToSvgString` on every glyph in the shipped cosmology, checking
@@ -464,6 +507,11 @@ argument values, audio-graph topology, MIDI bytes and timer state:
 - the cursor built against the tune the reader can see — driven through real
   abcjs, asserting `elements[0][0].isConnected` and `svg.contains(node)` for all
   seven notes
+- seven frames across one tune, each lighting a *different* engraved `<g>` — the
+  `data-index` and the notehead's drawn x coordinate advancing left to right,
+  never a class merely present somewhere in the markup
+- `atMs: 2666` lit and `atMs: 2667` dark, on the boundary abcjs's own `end` event
+  puts there, and `noteIndex: n` byte-for-byte identical to the `atMs` inside it
 - the stale-timer regression: play, stop at 3s, replay, advance past the first
   run's 10s mark, and `isPlaying` is still true
 - pause for an hour, resume, and the tune still has exactly its remaining six

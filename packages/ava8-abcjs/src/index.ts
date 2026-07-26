@@ -64,6 +64,9 @@ export {
   abcjsRenderParams,
 } from './render.js'
 
+export type { ScoreFrameOptions, ScoreTimingEntry, ScoreTimingsOptions } from './frames.js'
+export { renderScoreFrameToSvgString, scoreTimings } from './frames.js'
+
 export type { PlayerOptions, Ava8Player } from './player.js'
 export { createPlayer, stopAllAudio, defaultSoundFontUrl, clampVolume } from './player.js'
 
