@@ -3,9 +3,24 @@
 Governing contract: `packages/ava8/rispecs/ABSORPTION-CONTRACT.md` (frozen API surface).
 Source prototype: `jgwill/Ava8@3cf080a`, branch `main` — read only.
 
-Status: **implemented in v0.1.0** — every name the contract freezes for
-`@miadi/ava8-react` is reachable from the package root, `tsc --strict` is clean,
-and 33 `node --test` cases pass under jsdom + `react-dom/client`.
+Status: **implemented in v0.1.0, revised in v0.2.0, republished at v0.3.0** —
+every name the contract freezes for `@miadi/ava8-react` is reachable from the
+package root, `tsc --strict` is clean, and 71 `node --test` cases pass under
+jsdom + `react-dom/client`.
+
+**Why 0.3.0 carries no source change.** `0.3.0` added time to the two layers
+below this one — `noteTimeline` in core, `renderScoreFrameToSvgString` and
+`scoreTimings` in the abcjs binding. Nothing here needed to change: the cursor
+this package draws is already driven by live playback, and `AbcPlayer`'s render
+prop already hands a consumer the whole `UseAbcPlayerResult`.
+
+It is republished anyway, because `workspace:*` resolves to an **exact** version
+at publish time. Left at `0.2.0`, this package would pin `@miadi/ava8-core@0.2.0`
+while its siblings pinned `0.3.0`, and a consumer installing `@miadi/ava8` would
+receive two copies of core in one tree. Two module instances is not a duplication
+of bytes; it is a duplication of *state* — `loadMusicData()` applied to one is
+invisible to the other, so a cosmology swap would take effect in the CLI and not
+in the component, silently. The version bump is what keeps the cosmology single.
 
 ---
 
