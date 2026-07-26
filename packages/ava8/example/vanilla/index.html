@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@miadi/ava8 — vanilla ESM consumer</title>
+
+<!--
+  A plain page. No framework, no bundler, no build step: this file is the whole
+  application, and it consumes the *built* `@miadi/ava8` over an import map.
+
+  The map points at `dist/` inside this package and at the two sibling packages
+  through `node_modules`, which is how a real consumer's `node_modules` would be
+  laid out. abcjs itself arrives through the package's own `strategy:'cdn'`
+  loader, so nothing has to be mapped for it.
+
+  Serve this directory over http (see example/README.md). Browsers refuse ES
+  modules on `file://` URLs; when that happens the page says so and falls back to
+  a CDN-only engraving so there is still a staff on the screen.
+-->
+<script type="importmap">
+{
+  "imports": {
+    "@miadi/ava8": "../../dist/index.js",
+    "@miadi/ava8-core": "../../node_modules/@miadi/ava8-core/dist/index.js",
+    "@miadi/ava8-abcjs": "../../node_modules/@miadi/ava8-abcjs/dist/index.js",
+    "midi-writer-js": "../../node_modules/@miadi/ava8-core/node_modules/midi-writer-js/build/index.browser.js"
+  }
+}
+</script>
+
+<style>
+  :root { color-scheme: light dark; --ink: #1a1a22; --paper: #fbfbfd; --edge: #d8d8e2; --accent: #5b4bdb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8e8f2; --paper: #14141b; --edge: #2e2e3c; --accent: #9d92ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem 1.25rem 4rem; background: var(--paper); color: var(--ink);
+         font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 52rem; margin: 0 auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 .25rem; }
+  p.sub { margin: 0 0 1.5rem; opacity: .7; font-size: .875rem; }
+  #score { background: #fff; border: 1px solid var(--edge); border-radius: .5rem; padding: .5rem; min-height: 8rem; }
+  #score svg { max-width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+  button, select { font: inherit; color: var(--accent); background: transparent;
+    border: 1px solid var(--accent); border-radius: .375rem; padding: .4rem .85rem; cursor: pointer; }
+  select { color: inherit; border-color: var(--edge); }
+  button:disabled { opacity: .45; cursor: default; }
+  #status { font-size: .8125rem; opacity: .75; min-height: 1.25rem; }
+  #banner { display: none; margin: 0 0 1.25rem; padding: .75rem 1rem; font-size: .8125rem;
+    border: 1px solid var(--edge); border-left: 3px solid var(--accent); border-radius: .375rem; }
+  #banner code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>@miadi/ava8 in a plain page</h1>
+  <p class="sub">No framework, no build step — the built package over an import map.</p>
+
+  <p id="banner"></p>
+
+  <div class="row">
+    <select id="glyph" aria-label="Glyph"></select>
+    <button id="play" type="button" disabled>Play</button>
+    <button id="stop" type="button" disabled>Stop</button>
+  </div>
+
+  <div id="score" aria-label="Score"></div>
+
+  <div class="row"><span id="status">loading @miadi/ava8…</span></div>
+</main>
+
+<script type="module">
+  // If this line never runs, the import map or the module fetch failed — the
+  // classic script at the bottom notices and takes over.
+  window.__ava8ModulesRan = true
+
+  import {
+    getGlyph, glyphIds,
+    renderScore, createPlayer, stopAllAudio, unlockAudio, setDefaultAbcjsSource,
+  } from '@miadi/ava8'
+
+  // abcjs comes from the pinned CDN build the package already knows about, so
+  // this page needs no `node_modules` entry for it.
+  setDefaultAbcjsSource({ strategy: 'cdn' })
+
+  const el = (id) => document.getElementById(id)
+  const status = el('status')
+  const say = (message) => { status.textContent = message }
+
+  let player = null
+
+  for (const id of glyphIds()) {
+    const glyph = getGlyph(id)
+    const option = document.createElement('option')
+    option.value = id
+    option.textContent = `${glyph.emoji}  ${glyph.name}`
+    el('glyph').appendChild(option)
+  }
+
+  async function show(id) {
+    const glyph = getGlyph(id)
+    say(`engraving ${glyph.name}…`)
+
+    if (player) { player.destroy(); player = null }
+    el('play').disabled = true
+    el('stop').disabled = true
+
+    const { svg, warnings } = await renderScore(el('score'), glyph.abcNotation, { responsive: true, scale: 1 })
+    if (!svg) { say('abcjs drew nothing'); return }
+
+    player = await createPlayer(glyph.abcNotation, {
+      instrumentId: 'triangle',
+      tempo: 108,
+      onEnded: () => { el('stop').disabled = true; say('done') },
+      onError: (err) => say(String(err.message ?? err)),
+    })
+
+    el('play').disabled = false
+    say(warnings.length ? `ready — ${warnings.join('; ')}` : `ready — ${player.durationSeconds.toFixed(1)}s`)
+  }
+
+  el('glyph').addEventListener('change', (event) => { show(event.target.value).catch((err) => say(String(err))) })
+
+  el('play').addEventListener('click', async () => {
+    await unlockAudio()          // iOS wants a gesture before any audio starts
+    if (!player) return
+    el('stop').disabled = false
+    say('playing')
+    await player.play()
+  })
+
+  el('stop').addEventListener('click', () => {
+    if (player) player.stop()
+    stopAllAudio()
+    el('stop').disabled = true
+    say('stopped')
+  })
+
+  show(glyphIds()[0]).catch((err) => say(String(err)))
+</script>
+
+<script>
+// file:// fallback. Browsers block ES modules on file:// URLs, so when the
+// module above never ran, this draws the same tune straight from the CDN abcjs
+// build. It is a courtesy, not the example: served over http, this never fires.
+(function () {
+  var SPIRAL = 'X:1\nT:The Spiral Awakens\nM:4/4\nL:1/8\nK:Cmin\nC2E2G2c2|G2E2C4|'
+
+  function fallback() {
+    var banner = document.getElementById('banner')
+    banner.style.display = 'block'
+    banner.innerHTML = 'ES modules are blocked on <code>file://</code> URLs, so the built ' +
+      '<code>@miadi/ava8</code> could not load. Serve this folder over http ' +
+      '(<code>npx http-server packages/ava8</code>) to run the real example. ' +
+      'Below is a CDN-only engraving of the same tune.'
+
+    var script = document.createElement('script')
+    script.src = 'https://cdn.jsdelivr.net/npm/abcjs@6.6.4/dist/abcjs-basic-min.js'
+    script.onload = function () {
+      var visual = ABCJS.renderAbc('score', SPIRAL, {
+        responsive: 'resize', add_classes: true, scale: 1,
+        paddingtop: 0, paddingright: 0, paddingbottom: 0, paddingleft: 0,
+        clickListener: function () {}
+      })[0]
+      var synth = null
+      document.getElementById('status').textContent = 'ready (fallback)'
+      document.getElementById('play').disabled = false
+      document.getElementById('play').onclick = async function () {
+        synth = new ABCJS.synth.CreateSynth()
+        await synth.init({ visualObj: visual, options: {
+          soundFontUrl: 'https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/'
+        } })
+        await synth.prime()
+        await synth.start()
+        document.getElementById('stop').disabled = false
+      }
+      document.getElementById('stop').onclick = function () {
+        if (synth) synth.stop()
+        document.getElementById('stop').disabled = true
+      }
+    }
+    script.onerror = function () {
+      document.getElementById('status').textContent = 'no modules and no network — nothing to engrave'
+    }
+    document.head.appendChild(script)
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(function () { if (!window.__ava8ModulesRan) fallback() }, 250)
+  })
+})()
+</script>
+</body>
+</html>

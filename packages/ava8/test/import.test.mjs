@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import test from 'node:test'
+
+import { packageRoot } from './helpers/cli.mjs'
+
+/**
+ * The root export has to load in a bare node with no DOM and no React. That is
+ * the whole reason `./react` and `./server` are separate subpaths, so it is
+ * asserted rather than assumed.
+ */
+
+const require = createRequire(import.meta.url)
+const pkg = require('../package.json')
+
+test('the package imports itself by name through its exports map', async () => {
+  const ava8 = await import('@miadi/ava8')
+
+  const expected = [
+    // ava8-core
+    'buildSymphony', 'symphonyToAbc', 'symphonyDurationBeats',
+    'glyphs', 'getGlyph', 'glyphIds', 'nextGlyph', 'glyphInstrumentSettings',
+    'instruments', 'getInstrumentById', 'instrumentMidiProgram',
+    'notesToMidiBytes', 'noteToMidiNumber', 'midiNumberToNote', 'noteToFrequency', 'transposeNote',
+    'parseAbcHeaders', 'abcTitle', 'setAbcHeader', 'normalizeAbc', 'validateAbc', 'splitAbcTunes', 'joinAbcTunes',
+    'tempoName', 'clampTempo', 'tempoLimits',
+    'ava8Config', 'loadMusicData', 'resetMusicData', 'defaultMusicData',
+    'Ava8Error', 'InvalidNoteError', 'UnknownGlyphError', 'InvalidMusicDataError',
+    // ava8-abcjs
+    'loadAbcjs', 'setDefaultAbcjsSource', 'getDefaultAbcjsSource', 'resetAbcjsCache',
+    'renderScore', 'renderScoreToSvgString', 'abcjsRenderParams',
+    'createPlayer', 'stopAllAudio', 'defaultSoundFontUrl',
+    'abcToMidiBytes', 'abcToMidiBlob',
+    'getAudioContext', 'unlockAudio', 'isIOSDevice',
+    'abcjsPinnedVersion', 'defaultAbcjsCdnUrl',
+    'Ava8AbcjsError', 'AbcjsLoadError', 'MissingDomError',
+  ]
+
+  const missing = expected.filter((name) => ava8[name] === undefined)
+  assert.deepEqual(missing, [], 'the umbrella must re-export both layers whole')
+
+  // Not just present — usable.
+  assert.equal(ava8.getGlyph('spiral').name, 'The Spiral Awakens')
+  assert.equal(ava8.abcjsPinnedVersion, '6.6.4')
+  assert.equal(ava8.instrumentMidiProgram('triangle'), 73)
+})
+
+test('importing the root export installs no DOM globals and pulls in no React', async () => {
+  await import('@miadi/ava8')
+
+  assert.equal(globalThis.document, undefined, 'no jsdom is built at import time')
+  assert.equal(globalThis.window, undefined)
+  assert.equal(globalThis.React, undefined)
+})
+
+/** Static (eager) specifiers only — a dynamic `import(x)` is not part of the load graph. */
+function staticSpecifiers(source) {
+  const found = new Set()
+  const fromClause = /(?:^|\n)\s*(?:import|export)[^'"\n]*\bfrom\s*['"]([^'"]+)['"]/g
+  const bareImport = /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g
+  for (const pattern of [fromClause, bareImport]) {
+    let match
+    while ((match = pattern.exec(source)) !== null) found.add(match[1])
+  }
+  return [...found]
+}
+
+test('nothing in the eager module graph of "." reaches for react, react-dom or jsdom', async () => {
+  const entries = {
+    '@miadi/ava8-core': resolve(packageRoot, '../ava8-core/dist/index.js'),
+    '@miadi/ava8-abcjs': resolve(packageRoot, '../ava8-abcjs/dist/index.js'),
+  }
+
+  const seen = new Set()
+  const bare = new Set()
+  const queue = [resolve(packageRoot, 'dist/index.js')]
+
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (seen.has(file)) continue
+    seen.add(file)
+
+    const source = await readFile(file, 'utf8')
+    for (const specifier of staticSpecifiers(source)) {
+      if (specifier.startsWith('.')) {
+        queue.push(resolve(dirname(file), specifier))
+        continue
+      }
+      bare.add(specifier)
+      if (entries[specifier]) queue.push(entries[specifier])
+    }
+  }
+
+  assert.ok(seen.size > 10, `the walk should have visited the whole graph, it saw ${seen.size} files`)
+  assert.deepEqual(
+    [...bare].sort(),
+    ['@miadi/ava8-abcjs', '@miadi/ava8-core', 'midi-writer-js'],
+    'the browser-facing entry may depend on exactly these three',
+  )
+  for (const forbidden of ['react', 'react-dom', 'jsdom', 'next', 'abcjs', '@upstash/redis', 'node:http', 'node:fs']) {
+    assert.ok(!bare.has(forbidden), `"${forbidden}" must not be an eager dependency of the root export`)
+  }
+})
+
+test('the server subpath loads on its own and exports the storage layer', async () => {
+  const server = await import('@miadi/ava8/server')
+
+  for (const name of [
+    'createAva8Server', 'resolveMelodyStore', 'defaultAva8Port', 'defaultAva8Host',
+    'memoryStore', 'fileStore', 'upstashStore', 'normalizeMelody', 'melodyFileName',
+    'glyphSeedMelodies', 'seedIfEmpty', 'playerPage',
+    'Ava8ServerError', 'InvalidMelodyError', 'MissingUpstashError',
+  ]) {
+    assert.equal(typeof server[name] !== 'undefined', true, `@miadi/ava8/server is missing ${name}`)
+  }
+
+  assert.equal(server.defaultAva8Port, 8480)
+  assert.equal(server.defaultAva8Host, '127.0.0.1')
+  assert.deepEqual(server.glyphSeedMelodies().map((m) => m.name), [
+    'The Spiral Awakens',
+    'The Puzzle Connects',
+    'The Feather Flies',
+    'The Crystal Preserves',
+  ])
+})
+
+test('the react subpath re-exports @miadi/ava8-react whole', async () => {
+  const react = await import('@miadi/ava8/react')
+
+  assert.deepEqual(Object.keys(react).sort(), [
+    'AbcPlayer',
+    'AbcScore',
+    'Ava8Provider',
+    'useAbcPlayer',
+    'useAbcScore',
+    'useAva8',
+    'useGlyphs',
+  ])
+  for (const name of Object.keys(react)) {
+    assert.equal(typeof react[name], 'function', `${name} should be a component or a hook`)
+  }
+
+  // Reaching `./react` is what pulls React in; the root export above did not.
+  const root = await import('@miadi/ava8')
+  assert.equal(root.AbcPlayer, undefined, 'React must not leak into the root export')
+})
+
+test('the manifest declares the subpaths and the binary the contract froze', () => {
+  assert.deepEqual(Object.keys(pkg.exports), ['.', './react', './server', './package.json'])
+  assert.equal(pkg.exports['.'].import, './dist/index.js')
+  assert.equal(pkg.exports['./react'].import, './dist/react.js')
+  assert.equal(pkg.exports['./server'].import, './dist/server/index.js')
+  assert.equal(pkg.bin.ava8, 'dist/bin.js')
+  assert.equal(pkg.type, 'module')
+
+  // React is optional, so a node consumer never installs it.
+  assert.equal(pkg.peerDependenciesMeta.react.optional, true)
+  assert.equal(pkg.peerDependenciesMeta['react-dom'].optional, true)
+  assert.ok(pkg.optionalDependencies['@upstash/redis'], '@upstash/redis is optional, not required')
+  assert.equal(pkg.dependencies.react, undefined)
+})
+
+test('dist/bin.js is a node program with a shebang', async () => {
+  const source = await readFile(resolve(packageRoot, 'dist/bin.js'), 'utf8')
+  assert.ok(source.startsWith('#!/usr/bin/env node\n'), 'the shebang must survive compilation')
+})
