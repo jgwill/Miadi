@@ -83,8 +83,8 @@ cloning anything:
 1. **`import '@miadi/ava8'`** — the whole music model and the abcjs binding in one
    specifier, browser-safe, with React and node behind their own subpaths so a
    node script never installs React and a browser bundle never sees `node:http`.
-2. **`npx ava8 <verb>`** — glyphs, render, tunebook, midi, export, symphony, serve,
-   init, info. A file argument of `-` reads stdin, no `-o` writes stdout, validation
+2. **`npx ava8 <verb>`** — glyphs, render, tunebook, frames, midi, export, symphony,
+   serve, init, info. A file argument of `-` reads stdin, no `-o` writes stdout, validation
    failures exit non-zero with the reason on stderr. Every verb answers from the
    packages; none of them spawns a build in the caller's working directory.
 3. **`ava8 serve`** — a standalone symphony server on plain node `http`, answering
@@ -176,18 +176,70 @@ All additive; none removes or renames anything the contract froze.
 | `melodyFileName`, `normalizeMelody`, `resolveMelodyStore`, `glyphSeedMelodies`, `seedIfEmpty`, `playerPage` are exported | they are the security boundary, the validation rule, the selection ladder and the seeding behaviour; each is asserted directly by a test |
 | CLI flags `--json`, `--instrument`, `--host`, `--force`, `--music-data` | machine-readable output, and the cosmology swap the prototype CLI reached for |
 | `ava8 tunebook`, and `render --all-tunes` (0.2.0) | `symphonyToAbc` emits multi-tune ABC as its normal output, and the renderer paints one tune per target element. Without this verb the composition layer's own output was silently truncated |
+| `ava8 frames`, with `--fps`, `--from`, `--to`, `--cursor-class` (0.3.0) | `renderScoreFrameToSvgString` answers "this score at this millisecond" and answers it one frame at a time; a sequence is a directory, and a directory of numbered standalone SVGs is a shape this CLI already had. The contract froze `tunebook`'s split across space and said nothing about time, so the verb is additive — and without it the abcjs layer's new capability is reachable only by writing the loop, which is the "knowledge that cannot leave the building" this package exists to end |
 | CLI engraving flags `--scale`, `--staff-width`, `--responsive`, `--padding`, `--print`, `--no-standalone`, `--tune-index`, `--selection-color` (0.2.0) | `SvgExportOptions` exists; before this every one of these parsed into a map no verb read |
 | an unknown flag exits 2 rather than being ignored (0.2.0) | an ignored flag is worse than a rejected one — the user believes it took effect and the output never contradicts them |
-| `example/vanilla/index.html` falls back to a CDN engraving on `file://` | browsers block ES modules on `file://` URLs; the page says so and still shows a staff. Served over http, the fallback never fires and every note comes through the package |
+| `example/vanilla/index.html` writes its import map at load time, from probed candidates, and loads `example/vanilla/app.js` | an import map has one target per specifier and no fallbacks, but npm and yarn hoist `node_modules` where pnpm nests it — a written-out map is correct under one installer and 404s under the other. The map must therefore be built after the layout is known, and a module script cannot be in the document before it |
+| `example/vanilla/index.html` falls back to a CDN engraving, loudly labelled | when a package path cannot be reached the page names the specifier and every path it tried, and when the page really is on `file://` it says that instead. It still draws a staff so the screen is not blank, marked in the banner and above the score as **not** `@miadi/ava8` — 0.2.0 blamed `file://` for every failure and labelled nothing, so a broken install looked like a working package |
+
+### 0.3.0 — the score in motion
+
+`ava8 frames <file.abc|-> -o <dir> [--fps n] [--from ms] [--to ms]
+[--cursor-class c] [--tempo bpm]` writes one standalone SVG per frame, the note
+sounding at that frame's moment carrying the cursor class.
+
+**Why the verb is here and not one layer down.** `@miadi/ava8-abcjs` gained the
+capability — `renderScoreFrameToSvgString` and `scoreTimings` are its work,
+because a frame needs the `visualObj` and the engraved elements, and that layer
+is the only one that owns both. What it gained is a function that answers about
+**one** moment. A person who wants to watch a score play has a tune, not a
+moment, and the distance between those two is a loop, a directory, a padding
+rule, a frame count derived from the tune's own length and a decision about what
+happens before the first note. Writing that loop is exactly the "install the
+package and then write the part that makes it usable" condition this package was
+created to close — the same condition `serve` closed for `next start` and
+`tunebook` closed for multi-tune ABC. A capability that can only be reached by
+writing the loop yourself has not left the building.
+
+The symmetry with `tunebook` is what says the verb was already implied rather
+than invented for a film: `tunebook` splits one ABC file across space, `frames`
+splits it across time, and both write a numbered directory of standalone SVGs
+under the same `-o <dir>` contract, the same `mkdir -p`, the same
+padding-to-the-digit-width-of-the-count rule and the same engraving flags. Where
+they part, they part for a reason that is stated: `tunebook` lists its written
+paths on stdout, and `frames` does not, because a tunebook is the handful of
+tunes a person wrote and a frame run is `fps × duration` of them — 2700 lines is
+not a summary, and the zero-padded names already carry the ordering that
+`frame-%03d` and a shell glob need.
+
+Two constraints hold the verb to its layer. The frame count is asked of the tune
+— `scoreTimings`' last entry, the same arithmetic the cursor lands on — so a
+default run ends where the score ends rather than where this CLI guessed. And
+each frame's moment is computed from its own index, never by adding an interval
+to the previous one: `1000 / 30` is not representable, and 2700 accumulations of
+that rounding put the cursor on the wrong note near the end of a long tune.
+
+**Nothing here encodes video.** No rasteriser, no `ffmpeg`, no headless browser.
+`frames` writes SVG exactly as `render` and `tunebook` do, and the frame sequence
+is the archival master precisely because it is still vector. Encoding belongs to
+whoever is making the film.
 
 ### The proof
 
-`npm test` runs 72 `node --test` assertions: every CLI verb as a spawned child
+`npm test` runs 86 `node --test` assertions: every CLI verb as a spawned child
 process with real exit codes and real bytes on stdout and disk, the server over
-real HTTP on an ephemeral port, the storage layer against a real filesystem, and
-`example/node/compose.mjs` as a consumer. The browser pass is the one thing tests
-cannot claim, and it was driven in a real Chromium against both
-`example/vanilla/index.html` and `ava8 serve`'s `GET /`:
+real HTTP on an ephemeral port, the storage layer against a real filesystem,
+`example/node/compose.mjs` as a consumer, and the vanilla example's candidate
+paths resolved against a **planted** hoisted `node_modules` as well as a nested
+one — the assertion that was missing while the shipped page only ever worked
+under pnpm. `frames` is asserted the same way and one step further: the twenty
+frames of a tune at 4 fps are read back off disk, re-parsed for their SVG
+namespace, and the highlighted note's engraved x position is required to walk all
+seven notes rightwards across the sequence. A frame run whose cursor never moved
+would satisfy "the class is present" and is what that assertion refuses. The browser pass is the one thing tests cannot claim, and it was
+driven in a real Chromium against `example/vanilla/index.html` — served from a
+synthetic npm-hoisted install tree, from `packages/`, and from `packages/ava8`,
+each resolving a different map — and against `ava8 serve`'s `GET /`:
 
 - seven noteheads for the spiral tune, twenty-four for a six-bar probe, the
   melody list arriving from `/api/melodies`;
