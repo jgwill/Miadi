@@ -10,6 +10,12 @@ The ritual is specified at rispecs/mino-session-ritual/SPEC.md. Walk it sunwise.
   that would make you act differently is there; a rule buried in a script
   header or in an old day file is a rule you will never meet.
   Then read the newest file in docs/days/ — that is the last session's close.
+  Then run scripts/stc-outstanding.sh — what the seat left owed. A draft
+  nobody sent and a lane nobody finished both vanish silently otherwise.
+  Four states: waiting on a human, in flight, ORPHANED (delegated, lane
+  gone, no receipt — the one that used to disappear), and drafted-not-sent.
+  Report it to William before anything else; it is usually where the day
+  actually starts. See .stc/README.md for what resolves each state.
   Then skim the two or three newest files under /home/mia/workspace/.mino/ —
   the previous sessions' lived experience: what William actually said, what
   was handed off, what is still in flight (.mino/threads/INDEX.md is the

@@ -34,7 +34,29 @@ the delegation, taken together. What is written now is an **intermediary form**
 that works, not a finished constitution. Until that revision: amend these files
 rather than starting a parallel convention beside them, and add the line here.
 
-## 2026-07-27 · day 03
+## 2026-07-27 · day 03 (afternoon)
+
+- **`.stc/` is a ledger of obligations, and it gets swept at EAST.** A draft nobody
+  sent and a lane nobody finished both used to vanish. `scripts/stc-outstanding.sh`
+  reports four states — waiting-on-a-human, in-flight, **orphaned** (delegated, lane
+  gone, no receipt), and drafted-not-sent. A draft nags until moved to
+  `.stc/drafts/sent/`.
+  → `scripts/stc-outstanding.sh` · `.stc/README.md` · primer *EAST*
+- **Never trust a spawn's own response for the pane id.** `herdr agent start`'s shape
+  varies by version; reading it wrong reports "the agent did not start" about one that
+  started fine — and a false negative on a spawn invites a second lane over a live one.
+  Ask `herdr agent list` by label.
+  → `scripts/stc-dispatch-work.sh`
+- **A session record is not a request.** Auto-filed session issues carry no desired
+  outcome by construction; three reached a seat in nine minutes. Skipped by body shape,
+  not by repository. Which handle routes where remains policy.
+  → `.github-hooks/issues`
+- **A seat's own filing re-steers that seat.** There is no author check anywhere.
+  Observed live: issue #564 was filed and immediately steered its author. Record it as
+  such rather than re-triaging your own work as a fresh observation.
+  → open · `rispecs/stc-delegation/SPEC.md`
+
+## 2026-07-27 · day 03 (morning)
 
 - **A mention means do it or delegate it now — not chart it and stop.** The postamble
   used to end "report the key you wrote and stop", so every mention produced a correct
