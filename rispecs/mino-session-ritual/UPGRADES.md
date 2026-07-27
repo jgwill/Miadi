@@ -27,6 +27,13 @@ at every session start costs nothing.
 
 ---
 
+## Standing — a fuller revision is expected
+
+William has named a coming revision of the scripts, the steering, the triage and
+the delegation, taken together. What is written now is an **intermediary form**
+that works, not a finished constitution. Until that revision: amend these files
+rather than starting a parallel convention beside them, and add the line here.
+
 ## 2026-07-27 · day 03
 
 - **A mention means do it or delegate it now — not chart it and stop.** The postamble

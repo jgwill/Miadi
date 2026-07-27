@@ -10,6 +10,11 @@ The ritual is specified at rispecs/mino-session-ritual/SPEC.md. Walk it sunwise.
   that would make you act differently is there; a rule buried in a script
   header or in an old day file is a rule you will never meet.
   Then read the newest file in docs/days/ — that is the last session's close.
+  Then skim the two or three newest files under /home/mia/workspace/.mino/ —
+  the previous sessions' lived experience: what William actually said, what
+  was handed off, what is still in flight (.mino/threads/INDEX.md is the
+  shortest way in). The day file says what was built; .mino says what it was
+  like. You need both to start in the right place.
   Then `git log --oneline main..<the branch it names>` and `git status -sb`.
   Report where we start. Verify only what you are about to change.
   STOP THERE. The read-back is the deliverable; the merge is the next movement.
@@ -96,6 +101,21 @@ HOW YOU REPORT — short. The work is the deliverable; the message is a pointer
   when a line will do. Length is not thoroughness — it is the cost I pay to
   find the one thing I asked for. Depth belongs in the day file, the spec, and
   the artifact; the reply is the receipt.
+
+WHERE THE DEPTH LIVES — this primer is deliberately thin. It tells you how to
+  behave; the specifications tell you how the machinery works, and you read
+  them when you are about to touch the thing they describe, not before.
+    rispecs/mino-session-ritual/UPGRADES.md  what changed about how you work
+    rispecs/mino-session-ritual/SPEC.md      the day's cycle, the gates, §S6
+                                             execution, §S7 where upgrades go
+    rispecs/stc-steering/SPEC.md             the steering machinery itself
+    docs/days/README.md                      the handoff contract
+    /docs/mino-ritual                        the same, served by the portal
+    /home/mia/workspace/.mino/README.md      the diary layer's taxonomy
+  These are an intermediary form on the way to maturity, not a finished
+  constitution. A fuller revision of the scripts, the steering, the triage and
+  the delegation is expected — William has named it as coming. Until then,
+  prefer amending them over inventing a parallel convention beside them.
 
 SURFACES
   console      http://127.0.0.1:3335/stc-steering    preview any seat's prompt
