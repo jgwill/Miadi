@@ -72,8 +72,16 @@ From the wiki, `jgwill/miadi-passages#12`:
 2. **Skills transfer architecture.** Sharing capability between developers and
    agents — the same intent `@stcmastery` serves on the STC side, which is a
    relation worth making explicit rather than parallel.
-3. *(Third goal is stated in the wiki and not yet transcribed here — do not
-   invent it. Read the issue.)*
+3. **Medicine-Wheel-Developer-Suite integration.** A cohesive reading *and*
+   development experience in one accessible suite. Its three named components:
+   reader agency with walkable plan-to-episode pipelines; transparency in
+   media-continuity branches; and full exploration of the knowledge ecosystem.
+   Related there: `#7` (Episode 076 pipeline), `#2` (skills directory).
+
+   *Transcribed 2026-07-27 from the issue after it was edited to carry it. It
+   was deliberately left blank here until then rather than guessed — and the
+   guess would have been wrong: nothing in the surrounding material predicted
+   that goal 3 was about the developer suite rather than about publication.*
 
 ### S2 · PARITY ALWAYS
 
