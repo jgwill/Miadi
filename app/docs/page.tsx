@@ -1,6 +1,7 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Docs — Miadi",
   description: "Every documentation surface in the Miadi platform.",
 }
@@ -13,6 +14,12 @@ interface DocsSurface {
 }
 
 const SURFACES: DocsSurface[] = [
+  {
+    href: "/docs/mino-ritual",
+    label: "The Mino Session Ritual",
+    desc: "How the STC steering seat opens, works, and closes a day — four movements walked sunwise, a primer that costs one paste, and the rebuild gate that keeps a finished-sounding report honest.",
+    accent: "emerald",
+  },
   {
     href: "/docs/webweave",
     label: "Webweave",
