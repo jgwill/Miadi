@@ -36,6 +36,20 @@ rather than starting a parallel convention beside them, and add the line here.
 
 ## 2026-07-27 · day 03 (evening)
 
+- **A lane going quiet is not evidence it finished.** Check the worktree, not the
+  transcript: `git status --short`, `git log @{u}..`, `gh pr view --json state,mergeable`,
+  `herdr agent list`. Both of today's lanes passed — 0 unpushed, both PRs mergeable.
+  → `rispecs/stc-delegation/SPEC.md` §S3b
+- **Briefs live in `.stc/briefs/`, never only in the target worktree.** A brief written
+  into someone else's tree is provenance that dies with the worktree, and worktrees are
+  temporary by design.
+  → `rispecs/stc-delegation/SPEC.md` §S3b
+- **Fork issues: fix upstream, push, verify on the running system, then offer the
+  cherry-pick** — sha, paste-ready line, and what to re-verify downstream. **Never close
+  their issue.** Upstream fixed its own copy; whether the fork's is fixed is the fork's
+  to say. The fix travels upstream first and is *offered* down — never applied directly
+  to the fork, which gives one change two histories and no owner.
+  → `rispecs/stc-delegation/SPEC.md` §S3c
 - **`miadisabelle/mightyeagle` is a deliberate fork on eury (Jerry's machine), not upstream.**
   Its purpose is supplying musical composition for a film demonstration, due end of
   week 2026-07-27. Issues from it are adjacent to `jgwill/Miadi#470`, not duplicates —

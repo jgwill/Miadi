@@ -143,6 +143,63 @@ methods including `workspace.create`, `tab.create`, `pane.split`, `agent.start`,
 `agent.send`, `events.subscribe`. It can do all of this. Nothing in Miadi asks
 it to over HTTP.
 
+### S3b · Closing the cycle — a lane is not done when it stops
+
+An agent going quiet is not evidence of completion. Before a delegation is
+called finished, four things are checked **in the lane's worktree**, not
+inferred from the transcript:
+
+```
+git -C <worktree> status --short          # nothing uncommitted that matters
+git -C <worktree> log --oneline @{u}..    # nothing unpushed
+gh pr view <n> --json state,mergeable     # the PR exists and can land
+herdr agent list                          # what the agent's status actually says
+```
+
+Audited 2026-07-27 for both of the day's lanes: zero unpushed commits each,
+both PRs `OPEN` and `MERGEABLE`, agents `idle` and `done`. The only uncommitted
+files were the briefs themselves.
+
+**Briefs live in one place.** `.stc/briefs/<label>.md` in this repo, never only
+in the target worktree. A brief written into someone else's tree is provenance
+that disappears with the worktree — and the worktree is temporary by design.
+`stc-dispatch-work.sh` already writes there; hand-written briefs get copied
+there too.
+
+### S3c · Fork issues — fix upstream, then invite the cherry-pick
+
+A fork sends work upstream as issues. The fork is often on another machine,
+with another owner and its own deadline (`miadisabelle/mightyeagle` on eury is
+the standing example). It must not be blocked waiting for an upstream release,
+and upstream must not have the fix applied twice in two shapes.
+
+The cycle, in order:
+
+1. **Fix upstream**, in the session's own feature branch. Upstream is where the
+   fix belongs, because it is where the next consumer will look for it.
+2. **Push, and verify against the running system** — the rebuild gate applies;
+   a fix reported from the source tree is not a fix.
+3. **Comment on the fork's issue with the commit to take**, so the fork can move
+   now rather than when upstream next releases. Draft it; a human sends it. The
+   comment carries three things and nothing else:
+   - the **exact sha** and the branch it is on,
+   - the **cherry-pick line**, ready to paste,
+   - what to **verify after** applying, in the fork's own environment — because
+     a fix that holds upstream can meet a different reality downstream.
+
+```
+git fetch <upstream-remote> <branch>
+git cherry-pick <sha>
+```
+
+4. **Do not close the fork's issue.** Upstream fixed its own copy; whether the
+   fork's copy is fixed is the fork's to say. Closing on their behalf claims a
+   verification that was never run on their machine.
+
+The direction matters and is easy to get backwards: **the fix travels upstream
+first and is offered downstream** — never applied directly to the fork by
+upstream, which would give one change two histories and no owner.
+
 ### S4 · What must not be mistaken for a working capability
 
 There is a chain from HTTP to a created workspace, and it must be named plainly
