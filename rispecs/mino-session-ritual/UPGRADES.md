@@ -36,6 +36,26 @@ rather than starting a parallel convention beside them, and add the line here.
 
 ## 2026-07-27 · day 03 (evening)
 
+- **"90-second animation" was a number belonging to no artifact.** There are two pieces:
+  *The Wheel's Restoration* (gaia, **75s**, Claude Design, self-contained HTML, **not a
+  video**) and *At the Fire* (eury, **96.3s**, H.264+AAC, manim-video). Conflating them
+  put a false duration into an episode. Check the scene list, not the folder name.
+  → episode 300 `episode.yaml` · `rispecs/miadi-plugin-media/SPEC.md`
+- **A minified-identifier grep is not evidence of a dependency.** Two committed `.mino`
+  documents call a bundle a "d3 animation player" on 807 `d3` substring hits. It is
+  `@babel/standalone` 7.29.0; the real sources contain zero `d3`. Decompress before
+  claiming.
+  → `~/workspace/.mino/handoff/260726-book-from-a-chronicle-consensus.md` (uncorrected)
+- **gaia can make the music but not the film.** abcMIDI, fluidsynth + 3 soundfonts, sox,
+  midicsv, ffmpeg and `edge_tts` are all present; `manim` and `lilypond` are not. LaTeX
+  *is* installed — half of Manim's stack — which makes "it nearly works" the easy wrong
+  conclusion.
+  → `~/.hermes/skills/miadi/william-short-animation-pre-production/SKILL.md`
+- **The `miadi` Hermes plugin has zero media vocabulary** — 25 media terms, 0 hits across
+  680 lines. It also reports `routed: true` without ever checking the agent started, the
+  same defect this seat hit twice in its own dispatcher. Recommendations add a job /
+  artifact / completion layer and nothing that renders.
+  → `rispecs/miadi-plugin-media/SPEC.md`
 - **The chart store resets between sessions.** The MCP `--memory-path` carries the
   session uuid, so a new session opens an empty file and `list_active_charts` returns
   nothing — the charts are not lost, they are unreachable by the tool that made them,
