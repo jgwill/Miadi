@@ -173,18 +173,35 @@ echo "agent started: $AGENT"
 #
 # The loop matters: a lane that holds an unsubmitted brief looks alive and does
 # nothing, which is worse than a lane that failed to start.
-sleep 4
 POINTER="Read ${BRIEF} and carry it out. It is a work brief triaged from a GitHub mention. Verify its claims before acting on them, and report the key you write at the end."
-herdr pane run "$AGENT" "$POINTER" >/dev/null 2>&1
 
+agent_status() {
+  herdr agent list 2>/dev/null \
+    | jq -r --arg n "$LABEL" '.result.agents[]? | select(.name == $n) | .agent_status' | head -1
+}
+
+# Wait for the composer to exist before typing at it. A fixed sleep is a guess,
+# and on 2026-07-27 it guessed wrong: `pane run` fired while claude was still
+# booting, the text landed nowhere, and three Enters were then pressed on an
+# empty composer. The agent sat idle holding nothing at all.
+for _ in 1 2 3 4 5 6 7 8; do
+  [ "$(agent_status)" = "idle" ] && break
+  sleep 2
+done
+
+# Deposit, then confirm the text is actually there, then submit. Two different
+# failures wear the same face — "never arrived" and "arrived unsubmitted" both
+# look like an idle agent — so check which one before pressing Enter at it.
 SUBMITTED=0
 for _ in 1 2 3; do
+  herdr pane run "$AGENT" "$POINTER" >/dev/null 2>&1
   sleep 3
+  if ! herdr pane read "$AGENT" --source visible --lines 40 2>/dev/null | grep -q "$(basename "$BRIEF")"; then
+    continue   # text never landed — re-deposit rather than submit emptiness
+  fi
   herdr agent send "$AGENT" "$(printf '\r')" >/dev/null 2>&1
   sleep 4
-  STATUS=$(herdr agent list 2>/dev/null \
-           | jq -r --arg n "$LABEL" '.result.agents[]? | select(.name == $n) | .agent_status' | head -1)
-  if [ "$STATUS" = "working" ]; then SUBMITTED=1; break; fi
+  if [ "$(agent_status)" = "working" ]; then SUBMITTED=1; break; fi
 done
 
 if [ "$SUBMITTED" != "1" ]; then
