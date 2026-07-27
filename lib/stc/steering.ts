@@ -482,6 +482,34 @@ export function recordDispatch(record: DispatchRecord): void {
   }
 }
 
+/** How long an identical (bot, repository, issue) dispatch suppresses the next.
+ *  One GitHub action fans out into several events — issue #12 of
+ *  jgwill/miadi-passages produced three dispatches in 1.6 seconds (assigned,
+ *  assigned again 15ms later, then opened), all writing the SAME triage key.
+ *  The seat was asked three times and only the last answer survived; the other
+ *  two were destroyed before anyone read them. */
+const DEBOUNCE_MS = Number.parseInt(process.env.STC_DISPATCH_DEBOUNCE_MS || '120000', 10);
+
+/** Has an identical dispatch already gone out inside the window?
+ *  Identity is (bot, repository, issue) — deliberately NOT the action, because
+ *  the whole point is that one act produces several actions that share a key. */
+export function recentlyDispatched(
+  bot: string,
+  repository: string,
+  issueNumber: string,
+  nowMs: number,
+): DispatchRecord | null {
+  if (!(DEBOUNCE_MS > 0)) return null;
+  for (const r of readDispatches(60)) {
+    if (!r.dispatched || r.dryRun) continue;
+    if (r.bot !== bot || r.repository !== repository) continue;
+    if ((r.issueNumber || '') !== (issueNumber || '')) continue;
+    const t = Date.parse(r.timestamp);
+    if (Number.isFinite(t) && nowMs - t < DEBOUNCE_MS) return r;
+  }
+  return null;
+}
+
 export function readDispatches(limit = 50): DispatchRecord[] {
   try {
     const lines = fs.readFileSync(LOG_PATH, 'utf-8').trim().split('\n').filter(Boolean);
@@ -583,6 +611,18 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.success = true;
   } else if (!alive) {
     result.error = `tmux session "${target.session}" is not running — nothing was sent`;
+  } else if (
+    source === 'webhook' &&
+    recentlyDispatched(bot, vars.repository, vars.issueNumber || vars.prNumber || '', Date.parse(timestamp))
+  ) {
+    // Refused, not failed. The seat already holds this one; waking it again
+    // would overwrite an answer it has not finished giving.
+    const prior = recentlyDispatched(
+      bot, vars.repository, vars.issueNumber || vars.prNumber || '', Date.parse(timestamp),
+    );
+    result.error =
+      `coalesced — @${bot} was already steered on ${vars.repository}#${vars.issueNumber || vars.prNumber} ` +
+      `at ${prior?.timestamp} (within ${DEBOUNCE_MS}ms). Same triage key; nothing was sent.`;
   } else {
     try {
       await sendToTmux(sendTo, sendText, {
