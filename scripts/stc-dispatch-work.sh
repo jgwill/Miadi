@@ -163,10 +163,34 @@ echo "agent started: $AGENT"
 
 # Let the agent finish booting before typing at it; a prompt sent into a
 # still-initialising composer is silently dropped.
+# Deposit the pointer, then submit it as a separate keystroke.
+#
+# `herdr pane run` is documented as text-plus-Enter, but observed twice on
+# 2026-07-27 to leave the text sitting in the composer unsubmitted — the agent
+# stayed `idle` with a full prompt it had never been asked to read. A bare
+# carriage return through `agent send` is what actually submits. Same shape as
+# the tmux path in lib/stc/steering.ts, which also sends Enter separately.
+#
+# The loop matters: a lane that holds an unsubmitted brief looks alive and does
+# nothing, which is worse than a lane that failed to start.
 sleep 4
-herdr agent send "$AGENT" "Read ${BRIEF} and carry it out. It is a work brief triaged from a GitHub mention. Verify its claims before acting on them, and report the key you write at the end." >/dev/null 2>&1
-sleep 1
-herdr pane run "$AGENT" "" >/dev/null 2>&1 || true
+POINTER="Read ${BRIEF} and carry it out. It is a work brief triaged from a GitHub mention. Verify its claims before acting on them, and report the key you write at the end."
+herdr pane run "$AGENT" "$POINTER" >/dev/null 2>&1
+
+SUBMITTED=0
+for _ in 1 2 3; do
+  sleep 3
+  herdr agent send "$AGENT" "$(printf '\r')" >/dev/null 2>&1
+  sleep 4
+  STATUS=$(herdr agent list 2>/dev/null \
+           | jq -r --arg n "$LABEL" '.result.agents[]? | select(.name == $n) | .agent_status' | head -1)
+  if [ "$STATUS" = "working" ]; then SUBMITTED=1; break; fi
+done
+
+if [ "$SUBMITTED" != "1" ]; then
+  echo "⚠  brief was delivered to $AGENT but it is not working — it may be sitting unsubmitted." >&2
+  echo "   look before assuming: herdr pane read $AGENT --source recent --lines 20" >&2
+fi
 
 echo "dispatched: $KEY -> $WS/$AGENT"
 echo "  read it:  herdr agent read $AGENT --lines 40"
