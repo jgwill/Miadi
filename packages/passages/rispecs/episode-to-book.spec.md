@@ -30,6 +30,24 @@ checkout. The folder a human actually opens does not have them. Neither does
 `origin`. This is the same failure the seat met twice today: work that is
 finished, correct, and invisible to whoever would use it.
 
+### Which clone is canonical — settled 2026-07-27
+
+Two checkouts of `jgwill/miadi-passages` exist on this host. They are **not**
+interchangeable, and the rule is now written rather than assumed:
+
+| path | role |
+|---|---|
+| `/home/mia/Documents/Twine` | **canonical working folder.** This is where work happens. It sits beside Twine's own `Backups/` and `Export/`, and it is the folder a human opens. |
+| `/workspace/repos/jgwill/miadi-passages` | **downstream checkout.** Receives changes by pull onto the branch checked out there. Do not author here. |
+
+An agent works in **one** — the canonical one — and never edits both in a
+session. Editing both is how two histories of the same repo start disagreeing,
+which this host has already demonstrated once today in a different repo.
+
+Standing exception, and the reason the rule was needed: two finished commits
+currently live **only** in the downstream checkout. They are the exception that
+must be resolved, not a precedent.
+
 ## I — Intent
 
 **An episode becomes a book because the day produced enough to sketch one.**
@@ -97,8 +115,31 @@ multiplexer. **This section is a placeholder for a decision, not a design.**
 The immediate, bounded moves — none of them a rewrite:
 
 1. **Push or reconcile the stranded stories commits.** They are finished work in
-   the wrong copy. Whoever owns that checkout decides; it is not this package's
-   call, and it is named here so it stops being invisible.
+   the wrong copy — authored downstream, absent from canonical and from
+   `origin`. Whoever owns that checkout decides; it is not this package's call,
+   and it is named here so it stops being invisible.
+
+### The public feed — held as a chart, not yet a design
+
+Where a matured book is *published* is open. Five candidate surfaces exist and
+none carries a book today: `app/chronicle/` (browser rendering, with only
+`app/api/chronicle/resolve` as an API), `app/redstones/`, `app/lattice/`,
+`app/lattices/`, `app/narrative-lattice/`. No feed format is implemented
+anywhere — a repo-wide grep for RSS, OPDS or EPUB finds nothing.
+
+Held as structural tension chart `chart_1785171037514` in the
+`stcbot-triage-chart` store, due 2026-08-10, with four action steps: name the
+surface by reading what each already publishes rather than by preference;
+register the relation in `@miadi/inquiry-weave` *before* designing an endpoint,
+so the feed serves a weave rather than inventing its own graph; land the
+stranded work so there is a real artifact to serve; then specify the contract.
+
+**The inquiry-weave registration cannot be done yet, and this is not an
+oversight.** `inquiry-weave relate` requires an artefact that already exists
+under `$MIADI_INQUIRY_ROOT` — the package *relates and syncs; it never generates
+inquiry content.* A dry run confirms it: `artefact not found: episode-to-book`.
+The artefact must be authored first. Fabricating one to make the command
+succeed would put a relation in the weave with nothing on the other end of it.
 2. **Transcribe goal 3** from the wiki rather than guessing it.
 3. **Name the `@stcmastery` ↔ goal 2 relation** — skills transfer is being built
    twice under two names, and one of them should serve the other.

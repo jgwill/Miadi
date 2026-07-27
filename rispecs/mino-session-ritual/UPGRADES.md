@@ -56,6 +56,17 @@ rather than starting a parallel convention beside them, and add the line here.
   such rather than re-triaging your own work as a fresh observation.
   → open · `rispecs/stc-delegation/SPEC.md`
 
+- **Two clones of `jgwill/miadi-passages`, and only one is canonical.** Work in
+  `/home/mia/Documents/Twine` — the folder a human opens, beside Twine's own
+  `Backups/`/`Export/`. `/workspace/repos/jgwill/miadi-passages` is downstream and
+  receives changes by pull. Never author in both in one session; that is how two
+  histories of one repo start disagreeing.
+  → `packages/passages/rispecs/episode-to-book.spec.md`
+- **`inquiry-weave` relates, it never generates.** `relate` needs an artefact that
+  already exists under `$MIADI_INQUIRY_ROOT`. When it says `artefact not found`, the
+  answer is to author the artefact, not to fabricate one so the command succeeds.
+  → `packages/passages/rispecs/episode-to-book.spec.md`
+
 ## 2026-07-27 · day 03 (morning)
 
 - **A mention means do it or delegate it now — not chart it and stop.** The postamble
