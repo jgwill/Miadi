@@ -1,0 +1,47 @@
+{
+  "name": "@miadi/webweave",
+  "version": "0.1.0",
+  "description": "TypeScript facade over Miadi Webweave. Resolves the active webweave session for a directory — the primitive every platform surface needs before it can read or write a note.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "miadi",
+    "webweave",
+    "simplenote",
+    "session"
+  ],
+  "author": "Guillaume D. Isabelle",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.4.0"
+  },
+  "peerDependenciesMeta": {
+    "miadi-webweave": {
+      "optional": true
+    }
+  }
+}
