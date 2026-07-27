@@ -38,9 +38,66 @@ export interface AgentExecutionRequest {
   options?: {
     maxTurns?: number;
     temperature?: number;
-    allowedTools?: string[];
     mcpServers?: string[]; // Which MCP servers to enable
   };
+}
+
+/**
+ * The tool set handed to the spawned `claude` CLI. Decided here, on the server,
+ * for every execution — it is deliberately **not** reachable from the request.
+ *
+ * `allowedTools` used to be a caller-supplied field, and the route documented
+ * `["Read", "Write", "Bash", "Grep"]` as its default. A caller choosing their
+ * own permissions is not a permission system; `Bash` in particular reduces the
+ * whole endpoint to "run this shell command", which is the finding in
+ * jgwill/Miadi#564 restated with extra steps.
+ *
+ * Read-only, filesystem-scoped: the four agent types this executor serves
+ * (storytelling, research, analysis, code-review) are narrative and analysis
+ * personas whose actual reach into the platform is the MCP servers, not the
+ * filesystem. Nothing here needs to write a file or open a shell. When a future
+ * agent type genuinely does, it gets its own entry and its own review — that
+ * argument belongs in a diff, not in a request body.
+ *
+ * Ref: jgwill/Miadi#564
+ */
+const SERVER_ALLOWED_TOOLS = ['Read', 'Grep', 'Glob'] as const;
+
+/**
+ * Confinement flags. The list above only means something if the CLI is actually
+ * held to it, and `--allowedTools` on its own does **not** hold it — measured,
+ * not assumed, against the installed CLI:
+ *
+ *   claude --print --allowedTools Read,Grep,Glob   ← "run `id`"  → ran it
+ *   + --setting-sources '' --tools Read,Grep,Glob  ← same prompt → "NO_BASH"
+ *
+ * `--allowedTools` is *pre-approval*, additive on top of whatever the settings
+ * files already permit. The server runs as a human user whose
+ * `~/.claude/settings.json` allow-list grants a wide set of `Bash(...)` rules,
+ * and the spawned child inherits every one of them. An allowlist that a host
+ * config can widen from underneath is decoration.
+ *
+ * So the confinement is three flags, each doing a distinct job:
+ *
+ *   --setting-sources ''   load no user/project/local settings — the child gets
+ *                          no permission grants this file did not hand it
+ *   --tools <list>         the *available* built-in set: Bash does not exist
+ *   --allowedTools <list>  pre-approve exactly those, so `--print` never stalls
+ *                          on a prompt no human is there to answer
+ *
+ * `--strict-mcp-config` follows the same principle for MCP servers: only the
+ * ones passed explicitly via `--mcp-config`, never ambient host configuration.
+ *
+ * Ref: jgwill/Miadi#564
+ */
+function confinementArgs(): string[] {
+  const tools = SERVER_ALLOWED_TOOLS.join(',');
+  return [
+    '--setting-sources', '',
+    '--strict-mcp-config',
+    '--tools', tools,
+    '--allowedTools', tools,
+  ];
 }
 
 // Agent Execution Response
@@ -189,16 +246,26 @@ export class ClaudeCodeExecutor {
         ...mcpArgs,  // MCP server configs
       ];
 
-      // Add allowed tools if specified
-      if (options?.allowedTools && options.allowedTools.length > 0) {
-        args.push('--allowedTools', options.allowedTools.join(','));
-      }
+      // Confinement is fixed server-side and always applied. Unconditional on
+      // purpose: absent flags are not "no tools", they are the CLI's own
+      // defaults merged with the host's settings — which is exactly the
+      // authority this endpoint must not hand out. Ref: jgwill/Miadi#564
+      args.push(...confinementArgs());
 
-      // Add task as the prompt
-      args.push(task);
-
+      // The task goes over stdin, never as an argv entry. Two reasons, both
+      // load-bearing:
+      //
+      //   1. `--allowedTools <tools...>` is variadic, so a trailing positional
+      //      prompt is swallowed as one more tool name and the CLI exits with
+      //      "Input must be provided either through stdin or as a prompt
+      //      argument". Verified against the installed CLI.
+      //   2. A task is caller text. As argv it is *parsed*: a task beginning
+      //      with `--` becomes a flag to the very process meant to be confined
+      //      by these flags. stdin has no such reading — it is only ever data.
+      //
+      // Ref: jgwill/Miadi#564
       console.log(`🚀 Executing Claude Code agent: ${agentType}`);
-      console.log(`📝 Command: claude ${args.join(' ')}`);
+      console.log(`📝 Command: claude ${args.join(' ')} (prompt on stdin, ${task.length} chars)`);
 
       // Spawn claude process
       return new Promise((resolve, reject) => {
@@ -207,11 +274,13 @@ export class ClaudeCodeExecutor {
             ...process.env,
             CLAUDE_SYSTEM_PROMPT: systemPrompt,
           },
-          stdio: ['ignore', 'pipe', 'pipe']  // ignore stdin, pipe stdout/stderr
+          stdio: ['pipe', 'pipe', 'pipe']  // prompt in on stdin, stdout/stderr piped
         });
 
-        // Close stdin immediately to prevent hanging
-        // claudeProcess.stdin is null when stdio[0] is 'ignore'
+        // Hand the prompt over and close: --print reads stdin to EOF, so the
+        // process hangs until this end() lands.
+        claudeProcess.stdin.on('error', () => { /* child gone; 'close' reports it */ });
+        claudeProcess.stdin.end(task);
 
         let stdout = '';
         let stderr = '';
