@@ -36,6 +36,18 @@ rather than starting a parallel convention beside them, and add the line here.
 
 ## 2026-07-27 · day 03 (evening)
 
+- **The chart store resets between sessions.** The MCP `--memory-path` carries the
+  session uuid, so a new session opens an empty file and `list_active_charts` returns
+  nothing — the charts are not lost, they are unreachable by the tool that made them,
+  which looks identical to never having thought at all. Read
+  `~/workspace/.mino/coaia/INDEX.md` at EAST; write a section there at NORTH. Two fixes
+  are written down and neither is chosen — that is a config decision and William's.
+  → `~/workspace/.mino/coaia/INDEX.md`
+- **`~/workspace/.mino/threads/INDEX.md` is what is *in flight*, and it goes stale
+  silently.** It knew nothing of a whole day's work until it was updated by hand. Update
+  it at NORTH alongside the day file — the day file says what happened, the thread index
+  says what has not finished.
+  → `~/workspace/.mino/threads/INDEX.md`
 - **A lane going quiet is not evidence it finished.** Check the worktree, not the
   transcript: `git status --short`, `git log @{u}..`, `gh pr view --json state,mergeable`,
   `herdr agent list`. Both of today's lanes passed — 0 unpushed, both PRs mergeable.
