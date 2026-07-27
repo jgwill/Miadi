@@ -314,7 +314,13 @@ export function buildVariables(
     // Resolution is a convenience for the prompt; never fail a dispatch on it.
   }
 
-  const discriminator = issueNumber || prNumber || mentionId;
+  // "0" means "absent" here, not "issue zero": the webhook hooks default a
+  // missing number to 0 with jq's `// 0`. Treating it as a real number gave
+  // every pull_request event the same key — one triage slot that each new PR
+  // silently overwrote. Fall through to the mention id, which is unique.
+  const realIssue = issueNumber && issueNumber !== '0' ? issueNumber : '';
+  const realPr = prNumber && prNumber !== '0' ? prNumber : '';
+  const discriminator = realIssue || realPr || mentionId;
   const triageKey = buildTriageKey(config.defaults.triageKeyPrefix, repository, bot, discriminator);
 
   const helper = config.defaults.triageHelper;

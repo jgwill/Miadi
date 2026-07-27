@@ -22,7 +22,7 @@ ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
 ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "Untitled"')
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // .sender.login // "unknown"')
 COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 500)
-PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
+PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // ""')
 
 # ── Milestone detection for chart routing ──
 MILESTONE_NUMBER=""
@@ -415,7 +415,7 @@ fi
 ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // ""')
 COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
-PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // 0')
+PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // ""')
 TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 MENTION_ID="stc_$(date +%s)000_${BOT_NAME}"
 WEBHOOK_KEY="${WEBHOOK_STRUCTURED_KEY:-unknown}"
