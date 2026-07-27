@@ -20,3 +20,32 @@ Worth noting it reached a seat legitimately. The filter added this morning skips
 **The single most useful next move — and it is a decision, not a task:** say whether `mightyeagle#2` and `Miadi#470/#472` are one effort or two. If one, cross-reference them and pick which repo holds the contract. If two, say what distinguishes them, because from here they read as the same read-only field.
 
 The ep083→ep294 lineage this record names is also the lineage of Episode 297, whose continuation is drafted at `jgwill/Miadi` in `packages/passages/rispecs/book-sketch-the-recursive-house.md`.
+
+---
+
+## AMENDMENT — 2026-07-27, after William supplied the context the triage lacked
+
+**The convergence reading above is wrong as stated, and is corrected here rather than deleted.**
+
+`miadisabelle/mightyeagle` is a **deliberate fork**, developed on Jerry's machine (`eury` — the device this record names). The upstream is no longer the development target there. That is what "establish independent fork tracking" in this record means, and the triage above read it as accidental duplication because it did not know.
+
+**The fork has its own primary purpose:** supplying the means for **musical composition inside a film demonstration**, for delivery **at the end of this week**. Further issues are expected that prepare the platform for it.
+
+So the honest relation is not *one surface built twice*. It is:
+
+| | `jgwill/Miadi#470` family | `miadisabelle/mightyeagle#2` |
+|---|---|---|
+| where | gaia, upstream platform | eury / Jerry's machine, forked |
+| purpose | the multiplexer provider boundary as platform contract | a read-only operator field serving a film-and-music delivery |
+| clock | open-ended | end of this week |
+
+Two efforts on adjacent surfaces with different clocks and different owners. **A shared read-only contract is worth cross-referencing; a shared implementation is not worth blocking a dated delivery on.**
+
+**What still holds from the original triage** — every measured finding, because they are properties of the running system and not of the reading:
+
+- No HTTP route creates a workspace, tab, pane or agent.
+- Every herdr route returns `spawn herdr ENOENT`; `#472`'s adapter is correct code disabled by binary resolution. Fix with `TIDE_HERDR_BIN`, **never** by broadening `PATH` — that arms `jgwill/Miadi#564`. **This applies on eury too, and is cheap to check there before it costs an afternoon.**
+- herdr advertises 85 socket methods including `workspace.create` and `agent.start`; nothing asks it to.
+- Waldo et al. (1994), via `Etuaptmumk-RSM#251`: three pieces missing, not two — the third is a per-method contract expressing partial failure.
+
+**Revised next move:** not "one effort or two" — that is answered. Instead: cross-reference the two so neither re-derives the other's findings, and let the fork move at its own pace. The delivery date wins ties.

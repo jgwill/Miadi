@@ -34,6 +34,19 @@ the delegation, taken together. What is written now is an **intermediary form**
 that works, not a finished constitution. Until that revision: amend these files
 rather than starting a parallel convention beside them, and add the line here.
 
+## 2026-07-27 · day 03 (evening)
+
+- **`miadisabelle/mightyeagle` is a deliberate fork on eury (Jerry's machine), not upstream.**
+  Its purpose is supplying musical composition for a film demonstration, due end of
+  week 2026-07-27. Issues from it are adjacent to `jgwill/Miadi#470`, not duplicates —
+  different machine, owner and clock. Cross-reference; never block a dated delivery on
+  a shared implementation. **The delivery date wins ties.**
+  → `.stc/drafts/chronicle-sessions-35.md` (amendment)
+- **Two issues describing one surface is not proof of duplication.** A fork, a device,
+  or a deadline can make near-identical descriptions correct. Ask before calling it
+  waste — the reading cost a correction today.
+  → this ledger
+
 ## 2026-07-27 · day 03 (afternoon)
 
 - **`.stc/` is a ledger of obligations, and it gets swept at EAST.** A draft nobody
