@@ -423,13 +423,18 @@ WEBHOOK_KEY="${WEBHOOK_STRUCTURED_KEY:-unknown}"
 # Determine context
 if [ "$EVENT_TYPE" = "issue_comment" ]; then
   CONTEXT="comment"
-elif [ "$EVENT_TYPE" = "issues" ] && [ "$WEBHOOK_ACTION" = "assigned" ]; then
+elif case "$EVENT_TYPE" in issues*) true ;; *) false ;; esac && [ "$WEBHOOK_ACTION" = "assigned" ]; then
+  # Prefix match, not equality. `.github-hooks/issues` rewrites the event type
+  # to "issues.assigned" before invoking us, so an equality test on "issues"
+  # failed and 165 assignment events fell all the way through to CONTEXT="pr".
   CONTEXT="assignment"
 elif [ "$EVENT_TYPE" = "pull_request" ] && [ "$WEBHOOK_ACTION" = "review_requested" ]; then
   CONTEXT="review"
 elif [ "$EVENT_TYPE" = "member" ]; then
   CONTEXT="member"
-elif [ "$EVENT_TYPE" = "issues" ]; then
+elif case "$EVENT_TYPE" in issues*) true ;; *) false ;; esac; then
+  # Same prefix reason: issues.labeled, issues.opened, issues.milestoned all
+  # arrive rewritten and were landing in "pr", which is not even close.
   CONTEXT="issue"
 else
   CONTEXT="pr"

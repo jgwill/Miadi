@@ -34,7 +34,13 @@ export class STCBotDetector {
         }
       });
       
-      // Check if STC bot is assigned to issue
+      // Check if STC bot is assigned to issue.
+      //
+      // This reads the assignee SET, so it is sticky: once an STC bot is on an
+      // issue, every later `issues` event — and every `issue_comment`, whose
+      // payload also carries issue.assignees — re-fires it. That is deliberate
+      // for now (a seat should keep seeing an issue it holds), but it means
+      // this branch is membership, not an event.
       const assignees = payload.issue.assignees || [];
         assignees.forEach((assignee: any) => {
           const login = assignee.login?.toLowerCase();
@@ -46,6 +52,28 @@ export class STCBotDetector {
             });
         }
       });
+
+      // The discrete assignment event. `payload.assignee` is the delta — who
+      // was just added or removed — and it is the only place `unassigned` is
+      // observable at all. Emitting it separately gives assignment parity with
+      // a comment: a thing that happened at a moment, not a state that keeps
+      // being true. Deduplicated against the set scan above.
+      const action = (payload.action || '').toLowerCase();
+      if (action === 'assigned' || action === 'unassigned') {
+        const delta = payload.assignee?.login?.toLowerCase();
+        if (delta && this.isSTCBot(delta)) {
+          const alreadySeen = mentions.some(
+            (m) => m.bot === delta && m.context === 'assignment',
+          );
+          if (!alreadySeen || action === 'unassigned') {
+            mentions.push({
+              bot: delta,
+              context: 'assignment',
+              eventType,
+            });
+          }
+        }
+      }
     }
     
     // Check PR content for mentions

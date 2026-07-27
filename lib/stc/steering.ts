@@ -123,6 +123,12 @@ export interface DispatchRecord {
   repository: string;
   issueNumber: string;
   source: string;
+  /** The GitHub action and derived context that caused this dispatch.
+   *  Without them the log cannot distinguish a dispatch caused by someone
+   *  assigning an issue to a seat from one caused by a comment — steer()
+   *  already receives both, they were simply never written down. */
+  action?: string;
+  context?: string;
   dryRun: boolean;
   dispatched: boolean;
   triageKey: string;
@@ -591,6 +597,8 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     repository: vars.repository,
     issueNumber: vars.issueNumber || vars.prNumber || '',
     source,
+    action: input.action || undefined,
+    context: input.context || undefined,
     dryRun,
     dispatched: result.dispatched,
     triageKey: result.triageKey,
