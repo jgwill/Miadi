@@ -137,11 +137,26 @@ if [ -z "$WS" ]; then
 fi
 echo "workspace opened: $WS ($LABEL)"
 
-AGENT=$(herdr agent start "$LABEL" --cwd "$CWD" --workspace "$WS" --no-focus \
-          -- claude --model "$MODEL" --dangerously-skip-permissions 2>/dev/null \
-        | jq -r '.result.pane_id // .result.terminal_id // empty')
+herdr agent start "$LABEL" --cwd "$CWD" --workspace "$WS" --no-focus \
+  -- claude --model "$MODEL" --dangerously-skip-permissions >/dev/null 2>&1
+
+# Do not trust the start response for the pane id — its shape varies by herdr
+# version, and reading it wrong reports "the agent did not start" about an agent
+# that started fine. Ask the agent list instead: it is the authority, and it
+# answers by the label we chose.
+AGENT=""
+for _ in 1 2 3 4 5 6; do
+  sleep 1
+  AGENT=$(herdr agent list 2>/dev/null \
+          | jq -r --arg n "$LABEL" --arg w "$WS" \
+              '.result.agents[]? | select(.name == $n and .workspace_id == $w) | .pane_id' \
+          | head -1)
+  [ -n "$AGENT" ] && break
+done
+
 if [ -z "$AGENT" ]; then
-  echo "workspace $WS is open but the agent did not start — brief at $BRIEF" >&2
+  echo "workspace $WS is open but no agent named '$LABEL' appeared — brief at $BRIEF" >&2
+  echo "  check by hand: herdr agent list | jq '.result.agents[] | select(.workspace_id==\"$WS\")'" >&2
   exit 1
 fi
 echo "agent started: $AGENT"
