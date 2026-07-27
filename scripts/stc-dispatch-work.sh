@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# scripts/stc-dispatch-work.sh
+#
+# Hand a triaged mention to an agent that will actually do it.
+#
+# The steering layer's postamble used to end "report the key you wrote and
+# stop", so every mention produced a chart and halted. The charts were right
+# and nothing moved. This is the other half: read back what the seat decided,
+# write it as a brief on disk, open a named lane, and point an agent at it.
+#
+# The brief goes to a FILE and the lane is sent a one-line pointer, because a
+# long compound send arrives clipped in an agent pane and a clipped brief runs
+# the wrong work without saying so. Same lesson as launch-smcraft-lane.sh.
+#
+#   scripts/stc-dispatch-work.sh 'stc:triage:jgwill-Miadi:stcgoal:563'
+#   scripts/stc-dispatch-work.sh <key> --cwd /a/ws/... --dry-run
+#
+# Ref: rispecs/mino-session-ritual/SPEC.md §S6 · jgwill/Miadi#549
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+BASE_URL="${MIADI_BASE_URL:-http://127.0.0.1:3335}"
+MODEL="${STC_LANE_MODEL:-claude-opus-5}"
+
+KEY="${1:-}"
+shift || true
+CWD="$REPO_ROOT"
+DRY_RUN=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --cwd)     CWD="$2"; shift 2 ;;
+    --model)   MODEL="$2"; shift 2 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+if [ -z "$KEY" ]; then
+  echo "usage: $0 <stc:triage:...> [--cwd PATH] [--model NAME] [--dry-run]" >&2
+  exit 2
+fi
+case "$KEY" in
+  stc:triage:*) : ;;
+  *) echo "refusing: key must begin with 'stc:triage:' (got '$KEY')" >&2; exit 2 ;;
+esac
+
+# stc:triage:<repo-slug>:<bot>:<discriminator>
+REPO_SLUG=$(printf '%s' "$KEY" | cut -d: -f3)
+BOT=$(printf '%s' "$KEY" | cut -d: -f4)
+DISCRIM=$(printf '%s' "$KEY" | cut -d: -f5-)
+
+# Read back what the seat concluded. This is the reader that did not exist
+# until 2026-07-27 — before it, a dispatcher like this had nothing to read.
+ENTRY=$(curl -fsS -m 20 "$BASE_URL/api/stc/triage?bot=${BOT}&limit=200" 2>/dev/null \
+        | jq --arg k "$KEY" '.entries[]? | select(.key == $k)')
+
+if [ -z "$ENTRY" ]; then
+  echo "no triage entry found for '$KEY' — has the seat written it yet?" >&2
+  echo "  check: curl -s '$BASE_URL/api/stc/triage?bot=${BOT}'" >&2
+  exit 1
+fi
+
+VERDICT=$(printf '%s' "$ENTRY"    | jq -r '.value.verdict    // "unstated"')
+REASONING=$(printf '%s' "$ENTRY"  | jq -r '.value.reasoning  // .raw')
+NEXT_STEP=$(printf '%s' "$ENTRY"  | jq -r '.value.next_step  // "not stated — read the reasoning and decide"')
+ARTIFACTS=$(printf '%s' "$ENTRY"  | jq -r '(.value.artifacts // []) | map("  - " + .) | join("\n")')
+CONFIDENCE=$(printf '%s' "$ENTRY" | jq -r '.value.confidence // "unstated"')
+
+LABEL="stc-${BOT}-${REPO_SLUG}-${DISCRIM}"
+LABEL=$(printf '%s' "$LABEL" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-60)
+BRIEF_DIR="$REPO_ROOT/.stc/briefs"
+BRIEF="$BRIEF_DIR/${LABEL}.md"
+mkdir -p "$BRIEF_DIR"
+
+cat > "$BRIEF" <<BRIEF_EOF
+# Work brief — ${KEY}
+
+A seat triaged this and it is yours to carry out. The triage is below verbatim;
+everything in it was written by the seat, not by this script.
+
+- **Repository:** ${REPO_SLUG//-//} (slug \`${REPO_SLUG}\`)
+- **Seat:** @${BOT}
+- **Subject:** ${DISCRIM}
+- **Verdict:** ${VERDICT}  ·  **Confidence:** ${CONFIDENCE}
+- **Working directory:** ${CWD}
+
+## What the seat saw
+
+${REASONING}
+
+## The next step it named — this is your task
+
+${NEXT_STEP}
+
+## Artifacts it pointed at
+
+${ARTIFACTS:-  (none recorded)}
+
+## How to work
+
+Verify before you trust: the triage above was honest when written and may have
+aged. Check the claims you are about to act on, and say so if one no longer
+holds — a stale premise reported is worth more than work done on it.
+
+Do not send anything to GitHub on a human's behalf. Drafts are welcome; sending
+is theirs. If the work needs a consent you do not have, stop and name it.
+
+When you are done, record what changed against the same namespace:
+
+    ${REPO_ROOT}/scripts/stc-triage-key.sh '${KEY}:done' \\
+      '{"verdict":"executed","what_changed":…,"verified_by":…,"open":…}'
+
+Then report the key and the workspace you ran in.
+BRIEF_EOF
+
+echo "brief written: $BRIEF"
+
+if [ "$DRY_RUN" = "1" ]; then
+  echo "--dry-run: no lane opened"
+  exit 0
+fi
+
+if ! command -v herdr >/dev/null 2>&1; then
+  echo "herdr not on PATH — brief is written; start a lane by hand:" >&2
+  echo "  cd '$CWD' && claude --model $MODEL   # then: read $BRIEF and execute it" >&2
+  exit 1
+fi
+
+WS=$(herdr workspace create --cwd "$CWD" --label "$LABEL" --no-focus 2>/dev/null \
+     | jq -r '.result.workspace_id // .result.workspace.workspace_id // empty')
+if [ -z "$WS" ]; then
+  echo "could not open a herdr workspace — brief is written at $BRIEF" >&2
+  exit 1
+fi
+echo "workspace opened: $WS ($LABEL)"
+
+AGENT=$(herdr agent start "$LABEL" --cwd "$CWD" --workspace "$WS" --no-focus \
+          -- claude --model "$MODEL" --dangerously-skip-permissions 2>/dev/null \
+        | jq -r '.result.pane_id // .result.terminal_id // empty')
+if [ -z "$AGENT" ]; then
+  echo "workspace $WS is open but the agent did not start — brief at $BRIEF" >&2
+  exit 1
+fi
+echo "agent started: $AGENT"
+
+# Let the agent finish booting before typing at it; a prompt sent into a
+# still-initialising composer is silently dropped.
+sleep 4
+herdr agent send "$AGENT" "Read ${BRIEF} and carry it out. It is a work brief triaged from a GitHub mention. Verify its claims before acting on them, and report the key you write at the end." >/dev/null 2>&1
+sleep 1
+herdr pane run "$AGENT" "" >/dev/null 2>&1 || true
+
+echo "dispatched: $KEY -> $WS/$AGENT"
+echo "  read it:  herdr agent read $AGENT --lines 40"

@@ -100,13 +100,14 @@ the local ref.
 
 #### 🌊 WEST — Work (receive, act, record)
 
-Mentions arrive by being typed into this pane. For each one: do that seat's work
-— a few minutes, preparing the next step, not finishing the whole thing — then
-record the measurable outcome and stop:
+Mentions arrive by being typed into this pane. For each one: do that seat's work,
+record the measurable outcome, **then make it move** — see §S6. The triage is the
+hinge, never the destination.
 
 ```
 scripts/stc-triage-key.sh 'stc:triage:<repo-slug>:<bot>:<issue>' \
-  '{"verdict":…,"reasoning":…,"next_step":…,"artifacts":[…],"confidence":0.8}'
+  '{"verdict":…,"reasoning":…,"next_step":…,"artifacts":[…],
+    "confidence":0.8,"execute":"self|delegate|human"}'
 ```
 
 Hold the day's received work as structural tension charts through the
@@ -176,7 +177,42 @@ the human pays to find the thing they asked for.
 Depth has places to live: `docs/days/`, this spec, the artifact, the charts. The
 reply points at them.
 
-### S5 · What the ritual refuses
+### S6 · A mention is a request for work, not for a chart
+
+For its first three days this seat triaged and halted, because the postamble
+ended *"report the key you wrote and stop."* The charts were correct and nothing
+moved. That is a design defect, not a discipline failure.
+
+Every triage now sets `execute`, and acts on it in the same turn:
+
+| `execute` | means | what happens |
+|---|---|---|
+| `self` | small and within reach | do it now, report what changed |
+| `delegate` | real work needing its own context | `scripts/stc-dispatch-work.sh '<key>'` opens a named herdr lane |
+| `human` | needs a consent that is not the seat's | say so plainly, name what is waited on |
+
+The dispatcher reads the triage back through `GET /api/stc/triage` — the reader
+that did not exist before 2026-07-27, which is why no dispatcher could have been
+built earlier — writes a brief to `.stc/briefs/<label>.md`, opens a workspace,
+starts an agent, and sends it a one-line pointer to the file. **The brief is a
+file and the send is a pointer** because a long compound send arrives clipped in
+an agent pane, and a clipped brief runs the wrong work without saying so.
+
+The lane inherits two refusals: verify the triage before acting on it, since it
+was honest when written and may have aged; and draft for GitHub, never send.
+
+### S7 · Where an upgrade goes
+
+A lesson written into a script header is a lesson the next session never meets.
+`rispecs/mino-session-ritual/UPGRADES.md` is the single ledger the primer reads
+at EAST — newest first, one line each, detail in the destination. Its own table
+says which destination.
+
+The test for whether something belongs there: **would the next session act
+differently if it knew this?** If yes, ledger plus primer. If it only explains a
+past decision, it belongs in `docs/days/` and stays there.
+
+### S8 · What the ritual refuses
 
 - **It does not answer questions addressed to the human.** A pending approval
   dialog, a staged command, an `@stcissue` draft — these are relayed, never

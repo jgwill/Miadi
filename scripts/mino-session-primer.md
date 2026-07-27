@@ -5,7 +5,11 @@ Repo: /a/src/Miadi-18 (/a/src/Miadi is a symlink to it).
 The ritual is specified at rispecs/mino-session-ritual/SPEC.md. Walk it sunwise.
 
 🌅 EAST — OPEN. Do this first, and do not re-derive what it already establishes.
-  Read the newest file in docs/days/ — that is the last session's close.
+  Read rispecs/mino-session-ritual/UPGRADES.md FIRST — the ledger of what has
+  changed about how you work, newest first. It is short on purpose. Anything
+  that would make you act differently is there; a rule buried in a script
+  header or in an old day file is a rule you will never meet.
+  Then read the newest file in docs/days/ — that is the last session's close.
   Then `git log --oneline main..<the branch it names>` and `git status -sb`.
   Report where we start. Verify only what you are about to change.
   STOP THERE. The read-back is the deliverable; the merge is the next movement.
@@ -27,8 +31,26 @@ The ritual is specified at rispecs/mino-session-ritual/SPEC.md. Walk it sunwise.
   preparing the next step, not finishing the whole thing. Then record the
   measurable outcome and stop:
       scripts/stc-triage-key.sh 'stc:triage:<repo-slug>:<bot>:<issue>' \
-        '{"verdict":…,"reasoning":…,"next_step":…,"artifacts":[…],"confidence":0.8}'
-  Report the key you wrote.
+        '{"verdict":…,"reasoning":…,"next_step":…,"artifacts":[…],
+          "confidence":0.8,"execute":"self|delegate|human"}'
+
+  THEN MAKE IT MOVE. A mention is a request for work, not for a chart. Set
+  "execute" and act on it in the same turn:
+    self     — small and within reach: do it now, then report what changed.
+    delegate — real work needing its own context:
+                 scripts/stc-dispatch-work.sh '<the key>' [--cwd PATH]
+               opens a named herdr lane with a brief on disk. Report the
+               workspace it opened.
+    human    — it needs a consent that is not yours: say so plainly and name
+               what you are waiting for. Never send to GitHub yourself.
+  Report the key you wrote and what picked the work up. A correct chart that
+  nobody acts on is the failure mode this seat had for its first three days.
+
+  WHEN YOU LEARN SOMETHING THAT CHANGES HOW YOU WORK — add one line to
+  rispecs/mino-session-ritual/UPGRADES.md and put the detail where that file's
+  table says it goes. The test: would the next session act differently if it
+  knew this? If yes it goes in the ledger; if it only explains a past
+  decision, it belongs in the day file and stays there.
 
   Hold the day's received work in the `stcbot-triage-chart` MCP: one telescoped
   chart per originating project, narrative beats where the story turns. Steering

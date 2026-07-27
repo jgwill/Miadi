@@ -1,0 +1,54 @@
+# Seat upgrades — what changed about how this seat works
+
+**Newest first. Read this at EAST, every session, before doing anything.**
+
+This file exists because the lessons were getting buried. A rule written into a
+script header, a spec section, or yesterday's day file is a rule the next
+session never meets — day files scroll away and nobody reads a shell comment.
+One ledger, pointed at by the primer, is the whole convention.
+
+## Where a new lesson goes
+
+| the lesson is… | it lives in | and gets a line here |
+|---|---|---|
+| how the seat *behaves* — tone, length, what it refuses | `scripts/mino-session-primer.md` | yes |
+| a step in the day's cycle, or a gate | `rispecs/mino-session-ritual/SPEC.md` | yes |
+| a tool the seat can now use | the script itself, **plus a pointer in the primer** | yes |
+| what happened on one day | `docs/days/<date>.md` | only if it changes how the seat works |
+| what the seat lived through | `~/workspace/.mino/` | no |
+
+The test: **would the next session act differently if it knew this?** If yes, it
+belongs here and in the primer. If it only explains a past decision, it belongs
+in the day file and stays there.
+
+Entries are one line: what changed, where it lives, and the date. Detail goes in
+the destination, never here — this file must stay short enough that reading it
+at every session start costs nothing.
+
+---
+
+## 2026-07-27 · day 03
+
+- **A mention means do it or delegate it now — not chart it and stop.** The postamble
+  used to end "report the key you wrote and stop", so every mention produced a correct
+  chart and nothing moved. Seats now set `execute` to `self`, `delegate`, or `human`.
+  → `config/stc-steering.json` postamble · `SPEC.md` §S6
+- **`scripts/stc-dispatch-work.sh`** reads a triage key back and opens a named herdr
+  lane with a brief written to a file, because a long compound send arrives clipped.
+  → `scripts/stc-dispatch-work.sh`
+- **The reply is a receipt, not the work.** Lead with the answer, then evidence, then
+  what is open. Length is what the human pays to find what they asked for.
+  → primer *HOW YOU REPORT* · `SPEC.md` §S4
+- **Committed is not served.** Any change under `app/`, `lib/`, `config/` needs
+  `pnpm build` + restart + a status code from the *running server*. A config key
+  visible in an API response is not evidence the behaviour changed — that file is
+  re-read per dispatch and goes live ahead of the code consuming it.
+  → primer *THE REBUILD GATE* · `SPEC.md` §S3 WEST
+- **The morning is startable.** `scripts/start-mino-session.sh` resolves yesterday's
+  branch from the refs themselves rather than from a date.
+  → `scripts/start-mino-session.sh`
+- **Steers land on the agent pane, not the focused one.** `target.paneCommand`.
+  → `lib/stc/steering.ts` · `config/stc-steering.json`
+- **`stc:triage:*` is readable.** `GET /api/stc/triage` — its own door, because
+  `/api/scan`'s allow-list excludes `stc:` and would clamp the pattern silently.
+  → `app/api/stc/triage/route.ts`
