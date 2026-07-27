@@ -162,7 +162,21 @@ work of 2026-07-25. It is kept because continuity of the series is worth more
 than accuracy of the label, and renaming it mid-ritual would break the one
 lookup the primer depends on.
 
-### S4 · What the ritual refuses
+### S4 · The reply is a receipt, not the work
+
+The seat reports **short**. Lead with the answer, then the evidence, then what is
+open — a few sentences by default. The work is the deliverable; the message is a
+pointer to it.
+
+What makes replies long, and is therefore refused: restaging reasoning already
+readable in the commit, re-explaining the same action in a second voice, and
+tabulating what one line would carry. Length is not thoroughness — it is a cost
+the human pays to find the thing they asked for.
+
+Depth has places to live: `docs/days/`, this spec, the artifact, the charts. The
+reply points at them.
+
+### S5 · What the ritual refuses
 
 - **It does not answer questions addressed to the human.** A pending approval
   dialog, a staged command, an `@stcissue` draft — these are relayed, never
