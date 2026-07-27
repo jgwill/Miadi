@@ -14,6 +14,12 @@ interface DocsSurface {
 
 const SURFACES: DocsSurface[] = [
   {
+    href: "/docs/webweave",
+    label: "Webweave",
+    desc: "The terminal\u2194Simplenote bridge. Simplenote publishes no API, so the Python package drives real Chrome and treats a note as if there were one; @miadi/webweave is the typed boundary in front of it, wrapping the one verb that is proven.",
+    accent: "emerald",
+  },
+  {
     href: "/docs/miadi-agent",
     label: "Miadi-Agent",
     desc: "The runtime identity — boundary, ownership split, and the phase-1 contract surface. Navigator, Tide cockpit, terminal-iOS, and Storyweaver live under it.",
