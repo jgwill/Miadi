@@ -53,6 +53,13 @@ export interface SteerTarget {
   enterDelayMs: number;
   flattenNewlines: boolean;
   maxChars: number;
+  /** Which pane in the session holds the agent, by its running command
+   *  (`pane_current_command`, e.g. "claude"). `tmux send-keys -t <session>`
+   *  addresses whatever pane happens to be ACTIVE — in a seat that also keeps
+   *  editors open, a steer can land in nvim and be silently typed into a
+   *  buffer. Naming the command pins dispatch to the agent regardless of focus.
+   *  Omit to keep the plain session-addressed behaviour. */
+  paneCommand?: string;
 }
 
 export interface SteeringConfig {
@@ -100,7 +107,7 @@ export interface SteerResult {
   sentText?: string;
   dispatched: boolean;
   triageKey: string;
-  target: { kind: string; session: string; alive: boolean };
+  target: { kind: string; session: string; alive: boolean; pane?: string };
   unresolved: string[];
   warnings: string[];
   dispatchId: string;
@@ -191,6 +198,14 @@ export function validateSteeringConfig(candidate: unknown): string[] {
     else if (!/^[A-Za-z0-9_.:-]+$/.test(c.target.session)) problems.push('target.session may only contain letters, digits, and _ . : -');
     const max = c.target.maxChars;
     if (typeof max !== 'number' || max < 200 || max > 50000) problems.push('target.maxChars must be a number between 200 and 50000');
+    const paneCommand = c.target.paneCommand;
+    if (paneCommand !== undefined) {
+      if (typeof paneCommand !== 'string' || !paneCommand.trim()) {
+        problems.push('target.paneCommand, when set, must be a non-empty string (a pane_current_command, e.g. "claude")');
+      } else if (!/^[A-Za-z0-9_.-]+$/.test(paneCommand)) {
+        problems.push('target.paneCommand may only contain letters, digits, and _ . -');
+      }
+    }
   }
   if (!c.templates || typeof c.templates !== 'object') {
     problems.push('templates is required');
@@ -391,19 +406,58 @@ export async function tmuxSessionAlive(session: string): Promise<boolean> {
   }
 }
 
-/** Send literal text to the session, then Enter as a separate keystroke.
+/** Find the pane in `session` whose running command is `paneCommand`.
+ *  Returns a pane id (`%118`) to address, or null when no pane matches — the
+ *  caller then falls back to the session and says so in `warnings`, because a
+ *  steer that lands nowhere is worse than one that lands in the active pane.
+ *  An active match wins over an inactive one; otherwise the first listed. */
+export async function resolveTmuxPane(
+  session: string,
+  paneCommand: string,
+): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      'tmux',
+      ['list-panes', '-s', '-t', session, '-F', '#{pane_id} #{pane_active} #{pane_current_command}'],
+      { timeout: 5000 },
+    );
+    const matches = stdout
+      .split('\n')
+      .map((line) => line.trim().split(/\s+/))
+      .filter((parts) => parts.length >= 3 && parts[2] === paneCommand)
+      .map((parts) => ({ id: parts[0], active: parts[1] === '1' }));
+    if (!matches.length) return null;
+    return (matches.find((p) => p.active) ?? matches[0]).id;
+  } catch {
+    return null;
+  }
+}
+
+export async function tmuxPaneAlive(pane: string): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync('tmux', ['list-panes', '-a', '-F', '#{pane_id}'], {
+      timeout: 5000,
+    });
+    return stdout.split('\n').some((line) => line.trim() === pane);
+  } catch {
+    return false;
+  }
+}
+
+/** Send literal text to the target, then Enter as a separate keystroke.
+ *  `target` is a session name or a pane id — tmux `-t` accepts both.
  *  execFile (not a shell) keeps arbitrary comment bodies from being interpreted. */
 export async function sendToTmux(
-  session: string,
+  target: string,
   text: string,
   opts: { sendEnter: boolean; enterDelayMs: number },
 ): Promise<void> {
-  await execFileAsync('tmux', ['send-keys', '-t', session, '-l', '--', text], { timeout: 15000 });
+  await execFileAsync('tmux', ['send-keys', '-t', target, '-l', '--', text], { timeout: 15000 });
   if (opts.sendEnter) {
     if (opts.enterDelayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, Math.min(opts.enterDelayMs, 5000)));
     }
-    await execFileAsync('tmux', ['send-keys', '-t', session, 'Enter'], { timeout: 5000 });
+    await execFileAsync('tmux', ['send-keys', '-t', target, 'Enter'], { timeout: 5000 });
   }
 }
 
@@ -455,12 +509,30 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   const target = config.target;
   const alive = await tmuxSessionAlive(target.session);
 
+  // Resolve the agent's pane before dispatch. Falling back to the bare session
+  // is the old behaviour and still works — but it is recorded as a warning, so
+  // "it went to whatever pane had focus" never passes silently as a clean send.
+  let sendTo = target.session;
+  let resolvedPane: string | undefined;
+  if (alive && target.paneCommand) {
+    const pane = await resolveTmuxPane(target.session, target.paneCommand);
+    if (pane) {
+      sendTo = pane;
+      resolvedPane = pane;
+    } else {
+      warnings.push(
+        `no pane running "${target.paneCommand}" in session "${target.session}" — ` +
+          `sent to the session's active pane instead`,
+      );
+    }
+  }
+
   const base = {
     bot,
     dispatchId,
     timestamp,
     source,
-    target: { kind: target.kind, session: target.session, alive },
+    target: { kind: target.kind, session: target.session, alive, pane: resolvedPane },
   };
 
   if (!tpl) {
@@ -501,7 +573,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = `tmux session "${target.session}" is not running — nothing was sent`;
   } else {
     try {
-      await sendToTmux(target.session, sendText, {
+      await sendToTmux(sendTo, sendText, {
         sendEnter: target.sendEnter,
         enterDelayMs: target.enterDelayMs,
       });
@@ -522,7 +594,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     dryRun,
     dispatched: result.dispatched,
     triageKey: result.triageKey,
-    session: target.session,
+    session: resolvedPane ? `${target.session}:${resolvedPane}` : target.session,
     chars: sendText.length,
     unresolved,
     error: result.error,
@@ -534,10 +606,16 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
 export async function steeringStatus() {
   const config = loadSteeringConfig();
   const alive = await tmuxSessionAlive(config.target.session);
+  // Show where a steer would land right now, so the console answers "which pane
+  // gets this?" before a mention arrives rather than after it went astray.
+  const pane =
+    alive && config.target.paneCommand
+      ? await resolveTmuxPane(config.target.session, config.target.paneCommand)
+      : null;
   return {
     enabled: config.enabled,
     version: config.version,
-    target: { ...config.target, alive },
+    target: { ...config.target, alive, pane: pane ?? undefined, paneResolved: Boolean(pane) },
     defaults: config.defaults,
     bots: STEER_BOTS.map((bot) => ({
       bot,
