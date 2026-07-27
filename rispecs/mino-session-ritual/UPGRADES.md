@@ -36,6 +36,19 @@ rather than starting a parallel convention beside them, and add the line here.
 
 ## 2026-07-27 · day 03 (evening)
 
+- **An issue *opening* is an announcement, not a command — and dispatching on it built
+  the same feature twice.** A `chronicle-sessions` issue is a receipt that a session
+  began; its body is a transcript already delivered to the agent inside that session. An
+  issue opened by an agent mid-session is that agent's own work-order. The `opened`
+  webhook cannot tell either from a human asking for help. Dispatch on the session-end
+  **comment**, as a **review** lane, not on `opened` as a build lane.
+  → `jgwill/Miadi#566` · `stc:triage:jgwill-Miadi:stcissue:566`
+- **Before dispatching, ask whether it is already done.** Read `stc:triage:*` for the
+  issue, check for an open PR referencing it, and survey live lanes. Specified as
+  `scripts/stc-already-done.sh` and **not built** — the companion to
+  `stc-outstanding.sh`: one answers *what did I leave*, the other *has someone already
+  done it*.
+  → `stc:triage:miadisabelle-Etuaptmumk-RSM:stcmastery:250`
 - **"90-second animation" was a number belonging to no artifact.** There are two pieces:
   *The Wheel's Restoration* (gaia, **75s**, Claude Design, self-contained HTML, **not a
   video**) and *At the Fire* (eury, **96.3s**, H.264+AAC, manim-video). Conflating them
