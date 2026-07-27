@@ -28,6 +28,7 @@ PERSONA_TO_LANG = {
     "ava": "en",
     "tushell": "en",
     "mia": "en",
+    "miette": "en",
     # Steering voices — triage must be audibly distinct from conversation.
     "mino": "en",
     "atlas": "en",
@@ -44,6 +45,7 @@ PERSONA_TO_VOICE = {
     "ava": "en-US-AvaNeural",
     "tushell": "en-GB-RyanNeural",
     "mia": "en-US-EmmaNeural",
+    "miette": "en-US-JennyNeural",
     # Steering voices — triage must be audibly distinct from conversation.
     "mino": "en-CA-LiamNeural",
     "atlas": "en-US-ChristopherNeural",

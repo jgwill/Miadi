@@ -13,6 +13,7 @@ export const VOICE_MAP: VoiceMap = {
     ava: "en",
     tushell: "en",
     mia: "en",
+    miette: "en",
     // Steering voices. Distinct from the assembly personas on purpose: a
     // listener must be able to tell triage from conversation without reading
     // metadata. See jgwill/Miadi#556 and the STC ceremony (#549).
@@ -29,6 +30,9 @@ export const VOICE_MAP: VoiceMap = {
     ava: "en-US-AvaNeural",
     tushell: "en-GB-RyanNeural",
     mia: "en-US-EmmaNeural",
+    // Miette, the narrative sprite — bright and warm, unmistakable beside
+    // mia (Emma) and ava (Ava). She spoke through ava until she had this seat.
+    miette: "en-US-JennyNeural",
     // Canadian English for the steering seat — the ground this ceremony stands
     // on, and unmistakable against the eight voices above.
     mino: "en-CA-LiamNeural",
