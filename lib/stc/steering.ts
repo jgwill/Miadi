@@ -284,7 +284,7 @@ export function buildTriageKey(
 export const STEER_VARIABLES = [
   'bot', 'botLabel', 'direction', 'stateVai', 'stcFile',
   'repository', 'owner', 'repo',
-  'issueNumber', 'issueTitle', 'issueUrl', 'prNumber',
+  'issueNumber', 'issueTitle', 'issueUrl', 'prNumber', 'number', 'subject',
   'commentBody', 'author', 'eventType', 'action', 'context',
   'workspacePath', 'workspaceExists',
   'mentionId', 'triageKey', 'triageHelper', 'triageTtl', 'timestamp',
@@ -335,10 +335,25 @@ export function buildVariables(
     repository,
     owner,
     repo,
-    issueNumber,
+    // Render the absent case as absent. `0` reached the prompt as "issue #0",
+    // which reads as a real issue that does not exist rather than as a missing
+    // number — the key builder below already knew better; the display did not.
+    issueNumber: realIssue,
     issueTitle: input.issueTitle || '',
-    issueUrl: input.issueUrl || (issueNumber ? `https://github.com/${repository}/issues/${issueNumber}` : ''),
-    prNumber,
+    issueUrl:
+      input.issueUrl ||
+      (realIssue
+        ? `https://github.com/${repository}/issues/${realIssue}`
+        : realPr
+          ? `https://github.com/${repository}/pull/${realPr}`
+          : ''),
+    prNumber: realPr,
+    /** Whichever number this event is actually about. Use this in prompts:
+     *  a pull_request event has no issue number and an issues event has no PR
+     *  number, so a template naming only one of them is wrong half the time. */
+    number: realIssue || realPr,
+    /** "issue" or "pull request", so a prompt can say which it received. */
+    subject: realIssue ? 'issue' : realPr ? 'pull request' : 'mention',
     commentBody: (input.commentBody || '').trim(),
     author: input.author || 'unknown',
     eventType: input.eventType || 'manual',
