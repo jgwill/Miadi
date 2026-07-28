@@ -692,6 +692,25 @@ importers:
         specifier: ^5.4.0
         version: 5.7.3
 
+  packages/hook-hermes-plugin:
+    dependencies:
+      '@medicine-wheel/brainstorming':
+        specifier: 0.5.4
+        version: 0.5.4
+      '@medicine-wheel/creative-problem-solving':
+        specifier: 0.5.4
+        version: 0.5.4
+      '@miadi/hooks-core':
+        specifier: 0.5.0
+        version: 0.5.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.19.19
+      typescript:
+        specifier: ^5.4.0
+        version: 5.7.3
+
   packages/hooks-core: {}
 
   packages/hooks-gateway:
@@ -2388,6 +2407,9 @@ packages:
     resolution: {integrity: sha512-TEZxn3LuuEzSlpmNlaj5vca+b+rFSiTuUxfrdckmeKXm/ET7tCV4SNDTGrdXF/+yYGMXnDhs1U5qavP8jGE7AQ==}
     hasBin: true
 
+  '@medicine-wheel/brainstorming@0.5.4':
+    resolution: {integrity: sha512-vUY1f0/Yxg9uugOK5O6sAs+iUxCmRqVxpPJ50QJ452i5KF8FE7iX6ijOB5z/zA8Uxs5Vabb5XDAeJp0qJ08HRw==}
+
   '@medicine-wheel/ceremonial-diary@0.5.1':
     resolution: {integrity: sha512-hb9SzzBHlHUgkdCa4NwdZJasDyWzGlruTmAcrENujBRHYoJh0R+TpJ1QpcxIMev5/HIH1GCxNqb0rAmow7UEYA==}
 
@@ -2399,6 +2421,12 @@ packages:
 
   '@medicine-wheel/consent-lifecycle@0.5.0':
     resolution: {integrity: sha512-ehknI3ksqTLyhytiUFzwQH2ZVP+E0JmovOQ7hwQNlmIMTTULoIuz0B4t2WrX9+BdWkp7M+aIM8eZBFTPuSbyFA==}
+
+  '@medicine-wheel/creative-orientation@0.5.4':
+    resolution: {integrity: sha512-PxymwVyB526PVzhjAJjRaolZygsHCjRKZ94rgE5nSpUw/IkPlynnz7XBXvipTpPM7VgSVi4P93iAyrLQFIeLCw==}
+
+  '@medicine-wheel/creative-problem-solving@0.5.4':
+    resolution: {integrity: sha512-rBFGhZXrYqk/gFBfFsap+F4lqe+gmfkMLNh5qYvRNqm05YG4y9Jpnl1uMZbAruO6u+1f9wjIAdlhdfNW/nC/fw==}
 
   '@medicine-wheel/data-store-postgres@0.5.0':
     resolution: {integrity: sha512-m13oDJwDSO0EoG8I4lGQHGhEWcS/+odcBNeycF3T5d4gfA/YNVhFooS8EDB1w2ov4tCEQiwu88jo3kqMr/naRQ==}
@@ -11002,6 +11030,10 @@ snapshots:
       - supports-color
       - zod
 
+  '@medicine-wheel/brainstorming@0.5.4':
+    dependencies:
+      '@medicine-wheel/creative-orientation': 0.5.4
+
   '@medicine-wheel/ceremonial-diary@0.5.1':
     dependencies:
       '@medicine-wheel/ontology-core': 0.5.1
@@ -11022,6 +11054,12 @@ snapshots:
       '@medicine-wheel/ceremony-protocol': 0.5.0
       '@medicine-wheel/ontology-core': 0.5.1
       zod: 3.25.76
+
+  '@medicine-wheel/creative-orientation@0.5.4': {}
+
+  '@medicine-wheel/creative-problem-solving@0.5.4':
+    dependencies:
+      '@medicine-wheel/creative-orientation': 0.5.4
 
   '@medicine-wheel/data-store-postgres@0.5.0':
     dependencies:
