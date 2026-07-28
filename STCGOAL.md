@@ -423,3 +423,122 @@ Composition folder:
 - **Author**: miadisabelle
 - **Context**: No comment body
 
+
+### Observation from GitHub Event (2026-07-27T11:45:03Z)
+
+- **Issue**: #563 - feat(webweave): @miadi/webweave@0.1.0 — packages/webweave exists, wrapping one verb that works
+- **Event**: issue_comment
+- **Author**: miadisabelle
+- **Context**: @stcissue probably need to be merged if not done in your daily branch 
+
+@stcgoal branch integrated and that tool working and tested which I let you drive that 
+
+
+## 2026-07-27 — @stcgoal · jgwill/Miadi#563 · webweave integration
+
+**DESIRED OUTCOME.** `@miadi/webweave@0.1.0` is on `main` as a published-shaped package whose single verb — session resolution — every platform surface can call, so "is there a webweave session here, and what is it?" stops being answered by a subprocess.
+
+**CURRENT REALITY.** #563 is an open PR (not an issue) carrying one commit, `438531ba`, based on a clean `main` rather than on the daily branch; `packages/webweave` is absent from `main` today — `git ls-tree origin/main packages/` shows `inquiry-weave` and no webweave. The code works: `npm test` in the package is **8/8 green** (nearest-first search path, parent walk, malformed-JSON throw, missing `session_id` throw), verified in a detached worktree at `438531ba` with the repo's `node_modules` linked. Nothing blocks it but the decision to merge.
+
+**ACTION STEPS.**
+1. Merge #563 to `main` on its own tension — it is based there and carries its own PR body's argument; it does not belong inside the daily branch's line of work.
+2. Fast-forward the daily branch from the new `main` so the seat's tree carries webweave without a second merge commit.
+3. Decide the publish gate for `0.1.0` separately, the way `plan-insight` #537 keeps release explicitly gated — building it and shipping it are two consents.
+
+**NOTE ON THE PREMISE.** The mention proposes merging into the daily branch. That inverts the direction: #563 was deliberately based on `main`, so `main` should take it and the daily branch should follow. Stated rather than silently corrected.
+
+Triage key: `stc:triage:jgwill-Miadi:stcgoal:563`
+
+### Observation from GitHub Event (2026-07-27T13:22:12Z)
+
+- **Issue**: #0 - Untitled
+- **Event**: pull_request
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-27T13:22:17Z)
+
+- **Issue**: #565 - fix(security): gate POST /api/agent/execute and confine the spawned CLI #564
+- **Event**: issue_comment
+- **Author**: vercel[bot]
+- **Context**: @miadisabelle is attempting to deploy a commit to the **jgwill's projects** team on [Vercel](https://vercel.com?utm_source=git&utm_medium=web&utm_campaign=nsnb_vercel), but is not a member of this team. To resolve this issue, you can:
+- **Make your repository public.** Collaboration is free for open source and public repositories.
+- **Upgrade to pro and add @miadisabelle as a member.** A Pro subscription is required to access Vercel's collaborative features.
+    - **If you're the owner of the te
+
+
+## 2026-07-27 — @stcgoal · jgwill/Miadi#565 · the spawn route closes
+
+**DESIRED OUTCOME.** The one route in Miadi that can start a process is gated like every other write path, and the binary-resolution problem behind #472 can be fixed without arming anything.
+
+**CURRENT REALITY.** PR #565 is open on `feat/gate-agent-execute-564`, +202/−16 across 3 files, and it re-verified every claim in #564 before touching code rather than trusting the brief — including proving the vulnerability live: an unauthenticated POST to `/api/agent/execute` reached the spawn and returned `spawn claude ENOENT`. As its author put it, `ENOENT` was the only thing standing between the open internet and an agent process. The gate now copies `app/api/stc/steer/route.ts` verbatim in shape and runs before `request.json()`. It also made a call the brief did not anticipate: `allowedTools` was **dropped from the contract rather than allowlisted**, because that flag is additive pre-approval over the host's own settings and a server-side allowlist would have been theater. The lane wrote the `@stcgoal` handoff line itself, which is how this chart was asked for.
+
+**ACTION STEPS.**
+1. Review and merge #565 — it is the precondition for everything else on the multiplexer road, and it is the only item on today's outstanding list that closes an open door rather than opening a new one.
+2. Then set `TIDE_HERDR_BIN` and unblock #472's read-only herdr adapter, which is correct code disabled purely by binary resolution. Safe only after step 1.
+3. Decide the three lower-severity ungated routes named in #564 — `GET /api/tide/peek`, `GET /api/tide/herdr`, `POST /api/stc/workspaces` — as one batch rather than one at a time.
+
+**TWO DEFECTS THESE STEERS EXPOSED.** The `pull_request/opened` event arrived with issue `#0` and an empty title, and produced the key `stc:triage:jgwill-Miadi:stcgoal:0` — because the hooks default a missing PR number to `0` and the key builder treated `"0"` as real. Every PR event was writing to one shared slot, each overwriting the last. Fixed both ends. Separately, a `vercel[bot]` deploy-permission notice steered a seat; bot comments are not requests, the same class as auto-filed session records.
+
+### Observation from GitHub Event (2026-07-28T10:48:49Z)
+
+- **Issue**: #0 - Untitled
+- **Event**: pull_request
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-28T10:49:17Z)
+
+- **Issue**: #565 - fix(security): gate POST /api/agent/execute and confine the spawned CLI #564
+- **Event**: issue_comment
+- **Author**: jgwill
+- **Context**: @stcissue I merge that, this is William, bring this into your daily branch now...
+
+
+---
+
+## 2026-07-28 — @stcgoal chart from jgwill/Miadi#565 (merged)
+
+**The desired outcome is stated in what arrived**, in the PR body's own words:
+*"integrate this branch as a major upgrade — the ungated process-spawn route is closed,
+and #472's `PATH` unblock is now safe to do."*
+
+**Desired outcome.** The Miadi agent-execute route runs agents for the people entitled to
+run them, confined to what the work needs — so that putting `claude` on the server's `PATH`
+becomes an ordinary configuration change rather than an act of exposure.
+
+**Current reality (verified 2026-07-28, after the merge).** The gate is real and on `main`:
+`app/api/agent/execute/route.ts` carries the `ITERAX_TOKEN_WRITER` / `THREEWAY_TOKEN` pair
+in the same shape as `app/api/stc/steer/route.ts`, running before `request.json()` so
+nothing checked depends on attacker-supplied input. Caller-supplied `allowedTools` is gone
+from the contract entirely — dropped rather than allowlisted, because a caller choosing
+their own permissions is not a permission system. Confinement is three flags doing three
+different jobs, and the PR measured rather than assumed it: `--allowedTools` alone still ran
+`id`, because it is pre-approval layered on top of the host's inherited settings; only
+`--setting-sources ''` plus `--tools` produced `NO_BASH`. Merged as `f133013` at 10:48:45Z.
+What has **not** changed: `claude` is still absent from the server's `PATH`, so the route's
+practical inertness still rests on `ENOENT` rather than on the gate that now exists.
+
+**Action steps, ordered so each makes the next easier.**
+
+1. **Prove the gate from outside, before trusting it.** An unauthenticated POST to
+   `/api/agent/execute` on 3335 must return `401` with `WWW-Authenticate: Bearer`, and the
+   same request bearing a valid writer token must reach the executor. The published ngrok
+   surface returned `200` on `GET` before the fix; re-run that probe. Until this is measured
+   from off-host, the gate is believed rather than known.
+2. **Then unblock `PATH`** — `jgwill/Miadi#472`. This is the step the PR says is now safe,
+   and step 1 is what converts "now safe" from a claim into a finding. Ordering matters:
+   `PATH` first would remove `ENOENT` while the gate is still unverified.
+3. **Give production enforcement a test that fails when it should.** The gate warns instead
+   of refusing outside production, which is correct for local work and invisible if it ever
+   regresses. A test asserting `401` under `NODE_ENV=production` makes the boundary
+   something the suite defends rather than something a reader has to notice.
+
+**Structural tension.** A route that can start an agent now knows who is allowed to ask.
+What remains is to stop relying on an accident — a missing binary — and let the gate carry
+the weight it was built for.
+
+**Related.** jgwill/Miadi#564 (the report), jgwill/Miadi#565 (merged, `f133013`),
+jgwill/Miadi#472 (the `PATH` unblock this makes safe).
