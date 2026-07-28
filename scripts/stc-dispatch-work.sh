@@ -81,7 +81,7 @@ cat > "$BRIEF" <<BRIEF_EOF
 A seat triaged this and it is yours to carry out. The triage is below verbatim;
 everything in it was written by the seat, not by this script.
 
-- **Repository:** ${REPO_SLUG//-//} (slug \`${REPO_SLUG}\`)
+- **Repository:** ${REPO_SLUG/-//} (slug \`${REPO_SLUG}\`)
 - **Seat:** @${BOT}
 - **Subject:** ${DISCRIM}
 - **Verdict:** ${VERDICT}  ·  **Confidence:** ${CONFIDENCE}
