@@ -87,7 +87,29 @@ STC_HANDLER="$SCRIPT_DIR/stc"
 WORKSPACE_CHECK=$(curl -s "http://localhost:3335/api/stc/workspaces?repository=${WEBHOOK_REPOSITORY}" 2>/dev/null)
 WORKSPACE_EXISTS=$(echo "$WORKSPACE_CHECK" | jq -r '.exists // false')
 
-if [ "$WORKSPACE_EXISTS" = "true" ] && [ -x "$STC_HANDLER" ]; then
+# A session record is not a request. Repos like miadisabelle/chronicle-sessions
+# file one issue per agent session; twenty-plus exist, and three arrived within
+# nine minutes on 2026-07-27. Each one reached a seat and spent a full triage
+# cycle being asked "is this not yet what we want?" — a question a filing
+# cabinet cannot answer, because a session record has no desired outcome by
+# construction.
+#
+# This matches on SHAPE, not on repository, and requires all three machine-
+# generated markers together. A human-written issue does not carry them. It
+# deliberately does NOT change which handle routes where — that is policy and
+# belongs to a human; see the three options in .stc/drafts/chronicle-sessions-28.md.
+ISSUE_BODY_RAW=$(echo "$PAYLOAD" | jq -r '.issue.body // ""')
+IS_SESSION_RECORD=false
+if printf '%s' "$ISSUE_BODY_RAW" | grep -q '^## Session[[:space:]]*$' \
+   && printf '%s' "$ISSUE_BODY_RAW" | grep -q '^- \*\*ID\*\*:' \
+   && printf '%s' "$ISSUE_BODY_RAW" | grep -q '^## First Prompt[[:space:]]*$'; then
+  IS_SESSION_RECORD=true
+fi
+
+if [ "$IS_SESSION_RECORD" = "true" ]; then
+  echo "📄 Auto-filed session record — not steering a seat (shape match)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.session_record_skipped\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+elif [ "$WORKSPACE_EXISTS" = "true" ] && [ -x "$STC_HANDLER" ]; then
   echo "🔧 STC Workspace found - invoking STC processing..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   
   # Prepare enriched payload for STC handler

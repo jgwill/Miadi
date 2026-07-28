@@ -53,6 +53,13 @@ export interface SteerTarget {
   enterDelayMs: number;
   flattenNewlines: boolean;
   maxChars: number;
+  /** Which pane in the session holds the agent, by its running command
+   *  (`pane_current_command`, e.g. "claude"). `tmux send-keys -t <session>`
+   *  addresses whatever pane happens to be ACTIVE — in a seat that also keeps
+   *  editors open, a steer can land in nvim and be silently typed into a
+   *  buffer. Naming the command pins dispatch to the agent regardless of focus.
+   *  Omit to keep the plain session-addressed behaviour. */
+  paneCommand?: string;
 }
 
 export interface SteeringConfig {
@@ -100,7 +107,7 @@ export interface SteerResult {
   sentText?: string;
   dispatched: boolean;
   triageKey: string;
-  target: { kind: string; session: string; alive: boolean };
+  target: { kind: string; session: string; alive: boolean; pane?: string };
   unresolved: string[];
   warnings: string[];
   dispatchId: string;
@@ -116,6 +123,12 @@ export interface DispatchRecord {
   repository: string;
   issueNumber: string;
   source: string;
+  /** The GitHub action and derived context that caused this dispatch.
+   *  Without them the log cannot distinguish a dispatch caused by someone
+   *  assigning an issue to a seat from one caused by a comment — steer()
+   *  already receives both, they were simply never written down. */
+  action?: string;
+  context?: string;
   dryRun: boolean;
   dispatched: boolean;
   triageKey: string;
@@ -191,6 +204,14 @@ export function validateSteeringConfig(candidate: unknown): string[] {
     else if (!/^[A-Za-z0-9_.:-]+$/.test(c.target.session)) problems.push('target.session may only contain letters, digits, and _ . : -');
     const max = c.target.maxChars;
     if (typeof max !== 'number' || max < 200 || max > 50000) problems.push('target.maxChars must be a number between 200 and 50000');
+    const paneCommand = c.target.paneCommand;
+    if (paneCommand !== undefined) {
+      if (typeof paneCommand !== 'string' || !paneCommand.trim()) {
+        problems.push('target.paneCommand, when set, must be a non-empty string (a pane_current_command, e.g. "claude")');
+      } else if (!/^[A-Za-z0-9_.-]+$/.test(paneCommand)) {
+        problems.push('target.paneCommand may only contain letters, digits, and _ . -');
+      }
+    }
   }
   if (!c.templates || typeof c.templates !== 'object') {
     problems.push('templates is required');
@@ -263,7 +284,7 @@ export function buildTriageKey(
 export const STEER_VARIABLES = [
   'bot', 'botLabel', 'direction', 'stateVai', 'stcFile',
   'repository', 'owner', 'repo',
-  'issueNumber', 'issueTitle', 'issueUrl', 'prNumber',
+  'issueNumber', 'issueTitle', 'issueUrl', 'prNumber', 'number', 'subject',
   'commentBody', 'author', 'eventType', 'action', 'context',
   'workspacePath', 'workspaceExists',
   'mentionId', 'triageKey', 'triageHelper', 'triageTtl', 'timestamp',
@@ -293,7 +314,13 @@ export function buildVariables(
     // Resolution is a convenience for the prompt; never fail a dispatch on it.
   }
 
-  const discriminator = issueNumber || prNumber || mentionId;
+  // "0" means "absent" here, not "issue zero": the webhook hooks default a
+  // missing number to 0 with jq's `// 0`. Treating it as a real number gave
+  // every pull_request event the same key — one triage slot that each new PR
+  // silently overwrote. Fall through to the mention id, which is unique.
+  const realIssue = issueNumber && issueNumber !== '0' ? issueNumber : '';
+  const realPr = prNumber && prNumber !== '0' ? prNumber : '';
+  const discriminator = realIssue || realPr || mentionId;
   const triageKey = buildTriageKey(config.defaults.triageKeyPrefix, repository, bot, discriminator);
 
   const helper = config.defaults.triageHelper;
@@ -308,10 +335,25 @@ export function buildVariables(
     repository,
     owner,
     repo,
-    issueNumber,
+    // Render the absent case as absent. `0` reached the prompt as "issue #0",
+    // which reads as a real issue that does not exist rather than as a missing
+    // number — the key builder below already knew better; the display did not.
+    issueNumber: realIssue,
     issueTitle: input.issueTitle || '',
-    issueUrl: input.issueUrl || (issueNumber ? `https://github.com/${repository}/issues/${issueNumber}` : ''),
-    prNumber,
+    issueUrl:
+      input.issueUrl ||
+      (realIssue
+        ? `https://github.com/${repository}/issues/${realIssue}`
+        : realPr
+          ? `https://github.com/${repository}/pull/${realPr}`
+          : ''),
+    prNumber: realPr,
+    /** Whichever number this event is actually about. Use this in prompts:
+     *  a pull_request event has no issue number and an issues event has no PR
+     *  number, so a template naming only one of them is wrong half the time. */
+    number: realIssue || realPr,
+    /** "issue" or "pull request", so a prompt can say which it received. */
+    subject: realIssue ? 'issue' : realPr ? 'pull request' : 'mention',
     commentBody: (input.commentBody || '').trim(),
     author: input.author || 'unknown',
     eventType: input.eventType || 'manual',
@@ -391,19 +433,58 @@ export async function tmuxSessionAlive(session: string): Promise<boolean> {
   }
 }
 
-/** Send literal text to the session, then Enter as a separate keystroke.
+/** Find the pane in `session` whose running command is `paneCommand`.
+ *  Returns a pane id (`%118`) to address, or null when no pane matches — the
+ *  caller then falls back to the session and says so in `warnings`, because a
+ *  steer that lands nowhere is worse than one that lands in the active pane.
+ *  An active match wins over an inactive one; otherwise the first listed. */
+export async function resolveTmuxPane(
+  session: string,
+  paneCommand: string,
+): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync(
+      'tmux',
+      ['list-panes', '-s', '-t', session, '-F', '#{pane_id} #{pane_active} #{pane_current_command}'],
+      { timeout: 5000 },
+    );
+    const matches = stdout
+      .split('\n')
+      .map((line) => line.trim().split(/\s+/))
+      .filter((parts) => parts.length >= 3 && parts[2] === paneCommand)
+      .map((parts) => ({ id: parts[0], active: parts[1] === '1' }));
+    if (!matches.length) return null;
+    return (matches.find((p) => p.active) ?? matches[0]).id;
+  } catch {
+    return null;
+  }
+}
+
+export async function tmuxPaneAlive(pane: string): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync('tmux', ['list-panes', '-a', '-F', '#{pane_id}'], {
+      timeout: 5000,
+    });
+    return stdout.split('\n').some((line) => line.trim() === pane);
+  } catch {
+    return false;
+  }
+}
+
+/** Send literal text to the target, then Enter as a separate keystroke.
+ *  `target` is a session name or a pane id — tmux `-t` accepts both.
  *  execFile (not a shell) keeps arbitrary comment bodies from being interpreted. */
 export async function sendToTmux(
-  session: string,
+  target: string,
   text: string,
   opts: { sendEnter: boolean; enterDelayMs: number },
 ): Promise<void> {
-  await execFileAsync('tmux', ['send-keys', '-t', session, '-l', '--', text], { timeout: 15000 });
+  await execFileAsync('tmux', ['send-keys', '-t', target, '-l', '--', text], { timeout: 15000 });
   if (opts.sendEnter) {
     if (opts.enterDelayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, Math.min(opts.enterDelayMs, 5000)));
     }
-    await execFileAsync('tmux', ['send-keys', '-t', session, 'Enter'], { timeout: 5000 });
+    await execFileAsync('tmux', ['send-keys', '-t', target, 'Enter'], { timeout: 5000 });
   }
 }
 
@@ -414,6 +495,34 @@ export function recordDispatch(record: DispatchRecord): void {
   } catch {
     // The log is a convenience; losing a line must never fail a dispatch.
   }
+}
+
+/** How long an identical (bot, repository, issue) dispatch suppresses the next.
+ *  One GitHub action fans out into several events — issue #12 of
+ *  jgwill/miadi-passages produced three dispatches in 1.6 seconds (assigned,
+ *  assigned again 15ms later, then opened), all writing the SAME triage key.
+ *  The seat was asked three times and only the last answer survived; the other
+ *  two were destroyed before anyone read them. */
+const DEBOUNCE_MS = Number.parseInt(process.env.STC_DISPATCH_DEBOUNCE_MS || '120000', 10);
+
+/** Has an identical dispatch already gone out inside the window?
+ *  Identity is (bot, repository, issue) — deliberately NOT the action, because
+ *  the whole point is that one act produces several actions that share a key. */
+export function recentlyDispatched(
+  bot: string,
+  repository: string,
+  issueNumber: string,
+  nowMs: number,
+): DispatchRecord | null {
+  if (!(DEBOUNCE_MS > 0)) return null;
+  for (const r of readDispatches(60)) {
+    if (!r.dispatched || r.dryRun) continue;
+    if (r.bot !== bot || r.repository !== repository) continue;
+    if ((r.issueNumber || '') !== (issueNumber || '')) continue;
+    const t = Date.parse(r.timestamp);
+    if (Number.isFinite(t) && nowMs - t < DEBOUNCE_MS) return r;
+  }
+  return null;
 }
 
 export function readDispatches(limit = 50): DispatchRecord[] {
@@ -455,12 +564,30 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   const target = config.target;
   const alive = await tmuxSessionAlive(target.session);
 
+  // Resolve the agent's pane before dispatch. Falling back to the bare session
+  // is the old behaviour and still works — but it is recorded as a warning, so
+  // "it went to whatever pane had focus" never passes silently as a clean send.
+  let sendTo = target.session;
+  let resolvedPane: string | undefined;
+  if (alive && target.paneCommand) {
+    const pane = await resolveTmuxPane(target.session, target.paneCommand);
+    if (pane) {
+      sendTo = pane;
+      resolvedPane = pane;
+    } else {
+      warnings.push(
+        `no pane running "${target.paneCommand}" in session "${target.session}" — ` +
+          `sent to the session's active pane instead`,
+      );
+    }
+  }
+
   const base = {
     bot,
     dispatchId,
     timestamp,
     source,
-    target: { kind: target.kind, session: target.session, alive },
+    target: { kind: target.kind, session: target.session, alive, pane: resolvedPane },
   };
 
   if (!tpl) {
@@ -499,9 +626,21 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.success = true;
   } else if (!alive) {
     result.error = `tmux session "${target.session}" is not running — nothing was sent`;
+  } else if (
+    source === 'webhook' &&
+    recentlyDispatched(bot, vars.repository, vars.issueNumber || vars.prNumber || '', Date.parse(timestamp))
+  ) {
+    // Refused, not failed. The seat already holds this one; waking it again
+    // would overwrite an answer it has not finished giving.
+    const prior = recentlyDispatched(
+      bot, vars.repository, vars.issueNumber || vars.prNumber || '', Date.parse(timestamp),
+    );
+    result.error =
+      `coalesced — @${bot} was already steered on ${vars.repository}#${vars.issueNumber || vars.prNumber} ` +
+      `at ${prior?.timestamp} (within ${DEBOUNCE_MS}ms). Same triage key; nothing was sent.`;
   } else {
     try {
-      await sendToTmux(target.session, sendText, {
+      await sendToTmux(sendTo, sendText, {
         sendEnter: target.sendEnter,
         enterDelayMs: target.enterDelayMs,
       });
@@ -519,10 +658,12 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     repository: vars.repository,
     issueNumber: vars.issueNumber || vars.prNumber || '',
     source,
+    action: input.action || undefined,
+    context: input.context || undefined,
     dryRun,
     dispatched: result.dispatched,
     triageKey: result.triageKey,
-    session: target.session,
+    session: resolvedPane ? `${target.session}:${resolvedPane}` : target.session,
     chars: sendText.length,
     unresolved,
     error: result.error,
@@ -534,10 +675,16 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
 export async function steeringStatus() {
   const config = loadSteeringConfig();
   const alive = await tmuxSessionAlive(config.target.session);
+  // Show where a steer would land right now, so the console answers "which pane
+  // gets this?" before a mention arrives rather than after it went astray.
+  const pane =
+    alive && config.target.paneCommand
+      ? await resolveTmuxPane(config.target.session, config.target.paneCommand)
+      : null;
   return {
     enabled: config.enabled,
     version: config.version,
-    target: { ...config.target, alive },
+    target: { ...config.target, alive, pane: pane ?? undefined, paneResolved: Boolean(pane) },
     defaults: config.defaults,
     bots: STEER_BOTS.map((bot) => ({
       bot,

@@ -284,6 +284,12 @@ export class GitHubWebhookETL {
       state: issue.state || 'open',
       labels: (issue.labels || []).map((label: any) => label.name || label).filter(Boolean),
       assignees: (issue.assignees || []).map((assignee: any) => assignee.login).filter(Boolean),
+      // The delta of an assigned/unassigned event lives at the TOP level of the
+      // payload, not inside `issue`. Without it, every STC hook's
+      // `jq '.issue.assignee'` resolved to "none" — 231 stcgoal and 16 stckin
+      // log lines say "none" where a login belonged, so the seat could never
+      // tell who it had been handed to.
+      assignee: payload.assignee?.login || null,
       author: issue.user?.login || 'unknown',
       url: issue.html_url || '',
       isPullRequest: !!issue.pull_request,
