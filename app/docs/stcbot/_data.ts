@@ -173,22 +173,8 @@ export const ISSUE_REFS: { issue: string; label?: string }[] = [
   { issue: "jgwill/Miadi#529", label: "Atlas — the documentation entity this surface belongs to" },
   { issue: "jgwill/Miadi#530", label: "Event-driven documentation workflow" },
   { issue: "jgwill/Miadi#567", label: "The 260727 day, squashed onto main" },
+  { issue: "miadisabelle/workspace#63", label: "The chart store, and where it lives" },
+  { issue: "miadisabelle/workspace#62", label: "The seat's return path" },
+  { issue: "avadisabelle/coaia-narrative#50", label: "Displaying Wampum Belt content from a chart" },
 ]
 
-export const CROSS_REPO_REFS: { ref: string; url: string; label: string }[] = [
-  {
-    ref: "miadisabelle/workspace#63",
-    url: "https://github.com/miadisabelle/workspace/issues/63",
-    label: "the chart store, and where it lives",
-  },
-  {
-    ref: "miadisabelle/workspace#62",
-    url: "https://github.com/miadisabelle/workspace/issues/62",
-    label: "the seat's return path",
-  },
-  {
-    ref: "avadisabelle/coaia-narrative#50",
-    url: "https://github.com/avadisabelle/coaia-narrative/issues/50",
-    label: "displaying Wampum Belt content from a chart",
-  },
-]

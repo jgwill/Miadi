@@ -4,7 +4,6 @@ import { MermaidRenderer } from "@/components/mermaid-renderer"
 import { Code, DiagramCard, IssuePill, Pill, Section, SpecRef } from "../mighty-eagle/_components/ui"
 import { DIAGRAM_MENTION_TRAVEL, DIAGRAM_ROUTES, DIAGRAM_TRIAGE_LIFECYCLE } from "./_diagrams"
 import {
-  CROSS_REPO_REFS,
   ISSUE_REFS,
   OPEN_GATES,
   ROUTES,
@@ -168,23 +167,10 @@ export default function StcBotDocsPage() {
               <IssuePill key={r.issue} issue={r.issue} label={r.label} />
             ))}
           </div>
-          <p className="font-mono text-xs text-neutral-600 mb-3">
-            Other repositories — written in full, because a bare number resolves against this one.
+          <p className="font-mono text-xs text-neutral-600">
+            Every reference carries its owner and repository, because a bare number resolves against
+            whichever repository the reader is standing in.
           </p>
-          <div className="flex flex-col gap-2">
-            {CROSS_REPO_REFS.map((r) => (
-              <a
-                key={r.ref}
-                href={r.url}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono text-xs text-neutral-400 hover:text-emerald-400"
-              >
-                {r.ref}
-                <span className="text-neutral-600 font-sans ml-2">— {r.label}</span>
-              </a>
-            ))}
-          </div>
         </Section>
 
         <Section id="history" eyebrow="The trail" title="Sessions that changed this page">
