@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
+
+import { trace } from '@/lib/tracer';
 import { claudeCodeExecutor, AgentExecutionRequest, AgentExecutionResponse } from '@/lib/claude-code-executor';
 
 // Vercel Pro plan allows max 60 seconds for API routes
@@ -25,9 +27,15 @@ export const maxDuration = 60;
  *   "options": {
  *     "maxTurns": number (default: 10),
  *     "temperature": number (default: 1.0),
- *     "allowedTools": string[] (default: ["Read", "Write", "Bash", "Grep"])
+ *     "mcpServers": string[] (which MCP servers to enable)
  *   }
  * }
+ *
+ * `allowedTools` is NOT part of this contract. The tool set handed to the
+ * spawned CLI is decided server-side — see SERVER_ALLOWED_TOOLS in
+ * lib/claude-code-executor.ts. Ref: jgwill/Miadi#564
+ *
+ * Requires a writer bearer token in production. Ref: jgwill/Miadi#564
  *
  * Response:
  * {
@@ -46,15 +54,77 @@ export const maxDuration = 60;
 // Valid agent types
 const VALID_AGENT_TYPES = ['storytelling', 'research', 'analysis', 'code-review'];
 
-// Validate request
+/**
+ * Writer gate. Same shape as `app/api/stc/steer` and `app/api/tide/steer`:
+ * enforced in production, loud warning and continue outside it so local
+ * development keeps working. Accepts the same tokens as `lib/auth-utils.ts`.
+ *
+ * This is the sharpest edge in the whole app. POST here reaches
+ * `spawn('claude', ['--print', …, task])` with a caller-supplied prompt, and
+ * port 3335 is published through an ngrok tunnel — so an ungated POST is remote
+ * command execution by way of an agent. It is inert today only because `claude`
+ * is absent from the server's PATH, which is an accident, not a control.
+ *
+ * The gate runs before the body is read: the checked property must not depend
+ * on attacker-supplied input.
+ *
+ * Ref: jgwill/Miadi#564
+ */
+function isAuthorizedWriter(request: NextRequest): boolean {
+  const authHeader = request.headers.get('authorization');
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
+  return Boolean(
+    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+  );
+}
+
+/**
+ * Validate and *reconstruct* the request.
+ *
+ * The old implementation ended in `return body as AgentExecutionRequest`, which
+ * handed the raw parsed body straight to the executor — every field a caller
+ * invented travelled with it. Two of those fields mattered: `options.allowedTools`
+ * (the CLI's permission grant, now decided server-side) and arbitrary `context`
+ * keys, which `getSystemPrompt` interpolates into the system prompt verbatim.
+ *
+ * Rebuilding field by field means an unknown key cannot reach the CLI at all.
+ * Ref: jgwill/Miadi#564
+ */
 function validateRequest(body: any): AgentExecutionRequest | null {
+  if (!body || typeof body !== 'object') {
+    return null;
+  }
   if (!body.agentType || !VALID_AGENT_TYPES.includes(body.agentType)) {
     return null;
   }
   if (!body.task || typeof body.task !== 'string' || body.task.trim().length === 0) {
     return null;
   }
-  return body as AgentExecutionRequest;
+
+  const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+  const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
+
+  const rawContext = body.context && typeof body.context === 'object' ? body.context : undefined;
+  const rawOptions = body.options && typeof body.options === 'object' ? body.options : undefined;
+
+  return {
+    agentType: body.agentType,
+    task: body.task,
+    context: rawContext && {
+      storyId: str(rawContext.storyId),
+      diaryId: str(rawContext.diaryId),
+      spiralKey: str(rawContext.spiralKey),
+      sessionId: str(rawContext.sessionId),
+    },
+    streaming: Boolean(body.streaming),
+    options: rawOptions && {
+      maxTurns: num(rawOptions.maxTurns),
+      temperature: num(rawOptions.temperature),
+      mcpServers: Array.isArray(rawOptions.mcpServers)
+        ? rawOptions.mcpServers.filter((s: unknown): s is string => typeof s === 'string')
+        : undefined,
+    },
+  };
 }
 
 // Generate execution ID
@@ -65,6 +135,19 @@ function generateExecutionId(): string {
 // No longer needed - AgentExecutor handles execution
 
 export async function POST(request: NextRequest) {
+  if (!isAuthorizedWriter(request)) {
+    if (process.env.NODE_ENV === 'production') {
+      trace('agent.execute.unauthorized', { source: 'http' });
+      return NextResponse.json(
+        { error: 'Unauthorized', message: 'Writer token required to execute an agent' },
+        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+      );
+    }
+    // Outside production, serve the request but make the gap audible rather
+    // than silent — this is the line that tells us a caller needs the header.
+    console.warn('[agent/execute] unauthenticated agent execution accepted (NODE_ENV != production)');
+  }
+
   try {
     const body = await request.json();
     const validatedRequest = validateRequest(body);
