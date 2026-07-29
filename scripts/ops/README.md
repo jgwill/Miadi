@@ -107,3 +107,40 @@ sudo ss -tlnp | grep 3335          # who holds the port
   a rebuild.
 
 Deeper history and tunnel/tailnet runbooks: `/a/src/gaia/linux_migration/MIADI-OPS.md`.
+
+## Security: the gate a rebuild switches on
+
+`lib/api-gate.ts` requires a token on `app/api/tide/*`, `app/api/stc/*` and the
+two voice **write** routes whenever the request's `Host` is not loopback. Voice
+**reads** stay open on purpose, so published narration remains listenable from a
+phone.
+
+It exists because on 2026-07-29 `/api/tide/herdr`, `/api/tide/context` and
+`/api/stc/mentions` were each verified answering `200` from the open internet,
+unauthenticated, through the ngrok tunnel — publishing herdr workspace labels,
+pane `cwd` paths and every `agent_status`. They had been harmless only while the
+herdr eye was blind; repairing that eye is what made the gate necessary, which is
+why the rebuild waited for it.
+
+```bash
+scripts/verify-api-gate.sh        # 27 checks — loopback admitted, public refused
+```
+
+Run it after **every** rebuild or restart. `FAIL=0` is the only acceptable
+result. Tokens live in `.env` as `MIADI_API_TOKEN` and `MIADI_API_TOKEN_WRITER`;
+`.env.example` carries the names with empty values. Three carriers are accepted —
+`Authorization: Bearer`, `x-miadi-token:`, and `?token=` so a protected URL can be
+opened in a browser.
+
+## Host state on gaia, verified 2026-07-29
+
+The `/etc/jgwill` → `/etc/miadi` cutover **has not happened here.** `/etc/miadi`
+does not exist; `miadi-paths.sh` falls back correctly to `/etc/jgwill`. The live
+launcher at `/etc/jgwill/miadi-server.sh` is dated 2026-06-11 and therefore
+predates the generator in `miadi-autostart.sh`. It is frozen in this repository
+at `scripts/ops/etc/miadi-server.legacy-jgwill-260611.sh` — the last operational
+file that lived only outside the repo now also lives inside it. Diff the
+generated form against the live one before performing the cutover.
+
+Mode is currently `prod`, so `pnpm start` serves `.next/BUILD_ID` and **a source
+change is invisible until a build runs.**
