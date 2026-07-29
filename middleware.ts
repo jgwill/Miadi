@@ -36,7 +36,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/articles/") ||
     pathname === "/articles" ||
     pathname.startsWith("/docs/apis/") ||
-    pathname.startsWith("/narrative-performance")
+    pathname.startsWith("/narrative-performance") ||
+    pathname.startsWith("/view-roots")
 
   // In Next.js 16, middleware auth is unreliable - skip auth check for now
   // TODO: Migrate to proxy.ts convention for Next.js 16

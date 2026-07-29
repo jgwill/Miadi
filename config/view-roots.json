@@ -1,0 +1,41 @@
+{
+  "$comment": [
+    "Directories the /v file viewer and /api/v/raw may read from. Nothing else.",
+    "",
+    "WHY THIS FILE EXISTS. On 2026-07-29 /api/v/raw resolved caller input with",
+    "path.resolve() and no containment, gated only by an extension allowlist.",
+    "Verified from the open internet through the ngrok tunnel: ?p=/etc/claude-code/",
+    "CLAUDE.md, ?p=/a/src/CLAUDE.local.md and ?p=/home/mia/.claude/CLAUDE.md all",
+    "returned 200 — every .md and .html file on the host, including private project",
+    "instructions. It never looked like a breach; it looked like a file viewer.",
+    "",
+    "HOW CONTAINMENT IS ENFORCED, and why the list alone is not enough. Each root",
+    "and each requested path is resolved through fs.realpath BEFORE comparison,",
+    "because path.resolve() does not follow symbolic links. Proven the same day: a",
+    "symlink placed inside a permitted root and pointed at /etc/claude-code/CLAUDE.md",
+    "returned 200 against a containment check that compared resolved strings only.",
+    "An allowlist compared against an unresolved path is decoration.",
+    "",
+    "ADDING A ROOT. Add it here, as an absolute path, with a reason. Do not widen",
+    "the list in code. MIADI_VIEW_ROOTS (colon-separated) overrides this file",
+    "entirely for a single deployment; it does not append to it.",
+    "",
+    "A root must contain nothing secret, because everything .md or .html beneath it",
+    "is readable by any caller holding a MIADI_API_TOKEN. Never add a home",
+    "directory, /etc, or a repository root that carries CLAUDE.local.md."
+  ],
+  "roots": [
+    {
+      "path": "/srv/miadi/episodes/miadi-chronicle",
+      "why": "The chronicle on disk — episode directories, their episode.yaml, findings and vessel notes. The reason the viewer exists: a chronicle episode should be readable as a page rather than as a file listing."
+    },
+    {
+      "path": "/a/src/IAIP/prototypes/artefacts",
+      "why": "INQUIRY_ROOT — the inquiry artefact store. Verified 2026-07-29: the environment exports INQUIRY_ROOT=/src/IAIP/prototypes/artefacts (and IR as its alias), which realpaths to this same directory. MIADI_INQUIRY_ROOT is the planned replacement name and is read first; INQUIRY_ROOT is the legacy name the shell exports today. This root is resolved from the environment at request time, so it needs no edit here on the day the rename lands."
+    }
+  ],
+  "notes": {
+    "repo_root": "The repository's own working directory is admitted implicitly at runtime so the viewer keeps serving the docs it was built for. It is NOT listed here, because it is resolved from the running process rather than configured — and because listing it would invite someone to widen it to a parent.",
+    "verify": "scripts/verify-api-gate.sh sections 9 and 13 assert both the public refusal and the containment refusal, including the symlink escape."
+  }
+}

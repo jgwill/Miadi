@@ -146,6 +146,50 @@ else
 fi
 
 echo
+echo "13. SYMLINK ESCAPE — an allowlist compared against an unresolved path is decoration"
+echo "   Proven 2026-07-29 against the first containment: a link inside a permitted"
+echo "   root, pointed outside it, returned 200. Roots and targets now both realpath."
+LINK="$REPO_ROOT/tmp/verify-escape-probe.md"
+mkdir -p "$REPO_ROOT/tmp" && ln -sfn /etc/claude-code/CLAUDE.md "$LINK" 2>/dev/null
+ESC="$(curl -s -o /dev/null -w '%{http_code}' --max-time 12 "$LOCAL/api/v/raw?p=$LINK")"
+if [ "$ESC" = "200" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s got 200 — SYMLINK ESCAPE OPEN\n' "symlink out of root must be refused"; FAIL=$((FAIL+1))
+else
+  printf '  \033[32mPASS\033[0m  %-52s %s (not 200)\n' "symlink out of root refused" "$ESC"; PASS=$((PASS+1))
+fi
+rm -f "$LINK"
+# A configured root must genuinely be readable, or the allowlist is theatre.
+CHRON="$(ls /srv/miadi/episodes/miadi-chronicle/*/episode.yaml 2>/dev/null | head -1)"
+CHRON_MD="$(ls /srv/miadi/episodes/miadi-chronicle/*/*.md 2>/dev/null | head -1)"
+if [ -n "$CHRON_MD" ]; then
+  check 200 "local read inside configured chronicle root" "$LOCAL/api/v/raw?p=$CHRON_MD"
+else
+  printf '  \033[33mSKIP\033[0m  %-52s no .md found under the chronicle root\n' "configured root readable"
+fi
+
+echo
+echo "14. THE DOOR ONTO THE ALLOWLIST — most privileged surface added today"
+check 401 "public GET /api/view-roots (no token)"  "$PUBLIC/api/view-roots"
+check 200 "local GET /api/view-roots"              "$LOCAL/api/view-roots"
+# A reader token must not be able to widen what the viewer may read.
+check 401 "local POST /api/view-roots (reader token)" -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $TOKEN" -d '{"path":"/srv/miadi/episodes","why":"reader must be refused"}' \
+      "$LOCAL/api/view-roots"
+# Even the writer token must be refused a root that is too broad.
+check 422 "writer token refused /etc"              -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $WRITER" -d '{"path":"/etc","why":"must be refused as too broad"}' \
+      "$LOCAL/api/view-roots"
+check 422 "writer token refused a shallow path"    -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $WRITER" -d '{"path":"/a/src","why":"must be refused as too shallow"}' \
+      "$LOCAL/api/view-roots"
+check 422 "writer token refused a dir holding .env" -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $WRITER" -d '{"path":"'"$REPO_ROOT"'","why":"holds .env and CLAUDE.local.md"}' \
+      "$LOCAL/api/view-roots"
+check 422 "a root with no stated reason is refused" -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $WRITER" -d '{"path":"/srv/miadi/episodes/miadi-chronicle","why":"x"}' \
+      "$LOCAL/api/view-roots"
+
+echo
 echo "──────────────────────────────────────────────────────────────────────────────"
 echo "PASS=$PASS  FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

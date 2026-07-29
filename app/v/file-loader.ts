@@ -1,4 +1,5 @@
 import fs from "node:fs/promises"
+import fsSync from "node:fs"
 import path from "node:path"
 
 export type ViewFile =
@@ -24,26 +25,77 @@ const SUPPORTED_EXTENSIONS = new Set([".html", ".htm", ".md", ".markdown"])
 // it was disclosure rather than credential theft, which is exactly why it went
 // unnoticed: it never looked like a breach, only like a file viewer.
 //
-// Override with MIADI_VIEW_ROOTS (colon-separated absolute paths) rather than
-// widening this list in code.
-const DEFAULT_VIEW_ROOTS = [
-  process.cwd(),
-  "/srv/miadi/episodes",
-]
+// AND THE LIST ALONE IS NOT ENOUGH. `path.resolve()` does not follow symbolic
+// links, so a containment check that compares resolved strings is escapable from
+// inside a permitted root. Proven the same day, against the first version of this
+// very function:
+//
+//   ln -s /etc/claude-code/CLAUDE.md <repo>/tmp/probe-escape.md
+//   GET /api/v/raw?p=<repo>/tmp/probe-escape.md   → 200
+//
+// So both the roots and the requested path go through `fs.realpath` before they
+// are compared. An allowlist compared against an unresolved path is decoration.
+//
+// Roots are configured in config/view-roots.json — add one there, with a reason,
+// rather than widening anything here. MIADI_VIEW_ROOTS (colon-separated absolute
+// paths) replaces the file entirely for a single deployment; it does not append.
 
-function viewRoots(): string[] {
-  const configured = process.env.MIADI_VIEW_ROOTS
-  const raw = configured && configured.trim() ? configured.split(":") : DEFAULT_VIEW_ROOTS
-  return raw.map((r) => path.resolve(r.trim())).filter((r) => r.length > 1)
+type ViewRootsConfig = { roots?: Array<{ path?: string }> }
+
+function configuredRoots(): string[] {
+  const override = process.env.MIADI_VIEW_ROOTS
+  if (override && override.trim()) {
+    return override.split(":").map((r) => r.trim()).filter(Boolean)
+  }
+  try {
+    const raw = fsSync.readFileSync(path.join(process.cwd(), "config", "view-roots.json"), "utf8")
+    const parsed = JSON.parse(raw) as ViewRootsConfig
+    const roots = (parsed.roots ?? [])
+      .map((entry) => entry?.path)
+      .filter((p): p is string => typeof p === "string" && p.startsWith("/"))
+    // The repository's own directory is admitted implicitly so the viewer keeps
+    // serving the docs it exists for, and so the config file never has to name a
+    // path someone might later widen to a parent.
+    //
+    // The inquiry artefact store is admitted from the environment rather than
+    // hardcoded, because it is mid-rename: MIADI_INQUIRY_ROOT is the planned
+    // replacement and INQUIRY_ROOT is what the shell currently exports. Reading
+    // the new name first means the config needs no edit on the day it lands.
+    const inquiry = process.env.MIADI_INQUIRY_ROOT || process.env.INQUIRY_ROOT
+    const envRoots = inquiry && inquiry.startsWith("/") ? [inquiry] : []
+    return [process.cwd(), ...envRoots, ...roots]
+  } catch {
+    // Fail closed to the repository only. A missing or malformed config must
+    // never widen access — it narrows it.
+    return [process.cwd()]
+  }
+}
+
+/** Resolve through symlinks; returns null when the path does not exist. */
+async function realOrNull(target: string): Promise<string | null> {
+  try {
+    return await fs.realpath(target)
+  } catch {
+    return null
+  }
 }
 
 /**
- * True when `filePath` sits inside one of the permitted roots. Compares against
- * `root + path.sep` so a sibling directory whose name merely starts with the
- * root's name (`/a/src/Miadi-evil` against `/a/src/Miadi`) is not admitted.
+ * True when `filePath` genuinely lives inside a permitted root, symlinks
+ * followed on both sides. Compares against `root + path.sep` so a sibling
+ * directory whose name merely begins with a root's name (`/a/src/Miadi-evil`
+ * against `/a/src/Miadi`) is not admitted.
  */
-function isContained(filePath: string): boolean {
-  return viewRoots().some((root) => filePath === root || filePath.startsWith(root + path.sep))
+async function isContained(filePath: string): Promise<boolean> {
+  const realFile = await realOrNull(filePath)
+  if (realFile === null) return false
+
+  for (const configured of configuredRoots()) {
+    const realRoot = await realOrNull(configured)
+    if (realRoot === null || realRoot.length <= 1) continue
+    if (realFile === realRoot || realFile.startsWith(realRoot + path.sep)) return true
+  }
+  return false
 }
 
 export async function loadViewFile(requestedPath: string | undefined): Promise<ViewFile> {
@@ -64,7 +116,7 @@ export async function loadViewFile(requestedPath: string | undefined): Promise<V
 
   // Containment is checked before the file is touched, so a refusal cannot be
   // told apart from a miss by timing, and nothing outside a root is ever stat'd.
-  if (!isContained(filePath)) {
+  if (!(await isContained(filePath))) {
     return {
       kind: "error",
       message: "The requested path is outside the directories this viewer may read.",
