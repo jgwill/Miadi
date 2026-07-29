@@ -101,6 +101,51 @@ for r in /api/mobile-payload /api/hooks/list /api/agent-info /api/glyph-map; do
 done
 
 echo
+echo "9. ARBITRARY FILE READ — the worst finding of 2026-07-29, and its containment"
+echo "   /api/v/raw resolved caller input with only an extension allowlist. Every"
+echo "   .md and .html file on this host was readable from the open internet."
+for f in /etc/claude-code/CLAUDE.md /a/src/CLAUDE.local.md /home/mia/.claude/CLAUDE.md; do
+  check 401 "public /api/v/raw?p=$f" "$PUBLIC/api/v/raw?p=$f"
+done
+# With a token the route is reachable, but containment must still refuse an
+# out-of-root path. 403 is the containment refusal; anything 200 is a live read.
+OUT="$(curl -s -o /dev/null -w '%{http_code}' --max-time 12 -H "Authorization: Bearer $TOKEN" "$PUBLIC/api/v/raw?p=/etc/claude-code/CLAUDE.md")"
+if [ "$OUT" = "200" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s got 200 — CONTAINMENT OPEN\n' "tokened read outside view roots"; FAIL=$((FAIL+1))
+else
+  printf '  \033[32mPASS\033[0m  %-52s %s (not 200)\n' "tokened read outside view roots refused" "$OUT"; PASS=$((PASS+1))
+fi
+
+echo
+echo "10. Routes the code review found still open — now closed"
+for r in /api/database-intelligence/stats /api/session/list /api/ceremonial-diary \
+         /api/cache /api/chatbot/list /api/ceremony/list; do
+  check 401 "public $r (no token)" "$PUBLIC$r"
+done
+
+echo
+echo "11. Gated files the first suite asserted nothing about"
+for r in /api/stc/jsonl /api/stc/files/x.md /api/tide/detect; do
+  check 401 "public $r (no token)" "$PUBLIC$r"
+done
+check 401 "public POST /api/stc/steer (no token)"        -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/stc/steer"
+check 401 "public POST /api/stc/store-mention (no token)" -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/stc/store-mention"
+check 401 "public POST /api/voice/review (no token)"      -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/voice/review"
+check 401 "public POST /api/tide/steer (reader token)"    -X POST -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/tide/steer"
+check 401 "public PUT /api/stc/steering (reader token)"   -X PUT  -H 'Content-Type: application/json' \
+      -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/stc/steering"
+
+echo
+echo "12. The publicly documented reader token must NOT open a gated route"
+DOCTOK="$(envval ITERAX_TOKEN)"
+if [ -n "$DOCTOK" ]; then
+  check 401 "public /api/tide/herdr (ITERAX_TOKEN)" -H "Authorization: Bearer $DOCTOK" "$PUBLIC/api/tide/herdr"
+else
+  printf '  \033[33mSKIP\033[0m  %-52s ITERAX_TOKEN unset\n' "documented reader token must not pass"
+fi
+
+echo
 echo "──────────────────────────────────────────────────────────────────────────────"
 echo "PASS=$PASS  FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

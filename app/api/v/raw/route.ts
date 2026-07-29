@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest } from "next/server"
 import path from "node:path"
 import { loadViewFile } from "@/app/v/file-loader"
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
 export async function GET(request: NextRequest) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   const requestedPath = request.nextUrl.searchParams.get("p") ?? request.nextUrl.searchParams.get("path") ?? undefined
   const file = await loadViewFile(requestedPath)
 

@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * Ceremony List API — GET (list/filter) & POST (create)
  *
@@ -36,6 +37,8 @@ const VALID_TYPES: CeremonyType[] = [
 //   ?timeline=true          — return in timeline order (default)
 
 export async function GET(request: NextRequest) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   try {
     const store = await getMwStore();
     const { searchParams } = new URL(request.url);
@@ -100,6 +103,8 @@ export async function GET(request: NextRequest) {
 // Body: CeremonyLog JSON (id, type, direction, participants, etc.)
 
 export async function POST(request: NextRequest) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   try {
     const store = await getMwStore();
     const body = await request.json();

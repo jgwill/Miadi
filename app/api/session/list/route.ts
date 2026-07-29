@@ -1,8 +1,11 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { trace } from "@/lib/tracer"
 
 export async function GET(request: NextRequest) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url)
     trace("api.session.list.req", { url: request.url })

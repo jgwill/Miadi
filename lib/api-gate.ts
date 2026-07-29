@@ -43,14 +43,13 @@ function hostname(request: Request): string {
  * Headers that only ever appear on a request that travelled through a proxy.
  * A forwarded request is not local, whatever its Host claims.
  */
-const FORWARDED_MARKERS = [
-  "x-forwarded-for",
-  "x-forwarded-host",
-  "x-forwarded-proto",
-  "forwarded",
-  "ngrok-trace-id",
-  "cf-connecting-ip",
-];
+// Headers that mean a request came through someone else's proxy. Measured
+// 2026-07-29: Next.js 16 injects x-forwarded-for / -host / -proto on EVERY
+// request when a proxy/middleware is present, including plain loopback curls,
+// so their mere presence proves nothing and rejecting on it refused every local
+// caller — nine of them, caught by the suite one minute after being written.
+// Only these are genuinely foreign.
+const FORWARDED_MARKERS = ["ngrok-trace-id", "cf-connecting-ip", "forwarded"];
 
 /**
  * True when this request may be treated as local.
@@ -92,9 +91,24 @@ const FORWARDED_MARKERS = [
  */
 export function isLoopbackRequest(request: Request): boolean {
   if (process.env.MIADI_GATE_TRUST_LOOPBACK_HOST !== "1") return false;
+
+  // A foreign proxy's fingerprint is disqualifying on its own.
   for (const marker of FORWARDED_MARKERS) {
     if (request.headers.get(marker) !== null) return false;
   }
+
+  // Next injects x-forwarded-host on local requests too, carrying the loopback
+  // authority it was actually reached on. A tunnelled request carries the public
+  // hostname instead — so compare the value rather than test for presence.
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  if (forwardedHost !== null) {
+    const first = forwardedHost.split(",")[0]!.trim();
+    const bare = first.startsWith("[")
+      ? first.slice(0, first.indexOf("]") + 1).toLowerCase()
+      : first.split(":")[0]!.toLowerCase();
+    if (!LOOPBACK_HOSTS.has(bare)) return false;
+  }
+
   return LOOPBACK_HOSTS.has(hostname(request));
 }
 
@@ -130,11 +144,27 @@ function presentedToken(request: Request): string | null {
 function acceptedTokens(write: boolean): string[] {
   const e = process.env;
   const writers = [e.MIADI_API_TOKEN_WRITER, e.ITERAX_TOKEN_WRITER, e.THREEWAY_TOKEN];
-  const readers = [...writers, e.MIADI_API_TOKEN, e.ITERAX_TOKEN_READER, e.ITERAX_TOKEN];
+  // ITERAX_TOKEN is deliberately NOT accepted. It is set in .env and is the
+  // app's *publicly documented* reader token (app/docs/apis/gpt/page.tsx:64), so
+  // honouring it here would have quietly published every gated route to anyone
+  // who read the docs. It appeared in the first version of this list by
+  // inattention, not by decision — the stated rationale for accepting legacy
+  // names covers ITERAX_TOKEN_WRITER, which scripts/stc-triage-key.sh reads, and
+  // nothing beyond it.
+  const readers = [...writers, e.MIADI_API_TOKEN, e.ITERAX_TOKEN_READER];
   return (write ? writers : readers).filter((v): v is string => typeof v === "string" && v.length > 0);
 }
 
-/** Length-independent comparison that does not leak the match position. */
+/**
+ * Compares without leaking the position of the first differing byte.
+ *
+ * It does NOT hide length: the early return below reveals whether the presented
+ * token is the right size. Stated plainly because the previous docstring claimed
+ * "length-independent" while the code did the opposite, and a comment that
+ * contradicts its function is worse than no comment. The leak is judged
+ * acceptable here — the tokens are 43-character random strings, and network
+ * jitter over a tunnel swamps the timing difference.
+ */
 function tokensMatch(expected: string, presented: string): boolean {
   if (expected.length !== presented.length) return false;
   let diff = 0;
