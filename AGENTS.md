@@ -201,7 +201,16 @@ Two decoys exist and are **not** the chronicle wheel:
 
 - the docker wheel `mw-miadi` / `mw.tail3b11eb.ts.net` driven from
   `/src/Miadi/.mw` (the `MW_*` vars in this repo's `.env` describe *that*
-  container — image, cert dir, tailscale host — not a write target);
+  container — image, cert dir, tailscale host — not a write target). **Offline
+  since 2026-07-29:** the container is exited and there is no `tailscale serve`
+  config, so that hostname answers nothing. A run that still inherits it now
+  fails loudly instead of quietly writing to the wrong wheel — an improvement,
+  but the failures look like broken code, so fix the env rather than the test.
+  Long-running processes (herdr, tmux panes, MCP stdio servers) started before
+  the cutover still carry `MW_API_URL=https://mw.tail3b11eb.ts.net` in their
+  inherited environment; `bash_env_common` no longer exports it, but only a
+  relaunch picks that up. Check with
+  `tr '\0' '\n' < /proc/<pid>/environ | grep MW_API_URL` before blaming a repo;
 - `.mw/store/*.jsonl` **inside this repo**. That is the jsonl storage provider
   catching writes when a process inherits no `MW_API_URL`. Episode nodes
   appearing in a `git diff` of `.mw/store/nodes.jsonl` are misrouted writes,

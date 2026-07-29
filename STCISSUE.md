@@ -2933,3 +2933,15 @@ human-written issue there still routes.
 **Not by design:** all three mentions that did arrive carried `WHAT WAS SAID: ""` while the
 issue bodies are **3341 / 1852 / 693** characters. The router delivers the envelope and drops
 the letter, so every triage begins by re-fetching what the steering already had.
+
+## Issue #573 - Architectural Observation: Voice-Orchestrated Workspace (BridgeMind Inspiration)
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-29T21:40:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/573
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
