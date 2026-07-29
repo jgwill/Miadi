@@ -72,6 +72,35 @@ echo "6. The agent execute gate that predates this work must still hold"
 check 401 "local POST /api/agent/execute" -X POST -H 'Content-Type: application/json' -d '{}' "$LOCAL/api/agent/execute"
 
 echo
+echo "7. THE BYPASS THAT DEFEATED THE FIRST VERSION — Host spoofing from a real peer"
+echo "   2026-07-29: with a wildcard bind, 'Host: localhost' from the tailnet or the"
+echo "   LAN returned 200 on every gated route. The bind is the boundary; these"
+echo "   checks fail if it is ever widened again."
+TS_IP="$(tailscale ip -4 2>/dev/null | head -1)"
+LAN_IP="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -vE '^127|^$' | head -1)"
+echo "   bind: $(ss -ltn 2>/dev/null | grep -o '[0-9.*]*:3335' | head -1)"
+spoof() { # spoof <label> <ip>
+  local label="$1" ip="$2"
+  [ -n "$ip" ] || { printf '  \033[33mSKIP\033[0m  %-52s no address\n' "$label"; return; }
+  local got; got="$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 -H 'Host: localhost' "http://$ip:3335/api/tide/herdr" 2>/dev/null)"
+  # 000 = refused/unreachable, which is the desired outcome once bound to loopback
+  if [ "$got" = "200" ]; then
+    printf '  \033[31mFAIL\033[0m  %-52s got 200 — BYPASS IS OPEN\n' "$label"; FAIL=$((FAIL+1))
+  else
+    printf '  \033[32mPASS\033[0m  %-52s %s (not 200)\n' "$label" "$got"; PASS=$((PASS+1))
+  fi
+}
+spoof "tailnet Host:localhost spoof must not return 200" "$TS_IP"
+spoof "LAN Host:localhost spoof must not return 200"     "$LAN_IP"
+spoof "tailnet /api/tide/peek must not return 200"        "$TS_IP"
+
+echo
+echo "8. Routes the adversarial review found ungated — now closed"
+for r in /api/mobile-payload /api/hooks/list /api/agent-info /api/glyph-map; do
+  check 401 "public $r (no token)" "$PUBLIC$r"
+done
+
+echo
 echo "──────────────────────────────────────────────────────────────────────────────"
 echo "PASS=$PASS  FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

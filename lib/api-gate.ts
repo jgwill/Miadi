@@ -27,7 +27,9 @@
 
 import { NextResponse } from "next/server";
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
+// 0.0.0.0 is deliberately NOT here. It is a bind wildcard, not a loopback
+// address, and accepting it as one would admit `Host: 0.0.0.0` from any peer.
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 /** Host header with any port stripped, lowercased. Empty string when absent. */
 function hostname(request: Request): string {
@@ -37,8 +39,62 @@ function hostname(request: Request): string {
   return raw.split(":")[0]!.toLowerCase();
 }
 
-/** True when the request addressed this server as loopback. */
+/**
+ * Headers that only ever appear on a request that travelled through a proxy.
+ * A forwarded request is not local, whatever its Host claims.
+ */
+const FORWARDED_MARKERS = [
+  "x-forwarded-for",
+  "x-forwarded-host",
+  "x-forwarded-proto",
+  "forwarded",
+  "ngrok-trace-id",
+  "cf-connecting-ip",
+];
+
+/**
+ * True when this request may be treated as local.
+ *
+ * ⚠️ THE HOST HEADER IS CLIENT-SUPPLIED AND IS NOT PROOF OF ANYTHING.
+ *
+ * Paid for on 2026-07-29, hours after this file was written. An adversarial
+ * review defeated the first version of this gate with a single header. The
+ * server was bound to `*:3335`, so any peer on the tailnet or the LAN could
+ * connect directly and simply claim to be localhost. Measured, same socket,
+ * varying only the header:
+ *
+ *   curl -H 'Host: evil.com'  http://localhost:3335/api/tide/herdr    → 401
+ *   curl -H 'Host: localhost' http://localhost:3335/api/tide/herdr    → 200
+ *   curl -H 'Host: localhost' http://100.104.5.64:3335/api/tide/herdr → 200  ← tailnet
+ *   curl -H 'Host: localhost' http://192.168.2.32:3335/api/tide/herdr → 200  ← LAN
+ *
+ * Through that hole, token-free: the herd inventory, 27 workspace repos, 50
+ * steering keys — and `/api/tide/peek`, which returns a live pane's `cwd`, PID,
+ * `tmux attach` string and up to 200 lines of captured screen text for every
+ * running agent. The 27-check suite missed it because it only probed loopback
+ * and the tunnel, and ngrok rejects a spoofed Host with 421 before the app sees
+ * it. That was ngrok's routing policy protecting us, not this code.
+ *
+ * SO THE ACTUAL BOUNDARY IS THE BIND ADDRESS, NOT THIS FUNCTION. The server
+ * must listen on 127.0.0.1 so that no non-local peer can open a socket at all;
+ * ngrok and `tailscale serve` both run on this host and reach it over loopback,
+ * so the published surfaces keep working while direct peer access disappears.
+ *
+ * Two guards remain here, and neither is load-bearing on its own:
+ *
+ *  1. A request carrying any forwarding marker is never local, whatever its
+ *     Host says. This closes Host-spoofing through a proxy independently of the
+ *     bind.
+ *  2. Loopback admission must be declared explicitly with
+ *     `MIADI_GATE_TRUST_LOOPBACK_HOST=1`. An assumption that a header implies
+ *     locality is only tolerable when someone has written down that the bind
+ *     makes it true — so it is opt-in, and its absence fails closed.
+ */
 export function isLoopbackRequest(request: Request): boolean {
+  if (process.env.MIADI_GATE_TRUST_LOOPBACK_HOST !== "1") return false;
+  for (const marker of FORWARDED_MARKERS) {
+    if (request.headers.get(marker) !== null) return false;
+  }
   return LOOPBACK_HOSTS.has(hostname(request));
 }
 

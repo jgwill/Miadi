@@ -281,7 +281,11 @@ do_start() {
         export NODE_ENV=production
     fi
 
-    export HOSTNAME=0.0.0.0
+    # Bind loopback only. 2026-07-29: with a wildcard bind, any tailnet or LAN peer
+    # could defeat lib/api-gate.ts by sending `Host: localhost`. ngrok and
+    # `tailscale serve` both run on this host and reach the app over loopback,
+    # so the published surfaces are unaffected. The bind IS the boundary.
+    export HOSTNAME=127.0.0.1
     nohup $cmd >> "$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 2
@@ -362,7 +366,7 @@ PIDFile=/tmp/miadi-server.pid
 Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=development
-Environment=HOSTNAME=0.0.0.0
+Environment=HOSTNAME=127.0.0.1
 Environment=PATH=/home/${USER_NAME}/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
 
 [Install]
