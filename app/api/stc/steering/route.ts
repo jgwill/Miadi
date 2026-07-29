@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * GET  /api/stc/steering — the editable prompt set plus target status.
  * PUT  /api/stc/steering — replace the config (validated, backed up, atomic).
@@ -41,7 +42,9 @@ function isAuthorizedWriter(request: Request): boolean {
   );
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   try {
     const config = loadSteeringConfig();
     const status = await steeringStatus();
@@ -59,6 +62,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   if (!isAuthorizedWriter(request)) {
     if (process.env.NODE_ENV === 'production') {
       trace('stc.steering.unauthorized', { method: 'PUT' });
@@ -106,6 +111,8 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   let body: Record<string, any>;
   try {
     body = await request.json();

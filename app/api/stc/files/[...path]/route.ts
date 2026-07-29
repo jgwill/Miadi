@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * STC Files API
  * Read/write STC markdown files in workspaces
@@ -33,6 +34,8 @@ const VALID_FILES = ['STC.md', 'STCGOAL.md', 'STCISSUE.md', 'STCMASTERY.md', 'ST
  * Get STC file content, optionally parsed
  */
 export async function GET(request: NextRequest, context: RouteContext) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   try {
     const { path } = await context.params;
     
@@ -121,6 +124,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
  * Write STC file content
  */
 export async function POST(request: NextRequest, context: RouteContext) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   try {
     const { path } = await context.params;
     

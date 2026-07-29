@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { execFile } from "node:child_process"
 import { accessSync, constants } from "node:fs"
@@ -104,6 +105,8 @@ function runnerForBin(bin: string) {
  * detail it does not already have to carry.
  */
 export async function GET(req: NextRequest) {
+  const denied = requireMiadiAuth(req);
+  if (denied) return denied;
   const resolved = resolveHerdrBin()
   if (!resolved.bin) {
     console.error(

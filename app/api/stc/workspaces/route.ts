@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * STC Workspaces API
  * CRUD operations for workspace mappings
@@ -18,6 +19,8 @@ import {
  *   - repository: Resolve specific repository
  */
 export async function GET(request: NextRequest) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
     const repository = searchParams.get('repository');
@@ -59,6 +62,8 @@ export async function GET(request: NextRequest) {
  * POST /api/stc/workspaces - Create or update workspace
  */
 export async function POST(request: NextRequest) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json();
 
@@ -112,6 +117,8 @@ export async function POST(request: NextRequest) {
  *   - id: Workspace ID or repository name
  */
 export async function DELETE(request: NextRequest) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

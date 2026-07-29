@@ -1,9 +1,12 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { detect } from "@miadi/tide"
 
 export const dynamic = "force-dynamic"
 
 export async function GET(req: NextRequest) {
+  const denied = requireMiadiAuth(req);
+  if (denied) return denied;
   const paneParam = req.nextUrl.searchParams.get("pane")?.trim()
   const cwd = req.nextUrl.searchParams.get("cwd")?.trim() || undefined
 

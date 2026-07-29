@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 // POST /api/voice/review — the #457 entry point.
 // Accepts a `miadi.plan.audio_review.requested` payload, runs the Assembly
 // Voice channel adapter, and returns the delivery manifest. `?dry_run=1` (or
@@ -15,6 +16,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const denied = requireMiadiAuth(req, { write: true });
+  if (denied) return denied;
   let body: unknown;
   try {
     body = await req.json();

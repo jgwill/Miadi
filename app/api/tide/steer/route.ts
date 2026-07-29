@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
 
@@ -43,6 +44,8 @@ function isAuthorizedWriter(request: NextRequest): boolean {
  *                (survives herdr restarts)
  */
 export async function POST(req: NextRequest) {
+  const denied = requireMiadiAuth(req, { write: true });
+  if (denied) return denied;
   if (!isAuthorizedWriter(req)) {
     if (process.env.NODE_ENV === "production") {
       return NextResponse.json(

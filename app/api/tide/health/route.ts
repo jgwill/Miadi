@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextResponse } from "next/server"
 import { access, stat } from "node:fs/promises"
 import { constants as FS_CONST } from "node:fs"
@@ -160,7 +161,9 @@ async function probeContextFreshness(
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   const t = describeTransport() // { transport, socketPath, socketAvailable }
 
   // `socketAvailable` is a statSync().isSocket() file test — it is true for a

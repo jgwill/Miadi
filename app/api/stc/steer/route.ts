@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * POST /api/stc/steer — the single funnel.
  *
@@ -70,6 +71,8 @@ function toSteerInput(body: Record<string, any>): SteerInput {
 }
 
 export async function POST(request: Request) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   if (!isAuthorizedWriter(request)) {
     if (process.env.NODE_ENV === 'production') {
       trace('stc.steer.unauthorized', { source: 'http' });
@@ -135,7 +138,9 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   try {
     const status = await steeringStatus();
     return NextResponse.json({ success: true, ...status });

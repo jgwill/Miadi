@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * STC Mentions Storage Endpoint
  * Internal endpoint for webhook handlers to store STC bot mentions
@@ -75,6 +76,8 @@ function isAuthorizedWriter(request: NextRequest): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   try {
     if (!isAuthorizedWriter(request)) {
       if (process.env.NODE_ENV === 'production') {
