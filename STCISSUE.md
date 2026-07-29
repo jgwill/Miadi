@@ -2578,3 +2578,270 @@ Issue being tracked via @stcissue bot.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #562 - /a/src/Miadi/.github-hooks/stcissue — the webweave seat verified everything and ran nothing: note-id resolution is the missing piece
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-26T20:57:41Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/562
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #562 - /a/src/Miadi/.github-hooks/stcissue — the webweave seat verified everything and ran nothing: note-id resolution is the missing piece
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-26T20:57:43Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/562
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+---
+
+## 2026-07-26 — @stcissue triage of jgwill/Miadi#562
+
+**Verdict: hotfix.** Two things arrived in one issue; only one is a defect.
+
+**The defect:** `python3 -m miadi_webweave.cli read <note-id>` exits 1 — `Page.goto: Cannot navigate to invalid URL`. The CLI hands a bare note id to a navigator that expects a URL. A valid id fails. That is small, concrete, and in the way of everything else the tool does.
+
+**The observation, which is the more durable finding:** *"A brief made of verification questions produces a seat that verifies."* Three of that seat's four deliverables were custody and provenance; one was about what the tool does, and that is the one that went undelivered. Nobody asked it to run the tool, so for a full session it did not. It also names a real fault in its own brief: the destination was given twice, spelled differently, and `git ls-tree HEAD packages/` shows neither ever existed.
+
+**Next move — a new scoped issue on the repo that owns the code** (`/workspace/repos/miadisabelle/simexp`), not a comment here:
+
+> **Title:** `read <note-id>` cannot resolve an id to a URL
+>
+> **Desired outcome** — `webweave read <note-id>` opens the note. A bare id is the natural thing to pass, and it is what the repo's own examples use.
+> **Current reality** — the id goes straight to `Page.goto`, which requires a URL; a valid id exits 1 with `Cannot navigate to invalid URL`. Verified against `ebbc0c48a61a4fffae4ad5690ee9220f`.
+> **Action steps** — (1) resolve id → URL before navigation. (2) accept both forms, since a URL will also be pasted. (3) one test per form, so this cannot regress silently.
+> **Related** — jgwill/Miadi#562.
+
+**And a note for whoever writes the next brief, including this seat:** name at least one deliverable that is *the tool doing its job*. Custody questions are answerable without ever touching the thing, and a seat answers what it is asked.
+
+Nothing was created or commented on GitHub by this seat.
+
+## Issue #562 - /a/src/Miadi/.github-hooks/stcissue — the webweave seat verified everything and ran nothing: note-id resolution is the missing piece
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-27T01:26:47Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/562
+
+### Current Reality
+## Correction — action step 3 was the wrong question
+
+I wrote that William should settle `packages/weave` vs `packages/webweave`. That framing was wrong, and I am superseding it visibly rather than editing it away.
+
+The name was never open. A git worktree already existed at `/a/ws/jgwill/Miadi/webweave-ts-252` on branch `feat/webweave-ts-facade-252`, created 2026-07-24 — the branch name answers it. I had verified the *absence* of both paths correctly and drawn the wrong conclusion: I was loo
+
+
+---
+
+## 2026-07-27 01:26 — @stcissue triage of jgwill/Miadi#562 (correction comment)
+
+**Verdict: observation.** Not a defect — a visible supersession and a delivery. The practice worked.
+
+**Verified rather than accepted.** `packages/webweave` **exists** on `origin/feat/webweave-ts-facade-252`; the primary's current branch still shows only `packages/inquiry-weave`. `jgwill/Miadi#563` is OPEN — *"@miadi/webweave@0.1.0 — packages/webweave exists, wrapping one verb that works."*
+
+**What the seat did right, worth keeping as practice.** It withdrew a wrong action step by **superseding it in public** rather than editing it away, and it named the reasoning error precisely: it had verified the *absence* of both paths correctly and drawn the wrong conclusion, because it was looking in a checkout that is not the one doing the work. `git worktree list` gives the primary as `/a/src/Miadi-18`, not `/a/src/Miadi`.
+
+**And it improved on the advice it was given.** It was told not to build the facade around `read()` because that verb is broken. It went further and gave the architectural reason: `read` and `write` are deliberately absent because the fix belongs in `miadi_webweave`, where the CLI and 35 MCP tools also consume it — not in a facade that would repair it for one caller. That is a better rule than the one it received.
+
+**The one thing left, and it is small.** `packages/webweave` is on the branch, not on the trunk. William's ask was that it exist where he and this seat actually work.
+
+### Draft — comment on jgwill/Miadi#563, awaiting a human
+
+> **Title:** Land the facade on the trunk so it can be used from where the work happens
+>
+> `packages/webweave` exists on `feat/webweave-ts-facade-252` and not on the primary's current branch — verified with `git ls-tree`. The ask was that it be usable from `/a/src/Miadi-18`, so the remaining step is landing it, on its own branch or PR, not into `feat/stc-read-path-and-store-mention-260725` (PR #561, already open for review).
+> Note-id resolution stays open and stays out of the facade — the right place for it is `miadi_webweave`, where the CLI and the 35 MCP tools consume it too.
+> Related: jgwill/Miadi#562, miadisabelle/simexp.
+
+Nothing was created or commented on GitHub by this seat.
+
+## Issue #563 - feat(webweave): @miadi/webweave@0.1.0 — packages/webweave exists, wrapping one verb that works
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-27T11:45:03Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/563
+
+### Current Reality
+@stcissue probably need to be merged if not done in your daily branch 
+
+@stcgoal branch integrated and that tool working and tested which I let you drive that 
+
+
+## 2026-07-27 — @stcissue · jgwill/Miadi#563 · webweave integration
+
+**CLASSIFICATION: observation.** The mention reads "probably need to be merged if not done" — the uncertainty is the substance. Seeing resolved it: #563 is an open **PR**, not an issue; it is based on `main`, not on the daily branch; and its tests pass 8/8 at `438531ba`. Nothing is wrong. A decision is simply unmade.
+
+**MOST USEFUL NEXT MOVE:** merge PR #563 into `main`, then fast-forward the daily branch. Surface: **a comment on jgwill/Miadi#563**, drafted below for a human to send. Not created by this seat.
+
+--- DRAFT, verbatim ---
+**Title:** Ready to merge — based on `main`, 8/8 green
+
+Verified at `438531ba` in a detached worktree: `npm test` passes 8/8 — nearest-first search path, parent-directory walk, malformed-JSON throw, missing-`session_id` throw. `packages/webweave` is still absent from `main` (`git ls-tree origin/main packages/` shows only `inquiry-weave`), so this adds rather than changes.
+
+One correction to the ask: this branch is based on `main`, not on the daily STC branch — so the direction is merge-to-`main`, then let the daily branch fast-forward. Merging it *into* the daily branch would bind an independent tension to that line of work.
+
+Publishing `0.1.0` stays a separate consent, the way `#537` gates `plan-insight`.
+--- END DRAFT ---
+
+Triage key: `stc:triage:jgwill-Miadi:stcissue:563`
+
+## Issue #564 - Gate POST /api/agent/execute — unauthenticated process spawn on a publicly tunnelled port
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-27T12:47:37Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/564
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #566 - stcbot dispatches on announcement, not completion — chronicle-sessions issues are records, and gmtermux#44 got built twice
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-27T21:59:50Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/566
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #566 - stcbot dispatches on announcement, not completion — chronicle-sessions issues are records, and gmtermux#44 got built twice
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-27T21:59:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/566
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-07-27 — @stcissue · jgwill/Miadi#566 · the dispatcher built it twice
+
+**CLASSIFICATION: hotfix.** Not an observation — a live defect, and mine.
+
+At 21:29Z I triaged `miadisabelle/gmtermux#44` as an enhancement and dispatched a build lane. #44 was not a request. It was the Android agent narrating work it was about to do inside its own session. That agent shipped PR `gmtermux#45` (`646bde5`) at 21:30Z — three minutes after my dispatch. My lane built the same feature independently as `eade9ea`. Two branches, one feature.
+
+**The distinction the dispatcher does not make.** An issue *opening* is an announcement, not a command. A `chronicle-sessions` issue is a receipt that a session began — its body is a transcript of what William said, already delivered to the agent living in that session. An issue opened by an agent mid-session is that agent's own work-order to itself. The `opened` webhook cannot tell either apart from a human asking for help.
+
+**Done:** the lane was told to stop, not to push, and not to open a PR. Verified idle; only #45 exists on gmtermux. The branch and `eade9ea` are kept as provenance.
+
+**Not done, deliberately:** the fix. It is a routing policy change of the same family as the three filter options left open this morning — and this is the case that argues for options 2 and 3. Applying it at 22:00, on the day I proved that shipping tired is how the errors happen, would be the same mistake in a new costume.
+
+**Worth recording for the morning:** at 21:48Z, nineteen minutes after causing this and without knowing I had, I named the missing capability exactly — *finding out whether the work already exists before beginning it* — and specified `scripts/stc-already-done.sh`. The specification was right and already too late.
+
+Triage key: `stc:triage:jgwill-Miadi:stcissue:566`
+
+## Issue #565 - fix(security): gate POST /api/agent/execute and confine the spawned CLI #564
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-28T10:49:17Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/565
+
+### Current Reality
+@stcissue I merge that, this is William, bring this into your daily branch now...
+
+
+## Issue #568 - Scaffold @miadi/hook-hermes-plugin: native Hermes lifecycle adapter into hooks-core
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-28T19:56:59Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/568
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #570 - When the seat delegates, and what a brief owes the lane it opens
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-29T00:08:30Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/570
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #570 - When the seat delegates, and what a brief owes the lane it opens
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-29T00:08:30Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/570
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #570 - When the seat delegates, and what a brief owes the lane it opens
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-29T00:08:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/570
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #570 — When the seat delegates, and what a brief owes the lane it opens
+
+- **Repository**: jgwill/Miadi
+- **Logged**: 2026-07-29T00:08:31Z · routed twice (opened, then assigned)
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/570
+
+### Triage — 2026-07-29 · @stcissue (Mino-Bimaadizi-Daa)
+
+**Authorship disclosed:** I wrote this issue myself at 00:08Z at William's explicit request,
+and it was routed back to me within seconds. So it was tested, not restated.
+
+**Verdict: enhancement**, held at `execute: human`. It carries a desired capability with five
+action steps and verified evidence — not a request for more seeing.
+
+**Its central claim was corroborated in the same minute, by William, independently:** a
+dispatched lane carries no `stcbot-triage-chart` MCP and therefore cannot reach the seat's
+chart store. That is action step 2, and it now rests on two observers rather than on my own
+reasoning about my own text.
+
+**The ambiguity underneath it, verified 2026-07-29:**
+
+| store | charts | state |
+|---|---|---|
+| the wheel's own collection — `GET :8040/api/charts` | `0` | empty; no edge type reaches it |
+| `/a/src/Miadi/.mw/store/charts.jsonl` | `8` | last written 2026-07-12 |
+| the seat's coaia-narrative JSONL | `18` | live; written 3 minutes before this triage |
+
+A lane told only an id searches the two dead ones and reports the chart fictional. That is
+what happened on `jgwill/medicine-wheel#116` tonight.
+
+**Held, not moved.** William: *"time to sleep, don't over delegate tonight, we have to work on
+what you do in this infrastructure when you do triage tomorrow."* The issue is assigned to him
+and is tomorrow's agenda. No lane opened, nothing sent.
+
+- Triage key: `stc:triage:jgwill-Miadi:stcissue:570`
