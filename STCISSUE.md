@@ -2845,3 +2845,91 @@ what you do in this infrastructure when you do triage tomorrow."* The issue is a
 and is tomorrow's agenda. No lane opened, nothing sent.
 
 - Triage key: `stc:triage:jgwill-Miadi:stcissue:570`
+
+## Issue #571 - Fix global install of @miadi/inquiry-weave: published workspace dependency
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-29T21:11:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/571
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #572 - Integrate medicine-wheel brainstorming and creative-problem-solving modules
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-29T21:18:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/572
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+---
+
+## 2026-07-29 · three mentions, one already built, one publish break, one live-lane collision
+
+### `jgwill/Miadi#571` — **hotfix** · executed self
+
+**Desired outcome.** `npm install -g @miadi/inquiry-weave` succeeds on a machine that has
+never seen this workspace, because the published metadata names versions that exist on the
+registry rather than a protocol only pnpm understands.
+
+**Current reality, verified against the registry rather than read from the issue.**
+`@miadi/inquiry-weave@0.6.1` ships `"@miadi/episodic-memory-schema": "workspace:*"` →
+`EUNSUPPORTEDPROTOCOL`. The scope is **wider than the issue states, and the wider half is the
+one that matters**: three `workspace:*` declarations across two packages, and the second is
+`@miadi/composition`, which is **globally installed on gaia** and sits under the film
+toolchain. Its published `0.1.1` still carries honest pins (`0.3.0`, `0.3.1`) from an older
+release, so the break has not surfaced there yet — the next publish would have shipped it.
+
+**Mechanism.** `prepublishOnly` runs `npm run build`, and `npm publish` does not rewrite the
+`workspace:` protocol; `pnpm publish` does. So this is a publish-path regression, not a
+metadata typo.
+
+**Done.** All three declarations pinned to ranges that match the local versions, so pnpm still
+links the workspace copies and npm publishes installable metadata:
+`inquiry-weave → ^0.5.1`; `composition → ^0.5.1` and `^0.6.1`. Both packages rebuilt clean,
+workspace symlinks verified intact, and `grep '"workspace:' packages/*/package.json` now
+returns nothing.
+
+**Held for a human:** republishing `@miadi/inquiry-weave@0.6.2`.
+
+### `jgwill/Miadi#572` — **enhancement, already delivered** · executed self, no build
+
+Verified this turn: commit `2ce2ed7f`, `rispecs/medicine-wheel/brainstorming` and
+`/creative-problem-solving` both on disk, 24 `@medicine-wheel/*` deps at `^0.5.4`. This issue
+is a narrative-purpose record of work that landed, not a request for work — triaging it as new
+work would have duplicated a sibling agent inside the hour.
+
+Two things a human should see, neither of them part of the issue: the work landed on
+`feat/stc-read-path-and-store-mention-260728` while today is **260729**, so day-05 work is
+accumulating at day-04's address; and the **community circle** named on today's walk is the
+natural next package beside brainstorming and creative-problem-solving.
+
+### `jgwill/smcraft#19` — **enhancement** · execute **human**
+
+Past observation already: the issue carries its own *Desired outcome* and *Current reality
+observed*. Surveyed before deciding — **five live smcraft panes already exist** in herdr `w1Y`,
+including `stateloom-designer-agent` (`w1Y:pE`) and one reporting `done` (`w1Y:pF`). A lane
+here would have been a twin of work already seated, so none was opened.
+
+The one fact in it that is a live exposure rather than a design question: the web canvas on
+**4598 binds all interfaces**, while the Socket.IO hub on 4599 is loopback. Narrowing 4598 to
+the tailnet interface is the whole difference between private collaboration and an open canvas.
+
+### The routing finding, which is not any of the three
+
+`miadisabelle/chronicle-sessions` filed **#40, #41, #42** within 41 minutes and none routed —
+**by design and working as intended.** `.github-hooks/issues:90-100` suppresses *session
+records* by shape, requiring three machine-generated markers together, never by repository. A
+human-written issue there still routes.
+
+**Not by design:** all three mentions that did arrive carried `WHAT WAS SAID: ""` while the
+issue bodies are **3341 / 1852 / 693** characters. The router delivers the envelope and drops
+the letter, so every triage begins by re-fetching what the steering already had.
