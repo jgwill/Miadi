@@ -43,20 +43,36 @@ export function shellQuote(value: string): string {
   return `'${value.split("'").join("'\\''")}'`;
 }
 
-/** Return the canonical hooks-core stream file consumed by a pane. */
-export function paneEventLogPath(eventLogDir: string, pane: MultiplexerPane): string {
-  const channel = pane.filter.channel ?? "agent";
-  return join(eventLogDir, `_conductor_${channel}.jsonl`);
+/** Every channel hooks-core writes a canonical stream for. */
+const canonicalChannels = ["board", "agent", "file"] as const;
+
+/**
+ * Return the canonical hooks-core stream files a pane consumes.
+ *
+ * A pane that names a channel reads that one stream. A pane that names only an
+ * `agentId` reads *all* of them: `defaultLayout` builds per-agent panes with no
+ * channel, and an agent's events are split across streams by channel — its
+ * `file_locked` / `lock_conflict_detected` / `lock_expired` events carry the
+ * agent's id but are routed to `_conductor_file.jsonl`. Reading only the agent
+ * stream would silently drop exactly the conflicts an operator watches a
+ * builder pane for, and would disagree with `filterEventsForPane`, which
+ * matches those same events on `agentId` alone.
+ */
+export function paneEventLogPaths(eventLogDir: string, pane: MultiplexerPane): string[] {
+  const channels = pane.filter.channel ? [pane.filter.channel] : canonicalChannels;
+  return channels.map((channel) => join(eventLogDir, `_conductor_${channel}.jsonl`));
 }
 
 /** Build the command run inside a pane, including per-agent filtering. */
 export function paneTailCommand(eventLogDir: string, pane: MultiplexerPane): string {
-  const path = shellQuote(paneEventLogPath(eventLogDir, pane));
+  // -q: with more than one file, tail otherwise interleaves `==> name <==`
+  // banners into the stream and jq fails on them.
+  const paths = paneEventLogPaths(eventLogDir, pane).map(shellQuote).join(" ");
   if (pane.filter.agentId) {
     const program = "select(.agentId == $agent) | (.message // .)";
-    return `tail -F ${path} 2>/dev/null | jq -r --arg agent ${shellQuote(pane.filter.agentId)} ${shellQuote(program)}`;
+    return `tail -qF ${paths} 2>/dev/null | jq -r --arg agent ${shellQuote(pane.filter.agentId)} ${shellQuote(program)}`;
   }
-  return `tail -F ${path} 2>/dev/null | jq -r ${shellQuote(".message // .")}`;
+  return `tail -qF ${paths} 2>/dev/null | jq -r ${shellQuote(".message // .")}`;
 }
 
 /**

@@ -36,6 +36,36 @@ function isStringRecord(value: unknown): boolean {
   return isRecord(value) && Object.values(value).every((item) => typeof item === "string");
 }
 
+/**
+ * True only when `key` holds a string that is a member of `allowed`.
+ *
+ * Never coerce here: `String(["done"]) === "done"`, so a `String(...)`-based
+ * membership test admits single-element arrays (and any object with a matching
+ * `toString`). Such a value survives `structuredClone` into the live board,
+ * where `kindMap[status]` misses, no terminal event is emitted, and the next
+ * save re-validates it happily — a durable, self-perpetuating corruption.
+ */
+function hasEnum(
+  record: Record<string, unknown>,
+  key: string,
+  allowed: ReadonlySet<string>
+): boolean {
+  const value = record[key];
+  return typeof value === "string" && allowed.has(value);
+}
+
+const taskStatuses = new Set([
+  "pending", "assigned", "in_progress", "review_requested", "review_approved",
+  "review_rejected", "done", "failed", "blocked"
+]);
+const taskPriorities = new Set(["low", "normal", "high", "critical"]);
+const agentRoles = new Set(["conductor", "builder", "reviewer", "scout"]);
+const agentStatuses = new Set(["idle", "busy", "blocked", "done", "failed"]);
+const humanDecisions = new Set(["approve", "reject", "revise"]);
+const steeringStatuses = new Set(["pending", "responded", "resumed"]);
+const eventChannels = new Set(["board", "agent", "file"]);
+const boardStatuses = new Set(["initializing", "running", "paused", "done", "failed"]);
+
 const completionArtifactKinds = new Set(["diff", "test_result", "doc", "package", "other"]);
 const boardEventKinds = new Set([
   "plan_updated", "tasks_planned", "board_metrics_changed", "board_started", "board_stopped"
@@ -52,7 +82,7 @@ const fileEventKinds = new Set([
 
 function isCompletionArtifact(value: unknown): boolean {
   return isRecord(value)
-    && completionArtifactKinds.has(String(value.kind))
+    && hasEnum(value, "kind", completionArtifactKinds)
     && hasString(value, "path")
     && (value.summary === undefined || typeof value.summary === "string");
 }
@@ -67,21 +97,16 @@ function isTerminalEventKind(channel: unknown, kind: unknown): boolean {
 
 function isHumanResponse(value: unknown): boolean {
   return isRecord(value)
-    && ["approve", "reject", "revise"].includes(String(value.decision))
+    && hasEnum(value, "decision", humanDecisions)
     && (value.message === undefined || typeof value.message === "string");
 }
 
 function isTask(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const statuses = [
-    "pending", "assigned", "in_progress", "review_requested", "review_approved",
-    "review_rejected", "done", "failed", "blocked"
-  ];
-  const priorities = ["low", "normal", "high", "critical"];
   return ["taskId", "correlationId", "title", "description", "createdAt", "updatedAt"]
     .every((key) => hasString(value, key))
-    && statuses.includes(String(value.status))
-    && priorities.includes(String(value.priority))
+    && hasEnum(value, "status", taskStatuses)
+    && hasEnum(value, "priority", taskPriorities)
     && (value.ownerAgentId === undefined || typeof value.ownerAgentId === "string")
     && isStringArray(value.dependsOn)
     && isStringArray(value.relatedFiles)
@@ -93,8 +118,8 @@ function isTask(value: unknown): boolean {
 function isAgent(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return hasString(value, "agentId")
-    && ["conductor", "builder", "reviewer", "scout"].includes(String(value.role))
-    && ["idle", "busy", "blocked", "done", "failed"].includes(String(value.status))
+    && hasEnum(value, "role", agentRoles)
+    && hasEnum(value, "status", agentStatuses)
     && isStringArray(value.capabilities)
     && (value.currentTaskId === undefined || typeof value.currentTaskId === "string");
 }
@@ -109,7 +134,7 @@ function isTerminalEvent(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return ["eventId", "timestamp", "message", "traceId", "runId", "correlationId"]
     .every((key) => hasString(value, key))
-    && ["board", "agent", "file"].includes(String(value.channel))
+    && hasEnum(value, "channel", eventChannels)
     && isTerminalEventKind(value.channel, value.kind)
     && (value.agentId === undefined || typeof value.agentId === "string")
     && (value.taskId === undefined || typeof value.taskId === "string")
@@ -121,7 +146,7 @@ function isHumanSteering(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const baseValid = ["requestId", "runId", "correlationId", "taskId", "prompt", "createdAt"]
     .every((key) => hasString(value, key))
-    && ["pending", "responded", "resumed"].includes(String(value.status))
+    && hasEnum(value, "status", steeringStatuses)
     && (value.reviewerAgentId === undefined || typeof value.reviewerAgentId === "string")
     && (value.respondedAt === undefined || typeof value.respondedAt === "string")
     && (value.resumedAt === undefined || typeof value.resumedAt === "string");
@@ -144,8 +169,28 @@ function isLayout(value: unknown): boolean {
     && hasString(pane, "label")
     && hasNumber(pane, "priority")
     && isRecord(pane.filter)
-    && (pane.filter.channel === undefined || ["board", "agent", "file"].includes(String(pane.filter.channel)))
+    && (pane.filter.channel === undefined || hasEnum(pane.filter, "channel", eventChannels))
     && (pane.filter.agentId === undefined || typeof pane.filter.agentId === "string"));
+}
+
+/**
+ * Validate a keyed map where each entry's own id field must equal its key.
+ *
+ * `Board` writes `fileLocks[filepath]` and `humanSteering[requestId]`, then
+ * reads back by key while every emitted event reports the id held *inside* the
+ * value. Validating only the values lets a snapshot disagree with itself: a
+ * lock filed under one path but naming another defeats file mutual exclusion
+ * (two builders acquire the same file), and a steering request filed under the
+ * wrong key makes the audit trail name a request that cannot be resolved.
+ */
+function isKeyedBy(
+  map: Record<string, unknown>,
+  idField: string,
+  isValid: (value: unknown) => boolean
+): boolean {
+  return Object.entries(map).every(
+    ([key, entry]) => isValid(entry) && (entry as Record<string, unknown>)[idField] === key
+  );
 }
 
 export function parseConductorState(value: string | unknown): ConductorState {
@@ -174,11 +219,11 @@ export function parseConductorState(value: string | unknown): ConductorState {
     && Array.isArray(parsed.tasks) && parsed.tasks.every(isTask)
     && isStringRecord(parsed.assignments)
     && Array.isArray(parsed.agents) && parsed.agents.every(isAgent)
-    && isRecord(parsed.fileLocks) && Object.values(parsed.fileLocks).every(isFileLock)
+    && isRecord(parsed.fileLocks) && isKeyedBy(parsed.fileLocks, "filepath", isFileLock)
     && validMetrics
     && Array.isArray(parsed.terminalEvents) && parsed.terminalEvents.every(isTerminalEvent)
-    && isRecord(parsed.humanSteering) && Object.values(parsed.humanSteering).every(isHumanSteering)
-    && ["initializing", "running", "paused", "done", "failed"].includes(String(parsed.status))
+    && isRecord(parsed.humanSteering) && isKeyedBy(parsed.humanSteering, "requestId", isHumanSteering)
+    && hasEnum(parsed, "status", boardStatuses)
     && (parsed.multiplexerLayout === undefined || isLayout(parsed.multiplexerLayout));
 
   if (!valid) throw new Error("Invalid conductor state snapshot");

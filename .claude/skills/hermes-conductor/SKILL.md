@@ -17,6 +17,7 @@ npm install @miadi/hermes-conductor
 npx hermes-conductor install-skills            # -> ./.claude/skills/hermes-conductor
 npx hermes-conductor install-skills --dry-run  # preview, write nothing
 npx hermes-conductor install-skills --dir ~/.claude/skills
+npx hermes-conductor install-skills --force     # overwrite a skill you have since evolved
 ```
 
 ## CLI
@@ -41,7 +42,7 @@ import {
   FileBoardStateStore, parseConductorState,   // durable persistence
   recordTerminalEvent,           // hooks-core sink (JSONL)
   defaultLayout, filterEventsForPane, tmuxScript,
-  shellQuote, paneEventLogPath, paneTailCommand,   // multiplexer helpers
+  shellQuote, paneEventLogPaths, paneTailCommand,   // multiplexer helpers
   resolveSessionRoot,
   installSkills                  // install these teaching skills programmatically
 } from "@miadi/hermes-conductor";
@@ -63,7 +64,7 @@ State is persisted as atomic JSON snapshots. On load, `parseConductorState` **va
 
 ## Terminal events & multiplexer
 
-`recordTerminalEvent` writes typed `TerminalEventContract`s into hooks-core sessiondata JSONL; `tmuxScript` / `defaultLayout` / `filterEventsForPane` render a per-pane layout. `shellQuote`, `paneEventLogPath`, and `paneTailCommand` build safe per-pane tail commands.
+`recordTerminalEvent` writes typed `TerminalEventContract`s into hooks-core sessiondata JSONL; `tmuxScript` / `defaultLayout` / `filterEventsForPane` render a per-pane layout. `shellQuote`, `paneEventLogPaths`, and `paneTailCommand` build safe per-pane tail commands.
 
 ## Agent-to-agent (A2A) — read before wiring
 

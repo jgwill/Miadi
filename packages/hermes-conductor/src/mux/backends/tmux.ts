@@ -31,7 +31,7 @@ export class TmuxBackend implements MuxBackend {
     capabilities: {
       createSessions: true,
       persistentSessions: true,
-      structuredInventory: false,
+      structuredInventory: true,
       agentStatus: false,
       eventSubscription: false
     }

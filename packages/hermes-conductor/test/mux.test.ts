@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { defaultLayout, filterEventsForPane, tmuxScript } from "../src/mux";
+import { defaultLayout, filterEventsForPane, paneEventLogPaths, paneTailCommand, tmuxScript } from "../src/mux";
 import { createMuxBackend, type MuxCommandRunner } from "../src/mux/backends";
 import { makeAgent, makeTerminalEvent } from "../src/types";
 
@@ -77,7 +77,7 @@ test("tmuxScript produces a shell script with new-session", () => {
   const script = tmuxScript(layout, "/tmp/logs");
   assert.ok(script.includes("tmux new-session"));
   assert.ok(script.includes("test-session"));
-  assert.ok(script.includes("tail -F"));
+  assert.ok(script.includes("tail -qF"));
 });
 
 test("tmuxScript uses canonical event logs and never evaluates untrusted substitutions", () => {
@@ -195,10 +195,12 @@ test("tmux backend honors cwd and uses the provider session id returned by tmux"
   const session = await tmux.launch({ layout, eventLogDir: "/tmp/logs", cwd: "/work tree" }, runner);
   assert.equal(session.providerSessionId, "$1");
   assert.equal(tmux.descriptor.transport, "cli");
+  // Pinned to the EP152 matrix reconciled in #500 — `-P -F '#{session_id}…'`
+  // below is exactly the structured inventory this flag claims.
   assert.deepEqual(tmux.descriptor.capabilities, {
     createSessions: true,
     persistentSessions: true,
-    structuredInventory: false,
+    structuredInventory: true,
     agentStatus: false,
     eventSubscription: false
   });
@@ -361,4 +363,42 @@ test("herdr launch failures name the verb without echoing argv", async () => {
       err.message.includes("socket_unavailable") &&
       !err.message.includes("secret-session")
   );
+});
+
+test("an agent pane can deliver every event filterEventsForPane routes to it", () => {
+  // defaultLayout builds per-agent panes with an agentId and no channel. A
+  // builder's lock conflicts carry its agentId but are written to the file
+  // stream, so a pane reading only _conductor_agent.jsonl would drop exactly
+  // the events an operator watches that pane for — and would contradict
+  // filterEventsForPane, which matches them on agentId alone.
+  const layout = defaultLayout("agent-reach", [makeAgent("builder", [], "b1")]);
+  const agentPane = layout.panes.find((pane) => pane.paneId === "agent-b1");
+  assert.ok(agentPane, "defaultLayout produces a per-agent pane");
+
+  const events = [
+    makeTerminalEvent({ channel: "agent", kind: "builder_started_task", message: "b1 started", agentId: "b1", traceId: "t1" }),
+    makeTerminalEvent({ channel: "file", kind: "lock_conflict_detected", message: "b1 blocked on /f", agentId: "b1", traceId: "t2" }),
+    makeTerminalEvent({ channel: "board", kind: "board_metrics_changed", message: "metrics", agentId: "b1", traceId: "t3" })
+  ];
+
+  const routed = filterEventsForPane(events, agentPane);
+  assert.equal(routed.length, 3, "all three are routed to the pane by agentId");
+
+  // Every channel those events live on must be reachable from the pane.
+  const paths = paneEventLogPaths("/logs", agentPane);
+  for (const event of routed) {
+    assert.ok(
+      paths.some((path) => path.endsWith(`_conductor_${event.channel}.jsonl`)),
+      `pane must read the ${event.channel} stream`
+    );
+  }
+
+  const command = paneTailCommand("/logs", agentPane);
+  assert.ok(command.includes("tail -qF"), "-q suppresses tail's multi-file banners");
+  assert.ok(command.includes("--arg agent 'b1'"), "still filtered to this agent");
+
+  // A pane that names a channel stays narrow.
+  const boardPane = layout.panes.find((pane) => pane.paneId === "board-summary");
+  assert.ok(boardPane);
+  assert.deepEqual(paneEventLogPaths("/logs", boardPane), ["/logs/_conductor_board.jsonl"]);
 });

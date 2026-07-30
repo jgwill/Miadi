@@ -43,7 +43,7 @@ export { reviewerCycle, type ReviewerOptions, type ReviewerResult } from "./role
 export { scoutCycle, type ScoutOptions, type ScoutResult } from "./roles/scout";
 
 // Multiplexer helpers
-export { defaultLayout, filterEventsForPane, tmuxScript, shellQuote, paneEventLogPath, paneTailCommand } from "./mux";
+export { defaultLayout, filterEventsForPane, tmuxScript, shellQuote, paneEventLogPaths, paneTailCommand } from "./mux";
 export {
   createMuxBackend,
   HerdrBackend,

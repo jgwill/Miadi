@@ -34,7 +34,7 @@ function help(): void {
     "  status          Print current board state snapshot",
     "  events          List terminal event files in the session directory",
     "  mux             Emit a tmux setup script (pipe to bash)",
-    "  install-skills  Install skills that teach an agent to use this package (--dir, --dry-run)",
+    "  install-skills  Install skills that teach an agent to use this package (--dir, --dry-run, --force)",
     "  help            Show this help",
     "",
     "Environment:",
@@ -103,13 +103,20 @@ function installSkillsCmd(): void {
   const dirIdx = process.argv.indexOf("--dir");
   const targetDir = dirIdx >= 0 ? process.argv[dirIdx + 1] : undefined;
   const dryRun = process.argv.includes("--dry-run");
-  const installed = installSkills({ targetDir, dryRun });
-  if (installed.length === 0) {
+  const force = process.argv.includes("--force");
+  const results = installSkills({ targetDir, dryRun, force });
+  if (results.length === 0) {
     process.stdout.write("No bundled skills to install.\n");
     return;
   }
   const verb = dryRun ? "Would install" : "Installed";
-  for (const s of installed) {
+  for (const s of results) {
+    if (s.status === "skipped") {
+      // An agent may have evolved this skill against the real API; that copy is
+      // likely more accurate than the bundled seed. Never clobber it silently.
+      process.stdout.write(`Kept existing skill '${s.name}' at ${s.target} (--force to overwrite)\n`);
+      continue;
+    }
     process.stdout.write(`${verb} skill '${s.name}' -> ${s.target}\n`);
   }
 }

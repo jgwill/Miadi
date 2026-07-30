@@ -12,12 +12,25 @@ export interface InstallSkillsOptions {
   targetDir?: string;
   /** When true, report what would be installed without writing anything. */
   dryRun?: boolean;
+  /**
+   * Overwrite a skill directory that already exists. Default: false.
+   *
+   * A consuming agent may have *evolved* the skill it was seeded with —
+   * verifying it against the real API and correcting it. That local version is
+   * the more accurate one, and clobbering it destroys work the package cannot
+   * regenerate. Existing skills are reported as `skipped` unless force is set.
+   */
+  force?: boolean;
+  /** Override the bundled skills directory. Primarily for tests. */
+  sourceDir?: string;
 }
 
 export interface InstalledSkill {
   name: string;
   source: string;
   target: string;
+  /** `installed` — written. `skipped` — already present and `force` was not set. */
+  status: "installed" | "skipped";
 }
 
 /**
@@ -34,7 +47,7 @@ export function bundledSkillsDir(): string {
  * contains a `SKILL.md`. With `dryRun`, nothing is written.
  */
 export function installSkills(options: InstallSkillsOptions = {}): InstalledSkill[] {
-  const source = bundledSkillsDir();
+  const source = options.sourceDir ?? bundledSkillsDir();
   if (!existsSync(source)) {
     throw new Error(`No bundled skills directory found at ${source}`);
   }
@@ -44,15 +57,19 @@ export function installSkills(options: InstallSkillsOptions = {}): InstalledSkil
     return statSync(p).isDirectory() && existsSync(join(p, "SKILL.md"));
   });
 
-  const installed: InstalledSkill[] = [];
+  const results: InstalledSkill[] = [];
   for (const name of names) {
     const from = join(source, name);
     const to = join(targetDir, name);
+    if (existsSync(to) && !options.force) {
+      results.push({ name, source: from, target: to, status: "skipped" });
+      continue;
+    }
     if (!options.dryRun) {
       mkdirSync(dirname(to), { recursive: true });
       cpSync(from, to, { recursive: true });
     }
-    installed.push({ name, source: from, target: to });
+    results.push({ name, source: from, target: to, status: "installed" });
   }
-  return installed;
+  return results;
 }
