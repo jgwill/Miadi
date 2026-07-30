@@ -40,11 +40,20 @@ Environment=MIADI_HOME=%h/.miadi/navigator
 # 3.7s — roughly 23% of a core at 15s, 58% at 5s. Its only consumers read a
 # cached snapshot, and its own history queries are granular to 30m. 60s is ~6%.
 #
-# The interpreter is deliberately left as it was. A dedicated venv on mia's own
-# python3.11 is the better answer — this site-packages is owned by a third user
-# and writable by two — but changing the module name and the interpreter in one
-# edit makes a failure unexplainable. One reversible step at a time.
-ExecStart=/home/jgi/anaconda3/bin/python3 -m tide_runtime.cli daemon --interval 60.0
+# ITS OWN INTERPRETER, done as a second step after the module name was proven.
+# The old ExecStart ran jgi's anaconda python3, whose site-packages is
+# `drwxrwxr-x jgi bears` — a service running as mia executing code from a
+# directory owned by a third user and writable by two, where a `conda update` in
+# someone else's shell changes the interpreter under a running service with no
+# restart and no notice.
+#
+# This venv is mia's, on mia's own python3.11, holding ironsilk pinned to the
+# version William published on 2026-07-30. `tide` is the console script the
+# package declares (tide_runtime.cli:main), so the entry point comes from the
+# package's own metadata rather than from a module path this unit has to keep in
+# step — which is the exact coupling that produced 429,000 restarts.
+#   rebuild:  /home/mia/.local/share/tide-runtime/venv/bin/pip install -U 'ironsilk==<version>'
+ExecStart=/home/mia/.local/share/tide-runtime/venv/bin/tide daemon --interval 60.0
 
 Restart=on-failure
 RestartSec=30
