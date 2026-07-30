@@ -142,6 +142,102 @@ export default function TideLivePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
+  // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
+  //
+  // William's requirement was "immediately" — arriving must be enough, with no
+  // pane picker and no second lookup. So this resolves the query against panes
+  // already in state and opens the inspector, which already renders a steering
+  // textarea and auto-peeks 40 live screen lines.
+  //
+  // `label` is the authority and `pane` is the hint: a herdr pane id does not
+  // survive a restart, a label does, and only a third of panes carry one. When
+  // the label misses we fall back to the pane id — and when THAT misses we leave
+  // nothing selected rather than selecting a neighbour, because a reused pane
+  // belongs to someone else now.
+  //
+  // Read from window.location rather than useSearchParams: this is a client
+  // component and reading location in an effect avoids forcing a Suspense
+  // boundary around the whole cockpit for one optional parameter.
+  // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
+  //
+  // "Immediately" is the acceptance criterion — arriving is meant to be enough.
+  // So this resolves the query against panes already in state and opens the
+  // inspector, which already renders a steering textarea and auto-peeks live
+  // screen lines. `label` is the authority and `pane` is the hint: a herdr pane id
+  // does not survive a restart, a label does, and only a third of panes carry one.
+  //
+  // THREE MISS STATES, not one. The first version conflated two and dropped the
+  // third: both branches early-returned on an empty list *before* setting
+  // steerApplied, so when /api/tide/herdr answers `available: false` the effect
+  // retried forever, no message was ever set, and he stared at a cockpit that
+  // said nothing about why he was there. Found by the design lane, not by me.
+  //   A  the named pane is not in a loaded inventory  → "that pane is not here"
+  //   B  the label resolves to a DIFFERENT id than the link carried → say both
+  //   C  herdr is not answering at all → nothing is known to be gone
+  const [steerFrom, setSteerFrom] = useState<string | null>(null)
+  const [steerMiss, setSteerMiss] = useState<
+    { kind: "gone" | "unavailable" | "drifted"; addr: string; resolved?: string } | null
+  >(null)
+  const [steerApplied, setSteerApplied] = useState(false)
+
+  useEffect(() => {
+    if (steerApplied) return
+    const q = new URLSearchParams(window.location.search)
+    const mux = q.get("mux")
+    if (!mux) { setSteerApplied(true); return }
+
+    const label = q.get("label")
+    const paneId = q.get("pane")
+    const addr = [label && `label ${label}`, paneId, q.get("session") && `session ${q.get("session")}`]
+      .filter(Boolean)
+      .join(" · ")
+
+    if (mux === "herdr") {
+      // `herdr === null` means the fetch has not resolved yet — wait. Anything
+      // else means it answered, and an answer of "unavailable" is state C.
+      if (herdr === null) return
+      if (!herdr.available) {
+        setSteerMiss({ kind: "unavailable", addr }); setSteerApplied(true); return
+      }
+      const panes = (herdr.panes ?? []).filter(
+        (pn): pn is HerdrPaneData => typeof pn.pane_id === "string",
+      )
+      const byLabel = label ? panes.find(pn => pn.label === label) : undefined
+      const byId = paneId ? panes.find(pn => pn.pane_id === paneId) : undefined
+      const hit = byLabel ?? byId
+      if (!hit) {
+        setSteerMiss({ kind: "gone", addr }); setSteerApplied(true); return
+      }
+      setSelected({ kind: "herdr", pane: hit })
+      setSteerFrom(q.get("from"))
+      // State B: the durable label won, and it points somewhere else now. herdr's
+      // client deliberately does not re-validate a label-resolved id, so this is
+      // the seam where a stale label overrides a correct one. Say it rather than
+      // resolve it quietly.
+      if (byLabel && paneId && byLabel.pane_id !== paneId) {
+        setSteerMiss({ kind: "drifted", addr, resolved: byLabel.pane_id })
+      }
+      setSteerApplied(true)
+      return
+    }
+
+    if (mux === "tmux") {
+      const terms = snapshots.current?.terminals
+      if (terms === undefined) return
+      const session = q.get("session")
+      const hit =
+        (paneId ? terms.find((t: PaneData) => String(t.tmux_pane) === paneId.replace(/^%/, "")) : undefined) ??
+        (session ? terms.find((t: PaneData) => (t as unknown as { session?: string }).session === session) : undefined)
+      if (hit) {
+        setSelected({ kind: "tmux", pane: hit })
+        setSteerFrom(q.get("from"))
+      } else {
+        setSteerMiss({ kind: "gone", addr })
+      }
+      setSteerApplied(true)
+    }
+  }, [herdr, snapshots, steerApplied])
+
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
 
@@ -312,6 +408,96 @@ export default function TideLivePage() {
           {loading && !snapshot && (
             <div style={{ textAlign: "center", padding: "60px 0", color: "#444", fontFamily: "monospace", fontSize: 13 }}>
               running tide context…
+            </div>
+          )}
+
+          {/* Arrival notice. He tapped a promise on his phone and arrived here; the
+              honest answer belongs in the document flow, above the inventory —
+              not a toast (it auto-dismisses, and he came FOR this answer) and not
+              a modal (there is nothing to confirm). Focus is deliberately NOT
+              moved: he may want the herd list, not the notice. */}
+          {steerMiss && (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                marginBottom: 16, padding: "12px 14px",
+                border: "1px solid #4a3a1a", borderRadius: 8, background: "#1a1508",
+                fontSize: 13, lineHeight: 1.6, color: "#d8d0c0",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ color: "#e8dcc0" }}>
+                    {steerMiss.kind === "unavailable"
+                      ? "herdr is not answering on this host."
+                      : steerMiss.kind === "drifted"
+                        ? "The label moved."
+                        : "That pane is not here."}
+                  </strong>
+                  <div style={{ marginTop: 6 }}>
+                    This message named{" "}
+                    <span style={{ fontFamily: "monospace", color: "#f0e6d0" }} translate="no">
+                      {steerMiss.addr || "an address"}
+                    </span>
+                    {steerMiss.kind === "drifted" && steerMiss.resolved ? (
+                      <>
+                        {" "}— the label now resolves to{" "}
+                        <span style={{ fontFamily: "monospace", color: "#f0e6d0" }} translate="no">
+                          {steerMiss.resolved}
+                        </span>
+                        . The pane opened is the one the label points at now, not the one the link
+                        carried. Read the screen before you send.
+                      </>
+                    ) : steerMiss.kind === "unavailable" ? (
+                      <>
+                        {" "}— and nothing could be looked up, so <em>nothing is known to be gone</em>.
+                        Reload once herdr is back.
+                      </>
+                    ) : (
+                      <>
+                        . Nothing was selected. A pane id that has been reused belongs to someone
+                        else now, so the cockpit will not choose a neighbour for you.
+                      </>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                    <button
+                      onClick={() => { setSteerMiss(null); setSteerApplied(false); loadContext() }}
+                      style={{
+                        minHeight: 44, padding: "0 14px", background: "#2a2210",
+                        color: "#f0e6d0", border: "1px solid #5a4a24", borderRadius: 6,
+                        cursor: "pointer", fontFamily: "monospace", fontSize: 12,
+                      }}
+                    >
+                      Reload the herd
+                    </button>
+                    {steerFrom && (
+                      <a
+                        href={`/voice#${steerFrom}`}
+                        style={{
+                          minHeight: 44, display: "inline-flex", alignItems: "center",
+                          padding: "0 14px", background: "transparent", color: "#c8bca0",
+                          border: "1px solid #3a3020", borderRadius: 6,
+                          textDecoration: "none", fontFamily: "monospace", fontSize: 12,
+                        }}
+                      >
+                        Back to the message
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSteerMiss(null)}
+                  aria-label="Dismiss this notice"
+                  style={{
+                    minWidth: 44, minHeight: 44, background: "transparent",
+                    color: "#8a8070", border: "none", cursor: "pointer", fontSize: 18,
+                  }}
+                >
+                  ×
+                </button>
+              </div>
             </div>
           )}
 
