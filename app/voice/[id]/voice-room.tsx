@@ -495,9 +495,13 @@ export function VoiceRoom({ id }: { id: string }) {
               />
               <button
                 onClick={leaseOpen ? send : () => {
+                  // Pressing it while locked does not pretend to send. It copies
+                  // the equivalent command and says why in the same breath, so
+                  // the tap is never wasted and never mistaken for a delivery.
                   navigator.clipboard?.writeText(sendCommand);
                   setCopied(true);
-                  setTimeout(() => setCopied(false), 2500);
+                  setSendError("the lease is closed, so nothing was typed — the command is on your clipboard, run it on gaia");
+                  setTimeout(() => setCopied(false), 3000);
                 }}
                 disabled={sending || (leaseOpen && (!flat || tooLong))}
                 style={{
@@ -513,7 +517,15 @@ export function VoiceRoom({ id }: { id: string }) {
                   whiteSpace: "nowrap",
                 }}
               >
-                {sending ? "…" : leaseOpen ? "Send" : copied ? "copied" : "Copy command"}
+                {/* The word "Send" never leaves the glass. The first version
+                    REPLACED it with "Copy command" when the lease was closed,
+                    and William — looking at a working room — reported "no send
+                    button". He was right: the control he came for had
+                    disappeared, and a person cannot aim at a thing that is not
+                    there. The state belongs BESIDE the verb, not instead of it;
+                    the strip above already says plainly that a send will not
+                    land, so the pair is honest and the noun is findable. */}
+                {sending ? "…" : leaseOpen ? "Send" : copied ? "copied ✓" : "Send · locked"}
               </button>
             </div>
             {tooLong && (
