@@ -14,7 +14,11 @@ interface SiteChromeProps {
 
 export function SiteChrome({ children, forgeState }: SiteChromeProps) {
   const pathname = usePathname()
-  const isViewerRoute = pathname === "/v" || pathname.startsWith("/v/")
+  // A voice room is a destination, not a page inside the site. Suppressing the
+  // two chrome bars reclaims ~100px on a 664px phone viewport — 15% of the
+  // screen — for one line, using the pattern /v already established.
+  const isViewerRoute =
+    pathname === "/v" || pathname.startsWith("/v/") || /^\/voice\/[^/]+$/.test(pathname)
 
   return (
     <ThemeProvider>

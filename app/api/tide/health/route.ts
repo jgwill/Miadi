@@ -6,6 +6,7 @@ import { dirname, join } from "node:path"
 import {
   daemonRequest,
   describeTransport,
+  readNavigatorPosture,
   resolveTideBin,
   TideDaemonError,
 } from "@miadi/tide"
@@ -207,6 +208,34 @@ export async function GET(request: Request) {
     },
     cli,
     context,
+    // Whether a send would land, answered BEFORE anyone types.
+    //
+    // Until now the only way a browser could learn the steer posture was to
+    // attempt a send and read a 340-character error out of a 500 — so a person
+    // composed a reply, pressed a button, and was told afterwards that nothing
+    // was ever going to happen. The posture reader has been exported from
+    // @miadi/tide the whole time and no route called it.
+    //
+    // This reports the lease; it never offers to open it. `tide mode controller`
+    // requires human confirmation and the CLI states outright that agents cannot
+    // enable it — that refusal is the consent, and a route that worked around it
+    // would be a seat stamping its own permission to press Enter in a terminal.
+    steer: (() => {
+      const p = readNavigatorPosture()
+      const enabledMs = Date.parse(p.enabled_at ?? "")
+      const ttl = p.ttl_minutes ?? null
+      return {
+        mode: p.mode, // "observer" | "controller" | "unknown" — already TTL-resolved
+        expired: p.expired ?? false,
+        ttl_minutes: ttl,
+        enabled_at: p.enabled_at ?? null,
+        expires_at:
+          Number.isFinite(enabledMs) && ttl && ttl > 0
+            ? new Date(enabledMs + ttl * 60_000).toISOString()
+            : null,
+        source: p.source,
+      }
+    })(),
     timestamp: new Date().toISOString(),
   })
 }

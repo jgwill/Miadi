@@ -207,7 +207,13 @@ export default function ReturnAddress({
   return (
     <div className="flex flex-col gap-1">
       <a
-        href={`/tide?${params.toString()}`}
+        // The message's own room, not the operator cockpit. William tapped this
+        // control on 2026-07-30, arrived in /tide, and could not answer: that
+        // page switches to two equal columns the moment a pane is selected, on
+        // every viewport, so the reply box was ~115px wide behind a 280px inner
+        // scroller. The cockpit is still one link away, from inside the room,
+        // for the operator work it is actually good at.
+        href={`/voice/${messageId}`}
         // A plain anchor rather than <Link>: this is a deliberate departure to a
         // heavy cockpit page that boots its own live data, and Cmd/middle-click
         // keep working. Prefetching it from every card would be expensive polish.
