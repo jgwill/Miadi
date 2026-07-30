@@ -190,6 +190,36 @@ check 422 "a root with no stated reason is refused" -X POST -H 'Content-Type: ap
       "$LOCAL/api/view-roots"
 
 echo
+echo "15. NO SECRET IN THE CLIENT BUNDLE — the leak that made sections 1-14 decorative"
+echo "   2026-07-29: ITERAX_TOKEN_WRITER was byte-identical to NEXT_PUBLIC_ITERAX_TOKEN,"
+echo "   so Next inlined the WRITER token into 5 public chunks. Anyone could fetch it"
+echo "   and POST /api/tide/steer returned 200 with it. The gate was never the problem."
+for VAR in ITERAX_TOKEN_WRITER MIADI_API_TOKEN_WRITER MIADI_API_TOKEN THREEWAY_TOKEN GITHUB_WEBHOOK_SECRET; do
+  VAL="$(envval "$VAR")"
+  if [ -z "$VAL" ] || [ ${#VAL} -lt 12 ]; then
+    printf '  \033[33mSKIP\033[0m  %-52s unset or too short\n' "$VAR not in bundle"
+    continue
+  fi
+  HITS="$(grep -rl "$VAL" "$REPO_ROOT/.next/static" 2>/dev/null | wc -l)"
+  if [ "$HITS" != "0" ]; then
+    printf '  \033[31mFAIL\033[0m  %-52s in %s chunk(s)\n' "$VAR must not be in .next/static" "$HITS"; FAIL=$((FAIL+1))
+  else
+    printf '  \033[32mPASS\033[0m  %-52s 0 chunks\n' "$VAR absent from client bundle"; PASS=$((PASS+1))
+  fi
+done
+# And the separation itself: a writer must never equal a token shipped to browsers.
+if [ "$(envval ITERAX_TOKEN_WRITER)" = "$(envval NEXT_PUBLIC_ITERAX_TOKEN)" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from NEXT_PUBLIC token"; FAIL=$((FAIL+1))
+else
+  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from NEXT_PUBLIC token"; PASS=$((PASS+1))
+fi
+if [ "$(envval ITERAX_TOKEN_WRITER)" = "$(envval ITERAX_TOKEN)" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from the documented reader"; FAIL=$((FAIL+1))
+else
+  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from the documented reader"; PASS=$((PASS+1))
+fi
+
+echo
 echo "──────────────────────────────────────────────────────────────────────────────"
 echo "PASS=$PASS  FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

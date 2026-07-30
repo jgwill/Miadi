@@ -2,6 +2,16 @@
 export * from "./types";
 export { ASSEMBLY_PERSONAS, PERSONA_IDS, getPersona } from "./personas";
 export { VOICE_MAP, resolveVoice, isKnownPersona } from "./voice-map";
+export { resolveOrigin, originTarget, sanitizeOriginToken } from "./origin";
+export type {
+  VoiceOrigin,
+  VoiceOriginInput,
+  VoiceOriginTarget,
+  VoiceOriginTmux,
+  VoiceOriginHerdr,
+  VoiceOriginNone,
+  VoiceOriginReach,
+} from "./origin";
 export { posNum } from "./env";
 export {
   type AudioStore,

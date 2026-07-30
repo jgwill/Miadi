@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 // POST /api/voice/messages/:id/listened → mark one listened.
 // { ok:true, message } | 404 { error:"Message not found" }.
 import { NextResponse } from "next/server";
@@ -6,10 +7,10 @@ import { getLedger } from "@miadi/voice";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(_req: Request,
+  { params }: { params: Promise<{ id: string }> },) {
+  const denied = requireMiadiAuth(_req, { write: true });
+  if (denied) return denied;
   const { id } = await params;
   const message = await getLedger().markListened(id);
   if (!message) {

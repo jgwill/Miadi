@@ -40,6 +40,9 @@ export async function POST(req: Request) {
   try {
     const message = await produce({
       text,
+      // The publisher's return address. Fields the server stamps (serverHost,
+      // reach, attested) are added inside produce() and cannot be supplied here.
+      origin: (b.origin ?? undefined) as Parameters<typeof produce>[0]["origin"],
       persona: typeof b.persona === "string" ? b.persona : undefined,
       lang,
       source: typeof b.source === "string" ? b.source : "manual",

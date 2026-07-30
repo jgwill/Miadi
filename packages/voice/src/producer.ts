@@ -7,6 +7,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { hostname, userInfo } from "node:os";
 
 import { getAudioStore, tmpDirBase, type AudioStore } from "./audio-store";
 import { posNum } from "./env";
@@ -14,6 +15,7 @@ import { getLedger, type VoiceLedger } from "./ledger";
 import { sanitizePwd } from "./pwd";
 import { resolveVoice, VOICE_MAP } from "./voice-map";
 import type { VoiceLang, VoiceMessage, VoiceSource } from "./types";
+import { resolveOrigin, type VoiceOriginInput } from "./origin";
 
 export { sanitizePwd } from "./pwd";
 
@@ -25,6 +27,9 @@ export interface ProduceOptions {
   lang?: VoiceLang;
   source?: VoiceSource;
   projectPath?: string;
+  /** The publisher's declaration of where it can be answered. Server-stamped
+   *  fields (serverHost, reach, attested) are added by resolveOrigin. */
+  origin?: VoiceOriginInput;
   metadata?: Record<string, unknown>;
 }
 
@@ -166,6 +171,14 @@ export async function produce(
       metadata,
     };
     if (safeProjectPath) record.project_path = safeProjectPath;
+
+    // The return address. The server's own hostname is stamped here rather than
+    // taken from the caller, and `reach` is the server's verdict on whether the
+    // declared target is answerable at all — a publisher cannot talk its way
+    // into "steerable". `attested` stays "self-declared" until an agent can
+    // register its pane, which is the honest state and must be rendered as such.
+    const origin = resolveOrigin(opts.origin, hostname(), userInfo().username);
+    if (origin) record.origin = origin;
 
     await ledger.append(record);
     return record;

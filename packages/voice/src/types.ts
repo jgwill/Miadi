@@ -1,3 +1,5 @@
+import type { VoiceOrigin } from "./origin";
+
 // Canonical shapes from source-specs/specs/data-api-contracts.md
 // and resources/schemas/*.json. These are the contract types for the
 // Assembly-Voice-into-Miadi absorption; do not drift from the schemas.
@@ -33,6 +35,13 @@ export interface VoiceMessage {
   listened: boolean;
   source?: VoiceSource;
   project_path?: string;
+  /**
+   * The return address: who published this and where they can be answered.
+   * Added 2026-07-29. A top-level field rather than a metadata passenger because
+   * voice-message.schema.json declares "additionalProperties": true and nothing
+   * in this repo enforces the schema — checked, not assumed.
+   */
+  origin?: VoiceOrigin;
   metadata?: Record<string, unknown>;
 }
 
