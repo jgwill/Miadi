@@ -88,7 +88,13 @@ def test_source_version_and_cli_help_are_reconciled(
     pyproject = tomllib.loads(
         Path(__file__).resolve().parents[1].joinpath("pyproject.toml").read_text()
     )
-    assert pyproject["project"]["version"] == __version__ == "0.9.31"
+    # The two must AGREE — not match a literal frozen in this file. Pinning the
+    # version here made the test fail on every bump for a reason that has nothing
+    # to do with what it is guarding, so the honest reading of a red run was
+    # ambiguous: drift, or just a release. It was red on 0.9.32 because bump.py
+    # only ever rewrote pyproject.toml, and that disagreement shipped — the
+    # published 0.9.32 wheel carries __version__ = "0.9.31".
+    assert pyproject["project"]["version"] == __version__
     assert pyproject["project"]["scripts"]["tide"] == "tide_runtime.cli:main"
     assert set(pyproject["project"]["scripts"]) == {"tide"}
 
