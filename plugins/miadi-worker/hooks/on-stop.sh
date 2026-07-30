@@ -101,10 +101,29 @@ case "$count" in ''|*[!0-9]*) approve "count-unparseable" ;; esac
 # Hand over the mail. `reason` becomes the worker's next input, so it names the
 # protocol, the count, and the ids — enough for the worker to fetch and ack each
 # one with its own tools, and nothing that looks like a command.
-reason="$(printf '%s' "$inbox" | jq -r --arg p "$BELL_PROTOCOL" --arg c "$count" '
+# The bell must say HOW to answer, not only WHAT is waiting.
+#
+# Paid for by the first supervised delegation, 2026-07-30. A worker was given two
+# I1 tasks, did both correctly — and acked through `PATCH /api/a2a/messages`, the
+# **v1** route, because the bell named ids and nothing else. It improvised, and it
+# improvised onto the generation slated for removal: delete v1 and every worker
+# breaks silently. A doorbell that does not name the door teaches each worker to
+# find its own.
+reason="$(printf '%s' "$inbox" | jq -r \
+  --arg p "$BELL_PROTOCOL" --arg c "$count" --arg base "$PLATFORM" \
+  --arg w "$WORKER_ID" --arg l "$WORKER_LAYER" '
   "\($p) — \($c) message(s) waiting in your inbox.\n" +
-  "ids: " + ([.envelopes[]? | .messageId] | join(", ")) + "\n" +
-  "Read each one, do the work it asks, then ack it. Do not stop until every id above is acked or you have a question that needs a human."
+  "ids: " + ([.envelopes[]? | .messageId] | join(", ")) + "\n\n" +
+  "Read them:\n" +
+  "  GET \($base)/api/a2a/v2/inbox?moduleId=\($w)&layer=\($l)\n" +
+  "Ack each one when its work is done — this exact route, not the v1 messages route:\n" +
+  "  POST \($base)/api/a2a/v2/inbox\n" +
+  "  {\"moduleId\":\"\($w)\",\"layer\":\"\($l)\",\"messageId\":\"<id>\"}\n" +
+  "Both need your MIADI_WORKER_TOKEN as a Bearer header. A successful ack returns " +
+  "{\"ok\":true,\"acked\":true}; a 404 means nothing was marked and the work is not recorded.\n\n" +
+  "Do the work each envelope asks for, then ack it. Do not stop until every id above " +
+  "is acked, or you have a question that genuinely needs a human — in which case say so " +
+  "plainly and stop, and leave the message unacked."
 ' 2>/dev/null || true)"
 
 [ -n "$reason" ] || approve "reason-build-failed"
