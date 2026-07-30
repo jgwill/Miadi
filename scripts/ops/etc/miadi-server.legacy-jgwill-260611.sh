@@ -56,7 +56,7 @@ do_start() {
         export NODE_ENV=production
     fi
 
-    export HOSTNAME=0.0.0.0
+    export HOSTNAME=127.0.0.1  # 2026-07-29 loopback-only: the bind is the boundary
     nohup $cmd >> "$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 2
