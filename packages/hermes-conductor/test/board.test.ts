@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { Board } from "../src/board";
-import { FileBoardStateStore } from "../src/persistence";
+import { FileBoardStateStore, parseConductorState } from "../src/persistence";
 import { makeAgent, makeTask, type PlanContract } from "../src/types";
 
 function makePlan(goal = "Build @miadi/hermes-conductor"): PlanContract {
@@ -216,4 +216,125 @@ test("board remains paused until every human steering request is resumed", () =>
   board.respondToHuman(secondRequest.requestId, { decision: "revise" });
   board.resumeHumanSteering(secondRequest.requestId);
   assert.equal(board.getState().status, "running");
+});
+
+test("status transitions without terminal events survive restart with current metrics", () => {
+  const directory = mkdtempSync(join(tmpdir(), "hermes-conductor-status-"));
+  try {
+    const store = new FileBoardStateStore(join(directory, "board.json"));
+    const board = Board.open(makePlan(), store);
+    const task = makeTask({ title: "Revise me", description: "persist pending", priority: "normal" });
+    board.addTasks([task]);
+    board.updateTaskStatus(task.taskId, "review_rejected");
+    board.updateTaskStatus(task.taskId, "pending");
+
+    const pending = Board.open(makePlan(), store);
+    assert.equal(pending.getTask(task.taskId)?.status, "pending");
+    assert.equal(pending.getState().boardMetrics.queueDepth, 1);
+
+    pending.updateTaskStatus(task.taskId, "blocked");
+    const blocked = Board.open(makePlan(), store);
+    assert.equal(blocked.getTask(task.taskId)?.status, "blocked");
+    assert.equal(blocked.getState().boardMetrics.queueDepth, 0);
+
+    blocked.updateTaskStatus(task.taskId, "done");
+    const done = Board.open(makePlan(), store);
+    assert.equal(done.getTask(task.taskId)?.status, "done");
+    assert.equal(done.getState().boardMetrics.totalCompleted, 1);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("parseConductorState rejects null records and missing required state", () => {
+  const board = new Board(makePlan());
+  const snapshot = JSON.parse(board.snapshot()) as Record<string, unknown>;
+
+  assert.throws(
+    () => parseConductorState("{"),
+    /Invalid conductor state snapshot/
+  );
+  assert.throws(
+    () => parseConductorState({ ...snapshot, assignments: null }),
+    /Invalid conductor state snapshot/
+  );
+  assert.throws(
+    () => parseConductorState({ ...snapshot, fileLocks: null }),
+    /Invalid conductor state snapshot/
+  );
+  assert.throws(
+    () => parseConductorState({ ...snapshot, humanSteering: null }),
+    /Invalid conductor state snapshot/
+  );
+  const { plan: _plan, ...withoutPlan } = snapshot;
+  assert.throws(
+    () => parseConductorState(withoutPlan),
+    /Invalid conductor state snapshot/
+  );
+  assert.throws(
+    () => parseConductorState({ ...snapshot, tasks: [null] }),
+    /Invalid conductor state snapshot/
+  );
+  assert.throws(
+    () => parseConductorState({ ...snapshot, agents: [{ agentId: "a1" }] }),
+    /Invalid conductor state snapshot/
+  );
+});
+
+test("parseConductorState rejects malformed nested artifacts, events, and steering lifecycles", () => {
+  const board = new Board(makePlan());
+  board.start();
+  const task = makeTask({ title: "Validated task", description: "nested state", priority: "normal" });
+  board.addTasks([task]);
+  board.recordCompletionArtifacts(task.taskId, [{ kind: "test_result", path: "results.json" }]);
+  const request = board.requestHumanSteering(task.taskId, "Approve?");
+  const snapshot = JSON.parse(board.snapshot()) as Record<string, unknown>;
+
+  const invalidArtifact = structuredClone(snapshot) as any;
+  invalidArtifact.tasks[0].completionArtifacts = [null];
+  assert.throws(
+    () => parseConductorState(invalidArtifact),
+    /Invalid conductor state snapshot/
+  );
+
+  const invalidArtifactKind = structuredClone(snapshot) as any;
+  invalidArtifactKind.tasks[0].completionArtifacts[0].kind = "executable";
+  assert.throws(
+    () => parseConductorState(invalidArtifactKind),
+    /Invalid conductor state snapshot/
+  );
+
+  const invalidEventKind = structuredClone(snapshot) as any;
+  invalidEventKind.terminalEvents[0].kind = "unknown_event";
+  assert.throws(
+    () => parseConductorState(invalidEventKind),
+    /Invalid conductor state snapshot/
+  );
+
+  const respondedWithoutResponse = structuredClone(snapshot) as any;
+  respondedWithoutResponse.humanSteering[request.requestId].status = "responded";
+  assert.throws(
+    () => parseConductorState(respondedWithoutResponse),
+    /Invalid conductor state snapshot/
+  );
+
+  const pendingWithResponse = structuredClone(snapshot) as any;
+  pendingWithResponse.humanSteering[request.requestId].response = { decision: "approve" };
+  pendingWithResponse.humanSteering[request.requestId].respondedAt = new Date().toISOString();
+  assert.throws(
+    () => parseConductorState(pendingWithResponse),
+    /Invalid conductor state snapshot/
+  );
+
+  const resumedWithoutTimestamp = structuredClone(snapshot) as any;
+  resumedWithoutTimestamp.humanSteering[request.requestId] = {
+    ...resumedWithoutTimestamp.humanSteering[request.requestId],
+    status: "resumed",
+    response: { decision: "approve" },
+    respondedAt: new Date().toISOString()
+  };
+  assert.throws(
+    () => parseConductorState(resumedWithoutTimestamp),
+    /Invalid conductor state snapshot/
+  );
 });

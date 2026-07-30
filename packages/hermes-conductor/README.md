@@ -2,14 +2,16 @@
 
 **ep114** — Lightweight multi-agent coordinator for Hermes-agent.
 
-`@miadi/hermes-conductor` sits on top of `@miadi/hooks-core` to provide a board-level state machine, typed role nodes (Conductor, Builder, Reviewer, Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.
+`@miadi/hermes-conductor` sits on top of `@miadi/hooks-core` to provide a board-level state machine, typed role nodes (Conductor, Builder, Reviewer, Scout), provider-neutral typed task routing, and multiplexer-friendly terminal event streams.
+
+> **Self-documenting.** This package ships a visual map of what it is, what it advertises, and where the agent-to-agent (A2A) wiring is still open: [`docs/a2a-landscape.html`](docs/a2a-landscape.html). After install, open `node_modules/@miadi/hermes-conductor/docs/a2a-landscape.html` — an installing agent can read it to understand the package and its orchestration surface.
 
 ---
 
 ## Goals
 
 - **Hermes-agent is the thinker, conductor is the orchestrator.** Hermes-agent remains the core reasoning agent; task routing, multi-agent coordination, and the board lifecycle live here.
-- **A2A contract-first.** All task and board payloads are strongly typed (`TaskContract`, `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the terminal.
+- **Contract-first.** All task and board payloads are strongly typed (`TaskContract`, `ConductorState`, `TerminalEventContract`). No ad-hoc JSON is exposed to agents in the terminal.
 - **Multiplexed terminal UX.** tmux and Herdr share one backend contract while retaining provider-scoped pane identities.
 - **hooks-core integration.** Terminal events are recorded into `@miadi/hooks-core` sessiondata JSONL files so any Miadi tool can consume them.
 
@@ -17,7 +19,7 @@
 
 This release is a coordination **kernel**, ready to embed and evolve: an in-process board, atomic file-backed snapshots, durable human steering state, typed event correlation, and command-runner-injected tmux/Herdr launch adapters.
 
-It is not yet a hosted orchestration service. It does not launch reasoning agents by itself, provide a database/checkpointer, implement LangGraph, or expose full multiplexer event-subscription APIs. Those remain V2 integration work rather than hidden claims of v0.1.
+It is not yet a hosted orchestration service. It does not launch reasoning agents by itself, provide a database/checkpointer, implement LangGraph, or expose full multiplexer event-subscription APIs. Those remain V2 integration work rather than hidden claims of v0.1. Track that work in [jgwill/Miadi#481](https://github.com/jgwill/Miadi/issues/481).
 
 ---
 
@@ -26,6 +28,8 @@ It is not yet a hosted orchestration service. It does not launch reasoning agent
 ```bash
 # From npm:
 npm install @miadi/hermes-conductor
+# or
+pnpm add @miadi/hermes-conductor
 
 # Inside the Miadi pnpm workspace during local development:
 pnpm add @miadi/hermes-conductor@workspace:*
@@ -138,6 +142,14 @@ Call `launch()` with a `MuxCommandRunner` that executes the supplied executable
 and argument array without a shell. Herdr uses structured JSON returned by
 `workspace create` and `tab create`; IDs are never inferred from labels.
 
+Both adapters tail the canonical hooks-core streams (`_conductor_board.jsonl`,
+`_conductor_agent.jsonl`, and `_conductor_file.jsonl`), with per-agent filtering
+performed in `jq`. The tmux adapter targets the provider-returned session id,
+honors `cwd`, and shell-quotes generated scripts. Failed launches clean up partial
+sessions/workspaces. Capability flags describe methods implemented by this v0.1
+contract; inventory, native agent status, event subscriptions, and tmux control
+mode remain V2 work.
+
 ---
 
 ## CLI
@@ -155,6 +167,10 @@ hermes-conductor mux        # emit a tmux setup script (pipe to bash)
 # Generate and run a tmux layout with board/agent/file panes:
 CONDUCTOR_SESSION_ID=my-board hermes-conductor mux | bash
 ```
+
+The tmux views require `tmux` and `jq` on `PATH`. The Herdr adapter requires a
+compatible Herdr CLI and a `MuxCommandRunner`; v0.1 launches topology but does
+not expose Herdr inventory/status/subscription methods.
 
 ---
 
@@ -186,6 +202,8 @@ Session-root resolution precedence: `MIADI_CONDUCTOR_SESSION_ROOT` (if set and n
 ## Issue references
 
 - `jgwill/Miadi#464` — ep114 hermes-agent-coordinator
+- `jgwill/Miadi#480` — V1 persistence and multiplexer hardening
+- `jgwill/Miadi#481` — Episode 114 V2 durable runtime
 - `jgwill/Miadi#461` — a2a-contracts V2 + hooks-core surface
 - `jgwill/Miadi#463` — hooks-core 0.4.0 plan-review contracts
 
