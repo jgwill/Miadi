@@ -5,6 +5,7 @@
  */
 
 import fs from 'fs';
+import { execFileSync } from 'child_process';
 import path from 'path';
 import type { STCBotName } from '@/lib/stc-bot-detector';
 import { resolveWorkspace, STCWorkspace } from './workspace-resolver';
@@ -218,7 +219,10 @@ export function initializeWorkspaceChart(
 export function addChartObservation(
   repository: string,
   observation: string,
-  chartName?: string
+  chartName?: string,
+  /** Names WHICH chart in the file. Without it a store holding more than one
+   *  chart of this kind is REFUSED rather than written to at random. */
+  chartId?: string,
 ): { success: boolean; error?: string } {
   const resolved = resolveWorkspace(repository);
   
@@ -244,13 +248,9 @@ export function addChartObservation(
     const records: ChartRecord[] = lines.map(l => JSON.parse(l));
 
     // Find current reality entity
-    const currentRealityIndex = records.findIndex(
-      r => r.type === 'entity' && r.entityType === 'current_reality'
-    );
-
-    if (currentRealityIndex === -1) {
-      return { success: false, error: 'Current reality entity not found' };
-    }
+    const crLookup = findUniqueEntityIndex(records, 'current_reality', chartId);
+    if ('error' in crLookup) return { success: false, error: crLookup.error };
+    const currentRealityIndex = crLookup.idx;
 
     // Add observation
     const timestamp = new Date().toISOString();
@@ -697,7 +697,11 @@ export function autoCommitChartChanges(
     }
     
     // Commit ONLY .coaia/ changes (not other staged files)
-    execSync(`git commit -m "${commitMessage}" -- .coaia/`, {
+    // execFileSync with an argument array: `commitMessage` reaches git as one
+    // argv entry and never as shell syntax. It was interpolated into a template
+    // string inside double quotes, so a caller-supplied message containing `"` or
+    // `$(…)` executed. Found by review 2026-07-29.
+    execFileSync('git', ['commit', '-m', commitMessage, '--', '.coaia/'], {
       cwd: workspacePath,
       stdio: 'pipe'
     });
@@ -718,10 +722,51 @@ export function autoCommitChartChanges(
 /**
  * Update desired outcome text for a workspace chart
  */
+/**
+ * Find exactly one entity of a type, or refuse.
+ *
+ * WHY THIS EXISTS. Four chart-level mutation sites used
+ * `records.findIndex(r => r.entityType === '<type>')` with **no chart
+ * discriminator**. `chartName` selects the FILE, not the chart inside it — and a
+ * live store measured 2026-07-29 held **29 charts in one file**. So
+ * `updateChartDesiredOutcome` overwrote an arbitrary chart's outcome, persisted
+ * it, and returned `success: true`. The action-step mutations already filtered on
+ * `r.name === actionId`; three of seven places had the discriminator and four did
+ * not.
+ *
+ * The cure is not a better guess. When more than one candidate exists and no
+ * `chartId` was given, this REFUSES and names the count, because writing to one
+ * of twenty-nine at random is the failure mode, not the ambiguity.
+ */
+function findUniqueEntityIndex(
+  records: ChartRecord[],
+  entityType: string,
+  chartId?: string,
+): { idx: number } | { error: string } {
+  const candidates: number[] = [];
+  records.forEach((r, i) => {
+    if (r.type !== 'entity' || r.entityType !== entityType) return;
+    if (chartId && r.metadata?.chartId !== chartId) return;
+    candidates.push(i);
+  });
+  if (candidates.length === 1) return { idx: candidates[0]! };
+  if (candidates.length === 0) {
+    return { error: chartId ? `${entityType} not found for chart ${chartId}` : `${entityType} not found` };
+  }
+  return {
+    error:
+      `refusing to write: ${candidates.length} ${entityType} entities in this store and no chartId given. ` +
+      `Pass chartId to name which chart you mean — picking one silently is how an unrelated chart gets overwritten.`,
+  };
+}
+
 export function updateChartDesiredOutcome(
   repository: string,
   text: string,
-  chartName?: string
+  chartName?: string,
+  /** Names WHICH chart in the file. Without it a store holding more than one
+   *  chart of this kind is REFUSED rather than written to at random. */
+  chartId?: string,
 ): { success: boolean; error?: string } {
   const resolved = resolveWorkspace(repository);
   if (!resolved || !resolved.exists) {
@@ -741,10 +786,9 @@ export function updateChartDesiredOutcome(
     const lines = content.trim().split('\n');
     const records: ChartRecord[] = lines.map(l => JSON.parse(l));
 
-    const idx = records.findIndex(
-      r => r.type === 'entity' && r.entityType === 'desired_outcome'
-    );
-    if (idx === -1) return { success: false, error: 'Desired outcome not found' };
+    const doLookup = findUniqueEntityIndex(records, 'desired_outcome', chartId);
+    if ('error' in doLookup) return { success: false, error: doLookup.error };
+    const idx = doLookup.idx;
 
     records[idx].observations = [text];
     if (records[idx].metadata) records[idx].metadata!.updatedAt = new Date().toISOString();
@@ -763,7 +807,10 @@ export function updateChartCurrentReality(
   repository: string,
   index: number,
   text: string,
-  chartName?: string
+  chartName?: string,
+  /** Names WHICH chart in the file. Without it a store holding more than one
+   *  chart of this kind is REFUSED rather than written to at random. */
+  chartId?: string,
 ): { success: boolean; error?: string } {
   const resolved = resolveWorkspace(repository);
   if (!resolved || !resolved.exists) {
@@ -783,10 +830,9 @@ export function updateChartCurrentReality(
     const lines = content.trim().split('\n');
     const records: ChartRecord[] = lines.map(l => JSON.parse(l));
 
-    const crIdx = records.findIndex(
-      r => r.type === 'entity' && r.entityType === 'current_reality'
-    );
-    if (crIdx === -1) return { success: false, error: 'Current reality not found' };
+    const crLookup = findUniqueEntityIndex(records, 'current_reality', chartId);
+    if ('error' in crLookup) return { success: false, error: crLookup.error };
+    const crIdx = crLookup.idx;
 
     const cr = records[crIdx];
     if (!cr.observations || index < 0 || index >= cr.observations.length) {
@@ -809,7 +855,10 @@ export function updateChartCurrentReality(
 export function deleteChartCurrentReality(
   repository: string,
   index: number,
-  chartName?: string
+  chartName?: string,
+  /** Names WHICH chart in the file. Without it a store holding more than one
+   *  chart of this kind is REFUSED rather than written to at random. */
+  chartId?: string,
 ): { success: boolean; error?: string } {
   const resolved = resolveWorkspace(repository);
   if (!resolved || !resolved.exists) {
@@ -829,10 +878,9 @@ export function deleteChartCurrentReality(
     const lines = content.trim().split('\n');
     const records: ChartRecord[] = lines.map(l => JSON.parse(l));
 
-    const crIdx = records.findIndex(
-      r => r.type === 'entity' && r.entityType === 'current_reality'
-    );
-    if (crIdx === -1) return { success: false, error: 'Current reality not found' };
+    const crLookup = findUniqueEntityIndex(records, 'current_reality', chartId);
+    if ('error' in crLookup) return { success: false, error: crLookup.error };
+    const crIdx = crLookup.idx;
 
     const cr = records[crIdx];
     if (!cr.observations || index < 0 || index >= cr.observations.length) {

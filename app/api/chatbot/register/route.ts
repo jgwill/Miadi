@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import type {
@@ -17,6 +18,11 @@ const DEFAULT_API_HOST = process.env.FLOWISE_API_HOST || 'http://localhost:3222'
 export async function POST(
   request: NextRequest
 ): Promise<NextResponse<ChatbotRegistrationResponse>> {
+  // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
+  // is the first leg of an SSRF that would let an internet caller originate a
+  // loopback request the gate admits. Found by security review 2026-07-29.
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied as never;
   try {
     const body: ChatbotRegistrationRequest = await request.json();
 
@@ -79,6 +85,11 @@ export async function POST(
 export async function GET(
   request: NextRequest
 ): Promise<NextResponse<ChatbotRegistrationResponse>> {
+  // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
+  // is the first leg of an SSRF that would let an internet caller originate a
+  // loopback request the gate admits. Found by security review 2026-07-29.
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied as never;
   try {
     const chatflowid = request.nextUrl.searchParams.get('chatflowid');
 
@@ -122,6 +133,11 @@ export async function GET(
 export async function PUT(
   request: NextRequest
 ): Promise<NextResponse<ChatbotRegistrationResponse>> {
+  // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
+  // is the first leg of an SSRF that would let an internet caller originate a
+  // loopback request the gate admits. Found by security review 2026-07-29.
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied as never;
   try {
     const body: ChatbotRegistrationRequest = await request.json();
 
@@ -179,6 +195,11 @@ export async function PUT(
 export async function DELETE(
   request: NextRequest
 ): Promise<NextResponse<{ success: boolean; error?: string }>> {
+  // Writer-tier. This route sets the apiHost that /api/flowise forwards to, so it
+  // is the first leg of an SSRF that would let an internet caller originate a
+  // loopback request the gate admits. Found by security review 2026-07-29.
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied as never;
   try {
     const chatflowid = request.nextUrl.searchParams.get('chatflowid');
 

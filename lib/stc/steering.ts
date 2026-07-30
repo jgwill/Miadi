@@ -441,7 +441,7 @@ export async function tmuxSessionAlive(session: string): Promise<boolean> {
 export async function resolveTmuxPane(
   session: string,
   paneCommand: string,
-): Promise<string | null> {
+): Promise<{ pane: string } | { reason: 'unreachable' | 'no-match'; detail?: string }> {
   try {
     const { stdout } = await execFileAsync(
       'tmux',
@@ -453,10 +453,13 @@ export async function resolveTmuxPane(
       .map((line) => line.trim().split(/\s+/))
       .filter((parts) => parts.length >= 3 && parts[2] === paneCommand)
       .map((parts) => ({ id: parts[0], active: parts[1] === '1' }));
-    if (!matches.length) return null;
-    return (matches.find((p) => p.active) ?? matches[0]).id;
-  } catch {
-    return null;
+    if (!matches.length) return { reason: 'no-match' };
+    return { pane: (matches.find((p) => p.active) ?? matches[0]).id };
+  } catch (error) {
+    // "tmux could not be asked" and "tmux answered, nothing matched" had the same
+    // return value, so a caller could not tell an unknown from a no. The warning
+    // downstream then asserted a fact nobody had established.
+    return { reason: 'unreachable', detail: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -569,16 +572,30 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   // "it went to whatever pane had focus" never passes silently as a clean send.
   let sendTo = target.session;
   let resolvedPane: string | undefined;
+  // REFUSAL, not a fallback. Falling back to the bare session sends the text to
+  // whichever pane currently HAS FOCUS — and on 2026-07-29 the focused pane in
+  // this herd was a shell logged in as a different user. The caller named a pane
+  // by its command; sending somewhere else violates the instruction and used to
+  // return success: true with the truth demoted to a warning nobody surfaced.
+  //
+  // This matters more since the controller lease was opened: a send now genuinely
+  // presses Enter, so an unresolved target must stop rather than land nearby.
+  let unresolvedTarget: string | undefined;
   if (alive && target.paneCommand) {
-    const pane = await resolveTmuxPane(target.session, target.paneCommand);
-    if (pane) {
-      sendTo = pane;
-      resolvedPane = pane;
+    const resolution = await resolveTmuxPane(target.session, target.paneCommand);
+    if ('pane' in resolution) {
+      sendTo = resolution.pane;
+      resolvedPane = resolution.pane;
+    } else if (resolution.reason === 'unreachable') {
+      unresolvedTarget =
+        `tmux could not be asked which pane runs "${target.paneCommand}" in session ` +
+        `"${target.session}" (${resolution.detail ?? 'no detail'}). Nothing was sent — ` +
+        `nothing is known about where it would have landed.`;
     } else {
-      warnings.push(
-        `no pane running "${target.paneCommand}" in session "${target.session}" — ` +
-          `sent to the session's active pane instead`,
-      );
+      unresolvedTarget =
+        `no pane running "${target.paneCommand}" in session "${target.session}". ` +
+        `Nothing was sent: the session's active pane is whatever has focus, which is ` +
+        `not the target that was named.`;
     }
   }
 
@@ -638,6 +655,10 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error =
       `coalesced — @${bot} was already steered on ${vars.repository}#${vars.issueNumber || vars.prNumber} ` +
       `at ${prior?.timestamp} (within ${DEBOUNCE_MS}ms). Same triage key; nothing was sent.`;
+  } else if (unresolvedTarget) {
+    result.error = unresolvedTarget;
+    result.success = false;
+    result.dispatched = false;
   } else {
     try {
       await sendToTmux(sendTo, sendText, {
@@ -677,14 +698,28 @@ export async function steeringStatus() {
   const alive = await tmuxSessionAlive(config.target.session);
   // Show where a steer would land right now, so the console answers "which pane
   // gets this?" before a mention arrives rather than after it went astray.
-  const pane =
+  // resolveTmuxPane now returns a discriminated result, so `Boolean(resolution)`
+  // would be true for a FAILURE object — which would have made this endpoint
+  // report paneResolved: true while nothing resolved. Narrow it explicitly.
+  const resolution =
     alive && config.target.paneCommand
       ? await resolveTmuxPane(config.target.session, config.target.paneCommand)
       : null;
+  const pane = resolution && 'pane' in resolution ? resolution.pane : null;
+  const paneUnresolvedReason =
+    resolution && !('pane' in resolution) ? resolution.reason : undefined;
   return {
     enabled: config.enabled,
     version: config.version,
-    target: { ...config.target, alive, pane: pane ?? undefined, paneResolved: Boolean(pane) },
+    target: {
+      ...config.target,
+      alive,
+      pane: pane ?? undefined,
+      paneResolved: pane !== null,
+      // Present only when resolution was attempted and did not produce a pane, so
+      // a reader can tell "tmux was unreachable" from "nothing matched".
+      ...(paneUnresolvedReason ? { paneUnresolvedReason } : {}),
+    },
     defaults: config.defaults,
     bots: STEER_BOTS.map((bot) => ({
       bot,

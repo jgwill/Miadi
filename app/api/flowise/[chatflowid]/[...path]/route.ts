@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import type { ChatbotConfig } from '@/types/flowise-chatbot';
@@ -12,6 +13,14 @@ async function handleRequest(
   request: NextRequest,
   { params }: { params: Promise<{ chatflowid: string; path: string[] }> }
 ) {
+  // Writer-tier, on the single chokepoint all five verbs pass through. This proxy
+  // forwards to a host supplied via /api/chatbot/register, so an internet caller
+  // could make the server issue a LOOPBACK request — which the gate admits without
+  // a token. An ungated proxy here collapses every other gate in the app. Found by
+  // security review 2026-07-29.
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
+
   const { chatflowid, path } = await params;
   const pathStr = path.join('/');
 

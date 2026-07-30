@@ -43,6 +43,18 @@ function isAuthorizedWriter(request: NextRequest): boolean {
  *                to the current pane id at execution time
  *                (survives herdr restarts)
  */
+/**
+ * A steered message must not carry its own Enter.
+ *
+ * `submit: false` promises "type it, do not run it" — but a `\n` or `\r` inside
+ * `message` is submitted by the terminal itself, so the promise was breakable by
+ * the payload. C0 controls are refused for the same reason: this text is typed
+ * into a live shell, and several seats on this host run with confirmation
+ * bypassed. Found by security review 2026-07-29, after the controller lease was
+ * opened and a send began genuinely pressing Enter.
+ */
+const CONTROL_CHARS = /[\u0000-\u0008\u000A-\u001F\u007F]/
+
 export async function POST(req: NextRequest) {
   const denied = requireMiadiAuth(req, { write: true });
   if (denied) return denied;
@@ -96,6 +108,12 @@ export async function POST(req: NextRequest) {
     if (message.length > 2000) {
       return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
     }
+    if (CONTROL_CHARS.test(message)) {
+      return NextResponse.json(
+        { error: "message may not contain newlines or control characters — a terminal submits them itself, so they defeat submit:false" },
+        { status: 400 },
+      )
+    }
     const withEnter = submit !== false
 
     try {
@@ -132,6 +150,12 @@ export async function POST(req: NextRequest) {
   }
   if (message.length > 2000) {
     return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
+  }
+  if (CONTROL_CHARS.test(message)) {
+    return NextResponse.json(
+      { error: "message may not contain newlines or control characters — a terminal submits them itself, so they defeat submit:false" },
+      { status: 400 },
+    )
   }
   // Default to submitting Enter; only an explicit `false` keeps the text unsent.
   const withEnter = submit !== false
