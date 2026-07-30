@@ -1,0 +1,11 @@
+[Unit]
+Description=Prune the tide runtime snapshot store daily
+
+[Timer]
+OnCalendar=daily
+# So a machine that was off at 03:00 still prunes rather than skipping a day.
+Persistent=true
+RandomizedDelaySec=900
+
+[Install]
+WantedBy=timers.target

@@ -360,10 +360,55 @@ class ContextEngine:
                         payload,
                     ),
                 )
+                self._prune_index(conn)
         except (OSError, sqlite3.Error):
             # latest.json and log.ndjson remain the authoritative write path.
             # Index failures should degrade lookup, not collection.
             return
+
+    def _prune_index(self, conn: sqlite3.Connection) -> None:
+        """Bound the snapshot index, because nothing else ever did.
+
+        This index is append-only and had no retention of any kind. Measured on a
+        live host 2026-07-30: 16 KB per snapshot at a 60s interval is 23 MB/day
+        and 8.4 GB/year, and the store found there had reached **4.2 GiB** at the
+        older 15s interval — a list of open terminals, kept forever, that nobody
+        went looking for until they were looking for something else.
+
+        Two bounds, and the floor is the one that matters. Age alone would empty
+        the index the first time the daemon woke after a fortnight off, deleting
+        the snapshots it had just written; so the newest ``keep_min`` rows survive
+        whatever the dates say. Defaults hold roughly a week at 60s.
+
+            TIDE_INDEX_KEEP_DAYS   default 7    · 0 disables pruning entirely
+            TIDE_INDEX_KEEP_MIN    default 200  · never fewer than this many rows
+
+        Deliberately no VACUUM here: it takes an exclusive lock and rewrites the
+        file, which is not something a collector should do inside a tick. Freed
+        pages are reused by subsequent inserts, so the file stops growing without
+        ever pausing collection. Reclaiming the space on disk is a maintenance
+        job's business — scripts/ops/tide-store-prune.sh in the platform repo.
+        """
+        try:
+            keep_days = float(os.environ.get("TIDE_INDEX_KEEP_DAYS", "7"))
+            keep_min = int(os.environ.get("TIDE_INDEX_KEEP_MIN", "200"))
+        except ValueError:
+            keep_days, keep_min = 7.0, 200
+        if keep_days <= 0:
+            return
+
+        cutoff = datetime.now(timezone.utc).timestamp() - keep_days * 86400
+        conn.execute(
+            """
+            DELETE FROM context_snapshots
+             WHERE timestamp_epoch < ?
+               AND snapshot_id NOT IN (
+                   SELECT snapshot_id FROM context_snapshots
+                    ORDER BY timestamp_epoch DESC
+                    LIMIT ?)
+            """,
+            (cutoff, keep_min),
+        )
 
     def _snapshot_from_index_payload(self, payload: str) -> ContextSnapshot | None:
         try:
