@@ -1,3 +1,4 @@
+import { requireMiadiAuth } from "@/lib/api-gate"
 /**
  * A2A v2 Inbox API
  *
@@ -13,6 +14,13 @@ import { A2ACoordinator } from "@/lib/a2a-v2"
 import type { InterfaceId, Layer, ModuleId } from "@miadi/a2a-contracts"
 
 export async function GET(request: NextRequest) {
+  // Gated 2026-07-30. All six a2a routes answered unauthenticated, and the inbox
+  // returned 200 from the open internet. `POST v2/send` was the sharpest: an
+  // anonymous caller could choose its own `from`, so a forged envelope could
+  // impersonate any module — and unlike a forged voice card, no human reads an
+  // envelope before a worker acts on it. Writes are writer-tier.
+  const denied = requireMiadiAuth(request);
+  if (denied) return denied;
   const { searchParams } = new URL(request.url)
   const moduleId = searchParams.get("moduleId") as ModuleId | null
   const layer    = searchParams.get("layer") as Layer | null
@@ -44,6 +52,13 @@ interface AckBody {
 }
 
 export async function POST(request: NextRequest) {
+  // Gated 2026-07-30. All six a2a routes answered unauthenticated, and the inbox
+  // returned 200 from the open internet. `POST v2/send` was the sharpest: an
+  // anonymous caller could choose its own `from`, so a forged envelope could
+  // impersonate any module — and unlike a forged voice card, no human reads an
+  // envelope before a worker acts on it. Writes are writer-tier.
+  const denied = requireMiadiAuth(request, { write: true });
+  if (denied) return denied;
   let body: AckBody
   try {
     body = await request.json()

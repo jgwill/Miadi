@@ -138,13 +138,18 @@ export class A2ACoordinator {
   /**
    * Mark an envelope as handled (acknowledged).
    */
-  async ack(envelope: Envelope<unknown>): Promise<void> {
-    await v1MarkRead(envelope.messageId)
+  async ack(envelope: Envelope<unknown>): Promise<boolean> {
+    const acked = await v1MarkRead(envelope.messageId)
+    // Trace the OUTCOME, not the attempt. This previously traced a successful ack
+    // unconditionally, which is how three health envelopes sat unacked for hours
+    // while /api/a2a/v2/health reported "v2 layer operational".
     trace(`a2a.v2.ack`, {
       messageId: envelope.messageId,
       traceId: envelope.traceId,
       moduleId: this.self.moduleId,
+      acked,
     })
+    return acked
   }
 
   /**

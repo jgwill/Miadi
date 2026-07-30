@@ -33,8 +33,23 @@ export async function sendMessage(
   messageType: string,
   payload: any
 ): Promise<A2AMessage> {
+  // ONE MESSAGE, ONE ID.
+  //
+  // This function used to mint a fresh uuid unconditionally while the v2
+  // coordinator had ALREADY minted `envelope.messageId` — so Redis was keyed by an
+  // id the sender never saw, `ack(envelope)` looked up a key that had never
+  // existed, `markMessageAsRead` returned silently on its `if (message)` guard, and
+  // the ack endpoint reported ok: true forever. Two independent reviews found this
+  // by different routes on 2026-07-30, and it is why no A2A module has ever run:
+  // A2AModule.tick() at 250 ms would re-handle every envelope for the whole 24h TTL.
+  //
+  // A payload that already carries its own messageId IS the message's identity.
+  const carriedId =
+    payload && typeof payload === "object" && typeof (payload as { messageId?: unknown }).messageId === "string"
+      ? (payload as { messageId: string }).messageId
+      : undefined
   const message: A2AMessage = {
-    id: `msg-${randomUUID()}`,
+    id: carriedId ?? `msg-${randomUUID()}`,
     from: fromAgentId,
     to: toAgentId,
     type: messageType,
@@ -77,14 +92,23 @@ export async function getMessages(agentId: string): Promise<A2AMessage[]> {
 /**
  * Mark message as read
  */
-export async function markMessageAsRead(messageId: string): Promise<void> {
+export async function markMessageAsRead(messageId: string): Promise<boolean> {
   const messageKey = `agent:message:${messageId}`
   const message = await redis.get(messageKey) as A2AMessage | null
-  if (message) {
-    message.read = true
-    await redis.set(messageKey, message)
-    console.log(`[A2A] Message marked as read:`, messageId)
+  if (!message) {
+    // Returning silently here is what let a failed ack be reported as a success.
+    // The caller decides what to do; it is no longer allowed to assume.
+    console.warn(`[A2A] ack requested for a message that is not in the store:`, messageId)
+    return false
   }
+  message.read = true
+  await redis.set(messageKey, message)
+  // getMessages already filters `!read`, so the inbox drains on this alone — but the
+  // queue LIST had no removal path at all, so poll cost grew permanently. Remove the
+  // id now that it is handled.
+  await redis.lrem(`agent:messages:${message.to}:queue`, 0, messageId)
+  console.log(`[A2A] Message marked as read and dequeued:`, messageId)
+  return true
 }
 
 /**
