@@ -226,58 +226,19 @@ else
     "public DELETE /api/a2a/messages refused — this one wipes another agent's queue"
 fi
 
-# ── 7. The ia2a Python leg ───────────────────────────────────────────────────
+# ── 7. The ia2a Python leg — REMOVED ─────────────────────────────────────────
 echo
-echo "7. IA2A/0.1-ALPHA — the older protocol scripts/ia2a_local_runtime_worker.py speaks"
-note "This is a THIRD generation, not a stale copy of v2: snake_case fields,"
-note "army_id/agent_id addressing, an explicit type enum, and a queued->claimed->"
-note "handled state machine. It shares exactly one field name with the v2"
-note "envelope: 'payload'. Its server is miadi_py (FastAPI), not Next."
-IA2A_UP="$(code --max-time 8 "$IA2A/api/ia2a")"
-if [ "$IA2A_UP" != "200" ]; then
-  skip "no ia2a receiver at $IA2A (got '$IA2A_UP') — the worker has nothing to poll"
-  note "Nothing on this host starts it: no systemd unit, no cron, no script"
-  note "references scripts/ia2a_local_runtime_worker.py. To run this leg:"
-  note "    (cd $REPO_ROOT && PYTHONPATH=. python3 -m uvicorn miadi_py.main:app --port 8000)"
-  note "then re-run this script. The store is an in-process dict, so a fresh"
-  note "server starts empty and the whole leg is stateless."
-else
-  MSG_ID="verify-roundtrip-$(date +%s)-$$"
-  POSTED="$(curl -s --max-time 20 -X POST "$IA2A/api/ia2a/message" -H 'Content-Type: application/json' \
-    -d "$(jq -nc --arg m "$MSG_ID" --arg a "$IA2A_ARMY" --arg s "$IA2A_SENDER" --arg w "$IA2A_WORKER" '{
-          protocol: "ia2a/0.1-alpha", message_id: $m, trace_id: $m,
-          from: { army_id: $a, agent_id: $s },
-          to:   { army_id: $a, agent_id: $w, inbox: "default" },
-          type: "task_request", expects_ack: true,
-          payload: { brief: "verify-a2a-roundtrip probe" }
-        }')")"
-  assert queued "$(printf '%s' "$POSTED" | jq -r '.status // "absent"')" "POST /api/ia2a/message queued the task_request"
-
-  note "asserting: the worker's --once mode drives the flow with nothing scheduling it"
-  WOUT="$(cd "$REPO_ROOT" && PYTHONPATH=. python3 scripts/ia2a_local_runtime_worker.py --once \
-          --base-url "$IA2A" --army-id "$IA2A_ARMY" --agent-id "$IA2A_WORKER" 2>&1)"
-  if printf '%s' "$WOUT" | jq -e '.queued >= 1' >/dev/null 2>&1; then
-    pass "worker --once polled the inbox and processed $(printf '%s' "$WOUT" | jq -r '.queued') message(s)"
-  else
-    bad "worker --once did not process the queued message"; note "$WOUT"
-  fi
-
-  note "asserting: processing emitted BOTH an ack and a task_result correlated by reply_to"
-  REPLIES="$(curl -s --max-time 20 "$IA2A/api/ia2a/messages?armyId=$IA2A_ARMY&agentId=$IA2A_SENDER&inbox=default")"
-  for want in ack task_result; do
-    N="$(printf '%s' "$REPLIES" | jq -r --arg t "$want" --arg r "$MSG_ID" \
-         '[.messages[]? | select(.type==$t and .reply_to==$r)] | length')"
-    assert 1 "$N" "sender inbox holds exactly one '$want' replying to our task_request"
-  done
-  assert claimed "$(printf '%s' "$REPLIES" | jq -r --arg r "$MSG_ID" \
-    '.messages[]? | select(.type=="ack" and .reply_to==$r) | .payload.status // "absent"')" \
-    "the ack carries status:claimed"
-  note "asserting: the state machine advanced — the original is no longer queued"
-  ORIG="$(curl -s --max-time 20 "$IA2A/api/ia2a/messages?armyId=$IA2A_ARMY&agentId=$IA2A_WORKER&inbox=default" \
-    | jq -r --arg m "$MSG_ID" '[.messages[]? | select(.message_id==$m)] | length')"
-  assert 0 "$ORIG" "the task_request left the queued state after processing"
-  note "unlike v2, this protocol's ack actually moves state. That is the finding."
-fi
+echo "7. IA2A/0.1-ALPHA — removed 2026-07-30, kept here as the reason"
+note "scripts/ia2a_local_runtime_worker.py was deleted at William's word. It was a"
+note "THIRD generation, not a stale copy of v2: snake_case fields, army_id/agent_id"
+note "addressing, an explicit type enum, and a queued->claimed->handled state"
+note "machine. It shared exactly ONE field name with the v2 envelope: 'payload'."
+note "Its server was miadi_py (FastAPI on :8000), not Next, and nothing on this"
+note "host ever started either one — no systemd unit, no cron, no script."
+note "It read as a working receiver while pointing at /api/ia2a, which this repo"
+note "does not serve. That is worse than no receiver, which is why it is gone."
+note "Recoverable: git log --diff-filter=D -- scripts/ia2a_local_runtime_worker.py"
+note "The generation that is actually deployed is exercised by sections 1-6."
 
 # ── 8. Cleanup ───────────────────────────────────────────────────────────────
 echo
