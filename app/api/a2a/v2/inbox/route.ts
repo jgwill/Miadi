@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
   try {
     const coord = new A2ACoordinator({ moduleId: body.moduleId, layer: body.layer })
     // Minimal envelope just for ack purposes
-    await coord.ack({
+    const acked = await coord.ack({
       messageId: body.messageId,
       traceId: "ack",
       createdAt: new Date().toISOString(),
@@ -86,7 +86,23 @@ export async function POST(request: NextRequest) {
       targetLayer: body.layer,
       payload: null,
     })
-    return NextResponse.json({ ok: true })
+    // Report what actually happened. This returned ok:true unconditionally and threw
+    // the boolean away, so an ack for a messageId never in the store looked identical
+    // to a real one — the same lie the coordinator was fixed for in 3e3be26e,
+    // surviving one layer up because nobody read the return value.
+    if (!acked) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "not_found",
+          message:
+            "No stored message with that messageId for this module. It may have expired, " +
+            "already been acked, or been addressed elsewhere - nothing was marked handled.",
+        },
+        { status: 404 },
+      )
+    }
+    return NextResponse.json({ ok: true, acked: true })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err)
     return NextResponse.json({ ok: false, error: message }, { status: 500 })

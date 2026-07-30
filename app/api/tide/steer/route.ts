@@ -53,7 +53,12 @@ function isAuthorizedWriter(request: NextRequest): boolean {
  * bypassed. Found by security review 2026-07-29, after the controller lease was
  * opened and a send began genuinely pressing Enter.
  */
-const CONTROL_CHARS = /[\u0000-\u0008\u000A-\u001F\u007F]/
+// TAB was exempt because the range began one codepoint too high. That was a hole,
+// not a choice: TAB is a MODE key in a Claude composer (shift+tab cycles permission
+// modes), so a steered message carrying one could change how the receiving agent
+// treats everything typed after it. Found by review 2026-07-30, hours after the
+// newline fix that missed it. The range is unbroken now.
+const CONTROL_CHARS = /[\u0000-\u0008\u0009-\u001F\u007F]/
 
 export async function POST(req: NextRequest) {
   const denied = requireMiadiAuth(req, { write: true });
