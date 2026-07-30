@@ -81,3 +81,26 @@ runtime/tide-runtime-plugin/target/
 # @miadi/foundations — generated bundle (built at pack/publish by scripts/bundle.mjs)
 packages/foundations/foundations/
 packages/foundations/manifest.json
+
+# ── Scratch that kept drawing attention to nothing ───────────────────────────
+# Added 2026-07-30 at William's word: "any crappy script that is confusing and
+# drawing your attention to things that are not useful I want you to clean them
+# up." 48 items were moved to /g/AUCAS/miadi-attic-260730 rather than deleted —
+# one-line codex/miaco resume launchers, 25 root screenshots, 7 editor
+# workspaces, RESUME/START scratch, and two throwaway directories.
+#
+# Ignored by CLASS so they stop reappearing. Note that Next builds from the
+# FILESYSTEM, so untracked work under app/ and packages/ ships in a prod build —
+# ignoring it hides it from git without stopping it from shipping. That is why
+# the packages/ entries below are deliberately NOT here and are held for a human.
+/*.png
+/*.code-workspace
+/RESUME*
+/START_*
+/cliboards/
+/tmp/
+/test_newsessionuuid/
+/_
+/___.sh
+app/**/*.code-workspace
+packages/**/*.code-workspace
