@@ -212,6 +212,75 @@ function tokensMatch(expected: string, presented: string): boolean {
   return diff === 0;
 }
 
+/**
+ * True when this request arrived over the Tailscale SERVICE and carries an
+ * identity tailscaled itself stamped — the VPN standing in for a password.
+ *
+ * William's ask, 2026-07-30: "when we are on our VPN and not on the public
+ * domain, that would be a way to start working with all of that without being
+ * stuck in too much security issues."
+ *
+ * THREE LOCKS, and the first one is the load-bearing one. Each was measured on
+ * this host before this function was written.
+ *
+ *  1. THE HOST MUST BE THE SERVICE HOSTNAME, and the public tunnel physically
+ *     cannot deliver it. ngrok binds one hostname and answers 421 to anything
+ *     else — verified: `Host: miadi.tail3b11eb.ts.net` → 421, `Host: localhost`
+ *     → 421, no Host games → 401. So no internet caller can even present a
+ *     request this function would look at twice. Every other lock is defence in
+ *     depth behind that fact.
+ *  2. THE FIRST X-FORWARDED-FOR HOP MUST BE A TAILNET ADDRESS. tailscaled SETS
+ *     this and overwrites what the client sent (measured: sent 127.0.0.1,
+ *     arrived as the peer's tailnet IP).
+ *  3. THE IDENTITY MUST BE ALLOWLISTED. `tailscale-user-login` is stamped by
+ *     tailscaled, which STRIPS any Tailscale-* header a client supplies — a
+ *     forged one does not survive the hop. Measured from a peer:
+ *     `tailscale-user-login: jgi@jgwill.com`. Tagged nodes (gaia itself is
+ *     `tagged-devices`) carry NO login and are therefore refused, which is
+ *     correct: a machine identity is not a person.
+ *
+ * OFF UNLESS DECLARED. `MIADI_TRUST_TAILNET_SERVICE` must name the hostname and
+ * `MIADI_TAILNET_LOGINS` must list the identities. Absent, this returns false
+ * and nothing changes — the same opt-in shape as MIADI_GATE_TRUST_LOOPBACK_HOST,
+ * for the same reason: an assumption that a network implies trust is tolerable
+ * only when someone wrote down that it does.
+ *
+ * WHAT THIS GRANTS, stated plainly: every allowlisted identity on the tailnet is
+ * a writer. That is the deliberate trade — the tailnet is William's own devices,
+ * and the alternative was a writer token typed on a phone or carried in a URL,
+ * which is how the 2026-07-29 leak happened.
+ */
+export function isTrustedTailnetRequest(request: Request): boolean {
+  const serviceHost = process.env.MIADI_TRUST_TAILNET_SERVICE?.trim().toLowerCase();
+  if (!serviceHost) return false;
+
+  const logins = (process.env.MIADI_TAILNET_LOGINS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (logins.length === 0) return false;
+
+  // Lock 1 — both the Host and the authority tailscaled forwarded.
+  if (hostname(request) !== serviceHost) return false;
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  if (forwardedHost !== null) {
+    const first = forwardedHost.split(",")[0]!.trim().split(":")[0]!.toLowerCase();
+    if (first !== serviceHost) return false;
+  }
+
+  // Lock 2 — a tailnet source address. IPv4 CGNAT 100.64.0.0/10, or the tailnet
+  // ULA prefix fd7a:115c:a1e0::/48.
+  const hop = (request.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim().toLowerCase();
+  if (!hop) return false;
+  const v4 = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(hop);
+  const v6 = hop.replace(/^\[|\]$/g, "").startsWith("fd7a:115c:a1e0:");
+  if (!v4 && !v6) return false;
+
+  // Lock 3 — a person, named by tailscaled.
+  const login = request.headers.get("tailscale-user-login")?.trim().toLowerCase();
+  return Boolean(login) && logins.includes(login!);
+}
+
 export type GateOptions = {
   /** Require a writer-grade token. Use for anything that mutates or steers. */
   write?: boolean;
@@ -230,6 +299,7 @@ export type GateOptions = {
  */
 export function requireMiadiAuth(request: Request, options: GateOptions = {}): Response | null {
   if (isLoopbackRequest(request)) return null;
+  if (isTrustedTailnetRequest(request)) return null;
 
   const presented = presentedToken(request);
   const accepted = acceptedTokens(options.write === true);

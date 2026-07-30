@@ -1,4 +1,4 @@
-import { requireMiadiAuth } from "@/lib/api-gate"
+import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
 
@@ -21,6 +21,17 @@ import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATT
  * Ref: jgwill/Miadi#559
  */
 function isAuthorizedWriter(request: NextRequest): boolean {
+  // A named person arriving over the Tailscale service is a writer here, and
+  // ONLY here among the six routes carrying a copy of this check. This is the
+  // one William reaches by tapping a voice card on his phone, and asking him to
+  // carry a writer token to do it is precisely how that token leaked on
+  // 2026-07-29 — into a URL, into phone history, into a bundle. The other five
+  // (stc/steer, stc/store-mention, agent/execute, agent/stream, and this file's
+  // siblings) stay token-only deliberately: they are machine-called, so nothing
+  // is gained by widening them, and a narrower blast radius is worth five files
+  // disagreeing on purpose. See isTrustedTailnetRequest for the three locks and
+  // the measurements behind them.
+  if (isTrustedTailnetRequest(request)) return true
   const authHeader = request.headers.get("authorization")
   const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined
   return Boolean(
