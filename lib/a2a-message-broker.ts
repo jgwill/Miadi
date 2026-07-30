@@ -43,11 +43,28 @@ export async function sendMessage(
   // by different routes on 2026-07-30, and it is why no A2A module has ever run:
   // A2AModule.tick() at 250 ms would re-handle every envelope for the whole 24h TTL.
   //
-  // A payload that already carries its own messageId IS the message's identity.
-  const carriedId =
+  // A payload that already carries its own messageId IS the message's identity —
+  // BUT ONLY IF IT LOOKS LIKE ONE THIS SYSTEM MINTED.
+  //
+  // The unguarded version of this line was an injection vector, found and proven
+  // live by an adversarial review hours after it shipped. A messageId reaches a
+  // worker's INPUT: the plugin's Stop hook interpolates it into the `reason` that
+  // the client feeds back to the agent. So an id was a channel. A planted message
+  // carrying a newline, a counterfeit "SYSTEM:" line, backticks and ANSI escapes
+  // was delivered to a worker verbatim.
+  //
+  // The shape below is exactly what A2ACoordinator.send mints — `msg-` plus a v4
+  // uuid — so a genuine one-id round trip is unaffected, and anything else gets a
+  // fresh server-minted id instead of being trusted. The id stops being a channel.
+  const CANONICAL_ID = /^msg-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+  const offered =
     payload && typeof payload === "object" && typeof (payload as { messageId?: unknown }).messageId === "string"
       ? (payload as { messageId: string }).messageId
       : undefined
+  const carriedId = offered && CANONICAL_ID.test(offered) ? offered : undefined
+  if (offered && !carriedId) {
+    console.warn(`[A2A] ignoring a non-canonical messageId offered by a caller; minting a fresh one`)
+  }
   const message: A2AMessage = {
     id: carriedId ?? `msg-${randomUUID()}`,
     from: fromAgentId,
