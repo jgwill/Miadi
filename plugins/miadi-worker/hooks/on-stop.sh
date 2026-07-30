@@ -43,23 +43,33 @@ WORKER_LAYER="${MIADI_WORKER_LAYER:-agent}"
 TOKEN="${MIADI_WORKER_TOKEN:-}"
 CURL_TIMEOUT="${MIADI_BELL_TIMEOUT:-5}"
 
+# A hook that cannot be observed is a hook you have to guess about. On the first
+# live run this script's own behaviour was unrecoverable: the inbox emptied, the
+# agent answered normally, and --debug printed nothing, so there was no way to tell
+# whether the bell had rung, been skipped, or never loaded. One line of trace ends
+# that whole class of question. Set MIADI_BELL_LOG=/dev/null to silence it.
+BELL_LOG="${MIADI_BELL_LOG:-/tmp/miadi-bell.log}"
+say() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$BELL_LOG" 2>/dev/null || true; }
+
 # Always emit exactly one decision, whatever happens after this point.
 approve() {
+  say "approve ${1:-unspecified} worker=${WORKER_ID:-none}"
   printf '%s\n' '{"decision":"approve","suppressOutput":true}'
   exit 0
 }
 
+say "fired worker=${WORKER_ID:-none}"
 payload="$(cat 2>/dev/null || true)"
 
 # Not a platform-spawned worker: nothing to report to, nothing to fetch.
-[ -n "$WORKER_ID" ] || approve
+[ -n "$WORKER_ID" ] || approve "not-a-platform-worker"
 
 # `stop_hook_active` is true when this Stop was itself produced by a hook's block.
 # Reading mail again here is how a worker ends up in a loop arguing with itself,
 # so the bell rings once per genuine stop and never in answer to its own ring.
 if command -v jq >/dev/null 2>&1 && [ -n "$payload" ]; then
   active="$(printf '%s' "$payload" | jq -r '.stop_hook_active // false' 2>/dev/null || echo false)"
-  [ "$active" != "true" ] || approve
+  [ "$active" != "true" ] || approve "stop_hook_active-no-second-ring"
 fi
 
 auth=()
@@ -81,12 +91,12 @@ curl -s -o /dev/null --max-time "$CURL_TIMEOUT" -X POST \
 inbox="$(curl -s --max-time "$CURL_TIMEOUT" "${auth[@]+"${auth[@]}"}" \
   "${PLATFORM}/api/a2a/v2/inbox?moduleId=${WORKER_ID}&layer=${WORKER_LAYER}" 2>/dev/null || true)"
 
-[ -n "$inbox" ] || approve
-command -v jq >/dev/null 2>&1 || approve
+[ -n "$inbox" ] || approve "inbox-unreachable"
+command -v jq >/dev/null 2>&1 || approve "no-jq"
 
 count="$(printf '%s' "$inbox" | jq -r '.count // 0' 2>/dev/null || echo 0)"
-case "$count" in ''|*[!0-9]*) approve ;; esac
-[ "$count" -gt 0 ] || approve
+case "$count" in ''|*[!0-9]*) approve "count-unparseable" ;; esac
+[ "$count" -gt 0 ] || approve "inbox-empty"
 
 # Hand over the mail. `reason` becomes the worker's next input, so it names the
 # protocol, the count, and the ids — enough for the worker to fetch and ack each
@@ -97,7 +107,8 @@ reason="$(printf '%s' "$inbox" | jq -r --arg p "$BELL_PROTOCOL" --arg c "$count"
   "Read each one, do the work it asks, then ack it. Do not stop until every id above is acked or you have a question that needs a human."
 ' 2>/dev/null || true)"
 
-[ -n "$reason" ] || approve
+[ -n "$reason" ] || approve "reason-build-failed"
 
+say "RING count=$count worker=$WORKER_ID"
 printf '%s\n' "$(jq -nc --arg r "$reason" '{decision:"block", reason:$r}')"
 exit 0

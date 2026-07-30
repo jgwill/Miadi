@@ -85,6 +85,39 @@ echo '{"stop_hook_active":false}' | MIADI_WORKER_ID=w MIADI_WORKER_TOKEN=$T bash
 All four verified 2026-07-30 against a live inbox, with a real envelope sent and
 acked afterwards so no state was left behind.
 
+## Proven live, 2026-07-30
+
+Not the script in isolation — a real `claude` session with the plugin loaded, mail
+waiting, and no keystroke anywhere:
+
+```
+mail waiting: 1
+
+$ claude --plugin-dir plugins/miadi-worker --print "Reply with exactly: ready"
+
+/tmp/miadi-bell.log
+  10:09:04Z  fired worker=verify.bell.worker
+  10:09:04Z  RING count=1 worker=verify.bell.worker
+  10:11:42Z  fired worker=verify.bell.worker
+  10:11:42Z  approve stop_hook_active-no-second-ring worker=verify.bell.worker
+
+mail after: 0
+```
+
+Read that log in order, because it is the whole design in four lines. The hook
+fired. It found one message and rang. **The agent continued in-process** — its own
+output shows it read the envelope, recognised an `I7 op:status` query for workflow
+`bell-live2`, replied `status:"completed"` with a correlated message, and acked it,
+which is why the inbox is empty. Then it stopped again, and the second ring did not
+happen because `stop_hook_active` was true.
+
+Two things worth naming from that run. **The worker needed no inbox tools** — it
+reached the inbox with what it already had, so the tools named below are ergonomics
+rather than a prerequisite. And **the first attempt at this test looked like a
+failure**: a 180-second timeout with no output. It was the agent doing the work.
+The instrumentation exists because that run was unreadable, and one line of trace
+turned a mystery into four legible facts.
+
 ## Not built yet
 
 - `POST /api/a2a/v2/worker-stopped` — the receipt endpoint. The hook posts to it
