@@ -31,6 +31,9 @@ import { NextResponse } from "next/server";
 // address, and accepting it as one would admit `Host: 0.0.0.0` from any peer.
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
+// Peer addresses that mean "this request never left the machine".
+const LOOPBACK_IPS = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+
 /** Host header with any port stripped, lowercased. Empty string when absent. */
 function hostname(request: Request): string {
   const raw = request.headers.get("host") ?? "";
@@ -49,7 +52,16 @@ function hostname(request: Request): string {
 // so their mere presence proves nothing and rejecting on it refused every local
 // caller — nine of them, caught by the suite one minute after being written.
 // Only these are genuinely foreign.
-const FORWARDED_MARKERS = ["ngrok-trace-id", "cf-connecting-ip", "forwarded"];
+// `tailscale-*` added 2026-07-30: tailscaled STAMPS these on a VIP request and
+// strips any the client sent, so their presence is proof of a tailnet hop — the
+// one proxy on this host that was forwarding a forged Host inward.
+const FORWARDED_MARKERS = [
+  "ngrok-trace-id",
+  "cf-connecting-ip",
+  "forwarded",
+  "tailscale-user-login",
+  "tailscale-headers-info",
+];
 
 /**
  * True when this request may be treated as local.
@@ -107,6 +119,32 @@ export function isLoopbackRequest(request: Request): boolean {
       ? first.slice(0, first.indexOf("]") + 1).toLowerCase()
       : first.split(":")[0]!.toLowerCase();
     if (!LOOPBACK_HOSTS.has(bare)) return false;
+  }
+
+  // THE BIND WAS NOT THE WHOLE BOUNDARY, and this is the half that stayed open
+  // for a day. A Tailscale SERVICE — `tailscale serve --service=svc:miadi
+  // --https=443 127.0.0.1:3335`, a VIP rather than a node — terminates TLS on
+  // this host and reaches the app over loopback, forwarding the client's Host
+  // verbatim. So on 2026-07-30 a plain tailnet peer still got real data with one
+  // header and no token:
+  //   ssh hu "curl --resolve miadi.tail3b11eb.ts.net:443:100.64.132.10 \
+  //           -H 'Host: localhost' https://miadi.tail3b11eb.ts.net/api/tide/herdr"
+  //   → 200 {"available":true,"workspaces":[{"label":"stcbot",…
+  // ngrok answers 421 to a foreign Host; tailscale serve does not. That asymmetry
+  // is the hole — 585334e5 closed direct sockets and left the trusted local proxy
+  // carrying a stranger's claim in its own hands.
+  //
+  // X-Forwarded-For is the one field that path cannot lie about: tailscaled SETS
+  // it to the tailnet source and OVERWRITES whatever the client sent (measured —
+  // sent 127.0.0.1, arrived fd7a:115c:a1e0::1f01:54b). Next fills in 127.0.0.1
+  // for genuine local callers, so every one of them is admitted unchanged.
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor !== null) {
+    let hop = forwardedFor.split(",")[0]!.trim();
+    if (hop.startsWith("[")) hop = hop.slice(1, hop.indexOf("]"));
+    else if (hop.split(":").length === 2) hop = hop.split(":")[0]!;
+    hop = hop.toLowerCase();
+    if (!LOOPBACK_IPS.has(hop) && !hop.startsWith("127.")) return false;
   }
 
   return LOOPBACK_HOSTS.has(hostname(request));

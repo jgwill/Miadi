@@ -147,8 +147,19 @@ export async function POST(req: NextRequest) {
   if (paneLabel !== undefined) {
     return NextResponse.json({ error: `paneLabel is herdr-only — pass multiplexer: "herdr"` }, { status: 400 })
   }
-  if (typeof pane !== "string" || !/^\d+$/.test(pane)) {
-    return NextResponse.json({ error: "pane must be a numeric index" }, { status: 400 })
+  // Both spellings of the same address. `tmux display-message -p '#{pane_id}'`
+  // and `tmux list-panes -F '#{pane_id}'` both emit `%118`, and that is the form
+  // a voice message's origin carries — packages/voice/src/origin.ts deliberately
+  // keeps `%` in sanitizeOriginToken for exactly this reason. The package agrees:
+  // normalizePaneTarget() passes a leading `%` through untouched and adds one
+  // otherwise, and the liveness probe compares against `#{pane_id}` output. Only
+  // this regex disagreed, so a card published with the address tmux itself
+  // reports was refused at the last mile with "pane must be a numeric index".
+  if (typeof pane !== "string" || !/^%?\d+$/.test(pane)) {
+    return NextResponse.json(
+      { error: "pane must be a tmux pane index (118) or pane id (%118)" },
+      { status: 400 },
+    )
   }
   if (typeof message !== "string" || message.trim().length === 0) {
     return NextResponse.json({ error: "message required" }, { status: 400 })

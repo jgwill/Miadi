@@ -27,6 +27,111 @@ interface HerdrInventoryData {
   panes?: Array<Partial<HerdrPaneData>>
 }
 
+/**
+ * GET /api/tide/terminals wire shape — LIVE tmux, read at request time.
+ * Deliberately NOT /api/tide/context: that route serves the navigator daemon's
+ * last written snapshot, and the daemon died 2026-06-13, so its terminals list
+ * is a corpse ~47 days old. A pane created after that date can never appear in
+ * it, which is why every tmux deep link missed. `pane_id` carries the `%`.
+ */
+interface TerminalRow {
+  session_name: string
+  pane_id: string
+  cwd: string
+  command?: string
+  pane_active?: boolean
+  pid?: number
+  domain_id?: string | null
+  domain_confidence?: number
+}
+
+/** Why a tide fetch did not produce usable data. The kind decides the wording. */
+interface TideFault {
+  kind: "auth" | "server" | "network" | "malformed"
+  status: number | null
+  message: string
+}
+
+type TideFetchResult<T> = { ok: true; data: T } | ({ ok: false; body: unknown } & TideFault)
+
+/**
+ * Every tide fetch goes through here, and the reason is the whole bug class this
+ * cockpit kept meeting: `res.json()` RESOLVES on a 401, because the gate answers
+ * JSON. Parsing without reading `res.ok` hands the renderer a body shaped like
+ * {error, message}, and the first property access off it throws.
+ *
+ * Status is classified BEFORE the body is trusted, and the raw body is returned
+ * alongside the fault so a caller with a contract for a non-2xx — the herdr
+ * route's documented 503 carrying `available: false` — can still honour it.
+ */
+async function tideFetch<T>(url: string, init?: RequestInit): Promise<TideFetchResult<T>> {
+  let res: Response
+  try {
+    res = await fetch(url, init)
+  } catch (e) {
+    return {
+      ok: false, body: null, kind: "network", status: null,
+      message: `could not reach the portal — ${e instanceof Error ? e.message : "network error"}`,
+    }
+  }
+  let body: unknown = null
+  try { body = await res.json() } catch { body = null }
+  const serverMsg =
+    body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string"
+      ? (body as { error: string }).error
+      : null
+
+  if (res.status === 401 || res.status === 403) {
+    return {
+      ok: false, body, kind: "auth", status: res.status,
+      message: "locked — this cockpit needs an operator credential",
+    }
+  }
+  if (!res.ok) {
+    return {
+      ok: false, body, kind: res.status >= 500 ? "server" : "malformed", status: res.status,
+      message: `${url} answered ${res.status}${serverMsg ? ` · ${serverMsg}` : ""}`,
+    }
+  }
+  if (serverMsg) {
+    return { ok: false, body, kind: "server", status: res.status, message: serverMsg }
+  }
+  if (body === null || typeof body !== "object") {
+    return { ok: false, body, kind: "malformed", status: res.status, message: `${url} did not answer JSON` }
+  }
+  return { ok: true, data: body as T }
+}
+
+/**
+ * A live tmux row rendered as the pane shape the cards and inspector already
+ * speak. `tmux_pane` keeps its `%` — PaneInspector strips it before calling the
+ * peek and steer routes, which now accept either spelling.
+ */
+function terminalToPane(t: TerminalRow): PaneData {
+  return {
+    tmux_pane: t.pane_id,
+    pid: t.pid ?? 0,
+    cwd: t.cwd,
+    domain_id: t.domain_id ?? null,
+    domain_confidence: t.domain_confidence ?? 0,
+    is_active: t.pane_active ?? false,
+    recent_commands: t.command ? [t.command] : [],
+    captured_at: new Date().toISOString(),
+  }
+}
+
+/** A context body is a snapshot only if it carries the array the renderer maps. */
+function isContextSnapshot(v: unknown): v is ContextSnapshot {
+  const o = v as ContextSnapshot | null
+  return !!o && Array.isArray(o.terminals)
+}
+
+/** Health is health only if it carries the object the badge reads. */
+function isHealthData(v: unknown): v is HealthData {
+  const o = v as HealthData | null
+  return !!o && typeof o.transport === "object" && o.transport !== null
+}
+
 interface HealthData {
   ok: boolean
   transport: {
@@ -46,16 +151,24 @@ interface HealthData {
  * the daemon is actually answering, before reading context or steering a pane.
  */
 function TransportBadge({ health }: { health: HealthData | null }) {
-  if (!health) return null
+  // `!health?.transport`, not `!health`. This line rendered the whole cockpit as
+  // a 500 for anyone arriving from off-host: /api/tide/health answers 401 with a
+  // JSON body, res.json() RESOLVES on it, and the old code cast {error, message}
+  // to HealthData and read .transport.effective off undefined — a TypeError in
+  // render, caught by app/error.tsx, which shows "Something went wrong" and hides
+  // the cause outside development. The classifier in tideFetch is the real fix;
+  // this guard is the second wall, because a type assertion over res.json() is a
+  // promise the compiler cannot keep.
+  if (!health?.transport) return null
   const onSocket = health.transport.effective === "socket"
   const color = onSocket ? "#4a9e5c" : "#d4a843"
   const label = onSocket ? "socket" : "cli"
   const detail = onSocket
     ? `daemon live · ${health.transport.socketPath}`
-    : health.daemon.error ?? `CLI fallback · ${health.transport.socketPath}`
+    : health.daemon?.error ?? `CLI fallback · ${health.transport.socketPath}`
   return (
     <span
-      title={`transport: ${health.transport.effective} (selected ${health.transport.selected}, fallback ${health.transport.fallback})\ndaemon ok: ${health.daemon.ok}\n${detail}`}
+      title={`transport: ${health.transport.effective} (selected ${health.transport.selected}, fallback ${health.transport.fallback})\ndaemon ok: ${health.daemon?.ok ?? "unknown"}\n${detail}`}
       style={{
         display: "inline-flex", alignItems: "center", gap: 6,
         padding: "3px 9px", borderRadius: 999,
@@ -71,7 +184,7 @@ function TransportBadge({ health }: { health: HealthData | null }) {
 }
 
 function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
-  const entries = Object.entries(summary).sort((a, b) => b[1] - a[1])
+  const entries = Object.entries(summary ?? {}).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((s, [, n]) => s + n, 0)
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -102,10 +215,11 @@ function panesWithDrift(
 ): PaneData[] {
   if (!current) return []
 
-  const previousByPane = new Map(previous?.terminals.map(pane => [pane.tmux_pane, pane]) ?? [])
-  const currentPaneIds = new Set(current.terminals.map(pane => pane.tmux_pane))
+  const currentTerms = Array.isArray(current.terminals) ? current.terminals : []
+  const previousByPane = new Map(previous?.terminals?.map(pane => [pane.tmux_pane, pane]) ?? [])
+  const currentPaneIds = new Set(currentTerms.map(pane => pane.tmux_pane))
 
-  const livePanes = current.terminals.map(pane => {
+  const livePanes = currentTerms.map(pane => {
     const prior = previousByPane.get(pane.tmux_pane)
     let drift: PaneDrift | undefined
     if (previous) {
@@ -139,6 +253,10 @@ export default function TideLivePage() {
   const previousSnapshot = snapshots.previous
   const [health, setHealth] = useState<HealthData | null>(null)
   const [herdr, setHerdr] = useState<HerdrInventoryData | null>(null)
+  const [terminals, setTerminals] = useState<TerminalRow[] | null>(null)
+  const [healthFault, setHealthFault] = useState<TideFault | null>(null)
+  const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
+  const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
@@ -174,11 +292,22 @@ export default function TideLivePage() {
   //   A  the named pane is not in a loaded inventory  → "that pane is not here"
   //   B  the label resolves to a DIFFERENT id than the link carried → say both
   //   C  herdr is not answering at all → nothing is known to be gone
+  //   D  we were REFUSED the lookup → nothing is known, and it is not the herd's
+  //      fault. Added 2026-07-30 after William tapped a card from his phone and
+  //      met a bare 500: a 401 was being read as `available: false` and rendered
+  //      as "herdr is not answering… reload once herdr is back", sending him to
+  //      wait on a machine that was never down.
   const [steerFrom, setSteerFrom] = useState<string | null>(null)
   const [steerMiss, setSteerMiss] = useState<
-    { kind: "gone" | "unavailable" | "drifted"; addr: string; resolved?: string } | null
+    { kind: "gone" | "unavailable" | "drifted" | "locked"; addr: string; resolved?: string } | null
   >(null)
   const [steerApplied, setSteerApplied] = useState(false)
+
+  // Any 401/403 on a surface an arrival depends on. Checked BEFORE the mux
+  // branches, because it explains them: an inventory we were refused is not an
+  // inventory that came back empty.
+  const locked =
+    healthFault?.kind === "auth" || herdrFault?.kind === "auth" || terminalsFault?.kind === "auth"
 
   useEffect(() => {
     if (steerApplied) return
@@ -191,6 +320,8 @@ export default function TideLivePage() {
     const addr = [label && `label ${label}`, paneId, q.get("session") && `session ${q.get("session")}`]
       .filter(Boolean)
       .join(" · ")
+
+    if (locked) { setSteerMiss({ kind: "locked", addr }); setSteerApplied(true); return }
 
     if (mux === "herdr") {
       // `herdr === null` means the fetch has not resolved yet — wait. Anything
@@ -222,21 +353,37 @@ export default function TideLivePage() {
     }
 
     if (mux === "tmux") {
-      const terms = snapshots.current?.terminals
-      if (terms === undefined) return
+      // Three defects lived here, and each made a tmux arrival miss on its own.
+      //
+      // The source was snapshots.current.terminals — the navigator daemon's last
+      // written file, and that daemon died 2026-06-13. Pane %118 was born on
+      // 07-24 and could never appear in it. /api/tide/terminals reads live tmux.
+      //
+      // The `%` was stripped from the wrong operand: `t.tmux_pane` carries it on
+      // the wire ("%3", "%118"), so `"%118" === "118"` was false for every link
+      // ever published. Both sides are normalised now.
+      //
+      // And `session` was never on the context wire at all — the
+      // `as unknown as { session?: string }` cast existed to silence a compiler
+      // that was right. The live rows carry `session_name`.
+      if (terminals === null) return
       const session = q.get("session")
+      const norm = (s: string) => s.replace(/^%/, "")
       const hit =
-        (paneId ? terms.find((t: PaneData) => String(t.tmux_pane) === paneId.replace(/^%/, "")) : undefined) ??
-        (session ? terms.find((t: PaneData) => (t as unknown as { session?: string }).session === session) : undefined)
-      if (hit) {
-        setSelected({ kind: "tmux", pane: hit })
-        setSteerFrom(q.get("from"))
-      } else {
-        setSteerMiss({ kind: "gone", addr })
+        (paneId ? terminals.find(t => norm(t.pane_id) === norm(paneId)) : undefined) ??
+        (session ? terminals.find(t => t.session_name === session && t.pane_active) : undefined) ??
+        (session ? terminals.find(t => t.session_name === session) : undefined)
+      if (!hit) { setSteerMiss({ kind: "gone", addr }); setSteerApplied(true); return }
+      setSelected({ kind: "tmux", pane: terminalToPane(hit) })
+      setSteerFrom(q.get("from"))
+      // Same disclosure the herdr branch makes: the link named one address and a
+      // different one answered. Say both rather than resolve it quietly.
+      if (paneId && norm(hit.pane_id) !== norm(paneId)) {
+        setSteerMiss({ kind: "drifted", addr, resolved: `${hit.session_name} · ${hit.pane_id}` })
       }
       setSteerApplied(true)
     }
-  }, [herdr, snapshots, steerApplied])
+  }, [herdr, terminals, locked, steerApplied])
 
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
@@ -246,26 +393,44 @@ export default function TideLivePage() {
     setError(null)
     // Health and context refresh together: the operator always sees which
     // transport served this snapshot. Health never blocks the context view.
-    fetch("/api/tide/health")
-      .then(r => r.json())
-      .then((h: HealthData) => setHealth(h))
-      .catch(() => setHealth(null))
-    // herdr inventory refreshes alongside, also non-blocking. The route always
-    // answers 200 — `available: false` (herdr not running) just hides the section.
-    fetch("/api/tide/herdr")
-      .then(r => r.json())
-      .then((h: HerdrInventoryData) => setHerdr(h))
-      .catch(() => setHerdr(null))
-    try {
-      const r = await fetch("/api/tide/context")
-      const data = await r.json()
-      if (data.error) throw new Error(data.error)
-      setSnapshots(prev => ({ current: data, previous: prev.current }))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "failed to load context")
-    } finally {
-      setLoading(false)
+    tideFetch<HealthData>("/api/tide/health").then(r => {
+      if (r.ok && isHealthData(r.data)) { setHealth(r.data); setHealthFault(null) }
+      else {
+        setHealth(null)
+        setHealthFault(r.ok
+          ? { kind: "malformed", status: 200, message: "health answered an unrecognised shape" }
+          : r)
+      }
+    })
+    // herdr inventory refreshes alongside, also non-blocking. The route has a
+    // REAL contract for a non-2xx: 503 herdr_binary_unresolved still carries
+    // `available: false`, and that is a fact about the herd worth keeping. A 401
+    // carries no such fact and must never be read as one — being refused a look
+    // is not the same as looking and finding nothing.
+    tideFetch<HerdrInventoryData>("/api/tide/herdr").then(r => {
+      if (r.ok) { setHerdr(r.data); setHerdrFault(null); return }
+      const b = r.body as HerdrInventoryData | null
+      if (r.kind !== "auth" && b && typeof b.available === "boolean") {
+        setHerdr(b); setHerdrFault(null); return
+      }
+      setHerdr(null); setHerdrFault(r)
+    })
+    // The live tmux inventory a tmux-declared arrival resolves against. On
+    // failure this becomes [] rather than null, because null means "not resolved
+    // yet" to the arrival effect and a failed fetch must not make it wait forever
+    // — the same defect the three miss states were written to end.
+    tideFetch<TerminalRow[]>("/api/tide/terminals").then(r => {
+      if (r.ok && Array.isArray(r.data)) { setTerminals(r.data); setTerminalsFault(null) }
+      else { setTerminals([]); setTerminalsFault(r.ok ? null : r) }
+    })
+    const r = await tideFetch<ContextSnapshot>("/api/tide/context")
+    if (r.ok && isContextSnapshot(r.data)) {
+      setSnapshots(prev => ({ current: r.data, previous: prev.current }))
+    } else {
+      setSnapshots(prev => ({ current: null, previous: prev.current }))
+      setError(r.ok ? "the context route answered an unrecognised shape" : r.message)
     }
+    setLoading(false)
   }, [])
 
   useEffect(() => { loadContext() }, [loadContext])
@@ -358,6 +523,26 @@ export default function TideLivePage() {
         </div>
       )}
 
+      {/* A fault that produces no arrival miss is still worth saying out loud —
+          otherwise a refused inventory renders as an empty herd, which is the
+          same lie one section over. */}
+      {[healthFault, herdrFault, terminalsFault].filter((f): f is TideFault => f !== null).map((f, i) => (
+        <div
+          key={`${f.kind}-${i}`}
+          role="status"
+          aria-live="polite"
+          style={{
+            margin: "8px 24px", padding: "8px 12px",
+            background: f.kind === "auth" ? "#1a1508" : "#2a1a1a",
+            border: `1px solid ${f.kind === "auth" ? "#4a3a1a" : "#5a1a1a"}`,
+            borderRadius: 8, color: f.kind === "auth" ? "#d8d0c0" : "#ef4444",
+            fontFamily: "monospace", fontSize: 12,
+          }}
+        >
+          {f.message}
+        </div>
+      ))}
+
       {/* Domain summary bar */}
       {snapshot && (
         <div style={{ padding: "12px 24px", borderBottom: "1px solid #1a1a1a" }}>
@@ -429,11 +614,13 @@ export default function TideLivePage() {
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ color: "#e8dcc0" }}>
-                    {steerMiss.kind === "unavailable"
-                      ? "herdr is not answering on this host."
-                      : steerMiss.kind === "drifted"
-                        ? "The label moved."
-                        : "That pane is not here."}
+                    {steerMiss.kind === "locked"
+                      ? "Locked — this cockpit needs an operator credential."
+                      : steerMiss.kind === "unavailable"
+                        ? "herdr is not answering on this host."
+                        : steerMiss.kind === "drifted"
+                          ? "The label moved."
+                          : "That pane is not here."}
                   </strong>
                   <div style={{ marginTop: 6 }}>
                     This message named{" "}
@@ -448,6 +635,13 @@ export default function TideLivePage() {
                         </span>
                         . The pane opened is the one the label points at now, not the one the link
                         carried. Read the screen before you send.
+                      </>
+                    ) : steerMiss.kind === "locked" ? (
+                      <>
+                        {" "}— and the portal refused to look it up from this address. Nothing is
+                        known about that pane: it is not gone, it is not quiet, it was never asked
+                        about. Open this from the host itself, or arrive over a network the portal
+                        already trusts.
                       </>
                     ) : steerMiss.kind === "unavailable" ? (
                       <>

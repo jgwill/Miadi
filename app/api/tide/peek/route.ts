@@ -45,13 +45,25 @@ export async function GET(req: NextRequest) {
   if (paneLabel !== null) {
     return NextResponse.json({ error: `paneLabel is herdr-only — pass multiplexer: "herdr"` }, { status: 400 })
   }
-  if (!pane || !/^\d+$/.test(pane)) {
-    return NextResponse.json({ error: "pane must be a numeric pane index (without %)" }, { status: 400 })
+  // Accepts both spellings, because a voice message's origin carries the form
+  // tmux itself reports (`%118`) and a human reading a cockpit URL should not
+  // have to know which half of the system wants which.
+  if (!pane || !/^%?\d+$/.test(pane)) {
+    return NextResponse.json(
+      { error: "pane must be a tmux pane index (118) or pane id (%118)" },
+      { status: 400 },
+    )
   }
+  // The `%` is stripped HERE rather than passed through, and that asymmetry with
+  // the steer path is deliberate rather than sloppy: peek() interpolates
+  // `%${pane}` unconditionally (packages/tide/src/client.ts:236) while sendKeys()
+  // routes through normalizePaneTarget(), which is idempotent. Handing `%118`
+  // straight to peek() would ask tmux for `%%118`.
+  const paneIndex = pane.startsWith("%") ? pane.slice(1) : pane
   const linesInt = Math.min(200, Math.max(1, parseInt(lines, 10) || 30))
 
   try {
-    const data = await peek(pane, linesInt)
+    const data = await peek(paneIndex, linesInt)
     return NextResponse.json(data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide operator peek failed"
