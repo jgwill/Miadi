@@ -106,7 +106,37 @@ if printf '%s' "$ISSUE_BODY_RAW" | grep -q '^## Session[[:space:]]*$' \
   IS_SESSION_RECORD=true
 fi
 
-if [ "$IS_SESSION_RECORD" = "true" ]; then
+# An action is not automatically a request.
+#
+# Every issues action that was not already special-cased above fell through to
+# the STC router, so `unpinned`, `closed`, `reopened`, `locked` and the rest each
+# woke a seat. On 2026-07-29 an *unpinned* event on a four-month-old issue steered
+# TWO seats — @stcissue and @stcgoal — into triaging something nobody was thinking
+# about. William, on seeing it: "I don't think we want to wake a seat for that."
+#
+# So this is an allowlist, not a denylist: a new action added by GitHub will be
+# ignored until someone decides it means something, rather than waking a seat by
+# default. Each entry is here because it is a person asking for attention:
+#
+#   opened    a new issue IS the request
+#   edited    the body changed; the ask may have changed with it
+#   assigned  someone was handed it
+#   pinned    a deliberate raise-hand — William used it as a signal on 2026-07-29
+#             and it worked, which is why the REMOVAL of the pin is not here
+#
+# `labeled` + actionnable and the milestone events are handled earlier and are
+# unaffected. Everything else is logged and dropped, so a seat is never woken by
+# bookkeeping.
+STEERING_ACTIONS="opened edited assigned pinned"
+ACTION_STEERS=false
+for a in $STEERING_ACTIONS; do
+  [ "$WEBHOOK_ACTION" = "$a" ] && ACTION_STEERS=true && break
+done
+
+if [ "$ACTION_STEERS" != "true" ]; then
+  echo "🚪 Action '$WEBHOOK_ACTION' is bookkeeping, not a request — no seat woken" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.action_not_steering\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+elif [ "$IS_SESSION_RECORD" = "true" ]; then
   echo "📄 Auto-filed session record — not steering a seat (shape match)" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.session_record_skipped\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
 elif [ "$WORKSPACE_EXISTS" = "true" ] && [ -x "$STC_HANDLER" ]; then

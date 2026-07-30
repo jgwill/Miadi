@@ -1,4 +1,5 @@
 import { requireMiadiAuth } from "@/lib/api-gate"
+import { flowiseDisabled } from "@/lib/flowise-flag"
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import type {
@@ -23,6 +24,8 @@ export async function POST(
   // loopback request the gate admits. Found by security review 2026-07-29.
   const denied = requireMiadiAuth(request, { write: true });
   if (denied) return denied as never;
+  const off = flowiseDisabled();
+  if (off) return off as never;
   try {
     const body: ChatbotRegistrationRequest = await request.json();
 
@@ -90,6 +93,8 @@ export async function GET(
   // loopback request the gate admits. Found by security review 2026-07-29.
   const denied = requireMiadiAuth(request, { write: true });
   if (denied) return denied as never;
+  const off = flowiseDisabled();
+  if (off) return off as never;
   try {
     const chatflowid = request.nextUrl.searchParams.get('chatflowid');
 
@@ -138,6 +143,8 @@ export async function PUT(
   // loopback request the gate admits. Found by security review 2026-07-29.
   const denied = requireMiadiAuth(request, { write: true });
   if (denied) return denied as never;
+  const off = flowiseDisabled();
+  if (off) return off as never;
   try {
     const body: ChatbotRegistrationRequest = await request.json();
 
@@ -200,6 +207,8 @@ export async function DELETE(
   // loopback request the gate admits. Found by security review 2026-07-29.
   const denied = requireMiadiAuth(request, { write: true });
   if (denied) return denied as never;
+  const off = flowiseDisabled();
+  if (off) return off as never;
   try {
     const chatflowid = request.nextUrl.searchParams.get('chatflowid');
 
