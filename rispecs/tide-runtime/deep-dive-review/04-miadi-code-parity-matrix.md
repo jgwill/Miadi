@@ -34,3 +34,22 @@ This matrix is intended for `rispecs/miadi-code/miadi-agent/SPEC.md`.
 - Every mutating capability names its approval boundary.
 - Every long-running capability has trace and continuation semantics.
 - Every Miadi-Code command family has either a runtime equivalent or a documented reason it remains Miadi-Code-only.
+
+## Addendum — multiplexer + presence parity (2026-07-21)
+
+- **Multiplexer substrate (new).** The Studio/runtime reach terminals through a
+  provider-neutral `MuxBackend` seam with two backends: **herdr** (default —
+  `workspace → tab → pane`, `agent_status`, event subscription; live-verified on
+  herdr 0.7.0) and **tmux** (fallback — geometry only, no agent-status/events).
+  A read-only Python herdr client (`tide_runtime/herdr.py`) now mirrors the
+  TypeScript `packages/tide/src/herdr.ts`, so runtime and client share one
+  substrate. Ownership: runtime owns mux dispatch + observer read; the multiverse
+  context daemon still owns OS/window observation. Proof status: observer slice
+  implemented (read-only); lifecycle mutation deferred behind
+  `lifecycle_authorized: false`.
+- **Presence / agent-status observation (new).** Detected-agent inventory with
+  lifecycle status (idle/working/blocked/done) is a runtime read surface via
+  herdr `agent list` + `wait agent-status`. Direction:
+  [`../14-presence-first-studio.spec.md`](../14-presence-first-studio.spec.md).
+  Proof status: read path implemented; event-stream/subscribe on the Python
+  daemon side is deferred to the Level-C PresenceEngine.

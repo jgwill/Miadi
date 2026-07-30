@@ -1,0 +1,512 @@
+<title>Tide Studio — The Shore</title>
+<style>
+  :root{
+    --ground:#e9efee; --panel:#f3f8f7; --panel-2:#e3ecea;
+    --ink:#132321; --ink-soft:#48605c; --line:#cdd9d6;
+    --tide:#12857b; --tide-soft:#5cb3ab;
+    --eyebrow:#5a716c;
+    /* domain hues (medicine wheel) — semantic, stable both themes */
+    --d-east:#e8a02d; --d-north:#7fa9d8; --d-west:#3f8f5e; --d-south:#c0402f; --d-center:#8a6cc0;
+    /* status semantics */
+    --s-blocked:#d8452f; --s-done:#c78912; --s-working:#3f8f5e; --s-idle:#7d8b88;
+    /* terminal (its own world — dark in both themes) */
+    --t-bg:#0a1417; --t-bg2:#0e1c20; --t-ink:#c6d6d2; --t-dim:#5f7671; --t-line:#1c3036;
+    --shadow:0 1px 2px rgba(6,20,20,.06),0 8px 30px rgba(6,20,20,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#0b1417; --panel:#0f1d22; --panel-2:#0b171b; --ink:#d9e6e3; --ink-soft:#8aa09c;
+      --line:#1e3138; --tide:#3fbfb0; --tide-soft:#2b7a72; --eyebrow:#6f8b86;
+      --d-north:#8fb4de;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 40px rgba(0,0,0,.45);
+    }
+  }
+  :root[data-theme="light"]{
+    --ground:#e9efee; --panel:#f3f8f7; --panel-2:#e3ecea; --ink:#132321; --ink-soft:#48605c;
+    --line:#cdd9d6; --tide:#12857b; --tide-soft:#5cb3ab; --eyebrow:#5a716c; --d-north:#7fa9d8;
+    --shadow:0 1px 2px rgba(6,20,20,.06),0 8px 30px rgba(6,20,20,.10);
+  }
+  :root[data-theme="dark"]{
+    --ground:#0b1417; --panel:#0f1d22; --panel-2:#0b171b; --ink:#d9e6e3; --ink-soft:#8aa09c;
+    --line:#1e3138; --tide:#3fbfb0; --tide-soft:#2b7a72; --eyebrow:#6f8b86; --d-north:#8fb4de;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 40px rgba(0,0,0,.45);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0}
+  .page{
+    background:var(--ground); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+    padding:clamp(20px,5vw,64px) clamp(16px,4vw,40px) 80px;
+  }
+  .wrap{max-width:1000px;margin:0 auto}
+  .mono{font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace}
+
+  .eyebrow{
+    font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--eyebrow);
+    margin:0 0 10px;
+  }
+  h1{font-size:clamp(30px,6vw,52px); line-height:1.04; margin:.1em 0 .2em; letter-spacing:-.02em; text-wrap:balance; font-weight:680}
+  h2{font-size:clamp(21px,3.4vw,29px); letter-spacing:-.01em; margin:0 0 .35em; text-wrap:balance; font-weight:650}
+  h3{font-size:16px; margin:0 0 .3em; font-weight:640}
+  p{margin:0 0 1em; max-width:66ch; color:var(--ink)}
+  .lede{font-size:clamp(16px,2.1vw,19px); color:var(--ink-soft); max-width:64ch}
+  a{color:var(--tide); text-decoration:none; border-bottom:1px solid color-mix(in srgb,var(--tide) 40%,transparent)}
+  strong{font-weight:650}
+  code{font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace; font-size:.88em;
+    background:var(--panel-2); border:1px solid var(--line); padding:.05em .38em; border-radius:5px}
+
+  header.hero{padding-bottom:26px}
+  .sigil{color:var(--tide); font-weight:700}
+  .tallybar{
+    display:inline-flex; align-items:center; gap:14px; flex-wrap:wrap;
+    font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace; font-size:13px;
+    background:var(--panel); border:1px solid var(--line); border-radius:999px;
+    padding:7px 16px; color:var(--ink-soft); box-shadow:var(--shadow); margin-top:6px;
+  }
+  .tallybar b{color:var(--ink); font-weight:640}
+  .tally-blk{color:var(--s-blocked); font-weight:640}
+  .tally-done{color:var(--s-done); font-weight:640}
+
+  .rule{border:0; height:1px; background:var(--line); margin:0}
+  .waterline{
+    font-family:ui-monospace,monospace; color:var(--tide-soft); opacity:.6; letter-spacing:.06em;
+    overflow:hidden; white-space:nowrap; margin:52px 0 30px; user-select:none;
+  }
+  section{margin-top:8px}
+  .section-head{margin:0 0 18px}
+
+  /* ── terminal window (its own dark world) ────────────────── */
+  .term-scroll{overflow-x:auto; margin:8px 0 4px; border-radius:12px; box-shadow:var(--shadow)}
+  .term{
+    background:var(--t-bg); color:var(--t-ink); border:1px solid var(--t-line);
+    border-radius:12px; min-width:720px;
+    font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+    font-size:13px; line-height:1.5;
+  }
+  .term-bar{
+    display:flex; align-items:center; gap:12px; padding:9px 14px;
+    border-bottom:1px solid var(--t-line); background:var(--t-bg2); border-radius:12px 12px 0 0;
+  }
+  .dots{display:flex; gap:7px}
+  .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .dots i:nth-child(1){background:#e5533d}.dots i:nth-child(2){background:#e0a52e}.dots i:nth-child(3){background:#4a9e5c}
+  .term-title{color:var(--t-dim); font-size:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .term-title .sigil{color:var(--tide-soft)}
+  .term-title b{color:var(--t-ink); font-weight:600}
+  .term-tally{margin-left:auto; color:var(--t-dim); white-space:nowrap}
+  .term-body{display:grid; grid-template-columns:minmax(240px,1fr) 1.55fr; min-height:390px}
+  .rail{border-right:1px solid var(--t-line); padding:10px 8px}
+  .rail-h{color:var(--t-dim); font-size:11px; letter-spacing:.18em; text-transform:uppercase; padding:2px 8px 8px}
+  .focus{padding:12px 16px; display:flex; flex-direction:column; gap:14px}
+
+  .arow{
+    display:grid; grid-template-columns:16px 1fr auto; align-items:center; gap:9px;
+    padding:4px 8px 4px 6px; border-left:3px solid transparent; border-radius:0 6px 6px 0; white-space:nowrap;
+  }
+  .arow .g{font-weight:700; text-align:center}
+  .arow .nm{overflow:hidden; text-overflow:ellipsis}
+  .arow .meta{color:var(--t-dim); font-size:11px}
+  .arow.sel{background:color-mix(in srgb,var(--tide) 15%,transparent)}
+  .arow.sel::after{content:"◀"; color:var(--tide-soft); margin-left:4px}
+  /* domain rails */
+  .d-east{border-left-color:var(--d-east)} .d-north{border-left-color:var(--d-north)}
+  .d-west{border-left-color:var(--d-west)} .d-south{border-left-color:var(--d-south)}
+  .d-center{border-left-color:var(--d-center)}
+  /* status glyph colors */
+  .st-blocked .g{color:var(--s-blocked)} .st-done .g{color:var(--s-done)}
+  .st-working .g{color:var(--s-working)} .st-idle .g{color:var(--s-idle)} .st-unknown .g{color:var(--t-dim)}
+  .st-blocked{color:#f0d6d0}.st-done{color:#eadcc0}.st-working{color:var(--t-ink)}.st-idle{color:var(--t-dim)}.st-unknown{color:var(--t-dim)}
+  .rail-div{color:var(--t-line); padding:6px 8px 4px; letter-spacing:.05em; overflow:hidden; white-space:nowrap; user-select:none}
+  .chip-done{background:color-mix(in srgb,var(--s-done) 22%,transparent); color:#f0dcae; padding:0 5px; border-radius:4px; font-size:11px}
+
+  .blk-glyph{display:inline-block}
+  @media (prefers-reduced-motion: no-preference){
+    .blk-glyph{animation:breathe 1.15s ease-in-out infinite}
+    @keyframes breathe{0%,100%{opacity:1}50%{opacity:.32}}
+  }
+
+  .fhead{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .fhead .g{color:var(--s-blocked); font-weight:700}
+  .fhead b{color:var(--t-ink)}
+  .fsub{color:var(--t-dim); font-size:12px}
+  .fblock-h{color:var(--tide-soft); font-size:11px; letter-spacing:.16em; text-transform:uppercase; margin-bottom:5px; display:flex; gap:8px; align-items:center}
+  .ev{display:grid; grid-template-columns:auto 1fr; gap:12px; padding:2px 0; color:var(--t-ink)}
+  .ev .t{color:var(--t-dim)}
+  .ev .k{color:var(--tide-soft)}
+  .ev.req .k{color:var(--s-blocked)}
+  .tail{background:#060f11; border:1px solid var(--t-line); border-radius:8px; padding:9px 11px; color:#9fb4af}
+  .tail .prompt{color:var(--t-ink)} .cursor{color:var(--tide); font-weight:700}
+  .steer{border:1px solid var(--t-line); border-radius:8px; padding:9px 12px; background:var(--t-bg2); display:flex; gap:16px; flex-wrap:wrap; color:var(--t-ink)}
+  .steer kbd{font-family:inherit; color:var(--tide-soft); font-weight:640}
+  .term-foot{border-top:1px solid var(--t-line); padding:8px 14px; color:var(--t-dim); font-size:12px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; border-radius:0 0 12px 12px}
+  .term-foot kbd{font-family:inherit; color:var(--t-ink)}
+  .caption{color:var(--ink-soft); font-size:13.5px; margin-top:12px}
+
+  /* ── legend ─────────────────────────────────────────────── */
+  .legend{display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:12px; margin-top:8px}
+  .lg{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:13px 15px}
+  .lg .gl{font-family:ui-monospace,monospace; font-size:22px; font-weight:700; line-height:1}
+  .lg h3{margin:9px 0 2px; font-family:ui-monospace,monospace; font-size:13px; letter-spacing:.04em}
+  .lg p{font-size:13px; color:var(--ink-soft); margin:0}
+  .lg.blocked .gl{color:var(--s-blocked)} .lg.done .gl{color:var(--s-done)}
+  .lg.working .gl{color:var(--s-working)} .lg.idle .gl{color:var(--s-idle)}
+
+  /* ── nested stack diagram ───────────────────────────────── */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr}}
+  .stack{font-family:ui-monospace,monospace}
+  .lvl{border:1px solid var(--line); border-radius:11px; padding:12px 13px; background:var(--panel)}
+  .lvl .tag{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--eyebrow)}
+  .lvl .nm{font-weight:640; color:var(--ink); font-size:14px; margin-top:2px}
+  .lvl.ws{border-left:4px solid var(--d-east)}
+  .lvl.tab{border-left:4px solid var(--tide); margin:11px 0 0 20px}
+  .lvl.pane{border-left:4px solid var(--s-blocked); margin:11px 0 0 40px}
+  .map-row{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line)}
+  .map-row:last-child{border-bottom:0}
+  .map-row .arrow{color:var(--tide); font-family:ui-monospace,monospace}
+  .map-row .a,.map-row .b{font-family:ui-monospace,monospace; font-size:13.5px}
+  .map-row .a{text-align:right; color:var(--ink)} .map-row .b{color:var(--ink-soft)}
+  .map-row .lab{font-size:11px; color:var(--eyebrow); letter-spacing:.06em; text-transform:uppercase; display:block; margin-bottom:2px}
+
+  /* ── comparison / decision ──────────────────────────────── */
+  .cmp{width:100%; border-collapse:collapse; font-size:14px; margin-top:6px}
+  .cmp th,.cmp td{text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  .cmp thead th{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--eyebrow); font-weight:600}
+  .cmp tbody th{font-weight:600; color:var(--ink); width:36%}
+  .cmp .yes{color:var(--s-working); font-weight:640} .cmp .no{color:var(--s-blocked)}
+  .cmp .pref{color:var(--tide); font-weight:640}
+  .cmp-scroll{overflow-x:auto}
+
+  .callout{
+    border:1px solid var(--line); border-left:4px solid var(--tide); background:var(--panel);
+    border-radius:10px; padding:14px 16px; margin-top:18px;
+  }
+  .callout .k{font-family:ui-monospace,monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--tide); display:block; margin-bottom:5px}
+  .callout p{margin:0; font-size:14px; color:var(--ink)}
+
+  /* ── flow ───────────────────────────────────────────────── */
+  .flow{display:flex; flex-direction:column; gap:0; margin-top:6px}
+  .fstep{display:grid; grid-template-columns:34px 1fr; gap:14px; align-items:start; position:relative; padding-bottom:18px}
+  .fstep:not(:last-child)::before{content:""; position:absolute; left:16px; top:30px; bottom:-4px; width:2px; background:var(--line)}
+  .fstep .n{width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--panel); border:1px solid var(--line); color:var(--tide); font-family:ui-monospace,monospace; font-weight:640; font-size:13px; z-index:1}
+  .fstep .b h3{margin:5px 0 2px} .fstep .b p{margin:0; font-size:14px; color:var(--ink-soft)}
+  .fstep .b code{font-size:.82em}
+
+  /* ── staircase ──────────────────────────────────────────── */
+  .stairs{display:flex; flex-direction:column; gap:10px; margin-top:6px}
+  .step{display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:14px 16px; border:1px solid var(--line); border-radius:11px; background:var(--panel)}
+  .step .lvl-tag{font-family:ui-monospace,monospace; font-weight:700; font-size:18px; color:var(--tide); width:22px; text-align:center}
+  .step h3{margin:0} .step p{margin:2px 0 0; font-size:13.5px; color:var(--ink-soft)}
+  .step .badge{font-family:ui-monospace,monospace; font-size:11px; padding:4px 9px; border-radius:999px; white-space:nowrap; border:1px solid var(--line)}
+  .badge.here{background:color-mix(in srgb,var(--s-working) 18%,transparent); color:var(--s-working); border-color:color-mix(in srgb,var(--s-working) 40%,transparent)}
+  .badge.next{color:var(--tide); border-color:color-mix(in srgb,var(--tide) 40%,transparent)}
+  .badge.later{color:var(--ink-soft)}
+  .step.done-step{border-left:4px solid var(--s-working)}
+  .step.next-step{border-left:4px solid var(--tide)}
+
+  /* ── feedback ───────────────────────────────────────────── */
+  .asks{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px}
+  @media (max-width:680px){.asks{grid-template-columns:1fr}}
+  .ask{background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:15px 17px}
+  .ask .q{font-family:ui-monospace,monospace; font-size:12px; color:var(--tide); letter-spacing:.06em; margin-bottom:6px}
+  .ask p{margin:0; font-size:14px}
+
+  footer{margin-top:56px; padding-top:22px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:13px}
+  footer .prov{display:grid; gap:7px; margin-top:10px}
+  footer .prov div{display:grid; grid-template-columns:auto 1fr; gap:10px}
+  footer .tag{font-family:ui-monospace,monospace; color:var(--eyebrow); font-size:11px; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; padding-top:2px}
+</style>
+
+<div class="page">
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">Tide Studio · design review · presence-first</p>
+    <h1><span class="sigil">∿</span> The Shore</h1>
+    <p class="lede">A terminal that stops asking <em>“where are the panes?”</em> and starts asking <em>“who is working, who is blocked, and who finished while I was away?”</em> — a redesign of Tide Studio around <strong>herdr</strong>’s workspace → tab → pane model and its live agent status.</p>
+    <div class="tallybar mono">
+      <span><span class="sigil">∿</span> subscribed</span>
+      <span>·</span>
+      <span class="tally-blk">2 blocked</span>
+      <span class="tally-done">3 done</span>
+      <span>·</span>
+      <span>press <b>g</b> → go to whoever needs you</span>
+    </div>
+  </header>
+
+  <div class="waterline mono" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">01 · The mockup</p>
+      <h2>What Tide Studio looks like</h2>
+      <p>The left <strong>Presence Rail</strong> is the spine — detected agents, urgency-sorted, each carrying its domain color and a tide-phase status glyph. The center <strong>Focus Pane</strong> shows the selected agent’s subscribed event feed, its live pane tail, and a steer card. Files become a mode (<code>f</code>), no longer the organizing column.</p>
+    </div>
+
+    <div class="term-scroll">
+      <div class="term" role="img" aria-label="Tide Studio terminal mockup: a presence rail of agents on the left, a focus pane on the right showing a blocked agent awaiting a production migration confirmation.">
+        <div class="term-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="term-title"><span class="sigil">∿</span> <b>tide studio</b> — telescope: miadi ▸ ep141</span>
+          <span class="term-tally">⟨ <span style="color:var(--s-blocked)">2 blocked</span> · <span style="color:var(--s-done)">3 done</span> ⟩</span>
+        </div>
+        <div class="term-body">
+          <div class="rail">
+            <div class="rail-h">Presence</div>
+            <div class="arow sel st-blocked d-east">
+              <span class="g"><span class="blk-glyph">◆</span></span>
+              <span class="nm">storyweaver-builder</span>
+              <span class="meta">blk·4m</span>
+            </div>
+            <div class="arow st-blocked d-north">
+              <span class="g"><span class="blk-glyph">◆</span></span>
+              <span class="nm">aureon-reviewer</span>
+              <span class="meta">blk·2m</span>
+            </div>
+            <div class="rail-div" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+            <div class="arow st-done d-west">
+              <span class="g">●</span><span class="nm">medicine-parity</span><span class="meta"><span class="chip-done">done ↩</span></span>
+            </div>
+            <div class="arow st-done d-center">
+              <span class="g">●</span><span class="nm">scout-042</span><span class="meta"><span class="chip-done">done ↩</span></span>
+            </div>
+            <div class="arow st-done d-east">
+              <span class="g">●</span><span class="nm">tide-lane</span><span class="meta"><span class="chip-done">done ↩</span></span>
+            </div>
+            <div class="rail-div" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+            <div class="arow st-working d-center">
+              <span class="g">◓</span><span class="nm">conductor</span><span class="meta">0:12</span>
+            </div>
+            <div class="arow st-working d-west">
+              <span class="g">◓</span><span class="nm">builder-017</span><span class="meta">1:41</span>
+            </div>
+            <div class="rail-div" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+            <div class="arow st-idle d-south">
+              <span class="g">◦</span><span class="nm">yaupon-mate</span><span class="meta">idle</span>
+            </div>
+            <div class="arow st-unknown">
+              <span class="g">∅</span><span class="nm">(unmapped)</span><span class="meta"></span>
+            </div>
+          </div>
+
+          <div class="focus">
+            <div>
+              <div class="fhead"><span class="g"><span class="blk-glyph">◆</span></span> <b>storyweaver-builder</b> <span class="fsub">blocked · east·miadi · 4m</span></div>
+              <div class="fsub" style="margin-top:3px">tab w3 · pane w3:p2 · ~/src/ironsilk/app</div>
+            </div>
+
+            <div>
+              <div class="fblock-h"><span class="sigil">∿</span> events · subscribed</div>
+              <div class="ev req"><span class="t">14:02</span><span><span class="k">human_input_required</span> ▸ “apply migration to PROD db? (y/N)”</span></div>
+              <div class="ev"><span class="t">13:58</span><span><span class="k">builder_started_task</span> #493</span></div>
+              <div class="ev"><span class="t">13:55</span><span><span class="k">reviewer_rejected</span> lock_conflict_detected</span></div>
+            </div>
+
+            <div>
+              <div class="fblock-h">pane tail</div>
+              <div class="tail">
+                <div>$ alembic upgrade head</div>
+                <div><span class="prompt">&gt;&gt;&gt; This will alter 3 tables on PROD. Continue? [y/N]</span> <span class="cursor">▏</span></div>
+              </div>
+            </div>
+
+            <div class="steer">
+              <span><kbd>⏎</kbd> approve</span><span><kbd>e</kbd> edit</span><span><kbd>x</kbd> reject</span><span><kbd>s</kbd> send…</span><span><kbd>⌫</kbd> dismiss</span>
+            </div>
+          </div>
+        </div>
+        <div class="term-foot">
+          <span><span class="sigil" style="color:var(--tide-soft)">∿</span> miadi·east · controller · ~/src/ironsilk</span>
+          <span><kbd>g</kbd> go-to-next</span><span><kbd>⇥</kbd> filter</span><span><kbd>⏎</kbd> enter</span><span><kbd>f</kbd> files</span><span><kbd>w</kbd> wheel-view</span><span><kbd>?</kbd> help</span>
+        </div>
+      </div>
+    </div>
+    <p class="caption">Domain is carried by the colored left rail (the medicine-wheel direction), not by text — so each row stays single-line and clean. Waterlines <span class="mono">┄</span> separate the status bands: blocked, done, working, idle.</p>
+  </section>
+
+  <div class="waterline mono" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">02 · The attention model</p>
+      <h2>Status is a tide, drawn as a phase</h2>
+      <p>Two channels that never fight: <strong>hue = where</strong> (domain), <strong>glyph = who-state</strong> (status). The glyph set is a tide progression — hollow → turning → knot → full. Motion is rationed: only <em>blocked</em> pulses, only <em>working</em> turns; <em>done</em> is loud but still — an unread badge, not a flashing light.</p>
+    </div>
+    <div class="legend">
+      <div class="lg blocked">
+        <div class="gl"><span class="blk-glyph">◆</span></div>
+        <h3>blocked</h3>
+        <p>A knot in the current — needs you now. Pulses; sorts to the very top.</p>
+      </div>
+      <div class="lg done">
+        <div class="gl">●</div>
+        <h3>done ↩</h3>
+        <p>Full tide, come all the way in — finished but <em>unlooked-at</em>. Looking is the acknowledgement: opening it clears the badge.</p>
+      </div>
+      <div class="lg working">
+        <div class="gl">◓</div>
+        <h3>working</h3>
+        <p>The tide is turning — alive, leave it be. A calm rotation, nothing urgent.</p>
+      </div>
+      <div class="lg idle">
+        <div class="gl">◦</div>
+        <h3>idle</h3>
+        <p>Low tide, at rest. Dimmed to 30% — present but never claiming the eye.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <span class="k">the hero verb</span>
+      <p><strong>g — go to whoever needs me.</strong> Jumps to the highest-urgency claiming agent (blocked first, then done-unlooked). Press again → next. When the queue empties, the tide line reads <span class="mono">all clear ∿</span>. You never hunt geometry; the Studio walks you through everyone waiting.</p>
+    </div>
+  </section>
+
+  <div class="waterline mono" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">03 · Architecture</p>
+      <h2>The stack you love: workspace → tab → pane</h2>
+      <p>herdr’s nesting is the organizing spine, and it maps cleanly onto Tide’s own concepts. That mapping is what makes the whole architecture legible — a project is a workspace, a scene is a tab, a working session is a pane you can address by a durable label.</p>
+    </div>
+    <div class="grid2">
+      <div class="stack">
+        <div class="lvl ws">
+          <span class="tag">herdr workspace · w3</span>
+          <div class="nm">ironsilk — a project context</div>
+          <div class="lvl tab">
+            <span class="tag">tab</span>
+            <div class="nm">build — a working arrangement</div>
+            <div class="lvl pane">
+              <span class="tag">pane · w3:p2</span>
+              <div class="nm">storyweaver-builder <span style="color:var(--s-blocked)">◆ blocked</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px">How Tide maps onto it</h3>
+        <div class="map-row">
+          <div class="a"><span class="lab">tide</span>project<br><span style="color:var(--ink-soft);font-size:12px">.miadi/tide.yaml</span></div>
+          <div class="arrow">⇄</div>
+          <div class="b"><span class="lab">herdr</span>workspace<br><span style="font-size:12px">bound by label</span></div>
+        </div>
+        <div class="map-row">
+          <div class="a"><span class="lab">tide</span>scene / profile</div>
+          <div class="arrow">⇄</div>
+          <div class="b"><span class="lab">herdr</span>tab</div>
+        </div>
+        <div class="map-row">
+          <div class="a"><span class="lab">tide</span>session</div>
+          <div class="arrow">⇄</div>
+          <div class="b"><span class="lab">herdr</span>pane <span style="font-size:12px">(durable label)</span></div>
+        </div>
+        <p class="caption" style="margin-top:14px">herdr pane ids (<code>w3:p2</code>) are session-scoped and reset on restart — so every action re-resolves the <strong>label</strong> to the current id. The label is the stable handle, never the position.</p>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-top:38px">
+    <div class="section-head">
+      <p class="eyebrow">04 · The decision you raised</p>
+      <h2>tmux, herdr — or both behind one door?</h2>
+      <p>You asked whether to remove tmux entirely or run both. The evidence says herdr is the richer substrate — it’s the only one that knows about <em>agents</em> and pushes <em>events</em>. The clean architecture keeps a single <code>MuxBackend</code> interface with both behind it, defaulting to herdr, so tmux can fade without a hard cut.</p>
+    </div>
+    <div class="cmp-scroll">
+      <table class="cmp">
+        <thead>
+          <tr><th>Capability</th><th>tmux (v1)</th><th>herdr (the muse)</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Hierarchy</th><td>session → window → pane</td><td class="pref">workspace → tab → pane</td></tr>
+          <tr><th>Organizing principle</th><td>terminal geometry</td><td class="pref">agent identity + lifecycle status</td></tr>
+          <tr><th>Agent status <span class="mono">(idle/working/blocked/done)</span></th><td class="no">✗ none</td><td class="yes">✓ built-in</td></tr>
+          <tr><th>Event subscription</th><td class="no">✗ tail -F polling</td><td class="yes">✓ wait output · wait agent-status</td></tr>
+          <tr><th>Repo status</th><td>incumbent, live</td><td class="pref">live, verified 0.7.0 on this host</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <span class="k">recommendation · your call</span>
+      <p>Keep the <code>MuxBackend</code> seam (it already exists in <code>hermes-conductor</code> as <code>TmuxBackend</code> + <code>HerdrBackend</code>), make <strong>herdr the default</strong>, and let tmux stay as a legacy fallback rather than a hard removal. The Studio’s presence features (status, events, <code>g</code>) simply don’t light up on tmux — which is itself the honest signal that herdr is where the future lives.</p>
+    </div>
+  </section>
+
+  <div class="waterline mono" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">05 · The loop</p>
+      <h2>Start a task → subscribe → surface</h2>
+      <p>The distinctive herdr move you named: you start something in a pane, then subscribe to its events. Here’s that loop end to end — and where the subscription lives now versus later.</p>
+    </div>
+    <div class="flow">
+      <div class="fstep"><div class="n">1</div><div class="b"><h3>Route a task into a pane</h3><p>Operator presses <code>s</code> / <code>+</code> → <code>herdr pane run</code> under a durable label. <span style="color:var(--s-blocked)">Spawning is gated</span> until the closure-receipts contract ships; today the Studio attaches to existing panes.</p></div></div>
+      <div class="fstep"><div class="n">2</div><div class="b"><h3>Subscribe</h3><p>The Studio arms a watcher — <code>herdr agent wait</code> for a push, plus a poll+diff of <code>herdr agent list</code> to catch <code>done</code> (which the agent-addressed wait won’t emit).</p></div></div>
+      <div class="fstep"><div class="n">3</div><div class="b"><h3>The agent climbs</h3><p><span class="mono">◦ idle → ◓ working → (◆ blocked | ● done)</span>. Each transition is one event.</p></div></div>
+      <div class="fstep"><div class="n">4</div><div class="b"><h3>It surfaces</h3><p>A newly-blocked agent rises to the top of the rail; the tally ticks; a single notification fires — <strong>only on the transition</strong>, never on steady state.</p></div></div>
+      <div class="fstep"><div class="n">5</div><div class="b"><h3>You answer</h3><p><code>g</code> jumps to it → <code>⏎</code> approve / <code>e</code> edit / <code>x</code> reject / <code>s</code> send. The agent flips <span class="mono">blocked → working</span> live, and the rail quiets.</p></div></div>
+    </div>
+    <div class="callout">
+      <span class="k">where the ear lives</span>
+      <p><strong>Now:</strong> the TUI shells out to <code>herdr</code> directly — one cockpit, simplest path. <strong>Later (Level C):</strong> a single <em>PresenceEngine</em> in the tide daemon holds one subscription and fans normalized presence out to both the terminal and the web cockpit — so N cockpits don’t each spawn a wait per pane.</p>
+    </div>
+  </section>
+
+  <div class="waterline mono" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">06 · The build path</p>
+      <h2>A staircase, not a leap</h2>
+      <p>Each level is the first slice of the next, and they all share one keystone — a Python herdr client. We aim the design at C and build up from A; nothing gets thrown away.</p>
+    </div>
+    <div class="stairs">
+      <div class="step done-step">
+        <span class="lvl-tag">A</span>
+        <div><h3>Observer Presence Rail</h3><p>Add the rail; read-only; the shared Python herdr client. Keystone built &amp; tested.</p></div>
+        <span class="badge here">✓ 221 tests green</span>
+      </div>
+      <div class="step next-step">
+        <span class="lvl-tag">B</span>
+        <div><h3>Project Lifecycle Studio</h3><p>Create → activate → run → snapshot; project ⇄ herdr workspace.</p></div>
+        <span class="badge next">next</span>
+      </div>
+      <div class="step">
+        <span class="lvl-tag">C</span>
+        <div><h3>Presence Cockpit</h3><p>One PresenceEngine in the daemon; multiverse / episode lanes; mission-control.</p></div>
+        <span class="badge later">the aim</span>
+      </div>
+    </div>
+    <p class="caption" style="margin-top:14px">Across all three: the <strong>“Shore” skin</strong> (this design) and the <strong>package floor</strong> — the <code>@miadi/tide 0.3.0</code> consumer fixes, already applied and validated.</p>
+  </section>
+
+  <div class="waterline mono" aria-hidden="true">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</div>
+
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">07 · What I need from you</p>
+      <h2>Where should I steer before reshaping the TUI?</h2>
+    </div>
+    <div class="asks">
+      <div class="ask"><div class="q">// direction</div><p>Does <strong>presence over geometry</strong> — a rail of who-needs-you as the spine — match what you pictured?</p></div>
+      <div class="ask"><div class="q">// substrate</div><p><strong>tmux:</strong> keep both behind one <code>MuxBackend</code> (herdr default, tmux fallback), or commit to <strong>herdr-only</strong> for the Studio?</p></div>
+      <div class="ask"><div class="q">// mapping</div><p>Is <strong>project ⇄ workspace · scene ⇄ tab · session ⇄ pane</strong> the right shape, or do you name these differently?</p></div>
+      <div class="ask"><div class="q">// the mockup</div><p>Anything in the layout, glyphs, or the <code>g</code> flow that feels wrong before I start moving <code>app.py</code>?</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p style="margin:0"><strong>Grounding &amp; honesty.</strong> This is a design proposal — the mockup content is illustrative, but every mechanism is grounded in the real tree.</p>
+    <div class="prov">
+      <div><span class="tag">host</span><span>The live herdr here is <strong>0.7.0</strong> — the client uses its <code>agent list</code> / <code>agent wait</code> seam (not the 0.7.4 <code>api snapshot</code>).</span></div>
+      <div><span class="tag">gated</span><span>Spawning/closing panes from the Studio is blocked (<code>lifecycle_authorized: false</code>) until the closure-receipts safety gate ships. Slice A is observe + steer only.</span></div>
+      <div><span class="tag">covenant</span><span>Any change to inventory/steer output is a paired Python↔JS edit — the two sides are asserted against byte-identical fixtures.</span></div>
+      <div><span class="tag">status</span><span>Keystone <code>tide_runtime/herdr.py</code> built test-first · full suite <strong>221 green</strong> · package P0 fixes applied &amp; validated · nothing committed.</span></div>
+    </div>
+  </footer>
+
+</div>
+</div>

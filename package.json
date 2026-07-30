@@ -61,6 +61,8 @@
     "@medicine-wheel/ui-components": "^0.5.4",
     "@miadi/episodic-memory-schema": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
+    "@miadi/tide": "workspace:*",
+    "@miadi/tide-contract": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.25.1",
     "@neondatabase/serverless": "1.0.2",
     "@playwright/test": "1.58.2",

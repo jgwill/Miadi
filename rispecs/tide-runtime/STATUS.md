@@ -262,6 +262,65 @@ by workspace and steering by durable label when one exists.
 
 ---
 
+## Addendum — presence-first Studio + Python herdr client (2026-07-21)
+
+Branch `ironsilk` (current main consolidated). The Studio's terminal surface is
+being reworked toward **presence over geometry** — organizing by herdr detected
+agents + lifecycle status rather than tmux pane geometry. Full direction in
+[`14-presence-first-studio.spec.md`](./14-presence-first-studio.spec.md); a
+viewable mockup lives at `14-presence-first-studio-mockup.html`.
+
+- **Keystone shipped:** `tide_runtime/herdr.py` — a read-only Python herdr client
+  (the Python sibling of `packages/tide/src/herdr.ts`, previously TS-only):
+  `list_agents` parses herdr 0.7.0's `agent list`, degrades to `(False, [])` when
+  herdr is absent, and orders agents presence-first (`sort_agents_by_urgency`:
+  blocked → done → working → idle). Test-first (`tests/test_herdr.py`); suite
+  221 green.
+- **Live host runs herdr 0.7.0**, not 0.7.4 — the `agent list` / `agent wait`
+  seam, no `api snapshot`; `done` surfaces via poll+diff (agent-addressed `wait`
+  will not emit it).
+- **Lifecycle gated:** pane/workspace create/close blocked
+  (`lifecycle_authorized: false`) until closure-receipts; the Studio observes +
+  steers + approves only.
+- **Multiplexer parity:** recommended `MuxBackend` seam, herdr default, tmux
+  fallback (not removed) — pending William's confirmation.
+- **Package floor aligned:** root `@miadi/tide` / `@miadi/tide-contract` declared
+  `workspace:*`; `packages/miadi/js` `@miadi/tide` pin lifted `^0.2.1` → `^0.3.0`.
+- **Build path (staircase):** A observer rail (keystone done) → B project
+  lifecycle → C daemon PresenceEngine / mission-control.
+
+### Addendum (2026-07-21, later same day) — Level A landed live
+
+- **Observer Presence Rail implemented and live-verified** (`tide studio`,
+  v0.9.31, commits `feat(...) Observer Presence Rail` + `fix(...) Studio defect
+  ledger`): `tui/presence_engine.py` (poll+diff, done-as-unread episodes,
+  looking-is-acknowledgement — Studio-local, herdr has no ack verb) +
+  `tui/presence_rail.py` (Shore skin ◆●◓◦∅, urgency bands, blocked-only pulse)
+  wired into `tui/app.py` (3s poll worker, 15s backoff when herdr absent,
+  single-fire transition toasts, `g` = go-to-whoever-needs-me, chrome tally).
+  Suite **256 green** (25 presence tests + 10 ledger pilot tests).
+- **Studio defect ledger cleared the same session** (11/11, live-verified in a
+  tmux lab with an independent tester lane): mount focus + visible focus +
+  `e/f/w` jumps (directory descent was never broken — focus was invisible),
+  StatusBar long-cwd collapse, `flat=True` button-label loss, scrollable help,
+  keyboard resize, observer-mode session honesty (`recorded (observer — no
+  terminal)`, never `active`; elevation path stays human-only).
+- **Steering layer landed (Slice A, second half).** The Studio center now swaps
+  from the file preview to a **Focus Pane** on agent selection: the focused
+  agent's newest-first **events** ring, its live read-only pane **tail**, and a
+  controller-gated **steer card** (`⏎` approve · `e` edit · `x` reject · `s`
+  send… · `⌫` dismiss). Backed by an additive `herdr.py` write seam
+  (`send_line` type-then-Enter, `read_pane` tail) that leaves the covenant
+  fixtures untouched; observer mode is disabled-with-truth (human-only), and
+  `dismiss` is a rail-local blocked-claim acknowledgement (glyph stays `◆`).
+  Suite **306 green** (7 steering tests + focus-pane/event-log/dismiss substrate
+  from the same wave).
+- Textual renders frames to **stderr by design** (`linux_driver.py` →
+  `sys.__stderr__`) — documented in the studio docstring; don't redirect stderr
+  when driving the TUI.
+
+---
+
 ## Known Gaps / Future Work
 
 - Desktop overlay implementation not started.
