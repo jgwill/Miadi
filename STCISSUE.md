@@ -2945,3 +2945,76 @@ the letter, so every triage begins by re-fetching what the steering already had.
 ### Current Reality
 Issue being tracked via @stcissue bot.
 
+
+## Issue #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-30T01:56:54Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/213
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+---
+
+## 2026-07-30 · the Flowise extension point — what exists, and the three drafts
+
+**Searched before drafting.** `gh issue list -R jgwill/Miadi --search "flowise OR chatbot"`
+returns five, and only one is actually about it: **`jgwill/Miadi#152` "flowise AgentFlowV2 HTML
+Distribution"**, created 2026-01-16, **closed 2026-02-12, no labels, and its entire body is one
+line** — *"Description of flowise AgentFlowV2 HTML Distribution."* The nearest live neighbour is
+**`jgwill/Miadi#153`**, the A2A architecture issue, open since 2026-01-16 and still marked
+*Phase 2 (In Development)*; the `app/api/a2a/*` routes it describes have been idle 62 days.
+
+**So the code outlived a placeholder.** `/api/chatbot/register` and
+`/api/flowise/[id]/[...path]` were built under a one-line stub, the stub was closed, and the
+routes stayed — unauthenticated — until a security review found they formed an SSRF that let an
+internet caller make this server originate a loopback request the gate then admitted. They are
+now writer-gated **and** disabled by default behind `MIADI_FLOWISE_ENABLED` (`lib/flowise-flag.ts`).
+
+### Draft A — comment on `jgwill/Miadi#152` (closed; for the record)
+
+> **The code from this issue is now disabled by default.**
+>
+> `/api/chatbot/register` and `/api/flowise/[chatflowid]/[...path]` shipped under this issue and
+> outlived it. A security review on 2026-07-29 found both unauthenticated: `register` sets an
+> `apiHost` and `flowise` forwards every verb to it, which let an internet caller make the server
+> issue a **loopback** request — admitted without a token, reaching pane `cwd`/PID/screen text and
+> the ngrok inspector's stored credentials.
+>
+> Both are writer-gated now and off behind `MIADI_FLOWISE_ENABLED` (`lib/flowise-flag.ts`). Kept
+> rather than deleted: a registry of external endpoints plus a proxy is a real extension point,
+> and what was dangerous was that both halves were open, not the idea.
+>
+> Reopening this is not the move — see the scoped issue in Draft C.
+
+### Draft B — comment on `jgwill/Miadi#153` (open)
+
+> **The `a2a/*` routes described here have had no caller in 62 days, and `a2a/v2/inbox` is
+> ungated.** Flagged while auditing the Flowise proxy, which turned out to be the same shape:
+> an external-integration surface built ahead of a consumer and then left open.
+>
+> Worth deciding explicitly whether this is still a live intention. If it is, `inbox` needs the
+> same gate the rest of `/api/*` now carries. If it is not, saying so is cheaper than leaving
+> six routes standing.
+
+### Draft C — new scoped issue in `jgwill/Miadi`
+
+> **Title:** The assistant-backend extension point, redesigned — replacing what Flowise was standing in for
+>
+> **Desired outcome.** An external assistant backend attaches to Miadi through one declared,
+> authenticated seam: a registry of permitted destinations and a proxy that will only reach them.
+>
+> **Current reality.** The previous attempt (`#152`) shipped two unauthenticated halves —
+> `chatbot/register` set the destination and `flowise/*` forwarded to it — which together formed
+> an SSRF that could originate loopback requests from inside the trust boundary. Both are now
+> writer-gated and disabled behind `MIADI_FLOWISE_ENABLED`; the code is kept as the shape, not as
+> a working feature.
+>
+> **What the redesign owes.** Auth on *both* legs, never one. A destination **allowlist** rather
+> than a caller-supplied host — the register-then-forward pattern is the vulnerability, not the
+> proxy. And an explicit statement of what the backend is permitted to see, since anything
+> reachable from inside this host is reachable through a proxy that trusts its input.
