@@ -52,6 +52,7 @@
     "packages/asterion",
     "downloads_miadi",
     "lib/coaia-narrative",
-    ".next"
+    ".next",
+    "plugins"
   ]
 }
