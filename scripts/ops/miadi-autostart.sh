@@ -367,6 +367,11 @@ Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=development
 Environment=HOSTNAME=127.0.0.1
+# The steer gate's third clause is stdin.isatty() OR this flag. A server has
+# no TTY, so without it `mode: controller` changes nothing and a send still
+# refuses. Granted 2026-07-29 at William's explicit word; the posture itself
+# still lives in ~/.miadi/navigator/config.yml and still expires.
+Environment=TIDE_ALLOW_NON_INTERACTIVE_RUN=1
 Environment=PATH=/home/${USER_NAME}/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
 
 [Install]
