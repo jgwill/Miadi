@@ -167,8 +167,9 @@ test("ArtifactOrigin declares the three origins and nothing else", async () => {
 
   assert.match(
     observation,
-    /export type ArtifactOrigin = "captured" \| "derived" \| "authored";/,
+    /export declare const ARTIFACT_ORIGINS: readonly \["captured", "derived", "authored"\];/,
   )
+  assert.match(observation, /export type ArtifactOrigin = \(typeof ARTIFACT_ORIGINS\)\[number\];/)
 })
 
 test("origin and capture are optional on ArtifactReference; sourceArtifact is unchanged", async () => {
@@ -227,17 +228,29 @@ test("the set spans the whole root: Composition, Episode, Melody and Film are pe
 
   assert.match(
     observation,
-    /export type ArtifactSetKind = "inquiry" \| "composition" \| "episode" \| "melody" \| "film" \| "other";/,
+    /export declare const ARTIFACT_SET_KINDS: readonly \["inquiry", "composition", "episode", "melody", "film", "other"\];/,
   )
+  assert.match(observation, /export type ArtifactSetKind = \(typeof ARTIFACT_SET_KINDS\)\[number\];/)
 })
 
 test("ArtifactRelation expresses membership that EpisodeRelation cannot", async () => {
   const observation = await declaration("observation.d.ts")
 
-  assert.match(observation, /export type ArtifactRelationKind = "member-of" \| "gathers";/)
   assert.match(
     observation,
-    /export type ArtifactRelationTargetKind = "episode" \| "composition" \| "melody" \| "film" \| "artifact-set" \| "artifact";/,
+    /export declare const ARTIFACT_RELATION_KINDS: readonly \["member-of", "gathers"\];/,
+  )
+  assert.match(
+    observation,
+    /export type ArtifactRelationKind = \(typeof ARTIFACT_RELATION_KINDS\)\[number\];/,
+  )
+  assert.match(
+    observation,
+    /export declare const ARTIFACT_RELATION_TARGET_KINDS: readonly \["episode", "composition", "melody", "film", "artifact-set", "artifact"\];/,
+  )
+  assert.match(
+    observation,
+    /export type ArtifactRelationTargetKind = \(typeof ARTIFACT_RELATION_TARGET_KINDS\)\[number\];/,
   )
 
   const block = observation.slice(
@@ -284,9 +297,24 @@ test("renames nothing: the root type name stays open while these axes are added"
   }
 
   // ArtifactKind itself is untouched — no member added, removed, or reordered.
+  //
+  // 0.6.1 derives this type from the ARTIFACT_KINDS array so the value and the
+  // type cannot drift; the declaration is therefore spelled as a const plus a
+  // lookup rather than as a literal union. The guarantee under test is
+  // membership and order, not syntax, so it is asserted where it now lives —
+  // and this is the stronger check, because it also binds the runtime export a
+  // JavaScript consumer reads.
   assert.match(
     observation,
-    /export type ArtifactKind = "audio" \| "transcript" \| "image" \| "text" \| "midi" \| "video" \| "other";/,
+    /export declare const ARTIFACT_KINDS: readonly \["audio", "transcript", "image", "text", "midi", "video", "other"\];/,
+  )
+  assert.match(observation, /export type ArtifactKind = \(typeof ARTIFACT_KINDS\)\[number\];/)
+
+  const { ARTIFACT_KINDS } = await import("../dist/index.js")
+  assert.deepEqual(
+    [...ARTIFACT_KINDS],
+    ["audio", "transcript", "image", "text", "midi", "video", "other"],
+    "ArtifactKind membership or order changed",
   )
 })
 

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/composition",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read gmtermux composition folders and weave them into miadi-chronicle episodes. Reads compositions and authors episode provenance — never rewrites a composition.",
   "publishConfig": {
     "access": "public"
@@ -29,8 +29,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.5.1",
-    "@miadi/inquiry-weave": "^0.6.1",
+    "@miadi/episodic-memory-schema": "^0.5.1 || ^0.6.0",
+    "@miadi/inquiry-weave": "^0.6.3",
     "yaml": "^2.5.0"
   },
   "devDependencies": {

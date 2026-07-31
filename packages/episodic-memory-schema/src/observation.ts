@@ -27,14 +27,32 @@ export interface EpisodeIdentityCandidate {
   value: string
 }
 
-export type ArtifactKind =
-  | "audio"
-  | "transcript"
-  | "image"
-  | "text"
-  | "midi"
-  | "video"
-  | "other"
+/**
+ * The kinds, as a value rather than only as a type.
+ *
+ * A TypeScript union vanishes at compile time. The device side of this contract
+ * — `gmtermux`'s recorder — is plain JavaScript, so a union it cannot import is
+ * a contract it cannot check: a misspelled `"capture"` reaches the manifest and
+ * is indistinguishable from an absence. Every axis below is therefore published
+ * as a frozen array with its type derived FROM the array, so the value and the
+ * type cannot drift apart the way two hand-kept copies would.
+ */
+export const ARTIFACT_KINDS = Object.freeze([
+  "audio",
+  "transcript",
+  "image",
+  "text",
+  "midi",
+  "video",
+  "other",
+] as const)
+
+export type ArtifactKind = (typeof ARTIFACT_KINDS)[number]
+
+/** Narrows an unvalidated string to {@link ArtifactKind}. */
+export function isArtifactKind(value: unknown): value is ArtifactKind {
+  return typeof value === "string" && (ARTIFACT_KINDS as readonly string[]).includes(value)
+}
 
 /**
  * How an artifact came to exist — the axis that says what you must never lose.
@@ -48,7 +66,21 @@ export type ArtifactKind =
  * Flattening these three loses the only property that distinguishes an
  * irreplaceable recording from a file that can be rebuilt on demand.
  */
-export type ArtifactOrigin = "captured" | "derived" | "authored"
+export const ARTIFACT_ORIGINS = Object.freeze(["captured", "derived", "authored"] as const)
+
+export type ArtifactOrigin = (typeof ARTIFACT_ORIGINS)[number]
+
+/**
+ * Narrows an unvalidated string to {@link ArtifactOrigin}.
+ *
+ * This is the guard that matters most: `origin` is the only field saying what
+ * must never be lost, and a value that fails this check must be treated as
+ * unknown — never defaulted to `"derived"`, which would mark an unrepeatable
+ * take as regenerable.
+ */
+export function isArtifactOrigin(value: unknown): value is ArtifactOrigin {
+  return typeof value === "string" && (ARTIFACT_ORIGINS as readonly string[]).includes(value)
+}
 
 /**
  * What a capture records about itself, per `gmtermux/rispecs/recording.spec.md`:
@@ -112,13 +144,21 @@ export interface ArtifactReference {
  * classified — an absence, not an error — and `other` is a set whose source
  * named a kind this list does not carry yet.
  */
-export type ArtifactSetKind =
-  | "inquiry"
-  | "composition"
-  | "episode"
-  | "melody"
-  | "film"
-  | "other"
+export const ARTIFACT_SET_KINDS = Object.freeze([
+  "inquiry",
+  "composition",
+  "episode",
+  "melody",
+  "film",
+  "other",
+] as const)
+
+export type ArtifactSetKind = (typeof ARTIFACT_SET_KINDS)[number]
+
+/** Narrows an unvalidated string to {@link ArtifactSetKind}. */
+export function isArtifactSetKind(value: unknown): value is ArtifactSetKind {
+  return typeof value === "string" && (ARTIFACT_SET_KINDS as readonly string[]).includes(value)
+}
 
 /**
  * A directory that gathers artifacts and carries its own identity.
@@ -169,7 +209,14 @@ export interface EpisodeRelation {
  * Membership direction. Both are carried because a source document states one
  * or the other, and observation does not invent the inverse it did not read.
  */
-export type ArtifactRelationKind = "member-of" | "gathers"
+export const ARTIFACT_RELATION_KINDS = Object.freeze(["member-of", "gathers"] as const)
+
+export type ArtifactRelationKind = (typeof ARTIFACT_RELATION_KINDS)[number]
+
+/** Narrows an unvalidated string to {@link ArtifactRelationKind}. */
+export function isArtifactRelationKind(value: unknown): value is ArtifactRelationKind {
+  return typeof value === "string" && (ARTIFACT_RELATION_KINDS as readonly string[]).includes(value)
+}
 
 /**
  * What can sit on the container end of a membership edge. Composition, Episode,
@@ -177,13 +224,26 @@ export type ArtifactRelationKind = "member-of" | "gathers"
  * root; `artifact-set` covers a gathering whose kind is unclassified, and
  * `artifact` lets a set be a member of another set.
  */
-export type ArtifactRelationTargetKind =
-  | "episode"
-  | "composition"
-  | "melody"
-  | "film"
-  | "artifact-set"
-  | "artifact"
+export const ARTIFACT_RELATION_TARGET_KINDS = Object.freeze([
+  "episode",
+  "composition",
+  "melody",
+  "film",
+  "artifact-set",
+  "artifact",
+] as const)
+
+export type ArtifactRelationTargetKind = (typeof ARTIFACT_RELATION_TARGET_KINDS)[number]
+
+/** Narrows an unvalidated string to {@link ArtifactRelationTargetKind}. */
+export function isArtifactRelationTargetKind(
+  value: unknown,
+): value is ArtifactRelationTargetKind {
+  return (
+    typeof value === "string" &&
+    (ARTIFACT_RELATION_TARGET_KINDS as readonly string[]).includes(value)
+  )
+}
 
 /**
  * The other end of a membership edge.
