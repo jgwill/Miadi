@@ -174,10 +174,13 @@ test("ArtifactOrigin declares the three origins and nothing else", async () => {
 
 test("origin and capture are optional on ArtifactReference; sourceArtifact is unchanged", async () => {
   const observation = await declaration("observation.d.ts")
-  const block = observation.slice(
-    observation.indexOf("interface ArtifactReference"),
-    observation.indexOf("ArtifactSetKind"),
-  )
+  // Anchored AFTER the interface start. The end marker was searched from index 0,
+  // so the first doc-comment anywhere above that happened to name `ArtifactSetKind`
+  // collapsed this block to the empty string and every assertion below passed
+  // vacuously — a test that cannot fail is not protecting anything.
+  const start = observation.indexOf("interface ArtifactReference")
+  const block = observation.slice(start, observation.indexOf("ARTIFACT_SET_KINDS", start))
+  assert.ok(block.length > 0, "the ArtifactReference block must actually be found")
 
   assert.match(block, /\bid: string;/)
   assert.match(block, /\bkind: ArtifactKind;/)
@@ -221,14 +224,17 @@ test("ArtifactSet is a directory with its own identity that gathers members", as
   assert.match(block, /\bmetadata: Record<string, unknown>;/)
   assert.match(block, /kind\?: ArtifactSetKind;/)
   assert.match(block, /origin\?: ArtifactOrigin;/)
+  // 0.7.0. A gathering can name what it came from, the same way a leaf can —
+  // without it, a scene cut from a take on the land had nowhere to say so.
+  assert.match(block, /sourceArtifact\?: string;/)
 })
 
-test("the set spans the whole root: Composition, Episode, Melody and Film are peers", async () => {
+test("the set spans the whole root: Composition, Scene, Episode, Melody and Film are peers", async () => {
   const observation = await declaration("observation.d.ts")
 
   assert.match(
     observation,
-    /export declare const ARTIFACT_SET_KINDS: readonly \["inquiry", "composition", "episode", "melody", "film", "other"\];/,
+    /export declare const ARTIFACT_SET_KINDS: readonly \["inquiry", "composition", "scene", "episode", "melody", "film", "other"\];/,
   )
   assert.match(observation, /export type ArtifactSetKind = \(typeof ARTIFACT_SET_KINDS\)\[number\];/)
 })
@@ -246,7 +252,7 @@ test("ArtifactRelation expresses membership that EpisodeRelation cannot", async 
   )
   assert.match(
     observation,
-    /export declare const ARTIFACT_RELATION_TARGET_KINDS: readonly \["episode", "composition", "melody", "film", "artifact-set", "artifact"\];/,
+    /export declare const ARTIFACT_RELATION_TARGET_KINDS: readonly \["episode", "composition", "scene", "melody", "film", "artifact-set", "artifact"\];/,
   )
   assert.match(
     observation,
