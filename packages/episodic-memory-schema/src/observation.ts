@@ -60,8 +60,17 @@ export function isArtifactKind(value: unknown): value is ArtifactKind {
  * `captured` is unrepeatable: a device, an instant, one chance. A take that is
  * deleted is gone, because the moment it recorded will not happen twice.
  * `derived` is regenerable from something else that is still held — a
- * transcript, a rendered mix, a thumbnail. `authored` was written elsewhere by
- * someone, then brought in: a downloaded deep-search markdown, an imported doc.
+ * transcript, a rendered mix, a thumbnail. `authored` was WRITTEN rather than
+ * captured or generated — composed here by a person or an agent, or written
+ * elsewhere and brought in: an `.abc` melody, a downloaded deep-search markdown,
+ * an imported doc.
+ *
+ * The "brought in" half used to be the whole definition, and that was too narrow
+ * in the direction that mattered most. Composing a melody in this repository
+ * produces a file that is not `captured` (no device, no instant) and not
+ * `derived` (made from no other artifact) — so under the old wording the very
+ * thing this platform exists to make had no origin it could honestly claim.
+ * Found 2026-07-31 by writing one.
  *
  * Flattening these three loses the only property that distinguishes an
  * irreplaceable recording from a file that can be rebuilt on demand.
@@ -106,6 +115,59 @@ export interface CaptureProvenance {
   durationSeconds?: number
   /** Size of the finished file in bytes. */
   bytes?: number
+}
+
+/**
+ * What may be rebuilt, and what may never be.
+ *
+ * THREE states, never a boolean, and the third one is the point. `unknown` is
+ * what an artifact with no recorded `origin` must report — the *provenance
+ * incomplete* state. A boolean forces that case into one bucket or the other,
+ * and whichever way it falls it lies: `false` refuses to clean up things that
+ * are fine, and `true` marks an unrepeatable take as safe to delete. Absence of
+ * evidence is its own answer here and has to survive being read.
+ */
+export const ARTIFACT_REPLACEABILITY = Object.freeze([
+  "irreplaceable",
+  "regenerable",
+  "unknown",
+] as const)
+
+export type ArtifactReplaceability = (typeof ARTIFACT_REPLACEABILITY)[number]
+
+/**
+ * Whether one leaf may be rebuilt. Pure and local — it reads the artifact it is
+ * given and performs no walk; a SET's answer is computed by walking members and
+ * `sourceArtifact` edges, and any member reporting `unknown` makes the whole set
+ * `unknown` rather than the optimistic answer.
+ *
+ * - `captured` is irreplaceable, always. A device, an instant, one chance.
+ * - `authored` is irreplaceable UNLESS it names a `sourceArtifact` — an authored
+ *   file that was brought in from something still held can be brought in again;
+ *   one composed here cannot.
+ * - `derived` is regenerable, which is the whole meaning of the word.
+ * - Absent origin is `unknown`. Never guess it from the file extension.
+ *
+ * Written 2026-07-31 after composing a melody exposed the hole. The rule this
+ * platform had adopted — "a set is unrepeatable exactly when it transitively
+ * contains a `captured` leaf" — walks a melody folder, finds an `.abc` and its
+ * renders, counts zero captured leaves, and reports the set safe to regenerate.
+ * The `.abc` is the only thing in it that cannot be remade. The rule was right
+ * about recordings and exactly wrong about the composed work this exists for.
+ */
+export function artifactReplaceability(
+  artifact: Pick<ArtifactReference, "origin" | "sourceArtifact">,
+): ArtifactReplaceability {
+  switch (artifact.origin) {
+    case "captured":
+      return "irreplaceable"
+    case "derived":
+      return "regenerable"
+    case "authored":
+      return artifact.sourceArtifact ? "regenerable" : "irreplaceable"
+    default:
+      return "unknown"
+  }
 }
 
 export interface ArtifactReference {
