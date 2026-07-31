@@ -10,6 +10,9 @@ allowBuilds:
   core-js-pure: true
   esbuild: true
   koffi: true
+  # Its only install script is a postinstall that prints a GitHub-star request.
+  # Nothing is built, so nothing is lost by denying it.
+  midi-writer-js: false
   node-pty: true
   protobufjs: true
   sharp: true
