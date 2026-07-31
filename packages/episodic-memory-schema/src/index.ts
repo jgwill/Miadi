@@ -23,3 +23,15 @@ export {
   observationId,
   pathBasename,
 } from "./adapters/common.js"
+
+/**
+ * Artifact identity derived from the artifact itself, so a take has a name
+ * before any manifest gives it one. Document-derived ids are unchanged.
+ */
+export {
+  stableArtifactId,
+  tryStableArtifactId,
+  isStableArtifactId,
+  captureStableKey,
+} from "./adapters/common.js"
+export type { StableArtifactIdInput } from "./adapters/common.js"

@@ -36,12 +36,123 @@ export type ArtifactKind =
   | "video"
   | "other"
 
+/**
+ * How an artifact came to exist — the axis that says what you must never lose.
+ *
+ * `captured` is unrepeatable: a device, an instant, one chance. A take that is
+ * deleted is gone, because the moment it recorded will not happen twice.
+ * `derived` is regenerable from something else that is still held — a
+ * transcript, a rendered mix, a thumbnail. `authored` was written elsewhere by
+ * someone, then brought in: a downloaded deep-search markdown, an imported doc.
+ *
+ * Flattening these three loses the only property that distinguishes an
+ * irreplaceable recording from a file that can be rebuilt on demand.
+ */
+export type ArtifactOrigin = "captured" | "derived" | "authored"
+
+/**
+ * What a capture records about itself, per `gmtermux/rispecs/recording.spec.md`:
+ * "the filename, the instants it started and stopped, its duration in seconds,
+ * its size, and the device that made it."
+ *
+ * An audio take is the sharpest case of this shape, not its only one — a camera
+ * roll, a film take, and a live MIDI performance are all a device, an instant,
+ * and one chance. Nothing here is specific to audio.
+ *
+ * Every field is optional because provenance is observed, not demanded. A take
+ * whose device is unknown is still a take; an absent field is an absence, not
+ * an error, and must not be filled in with a guess.
+ */
+export interface CaptureProvenance {
+  /** The device that made the capture, as it named itself. */
+  device?: string
+  /** ISO 8601 instant the capture began. */
+  startedAt?: string
+  /** ISO 8601 instant the capture finished. */
+  stoppedAt?: string
+  /** Duration of the finished take. Segments joined by a pause are one duration. */
+  durationSeconds?: number
+  /** Size of the finished file in bytes. */
+  bytes?: number
+}
+
 export interface ArtifactReference {
   id: string
   kind: ArtifactKind
   relativePath: string
   label?: string
+  /**
+   * The derived-from pointer: the artifact this one was made from. This is the
+   * `origin: "derived"` lineage edge — a transcript points at the audio it was
+   * transcribed from, a mixdown at its session. Absent on a `captured` artifact,
+   * which was made from a moment rather than from another artifact.
+   */
   sourceArtifact?: string
+  /**
+   * How this artifact came to exist. Absent means unknown — an absence, not an
+   * error. Sources predating this field say nothing about origin, and a reader
+   * must not infer one from the file extension.
+   */
+  origin?: ArtifactOrigin
+  /**
+   * Capture provenance, meaningful when `origin` is `"captured"`. Absent on a
+   * derived or authored artifact, and absent on a capture whose source document
+   * never recorded it.
+   */
+  capture?: CaptureProvenance
+  metadata: Record<string, unknown>
+}
+
+/**
+ * What a set gathers.
+ *
+ * Composition, Episode, Melody and Film are siblings at the same level — none is
+ * an extension of another, and none is a special case of a recording. `inquiry`
+ * is the IAIP folder. Absent means the gathering was observed without being
+ * classified — an absence, not an error — and `other` is a set whose source
+ * named a kind this list does not carry yet.
+ */
+export type ArtifactSetKind =
+  | "inquiry"
+  | "composition"
+  | "episode"
+  | "melody"
+  | "film"
+  | "other"
+
+/**
+ * A directory that gathers artifacts and carries its own identity.
+ *
+ * A set is the same concept as a leaf artifact at a larger scale: an IAIP
+ * inquiry folder (`ep<NNN>-<slug>-<YYMMDD>-<uuid>`), a composition folder, a
+ * melody, and a film are all sets — things you can point at, relate, and lose.
+ * Nothing here is shaped around audio; a film set is not a recording with extra
+ * fields, it is a peer.
+ *
+ * Members are held as artifact ids rather than inlined references, so a set can
+ * name an artifact that a different document observed — and so a set can hold
+ * another set, ids being uniform across both scales.
+ *
+ * Observation only: nothing here scans a filesystem to discover members.
+ */
+export interface ArtifactSet {
+  id: string
+  /** Directory name as it appears on disk — the inquiry vessel's own name. */
+  name: string
+  /** Short stable name when the directory name is not itself one. */
+  slug?: string
+  /** Path to the directory, relative to the observed root. */
+  relativePath: string
+  kind?: ArtifactSetKind
+  /** How the gathering came to exist; same axis and same absence rule as a leaf. */
+  origin?: ArtifactOrigin
+  label?: string
+  /**
+   * Artifact ids gathered here. An empty array is meaningful: `scaffoldVessel`
+   * creates a named, empty inquiry directory on purpose, and that emptiness is
+   * the state of the inquiry, not missing data.
+   */
+  members: string[]
   metadata: Record<string, unknown>
 }
 
@@ -51,6 +162,56 @@ export interface EpisodeRelation {
   id: string
   kind: EpisodeRelationKind
   target: EpisodeIdentityCandidate
+  metadata?: Record<string, unknown>
+}
+
+/**
+ * Membership direction. Both are carried because a source document states one
+ * or the other, and observation does not invent the inverse it did not read.
+ */
+export type ArtifactRelationKind = "member-of" | "gathers"
+
+/**
+ * What can sit on the container end of a membership edge. Composition, Episode,
+ * Melody and Film are named at the same level because they are peers under one
+ * root; `artifact-set` covers a gathering whose kind is unclassified, and
+ * `artifact` lets a set be a member of another set.
+ */
+export type ArtifactRelationTargetKind =
+  | "episode"
+  | "composition"
+  | "melody"
+  | "film"
+  | "artifact-set"
+  | "artifact"
+
+/**
+ * The other end of a membership edge.
+ *
+ * `id` is present when the target is already an observed artifact, set, or node;
+ * `identity` carries an unresolved episode candidate instead. Both may be
+ * absent-but-one: a target naming neither identifies nothing, which callers
+ * should diagnose rather than store.
+ */
+export interface ArtifactRelationTarget {
+  kind: ArtifactRelationTargetKind
+  id?: string
+  identity?: EpisodeIdentityCandidate
+}
+
+/**
+ * An artifact ↔ container edge, which `EpisodeRelation` cannot express: that
+ * relation targets an episode identity from an episode, so it has no way to say
+ * "this recording belongs to that composition".
+ *
+ * A pure observation concern — reading an edge a source stated. No I/O.
+ */
+export interface ArtifactRelation {
+  id: string
+  kind: ArtifactRelationKind
+  /** The artifact or artifact-set this edge starts from, by id. */
+  artifactId: string
+  target: ArtifactRelationTarget
   metadata?: Record<string, unknown>
 }
 
@@ -118,6 +279,17 @@ export interface EpisodeObservation {
   sourceMetadata: EpisodeSourceMetadata
   artifacts: ArtifactReference[]
   relations: EpisodeRelation[]
+  /**
+   * Sets observed in the source. Absent means the source named no gathering —
+   * an absence, not an empty result. The adapters in this package do not infer
+   * sets from directory shape, so today only callers supply these.
+   */
+  artifactSets?: ArtifactSet[]
+  /**
+   * Membership edges the source stated. Absent means none were stated; it is
+   * never a claim that an artifact belongs nowhere.
+   */
+  artifactRelations?: ArtifactRelation[]
   diagnostics: CompatibilityDiagnostic[]
   /** Present only for sources carrying musical metadata. */
   musical?: CompositionMusicalMetadata
