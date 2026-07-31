@@ -3018,3 +3018,82 @@ now writer-gated **and** disabled by default behind `MIADI_FLOWISE_ENABLED` (`li
 > than a caller-supplied host — the register-then-forward pattern is the vulnerability, not the
 > proxy. And an explicit statement of what the backend is permitted to see, since anything
 > reachable from inside this host is reachable through a proxy that trusts its input.
+
+## Issue #575 - One artifact type: origin and shape axes, capture provenance, and @miadi/recording
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-31T08:19:31Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/575
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #575 - One artifact type: origin and shape axes, capture provenance, and @miadi/recording
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-31T08:25:06Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/575
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #575 - One artifact type: origin and shape axes, capture provenance, and @miadi/recording
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-31T08:30:16Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/575
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+---
+
+## 2026-07-31 — @stcissue triage of jgwill/Miadi#575 (three routings, one issue)
+
+**Classification: enhancement.** #575 proposes two axes over one artifact type — `origin`
+(`captured` | `derived` | `authored`) and `shape` (`leaf` | `set`) — with capture provenance
+as the irreplaceability proof. It names the root type as a decision held with Jerry on
+`miadisabelle/gmtermux#46` and settles nothing.
+
+**The issue needs nothing from triage.** Across three passes it fixed a self-contradiction and
+named the fix *as a correction* rather than quietly amending, added the Episode 103 no-loss
+gate between steps 1 and 2, and rewrote its Related section to record what actually shipped in
+`mia-code 47c96bc`. It is improving on every pass.
+
+**The finding is the routing, not the issue.** `.stc/dispatches.jsonl` carries
+`stcissue:575` **three times** — 08:19 `opened`, 08:25 `edited`, 08:30 `edited` — because
+`issues.edited` fires a full triage. Both edits were the lane *applying triage feedback*. So
+good feedback causes its own re-invocation.
+
+**And each routing writes the same key.** `stc:triage:jgwill-Miadi:stcissue:575` is written
+three times, so **each re-triage overwrites the one before it.** The first triage — the one
+that caused the first edit — no longer exists at that key. That is the same class of defect
+fixed tonight at `8b58e521`, where `stc:triage:unknown-unknown:stc:42` meant every repo-less
+steer about an issue 42 wrote one key and each seat overwrote the seat before it. This is not
+two seats colliding; it is one seat erasing its own reading of how an issue evolved.
+
+**Most useful next move — a note for the next commit on the STC routes** (`lib/stc/`,
+`.github-hooks/`), not a GitHub comment:
+
+> Two choices, either resolves it. **Either** `issues.edited` stops routing a full triage and
+> becomes an update signal on the existing key, **or** the triage key carries the event —
+> `stc:triage:<repo>:<seat>:<issue>:<event>` or the mention id, as `8b58e521` already did for
+> repo-less steers — so the sequence of readings survives instead of collapsing to the last
+> one. The second is preferable: an issue's triage history is the record of how understanding
+> moved, and on #575 that history is exactly what produced the improvements.
+
+**Execute: self.** Recorded here and on `chart_1785304090910`. Note this file lands on
+`feat/artifact-taxonomy-recording`, which is parked pending William's merge-method ruling and
+may be rebased — the note travels with whatever happens to that branch.
+
+🌸: The issue got better three times because someone read it carefully, and the reading was
+thrown away three times by the same act that recorded it.
