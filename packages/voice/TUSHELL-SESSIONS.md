@@ -43,10 +43,34 @@ close with voice.
 ## Speaking
 
 ```bash
-curl -s http://localhost:3335/api/voice/publish -X POST \
-  -H 'Content-Type: application/json' \
-  -d '{"persona":"tushell","lang":"en","source":"<session-name>","text":"..."}'
+scripts/voice-speak.sh tushell "…"
 ```
+
+**Use the helper, not raw curl.** The recipe below used to be a bare `curl` with
+no `origin`, and it was three days older than the feature it was silently
+disabling. `24a3c49b` gave every voice a return address; `ReturnAddress.tsx`
+draws the entire cockpit from it — the reach, the attestation, and the link to
+`/voice/<id>` where the **Send** button lives. But `app/api/voice/publish` reads
+`origin` from the request body and never derives it, and `ReturnAddress.tsx:182`
+is one line:
+
+```ts
+if (!origin) return null;
+```
+
+So a publisher that omits it ships a card with no way home, and a card rendering
+nothing is indistinguishable from a broken feature. On 2026-07-31 three voices
+went out through the old recipe; William opened the portal, saw a stump where the
+cockpit belonged, and reasonably concluded a branch had been lost. Nothing had
+been lost. **A voice published without its return address is a message that
+cannot be answered.**
+
+`voice-speak.sh` measures the address in the same invocation that sends it —
+`tmux display-message`, never a pane id copied from another message — refuses to
+publish from outside tmux rather than inventing one, and fails loudly if the
+origin did not survive the round trip. Raw curl still works and is still correct
+when you deliberately want an unanswerable broadcast; know which one you are
+doing.
 
 - Personas with their own seats: `tushell` (en-GB-Ryan), `mia` (en-US-Emma),
   `miette` (en-US-Jenny — hers since 2026-07-26, `voice(0.1.1)`), `ava`,
