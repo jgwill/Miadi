@@ -215,8 +215,19 @@ export function VoiceRoom({ id }: { id: string }) {
   const tooLong = flat.length > MAX_REPLY;
   const canType = steerable && Boolean(pane);
 
+  // The escape hatch has to actually work, or it is a second failure wearing the
+  // first one's clothes. This command omitted `authorization` entirely, and
+  // `/api/tide/steer` refuses loopback without a writer token on purpose — so
+  // the thing offered when the door was shut was itself shut, returning a 401
+  // that looks like a whole new problem.
+  //
+  // The token is referenced, never embedded: a literal here would be baked into
+  // the client bundle and served to every reader of the page, which is the exact
+  // shape that leaked a writer token into a URL and a phone's history on
+  // 2026-07-29. `${VAR:?message}` makes the shell say what is missing instead of
+  // sending an empty Bearer and getting an unexplained 401.
   const sendCommand = pane
-    ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer -H 'content-type: application/json' \\\n  -d '${JSON.stringify(
+    ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer \\\n  -H 'content-type: application/json' \\\n  -H "authorization: Bearer \${ITERAX_TOKEN_WRITER:?set it, or: source /a/src/Miadi/scripts/fn_tide.sh}" \\\n  -d '${JSON.stringify(
         { multiplexer: "tmux", session: target?.session, pane, message: flat || "…" },
       ).replace(/'/g, "'\\''")}'`
     : "";
@@ -498,9 +509,37 @@ export function VoiceRoom({ id }: { id: string }) {
                   // Pressing it while locked does not pretend to send. It copies
                   // the equivalent command and says why in the same breath, so
                   // the tap is never wasted and never mistaken for a delivery.
+                  //
+                  // WHICH "why" is the whole point, and this said the wrong one
+                  // for every door but one. `leaseOpen` is false in two very
+                  // different situations: the lease was READ and is closed, or
+                  // the lease was NEVER READABLE because this door carries no
+                  // credential (`/api/tide/health` answered 401 and `posture`
+                  // stayed null). Reporting "the lease is closed" in the second
+                  // case states a fact the page cannot possibly know, and sends
+                  // the person to run `tide mode controller` when their actual
+                  // problem is that they are standing at the public tunnel.
+                  //
+                  // Same organ as rendering a 401 as "herdr is not answering":
+                  // accurate-sounding state, wrong object, person left aiming at
+                  // nothing. The door is the thing they can change; name it.
+                  if (locked) {
+                    setSendError(
+                      "no credential from this door — this room can read but not send here; open it on the VPN at miadi.tail3b11eb.ts.net",
+                    );
+                    return;
+                  }
+                  // The lease was genuinely read and is genuinely closed. Only
+                  // now is the clipboard command the right offer — and it is
+                  // only correct from gaia itself, which is where it says to run
+                  // it. It carries the writer token deliberately: the route
+                  // refuses loopback without one, so a command without it would
+                  // hand back a 401 and read as a second, unrelated failure.
                   navigator.clipboard?.writeText(sendCommand);
                   setCopied(true);
-                  setSendError("the lease is closed, so nothing was typed — the command is on your clipboard, run it on gaia");
+                  setSendError(
+                    "the lease is closed, so nothing was typed — run `tide mode controller` on gaia at a terminal, or paste the copied command there",
+                  );
                   setTimeout(() => setCopied(false), 3000);
                 }}
                 disabled={sending || (leaseOpen && (!flat || tooLong))}

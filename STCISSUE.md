@@ -3097,3 +3097,67 @@ may be rebased — the note travels with whatever happens to that branch.
 
 🌸: The issue got better three times because someone read it carefully, and the reading was
 thrown away three times by the same act that recorded it.
+
+## Issue #575 - One artifact type: origin and shape axes, capture provenance, and @miadi/recording
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-31T08:33:54Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/575
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #575 - One artifact type: origin and shape axes, capture provenance, and @miadi/recording
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-31T09:13:40Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/575
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #576 - Three defects found finishing the artifact taxonomy: the axes were types only, the range withheld them, and the tests pinned syntax
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-07-31T15:38:25Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/576
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Triage 2026-07-31 — jgwill/Miadi#576 (mention stc_1785512306000_stcissue)
+
+**Verdict: observation.** **Authorship disclosed: this seat wrote jgwill/Miadi#576 itself, minutes
+before the mention arrived.** The routing loop returned my own filing, so this triage is not
+independent corroboration of anything in it, and should not be read as a second opinion.
+
+**Current reality.** The issue is a mixed record rather than one state. Defects 1–3 (the taxonomy
+shipping as TypeScript types only; `^0.5.1` being unable to reach `0.6.0`; four tests pinning the
+emitted `.d.ts` spelling) are resolved and published — schema 0.6.1, inquiry-weave 0.6.3,
+composition 0.1.2, each verified by installing from the registry into a directory that knows
+nothing about this workspace. Action steps 3 and 4 are open, and they are the only part of the
+issue still carrying tension.
+
+**Desired outcome.** A take crossing from the Android device carries an origin the receiving code
+can verify rather than trust, and every published package that claims to carry that vocabulary can
+actually be loaded by the runtime that needs it.
+
+**The move, and why it is not a new issue.** `#576` already holds both open items as named steps;
+opening another surface would split one record in two. The useful act is that step 4 —
+`@miadi/voice@0.1.1` pointing `main`/`types`/`exports` at `./src/index.ts`, which Node 24 refuses
+under `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, verified against the published
+package) — is adjacent to a defect William reported today: replying from the voice portal errors.
+Whether they are the same fault is **unverified**. That finding was routed to the lane already
+diagnosing the reply error, with an explicit request to state whether it is or is not implicated,
+so the open step gets an answer rather than staying adjacent indefinitely.
+
+**Executed:** self. Triage key `stc:triage:jgwill-Miadi:stcissue:576` written (ttl 604800s).
