@@ -176,6 +176,10 @@ export async function POST(request: Request) {
       triageKey: vars.triageKey,
       workspacePath: vars.workspacePath,
       workspaceExists: vars.workspaceExists,
+      // The composed, honest sentence — including the case where nothing was
+      // resolved and therefore nothing was checked. The UI must render this
+      // rather than inferring "missing" from workspaceExists !== 'true'.
+      workspaceClause: vars.workspaceClause,
       unresolved,
       warnings,
     });

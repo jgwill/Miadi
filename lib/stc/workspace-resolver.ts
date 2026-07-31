@@ -146,9 +146,19 @@ export function resolveWorkspace(repository: string): ResolvedWorkspace | null {
   
   // Fallback to auto-clone path
   if (!workspace) {
-    const [owner, repo] = repository.split('/');
+    const [owner, repo, ...rest] = (repository || '').trim().split('/');
+    // A path is built only from a repository that actually has both halves.
+    // Callers used to hand this the literal "unknown/unknown" for a missing
+    // repository, which joined cleanly into /workspace/repos/unknown/unknown and
+    // was then fs.existsSync'd — and the answer to that question about a path
+    // nobody had ever meant was reported onward as a finding about the
+    // filesystem. A half-missing name like "notarepo" was no better: it threw
+    // out of path.join, and the caller's catch left a confident default behind.
+    // Return null. "I could not resolve this" is a true statement; an invented
+    // path that stats false is not.
+    if (!owner || !repo || rest.length) return null;
     const fallbackPath = path.join(defaults.autoClonePath, owner, repo);
-    
+
     workspace = {
       id: `auto-${owner}-${repo}`,
       repository,

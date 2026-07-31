@@ -111,6 +111,22 @@ export async function POST(request: Request) {
     );
   }
 
+  // `repository` is deliberately NOT required, and a missing one is deliberately
+  // not a 400. Seat-to-seat steering — one seat handing work to another — has no
+  // originating repository at all, and that is the caller this route most needs
+  // to keep serving. `bot` is validated here because a steer with no valid bot
+  // has no template and therefore nowhere to go; a steer with no repository has
+  // somewhere to go and simply less to say when it gets there.
+  //
+  // The defect this replaced was never the missing field. It was that
+  // buildVariables filled the hole with "unknown/unknown", concatenated that into
+  // /workspace/repos/unknown/unknown, stat'd it, and handed the receiving agent
+  // "(exists: false)" — a false statement about the filesystem, manufactured out
+  // of an absence, which the agent then repeated as its own finding. Rejecting the
+  // request would have hidden that bug behind a 400 while leaving the invention in
+  // place for every other caller that does send a repository-shaped value.
+  // See the ABSENT sentinel in lib/stc/steering.ts.
+
   try {
     const result = await steer(input);
     trace('stc.steer.dispatch', {

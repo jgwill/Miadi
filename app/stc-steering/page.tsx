@@ -81,7 +81,10 @@ interface PreviewState {
   maxChars: number;
   triageKey: string;
   workspacePath: string;
+  /** 'true' | 'false' | 'unchecked' — 'unchecked' means no path was ever built,
+   *  so there is nothing to report as present or missing. */
   workspaceExists: string;
+  workspaceClause?: string;
   warnings: string[];
   unresolved: string[];
 }
@@ -547,7 +550,16 @@ export default function STCSteeringPage() {
                 <div className="bg-amber-900/20 border border-amber-700/30 rounded p-3">
                   <p className="text-xs text-amber-400 font-medium mb-1">📍 Resolved workspace</p>
                   <p className="text-sm text-gray-300 font-mono break-all">
-                    {preview.workspacePath || '—'} {preview.workspaceExists === 'true' ? '✅' : '⚠️ missing'}
+                    {/* Three states, not two. `workspaceExists !== 'true'` used to
+                        render "⚠️ missing" — a claim that a directory is absent —
+                        even when no path had been built and fs was never asked.
+                        'unchecked' shows the composed clause instead, which says
+                        what actually happened. */}
+                    {preview.workspaceExists === 'true'
+                      ? `${preview.workspacePath} ✅`
+                      : preview.workspaceExists === 'false'
+                        ? `${preview.workspacePath} ⚠️ path does not exist`
+                        : preview.workspaceClause || 'not resolved — nothing was checked'}
                   </p>
                 </div>
               </div>

@@ -270,6 +270,43 @@ function slug(value: string): string {
   return (value || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'unknown';
 }
 
+/**
+ * Rendered wherever a field was not supplied.
+ *
+ * THE RULE THIS ENFORCES: never build a path, a URL, or a key out of a
+ * placeholder, and never report the result of inspecting something built that
+ * way. If a field is absent, say it is absent.
+ *
+ * What it cost to learn: a seat-to-seat steer carrying no `repository` used to
+ * default to the literal "unknown/unknown". That string then split into
+ * owner="unknown"/repo="unknown", joined into /workspace/repos/unknown/unknown,
+ * got fs.existsSync'd, and the receiving agent was handed
+ * "workspace /workspace/repos/unknown/unknown (exists: false)" — which it read,
+ * correctly, as a finding, and reported onward as "that directory still does not
+ * exist". A missing input had become a false statement about the filesystem.
+ *
+ * Why a sentinel here and an empty string elsewhere: `issueNumber` and
+ * `issueTitle` already render absent-as-empty (see below), and a blank slot
+ * after "#" or between quotes reads as absent to a human. "repo " and "by "
+ * do not — they read as a truncated line, i.e. as a bug in the renderer rather
+ * than as a fact about the message. `repository` additionally becomes a triage
+ * key segment and a dispatch-log field, where blank is indistinguishable from a
+ * write that went wrong. The sentinel contains a space and parentheses, so it
+ * can never be mistaken for a repository, a login, or a path, and anything that
+ * does paste it into a path fails visibly instead of resolving to a lie.
+ */
+export const ABSENT = '(none given)';
+
+/** A repository is only usable for deriving a path, a URL, or an owner/repo
+ *  pair when it actually has both halves. "notarepo" and "" do not, and the old
+ *  destructuring default silently supplied "unknown" for whichever half was
+ *  missing. Returns null rather than guessing. */
+export function parseRepository(value: string | undefined | null): { owner: string; repo: string } | null {
+  const [owner, repo, ...rest] = (value || '').trim().split('/');
+  if (!owner || !repo || rest.length) return null;
+  return { owner, repo };
+}
+
 export function buildTriageKey(
   prefix: string,
   repository: string,
@@ -286,7 +323,7 @@ export const STEER_VARIABLES = [
   'repository', 'owner', 'repo',
   'issueNumber', 'issueTitle', 'issueUrl', 'prNumber', 'number', 'subject',
   'commentBody', 'author', 'eventType', 'action', 'context',
-  'workspacePath', 'workspaceExists',
+  'workspacePath', 'workspaceExists', 'workspaceClause',
   'mentionId', 'triageKey', 'triageHelper', 'triageTtl', 'timestamp',
 ] as const;
 
@@ -296,22 +333,54 @@ export function buildVariables(
   tpl: SteerTemplate,
   config: SteeringConfig,
 ): Record<string, string> {
-  const repository = input.repository || 'unknown/unknown';
-  const [owner = 'unknown', repo = 'unknown'] = repository.split('/');
+  // DECISION: a steer with no repository is ACCEPTED and rendered honestly — it is
+  // not a 400. Seat-to-seat steering is a first-class caller here and genuinely has
+  // no originating repository; refusing it would delete a working use to fix a
+  // rendering bug. What was wrong was never the missing field, it was the invention
+  // that filled the hole. So: keep accepting the input, and stop lying about it.
+  const givenRepository = (input.repository || '').trim();
+  const parsedRepo = parseRepository(givenRepository);
+  // Display the repository VERBATIM when one was given — even a malformed one, so
+  // the operator sees what they actually sent — and the sentinel when none was.
+  // Never a synthesised owner/repo pair.
+  const repository = givenRepository || ABSENT;
+  const owner = parsedRepo?.owner ?? ABSENT;
+  const repo = parsedRepo?.repo ?? ABSENT;
   const issueNumber = input.issueNumber != null ? String(input.issueNumber) : '';
   const prNumber = input.prNumber != null ? String(input.prNumber) : '';
   const mentionId = input.mentionId || `steer_${Date.now()}_${bot}`;
 
-  let workspacePath = '';
-  let workspaceExists = 'false';
-  try {
-    const resolved = resolveWorkspace(repository);
-    if (resolved) {
-      workspacePath = resolved.workspace.localPath;
-      workspaceExists = resolved.exists ? 'true' : 'false';
+  // Three states, kept distinct on purpose. `workspaceExists` used to be seeded
+  // 'false' and only overwritten on success, so EVERY failure to resolve — a null
+  // return, a thrown path.join on a half-missing repo — rendered as the definite
+  // claim "exists: false". A non-answer was being reported as a negative finding.
+  // 'unchecked' is now the only thing written when nothing was stat'd, and 'false'
+  // is written only after fs actually answered.
+  let workspacePath = ABSENT;
+  let workspaceExists = 'unchecked';
+  let workspaceClause: string;
+  if (!parsedRepo) {
+    workspaceClause = givenRepository
+      ? `workspace not resolved — repository "${givenRepository}" is not owner/repo, so no path was built and nothing was checked`
+      : 'workspace not resolved — no repository was given, so no path was built and nothing was checked';
+  } else {
+    let resolutionError: string | null = null;
+    try {
+      const resolved = resolveWorkspace(givenRepository);
+      if (resolved) {
+        workspacePath = resolved.workspace.localPath;
+        workspaceExists = resolved.exists ? 'true' : 'false';
+      } else {
+        resolutionError = 'no workspace mapping and no auto-clone path could be derived';
+      }
+    } catch (error) {
+      // Resolution is a convenience for the prompt; never fail a dispatch on it.
+      // But a swallowed error must not leave behind a confident-looking default.
+      resolutionError = error instanceof Error ? error.message : String(error);
     }
-  } catch {
-    // Resolution is a convenience for the prompt; never fail a dispatch on it.
+    workspaceClause = resolutionError
+      ? `workspace not resolved for ${givenRepository} (${resolutionError}) — nothing was checked`
+      : `workspace ${workspacePath} (exists: ${workspaceExists})`;
   }
 
   // "0" means "absent" here, not "issue zero": the webhook hooks default a
@@ -320,8 +389,20 @@ export function buildVariables(
   // silently overwrote. Fall through to the mention id, which is unique.
   const realIssue = issueNumber && issueNumber !== '0' ? issueNumber : '';
   const realPr = prNumber && prNumber !== '0' ? prNumber : '';
-  const discriminator = realIssue || realPr || mentionId;
-  const triageKey = buildTriageKey(config.defaults.triageKeyPrefix, repository, bot, discriminator);
+  // A bare number identifies nothing without a repository — "issue 42" of WHAT.
+  // With the old "unknown/unknown" segment, every repository-less steer about an
+  // issue 42, from any seat, wrote the SAME key stc:triage:unknown-unknown:stc:42
+  // and destroyed the previous answer. Same reasoning as the `0` case above: when
+  // the value cannot identify, fall through to the mention id, which is unique.
+  const discriminator = parsedRepo ? realIssue || realPr || mentionId : mentionId;
+  // 'no-repo' rather than a slugged sentinel: it is a deliberate namespace for
+  // steers that have no repository, not a stand-in for one we failed to learn.
+  const triageKey = buildTriageKey(
+    config.defaults.triageKeyPrefix,
+    parsedRepo ? givenRepository : 'no-repo',
+    bot,
+    discriminator,
+  );
 
   const helper = config.defaults.triageHelper;
   const triageHelper = path.isAbsolute(helper) ? helper : path.join(process.cwd(), helper);
@@ -340,13 +421,20 @@ export function buildVariables(
     // number — the key builder below already knew better; the display did not.
     issueNumber: realIssue,
     issueTitle: input.issueTitle || '',
+    // Only synthesise a URL from a repository that exists as a repository. With
+    // the old default this produced https://github.com/unknown/unknown/issues/42
+    // — well-formed, clickable, fetchable, and pointing at nothing. An agent
+    // cannot tell a fabricated URL from a real one by looking at it. Empty is the
+    // established way this file renders "nothing to show" for a link.
     issueUrl:
       input.issueUrl ||
-      (realIssue
-        ? `https://github.com/${repository}/issues/${realIssue}`
-        : realPr
-          ? `https://github.com/${repository}/pull/${realPr}`
-          : ''),
+      (!parsedRepo
+        ? ''
+        : realIssue
+          ? `https://github.com/${givenRepository}/issues/${realIssue}`
+          : realPr
+            ? `https://github.com/${givenRepository}/pull/${realPr}`
+            : ''),
     prNumber: realPr,
     /** Whichever number this event is actually about. Use this in prompts:
      *  a pull_request event has no issue number and an issues event has no PR
@@ -355,12 +443,17 @@ export function buildVariables(
     /** "issue" or "pull request", so a prompt can say which it received. */
     subject: realIssue ? 'issue' : realPr ? 'pull request' : 'mention',
     commentBody: (input.commentBody || '').trim(),
-    author: input.author || 'unknown',
-    eventType: input.eventType || 'manual',
+    // "by unknown" reads as an attribution to someone; it is not one. Likewise
+    // "manual/" asserted that a human typed this, when the truth was simply that
+    // the sender did not say. `source` already records how it arrived and is not
+    // guessed — these two are, so they say so.
+    author: input.author || ABSENT,
+    eventType: input.eventType || ABSENT,
     action: input.action || '',
     context: input.context || '',
     workspacePath,
     workspaceExists,
+    workspaceClause,
     mentionId,
     triageKey,
     triageHelper,
@@ -518,6 +611,13 @@ export function recentlyDispatched(
   nowMs: number,
 ): DispatchRecord | null {
   if (!(DEBOUNCE_MS > 0)) return null;
+  // Identity requires a repository. Two unrelated steers that both lack one are
+  // not the same steer — but they used to compare equal, because both carried the
+  // same invented "unknown/unknown". Coalescing on a placeholder would suppress a
+  // real message on the strength of a value nobody supplied. Refusing to suppress
+  // is the recoverable direction: a duplicate wake costs a turn, a destroyed steer
+  // costs the message.
+  if (!parseRepository(repository)) return null;
   for (const r of readDispatches(60)) {
     if (!r.dispatched || r.dryRun) continue;
     if (r.bot !== bot || r.repository !== repository) continue;
