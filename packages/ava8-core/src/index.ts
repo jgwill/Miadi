@@ -1,0 +1,64 @@
+/**
+ * `@miadi/ava8-core` — the headless music layer absorbed from `jgwill/Ava8@3cf080a`.
+ *
+ * No `window`, no `document`, no React. The only runtime dependency is
+ * `midi-writer-js`, and it is reached through a dynamic `import()` inside
+ * `notesToMidiBytes` — evaluating this module touches nothing outside the
+ * package, so a plain browser page can import it. Everything reachable from
+ * this module is part of the frozen absorption contract in
+ * `packages/ava8/rispecs/ABSORPTION-CONTRACT.md`.
+ */
+
+export type {
+  Ava8Glyph,
+  Ava8Instrument,
+  Ava8MusicData,
+  Ava8Envelope,
+  Ava8Effects,
+  Ava8Filter,
+  Ava8OscillatorType,
+} from './types.js'
+
+export {
+  Ava8Error,
+  InvalidNoteError,
+  UnknownGlyphError,
+  InvalidMusicDataError,
+  UnsupportedAbcError,
+  MidiWriterUnavailableError,
+} from './errors.js'
+
+export type { AbcTuneInfo, AbcHeaderField } from './abc.js'
+export {
+  parseAbcHeaders,
+  abcTitle,
+  setAbcHeader,
+  normalizeAbc,
+  validateAbc,
+  splitAbcTunes,
+  joinAbcTunes,
+} from './abc.js'
+
+export type { AbcNotesOptions } from './abc-notes.js'
+export { abcBodyToNotes, abcKeyAccidentals } from './abc-notes.js'
+
+export type { NoteOnset, NoteTimelineOptions } from './timeline.js'
+export { noteTimeline, timelineDurationMs, noteAtMs } from './timeline.js'
+
+export { noteToMidiNumber, midiNumberToNote, noteToFrequency, transposeNote, midiRange } from './notes.js'
+
+export type { MidiRenderOptions, NoteSpec } from './midi.js'
+export { notesToMidiBytes } from './midi.js'
+
+export { instruments, getInstrumentById, instrumentMidiProgram } from './instruments.js'
+
+export type { TempoName } from './tempo.js'
+export { tempoLimits, tempoName, clampTempo } from './tempo.js'
+
+export { glyphs, getGlyph, glyphIds, nextGlyph, glyphInstrumentSettings } from './glyphs.js'
+
+export type { Ava8Config, Ava8TempoRange } from './config.js'
+export { ava8Config, loadMusicData, resetMusicData, defaultMusicData } from './config.js'
+
+export type { Symphony, SymphonyMovement } from './symphony.js'
+export { buildSymphony, symphonyToAbc, symphonyDurationBeats } from './symphony.js'

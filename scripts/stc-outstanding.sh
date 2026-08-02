@@ -88,18 +88,39 @@ done <<< "$DEL"
 
 # ── drafts nobody sent ────────────────────────────────────────────────
 # A draft is text a human was meant to send. Nothing marks it sent, so it is
-# reported until the file is moved to .stc/drafts/sent/ or deleted. That is
+# reported until the file is moved to a sent/ folder or deleted. That is
 # deliberate: an unsent draft should nag.
-if [ -d "$REPO_ROOT/.stc/drafts" ]; then
+#
+# TWO ADDRESSES, AND THE SWEEP WAS READING THE ABANDONED ONE. This script was
+# written when drafts and briefs lived in the app repo. MINO.md §7 moved them to
+# the seat's own repo on 2026-07-28 — "drafts and briefs belong here, not in the
+# app repo" — and this sweep was never repointed. Measured 2026-07-31:
+#
+#   /a/src/Miadi/.stc/drafts           10 files, newest 07-28   <- swept
+#   /home/mia/workspace/.mino/drafts   20 files, newest TODAY   <- not swept
+#   /a/src/Miadi/.stc/briefs            5 files, newest 07-28   <- swept
+#   /home/mia/workspace/.mino/briefs    9 files, newest TODAY   <- not swept
+#
+# So the instrument built so that "a draft nobody sent and a lane nobody
+# finished" would not disappear quietly was reporting over an empty room, and
+# saying `0 in flight` while nine briefs sat live in the other one. That is this
+# project's dominant defect — a wrong answer that reports success — occurring
+# inside the tool that exists to catch it. Found by a review agent 2026-07-31.
+#
+# Both are swept now rather than one repointed, because the old location still
+# holds genuinely unsent drafts from 07-27/07-28 that are still owed.
+SEAT_MINO="${MINO_HOME:-$HOME/workspace/.mino}"
+for DRAFT_DIR in "$REPO_ROOT/.stc/drafts" "$SEAT_MINO/drafts"; do
+  [ -d "$DRAFT_DIR" ] || continue
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     unsent=$((unsent+1))
-    [ "$unsent" = 1 ] && say "── DRAFTED, NOT SENT ──  (move to .stc/drafts/sent/ once sent)"
-    say "  $(basename "$f")"
+    [ "$unsent" = 1 ] && say "── DRAFTED, NOT SENT ──  (move to a sent/ folder once sent)"
+    say "  $(basename "$f")   [$(dirname "$f")]"
     say "     $(grep -m1 -E '^\*\*Title:|^## |^# ' "$f" 2>/dev/null | sed 's/^[#* ]*//;s/\*\*//g' | cut -c1-92)"
-  done <<< "$(find "$REPO_ROOT/.stc/drafts" -maxdepth 1 -name '*.md' 2>/dev/null | sort)"
-  [ "$unsent" -gt 0 ] && say ""
-fi
+  done <<< "$(find "$DRAFT_DIR" -maxdepth 1 -name '*.md' 2>/dev/null | sort)"
+done
+[ "$unsent" -gt 0 ] && say ""
 
 total=$((waiting + orphaned + unsent))
 if [ "$total" = 0 ] && [ "$inflight" = 0 ]; then

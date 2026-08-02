@@ -18,6 +18,10 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `inquiry-weave` | npm | Relate/sync IAIP inquiry artefacts ↔ GitHub issues ↔ chronicle episodes |
 | `passages` | npm | Narrative formulations + mkepisode chronicle episode vessels |
 | `composition` | npm | Read gmtermux composition folders, weave them into chronicle episodes |
+| `ava8` | npm | Umbrella re-export of the Ava8 packages, `ava8` CLI, standalone symphony server |
+| `ava8-core` | npm | Headless ABC text model, notes↔MIDI, instruments, tempo, swappable glyph cosmology |
+| `ava8-abcjs` | npm | abcjs binding — score rendering and soundfont playback, no React |
+| `ava8-react` | npm | React components and hooks over ava8-core/ava8-abcjs, no radix, no tailwind |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
@@ -26,6 +30,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 - `hello-world` and `miette-echo` are scaffolds — not production packages
 - `ncp-story-studio` is spec-only for now (only `AGENTS.md`)
 - Each package builds independently — do not reach across package boundaries without proper imports
+- `ava8-react` is the first package here to ship React components — `react`/`react-dom` are peerDependencies there and it sits behind the `@miadi/ava8` `./react` subpath, so node-only consumers install no React
 - Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.
 
 ## Pitfalls

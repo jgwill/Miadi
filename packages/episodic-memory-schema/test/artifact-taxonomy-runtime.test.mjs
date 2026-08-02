@@ -28,9 +28,9 @@ import {
 const AXES = [
   ["ARTIFACT_KINDS", ARTIFACT_KINDS, isArtifactKind, ["audio", "transcript", "image", "text", "midi", "video", "other"]],
   ["ARTIFACT_ORIGINS", ARTIFACT_ORIGINS, isArtifactOrigin, ["captured", "derived", "authored"]],
-  ["ARTIFACT_SET_KINDS", ARTIFACT_SET_KINDS, isArtifactSetKind, ["inquiry", "composition", "episode", "melody", "film", "other"]],
+  ["ARTIFACT_SET_KINDS", ARTIFACT_SET_KINDS, isArtifactSetKind, ["inquiry", "composition", "scene", "episode", "melody", "film", "other"]],
   ["ARTIFACT_RELATION_KINDS", ARTIFACT_RELATION_KINDS, isArtifactRelationKind, ["member-of", "gathers"]],
-  ["ARTIFACT_RELATION_TARGET_KINDS", ARTIFACT_RELATION_TARGET_KINDS, isArtifactRelationTargetKind, ["episode", "composition", "melody", "film", "artifact-set", "artifact"]],
+  ["ARTIFACT_RELATION_TARGET_KINDS", ARTIFACT_RELATION_TARGET_KINDS, isArtifactRelationTargetKind, ["episode", "composition", "scene", "melody", "film", "artifact-set", "artifact"]],
 ]
 
 for (const [name, axis, guard, expected] of AXES) {

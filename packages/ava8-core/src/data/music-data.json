@@ -1,0 +1,183 @@
+{
+  "glyphs": {
+    "spiral": {
+      "name": "The Spiral Awakens",
+      "emoji": "🌀",
+      "color": "#6366f1",
+      "description": "Curiosity, awakening, emergence",
+      "notes": ["C4", "E4", "G4", "C5", "G4", "E4", "C4"],
+      "abcNotation": "X:1\nT:The Spiral Awakens\nM:4/4\nL:1/8\nK:Cmin\nC2E2G2c2|G2E2C4|"
+    },
+    "puzzle": {
+      "name": "The Puzzle Connects",
+      "emoji": "🧩",
+      "color": "#10b981",
+      "description": "Discovery, connection, satisfaction",
+      "notes": ["G4", "B4", "D5", "G5", "B4", "D5", "G4"],
+      "abcNotation": "X:1\nT:The Puzzle Connects\nM:4/4\nL:1/8\nK:G\nG,2B,2D2G2|B,2D2G,4|"
+    },
+    "feather": {
+      "name": "The Feather Flies",
+      "emoji": "🪶",
+      "color": "#f59e0b",
+      "description": "Freedom, journey, transmission",
+      "notes": ["A4", "C5", "E5", "A5", "E5", "C5", "A4"],
+      "abcNotation": "X:1\nT:The Feather Flies\nM:4/4\nL:1/8\nK:A\nA,2C2E2A2|E2C2A,4|"
+    },
+    "crystal": {
+      "name": "The Crystal Preserves",
+      "emoji": "❄️",
+      "color": "#3b82f6",
+      "description": "Clarity, preservation, reflection",
+      "notes": ["D4", "F4", "A4", "D5", "F5", "D5", "A4", "F4"],
+      "abcNotation": "X:1\nT:The Crystal Preserves\nM:4/4\nL:1/8\nK:D\nD2F2A2d2|F2d2A2F2|"
+    }
+  },
+  "instruments": {
+    "sine": {
+      "id": "sine",
+      "name": "Crystal Bell",
+      "icon": "✨",
+      "description": "Pure, clear tones with a gentle shimmer",
+      "oscillatorType": "sine",
+      "envelope": {
+        "attack": 0.02,
+        "decay": 0.1,
+        "sustain": 0.6,
+        "release": 0.5
+      },
+      "effects": {
+        "filter": {
+          "type": "lowpass",
+          "frequency": 2000,
+          "Q": 1
+        }
+      }
+    },
+    "triangle": {
+      "id": "triangle",
+      "name": "Wooden Flute",
+      "icon": "🪶",
+      "description": "Warm, breathy tones with soft edges",
+      "oscillatorType": "triangle",
+      "envelope": {
+        "attack": 0.05,
+        "decay": 0.2,
+        "sustain": 0.7,
+        "release": 0.3
+      },
+      "effects": {
+        "filter": {
+          "type": "lowpass",
+          "frequency": 1500,
+          "Q": 2
+        }
+      }
+    },
+    "square": {
+      "id": "square",
+      "name": "Digital Harp",
+      "icon": "🎹",
+      "description": "Bright, plucky tones with a digital edge",
+      "oscillatorType": "square",
+      "envelope": {
+        "attack": 0.01,
+        "decay": 0.2,
+        "sustain": 0.4,
+        "release": 0.2
+      },
+      "effects": {
+        "filter": {
+          "type": "lowpass",
+          "frequency": 1200,
+          "Q": 5
+        }
+      }
+    },
+    "sawtooth": {
+      "id": "sawtooth",
+      "name": "Cosmic Strings",
+      "icon": "🌌",
+      "description": "Rich, evolving tones with harmonic complexity",
+      "oscillatorType": "sawtooth",
+      "envelope": {
+        "attack": 0.03,
+        "decay": 0.3,
+        "sustain": 0.5,
+        "release": 0.5
+      },
+      "effects": {
+        "filter": {
+          "type": "lowpass",
+          "frequency": 800,
+          "Q": 3
+        }
+      }
+    },
+    "custom": {
+      "id": "custom",
+      "name": "Glyph Resonator",
+      "icon": "🔮",
+      "description": "Mystical tones that shift with each glyph",
+      "oscillatorType": "sine",
+      "envelope": {
+        "attack": 0.04,
+        "decay": 0.3,
+        "sustain": 0.6,
+        "release": 0.6
+      },
+      "effects": {
+        "filter": {
+          "type": "bandpass",
+          "frequency": 1000,
+          "Q": 4
+        },
+        "distortion": 0.1
+      }
+    }
+  },
+  "glyphInstrumentSettings": {
+    "spiral": {
+      "oscillatorType": "sine",
+      "effects": {
+        "filter": {
+          "type": "lowpass",
+          "frequency": 1500,
+          "Q": 2
+        }
+      }
+    },
+    "puzzle": {
+      "oscillatorType": "triangle",
+      "effects": {
+        "filter": {
+          "type": "bandpass",
+          "frequency": 1200,
+          "Q": 3
+        }
+      }
+    },
+    "feather": {
+      "oscillatorType": "square",
+      "effects": {
+        "filter": {
+          "type": "highpass",
+          "frequency": 800,
+          "Q": 1
+        },
+        "distortion": 0.05
+      }
+    },
+    "crystal": {
+      "oscillatorType": "sawtooth",
+      "effects": {
+        "filter": {
+          "type": "lowpass",
+          "frequency": 1000,
+          "Q": 4
+        },
+        "distortion": 0.1
+      }
+    }
+  }
+}

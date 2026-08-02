@@ -136,10 +136,8 @@ export const ARTIFACT_REPLACEABILITY = Object.freeze([
 export type ArtifactReplaceability = (typeof ARTIFACT_REPLACEABILITY)[number]
 
 /**
- * Whether one leaf may be rebuilt. Pure and local — it reads the artifact it is
- * given and performs no walk; a SET's answer is computed by walking members and
- * `sourceArtifact` edges, and any member reporting `unknown` makes the whole set
- * `unknown` rather than the optimistic answer.
+ * Whether one LEAF may be rebuilt. Pure and local — it reads the artifact it is
+ * given and performs no walk.
  *
  * - `captured` is irreplaceable, always. A device, an instant, one chance.
  * - `authored` is irreplaceable UNLESS it names a `sourceArtifact` — an authored
@@ -154,10 +152,47 @@ export type ArtifactReplaceability = (typeof ARTIFACT_REPLACEABILITY)[number]
  * renders, counts zero captured leaves, and reports the set safe to regenerate.
  * The `.abc` is the only thing in it that cannot be remade. The rule was right
  * about recordings and exactly wrong about the composed work this exists for.
+ *
+ * ## Why a set is refused here rather than answered
+ *
+ * 0.6.2 typed the parameter `Pick<ArtifactReference, "origin" | "sourceArtifact">`,
+ * which an {@link ArtifactSet} satisfies structurally — a set carries `origin`
+ * too. A film folder whose manifest said `origin: "derived"` therefore returned
+ * `regenerable` without a single member being looked at, and that answer is what
+ * authorises deleting a directory holding the only copy of a melody. A set's
+ * answer needs a walk; this function does not walk, so it must not answer.
+ *
+ * Two layers refuse it, because neither alone is enough:
+ *
+ * 1. **The type.** `kind` is required and must be an {@link ArtifactKind}, and
+ *    `members` is forbidden. `ArtifactSet` declares `kind?: ArtifactSetKind` and
+ *    a required `members: string[]`, so it fits neither clause.
+ *    **This is partial and must be read as partial:** `"other"` belongs to BOTH
+ *    `ARTIFACT_KINDS` and `ARTIFACT_SET_KINDS`, so a hand-written literal of
+ *    `{ kind: "other", origin }` carrying no `members` field is indistinguishable
+ *    from a leaf and still passes. The overlap is deliberate elsewhere and is not
+ *    worth breaking to close this hole.
+ * 2. **The runtime.** A TypeScript type vanishes at the compile step, and the
+ *    consumer this contract exists for reads plain JavaScript — the whole lesson
+ *    of 0.6.1. So a value carrying a `members` array is answered `unknown`:
+ *    provenance not established, because no walk happened. `unknown` is the
+ *    honest state here for the same reason it exists at all.
+ *
+ * A caller holding a resolver may compose a set's answer from its members' leaf
+ * answers — `irreplaceable` dominates, then `unknown`, and only an all-
+ * `regenerable` set is `regenerable`. That walk is deliberately NOT exported:
+ * it needs an id-to-artifact resolver this observation-only package cannot
+ * supply, and until it can, an exported name would promise more than it does.
  */
 export function artifactReplaceability(
-  artifact: Pick<ArtifactReference, "origin" | "sourceArtifact">,
+  artifact: Pick<ArtifactReference, "kind" | "origin" | "sourceArtifact"> & {
+    members?: never
+  },
 ): ArtifactReplaceability {
+  // The type is gone by now. A JavaScript caller can still hand us a set, and
+  // the leaf answer for a set is the one that gets a folder deleted.
+  if (Array.isArray((artifact as { members?: unknown }).members)) return "unknown"
+
   switch (artifact.origin) {
     case "captured":
       return "irreplaceable"
@@ -200,15 +235,28 @@ export interface ArtifactReference {
 /**
  * What a set gathers.
  *
- * Composition, Episode, Melody and Film are siblings at the same level — none is
- * an extension of another, and none is a special case of a recording. `inquiry`
- * is the IAIP folder. Absent means the gathering was observed without being
- * classified — an absence, not an error — and `other` is a set whose source
- * named a kind this list does not carry yet.
+ * Composition, Episode, Melody, Scene and Film are siblings at the same level —
+ * none is an extension of another, and none is a special case of a recording.
+ * `inquiry` is the IAIP folder. Absent means the gathering was observed without
+ * being classified — an absence, not an error — and `other` is a set whose
+ * source named a kind this list does not carry yet.
+ *
+ * `scene` was added 2026-07-31 from William's own sentence: *"Inside of one of
+ * my film, there are scenes. And inside of a scene, there is a musical
+ * composition. And inside of musical composition, there are multiple melodies.
+ * And all of that could be related to an artifact that we captured on the land,
+ * or can come from that."* Scene sits between `film` and `composition` in that
+ * hierarchy — a film gathers scenes, a scene gathers compositions.
+ *
+ * The ORDER of this array carries none of that. It is accretion order, and the
+ * hierarchy lives in the membership edges (`ArtifactRelation`) where it can
+ * differ per film. Reading containment out of this array's index would be
+ * reading a fact that was never written.
  */
 export const ARTIFACT_SET_KINDS = Object.freeze([
   "inquiry",
   "composition",
+  "scene",
   "episode",
   "melody",
   "film",
@@ -248,11 +296,34 @@ export interface ArtifactSet {
   kind?: ArtifactSetKind
   /** How the gathering came to exist; same axis and same absence rule as a leaf. */
   origin?: ArtifactOrigin
+  /**
+   * The came-from pointer for the SET, same name and same semantics as on
+   * {@link ArtifactReference}: the artifact this gathering was made from.
+   *
+   * This is what lets a scene say it came from a take captured on the land, and
+   * a melody set say it came from the recording someone sang into a phone —
+   * William's *"can come from that"*. Without it the origin of a gathering could
+   * only be inferred by guessing at its members, which is exactly the guess this
+   * package refuses to make.
+   *
+   * It describes how the SET came to be, and never its members — the same rule
+   * `origin` already follows here, where a set's `origin` describes its own
+   * manifest and says nothing about what is inside it. A scene derived from a
+   * take may hold members that were authored, and neither field contradicts the
+   * other. Anything that needs the members' answer must walk them.
+   */
+  sourceArtifact?: string
   label?: string
   /**
    * Artifact ids gathered here. An empty array is meaningful: `scaffoldVessel`
    * creates a named, empty inquiry directory on purpose, and that emptiness is
    * the state of the inquiry, not missing data.
+   *
+   * Order carries no guarantee. Nothing may read sequence, priority or time out
+   * of this array's index — `observeEpisodeDirectory` re-sorts entries lexically,
+   * so a document's own order does not survive the round trip. Where order is
+   * meant, it is stated: `SegmentDescriptor` carries an explicit `order: number`
+   * precisely so it does not depend on position.
    */
   members: string[]
   metadata: Record<string, unknown>
@@ -282,13 +353,19 @@ export function isArtifactRelationKind(value: unknown): value is ArtifactRelatio
 
 /**
  * What can sit on the container end of a membership edge. Composition, Episode,
- * Melody and Film are named at the same level because they are peers under one
- * root; `artifact-set` covers a gathering whose kind is unclassified, and
- * `artifact` lets a set be a member of another set.
+ * Melody, Scene and Film are named at the same level because they are peers
+ * under one root; `artifact-set` covers a gathering whose kind is unclassified,
+ * and `artifact` lets a set be a member of another set.
+ *
+ * `scene` is named here for the same reason the others are: without it, the edge
+ * that puts a composition inside a scene degrades to `artifact-set`, and a
+ * reader can no longer tell a scene from any other unclassified gathering — the
+ * one relation in William's hierarchy that would have been lost silently.
  */
 export const ARTIFACT_RELATION_TARGET_KINDS = Object.freeze([
   "episode",
   "composition",
+  "scene",
   "melody",
   "film",
   "artifact-set",
