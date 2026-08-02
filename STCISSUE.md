@@ -3161,3 +3161,52 @@ diagnosing the reply error, with an explicit request to state whether it is or i
 so the open step gets an answer rather than staying adjacent indefinitely.
 
 **Executed:** self. Triage key `stc:triage:jgwill-Miadi:stcissue:576` written (ttl 604800s).
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-02T15:41:44Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-02T15:47:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-02 — triage · jgwill/Miadi#580 · mention stc_1785685672000_stcissue
+
+**Event:** `pull_request/synchronize` on PR #580 (the day-10 story PR). Body empty, author unknown — a webhook, not a human sentence.
+
+**Verdict: observation.** The synchronize names its own cause: commit `7cfee784` *"voice reply: the second Enter, and the honest multiplexer"*, pushed at 15:47:47Z onto `feat/mino-bimaadizi-daa-260802` by the agent in herdr `w2Z:p1`. Sound work, landing on the wrong ref.
+
+**Desired outcome:** a day-story PR is a fixed account William can read and merge on his own time, while work that continues past the day's close advances on a branch cut from what landed.
+
+**Current reality:** story ref and live work ref are the same object. The branch additionally carries that agent's uncommitted changes in `app/voice/[id]/voice-room.tsx` and `packages/tide/`. The seat that owns the branch learned this from a webhook rather than from the agent — the coordination absence MINO §14 names, arriving from the other direction.
+
+**Held as structure:** `chart_1785685778008`, telescoped under `chart_1785227818393` (the seat's day opens and closes on a branch).
+
+**Moved this turn (self):** `w2Z:p1` greeted with the proposal — cut `feat/mino-bimaadizi-daa-260803` from what landed and continue there, leaving #580 frozen. Its commits are not moved by this seat; the choice is its own.
+
+**Waiting on William (do not send — draft only):**
+
+> **Comment on jgwill/Miadi#580**
+>
+> This PR tells day 10's story and is still MERGEABLE, but its head branch is live: `7cfee784` landed after the story was written, and more work is uncommitted in the same tree. The commit is sound — the problem is the ref, not the change.
+>
+> Two ways forward, yours to pick: merge #580 as it stands and let the extra commit ride in, or say the word and the day-11 branch is cut from what landed so #580 freezes as the account you actually read.
+>
+> The strongest argument against splitting: it costs a rebase for the agent mid-work to save a tidiness William may not care about.
+
