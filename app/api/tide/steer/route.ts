@@ -1,6 +1,6 @@
 import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
-import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
+import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer` and `app/api/stc/store-mention`:
@@ -37,6 +37,21 @@ function isAuthorizedWriter(request: NextRequest): boolean {
   return Boolean(
     token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
   )
+}
+
+/**
+ * William's ruling, 2026-08-02: the controller lease gates AGENTS, never the
+ * authenticated human. Every request that reaches a send here has already
+ * passed the writer gate — a named person on the tailnet or an operator token
+ * — and that authenticated presence IS the consent. Asking that person to also
+ * run `tide mode controller` at a host terminal made the portal's reply button
+ * a dead end by default. Posture and TTY therefore answer as satisfied on this
+ * route; target liveness still applies, so a dead pane refuses exactly as
+ * before. Agents steering through the package directly still meet the full
+ * lease.
+ */
+function humanConsentGate() {
+  return humanConsentSteerGate("voice/tide steer route — isAuthorizedWriter (tailnet identity or writer token)")
 }
 
 /**
@@ -145,7 +160,7 @@ export async function POST(req: NextRequest) {
         const result = buildHerdrSendKeysPlan(paneId, message, withEnter, label)
         return NextResponse.json({ mode: "preview", result })
       }
-      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label })
+      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label, gate: humanConsentGate() })
       return NextResponse.json({ mode: "sent", result })
     } catch (err) {
       const msg = err instanceof Error ? err.message : "tide steer failed"
@@ -193,7 +208,7 @@ export async function POST(req: NextRequest) {
       const result = buildSendKeysPlan(pane, message, withEnter)
       return NextResponse.json({ mode: "preview", result })
     }
-    const result = await sendKeys(pane, message, { submit: withEnter })
+    const result = await sendKeys(pane, message, { submit: withEnter, gate: humanConsentGate() })
     return NextResponse.json({ mode: "sent", result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide steer failed"

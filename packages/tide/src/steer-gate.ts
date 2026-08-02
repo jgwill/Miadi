@@ -223,6 +223,24 @@ export function trustSteerGateProbes(overrides: SteerGateOverrides): SteerGateOv
   return branded
 }
 
+/**
+ * William's ruling, 2026-08-02: the controller lease gates AGENTS, never the
+ * authenticated human. A server route that has ALREADY authenticated a person
+ * (writer token, or a named tailnet identity) may declare that presence here —
+ * the person's authentication is the consent, so posture and TTY answer as
+ * satisfied while target liveness still applies. This is the one sanctioned
+ * way for HTTP-derived code to answer those questions (W10a stands: the raw
+ * brander is not a consumer API), and it exists so the voice portal's reply
+ * button is not a dead end by default. `source` must name the route and the
+ * gate that authenticated the person — it is what a refused-audit reads later.
+ */
+export function humanConsentSteerGate(source: string): SteerGateOverrides {
+  return trustSteerGateProbes({
+    readPosture: () => ({ mode: "controller", source: `authenticated-human: ${source}` }),
+    isInteractive: () => true,
+  })
+}
+
 function isTrustedSteerGateProbes(gate: SteerGateOverrides): boolean {
   return (gate as Record<PropertyKey, unknown>)[TRUSTED_PROBES] === true
 }
