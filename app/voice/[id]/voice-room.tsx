@@ -182,9 +182,17 @@ export function VoiceRoom({ id }: { id: string }) {
   const peek = useCallback(async () => {
     if (!pane) return;
     try {
-      const r = await fetch(
-        `/api/tide/peek?pane=${encodeURIComponent(pane)}&lines=${screenLines}`,
-      );
+      // A herdr pane id sent down the tmux path fails its regex with a 400 and
+      // returns silently — which is why the herdr screen read "reading…"
+      // forever and the post-send confirmation never arrived. The peek must
+      // name the same multiplexer the send did.
+      const herdr = target?.multiplexer === "herdr";
+      const q = new URLSearchParams({ pane, lines: String(screenLines) });
+      if (herdr) {
+        q.set("multiplexer", "herdr");
+        if (target.label) q.set("paneLabel", target.label);
+      }
+      const r = await fetch(`/api/tide/peek?${q.toString()}`);
       if (r.status === 401 || r.status === 403) {
         setLocked(true);
         return;
@@ -197,7 +205,7 @@ export function VoiceRoom({ id }: { id: string }) {
     } catch {
       /* a screen that could not be read simply does not update */
     }
-  }, [pane, screenLines]);
+  }, [pane, screenLines, target]);
 
   useEffect(() => {
     if (!pane) return;
@@ -255,6 +263,12 @@ export function VoiceRoom({ id }: { id: string }) {
           multiplexer: target?.multiplexer ?? "tmux",
           session: target?.session,
           pane,
+          // herdr pane ids perish with a restart; the label does not, and the
+          // route re-resolves label→id at execution time for exactly this. A
+          // card published yesterday is answerable today only if it carries it.
+          ...(target?.multiplexer === "herdr" && target.label
+            ? { paneLabel: target.label }
+            : {}),
           message: flat,
           submit: true,
         }),
@@ -271,8 +285,15 @@ export function VoiceRoom({ id }: { id: string }) {
         // Never the raw gate string: it is 340 characters of server diagnostic.
         const raw: string = d?.error ?? `the portal answered ${r.status}`;
         setSendError(
-          /ACTIVE_CONTROLLER|posture/.test(raw)
-            ? "the lease is closed, so nothing was typed"
+          // Liveness FIRST. Every gate refusal embeds STEER_BOUNDARY, which
+          // contains the words ACTIVE_CONTROLLER — so a dead-pane refusal used
+          // to print "the lease is closed" and send a person off to fix a lock
+          // that was never shut. Now that the human's presence answers the
+          // posture question, an unresolved target is the ONLY refusal left.
+          /not currently resolved/.test(raw)
+            ? "that pane is gone — nothing was typed"
+            : /ACTIVE_CONTROLLER|posture/.test(raw)
+              ? "the lease is closed, so nothing was typed"
             : raw.length > 180
               ? `${raw.slice(0, 180)}…`
               : raw,
