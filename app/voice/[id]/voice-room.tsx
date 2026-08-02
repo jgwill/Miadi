@@ -210,7 +210,15 @@ export function VoiceRoom({ id }: { id: string }) {
   }, [pane, peek]);
 
   /* ── sending ───────────────────────────────────────────────────────── */
-  const leaseOpen = posture?.mode === "controller" && !posture.expired;
+  // William's ruling, 2026-08-02: "I never want to be in observing mode. I
+  // always want to be capable of steering." The lease gates AGENTS; a person
+  // who reached this page has already passed the route's writer gate, and that
+  // route now answers the gate on their behalf (humanConsentSteerGate). A
+  // client-side pre-block on posture therefore refuses a send the server would
+  // have accepted — the door was open and the handle was hidden. The posture is
+  // still READ and still shown by the lease pill, because seeing the host's
+  // state is useful; it just no longer decides whether he may speak.
+  const leaseOpen = true;
   const flat = flatten(reply);
   const tooLong = flat.length > MAX_REPLY;
   const canType = steerable && Boolean(pane);
