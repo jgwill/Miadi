@@ -242,7 +242,9 @@ export function VoiceRoom({ id }: { id: string }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          multiplexer: "tmux",
+          // A voice published from a herdr pane must answer on the herdr path —
+          // hardcoding tmux made every such voice structurally unanswerable.
+          multiplexer: target?.multiplexer ?? "tmux",
           session: target?.session,
           pane,
           message: flat,

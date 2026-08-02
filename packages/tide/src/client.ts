@@ -407,6 +407,11 @@ export async function sendKeys(
     throw new TideError(`tmux send-keys to ${plan.target} failed (typing literal text): ${msg}`, err)
   }
   if (plan.submit_command) {
+    // A TUI (claude, ptpython) brackets a fast literal burst as a paste, and the
+    // first Enter only closes the paste — the message stays staged on the prompt.
+    // Let the pane settle, submit, then submit once more: the repeat is a no-op
+    // for a shell and the difference between staged and sent for a TUI.
+    await new Promise((resolve) => setTimeout(resolve, 200))
     try {
       await pExecFile(bin, plan.submit_command, runOpts)
     } catch (err) {
@@ -415,6 +420,13 @@ export async function sendKeys(
         `tmux send-keys to ${plan.target} failed (submitting Enter; literal text was typed but left unsubmitted): ${msg}`,
         err,
       )
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    try {
+      await pExecFile(bin, plan.submit_command, runOpts)
+    } catch {
+      // Best-effort repeat: the first Enter landed, so a failure here must not
+      // report as an unsubmitted message.
     }
   }
   return { ...plan, sent_at: new Date().toISOString() }

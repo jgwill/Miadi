@@ -119,13 +119,14 @@ test("buildSendKeysPlan (tmux) stays byte-for-byte pre-0.2.0: no multiplexer key
   assert.deepEqual(plan.literal_command, ["send-keys", "-l", "-t", "%56", "hello"])
 })
 
-test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys Enter", async () => {
+test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys Enter twice (paste-staging contract)", async () => {
   const { calls, runner } = recordingRunner(() => "")
   const result = await sendKeys("1-2", "deploy now", { multiplexer: "herdr", runner, gate: openGate })
 
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 3)
   assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "1-2", "deploy now"])
   assert.deepEqual(calls[1], ["herdr", "pane", "send-keys", "1-2", "Enter"])
+  assert.deepEqual(calls[2], ["herdr", "pane", "send-keys", "1-2", "Enter"])
   assert.equal(result.multiplexer, "herdr")
   assert.equal(result.target, "1-2")
   assert.equal(result.submitted, true)

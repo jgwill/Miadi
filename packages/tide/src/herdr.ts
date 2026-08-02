@@ -568,6 +568,10 @@ export async function sendKeysViaHerdr(
     )
   }
   if (plan.submit_command) {
+    // Same paste-staging contract as the tmux path: a TUI holds the text as
+    // "[Pasted text]" after the first Enter. Settle, submit, submit again —
+    // the repeat is a no-op everywhere else.
+    await new Promise((resolve) => setTimeout(resolve, 200))
     try {
       await runner(bin, plan.submit_command)
     } catch (err) {
@@ -575,6 +579,12 @@ export async function sendKeysViaHerdr(
         `herdr pane send-keys to ${plan.target} failed (submitting Enter; literal text was typed but left unsubmitted): ${describeRunnerError(err)}`,
         err,
       )
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    try {
+      await runner(bin, plan.submit_command)
+    } catch {
+      // Best-effort repeat: the first Enter landed.
     }
   }
   return { ...plan, sent_at: new Date().toISOString() }
