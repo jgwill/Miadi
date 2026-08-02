@@ -1,10 +1,140 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
-import { PaneInspector, type InspectorTarget } from "@/components/tide/pane-inspector"
+import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
+import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
+
+/**
+ * The cockpit's own CSS, injected once alongside the two component sheets.
+ *
+ * Why a stylesheet in a page of inline styles: the phone needs media queries,
+ * `-webkit-overflow-scrolling`, `env(safe-area-inset-*)` and `::-webkit-scrollbar`,
+ * and none of those can be expressed in a React style object. The rule is that
+ * anything with a mobile variant moves here in FULL — desktop values included —
+ * so a class never has to fight an inline style with `!important`. Values below
+ * reproduce the desktop appearance exactly; only the 760px block is new.
+ *
+ * 760px is the breakpoint: below it the cockpit is one column with the detail
+ * panel as a bottom sheet. pane-card and pane-inspector share that number.
+ */
+const TIDE_PAGE_CSS = `
+.tide-root { position: relative; background: #0e0e0e; color: #f0f0f0; font-family: system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+.tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 40px; pointer-events: none; }
+
+.tide-head { border-bottom: 1px solid #222; padding: 12px 24px; display: flex; align-items: center; gap: 16px; background: #111; }
+.tide-head__docs { color: #555; text-decoration: none; font-size: 12px; font-family: monospace; }
+.tide-head__title { display: flex; align-items: center; gap: 8px; }
+.tide-head__name { font-family: monospace; font-size: 14px; font-weight: 700; }
+.tide-head__spacer { flex: 1; }
+.tide-head__ts { font-family: monospace; font-size: 10px; color: #444; }
+.tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; background: #1a1a1a; border: 1px solid #333; color: #d4a843; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-family: monospace; font-size: 12px; }
+.tide-head__refresh:disabled { cursor: default; color: #8a7742; }
+.tide-head__break { display: none; }
+
+.tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
+.tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
+
+.tide-summary { padding: 12px 24px; border-bottom: 1px solid #1a1a1a; }
+.tide-summary__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tide-summary__bar { height: 6px; border-radius: 3px; flex-shrink: 0; }
+
+.tide-chiprail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+.tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
+
+.tide-herdr { margin-top: 24px; }
+.tide-herdr__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid #1a1a1a; }
+
+.tide-grid { display: grid; grid-template-columns: var(--tide-cols, minmax(0, 1fr)); gap: 0; }
+.tide-list { width: 100%; padding: 16px 24px; border-right: var(--tide-list-border, none); max-width: var(--tide-list-max, none); margin: var(--tide-list-margin, 0); }
+.tide-detail { padding: 16px 24px; position: sticky; top: 0; }
+.tide-scrim, .tide-sheet-handle { display: none; }
+
+@media (max-width: 760px) {
+  .tide-head {
+    position: sticky; top: 0; z-index: 30;
+    padding: 8px 12px; gap: 8px; row-gap: 4px; flex-wrap: wrap;
+    background: rgba(17, 17, 17, .95);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  /* Two deliberate lines instead of one squeezed one: the live row is
+     name · transport · refresh, and the reference row below it carries the
+     docs link and the snapshot time. \`__break\` is the forced wrap. */
+  .tide-head__title { order: 1; }
+  .tide-head__transport { order: 2; }
+  .tide-head__spacer { order: 3; }
+  .tide-head__refresh { order: 4; min-height: 44px; padding: 0 14px; }
+  .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
+  .tide-head__docs { order: 6; display: inline-flex; align-items: center; min-height: 26px; }
+  .tide-head__ts { order: 7; margin-left: auto; align-self: center; }
+  /* Condensed: the reference row folds away once the list is scrolled. It
+     comes back at the top — nothing is permanently out of reach, which is the
+     line between condensing a header and removing something to aim at. */
+  .tide-head.is-condensed { padding-top: 5px; padding-bottom: 5px; }
+  .tide-head.is-condensed .tide-head__docs,
+  .tide-head.is-condensed .tide-head__ts,
+  .tide-head.is-condensed .tide-head__break { display: none; }
+  .tide-head.is-condensed .tide-head__name { font-size: 12px; }
+
+  .tide-banner { margin: 10px 12px; }
+  .tide-fault { margin: 6px 12px; }
+
+  .tide-summary { padding: 8px 12px; }
+  .tide-summary__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tide-summary__row::-webkit-scrollbar { display: none; }
+  .tide-summary__bar { height: 4px; }
+
+  /* One 44px rail instead of two or three wrapped rows of 28px chips: bigger
+     targets in less vertical space, and the overflow scrolls inside the rail
+     rather than pushing the page sideways. */
+  .tide-chiprail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-bottom: 10px; }
+  .tide-chiprail::-webkit-scrollbar { display: none; }
+  .tide-chip { min-height: 44px; padding: 0 14px; font-size: 12px; }
+
+  .tide-herdr { margin-top: 16px; }
+  .tide-herdr__head { margin-bottom: 8px; padding-top: 10px; flex-wrap: wrap; row-gap: 2px; }
+  .tide-herdr__hint { flex-basis: 100%; }
+
+  .tide-grid { grid-template-columns: minmax(0, 1fr); }
+  .tide-list { padding: 12px; border-right: none; max-width: none; margin: 0; }
+
+  /* The detail panel stops competing with the list for 390px and becomes a
+     sheet over it. \`position: fixed\` takes it out of the grid entirely, so the
+     list keeps the full width underneath. */
+  .tide-detail {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50;
+    padding: 0 0 env(safe-area-inset-bottom);
+    max-height: 86vh;
+    max-height: 86dvh;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    background: #0e0e0e; border-top: 1px solid #3a3a3a;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, .7);
+    animation: tide-sheet-in .18s ease-out;
+  }
+  .tide-scrim {
+    display: block; position: fixed; inset: 0; z-index: 40;
+    border: 0; padding: 0; background: rgba(0, 0, 0, .55);
+    animation: tide-fade .18s ease-out;
+  }
+  /* A grab handle that only looked draggable would be a lie — this one closes
+     the sheet, and says so to a screen reader. */
+  .tide-sheet-handle {
+    display: flex; align-items: center; justify-content: center;
+    position: sticky; top: 0; z-index: 3;
+    width: 100%; height: 26px; padding: 0; border: 0;
+    background: #0e0e0e; cursor: pointer;
+  }
+  .tide-sheet-handle span { width: 42px; height: 4px; border-radius: 2px; background: #3f3f3f; }
+}
+
+@keyframes tide-sheet-in { from { transform: translateY(16px); opacity: .5 } to { transform: none; opacity: 1 } }
+@keyframes tide-fade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .tide-detail, .tide-scrim { animation: none; }
+}
+`
 
 interface ContextSnapshot {
   snapshot_id: string
@@ -168,12 +298,13 @@ function TransportBadge({ health }: { health: HealthData | null }) {
     : health.daemon?.error ?? `CLI fallback · ${health.transport.socketPath}`
   return (
     <span
+      className="tide-head__transport"
       title={`transport: ${health.transport.effective} (selected ${health.transport.selected}, fallback ${health.transport.fallback})\ndaemon ok: ${health.daemon?.ok ?? "unknown"}\n${detail}`}
       style={{
         display: "inline-flex", alignItems: "center", gap: 6,
         padding: "3px 9px", borderRadius: 999,
         border: `1px solid ${color}55`, background: `${color}12`,
-        fontFamily: "monospace", fontSize: 11, color,
+        fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap",
       }}
     >
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
@@ -187,22 +318,29 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
   const entries = Object.entries(summary ?? {}).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((s, [, n]) => s + n, 0)
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+    <div className="tide-summary__row">
       {entries.map(([id, count]) => {
         const color = domainColor(id === "unknown" ? null : id)
         return (
-          <div key={id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <div style={{
-              width: Math.max(24, (count / total) * 160), height: 6,
-              background: color, borderRadius: 3, opacity: id === "unknown" ? 0.3 : 1,
-            }} />
-            <span style={{ fontFamily: "monospace", fontSize: 11, color }}>
+          <div key={id} style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+            {/* `min(…px, 22vw)` caps the bar on a phone without a media query
+                and without touching the desktop reading: at any width past
+                ~730px the pixel term always wins, so the 160px scale is
+                unchanged there. */}
+            <div
+              className="tide-summary__bar"
+              style={{
+                width: `min(${Math.max(24, (count / total) * 160)}px, 22vw)`,
+                background: color, opacity: id === "unknown" ? 0.3 : 1,
+              }}
+            />
+            <span style={{ fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap" }}>
               {id} <span style={{ color: "#555" }}>{count}</span>
             </span>
           </div>
         )
       })}
-      <span style={{ fontFamily: "monospace", fontSize: 11, color: "#444", marginLeft: 4 }}>
+      <span style={{ fontFamily: "monospace", fontSize: 11, color: "#444", marginLeft: 4, whiteSpace: "nowrap" }}>
         / {total} total
       </span>
     </div>
@@ -388,6 +526,27 @@ export default function TideLivePage() {
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
 
+  // Condensed sticky header.
+  //
+  // Scroll is NOT on the window here: app/layout.tsx wraps every page in
+  // `<div className="flex-1 overflow-y-auto">`, so `window.scrollY` never moves
+  // and a scroll listener on window would never fire. An IntersectionObserver
+  // against the viewport reports correctly whatever element is doing the
+  // scrolling, so it is the one mechanism that cannot be wrong about this.
+  //
+  // The sentinel is absolutely positioned and 40px tall: it costs no layout and
+  // gives the header 40px of travel before it folds, instead of flickering on
+  // the first pixel.
+  const [condensed, setCondensed] = useState(false)
+  const topSentinel = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = topSentinel.current
+    if (!el || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(([entry]) => setCondensed(!entry.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   const loadContext = useCallback(async () => {
     setLoading(true)
     setError(null)
@@ -482,43 +641,39 @@ export default function TideLivePage() {
   })()
 
   return (
-    <div style={{
-      background: "#0e0e0e", color: "#f0f0f0", fontFamily: "system-ui, sans-serif",
-    }}>
+    <div className="tide-root">
+      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}`}</style>
+      <div ref={topSentinel} className="tide-sentinel" aria-hidden="true" />
+
       {/* Header */}
-      <div style={{
-        borderBottom: "1px solid #222", padding: "12px 24px",
-        display: "flex", alignItems: "center", gap: 16,
-        background: "#111",
-      }}>
-        <Link href="/docs/miadi-agent/tide" style={{ color: "#555", textDecoration: "none", fontSize: 12, fontFamily: "monospace" }}>
+      <div className={condensed ? "tide-head is-condensed" : "tide-head"}>
+        <Link href="/docs/miadi-agent/tide" className="tide-head__docs">
           ← tide docs
         </Link>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843" }} />
-          <span style={{ fontFamily: "monospace", fontSize: 14, fontWeight: 700 }}>tide · cockpit</span>
+        <div className="tide-head__title">
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843", flexShrink: 0 }} />
+          <span className="tide-head__name">tide · cockpit</span>
         </div>
-        <div style={{ flex: 1 }} />
+        <div className="tide-head__spacer" />
         <TransportBadge health={health} />
         {snapshot && (
-          <span style={{ fontFamily: "monospace", fontSize: 10, color: "#444" }}>
+          <span className="tide-head__ts">
             {new Date(snapshot.timestamp).toLocaleTimeString()}
           </span>
         )}
         <button
           onClick={loadContext}
           disabled={loading}
-          style={{
-            background: "#1a1a1a", border: "1px solid #333", color: "#d4a843",
-            borderRadius: 6, padding: "6px 14px", cursor: "pointer", fontFamily: "monospace", fontSize: 12,
-          }}
+          className="tide-head__refresh"
         >
           {loading ? "loading…" : "↺ refresh"}
         </button>
+        {/* Forces the phone header's second line; display:none above 760px. */}
+        <span className="tide-head__break" aria-hidden="true" />
       </div>
 
       {error && (
-        <div style={{ margin: "16px 24px", padding: "10px 14px", background: "#2a1a1a", border: "1px solid #5a1a1a", borderRadius: 8, color: "#ef4444", fontFamily: "monospace", fontSize: 12 }}>
+        <div className="tide-banner" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ef4444" }}>
           {error}
         </div>
       )}
@@ -531,12 +686,11 @@ export default function TideLivePage() {
           key={`${f.kind}-${i}`}
           role="status"
           aria-live="polite"
+          className="tide-fault"
           style={{
-            margin: "8px 24px", padding: "8px 12px",
             background: f.kind === "auth" ? "#1a1508" : "#2a1a1a",
             border: `1px solid ${f.kind === "auth" ? "#4a3a1a" : "#5a1a1a"}`,
-            borderRadius: 8, color: f.kind === "auth" ? "#d8d0c0" : "#ef4444",
-            fontFamily: "monospace", fontSize: 12,
+            color: f.kind === "auth" ? "#d8d0c0" : "#ef4444",
           }}
         >
           {f.message}
@@ -545,46 +699,56 @@ export default function TideLivePage() {
 
       {/* Domain summary bar */}
       {snapshot && (
-        <div style={{ padding: "12px 24px", borderBottom: "1px solid #1a1a1a" }}>
+        <div className="tide-summary">
           <DomainSummaryBar summary={snapshot.domain_summary} />
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: selected ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 0 }}>
+      {/* Layout comes from CSS custom properties rather than a literal
+          `gridTemplateColumns`, so the 760px block can collapse to one column
+          without an inline style to out-shout. */}
+      <div
+        className="tide-grid"
+        style={{
+          "--tide-cols": selected ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)",
+          "--tide-list-border": selected ? "1px solid #1a1a1a" : "none",
+          "--tide-list-max": selected ? "none" : "860px",
+          "--tide-list-margin": selected ? "0" : "0 auto",
+        } as CSSProperties}
+      >
 
         {/* Left: pane list */}
-        <div style={{ padding: "16px 24px", borderRight: selected ? "1px solid #1a1a1a" : "none", maxWidth: selected ? "none" : 860, margin: selected ? 0 : "0 auto", width: "100%" }}>
+        <div className="tide-list">
 
           {/* Filter row */}
           {snapshot && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14, alignItems: "center" }}>
+            <div className="tide-chiprail">
               <button
                 onClick={() => setDomainFilter(null)}
+                className="tide-chip"
                 style={{
                   background: !domainFilter ? "#d4a843" : "#1a1a1a",
                   color: !domainFilter ? "#1a1a1a" : "#959595",
-                  border: "1px solid #333", borderRadius: 999,
-                  padding: "3px 10px", cursor: "pointer", fontFamily: "monospace", fontSize: 11,
+                  border: "1px solid #333",
                 }}
               >all</button>
               {Object.keys(snapshot.domain_summary).filter(d => d !== "unknown").map(id => (
                 <button key={id}
                   onClick={() => setDomainFilter(id)}
+                  className="tide-chip"
                   style={{
                     background: domainFilter === id ? domainColor(id) + "30" : "#1a1a1a",
                     color: domainFilter === id ? domainColor(id) : "#959595",
                     border: `1px solid ${domainFilter === id ? domainColor(id) + "80" : "#333"}`,
-                    borderRadius: 999,
-                    padding: "3px 10px", cursor: "pointer", fontFamily: "monospace", fontSize: 11,
                   }}
                 >{id}</button>
               ))}
               <button
                 onClick={() => setShowUnknown(v => !v)}
+                className="tide-chip"
                 style={{
                   background: showUnknown ? "#33333330" : "#1a1a1a",
-                  color: "#555", border: "1px solid #2a2a2a", borderRadius: 999,
-                  padding: "3px 10px", cursor: "pointer", fontFamily: "monospace", fontSize: 11,
+                  color: "#555", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
             </div>
@@ -713,11 +877,11 @@ export default function TideLivePage() {
 
           {/* herdr section — only when the herdr CLI answered (available: true). */}
           {herdrGroups.length > 0 && (
-            <div style={{ marginTop: 24 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, paddingTop: 12, borderTop: "1px solid #1a1a1a" }}>
-                <div style={{ width: 8, height: 8, borderRadius: "50%", background: HERDR_ACCENT }} />
+            <div className="tide-herdr">
+              <div className="tide-herdr__head">
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: HERDR_ACCENT, flexShrink: 0 }} />
                 <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: HERDR_ACCENT }}>herdr</span>
-                <span style={{ fontFamily: "monospace", fontSize: 10, color: "#555" }}>
+                <span className="tide-herdr__hint" style={{ fontFamily: "monospace", fontSize: 10, color: "#555" }}>
                   session-scoped ids · labels survive restarts
                 </span>
               </div>
@@ -741,14 +905,30 @@ export default function TideLivePage() {
           )}
         </div>
 
-        {/* Right: inspector */}
+        {/* Right on a desktop, a bottom sheet on a phone — same component, same
+            state, same close path. The scrim and the handle are display:none
+            above 760px, so the desktop column is exactly what it was. */}
         {selected && (
-          <div style={{ padding: "16px 24px", position: "sticky", top: 0 }}>
-            <PaneInspector
-              target={selected}
-              onClose={() => setSelected(null)}
+          <>
+            <button
+              className="tide-scrim"
+              aria-label="Close pane details"
+              onClick={() => setSelected(null)}
             />
-          </div>
+            <div className="tide-detail">
+              <button
+                className="tide-sheet-handle"
+                aria-label="Close pane details"
+                onClick={() => setSelected(null)}
+              >
+                <span />
+              </button>
+              <PaneInspector
+                target={selected}
+                onClose={() => setSelected(null)}
+              />
+            </div>
+          </>
         )}
       </div>
     </div>
