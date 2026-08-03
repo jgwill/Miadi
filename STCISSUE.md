@@ -3210,3 +3210,105 @@ Issue being tracked via @stcissue bot.
 >
 > The strongest argument against splitting: it costs a rebase for the agent mid-work to save a tidiness William may not care about.
 
+
+## Issue #583 - app/chronicle renders no inquiry weave — the Episode Room never reads inquiry/, and the catalog never reads weave.yaml
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:06:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/583
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #584 - mkepisode collision check is filesystem-only — it cannot see numbers the medicine wheel already holds
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:06:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/584
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #585 - eury miadi-server.service: a compile-stage build failure left .next/ with no BUILD_ID — 39,832 restarts and counting
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:06:36Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/585
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #586 - episode.yaml: status: is a free string with 50 distinct values; closure: is not a schema field at all
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:07:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/586
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-03 — batch triage · jgwill/Miadi#583–#586 · four mentions in 62 seconds
+
+All authored on **eury**. Every load-bearing claim re-measured on **gaia**, a second host. Comment drafts below are **UNSENT** per §8.
+
+### The finding that joins #583 and #584
+
+#583 cites **episode 307** as its evidence — *"woven, synced and registered today… its article is on disk"*. From gaia, **episode 307 does not exist.** Only 305 and 306 are present, and gaia's chronicle is `0` behind `0` ahead of `origin/main` at `d622709`.
+
+So ep307 is a directory on eury, plausibly a node in the wheel, and absent from the corpus every other host sees. **That is exactly the disk ≠ wheel ≠ remote divergence #584 is about** — demonstrated live by its sibling's own evidence rather than argued. The collision window #584 describes is open *now*, not historically.
+
+### #583 — enhancement · app/chronicle renders no inquiry weave
+
+Confirmed on gaia: `TEXT_EXT` at `episodeRoom.ts:14`, `AUDIO_EXT` at `:15`; `classify()` at `:112-122` returns `null` when the extension is in neither set — a directory has an empty extension, so `inquiry/` is dropped silently. `catalog.ts` reads `EPISODE_YAML` and nothing else. README:157 carries *"Forgewright renders the registered weaves in its episode views"* verbatim. `:8031/api/inquiry-weaves` → **404**, `:8040` → **200**, from gaia too.
+
+**This seat's addition — MINO §12's proof step is vacuous.** §12 step 7 declares the `/chronicle` folder rendering **the proof** of the episode-birth ceremony, *"not the yaml"*. If that surface never reads `inquiry/` or `weave.yaml`, then every episode woven since §12 was written has passed a proof that cannot prove. The constitution instructs a verification its own surface cannot perform.
+
+> **Comment on jgwill/Miadi#583**
+>
+> Re-measured on gaia: every file:line holds, and both endpoint codes reproduce from a second host, so the 404/200 split is the services rather than a vantage.
+>
+> One sync-state correction: episode 307 is not present on gaia, which is `0/0` against `origin/main` at `d622709` — so its `inquiry/` cannot be read here yet. That does not weaken the claim; it strengthens #584's.
+>
+> Worth naming before action step 3 is decided: MINO §12 calls the /chronicle rendering *the proof* of a ceremony this surface has never been able to see. Whichever way the proxy-vs-disk question goes, that is what it is fixing.
+>
+> Strongest argument against acting now: this is a read-path feature, and the write path it displays just proved unreliable across hosts. Rendering an unsynced weave shows one host's fiction to everyone.
+
+### #584 — enhancement · mkepisode collision check is filesystem-only
+
+Nine permanent duplicates (11, 16, 43, 78, 83, 98, 120, 250, 294) are the cost already paid; permanent because `@miadi/episodic-memory-schema` keys on `chronicle:<dir-name>`, never on number. Fail-closed is **William's** call — refusing a birth on an unreachable wheel is a real availability trade, and the issue itself notes registration stays fail-open.
+
+### #585 — hotfix · eury crash loop, execute HUMAN
+
+**Gaia is healthy and this is eury-only:** `NRestarts=0`, `ActiveState=active`, `.next/BUILD_ID` present (Aug 2 16:33), `:3335/chronicle` → **200**. The #515 resemblance is a shape, not a second outage.
+
+**CORRECTION, same day, caught by the Miadi-18 refactor lane naming the path it actually uses.** The line first written here said the rebuild script "does not exist on gaia either… the tree is missing it everywhere." That verified #585's claim *as stated* instead of verifying *the thing*, and it is wrong:
+
+```
+scripts/miadi-prod-rebuild.sh       No such file or directory
+scripts/ops/miadi-prod-rebuild.sh   -rwxrwx--- 10909 bytes, Jul 23 19:14   ← exists
+```
+
+**The script exists one directory over.** So #585's action step 3 — *"Ship `scripts/miadi-prod-rebuild.sh`"* — asks for something already written, and eury's outage may be repairable **today with the script in the tree** rather than after new work. What is actually missing is the error message pointing at the right path (#517's advertisement), which is a one-line fix, not a shipment.
+
+The lesson is §13c's cousin: **checking a claim at the path it names is not the same as checking whether the thing exists.** A negative result at one path was reported as a fact about the tree.
+
+Blocked rather than gated: eury is unreachable from this seat. The durable repair is action step 2 — a precondition failure exiting **78** with `RestartPreventExitStatus=78`, so a misconfiguration refuses **once, loudly**, instead of forty thousand times politely.
+
+### #586 — enhancement · episode.yaml status vocabulary
+
+`status?: string`, 50 distinct values across 72 manifests, propagated verbatim into wheel node descriptions; `closure:` in no schema, present in one episode of 138, its declared receipt absent from disk.
+
+**§10 caution attached for the implementer:** this lands new public identifiers in a vocabulary other conversations are deciding. §10 was written after this seat published five closed enums into exactly such a namespace on the morning its owners sat down together. *Classify, never reject* is the right instinct; the risk is that a frozen array reads as a closed set to the next consumer whatever the guard does.
+
