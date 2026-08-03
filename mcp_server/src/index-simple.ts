@@ -12,7 +12,11 @@ import { memoryTools } from './tools/memory-tools.js';
 
 // Validate environment variables
 try {
-  getEnvVar('EH_TOKEN');
+  // One of the two supported names must carry a value; api-client resolves
+  // which tier it is and says so on stderr.
+  if (!process.env.MIADI_API_TOKEN_WRITER && !process.env.MIADI_API_TOKEN_READER) {
+    throw new Error('MIADI_API_TOKEN_WRITER or MIADI_API_TOKEN_READER is required');
+  }
   getEnvVar('EH_API_URL');
   console.log('✅ Environment variables validated');
 } catch (error: any) {

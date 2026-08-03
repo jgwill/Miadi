@@ -41,17 +41,17 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 BASE_URL="${MIADI_BASE_URL:-http://127.0.0.1:3335}"
 
 # Resolve the writer token: environment first, then the repo .env, then /src/_env.sh.
-TOKEN="${ITERAX_TOKEN_WRITER:-}"
+TOKEN="${MIADI_API_TOKEN_WRITER:-}"
 if [ -z "$TOKEN" ] && [ -f "$REPO_ROOT/.env" ]; then
-  TOKEN=$(grep -E '^ITERAX_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+  TOKEN=$(grep -E '^MIADI_API_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
 fi
 if [ -z "$TOKEN" ] && [ -f /src/_env.sh ]; then
   # shellcheck disable=SC1091
-  TOKEN=$( . /src/_env.sh 2>/dev/null; printf '%s' "${ITERAX_TOKEN_WRITER:-} " | tr -d ' ' )
+  TOKEN=$( . /src/_env.sh 2>/dev/null; printf '%s' "${MIADI_API_TOKEN_WRITER:-} " | tr -d ' ' )
 fi
 
 if [ -z "$TOKEN" ]; then
-  echo "no ITERAX_TOKEN_WRITER available — cannot write '$KEY'" >&2
+  echo "no MIADI_API_TOKEN_WRITER available — cannot write '$KEY'" >&2
   echo "  export it, or add it to $REPO_ROOT/.env" >&2
   exit 1
 fi

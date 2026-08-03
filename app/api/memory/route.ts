@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis"
 import { smartGet, RedisDataType } from "@/lib/redis-smart"
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -23,13 +24,11 @@ function validateToken(request: Request, requireWriter = false): boolean {
 
   if (requireWriter) {
     // For operations that require writer access, check against the writer token or threeway token
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return isWriterToken(token)
   } else {
     // For read operations, check against reader, writer, or threeway tokens
     return (
-      token === process.env.ITERAX_TOKEN ||
-      token === process.env.ITERAX_TOKEN_WRITER ||
-      token === process.env.THREEWAY_TOKEN
+      isReaderToken(token)
     )
   }
 }

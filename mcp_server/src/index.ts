@@ -39,7 +39,11 @@ dotenv.config();
 
 // Validate required environment variables
 try {
-  getEnvVar('EH_TOKEN');
+  // One of the two supported names must carry a value; api-client resolves
+  // which tier it is and says so on stderr.
+  if (!process.env.MIADI_API_TOKEN_WRITER && !process.env.MIADI_API_TOKEN_READER) {
+    throw new Error('MIADI_API_TOKEN_WRITER or MIADI_API_TOKEN_READER is required');
+  }
   const apiUrl = getEnvVar('EH_API_URL', 'http://localhost:3335');
   console.error(`✅ Environment variables validated (API: ${apiUrl})`);
 } catch (error: any) {

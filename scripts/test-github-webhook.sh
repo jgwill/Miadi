@@ -29,11 +29,11 @@ load_env() {
 # Configure API
 configure_api() {
     API_BASE_URL="${EH_API_URL}"
-    AUTH_TOKEN="${EH_TOKEN}"
+    AUTH_TOKEN="${MIADI_API_TOKEN_WRITER}"
     WEBHOOK_SECRET="${GITHUB_WEBHOOK_SECRET}"
     
     if [[ -z "$API_BASE_URL" ]] || [[ -z "$AUTH_TOKEN" ]]; then
-        echo -e "${RED}Error: EH_API_URL or EH_TOKEN not set${NC}"
+        echo -e "${RED}Error: EH_API_URL or MIADI_API_TOKEN_WRITER not set${NC}"
         exit 1
     fi
 }

@@ -349,7 +349,7 @@ export function VoiceRoom({ id }: { id: string }) {
   // 2026-07-29. `${VAR:?message}` makes the shell say what is missing instead of
   // sending an empty Bearer and getting an unexplained 401.
   const sendCommand = pane
-    ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer \\\n  -H 'content-type: application/json' \\\n  -H "authorization: Bearer \${ITERAX_TOKEN_WRITER:?set it, or: source /a/src/Miadi/scripts/fn_tide.sh}" \\\n  -d '${JSON.stringify(
+    ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer \\\n  -H 'content-type: application/json' \\\n  -H "authorization: Bearer \${MIADI_API_TOKEN_WRITER:?set it, or: source /a/src/Miadi/scripts/fn_tide.sh}" \\\n  -d '${JSON.stringify(
         { multiplexer: "tmux", session: target?.session, pane, message: flat || "…" },
       ).replace(/'/g, "'\\''")}'`
     : "";

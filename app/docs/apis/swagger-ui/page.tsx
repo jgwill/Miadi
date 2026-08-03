@@ -253,7 +253,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: |
-        Use either the reader token (ITERAX_TOKEN) for read operations or the writer token (ITERAX_TOKEN_WRITER) for write operations.
+        Use either the reader token (MIADI_API_TOKEN_READER) for read operations or the writer token (MIADI_API_TOKEN_WRITER) for write operations.
         
         Format: \`Bearer YOUR_TOKEN\`
 

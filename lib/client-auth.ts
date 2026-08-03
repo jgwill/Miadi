@@ -1,3 +1,5 @@
+import { publicReaderToken } from "@/lib/api-tokens";
+
 /**
  * Client-side authentication utilities for API requests
  */
@@ -6,16 +8,25 @@
 function getAuthToken(): string {
   // Try to get from environment first (for server-side rendering)
   if (typeof window === 'undefined') {
-    return process.env.NEXT_PUBLIC_ITERAX_TOKEN || '';
+    return publicReaderToken();
   }
   
   // For client-side, check localStorage first, then fallback to env
-  const stored = localStorage.getItem('iterax_token');
+  const stored = localStorage.getItem('miadi_api_token');
   if (stored) {
     return stored;
   }
-  
-  return process.env.NEXT_PUBLIC_ITERAX_TOKEN || '';
+
+  // A browser that stored a token under the old key keeps it, once: carry it
+  // over rather than silently signing the person out mid-refactor.
+  const legacy = localStorage.getItem('iterax_token');
+  if (legacy) {
+    localStorage.setItem('miadi_api_token', legacy);
+    localStorage.removeItem('iterax_token');
+    return legacy;
+  }
+
+  return publicReaderToken();
 }
 
 // Authenticated fetch wrapper
@@ -36,14 +47,14 @@ export async function authenticatedFetch(url: string, options: RequestInit = {})
 // Set authentication token (for when user provides it)
 export function setAuthToken(token: string): void {
   if (typeof window !== 'undefined') {
-    localStorage.setItem('iterax_token', token);
+    localStorage.setItem('miadi_api_token', token);
   }
 }
 
 // Clear authentication token
 export function clearAuthToken(): void {
   if (typeof window !== 'undefined') {
-    localStorage.removeItem('iterax_token');
+    localStorage.removeItem('miadi_api_token');
   }
 }
 

@@ -5,6 +5,7 @@ import {
   readerScanIsStrict,
   type PatternDecision,
 } from "@/lib/scan-allowlist"
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -27,12 +28,12 @@ function validateToken(request: Request): { isValid: boolean; isWriter: boolean 
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
   // Check if it's a writer token
-  if (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN) {
+  if (isWriterToken(token)) {
     return { isValid: true, isWriter: true }
   }
 
   // Check if it's a reader token
-  if (token === process.env.ITERAX_TOKEN) {
+  if (isReaderToken(token)) {
     return { isValid: true, isWriter: false }
   }
 

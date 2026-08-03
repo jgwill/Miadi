@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { PRCreationRequest, PRCreationResponse, CeremonyData } from '@/types/ceremony';
 import { ceremonialSpiral, consensusBuilder } from '@/lib/ceremonial-spiral';
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 // Validate token function
 function validateToken(request: Request, requireWriter = false): boolean {
@@ -19,12 +20,10 @@ function validateToken(request: Request, requireWriter = false): boolean {
   const token = authHeader.substring(7);
   
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN;
+    return isWriterToken(token);
   } else {
     return (
-      token === process.env.ITERAX_TOKEN ||
-      token === process.env.ITERAX_TOKEN_WRITER ||
-      token === process.env.THREEWAY_TOKEN
+      isReaderToken(token)
     );
   }
 }

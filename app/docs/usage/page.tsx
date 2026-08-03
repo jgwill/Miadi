@@ -209,11 +209,11 @@ export default function ApiUsage() {
         <div className="space-y-2 mb-6">
           <div>
             <p className="font-medium dark:text-gray-300">Reader Token (Read-only access):</p>
-            <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer ITERAX_TOKEN`}</pre>
+            <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer MIADI_API_TOKEN_READER`}</pre>
           </div>
           <div>
             <p className="font-medium dark:text-gray-300">Writer Token (Read and write access):</p>
-            <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer ITERAX_TOKEN_WRITER`}</pre>
+            <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer MIADI_API_TOKEN_WRITER`}</pre>
           </div>
         </div>
 

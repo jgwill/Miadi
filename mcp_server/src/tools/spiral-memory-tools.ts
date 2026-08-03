@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { fromFetchResponse } from '../api-error';
 
 /**
  * Spiral Memory Tools
@@ -59,12 +60,12 @@ export const spiralMemoryTools = {
 
       const response = await fetch(`${miadiApi.baseUrl}/api/memory/spiral`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({ namespace, topic, value: spiralValue, metadata: { ceremonialPhase, ...metadata } })
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -74,7 +75,7 @@ export const spiralMemoryTools = {
         message: `Stored in spiral pattern: ${key}`
       };
     } catch (error: any) {
-      throw new Error(`Failed to store spiral memory: ${error.message}`);
+      throw error;
     }
   },
 
@@ -85,18 +86,18 @@ export const spiralMemoryTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/memory/spiral?key=${encodeURIComponent(key)}`, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' }
+        headers: miadiApi.authHeaders()
       });
 
       if (!response.ok) {
         if (response.status === 404) return null;
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
       return result.memory || result.entry || null;
     } catch (error: any) {
-      throw new Error(`Failed to retrieve spiral memory: ${error.message}`);
+      throw error;
     }
   },
 
@@ -113,12 +114,12 @@ export const spiralMemoryTools = {
         `${miadiApi.baseUrl}/api/memory/spiral?descend=${encodeURIComponent(key)}&maxDepth=${maxDepth}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -130,7 +131,7 @@ export const spiralMemoryTools = {
         connections: spiral.connections || 0
       };
     } catch (error: any) {
-      throw new Error(`Failed to perform spiral descent: ${error.message}`);
+      throw error;
     }
   },
 
@@ -146,18 +147,18 @@ export const spiralMemoryTools = {
         `${miadiApi.baseUrl}/api/memory/spiral?recent=${encodeURIComponent(namespace)}&limit=${limit}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
       return result.memories || result.entries || [];
     } catch (error: any) {
-      throw new Error(`Failed to get recent spiral memories: ${error.message}`);
+      throw error;
     }
   },
 
@@ -171,18 +172,18 @@ export const spiralMemoryTools = {
         `${miadiApi.baseUrl}/api/memory/spiral?pattern=${encodeURIComponent(pattern)}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
       return result.memories || result.entries || [];
     } catch (error: any) {
-      throw new Error(`Failed to search spiral pattern: ${error.message}`);
+      throw error;
     }
   },
 
@@ -195,12 +196,12 @@ export const spiralMemoryTools = {
         `${miadiApi.baseUrl}/api/memory/spiral?stats=${encodeURIComponent(namespace)}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -211,7 +212,7 @@ export const spiralMemoryTools = {
         newestTimestamp: 0
       };
     } catch (error: any) {
-      throw new Error(`Failed to get spiral statistics: ${error.message}`);
+      throw error;
     }
   },
 
@@ -228,13 +229,13 @@ export const spiralMemoryTools = {
         `${miadiApi.baseUrl}/api/memory/spiral?key=${encodeURIComponent(key)}`,
         {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
+          headers: miadiApi.authHeaders(),
           body: JSON.stringify({ reason })
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -243,7 +244,7 @@ export const spiralMemoryTools = {
         message: result.message || 'Queued for seven-generation review'
       };
     } catch (error: any) {
-      throw new Error(`Failed to queue for review: ${error.message}`);
+      throw error;
     }
   },
 
@@ -275,7 +276,7 @@ export const spiralMemoryTools = {
         byPattern
       };
     } catch (error: any) {
-      throw new Error(`Failed to collect memories: ${error.message}`);
+      throw error;
     }
   }
 };

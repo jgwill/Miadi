@@ -21,16 +21,16 @@ function loadEnvFile(envPath) {
 }
 
 loadEnvFile(path.join(process.cwd(), '.env'));
-if (!process.env.ITERAX_TOKEN_WRITER && !process.env.TOKEN) {
+if (!process.env.MIADI_API_TOKEN_WRITER && !process.env.TOKEN) {
   loadEnvFile(path.join(os.homedir(), '.env'));
 }
 
 const [,, command, ...args] = process.argv;
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
-const TOKEN = process.env.ITERAX_TOKEN_WRITER || process.env.TOKEN;
+const TOKEN = process.env.MIADI_API_TOKEN_WRITER || process.env.TOKEN;
 
 if (!TOKEN) {
-  console.error('ITERAX_TOKEN_WRITER or TOKEN environment variable is required');
+  console.error('MIADI_API_TOKEN_WRITER or TOKEN environment variable is required');
   process.exit(1);
 }
 

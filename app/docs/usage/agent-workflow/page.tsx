@@ -282,8 +282,8 @@ const story = await generateAgentStory({
             <div>
               <p className="font-medium dark:text-gray-300">Required Environment Variables:</p>
               <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300 text-sm">{`# Core Authentication
-ITERAX_TOKEN_WRITER=your_writer_token
-ITERAX_TOKEN=your_reader_token
+MIADI_API_TOKEN_WRITER=your_writer_token
+MIADI_API_TOKEN_READER=your_reader_token
 
 # Memory & Storage
 KV_REST_API_URL=your_redis_url  
@@ -301,7 +301,7 @@ GITHUB_WEBHOOK_SECRET=your_webhook_secret`}</pre>
             
             <div>
               <p className="font-medium dark:text-gray-300">API Authorization Header:</p>
-              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer ITERAX_TOKEN_WRITER`}</pre>
+              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer MIADI_API_TOKEN_WRITER`}</pre>
             </div>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { fromFetchResponse } from '../api-error';
 
 /**
  * Live Story Monitor Tools
@@ -55,7 +56,7 @@ export const liveStoryMonitorTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/live-story-monitor/scene`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           universe,
           context,
@@ -64,13 +65,13 @@ export const liveStoryMonitorTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as { success: boolean; scene?: StoryScene; error?: string };
       return result;
     } catch (error: any) {
-      return { success: false, error: error.message };
+      throw error;
     }
   },
 
@@ -85,18 +86,18 @@ export const liveStoryMonitorTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/live-story-monitor/archive`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({ scene, reflection })
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as { success: boolean; spiralKey?: string; archivedAt?: string; error?: string };
       return result;
     } catch (error: any) {
-      return { success: false, error: error.message };
+      throw error;
     }
   },
 
@@ -118,13 +119,13 @@ export const liveStoryMonitorTools = {
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as { success: boolean; scenes?: any[]; count?: number; error?: string };
       return result;
     } catch (error: any) {
-      return { success: false, error: error.message };
+      throw error;
     }
   },
 
@@ -140,15 +141,12 @@ export const liveStoryMonitorTools = {
         `${miadiApi.baseUrl}/api/scan?pattern=${encodeURIComponent(pattern)}&limit=${limit}`,
         {
           method: 'GET',
-          headers: { 
-            'Authorization': `Bearer ${process.env.EH_TOKEN}`,
-            'Content-Type': 'application/json'
-          }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as { keys?: string[]; count?: number };
@@ -158,7 +156,7 @@ export const liveStoryMonitorTools = {
         count: result.count || 0
       };
     } catch (error: any) {
-      return { success: false, error: error.message };
+      throw error;
     }
   },
 

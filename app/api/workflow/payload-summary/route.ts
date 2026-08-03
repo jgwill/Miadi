@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis"
 import { NextRequest, NextResponse } from "next/server"
+import { isReaderToken } from "@/lib/api-tokens"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -14,7 +15,7 @@ function validateToken(request: Request): boolean {
     return false
   }
   const token = authHeader.substring(7)
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+  return isReaderToken(token)
 }
 
 export async function GET(request: NextRequest) {

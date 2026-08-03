@@ -21,18 +21,18 @@ if [ ! -f .env.local ]; then
     fi
     
     echo "✅ Created .env.local with random MCP_AUTH_TOKEN"
-    echo "⚠️  Please update EH_TOKEN with your actual Miadi API token"
+    echo "⚠️  Please update MIADI_API_TOKEN_WRITER with your actual Miadi API token"
 else
     echo "ℹ️  .env.local already exists, skipping..."
 fi
 
-# Check if we need to prompt for EH_TOKEN
-if ! grep -q "EH_TOKEN=your-miadi-api-token" .env.local 2>/dev/null && \
-   ! grep -q "EH_TOKEN=$" .env.local 2>/dev/null; then
-    echo "✅ EH_TOKEN appears to be configured"
+# Check if we need to prompt for MIADI_API_TOKEN_WRITER
+if ! grep -q "MIADI_API_TOKEN_WRITER=your-miadi-api-token" .env.local 2>/dev/null && \
+   ! grep -q "MIADI_API_TOKEN_WRITER=$" .env.local 2>/dev/null; then
+    echo "✅ MIADI_API_TOKEN_WRITER appears to be configured"
 else
     echo ""
-    echo "⚠️  WARNING: You need to configure EH_TOKEN in .env.local"
+    echo "⚠️  WARNING: You need to configure MIADI_API_TOKEN_WRITER in .env.local"
     echo "   Edit .env.local and replace 'your-miadi-api-token' with your actual token"
 fi
 

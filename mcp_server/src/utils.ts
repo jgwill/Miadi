@@ -197,10 +197,10 @@ export function validateContextVariables(contextOverrides?: any[]): void {
 export function logToolUsage(toolName: string, parameters: any): void {
   const logLevel = process.env.LOG_LEVEL || 'info';
   
+  // stderr only: the stdio transport carries JSON-RPC on stdout, and a stray
+  // log line there corrupts the protocol for the whole session.
   if (logLevel === 'debug') {
-    console.log(`[MCP Tool] ${toolName}:`, JSON.stringify(parameters, null, 2));
-  } else if (logLevel === 'info') {
-    console.log(`[MCP Tool] ${toolName} called`);
+    console.error(`[MCP Tool] ${toolName}:`, JSON.stringify(parameters));
   }
 }
 

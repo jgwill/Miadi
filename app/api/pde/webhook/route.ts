@@ -6,7 +6,7 @@
  * Environment variables:
  *   PDE_ROOT_KEY                — Redis key prefix (default: "pde:decompositions")
  *   PDE_GITHUB_TRIGGER_SESSION  — If "true", triggers .github-hooks/pde-received hook
- *   THREEWAY_EH_TOKEN           — Bearer token for authentication
+ *   MIADI_API_TOKEN_READER      — Bearer token for authentication (writer also accepted)
  *   EH_PDE_TTL                  — Redis TTL in seconds (default: 2592000 = 30 days)
  */
 
@@ -17,6 +17,7 @@ import { exec } from "child_process"
 import { promises as fs } from "fs"
 import { join } from "path"
 import type { PdeStoredEvent, StoredDecomposition, DecompositionResult } from "@/lib/pde-types"
+import { isReaderToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -36,12 +37,7 @@ function validateToken(request: NextRequest): boolean {
     return false
   }
   const token = authHeader.substring(7)
-  const expectedToken = process.env.THREEWAY_EH_TOKEN
-  if (!expectedToken) {
-    console.warn("THREEWAY_EH_TOKEN not configured, skipping auth in non-production")
-    return process.env.NODE_ENV !== "production"
-  }
-  return token === expectedToken
+  return isReaderToken(token)
 }
 
 export async function POST(request: NextRequest) {

@@ -26,6 +26,7 @@
 // request is refused rather than admitted.
 
 import { NextResponse } from "next/server";
+import { readerToken, writerToken } from "@/lib/api-tokens";
 
 // 0.0.0.0 is deliberately NOT here. It is a bind wildcard, not a loopback
 // address, and accepting it as one would admit `Host: 0.0.0.0` from any peer.
@@ -174,23 +175,20 @@ function presentedToken(request: Request): string | null {
 }
 
 /**
- * Tokens this server accepts. MIADI_* are the tokens minted for these
- * surfaces; the ITERAX/THREEWAY names are honoured so existing callers
- * (scripts/stc-triage-key.sh reads ITERAX_TOKEN_WRITER) keep working without
- * a second secret to distribute.
+ * Tokens this server accepts — now exactly two, from lib/api-tokens.
+ *
+ * This list used to carry five names (MIADI_API_TOKEN_WRITER, ITERAX_TOKEN_WRITER,
+ * THREEWAY_TOKEN, MIADI_API_TOKEN, ITERAX_TOKEN_READER) so that callers written
+ * against older names kept working, and it carried a paragraph explaining which
+ * legacy name was deliberately excluded — a sentence that only had to exist
+ * because the set was large enough to get wrong. The set is now the tier itself:
+ * a writer token, and a reader token that opens reads only.
  */
 function acceptedTokens(write: boolean): string[] {
-  const e = process.env;
-  const writers = [e.MIADI_API_TOKEN_WRITER, e.ITERAX_TOKEN_WRITER, e.THREEWAY_TOKEN];
-  // ITERAX_TOKEN is deliberately NOT accepted. It is set in .env and is the
-  // app's *publicly documented* reader token (app/docs/apis/gpt/page.tsx:64), so
-  // honouring it here would have quietly published every gated route to anyone
-  // who read the docs. It appeared in the first version of this list by
-  // inattention, not by decision — the stated rationale for accepting legacy
-  // names covers ITERAX_TOKEN_WRITER, which scripts/stc-triage-key.sh reads, and
-  // nothing beyond it.
-  const readers = [...writers, e.MIADI_API_TOKEN, e.ITERAX_TOKEN_READER];
-  return (write ? writers : readers).filter((v): v is string => typeof v === "string" && v.length > 0);
+  const writer = writerToken();
+  const reader = readerToken();
+  const accepted = write ? [writer] : [writer, reader];
+  return accepted.filter((v): v is string => typeof v === "string" && v.length > 0);
 }
 
 /**

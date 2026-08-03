@@ -18,6 +18,7 @@ import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { requireMiadiAuth } from "@/lib/api-gate";
+import { isWriterToken } from "@/lib/api-tokens";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,13 +29,7 @@ const CONFIG_PATH = path.join(process.cwd(), "config", "view-roots.json");
 function isAuthorizedWriter(request: Request): boolean {
   const auth = request.headers.get("authorization");
   const token = auth && /^Bearer\s+/i.test(auth) ? auth.replace(/^Bearer\s+/i, "").trim() : null;
-  if (!token) return false;
-  const accepted = [
-    process.env.MIADI_API_TOKEN_WRITER,
-    process.env.ITERAX_TOKEN_WRITER,
-    process.env.THREEWAY_TOKEN,
-  ].filter((v): v is string => typeof v === "string" && v.length > 0);
-  return accepted.includes(token);
+  return isWriterToken(token);
 }
 
 type RootEntry = { path: string; why?: string };

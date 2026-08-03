@@ -33,7 +33,7 @@ export const aiTools = {
 
       return await miadiApi.openaiRequest(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to make OpenAI request: ${error.message}`);
+      throw error;
     }
   },
 
@@ -61,7 +61,7 @@ export const aiTools = {
 
       return await miadiApi.aiRequest(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to make AI request: ${error.message}`);
+      throw error;
     }
   }
 };

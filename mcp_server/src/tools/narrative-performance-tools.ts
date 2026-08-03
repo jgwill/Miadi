@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { isNotFound, notFoundResult } from '../api-error';
 
 /**
  * Narrative Performance Tools
@@ -62,7 +63,7 @@ export const narrativePerformanceTools = {
 
       return await miadiApi.createNarrativePerformance(sessionData);
     } catch (error: any) {
-      throw new Error(`Failed to create narrative performance: ${error.message}`);
+      throw error;
     }
   },
 
@@ -77,7 +78,12 @@ export const narrativePerformanceTools = {
 
       return await miadiApi.getNarrativePerformance(sessionId);
     } catch (error: any) {
-      throw new Error(`Failed to get narrative performance: ${error.message}`);
+      if (isNotFound(error)) {
+        return notFoundResult('performance session', sessionId, {
+          suggestion: 'Use listPerformances to see which sessions exist.'
+        }) as any;
+      }
+      throw error;
     }
   },
 
@@ -92,18 +98,18 @@ export const narrativePerformanceTools = {
 
       return await miadiApi.deleteNarrativePerformance(sessionId);
     } catch (error: any) {
-      throw new Error(`Failed to delete narrative performance: ${error.message}`);
+      throw error;
     }
   },
 
   /**
    * List all performance sessions
    */
-  listPerformances: async (): Promise<PerformanceResponse[]> => {
+  listPerformances: async (): Promise<any> => {
     try {
       return await miadiApi.listNarrativePerformances();
     } catch (error: any) {
-      throw new Error(`Failed to list narrative performances: ${error.message}`);
+      throw error;
     }
   }
 };

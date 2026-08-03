@@ -67,7 +67,7 @@ export const ragTools = {
 
       return await miadiApi.executeRAGQuery(request);
     } catch (error: any) {
-      throw new Error(`Failed to execute RAG query: ${error.message}`);
+      throw error;
     }
   },
 
@@ -82,7 +82,7 @@ export const ragTools = {
 
       return await miadiApi.getRAGStatus(uuid);
     } catch (error: any) {
-      throw new Error(`Failed to get RAG status: ${error.message}`);
+      throw error;
     }
   },
 
@@ -97,7 +97,7 @@ export const ragTools = {
 
       return await miadiApi.getRAGResults(uuid);
     } catch (error: any) {
-      throw new Error(`Failed to get RAG results: ${error.message}`);
+      throw error;
     }
   },
 
@@ -130,7 +130,7 @@ export const ragTools = {
       
       throw new Error('RAG query exceeded maximum wait time');
     } catch (error: any) {
-      throw new Error(`Failed to execute and wait for RAG query: ${error.message}`);
+      throw error;
     }
   }
 };

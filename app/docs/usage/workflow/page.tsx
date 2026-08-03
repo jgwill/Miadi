@@ -233,7 +233,7 @@ export default function WorkflowApiUsage() {
           <div className="space-y-2 mb-6">
             <div>
               <p className="font-medium dark:text-gray-300">Writer Token (Required for all operations):</p>
-              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer ITERAX_TOKEN_WRITER`}</pre>
+              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer MIADI_API_TOKEN_WRITER`}</pre>
             </div>
           </div>
         </section>
@@ -243,8 +243,8 @@ export default function WorkflowApiUsage() {
           <h3 className="text-xl font-medium mb-2 dark:text-gray-200">⚙️ Required Environment Variables</h3>
           <div className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md">
             <pre className="text-sm dark:text-gray-300">{`# Core Authentication
-ITERAX_TOKEN_WRITER=your_writer_token
-ITERAX_TOKEN=your_reader_token
+MIADI_API_TOKEN_WRITER=your_writer_token
+MIADI_API_TOKEN_READER=your_reader_token
 
 # Memory Storage (Redis)
 KV_REST_API_URL=your_redis_url

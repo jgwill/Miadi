@@ -1,6 +1,7 @@
 import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
+import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer` and `app/api/stc/store-mention`:
@@ -15,7 +16,7 @@ import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATT
  * The gate runs before the body is read, and applies to `preview` too — the
  * checked property must not depend on attacker-supplied input.
  *
- * Callers carry the token: `scripts/fn_tide.sh` resolves ITERAX_TOKEN_WRITER
+ * Callers carry the token: `scripts/fn_tide.sh` resolves MIADI_API_TOKEN_WRITER
  * (env → repo .env → /src/_env.sh) in `_tide_post`.
  *
  * Ref: jgwill/Miadi#559
@@ -35,7 +36,7 @@ function isAuthorizedWriter(request: NextRequest): boolean {
   const authHeader = request.headers.get("authorization")
   const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined
   return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+    token && (isWriterToken(token)),
   )
 }
 

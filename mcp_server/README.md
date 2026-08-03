@@ -19,7 +19,7 @@ Or clone and build:
 \`\`\`bash
 cd mcp_server
 npm install
-cp .env.example .env   # Configure EH_TOKEN and EH_API_URL
+cp .env.example .env   # Configure MIADI_API_TOKEN_WRITER and MIADI_MCP_API_URL
 npm run build
 npm start              # stdio transport (local clients)
 npm run start:remote   # HTTP transport (remote clients)
@@ -29,7 +29,7 @@ npm run start:remote   # HTTP transport (remote clients)
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `EH_TOKEN` | Yes | Miadi API authentication token |
+| `MIADI_API_TOKEN_WRITER` | Yes* | Portal token, write tier (*or `MIADI_API_TOKEN_READER` for read-only) |
 | `EH_API_URL` | Yes | Miadi API base URL |
 | `MCP_PORT` | No | HTTP server port (default: `3330`) |
 | `MIADI_TOOLS_ROLE` | No | Predefined role for tool selection |
@@ -52,7 +52,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
       "command": "npx",
       "args": ["-y", "@miadi/mcp"],
       "env": {
-        "EH_TOKEN": "your_token",
+        "MIADI_API_TOKEN_WRITER": "your_writer_token",
         "EH_API_URL": "https://your-instance.com"
       }
     }
@@ -74,7 +74,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
    - **Name**: `miadi`
    - **URL**: `https://your-domain.example.com/mcp`
 
-**Authentication**: The server requires a Bearer token on `/mcp`. By default it uses `EH_TOKEN`. To set a separate token:
+**Authentication**: The server requires a Bearer token on `/mcp`. It reads `MCP_AUTH_TOKEN`. To set a separate token:
 \`\`\`bash
 export MCP_AUTH_TOKEN=your-secret-token
 \`\`\`
@@ -109,7 +109,7 @@ Or for local stdio:
         "command": "npx",
         "args": ["-y", "@miadi/mcp"],
         "env": {
-          "EH_TOKEN": "your_token",
+          "MIADI_API_TOKEN_WRITER": "your_writer_token",
           "EH_API_URL": "https://your-instance.com"
         }
       }

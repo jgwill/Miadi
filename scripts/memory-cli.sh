@@ -12,10 +12,10 @@ elif [[ -f "$HOME/.env" ]]; then
 fi
 
 BASE_URL="${EH_API_URL:-http://localhost:3000}"
-TOKEN="${EH_TOKEN:-$TOKEN}"
+TOKEN="${MIADI_API_TOKEN_WRITER:-$TOKEN}"
 
 if [[ -z "$TOKEN" ]]; then
-  echo "EH_TOKEN or TOKEN environment variable is required" >&2
+  echo "MIADI_API_TOKEN_WRITER or TOKEN environment variable is required" >&2
   exit 1
 fi
 

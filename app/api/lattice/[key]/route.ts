@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
 import { formatLatticeKey, singularFallbackKey } from "@/lib/lattice"
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -23,13 +24,10 @@ function validateToken(request: Request, requireWriter = false): boolean {
   const token = authHeader.substring(7)
 
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return isWriterToken(token)
   } else {
     return (
-      token === process.env.ITERAX_TOKEN ||
-      token === process.env.ITERAX_TOKEN_READER ||
-      token === process.env.ITERAX_TOKEN_WRITER ||
-      token === process.env.THREEWAY_TOKEN
+      isReaderToken(token)
     )
   }
 }

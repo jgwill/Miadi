@@ -38,6 +38,7 @@ import {
   BeatsListResponse,
   BeatResponse
 } from './types';
+import { MiadiApiError, isHtmlBody, unsupportedResult } from './api-error';
 
 dotenv.config();
 
@@ -45,21 +46,58 @@ dotenv.config();
 // Named for the Miadi MCP server itself so it never collides with a generic
 // MIADI_API_URL / EH_API_URL that other layers or clients use for a different meaning.
 const MIADI_MCP_API_URL = process.env.MIADI_MCP_API_URL || 'http://localhost:3335';
-const EH_TOKEN = process.env.EH_TOKEN;
 
-if (!EH_TOKEN) {
-  console.error('Missing EH_TOKEN environment variable.');
+// Token tiers. The portal splits reader from writer: `/api/memory` POST, the
+// `list=true` key listing and `/api/forge-state` all demand a WRITER token. A
+// reader token answers 401 on those, which is what made half the memory tools
+// look "broken" — the tool was fine, the credential was one tier too low, and
+// the old name (EH_TOKEN) said nothing about which tier it was.
+//
+// Two names, matching lib/api-tokens.ts in the portal. Writer first: this
+// server should hold the writer token, and a reader-tier fallback exists only
+// so a read-only deployment still answers reads instead of refusing to boot.
+const TOKEN_ENV_NAMES = [
+  'MIADI_API_TOKEN_WRITER',
+  'MIADI_API_TOKEN_READER',
+] as const;
+
+const READ_ONLY_TIER = new Set(['MIADI_API_TOKEN_READER']);
+
+function resolveToken(): { name: string; value: string } | null {
+  for (const name of TOKEN_ENV_NAMES) {
+    const value = process.env[name];
+    if (value && value.trim()) return { name, value: value.trim() };
+  }
+  return null;
+}
+
+const resolved = resolveToken();
+
+// Diagnostics go to stderr, never stdout: the stdio transport (src/index.ts)
+// carries JSON-RPC on stdout and any stray line there corrupts the protocol.
+export function logDiag(message: string): void {
+  console.error(message);
+}
+
+if (!resolved) {
+  logDiag(`❌ No Miadi API token found. Set one of: ${TOKEN_ENV_NAMES.join(', ')}`);
   process.exit(1);
 }
 
+const API_TOKEN = resolved.value;
+export const apiTokenSource = resolved.name;
+export const apiTokenIsWriterTier = !READ_ONLY_TIER.has(resolved.name);
+
+logDiag(`🔑 Miadi API token from ${resolved.name} (${apiTokenIsWriterTier ? 'writer tier' : 'reader tier — writes and key listing will 401'})`);
+
 if (!process.env.MIADI_MCP_API_URL) {
-  console.log('⚠️ MIADI_MCP_API_URL not set. Defaulting to http://localhost:3335');
+  logDiag('⚠️ MIADI_MCP_API_URL not set. Defaulting to http://localhost:3335');
 }
 
 const apiClient: AxiosInstance = axios.create({
   baseURL: MIADI_MCP_API_URL,
   headers: {
-    'Authorization': `Bearer ${EH_TOKEN}`,
+    'Authorization': `Bearer ${API_TOKEN}`,
     'Content-Type': 'application/json',
   },
   timeout: 30000, // 30 second timeout
@@ -88,32 +126,63 @@ function encodeDataStructurePathKey(key: string, prefixes: string[]): string {
   return encodeURIComponent(cleanKey);
 }
 
-// Response interceptor for error handling
-apiClient.interceptors.response.use(
-  response => response,
-  (error: AxiosError<ErrorResponse>) => {
-    if (error.response) {
-      const status = error.response.status;
-      const errorData = error.response.data;
-      const message = errorData?.message || errorData?.error || `HTTP ${status} error`;
-      console.error(`API Error: ${status} - ${message}`);
-      const apiError = new Error(`API Error (${status}): ${message}`);
-      (apiError as any).status = status;
-      (apiError as any).data = errorData;
-      return Promise.reject(apiError);
-    } else if (error.request) {
-      console.error('No response received from API:', error.request);
-      return Promise.reject(new Error('No response received from Miadi API. Check network connectivity.'));
-    } else {
-      console.error('Error setting up API request:', error.message);
-      return Promise.reject(new Error(`Request setup error: ${error.message}`));
+// Shared with the STC and PDE clients below — every axios instance in this
+// server reports failures the same way.
+export function attachErrorNormalizer(client: AxiosInstance): AxiosInstance {
+  client.interceptors.response.use(
+    response => response,
+    (error: AxiosError<ErrorResponse>) => {
+      const endpoint = error.config?.url;
+      const method = error.config?.method?.toUpperCase();
+
+      if (error.response) {
+        const status = error.response.status;
+        const errorData: any = error.response.data;
+        const htmlBody = isHtmlBody(errorData);
+        const message = htmlBody
+          ? `No such endpoint: ${method ?? 'GET'} ${endpoint ?? ''}`
+          : (errorData?.message || errorData?.error || `HTTP ${status} error`);
+
+        if (status >= 500) {
+          logDiag(`API Error: ${status} ${method ?? ''} ${endpoint ?? ''} - ${message}`);
+        } else if (process.env.LOG_LEVEL === 'debug') {
+          logDiag(`API ${status} ${method ?? ''} ${endpoint ?? ''} - ${message}`);
+        }
+
+        return Promise.reject(new MiadiApiError(message, { status, data: errorData, endpoint, method }));
+      }
+
+      if (error.request) {
+        logDiag(`No response from Miadi portal at ${MIADI_MCP_API_URL} (${method ?? ''} ${endpoint ?? ''})`);
+        return Promise.reject(new MiadiApiError(
+          `No response from the Miadi portal at ${MIADI_MCP_API_URL}. It may be down, or MIADI_MCP_API_URL may be wrong.`,
+          { endpoint, method }
+        ));
+      }
+
+      return Promise.reject(new MiadiApiError(`Request setup error: ${error.message}`, { endpoint, method }));
     }
-  }
-);
+  );
+  return client;
+}
+
+// Response interceptor: normalize every portal failure into a MiadiApiError that
+// keeps status, endpoint and the server's own body. A 404 is an answer, not an
+// incident — it is logged at debug level only, so a missing key stops looking
+// like a crash in the operator's terminal.
+attachErrorNormalizer(apiClient);
 
 export const miadiApi = {
   // Base URL for direct fetch calls in tool files
   baseUrl: MIADI_MCP_API_URL as string,
+
+  // Headers for the tool modules that call the portal with raw fetch. They used
+  // to send Content-Type alone, which only worked because a loopback Host slips
+  // past the portal's api-gate — the same call through a tunnel answered 401.
+  authHeaders: (): Record<string, string> => ({
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${API_TOKEN}`,
+  }),
 
   // Memory Operations
   getMemory: async (
@@ -350,9 +419,22 @@ export const miadiApi = {
     return response.data;
   },
 
-  listNarrativePerformances: async (): Promise<any[]> => {
-    const response = await apiClient.get('/api/narrative-performance/list');
-    return response.data;
+  // The portal has no /api/narrative-performance/list route — performances live
+  // in Redis under `performance:*`, so the listing is composed from the scan
+  // surface that does exist.
+  listNarrativePerformances: async (): Promise<any> => {
+    const response = await apiClient.get<ScanResponse>('/api/scan', {
+      params: { pattern: 'performance:*', limit: 100 }
+    });
+    const keys = (response.data as any)?.keys ?? [];
+    return {
+      sessions: keys.map((key: string) => ({
+        key,
+        sessionId: String(key).replace(/^performance:/, '')
+      })),
+      count: keys.length,
+      source: '/api/scan?pattern=performance:*'
+    };
   },
 
   // Lattice Operations
@@ -469,27 +551,48 @@ export const miadiApi = {
     return response.data;
   },
 
-  // GitHub Integration
+  // GitHub Integration.
+  // The portal exposes the label registry per repository
+  // (/api/labels/registry/{owner}/{repo}), never a flat /api/labels.
   getGitHubLabels: async (repo?: string): Promise<any> => {
-    const params: any = {};
-    if (repo) params.repo = repo;
-    const response = await apiClient.get('/api/labels', { params });
+    if (!repo || !repo.includes('/')) {
+      return unsupportedResult(
+        'getLabels',
+        'The label registry is per-repository. Pass repo as "owner/name".',
+        [
+          '/api/labels/registry/{owner}/{repo}',
+          '/api/labels/usage/{owner}/{repo}',
+          '/api/labels/applications/{owner}/{repo}',
+          '/api/labels/cross-repo/{label}',
+        ]
+      );
+    }
+    const [owner, name] = repo.split('/');
+    const response = await apiClient.get(
+      `/api/labels/registry/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`
+    );
     return response.data;
   },
 
-  upsertGitHubLabel: async (data: any): Promise<any> => {
-    const response = await apiClient.post('/api/labels', data);
-    return response.data;
+  upsertGitHubLabel: async (_data: any): Promise<any> => {
+    return unsupportedResult(
+      'upsertLabel',
+      'The portal serves the label registry read-only; label writes happen through the GitHub label workflow, not this API.',
+      ['/api/labels/registry/{owner}/{repo} (GET)']
+    );
   },
 
   getWebhooks: async (): Promise<any> => {
-    const response = await apiClient.get('/api/hooks');
+    const response = await apiClient.get('/api/hooks/list');
     return response.data;
   },
 
-  configureWebhook: async (data: any): Promise<any> => {
-    const response = await apiClient.post('/api/hooks', data);
-    return response.data;
+  configureWebhook: async (_data: any): Promise<any> => {
+    return unsupportedResult(
+      'configureWebhook',
+      'Webhook hooks are files installed under .github-hooks/, not API-configured. Use getWebhooks to see what is installed.',
+      ['/api/hooks/list (GET)']
+    );
   },
 
   getNarrativeTemplates: async (): Promise<any> => {
@@ -502,36 +605,49 @@ export const miadiApi = {
     return response.data;
   },
 
-  // Flowise Integration
+  // Flowise Integration — the portal proxies per chatflow at
+  // /api/flowise/{chatflowid}/{...path}; there is no flat /api/flowise.
   executeFlowiseChatflow: async (chatflowId: string, question: string, sessionId?: string): Promise<any> => {
-    const data: any = { chatflowId, question };
-    if (sessionId) data.sessionId = sessionId;
-    const response = await apiClient.post('/api/flowise', data);
+    const data: any = { question };
+    if (sessionId) data.overrideConfig = { sessionId };
+    // Same shape the embedded chat client uses: apiHost is /api/flowise/{id},
+    // onto which Flowise appends api/v1/prediction/{id}.
+    const id = encodeURIComponent(chatflowId);
+    const response = await apiClient.post(`/api/flowise/${id}/api/v1/prediction/${id}`, data);
     return response.data;
   },
 
-  // Multiverse Integration
+  // Multiverse Integration — three write surfaces exist, no read surface.
   getMultiverseState: async (): Promise<any> => {
-    const response = await apiClient.get('/api/multiverse');
-    return response.data;
+    return unsupportedResult(
+      'getMultiverseState',
+      'The multiverse routes are event sinks (write-only); the portal exposes no state read.',
+      ['/api/multiverse/story/beat', '/api/multiverse/ceremony/log', '/api/multiverse/ci/trigger']
+    );
   },
 
   syncMultiverse: async (data: any): Promise<any> => {
-    const response = await apiClient.post('/api/multiverse/sync', data);
-    return response.data;
+    const channel = String(data?.channel ?? data?.universe ?? 'story').toLowerCase();
+    const route =
+      channel.startsWith('cerem') ? '/api/multiverse/ceremony/log' :
+      channel.startsWith('ci') ? '/api/multiverse/ci/trigger' :
+      '/api/multiverse/story/beat';
+    const response = await apiClient.post(route, data ?? {});
+    return { ...response.data, route };
   },
 
-  // Cache Management
+  // Cache Management — one route, action-dispatched.
   getCacheStats: async (): Promise<any> => {
-    const response = await apiClient.get('/api/cache/stats');
+    const response = await apiClient.get('/api/cache', { params: { action: 'stats' } });
     return response.data;
   },
 
   clearCache: async (pattern?: string): Promise<any> => {
-    const data: any = {};
-    if (pattern) data.pattern = pattern;
-    const response = await apiClient.post('/api/cache/clear', data);
-    return response.data;
+    const response = await apiClient.post('/api/cache', { action: 'invalidate' });
+    return {
+      ...response.data,
+      ...(pattern ? { note: 'The portal invalidates the whole data cache; the pattern argument is ignored.' } : {})
+    };
   }
 };
 

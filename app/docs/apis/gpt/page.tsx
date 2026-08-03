@@ -61,7 +61,7 @@ Your purpose is to help users interact with a narrative-driven Redis platform th
 
 ## Authentication
 
-All requests require \`Authorization: Bearer <token>\` using the \`ITERAX_TOKEN\` (read) or \`ITERAX_TOKEN_WRITER\` (write).
+All requests require \`Authorization: Bearer <token>\` using the \`MIADI_API_TOKEN_READER\` (read) or \`MIADI_API_TOKEN_WRITER\` (write).
 
 ## Behavioral Guidelines
 

@@ -36,7 +36,7 @@ export default function OpenAIApiUsage() {
         <div className="space-y-2 mb-6">
           <div>
             <p className="font-medium dark:text-gray-300">Writer Token (Required for all AI operations):</p>
-            <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer ITERAX_TOKEN_WRITER`}</pre>
+            <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer MIADI_API_TOKEN_WRITER`}</pre>
           </div>
         </div>
 

@@ -21,6 +21,7 @@ import {
   STEER_VARIABLES,
   type SteeringConfig,
 } from '@/lib/stc/steering';
+import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Writer gate — same shape as `app/api/stc/store-mention` and `app/api/stc/steer`:
@@ -38,7 +39,7 @@ function isAuthorizedWriter(request: Request): boolean {
   const authHeader = request.headers.get('authorization');
   const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
   return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+    token && (isWriterToken(token)),
   );
 }
 

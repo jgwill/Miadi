@@ -18,8 +18,8 @@ These specifications can be used with:
 ## Authentication
 
 All API endpoints require authentication using Bearer tokens:
-- `ITERAX_TOKEN` for read operations
-- `ITERAX_TOKEN_WRITER` for write operations
+- `MIADI_API_TOKEN_READER` for read operations
+- `MIADI_API_TOKEN_WRITER` for write operations
 
 ## Archived Specifications
 
