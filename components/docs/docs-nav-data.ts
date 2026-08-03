@@ -6,7 +6,7 @@ export interface DocsNavLink {
 }
 
 export interface DocsNavSection {
-  id: "miadi-agent" | "mighty-eagle"
+  id: "steering" | "miadi-agent" | "mighty-eagle"
   label: string
   glyph: string
   rootHref: string
@@ -16,6 +16,24 @@ export interface DocsNavSection {
 }
 
 export const DOCS_SECTIONS: DocsNavSection[] = [
+  {
+    id: "steering",
+    label: "The Seat",
+    glyph: "🌿",
+    rootHref: "/docs/mino-ritual",
+    tagline: "relational software factory",
+    accent: "emerald",
+    links: [
+      { href: "/docs/mino-ritual", label: "The Ritual", desc: "Four movements walked sunwise" },
+      {
+        href: "/docs/mino-ritual/wheel",
+        label: "The Wheel",
+        badge: "measured",
+        desc: "The steering day as a state machine — 14 states, 24 events",
+      },
+      { href: "/docs/stcbot", label: "STC Steering", desc: "How a mention becomes keystrokes in a pane" },
+    ],
+  },
   {
     id: "miadi-agent",
     label: "Miadi-Agent",

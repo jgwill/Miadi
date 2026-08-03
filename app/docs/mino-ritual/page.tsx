@@ -44,7 +44,7 @@ export default function MinoRitualPage() {
           The Mino Session Ritual
         </h1>
         <p className="text-base md:text-lg text-neutral-400 leading-relaxed">
-          <Link href="/docs" className="text-emerald-400 hover:text-emerald-300">
+          <Link href="/docs/stcbot" className="text-emerald-400 hover:text-emerald-300">
             The steering spec
           </Link>{" "}
           describes the machinery: a mention becomes a rendered prompt and is typed into a live tmux
@@ -105,6 +105,14 @@ scripts/start-mino-session.sh --both     # state, then primer`}
             </div>
           ))}
         </div>
+
+        <p className="text-sm text-neutral-400 leading-relaxed mt-5">
+          The same day exists at machine resolution:{" "}
+          <Link href="/docs/mino-ritual/wheel" className="text-emerald-400 hover:text-emerald-300">
+            the steering day as a state machine
+          </Link>{" "}
+          — fourteen states and twenty-four events, pulled from the live definition rather than drawn.
+        </p>
       </Section>
 
       <Section id="rebuild-gate" eyebrow="The step that was missing" title="The rebuild gate">
