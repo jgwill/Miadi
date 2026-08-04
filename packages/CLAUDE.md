@@ -23,6 +23,9 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `ava8-abcjs` | npm | abcjs binding — score rendering and soundfont playback, no React |
 | `ava8-react` | npm | React components and hooks over ava8-core/ava8-abcjs, no radix, no tailwind |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
+| `voice` | npm | Voice capability — Edge-TTS producer, persona/voice map, KV ledger, channel adapter |
+| `voice-client` | npm | HTTP access to `/api/voice/*` — wire envelope, writer/reader token tier, episode binding |
+| `voice-mcp` | npm | MCP server: play, find, publish and mint episode-bound voice from an agent's tool loop |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
 ## Key Decisions

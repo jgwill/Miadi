@@ -1,0 +1,222 @@
+// What this suite is for: the two things a voice caller gets wrong.
+//
+//  1. The credential tier — a write attempted with a reader token, which the
+//     server answers 401 and which used to be invisible in the error.
+//  2. The episode binding — whether a record can say which episode it belongs
+//     to, and whether the honest "it cannot" survives instead of being guessed.
+//
+// No network: fetch is injected. These are contract tests, not integration.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { VoiceApiClient } from "../src/client.js";
+import { VoiceApiError, VoiceApiUnreachableError } from "../src/errors.js";
+import { episodeOf, filterByEpisode, foldersForEpisodeNumber } from "../src/episode.js";
+import { EPISODE_METADATA_KEY, VOICE_ROUTES, isWriteGated } from "../src/envelope.js";
+import { resolveVoiceToken } from "../src/tokens.js";
+import type { VoiceMessage } from "../src/envelope.js";
+
+const EPISODE = "2026-07-27-episode-300-from-shadow-to-song";
+
+function message(over: Partial<VoiceMessage> = {}): VoiceMessage {
+  return {
+    id: "m1",
+    timestamp: "2026-08-04T12:00:00.000Z",
+    text: "hello",
+    lang: "en",
+    persona: "mia",
+    audio_file: "m1.mp3",
+    listened: false,
+    ...over,
+  };
+}
+
+/** A fetch that records what it was called with and answers a fixed response. */
+function stubFetch(
+  status: number,
+  body: unknown,
+): { fetch: (url: string, init?: RequestInit) => Promise<Response>; calls: Array<{ url: string; init?: RequestInit }> } {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  return {
+    calls,
+    fetch: async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  };
+}
+
+// ── Tokens ──────────────────────────────────────────────────────────────────
+
+test("writer token wins over reader, and the tier is named", () => {
+  const both = resolveVoiceToken({
+    MIADI_API_TOKEN_WRITER: "w",
+    MIADI_API_TOKEN_READER: "r",
+  });
+  assert.equal(both.tier, "writer");
+  assert.equal(both.source, "MIADI_API_TOKEN_WRITER");
+
+  const readerOnly = resolveVoiceToken({ MIADI_API_TOKEN_READER: "r" });
+  assert.equal(readerOnly.tier, "reader");
+
+  // Fail closed: an unset variable is not an open door.
+  assert.deepEqual(resolveVoiceToken({}), { token: null, tier: "none", source: null });
+  // Whitespace is not a credential.
+  assert.equal(resolveVoiceToken({ MIADI_API_TOKEN_WRITER: "   " }).tier, "none");
+});
+
+test("the write-gated routes are the ones the server gates", () => {
+  assert.equal(isWriteGated(VOICE_ROUTES.publish), true);
+  assert.equal(isWriteGated(VOICE_ROUTES.review), true);
+  assert.equal(isWriteGated(VOICE_ROUTES.listenAll), true);
+  assert.equal(isWriteGated(VOICE_ROUTES.listened("m1")), true);
+  assert.equal(isWriteGated(VOICE_ROUTES.messages), false);
+  assert.equal(isWriteGated(VOICE_ROUTES.agents), false);
+});
+
+// ── Publish ─────────────────────────────────────────────────────────────────
+
+test("publish sends the envelope with a bearer token and returns the record", async () => {
+  const stub = stubFetch(201, { message: message({ id: "m9" }) });
+  const client = new VoiceApiClient({
+    baseUrl: "http://127.0.0.1:3335",
+    fetch: stub.fetch,
+    env: { MIADI_API_TOKEN_WRITER: "writer-token" },
+  });
+
+  const published = await client.publish({ text: "spoken", episode: EPISODE, persona: "mia" });
+
+  assert.equal(published.id, "m9");
+  assert.equal(stub.calls.length, 1);
+  assert.equal(stub.calls[0].url, "http://127.0.0.1:3335/api/voice/publish");
+  const headers = stub.calls[0].init?.headers as Record<string, string>;
+  assert.equal(headers.authorization, "Bearer writer-token");
+  assert.deepEqual(JSON.parse(String(stub.calls[0].init?.body)), {
+    text: "spoken",
+    episode: EPISODE,
+    persona: "mia",
+  });
+  assert.equal(client.canWrite, true);
+});
+
+test("a 401 on a write-gated route names the tier and the variable to set", async () => {
+  const stub = stubFetch(401, { error: "Unauthorized", message: "requires a token" });
+  const client = new VoiceApiClient({
+    baseUrl: "http://127.0.0.1:3335",
+    fetch: stub.fetch,
+    env: { MIADI_API_TOKEN_READER: "reader-token" },
+  });
+
+  assert.equal(client.canWrite, false);
+  await assert.rejects(
+    () => client.publish({ text: "spoken" }),
+    (e: unknown) => {
+      assert.ok(e instanceof VoiceApiError);
+      assert.equal(e.status, 401);
+      assert.equal(e.tier, "reader");
+      assert.equal(e.writeGated, true);
+      assert.match(e.message, /WRITER token/);
+      assert.match(e.message, /MIADI_API_TOKEN_WRITER/);
+      return true;
+    },
+  );
+});
+
+test("an unreachable server is not reported as a status", async () => {
+  const client = new VoiceApiClient({
+    baseUrl: "http://127.0.0.1:3335",
+    fetch: async () => {
+      throw new Error("ECONNREFUSED");
+    },
+    env: {},
+  });
+  await assert.rejects(
+    () => client.messages(),
+    (e: unknown) => e instanceof VoiceApiUnreachableError,
+  );
+});
+
+test("a missing message is null, not a throw", async () => {
+  const stub = stubFetch(404, { error: "not_found" });
+  const client = new VoiceApiClient({ baseUrl: "", fetch: stub.fetch, env: {} });
+  assert.equal(await client.message("nope"), null);
+});
+
+// ── Addresses ───────────────────────────────────────────────────────────────
+
+test("audioUrl prefers a direct blob url and answers null for a voiceless record", () => {
+  const client = new VoiceApiClient({
+    baseUrl: "http://127.0.0.1:3335",
+    fetch: stubFetch(200, {}).fetch,
+    env: {},
+  });
+  assert.equal(
+    client.audioUrl(message()),
+    "http://127.0.0.1:3335/api/voice/audio/m1.mp3",
+  );
+  assert.equal(
+    client.audioUrl(message({ metadata: { audio_url: "https://blob/x.mp3" } })),
+    "https://blob/x.mp3",
+  );
+  assert.equal(client.audioUrl(message({ audio_file: null })), null);
+});
+
+// ── Episode binding ─────────────────────────────────────────────────────────
+
+test("a declared binding wins, a path is recognised, and neither is invented", () => {
+  assert.deepEqual(episodeOf(message({ metadata: { [EPISODE_METADATA_KEY]: EPISODE } })), {
+    episode: EPISODE,
+    binding: "declared",
+  });
+
+  // The `chronicle:` node id resolves to the same folder.
+  assert.deepEqual(
+    episodeOf(message({ metadata: { [EPISODE_METADATA_KEY]: `chronicle:${EPISODE}` } })),
+    { episode: EPISODE, binding: "declared" },
+  );
+
+  // How the 7-of-100 records verified 2026-08-04 name their episode: incidentally.
+  assert.deepEqual(
+    episodeOf(message({ project_path: `/srv/miadi/episodes/miadi-chronicle/${EPISODE}` })),
+    { episode: EPISODE, binding: "path" },
+  );
+
+  // The honest answer for the other 93. Not a failure, and not a guess.
+  assert.deepEqual(episodeOf(message({ project_path: "/a/src/Miadi-18" })), {
+    episode: null,
+    binding: "none",
+  });
+});
+
+test("filtering by episode keeps only what is actually bound", () => {
+  const bound = message({ id: "a", metadata: { [EPISODE_METADATA_KEY]: EPISODE } });
+  const byPath = message({ id: "b", pwd: `/srv/miadi/episodes/miadi-chronicle/${EPISODE}` });
+  const other = message({ id: "c", metadata: { [EPISODE_METADATA_KEY]: "2026-01-01-episode-1-x" } });
+  const unbound = message({ id: "d" });
+
+  assert.deepEqual(
+    filterByEpisode([bound, byPath, other, unbound], EPISODE).map((m) => m.id),
+    ["a", "b"],
+  );
+});
+
+test("an ep<NNN> reference returns every folder claiming it, never a pick", () => {
+  const folders = [
+    "2026-07-27-episode-300-from-shadow-to-song",
+    "2026-07-28-episode-300-second-take",
+    "2026-07-29-episode-301-elsewhere",
+    "2026-07-30-episode-3000-far-future",
+  ];
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep300"), [
+    "2026-07-27-episode-300-from-shadow-to-song",
+    "2026-07-28-episode-300-second-take",
+  ]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "episode-301"), [
+    "2026-07-29-episode-301-elsewhere",
+  ]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "not-a-ref"), []);
+});

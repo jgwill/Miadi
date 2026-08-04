@@ -1,8 +1,28 @@
 import { requireMiadiAuth } from "@/lib/api-gate"
 // POST /api/voice/publish — the "publish voice" entry point.
-// { text, persona?, lang?, source?, project_path? } → produce() → 201 { message }.
+// { text, persona?, lang?, source?, project_path?, episode?, metadata? }
+//   → produce() → 201 { message }.
+//
+// The request shape is `VoicePublishRequest` from @miadi/voice-client, which is
+// the single declaration of what crosses this wire — the same one the MCP
+// server and any script send. The hand-parsing below stays: a server never
+// trusts a caller's types, it validates them. The type says what is meant; the
+// checks say what is accepted.
+//
+// WHY THE DEEP SOURCE PATH rather than the package name. @miadi/voice-client
+// publishes a built ESM `dist` so Node consumers (the MCP server) can require it
+// at runtime, and its internal imports therefore carry explicit `.js`
+// specifiers. This app's webpack pass does not alias `.js` to `.ts`
+// (`experimental.extensionAlias` is unset), so it compiles the source module
+// directly. `envelope.ts` is deliberately import-free apart from `import type`,
+// precisely so it can be read from either side without dragging a graph along.
 import { NextResponse } from "next/server";
 import { produce, isKnownPersona, MAX_TEXT_LENGTH, MAX_FIELD_LENGTH } from "@miadi/voice";
+import {
+  EPISODE_METADATA_KEY,
+  EPISODE_FOLDER_PATTERN,
+  type VoicePublishRequest,
+} from "@/packages/voice-client/src/envelope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +37,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const b = (body ?? {}) as Record<string, unknown>;
+  // The envelope's field names, every value still `unknown` until checked.
+  const b = (body ?? {}) as { [K in keyof VoicePublishRequest]?: unknown };
   const text = typeof b.text === "string" ? b.text : "";
   if (!text.trim()) {
     return NextResponse.json({ error: "text is required" }, { status: 400 });
@@ -35,11 +56,47 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid source" }, { status: 400 });
   }
 
+  // The episode this voice belongs to, bound AT PUBLISH TIME rather than
+  // inferred from a path afterwards. Verified 2026-08-04: 7 of 100 records could
+  // name their episode, and only incidentally, because an agent happened to be
+  // standing in the folder. A declared binding is the repair.
+  //
+  // Refused rather than silently dropped when it is not folder-shaped: a
+  // mis-shaped binding that lands in the ledger is worse than none, because
+  // every reader afterwards believes it.
+  let episode: string | undefined;
+  if (b.episode !== undefined) {
+    if (typeof b.episode !== "string" || b.episode.length > MAX_FIELD_LENGTH) {
+      return NextResponse.json({ error: "invalid episode" }, { status: 400 });
+    }
+    const trimmed = b.episode.trim().replace(/^chronicle:/, "");
+    if (!EPISODE_FOLDER_PATTERN.test(trimmed)) {
+      return NextResponse.json(
+        { error: "episode must be a chronicle folder name (YYYY-MM-DD-episode-NNN-slug)" },
+        { status: 400 },
+      );
+    }
+    episode = trimmed;
+  }
+
+  // Passengers the caller wants on the record. `produce()` merges these under
+  // its own `voice` and `audio_url` keys (packages/voice/src/producer.ts), so a
+  // caller cannot overwrite what the producer states about its own output.
+  if (b.metadata !== undefined && (typeof b.metadata !== "object" || b.metadata === null || Array.isArray(b.metadata))) {
+    return NextResponse.json({ error: "invalid metadata" }, { status: 400 });
+  }
+  const callerMetadata = (b.metadata ?? undefined) as Record<string, unknown> | undefined;
+  const metadata =
+    episode || callerMetadata
+      ? { ...(callerMetadata ?? {}), ...(episode ? { [EPISODE_METADATA_KEY]: episode } : {}) }
+      : undefined;
+
   const lang = b.lang === "fr" || b.lang === "en" ? b.lang : undefined;
 
   try {
     const message = await produce({
       text,
+      metadata,
       // The publisher's return address. Fields the server stamps (serverHost,
       // reach, attested) are added inside produce() and cannot be supplied here.
       origin: (b.origin ?? undefined) as Parameters<typeof produce>[0]["origin"],
