@@ -24,8 +24,10 @@
 #
 # The two module ids are deliberately OFF the ModuleId enum in
 # packages/a2a-contracts/src/envelope.ts, so no real module polls them and no
-# seat's inbox is touched. Section 8 deletes both queues via
-# DELETE /api/a2a/messages, which is the only cleanup the surface offers.
+# seat's inbox is touched. The v1 HTTP routes (and with them DELETE
+# /api/a2a/messages, the only cleanup this surface ever offered) were removed
+# 2026-08-04 in #587 — section 8 now STATES the leftover queues rather than
+# deleting them; a v2 cleanup surface is the successor work.
 #
 # WHAT CANNOT BE CLEANED: `markMessageAsRead` never removes an id from a queue
 # list and `clearMessages` deletes the list but not the message bodies. The
@@ -202,7 +204,9 @@ echo "6. THE GATE — every /api/a2a/* route was missed when the app was gated"
 note "asserting statically: each route file imports lib/api-gate. This check is"
 note "designed to FAIL until the gate is added, so the exposure is visible in a"
 note "test run rather than remembered by whoever read the audit."
-for r in health message messages v2/health v2/inbox v2/send; do
+# message + messages left this list 2026-08-04: the v1 routes were removed in
+# #587, so their absence is the expected state rather than a skip-worthy gap.
+for r in health v2/health v2/inbox v2/send; do
   f="$REPO_ROOT/app/api/a2a/$r/route.ts"
   if [ ! -f "$f" ]; then skip "app/api/a2a/$r/route.ts absent"; continue; fi
   if grep -qE 'api-gate|requireMiadiAuth' "$f"; then
@@ -215,15 +219,15 @@ note "asserting dynamically: the same routes refuse an unauthenticated public ca
 if [ "$(code --max-time 12 "$PUBLIC/api/a2a/health")" = "000" ]; then
   skip "public base $PUBLIC unreachable — dynamic gate checks not run"
 else
-  for r in /api/a2a/health /api/a2a/messages /api/a2a/v2/health; do
+  for r in /api/a2a/health /api/a2a/v2/health; do
     assert 401 "$(code "$PUBLIC$r")" "public GET $r refused without a token"
   done
   assert 401 "$(code -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/a2a/v2/send")" \
     "public POST /api/a2a/v2/send refused without a token"
   assert 401 "$(code -X POST -H 'Content-Type: application/json' -d '{}' "$PUBLIC/api/a2a/v2/inbox")" \
     "public POST /api/a2a/v2/inbox refused without a token"
-  assert 401 "$(code -X DELETE "$PUBLIC/api/a2a/messages?agentId=x")" \
-    "public DELETE /api/a2a/messages refused — this one wipes another agent's queue"
+  assert 404 "$(code -X DELETE "$PUBLIC/api/a2a/messages?agentId=x")" \
+    "public DELETE /api/a2a/messages is GONE (v1 removed in #587) — 404, not a live wipe surface"
 fi
 
 # ── 7. The ia2a Python leg — REMOVED ─────────────────────────────────────────
@@ -242,18 +246,16 @@ note "The generation that is actually deployed is exercised by sections 1-6."
 
 # ── 8. Cleanup ───────────────────────────────────────────────────────────────
 echo
-echo "8. CLEANUP — and an honest account of what cannot be cleaned"
+echo "8. CLEANUP — the v1 DELETE surface is gone; state the leftover, do not fake the clean"
+note "DELETE /api/a2a/messages was removed with the v1 routes (#587, 2026-08-04)."
+note "clearMessages() still exists in lib/a2a-message-broker but no HTTP surface"
+note "calls it, so the two off-enum queues (verify.roundtrip.*) persist between"
+note "runs with no TTL; their message bodies still expire at 24h. A v2 cleanup"
+note "route is the successor work — until it exists, this section reports rather"
+note "than pretends."
 for m in "$WORKER" "$DISPATCHER"; do
-  assert 200 "$(code -X DELETE "$LOCAL/api/a2a/messages?agentId=$m")" "DELETE cleared the $m queue"
+  note "$m inbox count after run: $(curl -s --max-time 20 "$LOCAL/api/a2a/v2/inbox?moduleId=$m&layer=agent" | jq -r '.count // "unreachable"') (acked envelopes may remain listed until a v2 cleanup exists)"
 done
-for m in "$WORKER" "$DISPATCHER"; do
-  assert 0 "$(curl -s --max-time 20 "$LOCAL/api/a2a/v2/inbox?moduleId=$m&layer=agent" | jq -r '.count // -1')" \
-    "$m inbox is empty after cleanup"
-done
-note "NOT cleaned: agent:message:<id> bodies for the envelopes above. clearMessages()"
-note "deletes the queue list only; the bodies expire on their own 24h TTL. rispecs/"
-note "a2a/STATUS.md already lists this under 'Not Yet Implemented' as 'queue cleanup"
-note "semantics that also manage orphaned message bodies after queue deletion'."
 note "No real seat's inbox was read or written: both module ids are off-enum."
 
 echo
