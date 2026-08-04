@@ -12,7 +12,13 @@
 #
 # Example:
 #   scripts/stc-triage-key.sh stc:triage:jgwill-dummass:stcissue:29 \
-#     '{"verdict":"enhancement","next_step":"open scoped issue","confidence":0.8}'
+#     '{"verdict":"enhancement","chartId":"chart_1785900000000","next_step":"open scoped issue","confidence":0.8}'
+#
+# chartId: the steering prompt now carries the chart the pipeline drafted for
+# this mention ({{chartId}}) — carry it into the verdict JSON so the 7-day
+# Redis key and the durable chart store stay linked by one identifier.
+# Architecture-class verdicts add "delegate_to":"mia"; the platform re-steers
+# to that seat with the same chartId (config/stc-steering.json classRoutes).
 #
 # Ref: jgwill/Miadi#549
 

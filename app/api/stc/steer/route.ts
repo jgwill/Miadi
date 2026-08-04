@@ -66,6 +66,9 @@ function toSteerInput(body: Record<string, any>): SteerInput {
     action: pick<string>(body.action, body.webhook_action),
     context: pick<string>(body.context),
     mentionId: pick<string>(body.mentionId, body.mention_id, body.id),
+    chartId: pick<string>(body.chartId, body.chart_id),
+    class: pick<string>(body.class, body.workClass, body.work_class),
+    seat: pick<string>(body.seat),
     dryRun: typeof body.dryRun === 'boolean' ? body.dryRun : undefined,
     source: pick<string>(body.source) ?? 'api',
   };
