@@ -261,6 +261,6 @@ note "No real seat's inbox was read or written: both module ids are off-enum."
 echo
 echo "──────────────────────────────────────────────────────────────────────────"
 printf 'PASS %d   FAIL %d   SKIP %d\n' "$PASS" "$FAIL" "$SKIP"
-echo "Sections 4 and 6 are expected to fail today. That is the point of them:"
-echo "the broken ack and the missing gate become a printed FAIL instead of a memory."
+echo "A zero-FAIL run means the ack leaves the inbox and every route is gated —"
+echo "the two defects this script was born to keep visible (both fixed since)."
 [ "$FAIL" -eq 0 ]
