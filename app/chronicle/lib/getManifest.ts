@@ -10,6 +10,7 @@ import { cache } from "react"
 import { buildChronicleCatalog, buildStoryLibraryCatalog } from "@miadi/inquiry-weave"
 import { linkStoryForms } from "@miadi/episodic-memory-schema"
 import type { ChronicleManifest } from "@miadi/episodic-memory-schema"
+import { storiesRoot } from "./storyShelf"
 
 const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
 
@@ -25,9 +26,9 @@ export const getManifest = cache(async (): Promise<ChronicleManifest> => {
   // linkStoryForms shallow-copies and attaches `stories` only where episode
   // numbers match; an empty or absent shelf changes nothing.
   try {
-    const shelf = await buildStoryLibraryCatalog(
-      process.env.MIADI_STORIES_ROOT ?? "/home/mia/Documents/Twine/Stories",
-    )
+    // One definition of the shelf root, shared with the book routes and the
+    // shelf index (`lib/storyShelf.ts`), so the two can never drift apart.
+    const shelf = await buildStoryLibraryCatalog(storiesRoot())
     return { ...catalog, episodes: linkStoryForms(catalog.episodes, shelf) }
   } catch {
     // The shelf is a garnish, never a gate: catalog serves unlinked rather than failing.

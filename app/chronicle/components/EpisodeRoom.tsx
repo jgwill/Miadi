@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import type { ChronicleEntryView } from "../lib/types"
+import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { EpisodeRoom } from "../lib/episodeRoom"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
 
@@ -156,6 +156,9 @@ export function EpisodeRoomView({
 
         {/* right rail */}
         <div style={{ flex: "1 1 320px", minWidth: 280, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
+          {/* the book — rendered only when this episode has a published story form */}
+          {entry.books && <BookCard books={entry.books} />}
+
           {/* voice */}
           {room.audioTracks.length > 0 && (
             <Card title="Voice">
@@ -261,6 +264,91 @@ export function EpisodeRoomView({
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * The door to this episode's interactive book.
+ *
+ * Multiplicity is already resolved upstream (`lib/storyShelf.ts` →
+ * `selectBookForms`): this renders one entrance, lists the other spellings as
+ * alternates rather than hiding them, and names the companion folders that are
+ * not pages. The links are plain anchors, not `next/link` — the target is a
+ * route handler streaming raw HTML, so the client router must not intercept it.
+ */
+function BookCard({ books }: { books: EpisodeBooksView }) {
+  return (
+    <Card title="The Book">
+      {books.primary ? (
+        <a
+          href={books.primary.href}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "11px 14px",
+            borderRadius: 8,
+            background: PALETTE.accent,
+            color: PALETTE.bg,
+            fontWeight: 800,
+            fontSize: 13.5,
+          }}
+        >
+          <span style={{ fontSize: 15 }}>▤</span>
+          <span style={{ flex: 1, minWidth: 0 }}>Enter the book →</span>
+        </a>
+      ) : (
+        <div style={{ fontSize: 12.5, color: PALETTE.muted2, fontStyle: "italic" }}>
+          A companion folder is on the shelf, but no page has been built yet.
+        </div>
+      )}
+
+      {books.primary && (
+        <div style={{ marginTop: 9, fontSize: 12, color: PALETTE.textDim3, lineHeight: 1.45 }}>
+          {books.primary.title}
+        </div>
+      )}
+
+      {books.alternates.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 10.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted2, marginBottom: 7 }}>
+            Other spellings
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            {books.alternates.map((b) => (
+              <a
+                key={b.storyId}
+                href={b.href}
+                style={{
+                  fontSize: 12,
+                  color: PALETTE.textDim,
+                  border: `1px solid ${PALETTE.borderMid}`,
+                  borderRadius: 7,
+                  padding: "7px 10px",
+                }}
+              >
+                {b.title}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {books.companions.length > 0 && (
+        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+          {books.companions.map((b) => (
+            <div key={b.storyId} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: PALETTE.muted2 }}>
+              <span>▪</span>
+              <span style={{ fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Link href="/chronicle/books" style={{ display: "inline-block", marginTop: 12, fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.borderSubtle}`, padding: "4px 9px", borderRadius: 999 }}>
+        The whole shelf →
+      </Link>
+    </Card>
   )
 }
 

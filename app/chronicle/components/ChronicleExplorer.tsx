@@ -56,6 +56,7 @@ export function ChronicleExplorer({
     return {
       total: entries.length,
       voiced: entries.filter((e) => e.hasAudioHint).length,
+      booked: entries.filter((e) => e.books?.primary).length,
       arcs: 3,
       span,
     }
@@ -90,7 +91,8 @@ export function ChronicleExplorer({
         no hand-list), grouped by relation, by direction, and by book arc.
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
-        {counts.total} episodes · {counts.arcs} books · {counts.voiced} voiced · {counts.span}
+        {counts.total} episodes · {counts.arcs} arcs · {counts.voiced} voiced · {counts.booked} with a book ·{" "}
+        {counts.span}
         {collisions > 0 && (
           <span style={{ color: PALETTE.muted2 }}>
             {"  ·  "}
@@ -102,6 +104,7 @@ export function ChronicleExplorer({
       {/* ---- weave-into quick links ---- */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
         {[
+          ["Story Shelf", "/chronicle/books"],
           ["Medicine Wheel", "/graph"],
           ["Narrative Lattice", "/narrative-lattice"],
           ["Ceremony", "/ceremony"],
@@ -270,23 +273,51 @@ function Inspector({ entry }: { entry: ChronicleEntryView }) {
           <Chip bg={`${tm.color}22`} border={`${tm.color}66`}>{tm.label}</Chip>
           <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.arc}</Chip>
           {entry.type && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.type}</Chip>}
+          {/* the marker: this episode has a published interactive book */}
+          {entry.books?.primary && (
+            <Chip bg={`${PALETTE.accent}22`} border={`${PALETTE.accent}66`}>
+              {`▤ Book${entry.books.count > 1 ? ` ×${entry.books.count}` : ""}`}
+            </Chip>
+          )}
         </div>
-        <Link
-          href={`/chronicle/${encodeURIComponent(entry.name)}`}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 16px",
-            borderRadius: 8,
-            background: PALETTE.accent,
-            color: PALETTE.bg,
-            fontWeight: 800,
-            fontSize: 13.5,
-          }}
-        >
-          Open episode room →
-        </Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link
+            href={`/chronicle/${encodeURIComponent(entry.name)}`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              background: PALETTE.accent,
+              color: PALETTE.bg,
+              fontWeight: 800,
+              fontSize: 13.5,
+            }}
+          >
+            Open episode room →
+          </Link>
+          {/* a route handler serving raw HTML — a plain anchor, not the client router */}
+          {entry.books?.primary?.href && (
+            <a
+              href={entry.books.primary.href}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                borderRadius: 8,
+                background: "transparent",
+                color: PALETTE.accent,
+                border: `1px solid ${PALETTE.accent}66`,
+                fontWeight: 800,
+                fontSize: 13.5,
+              }}
+            >
+              Enter the book →
+            </a>
+          )}
+        </div>
       </div>
 
       <div style={{ flex: "1 1 300px", minWidth: 260 }}>
