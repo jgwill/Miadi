@@ -28,7 +28,7 @@ export const getManifest = cache(async (): Promise<ChronicleManifest> => {
     const shelf = await buildStoryLibraryCatalog(
       process.env.MIADI_STORIES_ROOT ?? "/home/mia/Documents/Twine/Stories",
     )
-    return { ...catalog, episodes: linkStoryForms(catalog.episodes, shelf.stories) }
+    return { ...catalog, episodes: linkStoryForms(catalog.episodes, shelf) }
   } catch {
     // The shelf is a garnish, never a gate: catalog serves unlinked rather than failing.
     return catalog
