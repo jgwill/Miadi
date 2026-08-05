@@ -26,17 +26,13 @@ William named it directly, and the naming is part of this record: *"you have bee
 
 ## The trap that was already written down
 
-`scripts/voice-speak.sh:14-15` carries a warning this project paid for once before:
-
-> `/usr/bin/python3` explicitly: PATH python3 here is anaconda's, and the same trap already cost this project once with edge_tts.
-
-It was walked into again on 2026-08-05. The comment was correct, present, and committed — and it was found *after* the mistake, by grepping for a justification rather than by reading before acting.
+The warning at `scripts/voice-speak.sh:14-15` was correct, present, and committed before this session began. It was found *after* the mistake, by grepping for a justification rather than by reading before acting.
 
 A warning that is only legible to someone who already knows to look for it is not yet documentation. It is a note left at the bottom of the hole. This is the relational reason Phase 4 exists and why it comes last: the knowledge does not need to be authored, it needs to be **gathered** to where an arriving stranger will walk past it.
 
 ## What the pair of hosts teaches
 
-`gaia` and `eury` share a path, a branch name, and a repository, and they are not the same relation. `gaia`'s system Python satisfies `import edge_tts` by coincidence of its history; `eury`'s does not. For an hour the two hosts also disagreed about whether a push existed at all, because `gaia` carried `branch.main.remote = upstream` while `git remote -v` innocently showed the fork.
+`gaia` and `eury` share a path, a branch name, and a repository, and they are not the same relation. `gaia`'s system Python satisfies `import edge_tts` by coincidence of its history; `eury`'s does not. For an hour the two hosts also disagreed about whether a push existed at all, because `gaia` carried `branch.main.remote = upstream` while `git remote -v` innocently showed the fork *(measured on gaia, 2026-08-05; not re-checkable from eury)*.
 
 **A host that works by coincidence cannot tell you what it requires.** That is why the beta-tester seat is worth having, and why its failures are contributions rather than embarrassments. Episode 290 named the relationship of these two machines before anyone knew what it would teach.
 
