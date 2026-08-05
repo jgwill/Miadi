@@ -7,7 +7,8 @@
  */
 
 import { cache } from "react"
-import { buildChronicleCatalog } from "@miadi/inquiry-weave"
+import { buildChronicleCatalog, buildStoryLibraryCatalog } from "@miadi/inquiry-weave"
+import { linkStoryForms } from "@miadi/episodic-memory-schema"
 import type { ChronicleManifest } from "@miadi/episodic-memory-schema"
 
 const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
@@ -18,5 +19,18 @@ export function chronicleRoot(): string {
 
 /** Build (and per-request cache) the chronicle catalog manifest. */
 export const getManifest = cache(async (): Promise<ChronicleManifest> => {
-  return buildChronicleCatalog(chronicleRoot())
+  const catalog = await buildChronicleCatalog(chronicleRoot())
+  // The seam that had zero callers (story-library-manifest.ts:190): episodes
+  // gain their interactive-book forms from the Twine shelf. Non-destructive —
+  // linkStoryForms shallow-copies and attaches `stories` only where episode
+  // numbers match; an empty or absent shelf changes nothing.
+  try {
+    const shelf = await buildStoryLibraryCatalog(
+      process.env.MIADI_STORIES_ROOT ?? "/home/mia/Documents/Twine/Stories",
+    )
+    return { ...catalog, episodes: linkStoryForms(catalog.episodes, shelf.stories) }
+  } catch {
+    // The shelf is a garnish, never a gate: catalog serves unlinked rather than failing.
+    return catalog
+  }
 })
