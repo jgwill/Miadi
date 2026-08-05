@@ -36,10 +36,28 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 - `ava8-react` is the first package here to ship React components — `react`/`react-dom` are peerDependencies there and it sits behind the `@miadi/ava8` `./react` subpath, so node-only consumers install no React
 - Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.
 
+## The chronicle→book edge — who owns which half
+
+An episode becomes an interactive book (a Twine story on the shelf). Four owners already
+exist for that edge. **No new package is created for it** — if you are reaching for an
+eighth package here, the half you want is below (jgwill/Miadi#592, jgwill/miadi-passages#13).
+
+| Owner | Owns | Named by |
+|---|---|---|
+| `@miadi/episodic-memory-schema` | **The declaration.** The shapes the edge is made of: `StoryManifestEntry`, `StoryLibraryManifest`, `observeStoryLibrary`, `indexStoriesByEpisode`, `linkStoryForms`, and `EpisodeManifestEntry.stories`. Filesystem-free — it observes a snapshot it is handed and shapes it. | `src/story-library-manifest.ts`, `src/chronicle-manifest.ts` |
+| `@miadi/inquiry-weave` | **The enumeration and the relation.** `buildStoryLibraryCatalog` walks `MIADI_STORIES_ROOT` into that manifest; `buildChronicleCatalog` walks the chronicle root; `inquiry-weave stories` / `catalog` make both answerable from a terminal. **It never authors a story.** | `src/story-library.ts`, `src/catalog.ts`, `src/cli.ts` |
+| `packages/passages` | **The derivation.** Turning a vessel into a book — `mkepisode` (birth) and the episode→passages projection. It is a **read-only projection of the chronicle**: it reads a vessel and emits story source, and never writes back into `miadi-chronicle`. It does not own the read-model of the result. | `rispecs/episode-to-book.spec.md` |
+| `app/chronicle` | **Rendering and serving.** It consumes the manifest and **scrapes nothing** — no episode folder is walked by the web layer. | `app/chronicle/lib/getManifest.ts` |
+
+The dependency edge stays one-directional: `schema ← inquiry-weave ← composition`. The
+schema package never imports an enumerator; the enumerator never imports the app.
+
 ## Pitfalls
 
 | Mistake | Fix |
 |---------|-----|
 | App-specific logic in a package | Move to `app/` or `lib/` |
+| Opening a new package for the chronicle→book edge | Four owners already exist — see the table above; pick the half, not a new package |
+| A package walking the filesystem *and* shaping the read-model | Schema shapes what it is handed; `inquiry-weave` does the walking |
 | Mutating public exports without checking consumers | `grep` for all usages first |
 | Masked package scopes like `@******/hooks-core` | Read the sibling manifest and use `@miadi/hooks-core` |

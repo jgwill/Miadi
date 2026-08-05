@@ -44,9 +44,13 @@ inquiry-weave inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner
 inquiry-weave sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
 inquiry-weave status   (--episode <ref> | --artefact <ref>) [--json]
 inquiry-weave register (--episode <ref> | --artefact <ref>) [--dry-run]
+inquiry-weave lineage  --from <ref> --to <ref> --relation <text> [--kind …] [--reverse]
+inquiry-weave catalog  [--chronicle-root <dir>] [--series <name>] [--json]
+inquiry-weave stories  [--stories-root <dir>] [--json]
 ```
 
-Global flags: `--inquiry-root`, `--chronicle-root`, `--repo`, `--mw-url`, `--dry-run`, `--json`.
+Global flags: `--inquiry-root`, `--chronicle-root`, `--stories-root`, `--repo`, `--mw-url`,
+`--dry-run`, `--json`.
 Exit codes: `0` ok, `1` operational error, `2` usage/resolution error (ambiguous episode
 numbers list their candidates — duplicates exist in the wild).
 
@@ -59,12 +63,43 @@ the episode. Fixed in v0.4.1 — prior to v0.4.1, `inquire`/`relate`/`promote` m
 state during a dry run. v0.4.2 restores the not-related guard on `sync --dry-run` (only
 `promote` previews an as-yet-unpersisted relation).
 
+## The two catalogs
+
+`catalog` and `stories` expose the package's two read-models — the same manifests
+`app/chronicle` renders — so a person can ask what exists without reading TypeScript.
+Both are read-only: they walk a root and print, and write nothing anywhere.
+
+```
+$ inquiry-weave stories
+stories: /home/mia/Documents/Twine/Stories
+  14 on the shelf · 4 episode(s) indexed · 4 carrying no episode number
+ 131 html      Episode 131 _ Every Device_ One Song.html
+  44 directory Episode-044-Decompose-and-Begin-Again
+  -- html      the-room-lent-it-ears.html
+  …
+  episodes: 40(1) 44(2) 131(3) 311(4)
+```
+
+The `--` rows are the finding, not noise: `linkStoryForms` attaches a story to an episode
+by the number parsed from its name, so a story carrying none is reachable from no episode
+room. The count is printed on its own line for exactly that reason.
+
+`catalog` prints the chronicle the same way — episode number, `yaml` (structured) or
+`name` (the older `script.md` era), folder, title — followed by the manifest's diagnostics
+(`episode-number-collision`, `unsafe-artifact-path`, …) as `note:` lines.
+
+**Ownership.** `@miadi/episodic-memory-schema` declares the chronicle→book edge
+(`StoryManifestEntry`, `linkStoryForms`, `EpisodeManifestEntry.stories`); this package
+*enumerates* it (`buildStoryLibraryCatalog`) and relates it. It never authors a story —
+deriving a book from a vessel belongs to `packages/passages`.
+
 ## Environment
 
 | Variable | Fallback chain | Default |
 |---|---|---|
 | `MIADI_INQUIRY_ROOT` | → `INQUIRY_ROOT` | `/src/IAIP/prototypes/artefacts` |
 | `MIADI_CHRONICLE_ROOT` | — | `/srv/miadi/episodes/miadi-chronicle` |
+| `MIADI_STORIES_ROOT` | — | `/home/mia/Documents/Twine/Stories` |
 | `MIADI_INQUIRY_REPO` | — | `miadisabelle/Etuaptmumk-RSM` |
 | `INQUIRY_WEAVE_ISSUE_LIB` | → `/a/src/scripts/fn_github_issue.sh` → `/src/scripts/fn_github_issue.sh` | — |
 | `MW_API_URL` | — | `http://127.0.0.1:8040` |

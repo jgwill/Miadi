@@ -22,6 +22,14 @@ import {
   type EpisodeIdentity,
 } from "./episode.js"
 import { createIssue, IssueCreationError } from "./issue.js"
+import { buildChronicleCatalog } from "./catalog.js"
+import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
+import {
+  indexStoriesByEpisode,
+  type ChronicleManifest,
+  type CompatibilityDiagnostic,
+  type StoryLibraryManifest,
+} from "@miadi/episodic-memory-schema"
 import { relate, type RelateResult } from "./relate.js"
 import {
   appendLineageEdge,
@@ -58,16 +66,20 @@ Commands:
   register (--episode <ref> | --artefact <ref>) [--dry-run]
   lineage  --from <ref> --to <ref> --relation <text>
            [--kind continues-from|relates-to] [--reverse [--reverse-relation <text>]]
+  catalog  [--chronicle-root <dir>] [--series <name>] [--json]
+  stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
   --chronicle-root <dir>  (default: $MIADI_CHRONICLE_ROOT)
+  --stories-root <dir>    (default: $MIADI_STORIES_ROOT, then the Twine shelf)
   --repo <owner/repo>     (default: $MIADI_INQUIRY_REPO)
   --mw-url <url>          (default: $MW_API_URL)
   --dry-run --json --help
 
-The package relates and syncs; it never generates inquiry content.
+The package relates and syncs; it never generates inquiry content, and it never
+authors a story — catalog and stories read the two shelves, nothing more.
 `
 
 const VALUE_FLAGS = new Set([
@@ -80,6 +92,8 @@ const VALUE_FLAGS = new Set([
   "new-episode",
   "inquiry-root",
   "chronicle-root",
+  "stories-root",
+  "series",
   "mw-url",
   "from",
   "to",
@@ -494,6 +508,109 @@ async function commandLineage(context: CommandContext): Promise<number> {
   return 0
 }
 
+/**
+ * Diagnostics as `note:` lines, identical ones collapsed with a count.
+ * A 153-episode chronicle repeats the same optional-field note dozens of times;
+ * the human view says so once. `--json` still carries every occurrence.
+ */
+function diagnosticLines(diagnostics: readonly CompatibilityDiagnostic[]): string[] {
+  const counts = new Map<string, number>()
+  for (const d of diagnostics) {
+    const line = `  note: [${d.level}] ${d.code}${d.path ? ` ${d.path}` : ""} — ${d.message}`
+    counts.set(line, (counts.get(line) ?? 0) + 1)
+  }
+  return [...counts.entries()].map(([line, count]) => (count > 1 ? `${line} (×${count})` : line))
+}
+
+/**
+ * Both enumerators read a directory that may not exist on this host. Report the
+ * root by name instead of surfacing a raw ENOENT stack.
+ */
+async function readRoot<T>(
+  label: string,
+  root: string,
+  flag: string,
+  build: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await build()
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    throw new WeaveError(
+      `${label} unreadable: ${root}${code ? ` (${code})` : ""} — pass ${flag} or set the environment`,
+    )
+  }
+}
+
+/** Right-aligned episode number, or `--` for an entry that declares none. */
+function episodeColumn(number: number | undefined): string {
+  return number === undefined ? "  --" : String(number).padStart(4)
+}
+
+function catalogLines(chronicleRoot: string, manifest: ChronicleManifest): string[] {
+  const lines = [
+    `chronicle: ${chronicleRoot}`,
+    `  ${manifest.episodes.length} episode(s) · series ${manifest.series} · parent ${manifest.parentNodeId}`,
+  ]
+  for (const episode of manifest.episodes) {
+    const shape = episode.structured ? "yaml" : "name"
+    const title = episode.title ? ` — ${episode.title}` : ""
+    lines.push(`${episodeColumn(episode.number)} ${shape.padEnd(9)} ${episode.name}${title}`)
+  }
+  return [...lines, ...diagnosticLines(manifest.diagnostics)]
+}
+
+/**
+ * Enumerate the chronicle root — the same read-model `/chronicle` renders,
+ * answerable from a terminal instead of only from TypeScript.
+ */
+async function commandCatalog(context: CommandContext): Promise<number> {
+  const chronicleRoot = context.env.chronicleRoot
+  const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
+    buildChronicleCatalog(chronicleRoot, {
+      series: stringFlag(context.flags, "series"),
+      now: context.now,
+    }),
+  )
+  emit(context, { chronicleRoot, manifest }, catalogLines(chronicleRoot, manifest))
+  return 0
+}
+
+function storyLines(storiesRoot: string, manifest: StoryLibraryManifest): string[] {
+  const byEpisode = indexStoriesByEpisode(manifest)
+  const unclaimed = manifest.stories.filter((story) => story.episodeNumber === undefined).length
+  const lines = [
+    `stories: ${storiesRoot}`,
+    `  ${manifest.stories.length} on the shelf · ${byEpisode.size} episode(s) indexed · ${unclaimed} carrying no episode number`,
+  ]
+  for (const story of manifest.stories) {
+    lines.push(`${episodeColumn(story.episodeNumber)} ${story.kind.padEnd(9)} ${story.name}`)
+  }
+  const indexed = [...byEpisode.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([number, stories]) => `${number}(${stories.length})`)
+  if (indexed.length > 0) lines.push(`  episodes: ${indexed.join(" ")}`)
+  return [...lines, ...diagnosticLines(manifest.diagnostics)]
+}
+
+/**
+ * Enumerate the published-story shelf. `linkStoryForms` attaches only the
+ * entries that declare an episode number, so the count of the ones that do not
+ * is printed beside the shelf — a story reachable from no episode is a finding,
+ * not a silence.
+ */
+async function commandStories(context: CommandContext): Promise<number> {
+  const storiesRoot = resolveStoriesRoot(
+    stringFlag(context.flags, "stories-root"),
+    context.processEnv,
+  )
+  const manifest = await readRoot("stories root", storiesRoot, "--stories-root", () =>
+    buildStoryLibraryCatalog(storiesRoot, { now: context.now }),
+  )
+  emit(context, { storiesRoot, manifest }, storyLines(storiesRoot, manifest))
+  return 0
+}
+
 async function commandSkill(context: CommandContext): Promise<number> {
   const action = stringFlag(context.flags, "subcommand")
   if (action === "show" || action === undefined) {
@@ -529,6 +646,8 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   status: commandStatus,
   register: commandRegister,
   lineage: commandLineage,
+  catalog: commandCatalog,
+  stories: commandStories,
   skill: commandSkill,
 }
 

@@ -14,6 +14,19 @@ Episodic memory is the session-to-session continuity layer. When a Storyweaver s
 | Semantic (facts) | Story Bible |
 | Procedural (how-to) | Skills + agent rules |
 
+## The chronicle→book edge
+
+**This package owns the DECLARATION of that edge, and only the declaration.**
+`StoryManifestEntry`, `StoryLibraryManifest`, `observeStoryLibrary`, `indexStoriesByEpisode`,
+`linkStoryForms` and `EpisodeManifestEntry.stories` all live here, filesystem-free: they shape
+a snapshot they are handed and never read a directory.
+
+The other three halves live elsewhere and no new package is created for any of them —
+`@miadi/inquiry-weave` enumerates the shelf (`buildStoryLibraryCatalog`, and the
+`inquiry-weave stories` / `catalog` subcommands) and never authors a story; `packages/passages`
+derives a book from a vessel as a read-only projection of the chronicle; `app/chronicle`
+renders and serves and scrapes nothing. See `packages/CLAUDE.md` (jgwill/Miadi#592).
+
 ## Key Decisions
 
 - `schema/` holds the JSON Schema — source of truth for validation

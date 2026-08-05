@@ -10,6 +10,12 @@
  * and validates what it is handed so the app and forgewright never fork the
  * read-side.
  *
+ * OWNERSHIP (jgwill/Miadi#592, packages/CLAUDE.md): this module is the *declaration*
+ * of the chronicle→book edge. `@miadi/inquiry-weave` owns its *enumeration* and never
+ * authors a story; `packages/passages` owns the *derivation* of a book from a vessel,
+ * as a read-only projection of the chronicle; `app/chronicle` renders and serves.
+ * No new package is created for this edge.
+ *
  * A story maps to an episode by the episode number parsed from its name
  * (`Episode_040___…`, `Episode-044-…`). Stories with no parseable episode number
  * (a pilot title like `The_Room_Lent_It_Ears.html`, or `dummy1.html`) are still
