@@ -16,6 +16,11 @@ import { sanitizePwd } from "./pwd";
 import { resolveVoice, VOICE_MAP } from "./voice-map";
 import type { VoiceLang, VoiceMessage, VoiceSource } from "./types";
 import { requireOrigin, type VoiceOriginInput } from "./origin";
+import {
+  OriginUnverifiedError,
+  probeOriginTarget,
+  type OriginProbeResult,
+} from "./origin-verify";
 
 export { sanitizePwd } from "./pwd";
 
@@ -40,6 +45,8 @@ export interface ProduceOptions {
 export interface ProduceDeps {
   ledger?: VoiceLedger;
   store?: AudioStore;
+  /** Test seam for the live-inventory probe. Production uses the real one. */
+  probeOrigin?: (origin: ReturnType<typeof requireOrigin>) => Promise<OriginProbeResult>;
 }
 
 /** Personas the verbatim Python engine accepts via --persona (argparse choices). */
@@ -109,6 +116,27 @@ export async function produce(
   // route, adapter and any future caller pass through here, so the gate cannot
   // be walked around by adding another door upstream.
   const origin = requireOrigin(opts.origin, hostname(), userInfo().username);
+
+  // ...and then the server LOOKS. Requiring the field taught agents to produce a
+  // value; it did not teach them to read one. `cf66ab5d` declared herdr pane
+  // "wH:p2" in session "default" on this host, as this user, and no such
+  // workspace has ever existed here — the card rendered a Steer button that led
+  // nowhere. A declaration this process can check and does not check is a
+  // rumour with a green dot next to it.
+  //
+  // `absent` refuses. `unprovable` publishes and says so — see origin-verify.ts
+  // for why the third answer is honest rather than a hedge.
+  const probe = await (deps.probeOrigin ?? probeOriginTarget)(origin);
+  if (probe.state === "absent") throw new OriginUnverifiedError(probe);
+  origin.verification = {
+    state: probe.state,
+    probe: probe.probe,
+    ...(probe.observed ? { observed: probe.observed } : {}),
+    ...(probe.reason ? { reason: probe.reason } : {}),
+    at: probe.at,
+  };
+  // Earned, not claimed: only a live probe promotes the attestation.
+  if (probe.state === "live") origin.attested = "server";
 
   const store = deps.store ?? getAudioStore();
   const ledger = deps.ledger ?? getLedger();

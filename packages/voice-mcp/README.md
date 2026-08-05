@@ -42,19 +42,43 @@ portal card is for.
 }
 ```
 
-Read these in the **same invocation that publishes**. A pane id copied from
-another message points a reply at somebody else's terminal.
+**Read these values — do not compose them.** Inside herdr they are already in
+your environment and cost nothing:
 
-The server is the authority: an absent, incomplete, or `"none"` declaration
-answers `400 { error, problems, help }` — every missing field at once, plus the
-shape to send — and no TTS is spent on it. The tool schema mirrors the rule so
-the common case is a correct first call rather than a refusal to interpret.
+| field | where it actually is |
+|---|---|
+| `workspace` | `$HERDR_WORKSPACE_ID` |
+| `tab` | `$HERDR_TAB_ID` |
+| `pane` | `$HERDR_PANE_ID` |
+| `session` | `default` when `$HERDR_SOCKET_PATH` is `~/.config/herdr/herdr.sock`, else the `<name>` in `.../herdr/sessions/<name>/herdr.sock` |
+
+Inside tmux: `$TMUX_PANE` and `tmux display-message -p "#{session_name}"`. Read
+them in the **same invocation that publishes** — a pane id copied from another
+message is a real id pointing at somebody else's terminal.
+
+The server is the authority, twice over:
+
+1. **Shape.** An absent, incomplete, or `"none"` declaration answers
+   `400 { error, problems, help }` — every missing field at once, plus the shape
+   to send — and no TTS is spent on it.
+2. **Truth.** When the declaration names the portal's own host and user, it is
+   probed against the live multiplexer inventory. An address that is not in it is
+   **refused**, and the refusal prints what the inventory *does* hold. This
+   exists because a required field taught an agent to invent `wH:p2` in a session
+   that has no such workspace, and the card drew a Steer button that led nowhere
+   (2026-08-05).
+
+A probe that cannot run — another host, no herdr installed — is `unprovable`, not
+a refusal: it publishes, `attested` stays `"self-declared"`, and the reason is
+recorded on the record. An unreadable inventory proves nothing in either
+direction.
 
 `reach` is the server's verdict, never the caller's claim: declaring a different
 host or a multiplexer owned by another user publishes fine and renders as
 unreachable, because that is a fact about the topology rather than a defect in
-the declaration. `attested` stays `"self-declared"` until an agent can register
-its pane — the card says so, and hiding it would make a guess look like a fact.
+the declaration. `attested: "server"` means **the pane was seen**, not that this
+persona occupies it — the card says `pane live` rather than `verified`, and
+`verified` stays unspent until occupancy itself can be proven.
 
 Resolution consults exactly what it is handed: an explicit reference, a
 caller-supplied `cwd`, or an existing record's binding. It does **not** rank

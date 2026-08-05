@@ -22,6 +22,7 @@ import {
   isKnownPersona,
   checkOriginInput,
   ORIGIN_CONTRACT_HELP,
+  OriginUnverifiedError,
   MAX_TEXT_LENGTH,
   MAX_FIELD_LENGTH,
   type VoiceOriginInput,
@@ -137,6 +138,21 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ message }, { status: 201 });
   } catch (e) {
+    // A declared address that is not in the live inventory is the CALLER's
+    // mistake, not the server's — a 500 would send an agent looking for a
+    // broken producer instead of at the pane id it invented. The probe's own
+    // words travel, because they contain the fix: what the inventory does hold.
+    if (e instanceof OriginUnverifiedError) {
+      return NextResponse.json(
+        {
+          error: "the declared return address is not live — nothing was published",
+          problems: [e.result.observed ?? e.result.reason ?? "the multiplexer does not know it"],
+          probe: e.result.probe,
+          help: ORIGIN_CONTRACT_HELP,
+        },
+        { status: 400 },
+      );
+    }
     const msg = e instanceof Error ? e.message : "Producer failed";
     const status = /timed out/i.test(msg) ? 504 : 500;
     return NextResponse.json({ error: msg }, { status });

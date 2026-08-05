@@ -141,11 +141,31 @@ export interface VoiceOrigin {
    * who trusts it would aim their own deliberate keystrokes at a stranger's
    * terminal. Rendering MUST surface this rather than hide it.
    *
-   * `"server"` is reserved for after an agent registers its pane and the route
-   * stamps what it verified. Until that exists, this field is the difference
-   * between a known limitation and a silent lie.
+   * `"server"` is now earned rather than reserved *(2026-08-05)*: when the
+   * declaration names this host and this user, the publish path asks the live
+   * multiplexer whether the target exists (`probeOriginTarget`). It stamps
+   * `"server"` on a hit, REFUSES the publish on a miss, and leaves
+   * `"self-declared"` when nothing here could read that inventory — a foreign
+   * host, an absent binary. The three cases are distinguishable in `verification`
+   * below rather than collapsed into one word.
    */
   attested: "self-declared" | "server";
+  /**
+   * What the server itself could prove about the target, and how.
+   *
+   * Absent on the ~100 records published before this existed. `state: "absent"`
+   * is never persisted — that publish is refused, so no record is written.
+   */
+  verification?: {
+    state: "live" | "unprovable";
+    /** The command run, verbatim. */
+    probe: string;
+    /** What it said, when it said something. */
+    observed?: string;
+    /** Why nothing could be proven. */
+    reason?: string;
+    at: string;
+  };
 }
 
 /** What a publisher MUST send. Everything server-stamped is absent here.
@@ -310,8 +330,22 @@ export const ORIGIN_CONTRACT_HELP =
   '    "occupantId": "pid or agent id of whoever holds the pane now",\n' +
   '    "observedAt": "ISO time you read these values"\n' +
   '  }\n' +
-  'Read these in the same invocation that publishes. A pane id copied from\n' +
-  'another message points a reply at somebody else\'s terminal.';
+  '\n' +
+  'DO NOT COMPOSE THESE VALUES — read them. Inside herdr your own environment\n' +
+  'already holds the truth, and it costs nothing:\n' +
+  '  workspace  $HERDR_WORKSPACE_ID\n' +
+  '  tab        $HERDR_TAB_ID\n' +
+  '  pane       $HERDR_PANE_ID\n' +
+  '  session    "default" when $HERDR_SOCKET_PATH is ~/.config/herdr/herdr.sock,\n' +
+  '             otherwise the <name> in .../herdr/sessions/<name>/herdr.sock\n' +
+  'Inside tmux: $TMUX_PANE and `tmux display-message -p "#{session_name}"`.\n' +
+  '\n' +
+  'THE SERVER CHECKS. A declaration naming this host and this user is probed\n' +
+  'against the live multiplexer inventory before anything is spoken, and an\n' +
+  'address that is not in it is REFUSED. An invented id is worse than a missing\n' +
+  'one: it renders as steerable and sends the reply nowhere, or to a stranger.\n' +
+  'Read the values in the same invocation that publishes — a pane id copied from\n' +
+  'another message is a real id pointing at somebody else\'s terminal.';
 
 /** A publish refused for want of a return address. Carries the failures
  *  individually so a caller can act on them without parsing prose. */

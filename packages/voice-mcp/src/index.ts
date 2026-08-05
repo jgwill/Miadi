@@ -102,19 +102,25 @@ const originSchema = z
       .optional()
       .describe(
         'REQUIRED for both multiplexers. tmux: `tmux display-message -p "#{session_name}"`. ' +
-          "herdr: the session name from `herdr session list` — pane ids are session-scoped " +
+          'herdr: "default" when $HERDR_SOCKET_PATH is ~/.config/herdr/herdr.sock, otherwise ' +
+          "the <name> in .../herdr/sessions/<name>/herdr.sock. Pane ids are session-scoped " +
           "and the CLI defaults to `default`, so a pane id without its session steers the " +
-          "wrong session.",
+          "wrong session — or nothing.",
       ),
     window: z.string().optional().describe("tmux window, when it narrows the address."),
     pane: z
       .string()
       .optional()
       .describe(
-        "tmux: `$TMUX_PANE` (e.g. %127), optional. herdr: REQUIRED, `w1Y:pE` shaped.",
+        "tmux: `$TMUX_PANE` (e.g. %127), optional. herdr: REQUIRED — read `$HERDR_PANE_ID`, " +
+          "do not compose one. A `w1Y:pE`-shaped string you assembled yourself is refused by " +
+          "the server's live-inventory probe.",
       ),
-    workspace: z.string().optional().describe("herdr workspace id. REQUIRED for herdr."),
-    tab: z.string().optional().describe("herdr tab, when one applies."),
+    workspace: z
+      .string()
+      .optional()
+      .describe("herdr workspace id. REQUIRED for herdr — read `$HERDR_WORKSPACE_ID`."),
+    tab: z.string().optional().describe("herdr tab — read `$HERDR_TAB_ID` when one applies."),
     label: z
       .string()
       .optional()
@@ -152,9 +158,14 @@ const originSchema = z
     }
   })
   .describe(
-    "Where you are and how to be answered. Read these in the SAME invocation that " +
-      "publishes — a pane id copied from another message points a reply at somebody " +
-      "else's terminal.",
+    "Where you are and how to be answered. READ these values, do not compose them: " +
+      "inside herdr they are already in your environment ($HERDR_WORKSPACE_ID, " +
+      "$HERDR_TAB_ID, $HERDR_PANE_ID, $HERDR_SOCKET_PATH), and inside tmux they are " +
+      "$TMUX_PANE plus `tmux display-message -p \"#{session_name}\"`. The server probes " +
+      "the live multiplexer inventory and REFUSES an address that is not in it — an " +
+      "invented id renders as steerable and sends the reply nowhere. Read them in the " +
+      "SAME invocation that publishes; a pane id copied from another message is a real " +
+      "id pointing at somebody else's terminal.",
   );
 
 

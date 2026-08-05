@@ -14,6 +14,12 @@ export {
   ORIGIN_CONTRACT,
   ORIGIN_CONTRACT_HELP,
 } from "./origin";
+export {
+  probeOriginTarget,
+  OriginUnverifiedError,
+  type OriginProbeResult,
+  type CommandRunner,
+} from "./origin-verify";
 export type {
   VoiceOrigin,
   VoiceOriginInput,

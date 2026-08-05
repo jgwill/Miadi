@@ -206,6 +206,19 @@ without fetching a single byte of audio, and choose what to play.
   declaration**: it names precisely the voice nobody can answer.
   This package holds no second copy of the rule; its `superRefine` mirrors only
   the required-field lists, which is stated in the code where it happens.
+- **The declaration is probed, not trusted** *(2026-08-05)*. Requiring the field
+  taught agents to produce a value, not to read one: `cf66ab5d` declared herdr
+  pane `wH:p2` in session `default` on the portal's own host and user, where no
+  such workspace has ever existed, and the card drew a Steer button that led
+  nowhere. When `reach` is `steerable` — same host, same user, the only case the
+  server can check — `probeOriginTarget` asks the live inventory. `live` stamps
+  `attested: "server"`; `absent` refuses the publish with what the inventory
+  actually holds; `unprovable` publishes and records why nothing could be
+  proven. The third state is load-bearing: an unreadable inventory proves
+  nothing, and refusing on it would take voice down whenever a probe hiccuped.
+  `attested: "server"` means the pane was SEEN, never that the persona occupies
+  it — `occupantId` is recorded and compared by nothing, so the card reads
+  `pane live` and the word `verified` stays unspent.
 - **Refusals:** a missing or unanswerable `origin`, unknown persona (the voice
   layer's own gate), text over the layer's maximum, and any write attempted
   without the server's write token.

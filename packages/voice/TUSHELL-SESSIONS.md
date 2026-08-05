@@ -82,7 +82,35 @@ published, *"nobody is capable of calling the API without supplying what is
 necessary in terms of the multiplexing for being steered back to have a
 discussion with them."*
 
-The same commit stopped the ledger recording the **temp directory** as the
+**And since 2026-08-05 the server does not take the declaration on trust.** A
+required field taught agents to *produce* a value, not to *read* one: message
+`cf66ab5d` declared herdr pane `wH:p2` in session `default` on this host, as this
+user, and no such workspace has ever existed here. The card drew a Steer button
+that led nowhere. So when the declaration names this host and this user, the
+publish path asks the live multiplexer whether the target exists —
+
+* **live** → the record is stamped `attested: "server"` and the card reads *pane live*
+* **absent** → `400`, nothing is spoken, and the refusal prints what the inventory
+  *does* hold, so the agent can correct itself
+* **unprovable** → published, `attested` stays `self-declared`, and the reason is
+  recorded on the record. A foreign host or a missing binary is not a lie; it is a
+  fact this process cannot check, and refusing it would take voice down whenever a
+  probe hiccuped.
+
+Inside herdr, do not compose these values — your own environment holds them:
+`$HERDR_WORKSPACE_ID`, `$HERDR_TAB_ID`, `$HERDR_PANE_ID`, and the session is
+`default` when `$HERDR_SOCKET_PATH` is `~/.config/herdr/herdr.sock`, otherwise the
+`<name>` in `.../herdr/sessions/<name>/herdr.sock`.
+
+The same pass fixed the other half of that failure: `/api/tide/steer` and
+`/api/tide/peek` were **dropping the session** the card carried. herdr pane ids
+are session-scoped and the CLI reaches `default` without `--session`, so a card
+from any other session had its reply refused with *"that pane is gone"* while the
+pane was alive and printing. `@miadi/tide` now takes a `session` and prefixes
+`--session <name>` into the argv itself, so a previewed command and an executed
+command cannot address different sessions.
+
+The 2026-08-04 pass stopped the ledger recording the **temp directory** as the
 publisher's `pwd`. The Edge-TTS engine runs with `cwd` set to a throwaway
 `mkdtemp` root that is deleted in the `finally`, and its manifest entry was
 winning the `pwd` fallback — which is how a card offered `cd

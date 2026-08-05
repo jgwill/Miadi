@@ -69,6 +69,10 @@ function humanConsentGate() {
  *   paneLabel    herdr only: durable pane label, resolved optional
  *                to the current pane id at execution time
  *                (survives herdr restarts)
+ *   session      herdr only: the session the pane lives   optional, but
+ *                in. Omitted reaches `default` — and a     required in
+ *                pane id from another session means        practice for
+ *                nothing there.                            any non-default
  */
 /**
  * A steered message must not carry its own Enter.
@@ -109,10 +113,11 @@ export async function POST(req: NextRequest) {
     preview?: unknown
     multiplexer?: unknown
     paneLabel?: unknown
+    session?: unknown
   }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const { pane, message, submit, preview, multiplexer, paneLabel } = body
+  const { pane, message, submit, preview, multiplexer, paneLabel, session } = body
 
   if (multiplexer !== undefined && multiplexer !== "tmux" && multiplexer !== "herdr") {
     return NextResponse.json({ error: `multiplexer must be "tmux" or "herdr"` }, { status: 400 })
@@ -130,6 +135,26 @@ export async function POST(req: NextRequest) {
     const paneId = typeof pane === "string" && pane.length > 0 ? pane : undefined
     if (paneId !== undefined && !HERDR_PANE_ID_PATTERN.test(paneId)) {
       return NextResponse.json({ error: `pane must be a herdr pane id (e.g. "w1:p2")` }, { status: 400 })
+    }
+    // THE SESSION IS PART OF THE ADDRESS, not decoration. herdr pane ids are
+    // session-scoped and the CLI reaches `default` when none is named, so this
+    // route used to ask `default` about an id that belonged to another session
+    // and get back "pane_not_found" — which the voice room, correctly reading
+    // the gate's words, showed as "that pane is gone". The card had carried the
+    // session the whole time; the route destructured every field except that
+    // one. Found on a live card, 2026-08-05.
+    //
+    // Constrained to a session NAME, not a path: this value reaches an argv.
+    const sessionName =
+      typeof session === "string" && session.trim().length > 0 ? session.trim() : undefined
+    if (session !== undefined && sessionName === undefined) {
+      return NextResponse.json({ error: "session must be a non-empty string" }, { status: 400 })
+    }
+    if (sessionName !== undefined && !/^[A-Za-z0-9._-]{1,120}$/.test(sessionName)) {
+      return NextResponse.json(
+        { error: "session must be a herdr session name (letters, digits, . _ -)" },
+        { status: 400 },
+      )
     }
     if (paneId === undefined && label === undefined) {
       return NextResponse.json({ error: "herdr steer requires a pane id or a non-empty paneLabel" }, { status: 400 })
@@ -158,10 +183,10 @@ export async function POST(req: NextRequest) {
             { status: 400 },
           )
         }
-        const result = buildHerdrSendKeysPlan(paneId, message, withEnter, label)
+        const result = buildHerdrSendKeysPlan(paneId, message, withEnter, label, sessionName)
         return NextResponse.json({ mode: "preview", result })
       }
-      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label, gate: humanConsentGate() })
+      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label, session: sessionName, gate: humanConsentGate() })
       return NextResponse.json({ mode: "sent", result })
     } catch (err) {
       const msg = err instanceof Error ? err.message : "tide steer failed"

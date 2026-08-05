@@ -251,6 +251,11 @@ export function VoiceRoom({ id }: { id: string }) {
       if (herdr) {
         q.set("multiplexer", "herdr");
         if (target.label) q.set("paneLabel", target.label);
+        // The session is half the address. Without it the read goes to
+        // `default`, finds no such id, and the screen box says "reading…"
+        // forever while the pane is alive and printing — which is exactly what
+        // it did for a card published from another session on 2026-08-05.
+        if (target.session) q.set("session", target.session);
       }
       const r = await fetch(`/api/tide/peek?${q.toString()}`);
       if (r.status === 401 || r.status === 403) {
@@ -348,9 +353,19 @@ export function VoiceRoom({ id }: { id: string }) {
   // shape that leaked a writer token into a URL and a phone's history on
   // 2026-07-29. `${VAR:?message}` makes the shell say what is missing instead of
   // sending an empty Bearer and getting an unexplained 401.
+  // The hint must be the SAME call the button makes. It hardcoded
+  // `multiplexer: "tmux"`, so for a herdr card the offered escape hatch was a
+  // command that could never work — a second failure wearing the first one's
+  // clothes, again. It now mirrors send() field for field.
   const sendCommand = pane
     ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer \\\n  -H 'content-type: application/json' \\\n  -H "authorization: Bearer \${MIADI_API_TOKEN_WRITER:?set it, or: source /a/src/Miadi/scripts/fn_tide.sh}" \\\n  -d '${JSON.stringify(
-        { multiplexer: "tmux", session: target?.session, pane, message: flat || "…" },
+        {
+          multiplexer: target?.multiplexer ?? "tmux",
+          session: target?.session,
+          pane,
+          ...(target?.multiplexer === "herdr" && target.label ? { paneLabel: target.label } : {}),
+          message: flat || "…",
+        },
       ).replace(/'/g, "'\\''")}'`
     : "";
 

@@ -63,6 +63,28 @@ export type HerdrCommandRunner = (
 export interface HerdrRunOptions extends TideRunOptions {
   /** Injected command runner; defaults to `execFile` against the herdr binary. */
   runner?: HerdrCommandRunner
+  /**
+   * The herdr session to address, as `herdr --session <name> …`.
+   *
+   * WHY THIS EXISTS. Every verb in this module invoked `herdr` bare, which
+   * reaches the `default` session and only that one. Pane ids are session-scoped
+   * (see the header note), so a caller holding `w1T:p1` from a session named
+   * `stcbot` was asking `default` about an id that means something else there —
+   * or nothing at all. On 2026-08-05 a voice card published from a non-default
+   * session refused its own reply with "that pane is gone": the address was
+   * right, the session was dropped between the card and the CLI.
+   *
+   * Omitted keeps the historical behaviour byte-for-byte (`default`).
+   */
+  session?: string
+}
+
+/** Prefix `--session <name>` when the caller named one. Applied in exactly two
+ *  places — `runHerdr` for the read verbs, and the send-keys plan for the write
+ *  ones — so a previewed argv and an executed argv cannot disagree. */
+function withSession(args: readonly string[], session?: string): string[] {
+  const named = typeof session === "string" ? session.trim() : ""
+  return named ? ["--session", named, ...args] : [...args]
 }
 
 /** Resolve the herdr binary: `TIDE_HERDR_BIN` env → `herdr` (on PATH). */
@@ -112,10 +134,13 @@ function describeRunnerError(err: unknown): string {
 async function runHerdr(args: string[], opts: HerdrRunOptions): Promise<HerdrCommandResult> {
   const runner = makeRunner(opts)
   try {
-    return await runner(resolveHerdrBin(), args)
+    return await runner(resolveHerdrBin(), withSession(args, opts.session))
   } catch (err) {
+    // The verb is read off the ORIGINAL args, not the session-prefixed ones —
+    // otherwise every failure would report itself as "herdr --session <name>".
     const verb = args.length >= 2 ? `${args[0]} ${args[1]}` : "operation"
-    throw new TideError(`herdr ${verb} failed: ${describeRunnerError(err)}`, err)
+    const where = opts.session ? ` in session "${opts.session}"` : ""
+    throw new TideError(`herdr ${verb}${where} failed: ${describeRunnerError(err)}`, err)
   }
 }
 
@@ -492,16 +517,21 @@ function makeHerdrSendKeysPlan(
   message: string,
   submit: boolean,
   paneLabel?: string,
+  session?: string,
 ): TideHerdrSendKeysResult {
   const plan: TideHerdrSendKeysResult = {
     multiplexer: "herdr",
     target,
     message,
+    // The session is prefixed INTO the argv, not carried beside it, so there is
+    // no way to execute the plan and reach a different session than the one the
+    // plan says it is addressing.
     submitted: submit,
-    literal_command: ["pane", "send-text", target, message],
-    submit_command: submit ? ["pane", "send-keys", target, "Enter"] : null,
+    literal_command: withSession(["pane", "send-text", target, message], session),
+    submit_command: submit ? withSession(["pane", "send-keys", target, "Enter"], session) : null,
   }
   if (paneLabel !== undefined) plan.pane_label = paneLabel
+  if (session !== undefined && session.trim()) plan.session = session.trim()
   return plan
 }
 
@@ -515,8 +545,9 @@ export function buildHerdrSendKeysPlan(
   message: string,
   submit = true,
   paneLabel?: string,
+  session?: string,
 ): TideHerdrSendKeysResult {
-  return makeHerdrSendKeysPlan(normalizeHerdrPaneTarget(pane), message, submit, paneLabel)
+  return makeHerdrSendKeysPlan(normalizeHerdrPaneTarget(pane), message, submit, paneLabel, session)
 }
 
 /**
@@ -556,7 +587,7 @@ export async function sendKeysViaHerdr(
     target,
     resolveTarget: gate.resolveTarget ?? herdrTargetResolved(target, opts.paneLabel !== undefined, opts),
   })
-  const plan = makeHerdrSendKeysPlan(target, message, opts.submit ?? true, opts.paneLabel)
+  const plan = makeHerdrSendKeysPlan(target, message, opts.submit ?? true, opts.paneLabel, opts.session)
   const runner = makeRunner(opts)
   const bin = resolveHerdrBin()
   try {
