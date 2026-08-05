@@ -3,13 +3,13 @@
   "mcpServers": {
     "miadi-voice": {
       "command": "node",
-      "args": ["/a/src/Miadi/packages/voice-mcp/dist/index.js"],
+      "args": ["${$MIADI_SRC}/packages/voice-mcp/dist/index.js"],
       "env": {
         "MIADI_API_URL": "http://127.0.0.1:3335",
         "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
-        "MIADI_CHRONICLE_ROOT": "/srv/miadi/episodes/miadi-chronicle",
-        "MW_API_URL": "http://127.0.0.1:8040",
-        "ASSEMBLY_VOICE_AUDIO_DIR": "/srv/miadi/voice-audio"
+        "MIADI_CHRONICLE_ROOT": "${MIADI_CHRONICLE_ROOT}",
+        "MW_API_URL": "${MIADI_CHRONICLE_MW_URL}",
+        "ASSEMBLY_VOICE_AUDIO_DIR": "${MIADI_ASSEMBLY_VOICE_AUDIO_DIR}"
       }
     }
   }
