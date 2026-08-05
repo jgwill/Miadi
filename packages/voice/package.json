@@ -1,6 +1,6 @@
 {
   "name": "@miadi/voice",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Miadi voice layer — Edge-TTS producer, persona/voice map, KV-backed ledger, and the #457 channel adapter (Assembly-Voice absorption).",
   "license": "MIT",
   "author": "Miadi",

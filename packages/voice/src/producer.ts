@@ -15,7 +15,7 @@ import { getLedger, type VoiceLedger } from "./ledger";
 import { sanitizePwd } from "./pwd";
 import { resolveVoice, VOICE_MAP } from "./voice-map";
 import type { VoiceLang, VoiceMessage, VoiceSource } from "./types";
-import { resolveOrigin, type VoiceOriginInput } from "./origin";
+import { requireOrigin, type VoiceOriginInput } from "./origin";
 
 export { sanitizePwd } from "./pwd";
 
@@ -27,9 +27,13 @@ export interface ProduceOptions {
   lang?: VoiceLang;
   source?: VoiceSource;
   projectPath?: string;
-  /** The publisher's declaration of where it can be answered. Server-stamped
-   *  fields (serverHost, reach, attested) are added by resolveOrigin. */
-  origin?: VoiceOriginInput;
+  /**
+   * The publisher's declaration of where it can be answered. **Required.**
+   * Server-stamped fields (serverHost, reach, attested) are added by
+   * `requireOrigin`; an absent or unanswerable declaration is refused with
+   * `OriginDeclarationError` before any TTS runs.
+   */
+  origin: VoiceOriginInput;
   metadata?: Record<string, unknown>;
 }
 
@@ -98,6 +102,14 @@ export async function produce(
   if (text.length > MAX_TEXT_LENGTH)
     throw new Error(`text exceeds ${MAX_TEXT_LENGTH} characters`);
 
+  // The return address is settled BEFORE the engine runs. Two reasons, in this
+  // order: a voice with no way home must never reach the ledger at all, and a
+  // refusal that arrives after 20 seconds of Edge-TTS has already spent the
+  // thing it was meant to prevent. This is the single funnel into the ledger —
+  // route, adapter and any future caller pass through here, so the gate cannot
+  // be walked around by adding another door upstream.
+  const origin = requireOrigin(opts.origin, hostname(), userInfo().username);
+
   const store = deps.store ?? getAudioStore();
   const ledger = deps.ledger ?? getLedger();
 
@@ -149,8 +161,16 @@ export async function produce(
     // trusted values may reach it (never raw client input or the engine's cwd).
     // The final cwd fallback is sanitized too: if it fails the safe-path gate,
     // pwd stays undefined and the card disables its cd/ssh copy buttons.
+    //
+    // `origin.cwd` sits second, above the engine's own `entry.pwd`, because
+    // `entry.pwd` is the THROWAWAY TEMP ROOT this function just created — the
+    // engine runs with `cwd: root`. That is how a card published through the MCP
+    // server on 2026-08-04 offered `cd /tmp/assembly-voice-ZOvpIN`, a directory
+    // deleted in the `finally` below before the listener could read the card.
+    // The publisher's declared cwd is where it actually stands.
     const pwd =
       safeProjectPath ??
+      sanitizePwd(origin.cwd) ??
       sanitizePwd(process.env.ASSEMBLY_VOICE_DEFAULT_PWD) ??
       sanitizePwd(entry.pwd) ??
       sanitizePwd(process.cwd());
@@ -172,13 +192,13 @@ export async function produce(
     };
     if (safeProjectPath) record.project_path = safeProjectPath;
 
-    // The return address. The server's own hostname is stamped here rather than
-    // taken from the caller, and `reach` is the server's verdict on whether the
-    // declared target is answerable at all — a publisher cannot talk its way
-    // into "steerable". `attested` stays "self-declared" until an agent can
-    // register its pane, which is the honest state and must be rendered as such.
-    const origin = resolveOrigin(opts.origin, hostname(), userInfo().username);
-    if (origin) record.origin = origin;
+    // The return address, resolved at the top of this function. The server's own
+    // hostname is stamped rather than taken from the caller, and `reach` is the
+    // server's verdict on whether the declared target is answerable at all — a
+    // publisher cannot talk its way into "steerable". `attested` stays
+    // "self-declared" until an agent can register its pane, which is the honest
+    // state and must be rendered as such.
+    record.origin = origin;
 
     await ledger.append(record);
     return record;

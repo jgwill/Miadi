@@ -6,6 +6,7 @@
 // with no live TTS or network.
 import { Redis } from "@upstash/redis";
 import { produce as defaultProduce, type ProduceOptions } from "./producer";
+import { checkOriginInput, type VoiceOriginInput } from "./origin";
 import { resolveVoice } from "./voice-map";
 import type { VoiceLang, VoiceMessage } from "./types";
 
@@ -29,6 +30,17 @@ export interface AudioReviewRequest {
   review_pack_id?: string;
   project_path?: string;
   metadata?: Record<string, unknown>;
+  /**
+   * The requester's return address. **Required for a live delivery** — the
+   * producer refuses a voice nobody can be steered back through, and this
+   * adapter has no standing to invent one on the requester's behalf. A dry run
+   * needs none: it produces no record.
+   *
+   * `plan_pane_id` is deliberately NOT promoted into this: a pane id with no
+   * session and no multiplexer name is an address that resolves to whatever
+   * `default` happens to be, which is how a reply reaches a stranger.
+   */
+  origin?: VoiceOriginInput;
 }
 
 export interface DeliveryReference {
@@ -137,6 +149,21 @@ export class AssemblyVoiceAdapter implements ChannelAdapter {
       };
     }
 
+    // Live delivery writes a record, so it owes a return address like every
+    // other publisher. Checked here rather than left to `produce()` so the
+    // answer is a delivery manifest with the reason in it, not an exception
+    // crossing a channel boundary that promises manifests.
+    const originProblems = checkOriginInput(req.origin);
+    if (originProblems.length > 0) {
+      return {
+        ...base,
+        ok: false,
+        dry_run: false,
+        references: [],
+        error: `refusing to deliver: no usable return address. ${originProblems.join("; ")}`,
+      };
+    }
+
     // Live: produce audio → ledger, then emit the ready event.
     try {
       const message = await this.produce({
@@ -145,6 +172,7 @@ export class AssemblyVoiceAdapter implements ChannelAdapter {
         lang: req.lang,
         source: "assembly-voice",
         projectPath: req.project_path,
+        origin: req.origin as VoiceOriginInput,
         metadata: {
           ...(req.metadata ?? {}),
           source_session_id: req.source_session_id,

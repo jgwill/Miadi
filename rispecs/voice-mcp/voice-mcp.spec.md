@@ -179,8 +179,8 @@ without fetching a single byte of audio, and choose what to play.
   server's publish route, with the binding written into the record as it is
   created. The tool returns a playable reference alongside the record, so the
   voice is hearable in the same turn it was spoken.
-- **Inputs:** `text` (required), `episode?`, `persona?`, `lang?`, `source?`,
-  `origin?`.
+- **Inputs:** `text` (required), `origin` (**required**), `episode?`, `persona?`,
+  `lang?`, `source?`.
 - **Returns:** `PublishToEpisodeResult` — the `VoiceMessage`, the resolution, and
   the `PlayableVoice`.
 - **Binding at creation, not after:** this is the structural point of the tool.
@@ -194,8 +194,21 @@ without fetching a single byte of audio, and choose what to play.
   the server stamps (`serverHost`, `serverUser`, `reach`, `attested`) are the
   voice layer's and cannot be supplied by a caller — a publisher never talks its
   way into `steerable`.
-- **Refusals:** unknown persona (the voice layer's own gate), text over the
-  layer's maximum, and any write attempted without the server's write token.
+- **Origin is required, and the tool schema says so** *(2026-08-04)*. William,
+  looking at a card this server had just published: *"nobody is capable of
+  calling the API without supplying what is necessary in terms of the
+  multiplexing for being steered back to have a discussion with them."* The
+  required-field rule and its refusal text belong to `@miadi/voice`
+  (`checkOriginInput`, `ORIGIN_CONTRACT_HELP`) and are enforced at three depths:
+  the tool's own input schema, the publish route, and `produce()` — the single
+  funnel into the ledger, so a gate cannot be walked around by adding a door
+  upstream. `multiplexer: "none"` is a legal stored shape and an **illegal
+  declaration**: it names precisely the voice nobody can answer.
+  This package holds no second copy of the rule; its `superRefine` mirrors only
+  the required-field lists, which is stated in the code where it happens.
+- **Refusals:** a missing or unanswerable `origin`, unknown persona (the voice
+  layer's own gate), text over the layer's maximum, and any write attempted
+  without the server's write token.
 
 ---
 

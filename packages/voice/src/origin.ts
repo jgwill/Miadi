@@ -148,7 +148,12 @@ export interface VoiceOrigin {
   attested: "self-declared" | "server";
 }
 
-/** What a publisher may send. Everything server-stamped is absent here. */
+/** What a publisher MUST send. Everything server-stamped is absent here.
+ *
+ *  Optionality here describes the *wire shape*, not permission: `requireOrigin`
+ *  below refuses a publish whose declaration is incomplete. The fields stay
+ *  optional in the type because a caller's object is `unknown` until checked,
+ *  and a type that lied about what arrived would only move the check later. */
 export type VoiceOriginInput = {
   user?: unknown;
   host?: unknown;
@@ -247,6 +252,178 @@ export function resolveOrigin(
     reach,
     attested: "self-declared",
   };
+}
+
+// ── The declaration gate ────────────────────────────────────────────────────
+//
+// WHY A GATE AND NOT A DEFAULT. William, 2026-08-04, looking at a card the MCP
+// server had just published: *"I don't want to know, I want that enforcement of
+// the data that the agent needs to supply when creating a voice about his
+// environment and where he is — otherwise, REJECT THE VOICE CREATED"*, and then:
+// *"nobody is capable of calling the API without supplying what is necessary in
+// terms of the multiplexing for being steered back to have a discussion with
+// them."*
+//
+// `resolveOrigin` above is deliberately forgiving: it downgrades an unresolvable
+// target to `multiplexer: "none"` and hands back a record that still renders.
+// That forgiveness is correct for READING the ledger — 100 records predate this
+// rule and must keep displaying — and wrong for WRITING to it. A publisher that
+// cannot be answered produces a voice nobody can reply to, which is the entire
+// failure this file was created for and which shipped anyway because the field
+// was optional. So: reading stays lenient, writing is gated, and the two live
+// side by side rather than one being softened into the other.
+
+/** Every field a publisher owes, and what obtaining it looks like. Reproduced
+ *  verbatim in refusals so the caller is never left guessing at the shape. */
+export const ORIGIN_CONTRACT = {
+  /** `multiplexer: "none"` is a legal shape for an OLD record and an illegal
+   *  declaration for a NEW publish: a voice that cannot be steered back to is
+   *  the thing being refused, not a variant of it. */
+  multiplexers: ["tmux", "herdr"] as const,
+  /** Required of every publisher, whatever the multiplexer. */
+  always: ["user", "host", "cwd", "multiplexer"] as const,
+  /** Required in addition, per declared multiplexer. */
+  byMultiplexer: {
+    tmux: ["session"] as const,
+    herdr: ["session", "workspace", "pane"] as const,
+  },
+} as const;
+
+/** The shape to send, as an agent should write it. Kept as one string so the
+ *  refusal a tool prints and the refusal an HTTP caller reads are the same. */
+export const ORIGIN_CONTRACT_HELP =
+  'origin must declare where you are and how to be answered:\n' +
+  '  {\n' +
+  '    "user":        "$(whoami)",\n' +
+  '    "host":        "$(hostname -s)",\n' +
+  '    "cwd":         "$(pwd)",\n' +
+  '    "multiplexer": "tmux" | "herdr",\n' +
+  '    // tmux  — required: session.  tmux display-message -p "#{session_name}"\n' +
+  '    //         optional: window, pane ($TMUX_PANE)\n' +
+  '    "session":   "stcbot",\n' +
+  '    "pane":      "%127",\n' +
+  '    // herdr — required: session, workspace, pane.  herdr pane list\n' +
+  '    "workspace": "w1Y",\n' +
+  '    "label":     "durable pane label when the pane carries one",\n' +
+  '    // optional everywhere:\n' +
+  '    "muxUser":   "owner of the multiplexer, when it is not you",\n' +
+  '    "occupantId": "pid or agent id of whoever holds the pane now",\n' +
+  '    "observedAt": "ISO time you read these values"\n' +
+  '  }\n' +
+  'Read these in the same invocation that publishes. A pane id copied from\n' +
+  'another message points a reply at somebody else\'s terminal.';
+
+/** A publish refused for want of a return address. Carries the failures
+ *  individually so a caller can act on them without parsing prose. */
+export class OriginDeclarationError extends Error {
+  readonly problems: string[];
+  readonly help: string;
+  constructor(problems: string[]) {
+    super(
+      `refusing to publish: no usable return address. ` +
+        `${problems.join("; ")}.\n\n${ORIGIN_CONTRACT_HELP}`,
+    );
+    this.name = "OriginDeclarationError";
+    this.problems = problems;
+    this.help = ORIGIN_CONTRACT_HELP;
+  }
+}
+
+/**
+ * Everything wrong with a declaration, as a list. Empty means publishable.
+ *
+ * Reports ALL problems rather than the first: an agent that must round-trip
+ * once per missing field will stop supplying any of them.
+ */
+export function checkOriginInput(input: VoiceOriginInput | undefined | null): string[] {
+  if (!input || typeof input !== "object") {
+    return ["origin is absent — every publisher must declare one"];
+  }
+  const problems: string[] = [];
+
+  const field = (name: "user" | "host" | "cwd") => {
+    const raw = (input as Record<string, unknown>)[name];
+    if (raw === undefined || raw === null || raw === "") {
+      problems.push(`origin.${name} is missing`);
+      return;
+    }
+    if (typeof raw !== "string") {
+      problems.push(`origin.${name} must be a string`);
+      return;
+    }
+    if (!sanitizeOriginToken(raw)) {
+      problems.push(
+        `origin.${name} was rejected by the sanitizer — allowed characters are ` +
+          `A-Z a-z 0-9 . _ : @ / % - and the value must be 1–200 characters`,
+      );
+    }
+  };
+  field("user");
+  field("host");
+  field("cwd");
+
+  const declared = input.multiplexer;
+  if (typeof declared !== "string" || !declared) {
+    problems.push(
+      `origin.multiplexer is missing — declare "tmux" or "herdr"`,
+    );
+  } else if (declared === "none") {
+    problems.push(
+      `origin.multiplexer "none" is refused on publish: a voice nobody can be ` +
+        `steered back through cannot be answered, which is the whole reason this ` +
+        `field exists. Publish from a tmux session or a herdr pane`,
+    );
+  } else if (declared !== "tmux" && declared !== "herdr") {
+    problems.push(
+      `origin.multiplexer "${declared}" is not one of ${ORIGIN_CONTRACT.multiplexers.join(", ")}`,
+    );
+  } else {
+    for (const required of ORIGIN_CONTRACT.byMultiplexer[declared]) {
+      const raw = (input as Record<string, unknown>)[required];
+      if (typeof raw !== "string" || !sanitizeOriginToken(raw)) {
+        problems.push(
+          `origin.${required} is required when multiplexer is "${declared}"` +
+            (required === "session" && declared === "herdr"
+              ? " — herdr pane ids are session-scoped and the CLI defaults to `default`, " +
+                "so a pane id without its session steers the wrong session"
+              : ""),
+        );
+      }
+    }
+  }
+
+  return problems;
+}
+
+/**
+ * Resolve a declaration, or refuse the publish.
+ *
+ * The one entry point a write path should use. `resolveOrigin` stays available
+ * for readers and for rendering old records; anything that appends to the
+ * ledger goes through here.
+ *
+ * @throws OriginDeclarationError when the declaration cannot be answered.
+ */
+export function requireOrigin(
+  input: VoiceOriginInput | undefined | null,
+  serverHost: string,
+  serverUser: string,
+): VoiceOrigin {
+  const problems = checkOriginInput(input);
+  if (problems.length > 0) throw new OriginDeclarationError(problems);
+
+  const origin = resolveOrigin(input, serverHost, serverUser);
+  // Unreachable in practice — `checkOriginInput` passing means `resolveOrigin`
+  // has everything it needs. Kept because a `!` here would be a lie waiting for
+  // the day one of the two functions changes without the other.
+  if (!origin) {
+    throw new OriginDeclarationError(["origin could not be resolved from the declaration"]);
+  }
+  // `reach` other than "steerable" is a fact about the topology (a different
+  // host, a stranger's socket), not a defect in the declaration — the publisher
+  // did its part and the card says so plainly. `not-multiplexed` cannot occur:
+  // "none" was already refused above.
+  return origin;
 }
 
 /**

@@ -19,6 +19,18 @@ import type { VoiceMessage } from "../src/envelope.js";
 
 const EPISODE = "2026-07-27-episode-300-from-shadow-to-song";
 
+/** The return address every publish owes. Not a fixture detail — the server
+ *  refuses a publish without one, so a test that omitted it would be testing a
+ *  call that cannot happen. */
+const ORIGIN = {
+  user: "mia",
+  host: "gaia",
+  cwd: "/a/src/Miadi-18",
+  multiplexer: "tmux",
+  session: "stcbot",
+  pane: "%127",
+} as const;
+
 function message(over: Partial<VoiceMessage> = {}): VoiceMessage {
   return {
     id: "m1",
@@ -88,19 +100,56 @@ test("publish sends the envelope with a bearer token and returns the record", as
     env: { MIADI_API_TOKEN_WRITER: "writer-token" },
   });
 
-  const published = await client.publish({ text: "spoken", episode: EPISODE, persona: "mia" });
+  const published = await client.publish({
+    text: "spoken",
+    episode: EPISODE,
+    persona: "mia",
+    origin: ORIGIN,
+  });
 
   assert.equal(published.id, "m9");
   assert.equal(stub.calls.length, 1);
   assert.equal(stub.calls[0].url, "http://127.0.0.1:3335/api/voice/publish");
   const headers = stub.calls[0].init?.headers as Record<string, string>;
   assert.equal(headers.authorization, "Bearer writer-token");
+  // The origin crosses the wire verbatim — the client adds nothing to it and
+  // takes nothing away. Inventing a field here would be the client claiming an
+  // address on the publisher's behalf.
   assert.deepEqual(JSON.parse(String(stub.calls[0].init?.body)), {
     text: "spoken",
     episode: EPISODE,
     persona: "mia",
+    origin: ORIGIN,
   });
   assert.equal(client.canWrite, true);
+});
+
+test("a 400 for a missing return address arrives with the problems and the shape to send", async () => {
+  // The publish gate answers `{ error, problems, help }`. An error that kept
+  // only `error` would tell an agent it is missing something and not what — the
+  // exact shape of unhelpfulness this client was written to end.
+  const stub = stubFetch(400, {
+    error: "origin is required — a voice nobody can answer is refused",
+    problems: ["origin.cwd is missing", 'origin.session is required when multiplexer is "tmux"'],
+    help: 'origin must declare where you are and how to be answered:\n  { "user": "$(whoami)" ... }',
+  });
+  const client = new VoiceApiClient({
+    baseUrl: "http://127.0.0.1:3335",
+    fetch: stub.fetch,
+    env: { MIADI_API_TOKEN_WRITER: "writer-token" },
+  });
+
+  await assert.rejects(
+    () => client.publish({ text: "spoken", origin: { user: "mia", multiplexer: "tmux" } }),
+    (e: unknown) => {
+      assert.ok(e instanceof VoiceApiError);
+      assert.equal(e.status, 400);
+      assert.match(e.message, /origin\.cwd is missing/);
+      assert.match(e.message, /origin\.session is required/);
+      assert.match(e.message, /how to be answered/);
+      return true;
+    },
+  );
 });
 
 test("a 401 on a write-gated route names the tier and the variable to set", async () => {
@@ -113,7 +162,7 @@ test("a 401 on a write-gated route names the tier and the variable to set", asyn
 
   assert.equal(client.canWrite, false);
   await assert.rejects(
-    () => client.publish({ text: "spoken" }),
+    () => client.publish({ text: "spoken", origin: ORIGIN }),
     (e: unknown) => {
       assert.ok(e instanceof VoiceApiError);
       assert.equal(e.status, 401);

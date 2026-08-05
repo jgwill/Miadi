@@ -272,14 +272,32 @@ export class VoiceApiClient {
   }
 }
 
-/** The server's own words, whatever shape it sent them in. Never throws. */
+/** The server's own words, whatever shape it sent them in. Never throws.
+ *
+ *  `problems` and `help` are read because the publish gate answers with them:
+ *  a refusal that says "origin is required" and drops the list of what is
+ *  missing and the shape to send makes the caller guess at exactly the thing the
+ *  server already knows. `help` is not truncated to 400 — it IS the remedy. */
 async function readError(response: Response): Promise<string | undefined> {
   try {
     const text = await response.text();
     if (!text) return undefined;
     try {
-      const parsed = JSON.parse(text) as { error?: string; message?: string };
-      const parts = [parsed.error, parsed.message].filter(Boolean);
+      const parsed = JSON.parse(text) as {
+        error?: string;
+        message?: string;
+        problems?: unknown;
+        help?: string;
+      };
+      const problems = Array.isArray(parsed.problems)
+        ? parsed.problems.filter((p): p is string => typeof p === "string")
+        : [];
+      const parts = [
+        parsed.error,
+        parsed.message,
+        problems.length ? problems.join("; ") : undefined,
+        typeof parsed.help === "string" ? `\n\n${parsed.help}` : undefined,
+      ].filter(Boolean);
       return parts.length ? parts.join(" — ") : text.slice(0, 400);
     } catch {
       return text.slice(0, 400);

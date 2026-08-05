@@ -30,9 +30,26 @@ const message = await voice.publish({
   persona: "mia",
   lang: "en",
   source: "agent",
+  // Required. Read in the SAME invocation that publishes — a pane id copied
+  // from another message points a reply at somebody else's terminal.
+  origin: {
+    user: "mia",
+    host: "gaia",
+    cwd: process.cwd(),
+    multiplexer: "tmux",              // or "herdr"; "none" is refused
+    session: "stcbot",                // herdr also needs workspace + pane
+    pane: process.env.TMUX_PANE,
+  },
 });
 console.log(voice.audioUrl(message));         // → /api/voice/audio/<id>.mp3
 ```
+
+**`origin` is not optional.** Since 2026-08-04 the server refuses a publish that
+cannot be answered — absent, incomplete, or `multiplexer: "none"` — with
+`400 { error, problems, help }`, and `VoiceApiError.message` carries every
+problem plus the shape to send. The rule itself lives in `@miadi/voice`
+(`checkOriginInput`); this package states that the field is owed and surfaces the
+server's words rather than holding a second opinion about them.
 
 ## Configuration
 

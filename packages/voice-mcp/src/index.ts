@@ -68,6 +68,95 @@ const personaSchema = z
   .string()
   .describe("Assembly persona id. Unknown personas are refused by the voice layer.");
 
+/**
+ * The return address, REQUIRED on every publish.
+ *
+ * WHY IT IS IN THE TOOL SCHEMA AND NOT ONLY ON THE SERVER. The server refuses a
+ * publish without one (`checkOriginInput` in `@miadi/voice`) — that is the gate.
+ * This schema is the *instruction*: a required field with per-field commands
+ * tells the calling agent what to read and where to read it, so the common case
+ * is a correct first call rather than a 400 the agent has to interpret. The
+ * server stays the authority; when the two disagree, the server's message wins
+ * and this description is what needs updating.
+ *
+ * The conditional requirements are duplicated here as a `superRefine` because a
+ * runtime import of `@miadi/voice` is not available to this package —
+ * `@miadi/voice` ships TypeScript source (`main: ./src/index.ts`) and this
+ * server runs from a built `dist`. The duplication is deliberate, bounded to the
+ * required-field lists, and named here so it is maintained rather than
+ * discovered.
+ */
+const originSchema = z
+  .object({
+    user: z.string().min(1).describe("Publishing user. `whoami`."),
+    host: z.string().min(1).describe("Short hostname. `hostname -s` — not the FQDN."),
+    cwd: z.string().min(1).describe("Absolute working directory. `pwd`."),
+    multiplexer: z
+      .enum(["tmux", "herdr"])
+      .describe(
+        'Where a reply would land. "none" is not accepted on publish: a voice ' +
+          "nobody can be steered back through cannot be answered.",
+      ),
+    session: z
+      .string()
+      .optional()
+      .describe(
+        'REQUIRED for both multiplexers. tmux: `tmux display-message -p "#{session_name}"`. ' +
+          "herdr: the session name from `herdr session list` — pane ids are session-scoped " +
+          "and the CLI defaults to `default`, so a pane id without its session steers the " +
+          "wrong session.",
+      ),
+    window: z.string().optional().describe("tmux window, when it narrows the address."),
+    pane: z
+      .string()
+      .optional()
+      .describe(
+        "tmux: `$TMUX_PANE` (e.g. %127), optional. herdr: REQUIRED, `w1Y:pE` shaped.",
+      ),
+    workspace: z.string().optional().describe("herdr workspace id. REQUIRED for herdr."),
+    tab: z.string().optional().describe("herdr tab, when one applies."),
+    label: z
+      .string()
+      .optional()
+      .describe(
+        "herdr pane label. Survives a herdr restart where the pane id does not — " +
+          "send it whenever the pane carries one.",
+      ),
+    muxUser: z
+      .string()
+      .optional()
+      .describe(
+        "Owner of the multiplexer, when that is not `user`. A shell logged in as " +
+          "someone else inside your pane is the case this exists for; conflating the " +
+          "two is how text reaches a stranger's terminal while every field looks right.",
+      ),
+    occupantId: z
+      .string()
+      .optional()
+      .describe("pid, agent id or start time of whoever holds the pane now. Addresses perish."),
+    observedAt: z
+      .string()
+      .optional()
+      .describe("ISO time these values were read. Staleness is a fact, not an inference."),
+  })
+  .superRefine((o, ctx) => {
+    const required = o.multiplexer === "herdr" ? (["session", "workspace", "pane"] as const) : (["session"] as const);
+    for (const field of required) {
+      if (!o[field]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `origin.${field} is required when multiplexer is "${o.multiplexer}"`,
+        });
+      }
+    }
+  })
+  .describe(
+    "Where you are and how to be answered. Read these in the SAME invocation that " +
+      "publishes — a pane id copied from another message points a reply at somebody " +
+      "else's terminal.",
+  );
+
 
 // ── Server construction ─────────────────────────────────────────────────────
 
@@ -152,7 +241,10 @@ export function createServer(
       title: "Publish voice bound to an episode",
       description:
         "Produce spoken audio that is addressable from its episode from the moment it " +
-        "exists. The binding is written with the record, never inferred afterwards.",
+        "exists. The binding is written with the record, never inferred afterwards. " +
+        "`origin` is REQUIRED: declare which user@host you are, your working directory, " +
+        "and which multiplexer session/pane a reply reaches you in. A publish without a " +
+        "usable return address is refused rather than published unanswerable.",
       inputSchema: {
         text: z.string().min(1).describe("Text to speak."),
         episode: episodeRefSchema.optional(),
@@ -160,11 +252,7 @@ export function createServer(
         lang: langSchema.optional(),
         source: z.string().optional()
           .describe("Classification carried into the ledger record's `source` field."),
-        origin: z.record(z.string(), z.unknown()).optional()
-          .describe(
-            "The publisher's return address (user, host, multiplexer, session, pane). " +
-              "Server-owned fields are stamped by the voice layer and cannot be supplied.",
-          ),
+        origin: originSchema,
       },
     },
     async (args) => {

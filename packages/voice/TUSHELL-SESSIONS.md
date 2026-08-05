@@ -68,9 +68,26 @@ cannot be answered.**
 `voice-speak.sh` measures the address in the same invocation that sends it —
 `tmux display-message`, never a pane id copied from another message — refuses to
 publish from outside tmux rather than inventing one, and fails loudly if the
-origin did not survive the round trip. Raw curl still works and is still correct
-when you deliberately want an unanswerable broadcast; know which one you are
-doing.
+origin did not survive the round trip.
+
+**Since 2026-08-04 the server no longer accepts the omission.** `origin` is
+required on `POST /api/voice/publish`, on a live `POST /api/voice/review`, and in
+`produce()` itself — the one funnel into the ledger — so a gate cannot be walked
+around by adding a door upstream. A publish that omits it, sends it incomplete,
+or declares `multiplexer: "none"` answers `400 { error, problems, help }`, where
+`problems` lists every missing field at once and `help` is the shape to send. No
+TTS is spent on a refusal. There is no longer such a thing as a deliberately
+unanswerable broadcast: William, looking at a card the MCP server had just
+published, *"nobody is capable of calling the API without supplying what is
+necessary in terms of the multiplexing for being steered back to have a
+discussion with them."*
+
+The same commit stopped the ledger recording the **temp directory** as the
+publisher's `pwd`. The Edge-TTS engine runs with `cwd` set to a throwaway
+`mkdtemp` root that is deleted in the `finally`, and its manifest entry was
+winning the `pwd` fallback — which is how a card offered `cd
+/tmp/assembly-voice-ZOvpIN`, a path that no longer existed by the time anyone
+read it. `origin.cwd` now sits above it.
 
 - Personas with their own seats: `tushell` (en-GB-Ryan), `mia` (en-US-Emma),
   `miette` (en-US-Jenny — hers since 2026-07-26, `voice(0.1.1)`), `ava`,

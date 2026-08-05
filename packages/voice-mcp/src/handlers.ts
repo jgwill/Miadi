@@ -235,7 +235,11 @@ export function createHttpHandlers(
           ...(input.persona ? { persona: input.persona } : {}),
           ...(input.lang ? { lang: input.lang } : {}),
           source: input.source ?? "agent",
-          ...(input.origin ? { origin: input.origin as never } : {}),
+          // Passed through verbatim. This package does not check it: the rule
+          // is the server's, and a second opinion here would only be a second
+          // thing to keep in step. The 400 it answers with names every problem
+          // and carries the shape to send, so surfacing it is the useful act.
+          origin: input.origin,
         });
       } catch (e) {
         // The tier failure is the one worth restating at the tool boundary: an

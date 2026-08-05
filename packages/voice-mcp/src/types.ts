@@ -9,9 +9,9 @@
 // Canonical voice shapes (`VoiceMessage`, `VoiceLang`, persona identity) are
 // owned by `@miadi/voice` and imported, not re-declared.
 
-import type { VoiceLang, VoiceMessage } from "@miadi/voice";
+import type { VoiceLang, VoiceMessage, VoiceOriginInput } from "@miadi/voice";
 
-export type { VoiceLang, VoiceMessage };
+export type { VoiceLang, VoiceMessage, VoiceOriginInput };
 
 // ── Episode identity ────────────────────────────────────────────────────────
 
@@ -114,11 +114,14 @@ export interface PublishToEpisodeInput {
   /** Free-form classification carried into the ledger record's `source`. */
   source?: string;
   /**
-   * The publisher's return address, passed through untouched to the voice
-   * layer, which stamps the server-owned fields itself. Shape and the
-   * self-declared/server attestation rule are owned by `@miadi/voice`.
+   * The publisher's return address. **Required.** Passed through untouched to
+   * the voice layer, which stamps the server-owned fields itself and refuses a
+   * publish whose declaration cannot be answered — absent, incomplete, or
+   * `multiplexer: "none"`. Shape, the required-field rule, and the
+   * self-declared/server attestation rule are owned by `@miadi/voice`
+   * (`checkOriginInput`, `ORIGIN_CONTRACT_HELP`).
    */
-  origin?: Record<string, unknown>;
+  origin: VoiceOriginInput;
 }
 
 export interface PublishToEpisodeResult {
@@ -182,8 +185,9 @@ export interface CreateEpisodeInput {
   goal: string;
   /** Ordered provenance locators, `owner/repo#n`. Required, repeatable. */
   references: string[];
-  /** Voice to publish into the vessel the moment it exists. */
-  firstVoice?: { text: string; persona?: string; lang?: VoiceLang };
+  /** Voice to publish into the vessel the moment it exists. It publishes like
+   *  any other voice and therefore owes the same return address. */
+  firstVoice?: { text: string; persona?: string; lang?: VoiceLang; origin: VoiceOriginInput };
 }
 
 export interface CreateEpisodeResult {

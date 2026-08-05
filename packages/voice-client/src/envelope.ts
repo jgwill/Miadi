@@ -116,9 +116,20 @@ export interface VoicePublishRequest {
    * exists. The route stores it at `metadata.episode`.
    */
   episode?: string;
-  /** The publisher's return address. Server-owned fields are stamped by the
-   *  voice layer and cannot be supplied here. */
-  origin?: VoiceOriginInput;
+  /**
+   * The publisher's return address. **Required** — `POST /api/voice/publish`
+   * answers `400 { error, problems, help }` when it is absent, incomplete, or
+   * declares `multiplexer: "none"`. A voice nobody can be steered back through
+   * cannot be answered, and that is the one thing this field exists to prevent.
+   *
+   * Server-owned fields (`serverHost`, `serverUser`, `reach`, `attested`) are
+   * stamped by the voice layer and cannot be supplied here.
+   *
+   * The rule itself lives in `@miadi/voice` — `checkOriginInput()` and
+   * `ORIGIN_CONTRACT_HELP`. This package states that the field is owed; it does
+   * not hold a second copy of what "adequate" means.
+   */
+  origin: VoiceOriginInput;
   /** Free-form passengers merged into the record's `metadata`. */
   metadata?: Record<string, unknown>;
 }
@@ -180,6 +191,9 @@ export interface VoiceReviewRequest {
   review_pack_id?: string;
   project_path?: string;
   metadata?: Record<string, unknown>;
+  /** The requester's return address. Required for a live delivery, which writes
+   *  a record; a dry run writes none and needs none. Same rule as `publish`. */
+  origin?: VoiceOriginInput;
   /** Produce a manifest with no live TTS or network. Also `?dry_run=1`. */
   dry_run?: boolean;
 }

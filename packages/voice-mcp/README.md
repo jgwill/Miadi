@@ -25,6 +25,37 @@ The sentence this package exists to satisfy, from William, 2026-08-04:
 | `voice_create_episode` | Mint a vessel when none fits, reporting all five closing stages | refuses, names its contract |
 | `voice_episode_closing_status` | Re-prove the five closing stages, read-only | refuses, names its contract |
 
+## Publishing requires a return address
+
+`voice_publish_to_episode` takes a **required** `origin`. A voice nobody can be
+steered back through cannot be answered, and that — not the audio — is what the
+portal card is for.
+
+```jsonc
+"origin": {
+  "user":        "mia",              // whoami
+  "host":        "gaia",             // hostname -s, not the FQDN
+  "cwd":         "/a/src/Miadi-18",  // pwd
+  "multiplexer": "tmux",             // or "herdr". "none" is refused.
+  "session":     "stcbot",           // tmux display-message -p "#{session_name}"
+  "pane":        "%127"              // $TMUX_PANE — herdr also needs workspace
+}
+```
+
+Read these in the **same invocation that publishes**. A pane id copied from
+another message points a reply at somebody else's terminal.
+
+The server is the authority: an absent, incomplete, or `"none"` declaration
+answers `400 { error, problems, help }` — every missing field at once, plus the
+shape to send — and no TTS is spent on it. The tool schema mirrors the rule so
+the common case is a correct first call rather than a refusal to interpret.
+
+`reach` is the server's verdict, never the caller's claim: declaring a different
+host or a multiplexer owned by another user publishes fine and renders as
+unreachable, because that is a fact about the topology rather than a defect in
+the declaration. `attested` stays `"self-declared"` until an agent can register
+its pane — the card says so, and hiding it would make a guess look like a fact.
+
 Resolution consults exactly what it is handed: an explicit reference, a
 caller-supplied `cwd`, or an existing record's binding. It does **not** rank
 those against a session origin or search the wheel — that order is owed by the

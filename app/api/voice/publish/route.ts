@@ -17,7 +17,15 @@ import { requireMiadiAuth } from "@/lib/api-gate"
 // directly. `envelope.ts` is deliberately import-free apart from `import type`,
 // precisely so it can be read from either side without dragging a graph along.
 import { NextResponse } from "next/server";
-import { produce, isKnownPersona, MAX_TEXT_LENGTH, MAX_FIELD_LENGTH } from "@miadi/voice";
+import {
+  produce,
+  isKnownPersona,
+  checkOriginInput,
+  ORIGIN_CONTRACT_HELP,
+  MAX_TEXT_LENGTH,
+  MAX_FIELD_LENGTH,
+  type VoiceOriginInput,
+} from "@miadi/voice";
 import {
   EPISODE_METADATA_KEY,
   EPISODE_FOLDER_PATTERN,
@@ -54,6 +62,27 @@ export async function POST(req: Request) {
   }
   if (b.source !== undefined && (typeof b.source !== "string" || b.source.length > MAX_FIELD_LENGTH)) {
     return NextResponse.json({ error: "invalid source" }, { status: 400 });
+  }
+
+  // THE RETURN ADDRESS IS NOT OPTIONAL. William, 2026-08-04: "nobody is capable
+  // of calling the API without supplying what is necessary in terms of the
+  // multiplexing for being steered back to have a discussion with them."
+  //
+  // Refused here, before `produce()`, so the caller pays no TTS for a record
+  // that would not have been written — but `produce()` enforces the same rule
+  // itself, because a gate that only exists at one door is a gate with a hole
+  // beside it. The rule lives in `@miadi/voice/origin.ts`; this route calls it
+  // rather than restating it, so there is one definition of "answerable".
+  const originProblems = checkOriginInput(b.origin as VoiceOriginInput | undefined);
+  if (originProblems.length > 0) {
+    return NextResponse.json(
+      {
+        error: "origin is required — a voice nobody can answer is refused",
+        problems: originProblems,
+        help: ORIGIN_CONTRACT_HELP,
+      },
+      { status: 400 },
+    );
   }
 
   // The episode this voice belongs to, bound AT PUBLISH TIME rather than
@@ -97,9 +126,10 @@ export async function POST(req: Request) {
     const message = await produce({
       text,
       metadata,
-      // The publisher's return address. Fields the server stamps (serverHost,
-      // reach, attested) are added inside produce() and cannot be supplied here.
-      origin: (b.origin ?? undefined) as Parameters<typeof produce>[0]["origin"],
+      // The publisher's return address, already checked above. Fields the server
+      // stamps (serverHost, reach, attested) are added inside produce() and
+      // cannot be supplied here.
+      origin: b.origin as VoiceOriginInput,
       persona: typeof b.persona === "string" ? b.persona : undefined,
       lang,
       source: typeof b.source === "string" ? b.source : "manual",
