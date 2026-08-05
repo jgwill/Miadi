@@ -1,0 +1,34 @@
+NOTICE — third-party provenance and pending license grant
+==========================================================
+
+Portions of this package are ported from `Gerico1007/gmtermux`, branch
+`141-r2-integration`, authored by Gerico1007:
+
+  - `src/json.ts`     — from `web/lib/atomic-json.js` (2026-07-16, issue #141).
+                        Behaviour of writeJsonAtomic / readJsonSafe /
+                        preserveCorruptFile is derived from that file.
+  - `src/tailnet.ts`  — from the pure functions of `web/lib/mesh-sync.js`
+                        (resolveDeviceName, mergePeerSources, isKnownPeerIp,
+                        peerRequest), same branch and author.
+
+`src/host.ts` and `src/format.ts` consolidate helpers that existed as
+near-identical copies across five services in the same repository.
+
+STATUS OF THE GRANT
+-------------------
+
+At the time of publication `Gerico1007/gmtermux` is a private repository and
+declares no license. This package is distributed under MIT, and an explicit
+relicensing grant from Gerico1007 covering the files above has been REQUESTED
+BUT NOT YET RECEIVED.
+
+Until that grant is recorded here, the MIT terms in LICENSE should be read as
+applying to the original work in this package, and the portions listed above
+as used with attribution pending permission. If the grant is declined, those
+modules will be removed and the affected versions deprecated.
+
+This notice exists so that no downstream consumer is misled about what has
+been granted. Attribution is not a license, and this file does not pretend
+otherwise.
+
+Contact: https://github.com/Gerico1007/gmtermux
