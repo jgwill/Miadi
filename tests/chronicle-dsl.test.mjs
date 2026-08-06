@@ -20,7 +20,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 const outDir = mkdtempSync(join(tmpdir(), "miadi-dsl-test-"))
 
 execSync(
-  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
+  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts app/chronicle/lib/inventoryRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
   { cwd: repoRoot, stdio: "inherit" },
 )
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
@@ -34,6 +34,9 @@ writeFileSync(
 const dsl = await import(pathToFileURL(join(outDir, "dsl.js")).href)
 const { parseMiadiChronicleUri, transformDirectives, findDirectives, extractChronicleUris, isMiadiChronicleUri } = dsl
 const { resolveChronicleUri } = await import(pathToFileURL(join(outDir, "resolveRef.js")).href)
+const { isInventoryRef, inventoryEpisodeSegments, INVENTORY_ARTIFACT_SEGMENT } = await import(
+  pathToFileURL(join(outDir, "inventoryRef.js")).href,
+)
 
 /** Fixture mirroring the real catalog's shape — including duplicate numbers. */
 const entry = (name, number, date, extra = {}) => ({
@@ -251,6 +254,39 @@ test("unresolvable target reports resolved:false", () => {
   const { resolution } = resolveChronicleUri("miadi-chronicle://999/does-not-exist", ENTRIES)
   assert.equal(resolution.resolved, false)
   assert.equal(resolution.target.resolved, false)
+})
+
+
+// --- artifact references: the inventory shape (SPEC §7) ---
+
+test("reserved artifact segment triggers the inventory shape and is stripped", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://311/services-inventory")
+  assert.equal(isInventoryRef(parsed), true)
+  assert.deepEqual(inventoryEpisodeSegments(parsed), ["311"])
+})
+
+test("mc.show=inventory triggers without touching the path", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://311?mc.show=inventory")
+  assert.equal(isInventoryRef(parsed), true)
+  assert.deepEqual(inventoryEpisodeSegments(parsed), ["311"])
+})
+
+test("a sole artifact segment stays an ordinary (unresolved) episode path", () => {
+  const parsed = parseMiadiChronicleUri(`miadi-chronicle://${INVENTORY_ARTIFACT_SEGMENT}`)
+  assert.equal(isInventoryRef(parsed), true)
+  assert.deepEqual(inventoryEpisodeSegments(parsed), [INVENTORY_ARTIFACT_SEGMENT])
+})
+
+test("ordinary episode references are not inventory references", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://092/126?mc.show=card")
+  assert.equal(isInventoryRef(parsed), false)
+  assert.deepEqual(inventoryEpisodeSegments(parsed), ["092", "126"])
+})
+
+test("waypoints survive artifact stripping", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://092/126/services-inventory")
+  assert.equal(isInventoryRef(parsed), true)
+  assert.deepEqual(inventoryEpisodeSegments(parsed), ["092", "126"])
 })
 
 rmSync(outDir, { recursive: true, force: true })
