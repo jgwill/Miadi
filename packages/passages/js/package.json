@@ -11,6 +11,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@medicine-wheel/app": "^0.5.5",
     "@miadi/inquiry-weave": "^0.3.0"
   },
   "keywords": [

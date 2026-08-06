@@ -14,6 +14,7 @@ const {
   loadInquiryWeave,
   localDateStamp,
   MW_RECEIPT_BASENAME,
+  MW_CEREMONY_RECEIPT_BASENAME,
 } = mk
 
 const NOW = new Date()
@@ -108,6 +109,20 @@ test("buildManifestYaml safely quotes multiline and escaped values", () => {
   assert.match(yaml, /^title: "O'Brien"$/m)
   assert.match(yaml, /^goal: "line one\\nline two"$/m)
   assert.match(yaml, /^  - "C:\\\\chronicle\\\\reference"$/m)
+})
+
+test("buildManifestYaml writes ceremony id as a top-level key", () => {
+  const yaml = buildManifestYaml({
+    number: 133,
+    title: "O'Brien",
+    slug: "obrien",
+    date: "2026-07-15",
+    goal: "line one\nline two",
+    medicineWheelCeremonyId: "ceremony:123",
+    references: ["r1"],
+  })
+  assert.match(yaml, /^medicine_wheel_ceremony_id: "ceremony:123"$/m)
+  assert.match(yaml, /^goal: "line one\\nline two"$/m)
 })
 
 test("loadInquiryWeave falls back only when the public package is absent", async () => {
@@ -464,6 +479,69 @@ test("--register without a url anywhere is a usage error, nothing written", asyn
   assert.equal(result.code, 2)
   assert.match(result.stderr, /--register needs a target/)
   assert.deepEqual(await readdir(roots.chronicleRoot), [])
+})
+
+test("--open-ceremony without MW_API_URL (or --register url) is a usage error", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const result = await run(
+    ["-n", "147", "-t", "no-ceremony-target", "-g", "g", "-r", "r", "--open-ceremony", "--chronicle-root", roots.chronicleRoot],
+    { loadInquiryWeave: loadSiblingInquiryWeave },
+  )
+  assert.equal(result.code, 2)
+  assert.match(result.stderr, /--open-ceremony needs MW_API_URL/)
+})
+
+test("open ceremony writes ceremony id and ceremony receipt", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  class EpisodeResolutionError extends Error {}
+  class AmbiguousEpisodeError extends EpisodeResolutionError {}
+  const loadInquiryWeave = async () => ({
+    EpisodeResolutionError,
+    AmbiguousEpisodeError,
+    resolveEnv() {
+      return { chronicleRoot: roots.chronicleRoot }
+    },
+    async resolveEpisode() {
+      throw new EpisodeResolutionError("not found")
+    },
+    async scaffoldEpisode(_root, options) {
+      const name = `${LOCAL_TODAY}-episode-148-${options.slug}`
+      const dir = join(roots.chronicleRoot, name)
+      await mkdir(join(dir, "inquiry"), { recursive: true })
+      await writeFile(join(dir, "episode.yaml"), "status: scaffold\n")
+      return { dir, name }
+    },
+    async registerEpisodeNode() {
+      return { state: "registered", node_id: "chronicle:test" }
+    },
+    async openCeremony() {
+      return { state: "opened", ceremony_id: "ceremony:opened:1" }
+    },
+    async linkCeremonyToEpisode() {
+      return { state: "bound", edge_id: "episode-ceremony:test" }
+    },
+  })
+
+  const result = await run(
+    [
+      "-n", "148",
+      "-t", "opened-ceremony",
+      "-g", "g",
+      "-r", "r",
+      "--open-ceremony", "make space",
+      "--register", "http://127.0.0.1:8040",
+    ],
+    { loadInquiryWeave },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  const dir = join(roots.chronicleRoot, `${LOCAL_TODAY}-episode-148-opened-ceremony`)
+  const yaml = await readFile(join(dir, "episode.yaml"), "utf8")
+  assert.match(yaml, /^medicine_wheel_ceremony_id: "ceremony:opened:1"$/m)
+  const receipt = JSON.parse(await readFile(join(dir, MW_CEREMONY_RECEIPT_BASENAME), "utf8"))
+  assert.equal(receipt.state, "bound")
+  assert.equal(receipt.ceremony_id, "ceremony:opened:1")
 })
 
 test("an inquiry-weave without registerEpisodeNode yields a pending receipt, vessel intact", async (t) => {

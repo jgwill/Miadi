@@ -4,6 +4,9 @@ import { createServer } from "node:http"
 import {
   CHRONICLE_PARENT_NODE_ID,
   episodeNodeId,
+  getCeremony,
+  linkCeremonyToEpisode,
+  openCeremony,
   projectEpisodeNode,
   registerEpisodeNode,
 } from "../dist/episode-node.js"
@@ -176,6 +179,91 @@ test("trailing slashes on the medicine-wheel url are tolerated", async () => {
     const outcome = await registerEpisodeNode(`${server.url}///`, INPUT)
     assert.equal(outcome.state, "registered")
     assert.equal(server.requests[1].url, "/api/nodes")
+  } finally {
+    await server.close()
+  }
+})
+
+function makeCeremonyServer({ ceremonyId = "ceremony:test", edgeStatus = 201, noEdgesEndpoint = false } = {}) {
+  const requests = []
+  const server = createServer((request, response) => {
+    let body = ""
+    request.on("data", (chunk) => {
+      body += chunk
+    })
+    request.on("end", () => {
+      requests.push({ method: request.method, url: request.url, body: body ? JSON.parse(body) : null })
+      if (request.method === "POST" && request.url === "/api/ceremonies") {
+        response.writeHead(201, { "content-type": "application/json" })
+        response.end(JSON.stringify({ id: ceremonyId }))
+        return
+      }
+      if (request.method === "GET" && request.url === `/api/ceremonies/${encodeURIComponent(ceremonyId)}`) {
+        response.writeHead(200, { "content-type": "application/json" })
+        response.end(JSON.stringify({ ceremony: { id: ceremonyId } }))
+        return
+      }
+      if (request.method === "GET" && request.url?.startsWith("/api/ceremonies/")) {
+        response.writeHead(404, { "content-type": "application/json" })
+        response.end(JSON.stringify({ error: "not found" }))
+        return
+      }
+      if (request.method === "POST" && request.url === "/api/edges" && noEdgesEndpoint) {
+        response.writeHead(404, { "content-type": "application/json" })
+        response.end(JSON.stringify({ error: "no edges endpoint" }))
+        return
+      }
+      if (request.method === "POST" && (request.url === "/api/edges" || request.url === "/api/inquiry-weaves")) {
+        response.writeHead(edgeStatus, { "content-type": "application/json" })
+        response.end(JSON.stringify({ ok: edgeStatus < 400 }))
+        return
+      }
+      response.writeHead(404, { "content-type": "application/json" })
+      response.end(JSON.stringify({ error: "not found" }))
+    })
+  })
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve({
+        url: `http://127.0.0.1:${server.address().port}`,
+        requests,
+        close: () => new Promise((done) => server.close(done)),
+      })
+    })
+  })
+}
+
+test("openCeremony posts to /api/ceremonies and returns ceremony id", async () => {
+  const server = await makeCeremonyServer({ ceremonyId: "ceremony:opened:1" })
+  try {
+    const outcome = await openCeremony(server.url, { intention: "birth", direction: "east" })
+    assert.deepEqual(outcome, { state: "opened", ceremony_id: "ceremony:opened:1" })
+  } finally {
+    await server.close()
+  }
+})
+
+test("getCeremony resolves found and missing states", async () => {
+  const server = await makeCeremonyServer({ ceremonyId: "ceremony:opened:2" })
+  try {
+    const found = await getCeremony(server.url, "ceremony:opened:2")
+    assert.equal(found.state, "found")
+    const missing = await getCeremony(server.url, "ceremony:missing")
+    assert.deepEqual(missing, { state: "missing", ceremony_id: "ceremony:missing" })
+  } finally {
+    await server.close()
+  }
+})
+
+test("linkCeremonyToEpisode falls back to /api/inquiry-weaves when /api/edges is absent", async () => {
+  const server = await makeCeremonyServer({ noEdgesEndpoint: true })
+  try {
+    const outcome = await linkCeremonyToEpisode(server.url, "chronicle:ep", "ceremony:test")
+    assert.equal(outcome.state, "bound")
+    assert.deepEqual(
+      server.requests.filter((request) => request.method === "POST").map((request) => request.url),
+      ["/api/edges", "/api/inquiry-weaves"],
+    )
   } finally {
     await server.close()
   }

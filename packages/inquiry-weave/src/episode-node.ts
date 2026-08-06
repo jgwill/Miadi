@@ -64,6 +64,32 @@ export interface RegisterEpisodeNodeOptions {
   fetchImpl?: typeof fetch
 }
 
+export type CeremonyDirection = "east" | "south" | "west" | "north"
+
+export interface OpenCeremonyInput {
+  direction?: CeremonyDirection
+  intention?: string
+}
+
+export interface OpenCeremonyOutcome {
+  state: "opened" | "pending"
+  ceremony_id: string
+  error?: string
+}
+
+export interface GetCeremonyOutcome {
+  state: "found" | "missing" | "pending"
+  ceremony_id: string
+  ceremony?: unknown
+  error?: string
+}
+
+export interface LinkCeremonyToEpisodeOutcome {
+  state: "bound" | "already-bound" | "pending"
+  edge_id: string
+  error?: string
+}
+
 export function episodeNodeId(episodeName: string): string {
   return `chronicle:${episodeName}`
 }
@@ -101,6 +127,14 @@ async function readErrorBody(response: Response): Promise<string> {
     // Non-JSON body — the status line is all we can report.
   }
   return ""
+}
+
+async function readJsonBody(response: Response): Promise<unknown> {
+  try {
+    return await response.json()
+  } catch {
+    return undefined
+  }
 }
 
 export async function registerEpisodeNode(
@@ -156,6 +190,161 @@ export async function registerEpisodeNode(
     state: "pending",
     node_id,
     error: `POST ${base}/api/nodes: HTTP ${response.status}${detail ? ` — ${detail}` : ""}`,
+  }
+}
+
+export async function openCeremony(
+  mwUrl: string,
+  input: OpenCeremonyInput = {},
+  options: RegisterEpisodeNodeOptions = {},
+): Promise<OpenCeremonyOutcome> {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const base = mwUrl.replace(/\/+$/, "")
+  const direction = input.direction ?? "east"
+  const timestamp = Date.now()
+  const fallbackId = `ceremony:${timestamp}`
+  const body = {
+    type: "opening",
+    direction,
+    timestamp: new Date(timestamp).toISOString(),
+    intentions: input.intention ? [input.intention] : [],
+  }
+  let response: Response
+  try {
+    response = await fetchImpl(`${base}/api/ceremonies`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  } catch (error) {
+    return {
+      state: "pending",
+      ceremony_id: fallbackId,
+      error: `medicine-wheel unreachable at ${base}: ${describeFailure(error)}`,
+    }
+  }
+  const payload = await readJsonBody(response)
+  const ceremony_id =
+    typeof payload === "object" && payload !== null && "id" in payload && typeof (payload as { id?: unknown }).id === "string"
+      ? (payload as { id: string }).id
+      : typeof payload === "object" &&
+          payload !== null &&
+          "ceremony" in payload &&
+          typeof (payload as { ceremony?: { id?: unknown } }).ceremony?.id === "string"
+        ? (payload as { ceremony: { id: string } }).ceremony.id
+        : fallbackId
+  if (response.ok) return { state: "opened", ceremony_id }
+  const detail = await readErrorBody(response)
+  return {
+    state: "pending",
+    ceremony_id,
+    error: `POST ${base}/api/ceremonies: HTTP ${response.status}${detail ? ` — ${detail}` : ""}`,
+  }
+}
+
+export async function getCeremony(
+  mwUrl: string,
+  ceremonyId: string,
+  options: RegisterEpisodeNodeOptions = {},
+): Promise<GetCeremonyOutcome> {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const base = mwUrl.replace(/\/+$/, "")
+  let response: Response
+  try {
+    response = await fetchImpl(`${base}/api/ceremonies/${encodeURIComponent(ceremonyId)}`)
+  } catch (error) {
+    return {
+      state: "pending",
+      ceremony_id: ceremonyId,
+      error: `medicine-wheel unreachable at ${base}: ${describeFailure(error)}`,
+    }
+  }
+  if (response.status === 404) return { state: "missing", ceremony_id: ceremonyId }
+  if (!response.ok) {
+    const detail = await readErrorBody(response)
+    return {
+      state: "pending",
+      ceremony_id: ceremonyId,
+      error: `GET ${base}/api/ceremonies/${ceremonyId}: HTTP ${response.status}${detail ? ` — ${detail}` : ""}`,
+    }
+  }
+  const payload = await readJsonBody(response)
+  const ceremony = typeof payload === "object" && payload !== null && "ceremony" in payload
+    ? (payload as { ceremony: unknown }).ceremony
+    : payload
+  return { state: "found", ceremony_id: ceremonyId, ceremony }
+}
+
+async function postEpisodeCeremonyEdge(
+  endpoint: string,
+  edge: Record<string, unknown>,
+  fetchImpl: typeof fetch,
+): Promise<Response> {
+  return fetchImpl(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(edge),
+  })
+}
+
+export async function linkCeremonyToEpisode(
+  mwUrl: string,
+  episodeNodeId: string,
+  ceremonyId: string,
+  options: RegisterEpisodeNodeOptions = {},
+): Promise<LinkCeremonyToEpisodeOutcome> {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const base = mwUrl.replace(/\/+$/, "")
+  const stamp = new Date().toISOString()
+  const edge_id = `episode-ceremony:${episodeNodeId}:${ceremonyId}`
+  const edge = {
+    id: edge_id,
+    source: episodeNodeId,
+    target: ceremonyId,
+    relation: "opens_ceremony",
+    sentence: `Episode node ${episodeNodeId} is opened by ceremony ${ceremonyId}.`,
+    timestamp: stamp,
+  }
+  let response: Response
+  try {
+    response = await postEpisodeCeremonyEdge(`${base}/api/edges`, edge, fetchImpl)
+    if (response.status === 404) {
+      const weaveShape = {
+        id: edge_id,
+        weave: 1,
+        artefact: { id: ceremonyId },
+        episode: { path: episodeNodeId },
+        last_sync: { state: "fresh", at: stamp },
+        source: {
+          package: "@miadi/inquiry-weave",
+          registered_at: stamp,
+          updated_at: stamp,
+        },
+        relation: {
+          kind: "episode_ceremony",
+          sentence: edge.sentence,
+          from: episodeNodeId,
+          to: ceremonyId,
+        },
+      }
+      response = await postEpisodeCeremonyEdge(`${base}/api/inquiry-weaves`, weaveShape, fetchImpl)
+    }
+  } catch (error) {
+    return {
+      state: "pending",
+      edge_id,
+      error: `medicine-wheel unreachable at ${base}: ${describeFailure(error)}`,
+    }
+  }
+  if (response.ok) return { state: "bound", edge_id }
+  const detail = await readErrorBody(response)
+  if (response.status === 409 || /already exists/i.test(detail)) {
+    return { state: "already-bound", edge_id }
+  }
+  return {
+    state: "pending",
+    edge_id,
+    error: `POST ceremony edge ${edge_id}: HTTP ${response.status}${detail ? ` — ${detail}` : ""}`,
   }
 }
 

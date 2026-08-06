@@ -35,6 +35,11 @@ Flags:
       --register [url]     register the episode card into medicine-wheel; url
                            defaults to $MW_API_URL (no other default is assumed)
       --no-register        never register, even when MW_API_URL is set
+      --ceremony <id>      bind an existing ceremony id to the vessel
+      --open-ceremony [intention]
+                           open a ceremony at birth (uses MW_API_URL target)
+      --ceremony-direction <east|south|west|north>
+                           direction used when opening a ceremony (default east)
   -h, --help
 
 Creates <root>/<local-date>-episode-<number>-<slug>/episode.yaml (status: vessel).
@@ -75,6 +80,9 @@ function buildManifestYaml(vessel) {
     "status: vessel",
     "type: chronicle-episode",
     `goal: ${yamlScalar(vessel.goal)}`,
+    ...(vessel.medicineWheelCeremonyId
+      ? [`medicine_wheel_ceremony_id: ${yamlScalar(vessel.medicineWheelCeremonyId)}`]
+      : []),
     "references:",
     ...vessel.references.map((reference) => `  - ${yamlScalar(reference)}`),
   ]
@@ -131,6 +139,23 @@ function parseArgs(argv) {
       case "--no-register":
         parsed.noRegister = true
         break
+      case "--ceremony":
+        parsed.ceremonyId = valueOf(index, token)
+        index += 1
+        break
+      case "--open-ceremony": {
+        parsed.openCeremony = true
+        const next = argv[index + 1]
+        if (next !== undefined && !next.startsWith("-")) {
+          parsed.ceremonyIntention = next
+          index += 1
+        }
+        break
+      }
+      case "--ceremony-direction":
+        parsed.ceremonyDirection = valueOf(index, token)
+        index += 1
+        break
       default:
         throw new MkepisodeUsageError(`unknown argument '${token}'`)
     }
@@ -158,6 +183,17 @@ function validate(parsed) {
   }
   const slug = normalizeSlug(title)
   if (slug === "") throw new MkepisodeUsageError(`title '${title}' yields an empty slug`)
+  if (parsed.ceremonyId !== undefined && parsed.openCeremony) {
+    throw new MkepisodeUsageError("--ceremony and --open-ceremony are mutually exclusive")
+  }
+  const ceremonyId = parsed.ceremonyId?.trim()
+  if (parsed.ceremonyId !== undefined && ceremonyId === "") {
+    throw new MkepisodeUsageError("--ceremony must be non-empty")
+  }
+  const ceremonyDirection = parsed.ceremonyDirection ?? "east"
+  if (!["east", "south", "west", "north"].includes(ceremonyDirection)) {
+    throw new MkepisodeUsageError("--ceremony-direction must be east, south, west, or north")
+  }
   return { number, title, goal, references, slug }
 }
 
@@ -173,6 +209,7 @@ function localDateStamp(date) {
 }
 
 const MW_RECEIPT_BASENAME = ".mw-registration.json"
+const MW_CEREMONY_RECEIPT_BASENAME = ".mw-ceremony.json"
 
 function findSourceIssue(references) {
   return references.find((reference) => /^[\w.-]+\/[\w.-]+#\d+$/.test(reference))
@@ -202,6 +239,35 @@ function resolveRegistration(parsed, env) {
   return { enabled: false }
 }
 
+function resolveCeremony(parsed, env, registration) {
+  const ceremonyId = parsed.ceremonyId?.trim()
+  const envUrl =
+    typeof env.MW_API_URL === "string" && env.MW_API_URL.trim() !== ""
+      ? env.MW_API_URL.trim()
+      : undefined
+  if (parsed.openCeremony) {
+    const url = registration.url ?? parsed.registerUrl ?? envUrl
+    if (url === undefined) {
+      throw new MkepisodeUsageError(
+        "--open-ceremony needs MW_API_URL (or --register <url>) to reach medicine-wheel",
+      )
+    }
+    return {
+      id: undefined,
+      open: true,
+      intention: parsed.ceremonyIntention?.trim() || undefined,
+      direction: parsed.ceremonyDirection ?? "east",
+      url,
+    }
+  }
+  return {
+    id: ceremonyId,
+    open: false,
+    direction: parsed.ceremonyDirection ?? "east",
+    url: registration.url ?? envUrl,
+  }
+}
+
 /** Fail-open: always resolves to an outcome, so the vessel is never at risk. */
 async function registerVesselNode(weave, url, vessel, identity) {
   const nodeId = `chronicle:${identity.name}`
@@ -221,6 +287,70 @@ async function registerVesselNode(weave, url, vessel, identity) {
     })
   } catch (error) {
     return { state: "pending", node_id: nodeId, error: describeError(error) }
+  }
+}
+
+async function openVesselCeremony(weave, ceremony) {
+  if (typeof weave.openCeremony === "function") {
+    return weave.openCeremony(ceremony.url, {
+      intention: ceremony.intention,
+      direction: ceremony.direction,
+    })
+  }
+  const mwApp = await loadMedicineWheelApp()
+  if (typeof mwApp?.openCeremony === "function") {
+    try {
+      return await mwApp.openCeremony(ceremony.url, {
+        intention: ceremony.intention,
+        direction: ceremony.direction,
+      })
+    } catch (error) {
+      return {
+        state: "pending",
+        ceremony_id: `ceremony:pending:${Date.now()}`,
+        error: `@medicine-wheel/app openCeremony failed: ${describeError(error)}`,
+      }
+    }
+  }
+  return {
+    state: "pending",
+    ceremony_id: `ceremony:pending:${Date.now()}`,
+    error: "loaded @miadi/inquiry-weave has no openCeremony (and @medicine-wheel/app has no openCeremony)",
+  }
+}
+
+async function linkVesselCeremony(weave, ceremony, identity) {
+  const edge_id = `episode-ceremony:chronicle:${identity.name}:${ceremony.id}`
+  if (!ceremony.url) {
+    return {
+      state: "pending",
+      edge_id,
+      error: "MW_API_URL is not set; ceremony edge was not posted",
+    }
+  }
+  if (typeof weave.linkCeremonyToEpisode === "function") {
+    return weave.linkCeremonyToEpisode(ceremony.url, `chronicle:${identity.name}`, ceremony.id)
+  }
+  const mwApp = await loadMedicineWheelApp()
+  if (typeof mwApp?.linkCeremonyToEpisode === "function") {
+    try {
+      return await mwApp.linkCeremonyToEpisode(
+        ceremony.url,
+        `chronicle:${identity.name}`,
+        ceremony.id,
+      )
+    } catch (error) {
+      return {
+        state: "pending",
+        edge_id,
+        error: `@medicine-wheel/app linkCeremonyToEpisode failed: ${describeError(error)}`,
+      }
+    }
+  }
+  return {
+    state: "pending",
+    edge_id,
+    error: "loaded @miadi/inquiry-weave has no linkCeremonyToEpisode (and @medicine-wheel/app has no linkCeremonyToEpisode)",
   }
 }
 
@@ -255,6 +385,14 @@ async function loadInquiryWeave(importModule = (specifier) => import(specifier))
   }
 }
 
+async function loadMedicineWheelApp(importModule = (specifier) => import(specifier)) {
+  try {
+    return await importModule("@medicine-wheel/app")
+  } catch {
+    return null
+  }
+}
+
 async function runMkepisode(argv, options = {}) {
   const stdout = options.stdout ?? process.stdout
   const stderr = options.stderr ?? process.stderr
@@ -269,6 +407,7 @@ async function runMkepisode(argv, options = {}) {
     }
     const vessel = validate(parsed)
     const registration = resolveRegistration(parsed, env)
+    const ceremony = resolveCeremony(parsed, env, registration)
     const weave = await load()
     const { chronicleRoot } = weave.resolveEnv({ chronicleRoot: parsed.chronicleRoot }, env)
 
@@ -294,6 +433,14 @@ async function runMkepisode(argv, options = {}) {
       title: vessel.title,
       date,
     })
+
+    let ceremonyOutcome = null
+    let ceremonyId = ceremony.id
+    if (ceremony.open) {
+      ceremonyOutcome = await openVesselCeremony(weave, ceremony)
+      ceremonyId = ceremonyOutcome.ceremony_id
+    }
+
     try {
       // The vessel manifest (goal + references) is passages' authoring surface;
       // it replaces the scaffold's package-generated episode.yaml in the same
@@ -306,7 +453,7 @@ async function runMkepisode(argv, options = {}) {
       )
       await writeFile(
         temporaryManifestPath,
-        buildManifestYaml({ ...vessel, date }),
+        buildManifestYaml({ ...vessel, date, medicineWheelCeremonyId: ceremonyId }),
         { encoding: "utf8", flag: "wx" },
       )
       await rename(temporaryManifestPath, manifestPath)
@@ -354,6 +501,39 @@ async function runMkepisode(argv, options = {}) {
       lines.push(`  registration: ${outcome.state} ${outcome.node_id}`)
     }
 
+    if (ceremonyId) {
+      const linkOutcome = await linkVesselCeremony(weave, { ...ceremony, id: ceremonyId }, identity)
+      const ceremonyReceipt = {
+        state: linkOutcome.state,
+        ceremony_id: ceremonyId,
+        edge_id: linkOutcome.edge_id,
+        timestamp: now().toISOString(),
+        url: ceremony.url,
+        event: ceremony.open ? "mw_ceremony_open" : "mkepisode --ceremony",
+        lifecycle_state: ceremony.open ? "ceremony_opened" : "vessel_created",
+      }
+      if (ceremony.open) ceremonyReceipt.open = ceremonyOutcome
+      if (linkOutcome.error) ceremonyReceipt.error = linkOutcome.error
+      try {
+        await writeFile(
+          path.join(identity.dir, MW_CEREMONY_RECEIPT_BASENAME),
+          `${JSON.stringify(ceremonyReceipt, null, 2)}\n`,
+          "utf8",
+        )
+      } catch (error) {
+        stderr.write(
+          `mkepisode: could not write ${MW_CEREMONY_RECEIPT_BASENAME}: ${describeError(error)}\n`,
+        )
+      }
+      if (ceremony.open && ceremonyOutcome?.error) {
+        stderr.write(`mkepisode: ceremony ${ceremonyOutcome.state} — ${ceremonyOutcome.error}\n`)
+      }
+      if (linkOutcome.error) {
+        stderr.write(`mkepisode: ceremony link ${linkOutcome.state} — ${linkOutcome.error}\n`)
+      }
+      lines.push(`  ceremony: ${linkOutcome.state} ${ceremonyId}`)
+    }
+
     stdout.write([...lines, ""].join("\n"))
     return 0
   } catch (error) {
@@ -376,8 +556,10 @@ module.exports = {
   isMissingInquiryWeavePackage,
   localDateStamp,
   resolveRegistration,
+  resolveCeremony,
   findSourceIssue,
   MW_RECEIPT_BASENAME,
+  MW_CEREMONY_RECEIPT_BASENAME,
   MkepisodeUsageError,
   MkepisodeError,
 }

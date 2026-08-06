@@ -48,8 +48,7 @@ mkepisode \
 Flags: `-n/--number` (required positive integer), `-t/--title` (required; kebab-case
 preserved as slug, otherwise normalized), `-g/--goal` (required), `-r/--reference`
 (required, repeatable, order preserved), `--chronicle-root` (explicit override;
-defaults to `$MIADI_CHRONICLE_ROOT`), `--register [url]` / `--no-register` (see
-below). It never overwrites, merges into, or repairs an existing episode, and fails
+defaults to `$MIADI_CHRONICLE_ROOT`), `--register [url]` / `--no-register`, `--ceremony <id>`, `--open-ceremony [intention]`, and `--ceremony-direction <east|south|west|north>` (see below). It never overwrites, merges into, or repairs an existing episode, and fails
 without writing when the episode number already resolves. The episode directory is
 stamped with the local calendar date.
 
@@ -62,6 +61,8 @@ naming and shining become one gesture. A truthful receipt lands beside
 `registered | already-registered | pending`, `node_id`, `timestamp`, `url`, and
 `error` when pending). An existing card is `already-registered` success and is never
 overwritten. Registration is fail-open: vessel creation never fails because of it.
+
+When `--open-ceremony` is used, mkepisode opens a ceremony through the wheel surface and writes `.mw-ceremony.json`. When `--ceremony <id>` is used, mkepisode binds that id into `episode.yaml` and still emits `.mw-ceremony.json` with edge-link status.
 
 Composition: passages owns creation and narration; directory allocation and
 collision rules are consumed from `@miadi/inquiry-weave`'s `scaffoldEpisode` —
