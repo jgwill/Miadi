@@ -21,16 +21,62 @@ export const PDE_WEBHOOK_ENV = ['MIADI_PDE_WEBHOOK', 'PDE_MIADI_WEBHOOK'];
 /** Path of the receiver on the Miadi backend. */
 export const PDE_WEBHOOK_PATH = '/api/pde/webhook';
 
+export type TokenTier = 'writer' | 'reader' | 'public-reader' | 'custom' | 'none';
+
 /**
- * Token names in the order the receiver accepts them. The route documents
- * `MIADI_API_TOKEN_READER` with "writer also accepted", so a process holding a
- * writer token never has to think about tiers.
+ * Token names in priority order, with the tier each one grants.
+ *
+ * The receiver validates against exactly three variables — lib/api-tokens.ts
+ * declares WRITER_ENV, READER_ENV, PUBLIC_READER_ENV and nothing else, and
+ * fails closed on anything unrecognised. A bespoke name is therefore only ever
+ * usable if its VALUE happens to equal one of those three.
+ *
+ * `PDE_WEBHOOK_TOKEN` used to sit FIRST here. It holds a 36-character value
+ * that matches neither tiered token (both 43 characters), so every default
+ * send returned 401 — a first-priority bespoke name can only fail closed, and
+ * it did. The tiered names now win, and the bespoke override is the last
+ * resort for a deployment that configures only it.
  */
-export const PDE_WEBHOOK_TOKEN_ENV = [
-  'PDE_WEBHOOK_TOKEN',
-  'MIADI_API_TOKEN_WRITER',
-  'MIADI_API_TOKEN_READER',
+export const PDE_WEBHOOK_TOKEN_SOURCES: ReadonlyArray<{ env: string; tier: TokenTier; deprecated?: boolean }> = [
+  { env: 'MIADI_API_TOKEN_WRITER', tier: 'writer' },
+  { env: 'MIADI_API_TOKEN_READER', tier: 'reader' },
+  { env: 'NEXT_PUBLIC_MIADI_API_TOKEN_READER', tier: 'public-reader' },
+  { env: 'MIADI_PDE_WEBHOOK_TOKEN', tier: 'custom' },
+  { env: 'PDE_WEBHOOK_TOKEN', tier: 'custom', deprecated: true },
 ];
+
+/** Names only, in priority order. */
+export const PDE_WEBHOOK_TOKEN_ENV = PDE_WEBHOOK_TOKEN_SOURCES.map(s => s.env);
+
+export interface ResolvedWebhookToken {
+  token?: string;
+  /** The variable the value came from — never the value itself. */
+  source?: string;
+  tier: TokenTier;
+  /** True when the value came from a name kept only for compatibility. */
+  deprecated: boolean;
+}
+
+/**
+ * Resolve the strongest credential present, naming where it came from.
+ *
+ * Returning the source is what lets the doctor say WHY a 401 happened instead
+ * of leaving an operator to diff env vars by length.
+ */
+export function resolveWebhookToken(): ResolvedWebhookToken {
+  for (const candidate of PDE_WEBHOOK_TOKEN_SOURCES) {
+    const value = process.env[candidate.env]?.trim();
+    if (value) {
+      return {
+        token: value,
+        source: candidate.env,
+        tier: candidate.tier,
+        deprecated: Boolean(candidate.deprecated),
+      };
+    }
+  }
+  return { tier: 'none', deprecated: false };
+}
 
 /**
  * Where decompositions are posted.
@@ -49,7 +95,12 @@ export function usesDeprecatedWebhookEnv(): boolean {
 }
 
 export function getPdeWebhookToken(): string | undefined {
-  return resolveSetting(PDE_WEBHOOK_TOKEN_ENV, '') || undefined;
+  return resolveWebhookToken().token;
+}
+
+/** True when the only credential present is the pre-rename spelling. */
+export function usesDeprecatedWebhookTokenEnv(): boolean {
+  return resolveWebhookToken().deprecated;
 }
 
 export interface PdeWebhookPayload {

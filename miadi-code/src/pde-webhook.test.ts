@@ -13,13 +13,17 @@ import {
   getPdeWebhookUrl,
   getPdeWebhookToken,
   usesDeprecatedWebhookEnv,
+  usesDeprecatedWebhookTokenEnv,
+  resolveWebhookToken,
   sendToMiadi,
   PDE_WEBHOOK_PATH,
+  PDE_WEBHOOK_TOKEN_ENV,
 } from './pde-webhook.js';
 
 const TOUCHED = [
   'MIADI_PDE_WEBHOOK', 'PDE_MIADI_WEBHOOK',
-  'PDE_WEBHOOK_TOKEN', 'MIADI_API_TOKEN_WRITER', 'MIADI_API_TOKEN_READER',
+  'PDE_WEBHOOK_TOKEN', 'MIADI_PDE_WEBHOOK_TOKEN', 'MIADI_API_TOKEN_WRITER',
+  'MIADI_API_TOKEN_READER', 'NEXT_PUBLIC_MIADI_API_TOKEN_READER',
   'MIADI_API_URL', 'MIADI_BACKEND_URL', 'PDE_ROOT_KEY',
 ];
 let saved: Record<string, string | undefined> = {};
@@ -103,15 +107,58 @@ describe('getPdeWebhookToken', () => {
     assert.strictEqual(getPdeWebhookToken(), undefined);
   });
 
-  // The route documents READER with "writer also accepted", so a writer token
-  // must satisfy it without the caller thinking about tiers.
-  test('prefers the explicit webhook token, then writer, then reader', () => {
-    process.env.MIADI_API_TOKEN_READER = 'reader';
-    assert.strictEqual(getPdeWebhookToken(), 'reader');
+  // THE 401 DEFECT. The receiver validates against exactly three variables and
+  // fails closed on anything else, so a bespoke name winning first could only
+  // ever fail. Live proof before the fix: PDE_WEBHOOK_TOKEN held 36 characters
+  // while both tiered tokens held 43, and every default send returned 401.
+  test('a tiered token beats a bespoke one, so a default send authenticates', () => {
+    process.env.PDE_WEBHOOK_TOKEN = 'bespoke-value-the-receiver-rejects';
+    process.env.MIADI_PDE_WEBHOOK_TOKEN = 'also-bespoke';
     process.env.MIADI_API_TOKEN_WRITER = 'writer';
     assert.strictEqual(getPdeWebhookToken(), 'writer');
-    process.env.PDE_WEBHOOK_TOKEN = 'explicit';
-    assert.strictEqual(getPdeWebhookToken(), 'explicit');
+    assert.strictEqual(resolveWebhookToken().tier, 'writer');
+  });
+
+  test('writer outranks reader', () => {
+    process.env.MIADI_API_TOKEN_READER = 'reader';
+    assert.strictEqual(resolveWebhookToken().tier, 'reader');
+    process.env.MIADI_API_TOKEN_WRITER = 'writer';
+    assert.strictEqual(resolveWebhookToken().tier, 'writer');
+  });
+
+  test('the bespoke override is a last resort, not a first choice', () => {
+    process.env.MIADI_PDE_WEBHOOK_TOKEN = 'only-thing-configured';
+    const resolved = resolveWebhookToken();
+    assert.strictEqual(resolved.token, 'only-thing-configured');
+    assert.strictEqual(resolved.tier, 'custom');
+    assert.strictEqual(resolved.deprecated, false);
+  });
+
+  test('the pre-rename spelling still works and is reported deprecated', () => {
+    process.env.PDE_WEBHOOK_TOKEN = 'old-name-value';
+    const resolved = resolveWebhookToken();
+    assert.strictEqual(resolved.token, 'old-name-value');
+    assert.strictEqual(resolved.source, 'PDE_WEBHOOK_TOKEN');
+    assert.strictEqual(usesDeprecatedWebhookTokenEnv(), true);
+  });
+
+  test('the renamed spelling wins over the old one and is not deprecated', () => {
+    process.env.PDE_WEBHOOK_TOKEN = 'old';
+    process.env.MIADI_PDE_WEBHOOK_TOKEN = 'new';
+    assert.strictEqual(getPdeWebhookToken(), 'new');
+    assert.strictEqual(usesDeprecatedWebhookTokenEnv(), false);
+  });
+
+  test('reports tier none and no source when nothing is configured', () => {
+    const resolved = resolveWebhookToken();
+    assert.strictEqual(resolved.tier, 'none');
+    assert.strictEqual(resolved.source, undefined);
+  });
+
+  // The doctor prints this order's head as the fix-it hint.
+  test('the first name offered to an operator is a tiered one', () => {
+    assert.strictEqual(PDE_WEBHOOK_TOKEN_ENV[0], 'MIADI_API_TOKEN_WRITER');
+    assert.strictEqual(PDE_WEBHOOK_TOKEN_ENV.at(-1), 'PDE_WEBHOOK_TOKEN');
   });
 });
 

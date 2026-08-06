@@ -10,6 +10,7 @@ import { probePlatform, type SurfaceStatus, type SurfaceReport, type EngineRepor
 import { loadConfig, getConfigPath } from './config.js';
 import { getEngineCapabilities } from './engines/features.js';
 import { MiadiRedis, resolveRedisRest, type RedisRestConfig } from './redis.js';
+import { resolveWebhookToken, PDE_WEBHOOK_TOKEN_ENV } from './pde-webhook.js';
 
 /**
  * Ask Redis itself, not just its host. Exported for testing because the three
@@ -81,9 +82,24 @@ export async function runDoctor(opts: DoctorOptions = {}): Promise<number> {
   // there. With a token we can ask the real question — does a PING come back —
   // which is the difference between "the host answers" and "we have Redis".
   const redis = await redisStatus({ url: config.redisRestUrl, token: config.redisRestToken });
+
+  // Name the credential the webhook would actually present. A 401 used to say
+  // only "unauthorized", leaving an operator to diff env vars by length to
+  // discover a bespoke name had won over the tiered ones.
+  const token = resolveWebhookToken();
+  const tokenNote = token.source
+    ? `auth: ${token.source} (tier ${token.tier})${token.deprecated ? ' — DEPRECATED name' : ''}`
+    : `auth: no token — set ${PDE_WEBHOOK_TOKEN_ENV[0]}`;
+
   const report = {
     ...probed,
-    surfaces: probed.surfaces.map(s => (s.id === 'redis' ? { ...s, ...redis } : s)),
+    surfaces: probed.surfaces.map(s => {
+      if (s.id === 'redis') return { ...s, ...redis };
+      if (s.id === 'pde-webhook') {
+        return { ...s, detail: s.detail ? `${s.detail} · ${tokenNote}` : tokenNote };
+      }
+      return s;
+    }),
   };
   const broken = report.surfaces.filter(s => !s.optional && s.status !== 'ok' && s.status !== 'declared');
 
