@@ -11,7 +11,8 @@
  * months while no Redis client was imported anywhere in the package.
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
+import { writeJsonAtomic, readJsonSafe, preserveCorruptFile } from '@miadi/node-service-kit/json';
 import { homedir } from 'os';
 import { join } from 'path';
 import { SessionMeta, ThreeUniverseState } from './types.js';
@@ -33,25 +34,59 @@ function ensureSessionDir(): void {
   }
 }
 
-function loadSessionIndex(): SessionMeta[] {
+/**
+ * Read the index, distinguishing "absent" from "could not be read".
+ *
+ * The old body caught every failure and returned `[]`. A torn index therefore
+ * reported "no saved sessions", and the next `rememberSession` wrote a
+ * one-element array over it — every prior session destroyed, silently. An
+ * unreadable file (EACCES, EISDIR) took the same path, so a permissions
+ * problem also ended in an empty document written over intact data.
+ *
+ * `writable` is false exactly when the existing bytes are still there and
+ * unread; nothing may overwrite the file in that state.
+ */
+function readSessionIndex(): { sessions: SessionMeta[]; writable: boolean } {
   ensureSessionDir();
-  if (!existsSync(SESSION_INDEX_PATH)) {
-    return [];
+  const result = readJsonSafe<SessionMeta[]>(SESSION_INDEX_PATH);
+
+  if (result.ok) {
+    return { sessions: Array.isArray(result.data) ? result.data : [], writable: true };
   }
-  try {
-    return JSON.parse(readFileSync(SESSION_INDEX_PATH, 'utf8'));
-  } catch {
-    return [];
+  if (result.missing) {
+    return { sessions: [], writable: true };
   }
+  if (result.corrupt) {
+    const backup = preserveCorruptFile(SESSION_INDEX_PATH, result.raw);
+    console.warn(
+      `⚠️  session index at ${SESSION_INDEX_PATH} is unparseable` +
+      (backup ? ` — original preserved at ${backup}` : ' — and the backup could not be written'),
+    );
+    // Safe to rewrite: the bytes survive in the backup.
+    return { sessions: [], writable: Boolean(backup) };
+  }
+  console.warn(`⚠️  session index unreadable (${result.code}) — leaving ${SESSION_INDEX_PATH} untouched`);
+  return { sessions: [], writable: false };
+}
+
+function loadSessionIndex(): SessionMeta[] {
+  return readSessionIndex().sessions;
 }
 
 function saveSessionIndex(sessions: SessionMeta[]): void {
   ensureSessionDir();
-  writeFileSync(SESSION_INDEX_PATH, JSON.stringify(sessions, null, 2));
+  // Atomic: a crash mid-write is what produced the torn index in the first place.
+  writeJsonAtomic(SESSION_INDEX_PATH, sessions);
+}
+
+/** Write only when the current file has been accounted for. */
+function saveSessionIndexIfSafe(sessions: SessionMeta[], writable: boolean): void {
+  if (!writable) return;
+  saveSessionIndex(sessions);
 }
 
 export function rememberSession(meta: SessionMeta): void {
-  const sessions = loadSessionIndex();
+  const { sessions, writable } = readSessionIndex();
   const existing = sessions.findIndex(s => s.id === meta.id);
   
   if (existing >= 0) {
@@ -64,8 +99,8 @@ export function rememberSession(meta: SessionMeta): void {
   if (sessions.length > 100) {
     sessions.splice(0, sessions.length - 100);
   }
-  
-  saveSessionIndex(sessions);
+
+  saveSessionIndexIfSafe(sessions, writable);
 }
 
 export function getSession(sessionId: string): SessionMeta | undefined {

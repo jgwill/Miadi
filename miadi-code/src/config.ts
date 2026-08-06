@@ -2,7 +2,8 @@
  * Configuration Management for Miadi-Code
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
+import { writeJsonAtomic, readJsonSafe, preserveCorruptFile } from '@miadi/node-service-kit/json';
 import { homedir } from 'os';
 import { join, dirname, parse } from 'path';
 import { MiadiConfig, Engine } from './types.js';
@@ -114,13 +115,34 @@ export function loadConfig(): MiadiConfig {
     return { ...DEFAULT_CONFIG };
   }
 
-  try {
-    const raw = readFileSync(CONFIG_PATH, 'utf8');
-    const saved = JSON.parse(raw) as Partial<MiadiConfig>;
-    return _mergeSavedConfig(DEFAULT_CONFIG, saved);
-  } catch {
-    return { ...DEFAULT_CONFIG };
+  return _mergeSavedConfig(DEFAULT_CONFIG, readSavedConfig().saved);
+}
+
+/**
+ * Read the saved config, keeping the three outcomes distinct.
+ *
+ * `loadConfig` used to swallow every failure into the defaults while
+ * `saveConfig` parsed the same file UNGUARDED — so a torn config file made
+ * `miadi-code config --set-model opus` die on an uncaught SyntaxError, while
+ * `chat` carried on pretending the file said nothing. One file, two verdicts.
+ *
+ * `writable` is false only when the bytes are still on disk and unread.
+ */
+function readSavedConfig(): { saved: Partial<MiadiConfig>; writable: boolean } {
+  const result = readJsonSafe<Partial<MiadiConfig>>(CONFIG_PATH);
+
+  if (result.ok) return { saved: result.data ?? {}, writable: true };
+  if (result.missing) return { saved: {}, writable: true };
+  if (result.corrupt) {
+    const backup = preserveCorruptFile(CONFIG_PATH, result.raw);
+    console.warn(
+      `⚠️  config at ${CONFIG_PATH} is unparseable — falling back to defaults` +
+      (backup ? `; original preserved at ${backup}` : '; the backup could not be written'),
+    );
+    return { saved: {}, writable: Boolean(backup) };
   }
+  console.warn(`⚠️  config unreadable (${result.code}) — leaving ${CONFIG_PATH} untouched`);
+  return { saved: {}, writable: false };
 }
 
 export function saveConfig(partial: Partial<MiadiConfig>): void {
@@ -128,12 +150,10 @@ export function saveConfig(partial: Partial<MiadiConfig>): void {
     mkdirSync(CONFIG_DIR, { recursive: true });
   }
 
-  const current = existsSync(CONFIG_PATH) 
-    ? JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) 
-    : {};
-    
-  const merged = { ...current, ...partial };
-  writeFileSync(CONFIG_PATH, JSON.stringify(merged, null, 2));
+  const { saved, writable } = readSavedConfig();
+  if (!writable) return;
+
+  writeJsonAtomic(CONFIG_PATH, { ...saved, ...partial });
 }
 
 export function getModelForEngine(engine: Engine, configModel?: string): string {
