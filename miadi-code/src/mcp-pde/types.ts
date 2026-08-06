@@ -128,7 +128,7 @@ export interface ParseResponseInput {
   original_prompt: string;
   workdir?: string;
   options?: Partial<DecompositionOptions>;
-  /** Send to Miadi webhook after storage. Default: true when PDE_MIADI_WEBHOOK is set. */
+  /** Send to Miadi webhook after storage. Default: true. */
   send_to_miadi?: boolean;
 }
 

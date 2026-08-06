@@ -138,9 +138,18 @@ describe('describeSurfaces', () => {
 
 describe('probeSurface', () => {
   test('reports unset for a surface with no value', async () => {
+    // Redis is the surface with genuinely no default — an unset Redis is unset.
+    const redis = describeSurfaces().find(s => s.id === 'redis')!;
+    assert.strictEqual((await probeSurface(redis)).status, 'unset');
+  });
+
+  // The PDE receiver ran live with no producer because the sender's one env var
+  // was never set. It now derives from the backend, so unset means "the backend".
+  test('the pde webhook derives from the backend instead of reading unset', () => {
+    process.env.MIADI_API_URL = 'http://backend:4444';
     const pde = describeSurfaces().find(s => s.id === 'pde-webhook')!;
-    const report = await probeSurface(pde);
-    assert.strictEqual(report.status, 'unset');
+    assert.strictEqual(pde.value, 'http://backend:4444/api/pde/webhook');
+    assert.deepStrictEqual(pde.envKeys, ['MIADI_PDE_WEBHOOK', 'PDE_MIADI_WEBHOOK']);
   });
 
   test('reports ok for an existing path', async () => {

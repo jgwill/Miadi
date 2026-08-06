@@ -115,8 +115,11 @@ export function describeSurfaces(): PlatformSurface[] {
       ['MIADI_CHRONICLE_ROOT'], '/srv/miadi/episodes/miadi-chronicle', true),
     surface('session-root', 'Session / conductor receipts', 'path',
       ['MIADI_SESSION_DIR', 'CONDUCTOR_SESSION_ROOT'], '/src/_sessiondata', true),
+    // Derived from the backend rather than left blank: the receiver has been
+    // live with no producer because one loose env var was never set.
     surface('pde-webhook', 'PDE decomposition webhook', 'http',
-      ['PDE_MIADI_WEBHOOK'], undefined, true),
+      ['MIADI_PDE_WEBHOOK', 'PDE_MIADI_WEBHOOK'],
+      `${getMiadiBackendUrl().replace(/\/$/, '')}/api/pde/webhook`, true),
     surface('ollama', 'Ollama local models', 'http',
       ['OLLAMA_HOST'], 'http://localhost:11434', true, '/api/tags'),
     // Probed as HTTP because the platform's Redis IS an HTTP service. Its
