@@ -31,6 +31,8 @@
   "dependencies": {
     "@langchain/core": "^0.3.0",
     "@langchain/langgraph": "^0.2.0",
+    "@miadi/episodic-memory-schema": "^0.7.1",
+    "@miadi/hooks-core": "^0.5.0",
     "@miadi/node-service-kit": "^0.1.1",
     "@modelcontextprotocol/sdk": "0.6.1",
     "ava-langchain-narrative-tracing": "^0.1.1",

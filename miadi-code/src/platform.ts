@@ -221,15 +221,21 @@ export interface CompanionReport {
  * MIADI_MIACO_BIN comes first because that is the variable the platform reads.
  */
 export function describeCompanions(): CompanionReport[] {
-  const miacoPath = resolveSetting(['MIADI_MIACO_BIN'], '') || resolveBinaryPath('miaco');
-  return [{
-    id: 'miaco',
-    label: 'miaco (mia-co) — PDE decomposition',
-    path: miacoPath,
-    resolved: miacoPath.startsWith('/') && existsSync(miacoPath),
-    envKey: 'MIADI_MIACO_BIN',
-    note: 'owns milestone/issue PDE trees (.pde/<ts>--<uuid>/meta.json)',
-  }];
+  const companion = (
+    id: string, label: string, envKey: string, binary: string, note: string,
+  ): CompanionReport => {
+    const path = resolveSetting([envKey], '') || resolveBinaryPath(binary);
+    return { id, label, envKey, note, path, resolved: path.startsWith('/') && existsSync(path) };
+  };
+
+  return [
+    companion('miaco', 'miaco (mia-co) — PDE decomposition', 'MIADI_MIACO_BIN', 'miaco',
+      'owns milestone/issue PDE trees (.pde/<ts>--<uuid>/meta.json)'),
+    companion('inquiry-weave', 'inquiry-weave — artefact/episode relations', 'MIADI_INQUIRY_WEAVE_BIN', 'inquiry-weave',
+      'relate/register/lineage; never hand-edit the yaml'),
+    companion('miadi-foundations', 'miadi-foundations — foundation packets', 'MIADI_FOUNDATIONS_BIN', 'miadi-foundations',
+      'academic grounding packets, read via the CLI'),
+  ];
 }
 
 export interface PlatformReport {

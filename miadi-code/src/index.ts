@@ -13,6 +13,7 @@ import { getConfigPath, loadConfig, saveConfig } from './config.js';
 import { listSessions, clearSessions, pushSessionsToRedis, fetchSessionsFromRedis } from './session.js';
 import { isKnownEngine, ENGINES } from './engines/features.js';
 import { runDoctor } from './doctor.js';
+import { toEpisodeMetadata } from './hooks.js';
 import { Engine, Universe } from './types.js';
 import chalk from 'chalk';
 import { readFileSync } from 'fs';
@@ -279,6 +280,7 @@ program
   .option('--json', 'Output as JSON')
   .option('--push', 'Mirror local sessions into the shared Miadi platform Redis')
   .option('--remote', 'List sessions as the platform Redis currently holds them')
+  .option('--episodes', 'Emit sessions as @miadi/episodic-memory-schema EpisodeMetadata')
   .action(async (opts) => {
     if (opts.clear) {
       clearSessions();
@@ -317,8 +319,15 @@ program
       return;
     }
 
+    if (opts.episodes) {
+      // The platform's shape, not this package's private one — so a session can
+      // travel to any Miadi surface without a translator at each boundary.
+      console.log(JSON.stringify(listSessions().map(s => toEpisodeMetadata(s)), null, 2));
+      return;
+    }
+
     const sessions = listSessions();
-    
+
     if (opts.json) {
       console.log(JSON.stringify(sessions, null, 2));
       return;

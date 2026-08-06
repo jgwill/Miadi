@@ -26,6 +26,7 @@ import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
 import { runDoctor } from './doctor.js';
+import { emitSessionEvent } from './hooks.js';
 import { resolveChartPath } from './chart-paths.js';
 import { getChartRegistry } from './registry/chart-registry.js';
 import { getMultiChartContext } from './context/multi-chart-context.js';
@@ -345,7 +346,20 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
           coaiaMemoryPath,
         };
         rememberSession(meta);
+        // Announce the session into the shared sessiondata root so other agents
+        // can see a terminal session open. Never fatal — a host with no
+        // sessiondata root still gets a working chat.
+        const emitted = emitSessionEvent({
+          canonicalEvent: 'session.start',
+          sessionId: currentSessionId,
+          engine: config.engine,
+          model: config.model,
+          projectRoot,
+        });
         console.log(chalk.dim(`session: ${currentSessionId.slice(0, 12)}...`));
+        if (emitted.emitted) {
+          console.log(chalk.dim(`announced to sessiondata: ${emitted.sessionDir}`));
+        }
       } else if (currentSessionId) {
         updateSessionUniverse(currentSessionId, universeState);
       }
@@ -1449,6 +1463,14 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
         coaiaMemoryPath,
       };
       rememberSession(meta);
+      emitSessionEvent({
+        canonicalEvent: 'session.start',
+        sessionId: meta.id,
+        engine: config.engine,
+        model: config.model,
+        projectRoot,
+        extra: { mode: 'single-prompt' },
+      });
     }
 
     // Create and log beat
