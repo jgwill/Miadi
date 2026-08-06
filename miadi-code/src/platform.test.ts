@@ -184,8 +184,17 @@ describe('probeSurface', () => {
   });
 
   test('reports declared for a non-probeable value surface', async () => {
+    const langfuse = describeSurfaces().find(s => s.id === 'langfuse')!;
+    assert.strictEqual((await probeSurface(langfuse)).status, 'declared');
+  });
+
+  // Redis was a 'value' surface carrying a redis://localhost default it had
+  // never connected to. It is now the platform's HTTP endpoint, with no default.
+  test('the redis surface is an HTTP endpoint with no invented default', () => {
     const redis = describeSurfaces().find(s => s.id === 'redis')!;
-    assert.strictEqual((await probeSurface(redis)).status, 'declared');
+    assert.strictEqual(redis.kind, 'http');
+    assert.strictEqual(redis.value, undefined);
+    assert.deepStrictEqual(redis.envKeys, ['KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL']);
   });
 });
 

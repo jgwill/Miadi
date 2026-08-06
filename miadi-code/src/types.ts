@@ -18,7 +18,14 @@ export interface MiadiConfig {
   ollamaHost: string;
   yoloMode: boolean;
   headlessOutputFormat: 'stream-json' | 'json' | 'text';
+  /**
+   * Legacy `redis://` URL. The Miadi platform does not use this protocol —
+   * see redisRestUrl. Kept so existing config files stay valid.
+   */
   redisUrl?: string;
+  /** Upstash REST endpoint — the store the Miadi platform actually writes to. */
+  redisRestUrl?: string;
+  redisRestToken?: string;
   langfusePublicKey?: string;
   langfuseSecretKey?: string;
   langfuseHost?: string;

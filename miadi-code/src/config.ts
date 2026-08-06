@@ -8,7 +8,12 @@ import { join, dirname, parse } from 'path';
 import { MiadiConfig, Engine } from './types.js';
 import { resolveBinaryPath } from './engines/binary-resolver.js';
 import { isKnownEngine, ENGINES } from './engines/features.js';
-import { getMiadiBackendUrl, resolveSetting } from './platform.js';
+import {
+  getMiadiBackendUrl,
+  resolveSetting,
+  REDIS_REST_URL_ENV,
+  REDIS_REST_TOKEN_ENV,
+} from './platform.js';
 
 const CONFIG_DIR = join(homedir(), '.config', 'miadi-code');
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
@@ -47,6 +52,8 @@ const DEFAULT_CONFIG: MiadiConfig = {
   yoloMode: false,
   headlessOutputFormat: 'stream-json',
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
+  redisRestUrl: resolveSetting(REDIS_REST_URL_ENV, '') || undefined,
+  redisRestToken: resolveSetting(REDIS_REST_TOKEN_ENV, '') || undefined,
   langfusePublicKey: process.env.LANGFUSE_PUBLIC_KEY,
   langfuseSecretKey: process.env.LANGFUSE_SECRET_KEY,
   langfuseHost: process.env.LANGFUSE_HOST || 'https://cloud.langfuse.com',

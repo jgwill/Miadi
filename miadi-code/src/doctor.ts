@@ -6,9 +6,31 @@
  */
 
 import chalk from 'chalk';
-import { probePlatform, type SurfaceReport, type EngineReport } from './platform.js';
+import { probePlatform, type SurfaceStatus, type SurfaceReport, type EngineReport } from './platform.js';
 import { loadConfig, getConfigPath } from './config.js';
 import { getEngineCapabilities } from './engines/features.js';
+import { MiadiRedis, resolveRedisRest, type RedisRestConfig } from './redis.js';
+
+/**
+ * Ask Redis itself, not just its host. Exported for testing because the three
+ * outcomes — unconfigured, configured-but-dead, alive — are what the reader
+ * acts on and each used to render identically.
+ */
+export async function redisStatus(
+  overrides: RedisRestConfig = {},
+): Promise<{ status: SurfaceStatus; detail: string; value?: string }> {
+  const cfg = resolveRedisRest(overrides);
+  if (!cfg.url) {
+    return { status: 'unset', detail: 'set KV_REST_API_URL + KV_REST_API_TOKEN' };
+  }
+  if (!cfg.token) {
+    return { status: 'unset', value: cfg.url, detail: 'URL set but token missing' };
+  }
+  const alive = await new MiadiRedis(cfg, 3000).ping();
+  return alive
+    ? { status: 'ok', value: cfg.url, detail: 'PING ok — shared with the Miadi platform' }
+    : { status: 'unreachable', value: cfg.url, detail: 'PING failed' };
+}
 
 const STATUS_MARK: Record<SurfaceReport['status'], string> = {
   ok: chalk.green('●'),
@@ -50,10 +72,19 @@ export interface DoctorOptions {
  */
 export async function runDoctor(opts: DoctorOptions = {}): Promise<number> {
   const config = loadConfig();
-  const report = await probePlatform(opts.timeout ?? 2000, {
+  const probed = await probePlatform(opts.timeout ?? 2000, {
     langfusePublicKey: config.langfusePublicKey,
     langfuseSecretKey: config.langfuseSecretKey,
   });
+
+  // An unauthenticated probe of the Upstash endpoint only proves a listener is
+  // there. With a token we can ask the real question — does a PING come back —
+  // which is the difference between "the host answers" and "we have Redis".
+  const redis = await redisStatus({ url: config.redisRestUrl, token: config.redisRestToken });
+  const report = {
+    ...probed,
+    surfaces: probed.surfaces.map(s => (s.id === 'redis' ? { ...s, ...redis } : s)),
+  };
   const broken = report.surfaces.filter(s => !s.optional && s.status !== 'ok' && s.status !== 'declared');
 
   if (opts.json) {

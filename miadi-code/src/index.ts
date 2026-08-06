@@ -10,7 +10,7 @@
 import { Command } from 'commander';
 import { runInteractiveCli, runSinglePrompt, handleWebhookPayload } from './cli.js';
 import { getConfigPath, loadConfig, saveConfig } from './config.js';
-import { listSessions, clearSessions } from './session.js';
+import { listSessions, clearSessions, pushSessionsToRedis, fetchSessionsFromRedis } from './session.js';
 import { isKnownEngine, ENGINES } from './engines/features.js';
 import { runDoctor } from './doctor.js';
 import { Engine, Universe } from './types.js';
@@ -206,7 +206,9 @@ program
   .option('--set-ollama-host <url>', 'Set Ollama host URL')
   .option('--set-model <model>', 'Set default model')
   .option('--set-yolo <bool>', 'Set default YOLO mode (true/false)')
-  .option('--set-redis-url <url>', 'Set Redis URL for session storage')
+  .option('--set-redis-url <url>', 'Set legacy redis:// URL (not the platform store)')
+  .option('--set-redis-rest-url <url>', 'Set Upstash REST URL — the Miadi platform store')
+  .option('--set-redis-rest-token <token>', 'Set Upstash REST token')
   .option('--set-langfuse-key <key>', 'Set Langfuse public key (pk-lf-...)')
   .option('--set-langfuse-secret <key>', 'Set Langfuse secret key (sk-lf-...)')
   .option('--set-langfuse-host <url>', 'Set Langfuse host URL')
@@ -231,6 +233,8 @@ program
       if (opts.setModel) partial.model = opts.setModel;
       if (opts.setYolo !== undefined) partial.yoloMode = opts.setYolo === 'true';
       if (opts.setRedisUrl) partial.redisUrl = opts.setRedisUrl;
+      if (opts.setRedisRestUrl) partial.redisRestUrl = opts.setRedisRestUrl;
+      if (opts.setRedisRestToken) partial.redisRestToken = opts.setRedisRestToken;
       // Tracing needs BOTH keys; the secret had no setter, so a public key set
       // here could never switch tracing on by itself.
       if (opts.setLangfuseKey) partial.langfusePublicKey = opts.setLangfuseKey;
@@ -273,13 +277,46 @@ program
   .description('List or manage saved sessions')
   .option('--clear', 'Clear all saved sessions')
   .option('--json', 'Output as JSON')
-  .action((opts) => {
+  .option('--push', 'Mirror local sessions into the shared Miadi platform Redis')
+  .option('--remote', 'List sessions as the platform Redis currently holds them')
+  .action(async (opts) => {
     if (opts.clear) {
       clearSessions();
       console.log(chalk.green('✅ sessions cleared'));
       return;
     }
-    
+
+    if (opts.push) {
+      const result = await pushSessionsToRedis();
+      if (!result.configured) {
+        console.log(chalk.yellow('⚠️  platform Redis not configured — set KV_REST_API_URL + KV_REST_API_TOKEN'));
+        process.exit(1);
+      }
+      if (!result.ok) {
+        console.error(chalk.red(`✗ push failed: ${result.error}`));
+        process.exit(1);
+      }
+      console.log(chalk.green(`✅ mirrored ${result.count} session(s) to the platform Redis`));
+      return;
+    }
+
+    if (opts.remote) {
+      const remote = await fetchSessionsFromRedis();
+      if (remote === null) {
+        console.log(chalk.yellow('⚠️  platform Redis unconfigured or unreachable'));
+        process.exit(1);
+      }
+      if (opts.json) {
+        console.log(JSON.stringify(remote, null, 2));
+        return;
+      }
+      console.log(chalk.dim(`platform Redis holds ${remote.length} session(s):`));
+      for (const s of remote.slice(-20)) {
+        console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${s.startedAt}`));
+      }
+      return;
+    }
+
     const sessions = listSessions();
     
     if (opts.json) {

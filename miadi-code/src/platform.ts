@@ -78,6 +78,16 @@ export function getMedicineWheelUrl(): string {
   return resolveSetting(MIADI_MW_ENV, MIADI_MW_DEFAULT);
 }
 
+/**
+ * Redis, as the Miadi platform actually reaches it: Upstash's REST protocol.
+ * `app/api/**` reads `KV_REST_API_URL` first, so this list follows that order.
+ * There is no default — an unset Redis is unset, not localhost, and pretending
+ * otherwise is how miadi-code came to advertise a `redis://localhost:6379` it
+ * had never once connected to.
+ */
+export const REDIS_REST_URL_ENV = ['KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL'];
+export const REDIS_REST_TOKEN_ENV = ['KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN'];
+
 function surface(
   id: string,
   label: string,
@@ -109,8 +119,10 @@ export function describeSurfaces(): PlatformSurface[] {
       ['PDE_MIADI_WEBHOOK'], undefined, true),
     surface('ollama', 'Ollama local models', 'http',
       ['OLLAMA_HOST'], 'http://localhost:11434', true, '/api/tags'),
-    surface('redis', 'Redis session store', 'value',
-      ['REDIS_URL'], 'redis://localhost:6379', true),
+    // Probed as HTTP because the platform's Redis IS an HTTP service. Its
+    // reachability is now a fact the report can state rather than assume.
+    surface('redis', 'Redis session store (platform)', 'http',
+      REDIS_REST_URL_ENV, undefined, true),
     surface('langfuse', 'Langfuse tracing', 'value',
       ['LANGFUSE_HOST'], 'https://cloud.langfuse.com', true),
   ];
