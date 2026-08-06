@@ -25,6 +25,7 @@ import {
 import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
+import { runDoctor } from './doctor.js';
 import { resolveChartPath } from './chart-paths.js';
 import { getChartRegistry } from './registry/chart-registry.js';
 import { getMultiChartContext } from './context/multi-chart-context.js';
@@ -1104,6 +1105,12 @@ async function handleSlashCommand(
     case 'config':
       console.log(chalk.dim('configuration:'));
       console.log(chalk.dim(JSON.stringify(config, null, 2)));
+      break;
+
+    case 'doctor':
+    case 'platform':
+      // Same report as `miadi-code doctor`, without leaving the session.
+      await runDoctor();
       break;
 
     case 'stc':

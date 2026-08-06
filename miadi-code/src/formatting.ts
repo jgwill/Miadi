@@ -55,6 +55,7 @@ ${chalk.bold('Commands:')}
   ${chalk.cyan('/position')}         Show narrative position
   ${chalk.cyan('/add-dir <path>')}   Add directory for tool access
   ${chalk.cyan('/config')}           Show configuration
+  ${chalk.cyan('/doctor, /platform')} Probe Miadi platform surfaces and engines
   ${chalk.cyan('/exit, /q')}         Exit miadi-code
 
 ${chalk.bold('Chart Commands:' + chalk.dim(' (Claude engine only)'))}

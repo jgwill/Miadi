@@ -4,12 +4,38 @@
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { homedir } from 'os';
-import { join } from 'path';
+import { join, dirname, parse } from 'path';
 import { MiadiConfig, Engine } from './types.js';
 import { resolveBinaryPath } from './engines/binary-resolver.js';
+import { isKnownEngine, ENGINES } from './engines/features.js';
+import { getMiadiBackendUrl, resolveSetting } from './platform.js';
 
 const CONFIG_DIR = join(homedir(), '.config', 'miadi-code');
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
+
+/**
+ * Locate the COAIA chart store for the current workspace.
+ *
+ * This used to be a hardcoded absolute path into one checkout, so every other
+ * clone silently read and wrote another repository's charts. Walk up from cwd
+ * to the nearest existing `.coaia/charts.jsonl`, and otherwise name the one
+ * belonging to the current directory.
+ *
+ * Exported for unit testing.
+ */
+export function _resolveCoaiaMemoryPath(startDir: string = process.cwd()): string {
+  const { root } = parse(startDir);
+  let dir = startDir;
+  while (true) {
+    const candidate = join(dir, '.coaia', 'charts.jsonl');
+    if (existsSync(candidate)) return candidate;
+    if (dir === root) break;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return join(startDir, '.coaia', 'charts.jsonl');
+}
 
 const DEFAULT_CONFIG: MiadiConfig = {
   engine: 'claude',
@@ -17,15 +43,15 @@ const DEFAULT_CONFIG: MiadiConfig = {
   geminiBinary: resolveBinaryPath('gemini'),
   claudeBinary: resolveBinaryPath('claude'),
   copilotBinary: resolveBinaryPath('copilot'),
-  ollamaHost: 'http://localhost:11434',
+  ollamaHost: resolveSetting(['OLLAMA_HOST'], 'http://localhost:11434'),
   yoloMode: false,
   headlessOutputFormat: 'stream-json',
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
   langfusePublicKey: process.env.LANGFUSE_PUBLIC_KEY,
   langfuseSecretKey: process.env.LANGFUSE_SECRET_KEY,
   langfuseHost: process.env.LANGFUSE_HOST || 'https://cloud.langfuse.com',
-  miadiBackendUrl: process.env.MIADI_BACKEND_URL || 'http://localhost:3335',
-  coaiaMemoryPath: process.env.COAIA_MEMORY_PATH || '/a/src/Miadi-18/.coaia/charts.jsonl',
+  miadiBackendUrl: getMiadiBackendUrl(),
+  coaiaMemoryPath: process.env.COAIA_MEMORY_PATH || _resolveCoaiaMemoryPath(),
   additionalDirs: [],
 };
 
@@ -55,6 +81,17 @@ export function _mergeSavedConfig(defaults: MiadiConfig, saved: Partial<MiadiCon
     if (savedVal !== undefined && !savedVal.startsWith('/')) {
       merged[field] = defaults[field];
     }
+  }
+
+  // A config file naming an engine the matrix no longer carries used to reach
+  // the CLI intact and crash it on a capability lookup. Fall back loudly here,
+  // where the reader still has the context to fix it.
+  if (!isKnownEngine(merged.engine)) {
+    console.warn(
+      `⚠️  unknown engine "${merged.engine}" in ${CONFIG_PATH} — using "${defaults.engine}". ` +
+      `Known engines: ${ENGINES.join(', ')}`
+    );
+    merged.engine = defaults.engine;
   }
 
   return merged;

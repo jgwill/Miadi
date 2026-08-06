@@ -1,0 +1,89 @@
+/**
+ * Platform Doctor
+ *
+ * Answers "what can this agent actually reach right now?" — the question that
+ * previously required reading four source files and guessing which env var won.
+ */
+
+import chalk from 'chalk';
+import { probePlatform, type SurfaceReport, type EngineReport } from './platform.js';
+import { loadConfig, getConfigPath } from './config.js';
+import { getEngineCapabilities } from './engines/features.js';
+
+const STATUS_MARK: Record<SurfaceReport['status'], string> = {
+  ok: chalk.green('●'),
+  unreachable: chalk.red('○'),
+  missing: chalk.red('○'),
+  unset: chalk.dim('·'),
+  declared: chalk.yellow('◐'),
+};
+
+function surfaceLine(s: SurfaceReport): string {
+  const origin = s.source ? chalk.dim(` [${s.source}]`) : '';
+  const detail = s.detail ? chalk.dim(` — ${s.detail}`) : '';
+  const value = s.value ? chalk.cyan(s.value) : chalk.dim('(unset)');
+  return `  ${STATUS_MARK[s.status]} ${s.label.padEnd(36)} ${value}${origin}${detail}`;
+}
+
+function engineLine(e: EngineReport): string {
+  const mark = e.resolved ? chalk.green('●') : chalk.red('○');
+  const caps = getEngineCapabilities(e.engine);
+  const flags = [
+    caps.charts ? 'charts' : null,
+    caps.mcp ? 'mcp' : null,
+    caps.webUI ? 'webUI' : null,
+    caps.multiChart ? 'multiChart' : null,
+    caps.sessionPersistence ? 'sessions' : null,
+  ].filter(Boolean).join(' ');
+  const path = e.resolved ? chalk.cyan(e.path) : chalk.dim(`${e.path} (not found)`);
+  return `  ${mark} ${e.engine.padEnd(10)} ${path}\n      ${chalk.dim(flags || 'no features')}`;
+}
+
+export interface DoctorOptions {
+  json?: boolean;
+  timeout?: number;
+}
+
+/**
+ * Run the report. Resolves to the process exit code: non-zero only when a
+ * surface marked non-optional is down, so it is usable as a health gate.
+ */
+export async function runDoctor(opts: DoctorOptions = {}): Promise<number> {
+  const config = loadConfig();
+  const report = await probePlatform(opts.timeout ?? 2000, {
+    langfusePublicKey: config.langfusePublicKey,
+    langfuseSecretKey: config.langfuseSecretKey,
+  });
+  const broken = report.surfaces.filter(s => !s.optional && s.status !== 'ok' && s.status !== 'declared');
+
+  if (opts.json) {
+    console.log(JSON.stringify({
+      configPath: getConfigPath(),
+      engine: config.engine,
+      model: config.model,
+      surfaces: report.surfaces,
+      engines: report.engines,
+      healthy: broken.length === 0,
+    }, null, 2));
+    return broken.length === 0 ? 0 : 1;
+  }
+
+  console.log(chalk.bold('\n🌌 miadi-code platform doctor\n'));
+  console.log(chalk.dim(`  config   ${getConfigPath()}`));
+  console.log(chalk.dim(`  active   ${config.engine} / ${config.model}`));
+
+  console.log(chalk.bold('\n  Surfaces'));
+  for (const s of report.surfaces) console.log(surfaceLine(s));
+
+  console.log(chalk.bold('\n  Engines'));
+  for (const e of report.engines) console.log(engineLine(e));
+
+  if (broken.length > 0) {
+    console.log(chalk.red(`\n  ✗ ${broken.length} required surface(s) unreachable: ${broken.map(s => s.id).join(', ')}`));
+  } else {
+    console.log(chalk.green('\n  ✓ all required surfaces reachable'));
+  }
+  console.log(chalk.dim('\n  ● reachable  ◐ configured, not probed  ○ down  · unset\n'));
+
+  return broken.length === 0 ? 0 : 1;
+}

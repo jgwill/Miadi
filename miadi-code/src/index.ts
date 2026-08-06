@@ -11,6 +11,8 @@ import { Command } from 'commander';
 import { runInteractiveCli, runSinglePrompt, handleWebhookPayload } from './cli.js';
 import { getConfigPath, loadConfig, saveConfig } from './config.js';
 import { listSessions, clearSessions } from './session.js';
+import { isKnownEngine, ENGINES } from './engines/features.js';
+import { runDoctor } from './doctor.js';
 import { Engine, Universe } from './types.js';
 import chalk from 'chalk';
 import { readFileSync } from 'fs';
@@ -197,34 +199,69 @@ program
 program
   .command('config')
   .description('View or update miadi-code configuration')
-  .option('--set-engine <engine>', 'Set default engine (gemini|claude|ollama)')
+  .option('--set-engine <engine>', `Set default engine (${ENGINES.join('|')})`)
   .option('--set-gemini-bin <path>', 'Set path to gemini binary')
   .option('--set-claude-bin <path>', 'Set path to claude binary')
+  .option('--set-copilot-bin <path>', 'Set path to copilot binary')
   .option('--set-ollama-host <url>', 'Set Ollama host URL')
   .option('--set-model <model>', 'Set default model')
   .option('--set-yolo <bool>', 'Set default YOLO mode (true/false)')
   .option('--set-redis-url <url>', 'Set Redis URL for session storage')
-  .option('--set-langfuse-key <key>', 'Set Langfuse public key')
+  .option('--set-langfuse-key <key>', 'Set Langfuse public key (pk-lf-...)')
+  .option('--set-langfuse-secret <key>', 'Set Langfuse secret key (sk-lf-...)')
+  .option('--set-langfuse-host <url>', 'Set Langfuse host URL')
   .option('--set-coaia-memory-path <path>', 'Set path to COAIA JSONL chart store')
   .action((opts) => {
     if (Object.keys(opts).some(k => k.startsWith('set'))) {
       const partial: Record<string, unknown> = {};
-      if (opts.setEngine) partial.engine = opts.setEngine;
+      if (opts.setEngine) {
+        // Reject at the boundary. An unvalidated value used to persist happily
+        // and then crash the next `chat` on a capability lookup, far from here.
+        if (!isKnownEngine(opts.setEngine)) {
+          console.error(chalk.red(`✗ unknown engine "${opts.setEngine}"`));
+          console.error(chalk.dim(`  known engines: ${ENGINES.join(', ')}`));
+          process.exit(1);
+        }
+        partial.engine = opts.setEngine;
+      }
       if (opts.setGeminiBin) partial.geminiBinary = opts.setGeminiBin;
       if (opts.setClaudeBin) partial.claudeBinary = opts.setClaudeBin;
+      if (opts.setCopilotBin) partial.copilotBinary = opts.setCopilotBin;
       if (opts.setOllamaHost) partial.ollamaHost = opts.setOllamaHost;
       if (opts.setModel) partial.model = opts.setModel;
       if (opts.setYolo !== undefined) partial.yoloMode = opts.setYolo === 'true';
       if (opts.setRedisUrl) partial.redisUrl = opts.setRedisUrl;
+      // Tracing needs BOTH keys; the secret had no setter, so a public key set
+      // here could never switch tracing on by itself.
       if (opts.setLangfuseKey) partial.langfusePublicKey = opts.setLangfuseKey;
+      if (opts.setLangfuseSecret) partial.langfuseSecretKey = opts.setLangfuseSecret;
+      if (opts.setLangfuseHost) partial.langfuseHost = opts.setLangfuseHost;
       if (opts.setCoaiaMemoryPath) partial.coaiaMemoryPath = opts.setCoaiaMemoryPath;
-      
+
       saveConfig(partial);
       console.log(chalk.green('✅ configuration updated'));
     }
-    
+
     console.log(chalk.dim(`config file: ${getConfigPath()}`));
     console.log(JSON.stringify(loadConfig(), null, 2));
+  });
+
+// ═══════════════════════════════════════════════════════════════════
+// Doctor Command
+// ═══════════════════════════════════════════════════════════════════
+
+program
+  .command('doctor')
+  .description('Report which Miadi platform surfaces and engines are reachable')
+  .option('--json', 'Output as JSON')
+  .option('--timeout <ms>', 'Per-surface probe timeout in milliseconds', '2000')
+  .action(async (opts) => {
+    const timeout = Number.parseInt(opts.timeout, 10);
+    const code = await runDoctor({
+      json: opts.json,
+      timeout: Number.isFinite(timeout) && timeout > 0 ? timeout : 2000,
+    });
+    process.exit(code);
   });
 
 // ═══════════════════════════════════════════════════════════════════
