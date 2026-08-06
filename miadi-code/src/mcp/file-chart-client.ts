@@ -2,9 +2,18 @@
  * File-based Chart Client
  * Reads charts directly from JSONL files using documented schema
  * See: /schema/coaia-narrative-jsonl.schema.json
+ *
+ * Store SHAPE knowledge — which entity kinds exist, the `${chartId}_chart`
+ * naming scheme, what counts as a chart's work — comes from
+ * `coaia-narrative/contract`, the package that owns the writes. Re-deriving it
+ * here is how this client came to report a fully telescoped chart as 0%.
+ *
+ * Import the `/contract` subpath, never the package root: coaia-narrative's
+ * `main` IS its MCP stdio server, so importing the root starts a server.
  */
 
 import { readFileSync, existsSync, appendFileSync } from 'fs';
+import { parseStore, getWork } from 'coaia-narrative/contract';
 import type { CoaiaClient, CreateBeatParams } from './coaia-client.js';
 import {
   CoaiaJsonlLine,
@@ -34,10 +43,28 @@ export class FileChartClient implements CoaiaClient {
     }
 
     const content = readFileSync(this.memoryPath, 'utf8');
-    return content
-      .split('\n')
-      .filter(line => line.trim())
-      .map(line => JSON.parse(line) as CoaiaJsonlLine);
+    const lines: CoaiaJsonlLine[] = [];
+    let skipped = 0;
+    for (const line of content.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        lines.push(JSON.parse(line) as CoaiaJsonlLine);
+      } catch {
+        // One malformed line used to throw out of here and take every chart
+        // command down with it. Several MCP instances append to this file with
+        // no lock, so a torn write is a live possibility, not a hypothetical.
+        skipped++;
+      }
+    }
+    if (skipped > 0) {
+      console.warn(`⚠️  skipped ${skipped} unparseable line(s) in ${this.memoryPath}`);
+    }
+    return lines;
+  }
+
+  /** Raw file contents for the contract parser, which does its own tolerance. */
+  private readRaw(): string {
+    return existsSync(this.memoryPath) ? readFileSync(this.memoryPath, 'utf8') : '';
   }
 
   /**
@@ -212,11 +239,22 @@ export class FileChartClient implements CoaiaClient {
     );
   }
 
+  /**
+   * Fraction of a chart's work that is complete.
+   *
+   * A chart holds its work in two shapes: flat `action_step` entities, and
+   * child charts telescoped out of a step. This counted only the first, so a
+   * chart whose work had been telescoped reported 0 while holding real
+   * results — coaia-narrative fixed the same defect in its own tools at 0.14.1.
+   * `getWork` is the contract function written for exactly this: it returns
+   * both shapes, counting a telescoped child through its originating step so
+   * nothing is counted twice.
+   */
   async getChartProgress(chartId: string): Promise<number> {
-    const chart = await this.getChart(chartId);
-    if (!chart || chart.actionSteps.length === 0) return 0;
-    const completed = chart.actionSteps.filter((s: any) => s.completionStatus).length;
-    return completed / chart.actionSteps.length;
+    const store = parseStore(this.readRaw());
+    const work = getWork(store, chartId);
+    if (work.length === 0) return 0;
+    return work.filter(w => w.completed).length / work.length;
   }
 
   async addActionStep(chartId: string, actionStepTitle: string, currentReality: string, dueDate?: string): Promise<any> {
