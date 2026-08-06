@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 
 import {
-  DEFAULT_STORIES_ROOT,
+  DEFAULT_MIADI_STORIES_ROOT,
   buildStoryLibraryCatalog,
   resolveStoriesRoot,
 } from "../dist/story-library.js"
@@ -40,7 +40,7 @@ test("buildStoryLibraryCatalog walks an injected fs into a StoryLibraryManifest"
 test("resolveStoriesRoot honors explicit flag, then env, then the default", () => {
   assert.equal(resolveStoriesRoot("/explicit", {}), "/explicit")
   assert.equal(resolveStoriesRoot(undefined, { MIADI_STORIES_ROOT: "/env/stories" }), "/env/stories")
-  assert.equal(resolveStoriesRoot(undefined, {}), DEFAULT_STORIES_ROOT)
+  assert.equal(resolveStoriesRoot(undefined, {}), DEFAULT_MIADI_STORIES_ROOT)
 })
 
 test("an empty stories root yields an empty manifest with a diagnostic", async () => {

@@ -20,7 +20,7 @@ import { buildStoryLibraryCatalog } from "@miadi/inquiry-weave"
 import type { StoryLibraryManifest, StoryManifestEntry } from "@miadi/episodic-memory-schema"
 import type { BookFormView, EpisodeBooksView } from "./types"
 
-const DEFAULT_STORIES_ROOT = "/home/mia/Documents/Twine/Stories"
+const DEFAULT_MIADI_STORIES_ROOT = "/home/mia/Documents/Twine/Stories"
 
 /** Only these render as a page; a `directory` entry is a companion, never a door. */
 const HTML_EXT = new Set([".html", ".htm"])
@@ -29,7 +29,7 @@ const HTML_EXT = new Set([".html", ".htm"])
 const MAX_STORY_BYTES = 12_000_000
 
 export function storiesRoot(): string {
-  return process.env.MIADI_STORIES_ROOT ?? DEFAULT_STORIES_ROOT
+  return process.env.MIADI_STORIES_ROOT ?? DEFAULT_MIADI_STORIES_ROOT
 }
 
 /** Build (and per-request cache) the shelf catalog — the index `/chronicle/books` reads. */

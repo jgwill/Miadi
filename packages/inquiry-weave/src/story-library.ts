@@ -21,14 +21,14 @@ import {
   type StoryLibraryManifest,
 } from "@miadi/episodic-memory-schema"
 
-export const DEFAULT_STORIES_ROOT = "/home/mia/Documents/Twine/Stories"
+export const DEFAULT_MIADI_STORIES_ROOT = "/home/mia/Documents/Twine/Stories"
 
 /** Resolve the stories root: explicit flag, then `MIADI_STORIES_ROOT`, then default. */
 export function resolveStoriesRoot(
   explicit: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): string {
-  return explicit ?? env.MIADI_STORIES_ROOT ?? DEFAULT_STORIES_ROOT
+  return explicit ?? env.MIADI_STORIES_ROOT ?? DEFAULT_MIADI_STORIES_ROOT
 }
 
 /** Minimal, injectable filesystem seam — mirrors catalog.ts's CatalogFs. */

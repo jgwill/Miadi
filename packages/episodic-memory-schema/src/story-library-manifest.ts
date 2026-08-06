@@ -185,6 +185,15 @@ export function indexStoriesByEpisode(
   return byEpisode
 }
 
+export interface LinkStoryFormsOptions {
+  /**
+   * Sink for link-time diagnostics (`story-library.episode-link-ambiguous`).
+   * Linking stays fail-open either way — the shelf is a garnish, never a gate —
+   * so an ambiguity refuses the link and reports; it never throws.
+   */
+  diagnostics?: CompatibilityDiagnostic[]
+}
+
 /**
  * Non-destructively attach each episode's book form(s) to its chronicle entry.
  *
@@ -192,14 +201,48 @@ export function indexStoriesByEpisode(
  * published story gains a `stories` array — the seam the `/chronicle` surface
  * uses to link an episode to its interactive-book form. Episodes without a
  * published story are returned unchanged (no `stories` field).
+ *
+ * Episode numbers collide in the chronicle — the folder name is the true key
+ * (011, 016, 043, 078, 083, 098, 120 each name two folders today). A story
+ * number owned by MORE THAN ONE episode folder is therefore ambiguous: the
+ * story is linked to NONE of them — never a silent first match — and a
+ * `story-library.episode-link-ambiguous` warning naming every candidate folder
+ * is pushed to `options.diagnostics` when a sink is supplied.
  */
 export function linkStoryForms(
   episodes: readonly EpisodeManifestEntry[],
   library: StoryLibraryManifest,
+  options: LinkStoryFormsOptions = {},
 ): EpisodeManifestEntry[] {
   const byEpisode = indexStoriesByEpisode(library)
+
+  const foldersByNumber = new Map<number, string[]>()
+  for (const episode of episodes) {
+    if (episode.number === undefined) continue
+    const folders = foldersByNumber.get(episode.number) ?? []
+    folders.push(episode.name)
+    foldersByNumber.set(episode.number, folders)
+  }
+
+  const ambiguous = new Set<number>()
+  for (const [number, folders] of foldersByNumber) {
+    const stories = byEpisode.get(number)
+    if (folders.length < 2 || !stories || stories.length === 0) continue
+    ambiguous.add(number)
+    if (options.diagnostics) {
+      for (const story of stories) {
+        options.diagnostics.push({
+          level: "warning",
+          code: "story-library.episode-link-ambiguous",
+          message: `story carries episode number ${number}, which ${folders.length} episode folders share (${folders.join(", ")}); the story is linked to none of them — the folder name is the key, and a first match would be silent`,
+          path: story.relativePath,
+        })
+      }
+    }
+  }
+
   return episodes.map((episode) => {
-    if (episode.number === undefined) return episode
+    if (episode.number === undefined || ambiguous.has(episode.number)) return episode
     const matched = byEpisode.get(episode.number)
     if (!matched || matched.length === 0) return episode
     return { ...episode, stories: matched }

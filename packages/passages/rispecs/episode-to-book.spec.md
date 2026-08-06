@@ -20,7 +20,7 @@ Companion: `jgwill/miadi-passages#12` (the wiki that names the goals) ·
 | `/workspace/repos/jgwill/miadi-passages` | a second checkout of the same repo | **two commits ahead and unpushed** |
 | `packages/passages` (this package) | the js/py engine, `publish.sh`, one rispec | no knowledge of the goals below |
 | `/srv/miadi/episodes/miadi-chronicle/` | the canonical episodes the pipeline reads | authoritative, read-only to this pipeline |
-| `$STORIES_ROOT` = `/workspace/repos/guillaumedescoteauxisabelle/stories/` | the published Twine shelf | enumerated by `inquiry-weave` |
+| `$MIADI_STORIES_ROOT` = `/workspace/repos/guillaumedescoteauxisabelle/stories/` | the published Twine shelf | enumerated by `inquiry-weave` |
 
 **The stranded work.** `Stories: PARITY ALWAYS — and a machine that can finally
 build a .twee` and `Stories: the steering day, made walkable` add 1069 lines —
@@ -99,7 +99,7 @@ diaries and triage cover a cycle. When it arrives:
 1. Read the episode from `/srv/miadi/episodes/miadi-chronicle/<episode>/`.
 2. Sketch: passages and choices, source only, no render yet.
 3. Build and validate: every path walkable.
-4. Publish source and render together to the shelf under `$STORIES_ROOT`.
+4. Publish source and render together to the shelf under `$MIADI_STORIES_ROOT`.
 
 Step 2 is the cheap one and the one worth doing early. A sketch that is wrong is
 recoverable; a day that cooled is not.
