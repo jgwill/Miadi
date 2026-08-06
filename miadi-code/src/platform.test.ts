@@ -14,6 +14,7 @@ import {
   getMiadiBackendUrl,
   getMedicineWheelUrl,
   describeEngines,
+  describeCompanions,
   probePlatform,
   langfuseStatus,
   MIADI_BACKEND_DEFAULT,
@@ -24,7 +25,7 @@ const TOUCHED = [
   'MIADI_API_URL', 'MIADI_BACKEND_URL',
   'MIADI_CHRONICLE_MW_URL', 'MW_API_URL',
   'MIADI_CHRONICLE_ROOT', 'MIADI_SESSION_DIR', 'CONDUCTOR_SESSION_ROOT',
-  'PDE_MIADI_WEBHOOK', 'OLLAMA_HOST', 'REDIS_URL', 'LANGFUSE_HOST',
+  'PDE_MIADI_WEBHOOK', 'OLLAMA_HOST', 'REDIS_URL', 'LANGFUSE_HOST', 'MIADI_MIACO_BIN',
 ];
 
 let saved: Record<string, string | undefined> = {};
@@ -276,5 +277,27 @@ describe('langfuseStatus', () => {
     });
     const lf = report.surfaces.find(s => s.id === 'langfuse')!;
     assert.strictEqual(lf.status, 'declared');
+  });
+});
+
+describe('describeCompanions', () => {
+  test('reports miaco, the stack-wide PDE owner', () => {
+    const miaco = describeCompanions().find(c => c.id === 'miaco');
+    assert.ok(miaco, 'miaco must appear in the companion list');
+    assert.strictEqual(miaco!.envKey, 'MIADI_MIACO_BIN');
+  });
+
+  // The platform's own code resolves miaco through MIADI_MIACO_BIN; honouring a
+  // different variable here would point the two halves at different binaries.
+  test('MIADI_MIACO_BIN overrides PATH resolution', () => {
+    process.env.MIADI_MIACO_BIN = '/opt/custom/miaco';
+    const miaco = describeCompanions().find(c => c.id === 'miaco')!;
+    assert.strictEqual(miaco.path, '/opt/custom/miaco');
+    assert.strictEqual(miaco.resolved, false, 'a nonexistent override must not read as resolved');
+  });
+
+  test('probePlatform carries companions into the report', async () => {
+    const report = await probePlatform(400);
+    assert.ok(report.companions.length > 0);
   });
 });

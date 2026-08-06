@@ -109,6 +109,14 @@ export async function runDoctor(opts: DoctorOptions = {}): Promise<number> {
   console.log(chalk.bold('\n  Engines'));
   for (const e of report.engines) console.log(engineLine(e));
 
+  console.log(chalk.bold('\n  Companions'));
+  for (const c of report.companions) {
+    const mark = c.resolved ? chalk.green('●') : chalk.red('○');
+    const path = c.resolved ? chalk.cyan(c.path) : chalk.dim(`${c.path} (not found)`);
+    console.log(`  ${mark} ${c.label.padEnd(36)} ${path}`);
+    console.log(`      ${chalk.dim(c.note)}`);
+  }
+
   if (broken.length > 0) {
     console.log(chalk.red(`\n  ✗ ${broken.length} required surface(s) unreachable: ${broken.map(s => s.id).join(', ')}`));
   } else {

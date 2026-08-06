@@ -199,9 +199,43 @@ function getMiadiOllamaHost(): string {
   return resolveSetting(['OLLAMA_HOST'], 'http://localhost:11434');
 }
 
+export interface CompanionReport {
+  id: string;
+  label: string;
+  path: string;
+  resolved: boolean;
+  /** Env var the rest of the platform uses to point at this binary. */
+  envKey: string;
+  note: string;
+}
+
+/**
+ * Companion CLIs miadi-code composes with rather than reimplements.
+ *
+ * `miaco` (published as mia-co) owns prompt decomposition for the whole stack:
+ * app/api/pde/milestone-chain/route.ts shells out to it, and this package's own
+ * binary-resolver already exports MIA_CODE_*_BIN specifically so miaco inherits
+ * resolved engine paths. The relationship was always host-and-tool; the report
+ * should say so out loud.
+ *
+ * MIADI_MIACO_BIN comes first because that is the variable the platform reads.
+ */
+export function describeCompanions(): CompanionReport[] {
+  const miacoPath = resolveSetting(['MIADI_MIACO_BIN'], '') || resolveBinaryPath('miaco');
+  return [{
+    id: 'miaco',
+    label: 'miaco (mia-co) — PDE decomposition',
+    path: miacoPath,
+    resolved: miacoPath.startsWith('/') && existsSync(miacoPath),
+    envKey: 'MIADI_MIACO_BIN',
+    note: 'owns milestone/issue PDE trees (.pde/<ts>--<uuid>/meta.json)',
+  }];
+}
+
 export interface PlatformReport {
   surfaces: SurfaceReport[];
   engines: EngineReport[];
+  companions: CompanionReport[];
 }
 
 /**
@@ -256,5 +290,5 @@ export async function probePlatform(
       : e,
   );
 
-  return { surfaces, engines };
+  return { surfaces, engines, companions: describeCompanions() };
 }
