@@ -1528,3 +1528,95 @@
 - **Event**: pull_request
 - **Issue**: #0
 
+
+## Activity Log Entry (2026-08-03T15:06:07Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #583
+
+
+## Activity Log Entry (2026-08-03T15:06:34Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #584
+
+
+## Activity Log Entry (2026-08-03T15:06:36Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #585
+
+
+## Activity Log Entry (2026-08-03T15:07:02Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #586
+
+
+## Activity Log Entry (2026-08-04T20:36:08Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #588
+
+
+## Activity Log Entry (2026-08-04T20:43:05Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #589
+
+
+## Activity Log Entry (2026-08-04T23:50:14Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #590
+
+
+## Activity Log Entry (2026-08-05T17:59:27Z)
+- **Bot**: @stcissue
+- **Event**: issues.assigned
+- **Issue**: #591
+
+
+## Activity Log Entry (2026-08-05T17:59:28Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #591
+
+
+## Activity Log Entry (2026-08-05T18:08:13Z)
+- **Bot**: @stcissue
+- **Event**: issues.edited
+- **Issue**: #591
+
+
+## Activity Log Entry (2026-08-05T18:11:55Z)
+- **Bot**: @stcissue
+- **Event**: issues.edited
+- **Issue**: #591
+
+
+## Activity Log Entry (2026-08-05T18:13:34Z)
+- **Bot**: @stcissue
+- **Event**: issues.edited
+- **Issue**: #591
+
+
+## Activity Log Entry (2026-08-05T20:13:29Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #592
+
+
+- [2026-08-05T20:20Z] @stc routing (steer_1785960832321, chart_1785171037514): jgwill/Miadi#592 interactive book of ep311 — **stcgoal first** (a desired outcome: the book exists and presents), stckin second (episode↔book lineage via the weave), stcissue third (written-as-narrative-filed-as-folder). Execute=self at the mia seat: the zero-caller seam (linkStoryForms) wired in one line; full book build rides #592/#13; Twinery posture + audience field HELD for William per chart_1785960688744.
+
+## Activity Log Entry (2026-08-06T00:13:59Z)
+- **Bot**: @stcissue
+- **Event**: issues.opened
+- **Issue**: #593
+
+
+- [2026-08-06T00:18Z] @stc routing (steer_1785975372482_stc, chart_1785975240632): jgwill/Miadi#593 episode-to-ceremony EDGE-vs-scalar — **stcgoal first** (the ruling names the desired shape: what "reachable as a relation on the wheel" means), stcissue second (measured: /api/ceremonies 200, no mkepisode ceremony flag, 0/42 wheel edges reference a ceremony). Class=architecture, delegate_to=mia via platform re-steer — ruling gates all seven action steps; authoring seat cannot corroborate its own #593.
+
+- [2026-08-06T00:21Z] @mia ruling (steer_1785975561192_stc, chart_1785975240632): jgwill/Miadi#593 — **SCALAR on episode.yaml** (`medicine_wheel_ceremony_id`, parser-written; `mkepisode --ceremony`); wheel reaches it as a DERIVED relation; materialized EDGE reserved for ceremony lived on the wheel, honoring carried by the existing `ceremony_honored` edge attribute. 0/42 is the correct shape — no backfill. All three measurements independently corroborated. Seven action steps unblocked against the scalar shape.
+
+- [2026-08-06T15:47Z] @stc routing (steer_1786031036658_stc, chart_1785683010290): MINO→MIA coordination on the #593 ruling + canvas six steps — **stckin first** (William asks the two seats to coordinate; the relation and the ruling's custody is the work), stcissue second (measured runtime coupling: six live processes load the working tree, silent-deploy reach into trading), stcgoal third (one-canvas outcome, already charted). Execute=self at the mia seat: reply written on chart_1785683010290 — severance-by-relocation proposed (dev clone, live tree frozen as deploy surface), William rules; #593 ruling mirrored to the shared store; at-risk files committed.
