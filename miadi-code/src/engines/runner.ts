@@ -6,6 +6,7 @@
 import { spawn, ChildProcess } from 'child_process';
 import { MiadiConfig, EngineEvent, EngineResult, Engine } from '../types.js';
 import { getModelForEngine } from '../config.js';
+import { foldIdentityIntoPrompt } from '../identity.js';
 export { resolveBinaryPath, resolveEngineBinaries } from './binary-resolver.js';
 
 export interface EngineOptions {
@@ -15,6 +16,22 @@ export interface EngineOptions {
   projectRoot?: string | null;
   additionalDirs?: string[];
   onEvent?: (event: EngineEvent) => void;
+  /**
+   * The agent's identity. Passed as a real system prompt where the engine has
+   * one, folded into the prompt where it does not. Omitting it is what made
+   * miadi-code answer as the underlying tool.
+   */
+  systemPrompt?: string;
+}
+
+/**
+ * The prompt to send to an engine with no system-prompt flag: the identity
+ * rides inside the text, delimited, rather than being dropped.
+ */
+function promptWithFoldedIdentity(opts: EngineOptions): string {
+  return opts.systemPrompt
+    ? foldIdentityIntoPrompt(opts.systemPrompt, opts.prompt)
+    : opts.prompt;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -46,7 +63,9 @@ async function runGemini(opts: EngineOptions): Promise<EngineResult> {
   // Resolve model for this engine
   const model = getModelForEngine('gemini', config.model);
   
-  const args: string[] = [prompt];
+  // Gemini takes its context from GEMINI.md files and offers no system-prompt
+  // flag, so the identity rides in the prompt.
+  const args: string[] = [promptWithFoldedIdentity(opts)];
   args.push('--output-format', config.headlessOutputFormat);
   args.push('--model', model);
   
@@ -85,6 +104,13 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
   const args: string[] = [prompt, '--print'];
   args.push('--output-format', 'json');
   args.push('--model', model);
+
+  // Claude Code is the one engine with a real system-prompt flag. APPEND rather
+  // than replace: the host's own tool discipline stays intact and miadi-code's
+  // identity is added on top of it.
+  if (opts.systemPrompt) {
+    args.push('--append-system-prompt', opts.systemPrompt);
+  }
   
   if (config.yoloMode) {
     args.push('--dangerously-skip-permissions');
@@ -139,7 +165,8 @@ async function runCopilot(opts: EngineOptions): Promise<EngineResult> {
   const model = getModelForEngine('copilot', config.model);
 
   // Copilot uses -i for interactive with initial prompt, or just positional
-  const args: string[] = ['-i', prompt];
+  // Copilot reads its own instruction files and offers no system-prompt flag.
+  const args: string[] = ['-i', promptWithFoldedIdentity(opts)];
   args.push('--model', model);
 
   if (config.yoloMode) {
@@ -180,6 +207,8 @@ async function runOllama(opts: EngineOptions): Promise<EngineResult> {
     body: JSON.stringify({
       model,
       prompt,
+      // Ollama's generate API carries a native system field — no folding needed.
+      ...(opts.systemPrompt ? { system: opts.systemPrompt } : {}),
       stream: false,
     }),
   });

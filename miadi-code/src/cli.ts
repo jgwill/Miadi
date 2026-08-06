@@ -26,6 +26,7 @@ import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
 import { runDoctor } from './doctor.js';
+import { buildSystemPrompt } from './identity.js';
 import { emitSessionEvent } from './hooks.js';
 import { resolveChartPath } from './chart-paths.js';
 import { getChartRegistry } from './registry/chart-registry.js';
@@ -323,6 +324,11 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
         sessionId: currentSessionId,
         projectRoot,
         additionalDirs: runtimeAddDirs.length > 0 ? runtimeAddDirs : undefined,
+        // universeState was computed a few lines up and then only logged. This
+        // is the line that finally carries it to the model, which is why the
+        // agent used to answer as the underlying tool. --raw stays a real
+        // escape hatch: no universe processing means no identity steering.
+        systemPrompt: rawMode ? undefined : buildSystemPrompt(universeState),
       });
 
       // Clear processing line
@@ -1444,6 +1450,9 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
       sessionId,
       projectRoot,
       additionalDirs: options.addDirs,
+      // `--raw` means "skip universe processing", so it also means the identity
+      // does not steer the answer — the escape hatch stays a real one.
+      systemPrompt: options.raw ? undefined : buildSystemPrompt(universeState),
     });
 
     // Save session
