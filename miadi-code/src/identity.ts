@@ -19,6 +19,7 @@
 
 import { GLYPHS } from './types.js';
 import type { Engine, ThreeUniverseState, Universe } from './types.js';
+import type { PlatformReport } from './platform.js';
 
 /** What each universe asks of an answer, in the voice the reader will see. */
 const UNIVERSE_LENS: Record<Universe, { glyph: string; who: string; asks: string }> = {
@@ -85,9 +86,52 @@ export function leadUniverseNote(state: ThreeUniverseState): string {
   ].join('\n');
 }
 
+/**
+ * Render probed surfaces as prompt lines.
+ *
+ * platform.ts has known this since commit 8cccf812 — that the medicine wheel
+ * answers on /api/nodes and not /health, that a 404 still proves a listener.
+ * The knowledge lived in the code and never reached the running agent, which
+ * then rediscovered it by hand with curl. These lines close that seam.
+ */
+export function reachabilityBlock(report: PlatformReport): string {
+  const mark: Record<string, string> = {
+    ok: 'reachable', unreachable: 'DOWN', missing: 'MISSING', unset: 'unset', declared: 'configured',
+  };
+  const lines = ['What you can reach right now (probed at startup, not guessed):'];
+  for (const s of report.surfaces) {
+    lines.push(`- ${s.label}: ${mark[s.status] ?? s.status}${s.value ? ` — ${s.value}` : ''}`);
+  }
+  const companions = report.companions.filter(c => c.resolved);
+  if (companions.length) {
+    lines.push(`- companion binaries available: ${companions.map(c => c.id).join(', ')}`);
+  }
+  lines.push(
+    '- Read relations through the inquiry-weave CLI. The wheel\'s /api/edges returns edges',
+    '  with no type field, so lineage direction is unreadable from that endpoint.',
+    '- Do not re-derive any of the above by groping the filesystem. If it is not listed,',
+    '  say it is not listed rather than guessing from a neighbouring tool.',
+  );
+  return lines.join('\n');
+}
+
+export interface SystemPromptContext {
+  /** What this build actually is — name, version drift, branch, MCP inventory. */
+  self?: string;
+  /** Probed platform surfaces, folded in once at boot. */
+  platform?: PlatformReport;
+}
+
 /** Compose the system prompt for one engine invocation. */
-export function buildSystemPrompt(state?: ThreeUniverseState): string {
-  return state ? `${baseIdentity()}${leadUniverseNote(state)}` : baseIdentity();
+export function buildSystemPrompt(
+  state?: ThreeUniverseState,
+  context: SystemPromptContext = {},
+): string {
+  const parts = [baseIdentity()];
+  if (state) parts.push(leadUniverseNote(state));
+  if (context.self) parts.push('', context.self);
+  if (context.platform) parts.push('', reachabilityBlock(context.platform));
+  return parts.join('\n');
 }
 
 /**

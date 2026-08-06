@@ -16,6 +16,7 @@ import {
   engineAcceptsSystemPrompt,
   foldIdentityIntoPrompt,
   IDENTITY_HEADER,
+  reachabilityBlock,
 } from './identity.js';
 import type { ThreeUniverseState, Universe } from './types.js';
 
@@ -114,5 +115,58 @@ describe('foldIdentityIntoPrompt', () => {
   test('preserves the user prompt exactly', () => {
     const prompt = 'refactor @src/foo.ts\n\nkeep the tests green';
     assert.ok(foldIdentityIntoPrompt('X', prompt).includes(prompt));
+  });
+});
+
+describe('reachabilityBlock', () => {
+  const report = {
+    surfaces: [
+      { id: 'miadi-backend', label: 'Miadi backend', kind: 'http', envKeys: ['X'], optional: false, status: 'ok', value: 'http://localhost:3335' },
+      { id: 'ollama', label: 'Ollama', kind: 'http', envKeys: ['Y'], optional: true, status: 'unreachable', value: 'http://localhost:11434' },
+    ],
+    engines: [],
+    companions: [
+      { id: 'miaco', label: 'miaco', path: '/bin/miaco', resolved: true, envKey: 'E', note: 'n' },
+      { id: 'gone', label: 'gone', path: 'gone', resolved: false, envKey: 'E', note: 'n' },
+    ],
+  } as never;
+
+  test('states reachable and down distinctly', () => {
+    const block = reachabilityBlock(report);
+    assert.match(block, /Miadi backend: reachable/);
+    assert.match(block, /Ollama: DOWN/);
+  });
+
+  test('lists only companions that actually resolved', () => {
+    const block = reachabilityBlock(report);
+    assert.match(block, /companion binaries available: miaco/);
+    assert.ok(!/available:.*gone/.test(block));
+  });
+
+  // The wheel's /api/edges returns edges with no type field, so lineage
+  // direction is unreadable there — the agent must be told before it tries.
+  test('routes relation reads to inquiry-weave, not /api/edges', () => {
+    const block = reachabilityBlock(report);
+    assert.match(block, /inquiry-weave/);
+    assert.match(block, /no type field/);
+  });
+
+  test('forbids re-deriving reachability by groping the filesystem', () => {
+    assert.match(reachabilityBlock(report), /Do not re-derive/);
+  });
+});
+
+describe('buildSystemPrompt with boot context', () => {
+  test('folds self-knowledge and reachability in when supplied', () => {
+    const text = buildSystemPrompt(undefined, {
+      self: 'SELF-BLOCK-MARKER',
+      platform: { surfaces: [], engines: [], companions: [] } as never,
+    });
+    assert.match(text, /SELF-BLOCK-MARKER/);
+    assert.match(text, /What you can reach right now/);
+  });
+
+  test('stays identical to the bare identity when no context is given', () => {
+    assert.strictEqual(buildSystemPrompt(), baseIdentity());
   });
 });
