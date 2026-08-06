@@ -190,8 +190,10 @@ function validate(parsed) {
   if (parsed.ceremonyId !== undefined && ceremonyId === "") {
     throw new MkepisodeUsageError("--ceremony must be non-empty")
   }
-  const ceremonyDirection = parsed.ceremonyDirection ?? "east"
-  if (!["east", "south", "west", "north"].includes(ceremonyDirection)) {
+  if (
+    parsed.ceremonyDirection !== undefined &&
+    !["east", "south", "west", "north"].includes(parsed.ceremonyDirection)
+  ) {
     throw new MkepisodeUsageError("--ceremony-direction must be east, south, west, or north")
   }
   return { number, title, goal, references, slug }
@@ -292,10 +294,18 @@ async function registerVesselNode(weave, url, vessel, identity) {
 
 async function openVesselCeremony(weave, ceremony) {
   if (typeof weave.openCeremony === "function") {
-    return weave.openCeremony(ceremony.url, {
-      intention: ceremony.intention,
-      direction: ceremony.direction,
-    })
+    try {
+      return await weave.openCeremony(ceremony.url, {
+        intention: ceremony.intention,
+        direction: ceremony.direction,
+      })
+    } catch (error) {
+      return {
+        state: "pending",
+        ceremony_id: `ceremony:pending:${Date.now()}`,
+        error: `@miadi/inquiry-weave openCeremony failed: ${describeError(error)}`,
+      }
+    }
   }
   const mwApp = await loadMedicineWheelApp()
   if (typeof mwApp?.openCeremony === "function") {
@@ -329,7 +339,19 @@ async function linkVesselCeremony(weave, ceremony, identity) {
     }
   }
   if (typeof weave.linkCeremonyToEpisode === "function") {
-    return weave.linkCeremonyToEpisode(ceremony.url, `chronicle:${identity.name}`, ceremony.id)
+    try {
+      return await weave.linkCeremonyToEpisode(
+        ceremony.url,
+        `chronicle:${identity.name}`,
+        ceremony.id,
+      )
+    } catch (error) {
+      return {
+        state: "pending",
+        edge_id,
+        error: `@miadi/inquiry-weave linkCeremonyToEpisode failed: ${describeError(error)}`,
+      }
+    }
   }
   const mwApp = await loadMedicineWheelApp()
   if (typeof mwApp?.linkCeremonyToEpisode === "function") {

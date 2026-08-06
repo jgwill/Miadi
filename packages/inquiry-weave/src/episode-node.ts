@@ -119,6 +119,20 @@ function describeFailure(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+function errorFromPayload(payload: unknown): string {
+  if (payload && typeof payload === "object" && "error" in payload) {
+    const value = (payload as { error?: unknown }).error
+    if (typeof value === "string") return value
+  }
+
+  function normalizeBaseUrl(url: string): string {
+    let base = url
+    while (base.endsWith("/")) base = base.slice(0, -1)
+    return base
+  }
+  return ""
+}
+
 async function readErrorBody(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: unknown }
@@ -143,7 +157,7 @@ export async function registerEpisodeNode(
   options: RegisterEpisodeNodeOptions = {},
 ): Promise<EpisodeNodeOutcome> {
   const fetchImpl = options.fetchImpl ?? fetch
-  const base = mwUrl.replace(/\/+$/, "")
+  const base = normalizeBaseUrl(mwUrl)
   const record = projectEpisodeNode(input)
   const node_id = record.id
 
@@ -199,7 +213,7 @@ export async function openCeremony(
   options: RegisterEpisodeNodeOptions = {},
 ): Promise<OpenCeremonyOutcome> {
   const fetchImpl = options.fetchImpl ?? fetch
-  const base = mwUrl.replace(/\/+$/, "")
+  const base = normalizeBaseUrl(mwUrl)
   const direction = input.direction ?? "east"
   const timestamp = Date.now()
   const fallbackId = `ceremony:${timestamp}`
@@ -234,7 +248,7 @@ export async function openCeremony(
         ? (payload as { ceremony: { id: string } }).ceremony.id
         : fallbackId
   if (response.ok) return { state: "opened", ceremony_id }
-  const detail = await readErrorBody(response)
+  const detail = errorFromPayload(payload)
   return {
     state: "pending",
     ceremony_id,
@@ -248,7 +262,7 @@ export async function getCeremony(
   options: RegisterEpisodeNodeOptions = {},
 ): Promise<GetCeremonyOutcome> {
   const fetchImpl = options.fetchImpl ?? fetch
-  const base = mwUrl.replace(/\/+$/, "")
+  const base = normalizeBaseUrl(mwUrl)
   let response: Response
   try {
     response = await fetchImpl(`${base}/api/ceremonies/${encodeURIComponent(ceremonyId)}`)
@@ -289,20 +303,20 @@ async function postEpisodeCeremonyEdge(
 
 export async function linkCeremonyToEpisode(
   mwUrl: string,
-  episodeNodeId: string,
+  episodeId: string,
   ceremonyId: string,
   options: RegisterEpisodeNodeOptions = {},
 ): Promise<LinkCeremonyToEpisodeOutcome> {
   const fetchImpl = options.fetchImpl ?? fetch
-  const base = mwUrl.replace(/\/+$/, "")
+  const base = normalizeBaseUrl(mwUrl)
   const stamp = new Date().toISOString()
-  const edge_id = `episode-ceremony:${episodeNodeId}:${ceremonyId}`
+  const edge_id = `episode-ceremony:${episodeId}:${ceremonyId}`
   const edge = {
     id: edge_id,
-    source: episodeNodeId,
+    source: episodeId,
     target: ceremonyId,
     relation: "opens_ceremony",
-    sentence: `Episode node ${episodeNodeId} is opened by ceremony ${ceremonyId}.`,
+    sentence: `Episode node ${episodeId} opens ceremony ${ceremonyId}.`,
     timestamp: stamp,
   }
   let response: Response
@@ -313,7 +327,7 @@ export async function linkCeremonyToEpisode(
         id: edge_id,
         weave: 1,
         artefact: { id: ceremonyId },
-        episode: { path: episodeNodeId },
+        episode: { path: episodeId },
         last_sync: { state: "fresh", at: stamp },
         source: {
           package: "@miadi/inquiry-weave",
@@ -323,7 +337,7 @@ export async function linkCeremonyToEpisode(
         relation: {
           kind: "episode_ceremony",
           sentence: edge.sentence,
-          from: episodeNodeId,
+          from: episodeId,
           to: ceremonyId,
         },
       }
@@ -402,7 +416,7 @@ async function registerArtifactRefNode(
   record: unknown,
   fetchImpl: typeof fetch,
 ): Promise<EpisodeNodeOutcome> {
-  const base = mwUrl.replace(/\/+$/, "")
+  const base = normalizeBaseUrl(mwUrl)
   let existing: Response
   try {
     existing = await fetchImpl(`${base}/api/nodes/${encodeURIComponent(node_id)}`)
