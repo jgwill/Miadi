@@ -235,7 +235,9 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   } else if (typeof options.resume === 'string') {
     currentSessionId = options.resume;
   } else {
-    currentSessionId = getLastSessionForProject(projectRoot)?.id;
+    // Narrow to the active engine: session ids belong to the engine that
+    // issued them, and handing Gemini's to `claude --resume` exits 1.
+    currentSessionId = getLastSessionForProject(projectRoot, config.engine)?.id;
   }
 
   // Start trace

@@ -108,10 +108,22 @@ export function getSession(sessionId: string): SessionMeta | undefined {
   return sessions.find(s => s.id === sessionId);
 }
 
-export function getLastSessionForProject(projectRoot: string): SessionMeta | undefined {
-  const sessions = loadSessionIndex();
-  return sessions
+/**
+ * The most recent session for a project, optionally narrowed to one engine.
+ *
+ * The engine filter is not cosmetic. Session ids belong to the engine that
+ * issued them: a Claude session id is a UUID, a Gemini or Copilot one is not.
+ * Without the filter, running `--gemini` and then `--claude` in the same
+ * project handed Gemini's id to `claude --resume`, and Claude Code exits 1 with
+ * "not a UUID and does not match any session title" — the whole prompt lost.
+ */
+export function getLastSessionForProject(
+  projectRoot: string,
+  engine?: SessionMeta['engine'],
+): SessionMeta | undefined {
+  return loadSessionIndex()
     .filter(s => s.projectRoot === projectRoot)
+    .filter(s => (engine ? s.engine === engine : true))
     .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())[0];
 }
 

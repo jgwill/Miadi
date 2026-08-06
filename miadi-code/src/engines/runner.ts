@@ -25,6 +25,15 @@ export interface EngineOptions {
 }
 
 /**
+ * Claude Code session ids are UUIDs. Anything else handed to `--resume` with
+ * `--print` is a hard exit, so the shape is checked before the spawn rather
+ * than recovered from after it.
+ */
+export function isClaudeSessionId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
+}
+
+/**
  * The prompt to send to an engine with no system-prompt flag: the identity
  * rides inside the text, delimited, rather than being dropped.
  */
@@ -115,10 +124,19 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
   if (config.yoloMode) {
     args.push('--dangerously-skip-permissions');
   }
-  if (sessionId) {
+  // Only offer --resume an id Claude Code can actually accept. With --print it
+  // requires a UUID (or an exact session title) and exits 1 on anything else,
+  // taking the user's prompt with it. Ids from another engine, from a
+  // hand-edited index, or from miadi-code's own `miadi-<ts>-<rand>` generator
+  // are all non-UUIDs, so passing them through was a guaranteed hard failure.
+  if (sessionId && isClaudeSessionId(sessionId)) {
     args.push('--resume', sessionId);
+  } else if (sessionId) {
+    process.stderr.write(
+      `\x1b[33m⚠️  session id "${sessionId}" is not a Claude session id — starting fresh\x1b[0m\n`,
+    );
   }
-  
+
   // Add additional directories
   const allDirs = [...(config.additionalDirs || []), ...(additionalDirs || [])];
   for (const dir of allDirs) {
@@ -135,8 +153,15 @@ async function runClaude(opts: EngineOptions): Promise<EngineResult> {
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    // Stale session: Claude can't find the conversation — retry fresh
-    if (sessionId && message.includes('No conversation found')) {
+    // Stale or rejected session: retry fresh. The message varies by cause —
+    // "No conversation found" for a vanished UUID, "--resume requires a valid
+    // session ID" for a rejected one — and matching only the first left the
+    // other fatal.
+    const resumeRejected =
+      message.includes('No conversation found') ||
+      message.includes('--resume requires') ||
+      message.includes('does not match any session title');
+    if (sessionId && resumeRejected) {
       const resumeIdx = args.indexOf('--resume');
       const freshArgs = resumeIdx >= 0
         ? [...args.slice(0, resumeIdx), ...args.slice(resumeIdx + 2)]
