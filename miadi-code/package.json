@@ -1,5 +1,5 @@
 {
-  "name": "miadi-code",
+  "name": "@miadi/code",
   "version": "0.1.4",
   "description": "Miadi terminal agent: Three-Universe narrative intelligence with multi-engine support (Gemini, Claude, Ollama) and coaia-narrative MCP integration.",
   "bin": {
@@ -47,6 +47,7 @@
     "enquirer": "^2.4.1",
     "ioredis": "^5.4.0",
     "langfuse": "^3.0.0",
+    "mia-co": "^0.14.2",
     "ora": "^8.0.0",
     "uuid": "^10.0.0"
   },
