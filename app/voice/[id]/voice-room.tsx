@@ -74,6 +74,14 @@ interface SteerPosture {
  * the person is told, rather than being handed a 400 after writing. */
 const CONTROL = /[\u0000-\u001F\u007F]/g;
 const MAX_REPLY = 2000;
+
+/* How much of the agent's screen is retained. One control cycles these rather
+ * than a two-state "show 40 lines" toggle: 12 is a glance, 40 is a paragraph of
+ * work, 120 is enough scrollback to read what the agent did while the phone was
+ * in a pocket. The number is both the request to /api/tide/peek and the tail
+ * kept client-side, so the two can never disagree. */
+const LINE_STEPS = [12, 40, 120];
+
 function flatten(s: string): string {
   return s.replace(/\r?\n+/g, " · ").replace(CONTROL, " ").replace(/\s{2,}/g, " ").trim();
 }
@@ -98,6 +106,11 @@ export function VoiceRoom({ id }: { id: string }) {
   const [screen, setScreen] = useState<string | null>(null);
   const [screenAt, setScreenAt] = useState<string | null>(null);
   const [screenLines, setScreenLines] = useState(12);
+  // Wrapped by default, because a phone is narrow and losing the right-hand
+  // half of a line silently is worse than a ragged edge. `raw` exists because
+  // box-drawn agent UI is unreadable wrapped, and it scrolls sideways INSIDE
+  // its own box — the page body never moves.
+  const [screenWrap, setScreenWrap] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
@@ -109,6 +122,21 @@ export function VoiceRoom({ id }: { id: string }) {
   const [personas, setPersonas] = useState<Record<string, { name?: string; symbol?: string }>>({});
   const boxRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // Tail behaviour for the screen. `stickRef` is a ref, not state, because the
+  // scroll handler fires on every frame of a flick and must not re-render;
+  // `atBottom` is the same fact as state, updated only when it flips, because
+  // the "latest" pill has to appear.
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  const stickRef = useRef(true);
+  const [atBottom, setAtBottom] = useState(true);
+
+  // How much of the layout viewport the software keyboard is covering. iOS
+  // Safari does NOT shrink the layout viewport when the keyboard opens, so a
+  // `position: fixed` bottom bar sits *behind* the keyboard — the composer
+  // this whole room was built to keep reachable would be the one thing hidden.
+  // visualViewport reports the real overlap; the composer is lifted by it.
+  const [kbInset, setKbInset] = useState(0);
+
   const origin = message?.origin ?? null;
   const target = origin?.target;
   const steerable = origin?.reach === "steerable";
@@ -119,6 +147,26 @@ export function VoiceRoom({ id }: { id: string }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && typeof d === "object" && setPersonas(d))
       .catch(() => undefined);
+  }, []);
+
+  /* ── keep the composer above the keyboard ──────────────────────────── */
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const measure = () => {
+      const overlap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      // Safari's collapsing URL bar moves these numbers by a few dozen pixels
+      // with no keyboard present. Anything under 80px is that, not a keyboard,
+      // and lifting the bar for it would look like a twitch.
+      setKbInset(overlap > 80 ? Math.round(overlap) : 0);
+    };
+    measure();
+    vv.addEventListener("resize", measure);
+    vv.addEventListener("scroll", measure);
+    return () => {
+      vv.removeEventListener("resize", measure);
+      vv.removeEventListener("scroll", measure);
+    };
   }, []);
 
   /* ── the message ───────────────────────────────────────────────────── */
@@ -177,14 +225,39 @@ export function VoiceRoom({ id }: { id: string }) {
       .catch(() => setLiveMiss("could not reach the portal to look"));
   }, [steerable, target]);
 
-  /* ── the screen. No inner scroller: `show more` grows the document. ── */
+  /* ── the screen.
+   *
+   * HISTORY, kept because the reversal only makes sense against it: this box
+   * originally had NO inner scroller and `show more` grew the document. That
+   * was a reaction to the cockpit bug in the header comment — an inner
+   * scroller there is what buried the reply box behind 280px of overflow.
+   *
+   * The scroller is back, and it is safe now for a structural reason: it is on
+   * the screen box alone, and the composer is `position: fixed`, outside this
+   * subtree entirely. No amount of scrolling here can reach it. What growing
+   * the document cost instead was the phone: 40 lines pushed the message, the
+   * links and the whole room off-screen with no way back short of a long
+   * thumb-drag. ── */
   const pane = live?.pane_id ?? target?.pane ?? null;
   const peek = useCallback(async () => {
     if (!pane) return;
     try {
-      const r = await fetch(
-        `/api/tide/peek?pane=${encodeURIComponent(pane)}&lines=${screenLines}`,
-      );
+      // A herdr pane id sent down the tmux path fails its regex with a 400 and
+      // returns silently — which is why the herdr screen read "reading…"
+      // forever and the post-send confirmation never arrived. The peek must
+      // name the same multiplexer the send did.
+      const herdr = target?.multiplexer === "herdr";
+      const q = new URLSearchParams({ pane, lines: String(screenLines) });
+      if (herdr) {
+        q.set("multiplexer", "herdr");
+        if (target.label) q.set("paneLabel", target.label);
+        // The session is half the address. Without it the read goes to
+        // `default`, finds no such id, and the screen box says "reading…"
+        // forever while the pane is alive and printing — which is exactly what
+        // it did for a card published from another session on 2026-08-05.
+        if (target.session) q.set("session", target.session);
+      }
+      const r = await fetch(`/api/tide/peek?${q.toString()}`);
       if (r.status === 401 || r.status === 403) {
         setLocked(true);
         return;
@@ -197,7 +270,7 @@ export function VoiceRoom({ id }: { id: string }) {
     } catch {
       /* a screen that could not be read simply does not update */
     }
-  }, [pane, screenLines]);
+  }, [pane, screenLines, target]);
 
   useEffect(() => {
     if (!pane) return;
@@ -209,11 +282,65 @@ export function VoiceRoom({ id }: { id: string }) {
     return () => clearInterval(t);
   }, [pane, peek]);
 
+  /* Classic tail: new output pins to the bottom, UNLESS the reader has scrolled
+   * up to read something — then the view holds still and the "latest" pill
+   * offers the way back. A poll that yanks the view every 10s while someone is
+   * reading is the reason people stop trusting a live pane. */
+  const onScreenScroll = useCallback(() => {
+    const el = screenRef.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 28;
+    stickRef.current = near;
+    setAtBottom((was) => (was === near ? was : near));
+  }, []);
+
+  const toLatest = useCallback(() => {
+    const el = screenRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    stickRef.current = true;
+    setAtBottom(true);
+  }, []);
+
+  useEffect(() => {
+    const el = screenRef.current;
+    if (!el || !stickRef.current) return;
+    el.scrollTop = el.scrollHeight;
+  }, [screen, screenLines, screenWrap]);
+
+  /* The composer grows with what is typed, up to the cap, so a three-line reply
+   * is visible while it is written instead of scrolling inside a 44px slot. */
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [reply]);
+
+  /* The green line is a receipt, not a state. The durable witness that a reply
+   * landed is the screen itself, one peek later — so the receipt steps aside. */
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(null), 8000);
+    return () => clearTimeout(t);
+  }, [sent]);
+
   /* ── sending ───────────────────────────────────────────────────────── */
-  const leaseOpen = posture?.mode === "controller" && !posture.expired;
+  // William's ruling, 2026-08-02: "I never want to be in observing mode. I
+  // always want to be capable of steering." The lease gates AGENTS; a person
+  // who reached this page has already passed the route's writer gate, and that
+  // route now answers the gate on their behalf (humanConsentSteerGate). A
+  // client-side pre-block on posture therefore refuses a send the server would
+  // have accepted — the door was open and the handle was hidden. The posture is
+  // still READ and still shown by the lease pill, because seeing the host's
+  // state is useful; it just no longer decides whether he may speak.
+  const leaseOpen = true;
   const flat = flatten(reply);
   const tooLong = flat.length > MAX_REPLY;
   const canType = steerable && Boolean(pane);
+  // Named so the button's look and its behaviour cannot drift apart: a control
+  // that is dimmed but live, or live but dim, is the same lie in two directions.
+  const sendDisabled = sending || (leaseOpen && (!flat || tooLong));
 
   // The escape hatch has to actually work, or it is a second failure wearing the
   // first one's clothes. This command omitted `authorization` entirely, and
@@ -226,9 +353,19 @@ export function VoiceRoom({ id }: { id: string }) {
   // shape that leaked a writer token into a URL and a phone's history on
   // 2026-07-29. `${VAR:?message}` makes the shell say what is missing instead of
   // sending an empty Bearer and getting an unexplained 401.
+  // The hint must be the SAME call the button makes. It hardcoded
+  // `multiplexer: "tmux"`, so for a herdr card the offered escape hatch was a
+  // command that could never work — a second failure wearing the first one's
+  // clothes, again. It now mirrors send() field for field.
   const sendCommand = pane
-    ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer \\\n  -H 'content-type: application/json' \\\n  -H "authorization: Bearer \${ITERAX_TOKEN_WRITER:?set it, or: source /a/src/Miadi/scripts/fn_tide.sh}" \\\n  -d '${JSON.stringify(
-        { multiplexer: "tmux", session: target?.session, pane, message: flat || "…" },
+    ? `curl -s -X POST http://127.0.0.1:3335/api/tide/steer \\\n  -H 'content-type: application/json' \\\n  -H "authorization: Bearer \${MIADI_API_TOKEN_WRITER:?set it, or: source /a/src/Miadi/scripts/fn_tide.sh}" \\\n  -d '${JSON.stringify(
+        {
+          multiplexer: target?.multiplexer ?? "tmux",
+          session: target?.session,
+          pane,
+          ...(target?.multiplexer === "herdr" && target.label ? { paneLabel: target.label } : {}),
+          message: flat || "…",
+        },
       ).replace(/'/g, "'\\''")}'`
     : "";
 
@@ -242,9 +379,17 @@ export function VoiceRoom({ id }: { id: string }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          multiplexer: "tmux",
+          // A voice published from a herdr pane must answer on the herdr path —
+          // hardcoding tmux made every such voice structurally unanswerable.
+          multiplexer: target?.multiplexer ?? "tmux",
           session: target?.session,
           pane,
+          // herdr pane ids perish with a restart; the label does not, and the
+          // route re-resolves label→id at execution time for exactly this. A
+          // card published yesterday is answerable today only if it carries it.
+          ...(target?.multiplexer === "herdr" && target.label
+            ? { paneLabel: target.label }
+            : {}),
           message: flat,
           submit: true,
         }),
@@ -261,8 +406,15 @@ export function VoiceRoom({ id }: { id: string }) {
         // Never the raw gate string: it is 340 characters of server diagnostic.
         const raw: string = d?.error ?? `the portal answered ${r.status}`;
         setSendError(
-          /ACTIVE_CONTROLLER|posture/.test(raw)
-            ? "the lease is closed, so nothing was typed"
+          // Liveness FIRST. Every gate refusal embeds STEER_BOUNDARY, which
+          // contains the words ACTIVE_CONTROLLER — so a dead-pane refusal used
+          // to print "the lease is closed" and send a person off to fix a lock
+          // that was never shut. Now that the human's presence answers the
+          // posture question, an unresolved target is the ONLY refusal left.
+          /not currently resolved/.test(raw)
+            ? "that pane is gone — nothing was typed"
+            : /ACTIVE_CONTROLLER|posture/.test(raw)
+              ? "the lease is closed, so nothing was typed"
             : raw.length > 180
               ? `${raw.slice(0, 180)}…`
               : raw,
@@ -312,19 +464,37 @@ export function VoiceRoom({ id }: { id: string }) {
           zIndex: 5,
           display: "flex",
           alignItems: "center",
-          gap: 10,
-          padding: "10px 0",
+          gap: 8,
+          padding: "2px 0",
           background: "#0a0a0a",
           borderBottom: "1px solid #1a1a1a",
         }}
       >
-        <Link href="/voice" style={{ ...link, whiteSpace: "nowrap" }}>
+        <Link href="/voice" style={{ ...link, whiteSpace: "nowrap", minWidth: 44 }}>
           ← all
         </Link>
-        <span style={{ fontSize: 14, color: "#e8e8e8" }} translate="no">
+        <span
+          style={{
+            fontSize: 14,
+            color: "#e8e8e8",
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+          translate="no"
+        >
           {persona.symbol} {persona.name}
         </span>
-        <span style={{ marginLeft: "auto", color: "#555", fontSize: 12, fontFamily: "monospace" }}>
+        <span
+          style={{
+            marginLeft: "auto",
+            color: "#555",
+            fontSize: 11,
+            fontFamily: "monospace",
+            whiteSpace: "nowrap",
+          }}
+        >
           {ago(message.timestamp)}
         </span>
       </div>
@@ -332,7 +502,7 @@ export function VoiceRoom({ id }: { id: string }) {
       {/* the address, verdict first — the grammar ReturnAddress established, and
           for the same reason: the word that qualifies everything goes in a fixed
           slot where it is readable in sunlight and by a screen reader. */}
-      <div style={{ margin: "12px 0", fontSize: 12, lineHeight: 1.6, color: "#8a8a8a" }}>
+      <div style={{ margin: "8px 0", fontSize: 11.5, lineHeight: 1.5, color: "#8a8a8a" }}>
         <span style={{ fontWeight: 600, color: "#b8b0a0" }}>
           {origin?.attested === "server" ? "verified" : "unverified"}
         </span>
@@ -368,64 +538,140 @@ export function VoiceRoom({ id }: { id: string }) {
           preload="metadata"
           src={audioSrc}
           aria-label={`Narration from ${persona.name}`}
-          style={{ width: "100%", marginBottom: 14 }}
+          style={{ width: "100%", marginBottom: 10, display: "block" }}
         />
       )}
 
       {/* the message, whole — this room holds one, so it does not collapse at 140 */}
-      <div style={{ fontSize: 15, lineHeight: 1.7, color: "#d8d8d8", whiteSpace: "pre-wrap" }}>
+      <div style={{ fontSize: 15, lineHeight: 1.6, color: "#d8d8d8", whiteSpace: "pre-wrap" }}>
         {shown}
       </div>
-      {long && !expanded && (
-        <button onClick={() => setExpanded(true)} style={ghost}>
-          show all
+      {long && (
+        <button
+          onClick={() => setExpanded((e) => !e)}
+          style={{ ...ghost, marginTop: 6 }}
+          aria-expanded={expanded}
+        >
+          {expanded ? "show less" : "show all"}
         </button>
       )}
 
-      {/* what the agent is doing — plain document flow, never an inner scroller */}
+      {/* what the agent is doing — a scroller of its own, never the document's.
+          The composer is fixed and outside this subtree, so the cockpit bug
+          this box used to guard against cannot reach it from here. */}
       {canType && (
-        <section style={{ marginTop: 20 }}>
+        <section style={{ marginTop: 14 }}>
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 8,
+              gap: 4,
+              minHeight: 44,
               fontSize: 11,
               fontFamily: "monospace",
               color: "#555",
-              marginBottom: 6,
             }}
           >
-            <span>
+            {/* One truncating line instead of three wrapping spans: on a phone
+                the address is orientation, not something to read twice. */}
+            <span
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
               SCREEN · {live?.session_name ?? target?.session} · {live?.command ?? "…"}
+              {screenAt ? ` · ${ago(screenAt)}` : ""}
             </span>
-            {screenAt && <span>· {ago(screenAt)}</span>}
-            <button onClick={peek} style={{ ...ghost, marginLeft: "auto" }} aria-label="refresh screen">
+            <button onClick={peek} style={ghost} aria-label="Refresh the screen" title="Refresh">
               ↺
             </button>
             <button
-              onClick={() => setScreenLines((n) => (n === 12 ? 40 : 12))}
+              onClick={() =>
+                setScreenLines((n) => LINE_STEPS[(LINE_STEPS.indexOf(n) + 1) % LINE_STEPS.length])
+              }
               style={ghost}
+              aria-label={`Keeping ${screenLines} lines. Change`}
             >
-              {screenLines === 12 ? "show 40 lines" : "show 12 lines"}
+              {screenLines} lines
+            </button>
+            <button
+              onClick={() => setScreenWrap((w) => !w)}
+              style={screenWrap ? { ...ghost, color: "#d4a843", borderColor: "#3a3426" } : ghost}
+              aria-pressed={screenWrap}
+              aria-label="Wrap long lines"
+            >
+              wrap
             </button>
           </div>
-          <pre
-            style={{
-              margin: 0,
-              padding: "10px 12px",
-              background: "#0f0f0f",
-              border: "1px solid #1e1e1e",
-              borderRadius: 8,
-              fontSize: 11,
-              lineHeight: 1.55,
-              color: "#9a9a9a",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-            }}
-          >
-            {screen ?? (locked ? "locked — no credential for this screen" : "reading…")}
-          </pre>
+          <div style={{ position: "relative" }}>
+            <div
+              ref={screenRef}
+              onScroll={onScreenScroll}
+              // Focusable so the region is reachable and scrollable by keyboard,
+              // but `aria-live="off"`: role=log implies polite announcements, and
+              // a screen reader narrating a terminal every 10 seconds is unusable.
+              tabIndex={0}
+              role="log"
+              aria-live="off"
+              aria-label="Agent screen"
+              style={{
+                maxHeight: "min(46vh, 340px)",
+                overflowY: "auto",
+                // Sideways movement is contained HERE. Even in `raw` mode, where
+                // a 100-column line is wider than any phone, the page body never
+                // scrolls with it.
+                overflowX: "auto",
+                WebkitOverflowScrolling: "touch",
+                overscrollBehavior: "contain",
+                background: "#0f0f0f",
+                border: "1px solid #1e1e1e",
+                borderRadius: 8,
+              }}
+            >
+              <pre
+                style={{
+                  margin: 0,
+                  padding: "8px 10px",
+                  fontSize: 11,
+                  lineHeight: 1.5,
+                  color: "#9a9a9a",
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                  whiteSpace: screenWrap ? "pre-wrap" : "pre",
+                  wordBreak: screenWrap ? "break-word" : "normal",
+                  minWidth: screenWrap ? undefined : "max-content",
+                }}
+              >
+                {screen ?? (locked ? "locked — no credential for this screen" : "reading…")}
+              </pre>
+            </div>
+            {!atBottom && (
+              <button
+                onClick={toLatest}
+                style={{
+                  position: "absolute",
+                  right: 10,
+                  bottom: 10,
+                  minHeight: 34,
+                  padding: "0 12px",
+                  borderRadius: 999,
+                  border: "1px solid #3a3426",
+                  background: "#1d1a12",
+                  color: "#e8dcc0",
+                  fontSize: 11,
+                  fontFamily: "monospace",
+                  cursor: "pointer",
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.6)",
+                  touchAction: "manipulation",
+                }}
+              >
+                ↓ latest
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -441,7 +687,17 @@ export function VoiceRoom({ id }: { id: string }) {
         </p>
       )}
 
-      <div style={{ margin: "18px 0 130px", display: "flex", gap: 14, flexWrap: "wrap" }}>
+      {/* The bottom margin is the fixed composer's footprint: lease strip +
+          44px row + padding. It is what lets the last line of the room be read
+          instead of sitting under the glass. */}
+      <div
+        style={{
+          margin: "12px 0 calc(112px + env(safe-area-inset-bottom))",
+          display: "flex",
+          gap: 16,
+          flexWrap: "wrap",
+        }}
+      >
         {steerable && target && (
           <a
             href={`/tide?mux=${target.multiplexer}&session=${encodeURIComponent(
@@ -457,7 +713,11 @@ export function VoiceRoom({ id }: { id: string }) {
         </Link>
       </div>
 
-      {/* the composer — fixed, so nothing can hide or crush it */}
+      {/* the composer — fixed, so nothing can hide or crush it. Lifted by the
+          measured keyboard overlap, because on iOS "fixed to the bottom" means
+          the bottom of the LAYOUT viewport, which the keyboard sits on top of.
+          The safe-area inset is dropped while the keyboard is up: the home
+          indicator is not there to avoid any more. */}
       {canType && (
         <div
           style={{
@@ -465,7 +725,10 @@ export function VoiceRoom({ id }: { id: string }) {
             left: 0,
             right: 0,
             bottom: 0,
-            padding: "8px 16px calc(8px + env(safe-area-inset-bottom))",
+            padding: kbInset
+              ? "8px 16px 8px"
+              : "8px 16px calc(8px + env(safe-area-inset-bottom))",
+            transform: kbInset ? `translateY(-${kbInset}px)` : undefined,
             background: "#0d0d0d",
             borderTop: "1px solid #222",
             zIndex: 10,
@@ -489,6 +752,7 @@ export function VoiceRoom({ id }: { id: string }) {
                 }}
                 rows={1}
                 placeholder={`Reply to ${persona.name}…`}
+                aria-label={`Reply to ${persona.name}`}
                 style={{
                   flex: 1,
                   minHeight: 44,
@@ -501,6 +765,7 @@ export function VoiceRoom({ id }: { id: string }) {
                   fontSize: 16 /* 16px or iOS zooms the page on focus */,
                   lineHeight: 1.4,
                   resize: "none",
+                  overflowY: "auto",
                   boxSizing: "border-box",
                 }}
               />
@@ -542,9 +807,11 @@ export function VoiceRoom({ id }: { id: string }) {
                   );
                   setTimeout(() => setCopied(false), 3000);
                 }}
-                disabled={sending || (leaseOpen && (!flat || tooLong))}
+                disabled={sendDisabled}
+                aria-busy={sending}
                 style={{
                   minHeight: 44,
+                  minWidth: 76,
                   padding: "0 16px",
                   borderRadius: 10,
                   border: "1px solid #3a3a3a",
@@ -552,8 +819,10 @@ export function VoiceRoom({ id }: { id: string }) {
                   color: leaseOpen ? "#f0e6d0" : "#b0b0b0",
                   fontSize: 13,
                   fontWeight: 600,
-                  cursor: "pointer",
+                  cursor: sendDisabled ? "default" : "pointer",
+                  opacity: sendDisabled ? 0.55 : 1,
                   whiteSpace: "nowrap",
+                  touchAction: "manipulation",
                 }}
               >
                 {/* The word "Send" never leaves the glass. The first version
@@ -564,7 +833,10 @@ export function VoiceRoom({ id }: { id: string }) {
                     there. The state belongs BESIDE the verb, not instead of it;
                     the strip above already says plainly that a send will not
                     land, so the pair is honest and the noun is findable. */}
-                {sending ? "…" : leaseOpen ? "Send" : copied ? "copied ✓" : "Send · locked"}
+                {/* "Sending" rather than "…" for the same reason: the verb stays,
+                    the state rides beside it. A bare ellipsis is the control
+                    briefly becoming nothing again. */}
+                {sending ? "Sending" : leaseOpen ? "Send" : copied ? "copied ✓" : "Send · locked"}
               </button>
             </div>
             {tooLong && (
@@ -576,8 +848,11 @@ export function VoiceRoom({ id }: { id: string }) {
               <div style={{ marginTop: 4, fontSize: 11, color: "#ef4444" }}>{sendError}</div>
             )}
             {sent && (
-              <div style={{ marginTop: 4, fontSize: 11, color: "#4a9e5c", fontFamily: "monospace" }}>
-                typed into {pane}
+              <div
+                role="status"
+                style={{ marginTop: 4, fontSize: 11, color: "#4a9e5c", fontFamily: "monospace" }}
+              >
+                ✓ typed into {pane} — watch the screen
               </div>
             )}
           </div>
@@ -646,9 +921,13 @@ function Shell({ children }: { children: React.ReactNode }) {
         minHeight: "100vh",
         background: "#0a0a0a",
         color: "#d8d8d8",
-        padding: "0 16px",
+        padding: "0 14px",
         maxWidth: 1100,
         margin: "0 auto",
+        // NOT `overflowX: hidden` — that makes this element a scroll container
+        // and the sticky top bar would stop sticking to the viewport. Width is
+        // contained at the source instead: the screen box scrolls inside its
+        // own border, and long paths break rather than push (see Token).
       }}
     >
       {children}
@@ -658,7 +937,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Token({ children }: { children: React.ReactNode }) {
   return (
-    <span style={{ fontFamily: "monospace", color: "#c8c0b0" }} translate="no">
+    /* `anywhere` and not `break-word`: a cwd or a herdr label has no spaces to
+     * break at, and one of them unbroken is wide enough to push a phone's whole
+     * page sideways. */
+    <span
+      style={{ fontFamily: "monospace", color: "#c8c0b0", overflowWrap: "anywhere" }}
+      translate="no"
+    >
       {children}
     </span>
   );
@@ -671,8 +956,12 @@ const link: React.CSSProperties = {
   minHeight: 44,
   display: "inline-flex",
   alignItems: "center",
+  touchAction: "manipulation",
 };
 
+/* Small by sight, forgiving by thumb. The chip is 34px so the SCREEN header
+ * stays one compact line, and the row it sits in is 44px with the chips centred
+ * — the slop above and below is part of the target. */
 const ghost: React.CSSProperties = {
   background: "transparent",
   border: "1px solid #2a2a2a",
@@ -680,7 +969,14 @@ const ghost: React.CSSProperties = {
   color: "#8a8a8a",
   fontSize: 11,
   fontFamily: "monospace",
-  padding: "3px 8px",
+  padding: "0 9px",
   cursor: "pointer",
-  minHeight: 28,
+  minHeight: 34,
+  minWidth: 34,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  whiteSpace: "nowrap",
+  lineHeight: 1,
+  touchAction: "manipulation",
 };

@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { isNotFound, notFoundResult } from '../api-error';
 import {
   AgentRegisterRequest,
   AgentRegisterResponse,
@@ -29,7 +30,7 @@ export const workflowTools = {
 
       return await miadiApi.registerAgent(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to register agent: ${error.message}`);
+      throw error;
     }
   },
 
@@ -44,7 +45,12 @@ export const workflowTools = {
 
       return await miadiApi.getAgentEvents(agentId);
     } catch (error: any) {
-      throw new Error(`Failed to get agent events: ${error.message}`);
+      if (isNotFound(error)) {
+        return notFoundResult('agent subscription', agentId, {
+          suggestion: 'Register the agent first with registerAgent.'
+        }) as any;
+      }
+      throw error;
     }
   },
 
@@ -57,7 +63,14 @@ export const workflowTools = {
     try {
       return await miadiApi.getWorkflowHowto(topic);
     } catch (error: any) {
-      throw new Error(`Failed to get workflow howto: ${error.message}`);
+      if (isNotFound(error)) {
+        // The portal's 404 body lists the topics that DO exist — hand that to
+        // the agent instead of an error string it cannot act on.
+        return notFoundResult('workflow guide', topic, {
+          availableTopics: error?.data?.availableTopics
+        });
+      }
+      throw error;
     }
   }
 };

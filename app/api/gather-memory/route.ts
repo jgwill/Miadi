@@ -6,6 +6,7 @@ import {
   readerScanIsStrict,
   type PatternDecision,
 } from "@/lib/scan-allowlist"
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -18,10 +19,10 @@ function validateToken(request: Request): { isValid: boolean; isWriter: boolean 
     return { isValid: false, isWriter: false }
   }
   const token = authHeader.substring(7)
-  if (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN) {
+  if (isWriterToken(token)) {
     return { isValid: true, isWriter: true }
   }
-  if (token === process.env.ITERAX_TOKEN) {
+  if (isReaderToken(token)) {
     return { isValid: true, isWriter: false }
   }
   return { isValid: false, isWriter: false }

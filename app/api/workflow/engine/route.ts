@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { writerToken } from "@/lib/api-tokens"
 
 export const dynamic = 'force-dynamic'
 
@@ -358,7 +359,7 @@ async function generateWithAI(context: any, step: WorkflowStep, redis: any): Pro
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+        'Authorization': `Bearer ${writerToken() ?? ""}`
       },
       body: JSON.stringify({
         prompt,

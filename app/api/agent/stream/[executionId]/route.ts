@@ -3,6 +3,7 @@ import { kv } from '@vercel/kv';
 
 import { trace } from '@/lib/tracer';
 import { claudeCodeExecutor, AgentExecutionRequest } from '@/lib/claude-code-executor';
+import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Agent Stream API
@@ -32,7 +33,7 @@ function isAuthorizedWriter(request: NextRequest): boolean {
   const authHeader = request.headers.get('authorization');
   const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
   return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+    token && (isWriterToken(token)),
   );
 }
 

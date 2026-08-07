@@ -1,0 +1,16 @@
+{
+  "//": "Register @miadi/voice-mcp beside the other Miadi MCP servers. Run from the repo so the workspace links resolve; @miadi/voice-client must be built first (pnpm --filter @miadi/voice-client build). MIADI_API_TOKEN_WRITER is the tier that can publish — a reader token answers 401 on every publish and works for every read. MW_API_URL is the CHRONICLE wheel on ilex over the ssh tunnel; mw.tail3b11eb.ts.net is Gaia's ceremony wheel and has been offline since 2026-07-29.",
+  "mcpServers": {
+    "miadi-voice": {
+      "command": "node",
+      "args": ["${$MIADI_SRC}/packages/voice-mcp/dist/index.js"],
+      "env": {
+        "MIADI_API_URL": "http://127.0.0.1:3335",
+        "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
+        "MIADI_CHRONICLE_ROOT": "${MIADI_CHRONICLE_ROOT}",
+        "MW_API_URL": "${MIADI_CHRONICLE_MW_URL}",
+        "ASSEMBLY_VOICE_AUDIO_DIR": "${MIADI_ASSEMBLY_VOICE_AUDIO_DIR}"
+      }
+    }
+  }
+}

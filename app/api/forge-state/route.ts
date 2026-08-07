@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { isWriterToken } from "@/lib/api-tokens"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -20,7 +21,7 @@ function validateToken(request: Request): boolean {
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
   // For forge state operations, require writer permission
-  return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+  return isWriterToken(token)
 }
 
 // GET endpoint to retrieve forge state

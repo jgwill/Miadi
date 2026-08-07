@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { buildStoryPrompt } from "./prompts"
+import { readerToken, writerToken } from "@/lib/api-tokens"
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ function getRedis() {
     get: async (key: string) => {
       // Use the same endpoint as the memory API
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory?key=${encodeURIComponent(key)}`, {
-        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
+        headers: { Authorization: `Bearer ${readerToken() ?? ""}` }
       })
       if (!response.ok) return null
       const data = await response.json()
@@ -30,7 +31,7 @@ function getRedis() {
       await fetch(url, {
         method: 'POST',
         headers: { 
-          Authorization: `Bearer ${process.env.ITERAX_TOKEN}`,
+          Authorization: `Bearer ${readerToken() ?? ""}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(value)
@@ -39,7 +40,7 @@ function getRedis() {
     scan: async (pattern: string) => {
       // Use the same endpoint as the memory API
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory/scan?pattern=${encodeURIComponent(pattern)}&count=70`, {
-        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
+        headers: { Authorization: `Bearer ${readerToken() ?? ""}` }
       })
       if (!response.ok) return []
       const data = await response.json()
@@ -190,7 +191,7 @@ async function generateStory(content: any, perspective: string, length: string) 
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+        'Authorization': `Bearer ${writerToken() ?? ""}`
       },
       body: JSON.stringify({
         modelId,

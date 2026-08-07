@@ -104,3 +104,7 @@ packages/foundations/manifest.json
 /___.sh
 app/**/*.code-workspace
 packages/**/*.code-workspace
+
+# asterion is a symlink to the standalone repo miadisabelle/asterion.
+# It lives at /workspace/repos/miadisabelle/asterion and is versioned there, not here.
+packages/asterion

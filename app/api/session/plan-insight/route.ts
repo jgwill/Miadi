@@ -7,7 +7,7 @@
  *
  * Part of the Mighty Eagle pattern — jgwill/Miadi#354.
  *
- * Auth: Authorization: Bearer <MCP_AUTH_TOKEN | EH_TOKEN>
+ * Auth: Authorization: Bearer <MIADI_API_TOKEN_READER | MIADI_API_TOKEN_WRITER>
  */
 
 import { NextRequest, NextResponse } from "next/server"
@@ -16,6 +16,7 @@ import { createHash, randomUUID } from "crypto"
 import { trace } from "@/lib/tracer"
 import { generatePerspective } from "@/lib/plan-insight/generatePerspective"
 import type { PlanInsightPayload, PlanInsightJob } from "@/lib/plan-insight/types"
+import { isReaderToken } from "@/lib/api-tokens"
 
 // ─── Redis ───────────────────────────────────────────────────────────────────
 
@@ -34,13 +35,7 @@ function validateToken(request: NextRequest): boolean {
   const authHeader = request.headers.get("authorization")
   if (!authHeader?.startsWith("Bearer ")) return false
   const token = authHeader.substring(7)
-  const expected =
-    process.env.MCP_AUTH_TOKEN || process.env.EH_TOKEN || process.env.THREEWAY_EH_TOKEN
-  if (!expected) {
-    console.warn("plan-insight: no auth token env var configured, allowing in non-production")
-    return process.env.NODE_ENV !== "production"
-  }
-  return token === expected
+  return isReaderToken(token)
 }
 
 // ─── Idempotency key ─────────────────────────────────────────────────────────

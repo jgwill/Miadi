@@ -6,7 +6,7 @@
         "mcp-remote",
         "https://heartily-optimum-bobcat.ngrok-free.app/",
         "--header",
-        "Authorization: Bearer ${EH_TOKEN}"
+        "Authorization: Bearer ${MIADI_API_TOKEN_WRITER}"
       ]
     }
   }

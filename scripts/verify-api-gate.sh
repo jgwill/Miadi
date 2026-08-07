@@ -7,7 +7,11 @@
 # tunnel. This script is what proves the gate closed that and broke nothing.
 #
 # Usage:  scripts/verify-api-gate.sh [public-base-url]
-# Reads MIADI_API_TOKEN / MIADI_API_TOKEN_WRITER from .env when not exported.
+# Reads MIADI_API_TOKEN_READER / MIADI_API_TOKEN_WRITER from .env when not exported.
+#
+# 2026-08-03: the portal's eight token names collapsed to two (lib/api-tokens.ts).
+# The browser mirror NEXT_PUBLIC_MIADI_API_TOKEN_READER is a THIRD, distinct
+# value that must never open a gated route — section 12 is what proves it.
 
 set -uo pipefail
 
@@ -16,7 +20,7 @@ LOCAL="http://localhost:3335"
 PUBLIC="${1:-https://heartily-optimum-bobcat.ngrok-free.app}"
 
 envval() { grep -E "^$1=" "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"'\r'; }
-TOKEN="${MIADI_API_TOKEN:-$(envval MIADI_API_TOKEN)}"
+TOKEN="${MIADI_API_TOKEN_READER:-$(envval MIADI_API_TOKEN_READER)}"
 WRITER="${MIADI_API_TOKEN_WRITER:-$(envval MIADI_API_TOKEN_WRITER)}"
 
 PASS=0; FAIL=0
@@ -33,7 +37,7 @@ check() { # check <expected> <label> <curl args...>
 }
 
 echo "── gate verification $(date -u +%Y-%m-%dT%H:%M:%SZ) ───────────────────────────"
-[ -n "$TOKEN" ] && echo "MIADI_API_TOKEN: present (${#TOKEN} chars)" || echo "MIADI_API_TOKEN: MISSING"
+[ -n "$TOKEN" ] && echo "MIADI_API_TOKEN_READER: present (${#TOKEN} chars)" || echo "MIADI_API_TOKEN_READER: MISSING"
 [ -n "$WRITER" ] && echo "MIADI_API_TOKEN_WRITER: present (${#WRITER} chars)" || echo "MIADI_API_TOKEN_WRITER: MISSING"
 
 echo
@@ -137,12 +141,12 @@ check 401 "public PUT /api/stc/steering (reader token)"   -X PUT  -H 'Content-Ty
       -H "Authorization: Bearer $TOKEN" -d '{}' "$PUBLIC/api/stc/steering"
 
 echo
-echo "12. The publicly documented reader token must NOT open a gated route"
-DOCTOK="$(envval ITERAX_TOKEN)"
+echo "12. The browser-shipped token must NOT open a gated route"
+DOCTOK="$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)"
 if [ -n "$DOCTOK" ]; then
-  check 401 "public /api/tide/herdr (ITERAX_TOKEN)" -H "Authorization: Bearer $DOCTOK" "$PUBLIC/api/tide/herdr"
+  check 401 "public /api/tide/herdr (NEXT_PUBLIC reader)" -H "Authorization: Bearer $DOCTOK" "$PUBLIC/api/tide/herdr"
 else
-  printf '  \033[33mSKIP\033[0m  %-52s ITERAX_TOKEN unset\n' "documented reader token must not pass"
+  printf '  \033[33mSKIP\033[0m  %-52s NEXT_PUBLIC reader unset\n' "browser token must not pass"
 fi
 
 echo
@@ -191,10 +195,12 @@ check 422 "a root with no stated reason is refused" -X POST -H 'Content-Type: ap
 
 echo
 echo "15. NO SECRET IN THE CLIENT BUNDLE — the leak that made sections 1-14 decorative"
-echo "   2026-07-29: ITERAX_TOKEN_WRITER was byte-identical to NEXT_PUBLIC_ITERAX_TOKEN,"
+echo "   2026-07-29: the writer token was byte-identical to the NEXT_PUBLIC token,"
 echo "   so Next inlined the WRITER token into 5 public chunks. Anyone could fetch it"
 echo "   and POST /api/tide/steer returned 200 with it. The gate was never the problem."
-for VAR in ITERAX_TOKEN_WRITER MIADI_API_TOKEN_WRITER MIADI_API_TOKEN THREEWAY_TOKEN GITHUB_WEBHOOK_SECRET; do
+# MIADI_API_TOKEN_READER is server-side only and must not appear either; the
+# NEXT_PUBLIC mirror is the one value that is allowed in the bundle.
+for VAR in MIADI_API_TOKEN_WRITER MIADI_API_TOKEN_READER GITHUB_WEBHOOK_SECRET; do
   VAL="$(envval "$VAR")"
   if [ -z "$VAL" ] || [ ${#VAL} -lt 12 ]; then
     printf '  \033[33mSKIP\033[0m  %-52s unset or too short\n' "$VAR not in bundle"
@@ -208,15 +214,20 @@ for VAR in ITERAX_TOKEN_WRITER MIADI_API_TOKEN_WRITER MIADI_API_TOKEN THREEWAY_T
   fi
 done
 # And the separation itself: a writer must never equal a token shipped to browsers.
-if [ "$(envval ITERAX_TOKEN_WRITER)" = "$(envval NEXT_PUBLIC_ITERAX_TOKEN)" ]; then
+if [ "$(envval MIADI_API_TOKEN_WRITER)" = "$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)" ]; then
   printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from NEXT_PUBLIC token"; FAIL=$((FAIL+1))
 else
   printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from NEXT_PUBLIC token"; PASS=$((PASS+1))
 fi
-if [ "$(envval ITERAX_TOKEN_WRITER)" = "$(envval ITERAX_TOKEN)" ]; then
-  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from the documented reader"; FAIL=$((FAIL+1))
+if [ "$(envval MIADI_API_TOKEN_WRITER)" = "$(envval MIADI_API_TOKEN_READER)" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "writer must differ from the reader"; FAIL=$((FAIL+1))
 else
-  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from the documented reader"; PASS=$((PASS+1))
+  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "writer differs from the reader"; PASS=$((PASS+1))
+fi
+if [ "$(envval MIADI_API_TOKEN_READER)" = "$(envval NEXT_PUBLIC_MIADI_API_TOKEN_READER)" ]; then
+  printf '  \033[31mFAIL\033[0m  %-52s identical\n' "server reader must differ from browser token"; FAIL=$((FAIL+1))
+else
+  printf '  \033[32mPASS\033[0m  %-52s distinct\n' "server reader differs from browser token"; PASS=$((PASS+1))
 fi
 
 echo

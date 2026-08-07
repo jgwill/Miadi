@@ -187,6 +187,16 @@ export interface TideHerdrSendKeysResult {
   target: string
   /** Durable pane label this target was resolved from, when label→id resolution ran. */
   pane_label?: string
+  /**
+   * The herdr SESSION this target lives in, when one was named.
+   *
+   * herdr pane ids are session-scoped and the CLI reaches `default` when no
+   * session is given — so a plan without this field is an address that resolves
+   * to whichever pane happens to wear that id in `default`. Carried on the
+   * result (and prefixed into the argv below as `--session <name>`) so the
+   * previewed command and the executed command are the same command.
+   */
+  session?: string
   /** The literal text typed into the pane. */
   message: string
   /** Whether a real Enter key was sent after the literal text. */

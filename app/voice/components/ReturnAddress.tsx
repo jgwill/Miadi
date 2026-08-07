@@ -66,8 +66,16 @@
  * warning badge would fire on 100% of steerable cards and be furniture by
  * tomorrow — a caveat that never varies carries no information.
  *
- * So the **first word of the address line is the verdict**: `unverified` today,
- * `verified` once the publish route can stamp what it checked. Fixed slot, plain
+ * *(2026-08-05: the publish route now probes the live multiplexer and refuses an
+ * address that is not in it, so `attested` DOES vary — but it proves the pane
+ * exists, not who occupies it. The verdict therefore has three values, not two:
+ * `unverified`, `pane live`, and `verified` — the last still unspent, waiting on
+ * an occupancy check. `occupantId` is recorded on every origin and compared by
+ * nothing.)*
+ *
+ * So the **first word of the address line is the verdict**: `unverified` when
+ * nothing was checked, `pane live` when the portal found the pane, `verified`
+ * once occupancy itself can be stamped. Fixed slot, plain
  * lowercase, one step brighter than the address it qualifies. One word, same place
  * every time — no legend to remember, no glyph to decode, and it reads identically
  * to a thumb in the sun and to a screen reader. The second carrier is grammar:
@@ -202,7 +210,19 @@ export default function ReturnAddress({
   // a stranger's terminal while every field looks correct. Printed separately
   // whenever they disagree.
   const split = Boolean(origin.muxUser && origin.muxUser !== origin.user);
-  const verified = origin.attested === "server";
+  // THREE STATES, NOT TWO (2026-08-05). The publish route now probes the live
+  // multiplexer and refuses an address that is not in it, so a card that exists
+  // has had its pane SEEN. That is a real fact and the verdict must say so —
+  // but it is not the same fact as "this persona is the one sitting in it".
+  // Nothing checks occupancy yet; `occupantId` is recorded and never compared.
+  //
+  // So `verified` stays unspent, reserved for the day occupancy is proven, and
+  // the middle state gets its own words. Collapsing it into `verified` would
+  // repeat the exact error this probe was built to end — a card asserting more
+  // than anyone checked — only in the flattering direction.
+  const paneSeen = origin.attested === "server" || origin.verification?.state === "live";
+  const verified = false; // reserved: no occupancy attestation exists yet
+  const verdict = verified ? "verified" : paneSeen ? "pane live" : "unverified";
 
   return (
     <div className="flex flex-col gap-1">
@@ -227,9 +247,7 @@ export default function ReturnAddress({
             </span>
           </span>
           <Quiet>
-            <span className="font-medium text-slate-300">
-              {verified ? "verified" : "unverified"}
-            </span>
+            <span className="font-medium text-slate-300">{verdict}</span>
             {" · claims "}
             <Token>
               {origin.user}@{origin.host}
@@ -265,7 +283,12 @@ export default function ReturnAddress({
           of misreading this field is text landing in a stranger's terminal, and
           the cockpit this link opens auto-peeks 40 live screen lines, so "read the
           screen" is an instruction with a surface already waiting to satisfy it. */}
-      {verified ? null : (
+      {verified ? null : paneSeen ? (
+        <Quiet>
+          The portal found this pane. Nothing has confirmed {personaName} is the one in it —
+          read the screen before you send.
+        </Quiet>
+      ) : (
         <Quiet>
           Nothing has confirmed this pane is {personaName}&rsquo;s. Read the screen before you
           send.

@@ -6,13 +6,18 @@ import Link from 'next/link';
 import { getManifest } from '@/app/chronicle/lib/getManifest';
 import { enrichManifest } from '@/app/chronicle/lib/inference';
 import {
+  extractChronicleUris,
   isMiadiChronicleUri,
   parseMiadiChronicleUri,
   transformDirectives,
 } from '@/app/chronicle/lib/dsl';
 import { resolveChronicleRef } from '@/app/chronicle/lib/resolveRef';
+import { isInventoryRef, inventoryEpisodeSegments } from '@/app/chronicle/lib/inventoryRef';
+import { loadEpisodeInventory, type EpisodeInventory } from '@/app/chronicle/lib/inventory';
 import type { ChronicleEntryView } from '@/app/chronicle/lib/types';
+import type { ParsedChronicleUri } from '@/app/chronicle/lib/dsl';
 import { ChronicleRef } from '../components/ChronicleRef';
+import { ChronicleInventory } from '../components/ChronicleInventory';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +48,22 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
       // Missing/unreadable chronicle root (e.g. a host without the vessel):
       // an empty catalog degrades every reference to an unresolved chip
       // instead of failing the page.
+    }
+  }
+
+  // Inventory references (SPEC §7) need per-request async loading — the `a`
+  // override below is synchronous, so both layers (vessel census + wheel)
+  // are gathered here, keyed by the EPISODE resolved for each inventory URI.
+  // References the text-level scan misses degrade to a chip, never an error.
+  const resolveForInventory = (parsed: ParsedChronicleUri) =>
+    resolveChronicleRef({ ...parsed, segments: inventoryEpisodeSegments(parsed) }, entries);
+  const inventories = new Map<string, EpisodeInventory>();
+  for (const uri of extractChronicleUris(content)) {
+    const parsed = parseMiadiChronicleUri(uri);
+    if (!parsed || !isInventoryRef(parsed)) continue;
+    const target = resolveForInventory(parsed).target;
+    if (target.resolved && target.name && !inventories.has(target.name)) {
+      inventories.set(target.name, await loadEpisodeInventory(target.name));
     }
   }
 
@@ -87,6 +108,20 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
               if (isMiadiChronicleUri(href)) {
                 const parsed = parseMiadiChronicleUri(href!);
                 if (parsed) {
+                  if (isInventoryRef(parsed)) {
+                    const resolution = resolveForInventory(parsed);
+                    return (
+                      <ChronicleInventory
+                        parsed={parsed}
+                        resolution={resolution}
+                        inventory={
+                          resolution.target.name
+                            ? inventories.get(resolution.target.name)
+                            : undefined
+                        }
+                      />
+                    );
+                  }
                   return (
                     <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>
                       {children}

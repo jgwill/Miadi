@@ -42,7 +42,7 @@ export class PdeEngine {
    * Parse an LLM response text into DecompositionResult, persist it,
    * and optionally send to Miadi webhook.
    * 
-   * @param sendToMiadiFlag - Override webhook behavior. Default: true when PDE_MIADI_WEBHOOK is set.
+   * @param sendToMiadiFlag - Override webhook behavior. Default: true (URL derives from MIADI_PDE_WEBHOOK or the backend).
    */
   parseAndStore(
     llmResponse: string,
@@ -57,12 +57,13 @@ export class PdeEngine {
     const dir = workdir || this.defaultWorkdir;
     const stored = saveDecomposition(dir, id, originalPrompt, result, opts);
 
-    // Fire-and-forget webhook dispatch
-    const webhookUrl = process.env.PDE_MIADI_WEBHOOK;
-    const shouldSend = sendToMiadiFlag ?? (webhookUrl !== undefined && webhookUrl !== '');
-    if (shouldSend && webhookUrl) {
-      sendToMiadi(webhookUrl, stored, dir).catch((err) => {
-        console.error(`[pde-webhook] Failed to send to Miadi: ${err instanceof Error ? err.message : String(err)}`);
+    // Webhook dispatch. The URL now derives from the backend when unset, so
+    // the send is opt-OUT rather than dependent on one loose env var nobody set
+    // — which is why the receiver ran for months with no producer.
+    const shouldSend = sendToMiadiFlag ?? true;
+    if (shouldSend) {
+      sendToMiadi(stored, dir).then((res) => {
+        if (!res.ok) console.error(`[pde-webhook] ${res.url}: ${res.error}`);
       });
     }
 

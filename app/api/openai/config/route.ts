@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { getAllModelConfigs, getModelConfig, saveModelConfig, deleteModelConfig } from "@/lib/openai-config"
 import type { OpenAIModelConfig } from "@/types/openai-config"
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -23,10 +24,10 @@ function validateToken(request: Request, requireWriter = false): boolean {
 
   if (requireWriter) {
     // For operations that require writer access, check against the writer token
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return isWriterToken(token)
   } else {
     // For read operations, check against either token (writers can also read)
-    return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return isReaderToken(token)
   }
 }
 

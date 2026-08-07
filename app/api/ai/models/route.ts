@@ -1,4 +1,5 @@
 import { getModels, getModelById } from "@/lib/models-config"
+import { isWriterToken } from "@/lib/api-tokens"
 
 // Validate the token (require writer token)
 function validateWriterToken(request: Request): boolean {
@@ -14,7 +15,7 @@ function validateWriterToken(request: Request): boolean {
   const token = authHeader.substring(7) // Remove "Bearer " prefix
 
   // For AI operations, require writer permission
-  return token === process.env.ITERAX_TOKEN_WRITER
+  return isWriterToken(token)
 }
 
 export async function GET(request: Request) {

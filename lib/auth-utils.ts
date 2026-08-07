@@ -1,3 +1,4 @@
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 // Shared authentication utilities for Node.js API routes
 
 export function validateToken(request: Request, requireWriter: boolean = false): boolean {
@@ -15,13 +16,11 @@ export function validateToken(request: Request, requireWriter: boolean = false):
   // Check token based on requirements
   if (requireWriter) {
     // Writer operations: accept ITERAX_TOKEN_WRITER or THREEWAY_TOKEN
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return isWriterToken(token)
   } else {
     // Read operations: accept reader, writer, or threeway tokens
     return (
-      token === process.env.ITERAX_TOKEN_READER ||
-      token === process.env.ITERAX_TOKEN_WRITER ||
-      token === process.env.THREEWAY_TOKEN
+      isReaderToken(token)
     )
   }
 }

@@ -100,11 +100,11 @@ Under `app/api/honcho/`:
 
 Bearer token, validated by `lib/auth-utils.ts` `validateToken`:
 
-- **Reads** accept `ITERAX_TOKEN_READER`, `ITERAX_TOKEN_WRITER`, or `THREEWAY_TOKEN`.
-- **Writes** accept `ITERAX_TOKEN_WRITER` or `THREEWAY_TOKEN` only.
+- **Reads** accept `MIADI_API_TOKEN_READER` or `MIADI_API_TOKEN_WRITER`.
+- **Writes** accept `MIADI_API_TOKEN_WRITER` only.
 
 The MCP server holds no Honcho SDK; its tools proxy through these platform
-routes, choosing a bearer of `ITERAX_TOKEN_WRITER || THREEWAY_TOKEN || EH_TOKEN`
+routes, choosing a bearer of `MIADI_API_TOKEN_WRITER`
 (`mcp_server/src/tools/honcho-tools.ts`).
 
 ---

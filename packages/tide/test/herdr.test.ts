@@ -119,13 +119,14 @@ test("buildSendKeysPlan (tmux) stays byte-for-byte pre-0.2.0: no multiplexer key
   assert.deepEqual(plan.literal_command, ["send-keys", "-l", "-t", "%56", "hello"])
 })
 
-test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys Enter", async () => {
+test("sendKeys dispatches on multiplexer:'herdr' — send-text then send-keys Enter twice (paste-staging contract)", async () => {
   const { calls, runner } = recordingRunner(() => "")
   const result = await sendKeys("1-2", "deploy now", { multiplexer: "herdr", runner, gate: openGate })
 
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 3)
   assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "1-2", "deploy now"])
   assert.deepEqual(calls[1], ["herdr", "pane", "send-keys", "1-2", "Enter"])
+  assert.deepEqual(calls[2], ["herdr", "pane", "send-keys", "1-2", "Enter"])
   assert.equal(result.multiplexer, "herdr")
   assert.equal(result.target, "1-2")
   assert.equal(result.submitted, true)
@@ -737,5 +738,84 @@ test("a failing submit step names the step and leaves the literal text typed", a
     (err: unknown) =>
       err instanceof TideError &&
       /submitting Enter; literal text was typed but left unsubmitted/.test(err.message),
+  )
+})
+
+// ── The session is part of the address (2026-08-05) ─────────────────────────
+//
+// Paid for by a live card. `cf66ab5d` was published from a herdr pane and the
+// portal's Steer button answered "that pane is gone — nothing was typed" while
+// the pane was alive and printing. Nothing was gone: every verb in this module
+// invoked `herdr` bare, which reaches the `default` session and only that one,
+// so a session-scoped id from anywhere else was asked of the wrong session.
+//
+// These tests pin the argv, because the argv IS the bug: a session carried in a
+// field but not in the command line is a session that was never used.
+
+test("a named session prefixes --session on BOTH send-keys legs", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  const result = await sendKeys("w1:p2", "deploy now", {
+    multiplexer: "herdr",
+    session: "stcbot",
+    runner,
+    gate: openGate,
+  })
+
+  assert.deepEqual(calls[0], ["herdr", "--session", "stcbot", "pane", "send-text", "w1:p2", "deploy now"])
+  assert.deepEqual(calls[1], ["herdr", "--session", "stcbot", "pane", "send-keys", "w1:p2", "Enter"])
+  assert.equal(result.multiplexer === "herdr" && result.session, "stcbot")
+})
+
+test("no session keeps the historical argv byte-for-byte (default session)", async () => {
+  const { calls, runner } = recordingRunner(() => "")
+  const result = await sendKeys("w1:p2", "hello", { multiplexer: "herdr", runner, gate: openGate })
+
+  assert.deepEqual(calls[0], ["herdr", "pane", "send-text", "w1:p2", "hello"])
+  assert.equal("session" in result, false)
+})
+
+test("the previewed argv and the executed argv carry the same session", async () => {
+  // A plan that shows one command and runs another is how a human verifies the
+  // wrong thing and concludes the right thing.
+  const plan = buildHerdrSendKeysPlan("w1:p2", "hello", true, undefined, "stcbot")
+  const { calls, runner } = recordingRunner(() => "")
+  await sendKeys("w1:p2", "hello", { multiplexer: "herdr", session: "stcbot", runner, gate: openGate })
+
+  assert.deepEqual(plan.literal_command, calls[0].slice(1))
+  assert.deepEqual(plan.submit_command, calls[1].slice(1))
+})
+
+test("the liveness probe asks the SAME session the keys would go to", async () => {
+  // The refusal William saw came from this probe. It must not ask `default`
+  // about an id scoped elsewhere, or a live pane reports itself dead.
+  const { calls, runner } = recordingRunner((args) =>
+    args.includes("list") ? json(paneList) : "",
+  )
+  // Deliberately NOT `openGate`: that one answers the liveness question itself,
+  // which is the question under test. This gate answers the other two and lets
+  // the real `herdr pane list` probe run.
+  const probingGate = trustSteerGateProbes({
+    readPosture: () => ({ mode: "controller" as const, source: "test" }),
+    isInteractive: () => true,
+    env: {},
+  })
+  await sendKeysViaHerdr("1-2", "hello", { session: "stcbot", runner, gate: probingGate })
+  const listCall = calls.find((c) => c.includes("list"))
+  assert.deepEqual(listCall, ["herdr", "--session", "stcbot", "pane", "list"])
+})
+
+test("a herdr read is session-scoped too — a peek must not ask default", async () => {
+  const { calls, runner } = recordingRunner(() => "screen text")
+  await peek("w1:p2", 12, { multiplexer: "herdr", session: "stcbot", runner })
+  assert.equal(calls[0][0], "herdr")
+  assert.deepEqual(calls[0].slice(1, 3), ["--session", "stcbot"])
+})
+
+test('sendKeys refuses "session" on the tmux path rather than ignoring it', async () => {
+  // tmux pane ids are server-global, so a session is not needed there — and
+  // silently accepting one would be the same shape of lie this file just fixed.
+  await assert.rejects(
+    () => sendKeys("56", "hello", { session: "stcbot", gate: openGate }),
+    (err: unknown) => err instanceof TideError && /herdr-only/.test((err as Error).message),
   )
 })

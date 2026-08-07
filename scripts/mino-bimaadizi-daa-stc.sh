@@ -211,13 +211,13 @@ REDIS_KEY="stc:${REPO_FULL_NAME//\//:}:${BOT_NAME}:${ISSUE_NUMBER}"
 
 # /api/memory requires a writer token; without it this call returned 401 and the
 # state was silently lost. Resolve the token the same way scripts/stc-triage-key.sh does.
-MEM_TOKEN="${ITERAX_TOKEN_WRITER:-}"
+MEM_TOKEN="${MIADI_API_TOKEN_WRITER:-}"
 if [ -z "$MEM_TOKEN" ] && [ -f "$REPO_ROOT/.env" ]; then
-  MEM_TOKEN=$(grep -E '^ITERAX_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+  MEM_TOKEN=$(grep -E '^MIADI_API_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
 fi
 
 if [ -z "$MEM_TOKEN" ]; then
-  echo "   ⚠️ No ITERAX_TOKEN_WRITER — skipping memory store for $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "   ⚠️ No MIADI_API_TOKEN_WRITER — skipping memory store for $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
 else
   MEM_CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -X POST "http://localhost:3335/api/memory" \
     -H "Content-Type: application/json" \

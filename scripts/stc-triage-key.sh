@@ -12,7 +12,13 @@
 #
 # Example:
 #   scripts/stc-triage-key.sh stc:triage:jgwill-dummass:stcissue:29 \
-#     '{"verdict":"enhancement","next_step":"open scoped issue","confidence":0.8}'
+#     '{"verdict":"enhancement","chartId":"chart_1785900000000","next_step":"open scoped issue","confidence":0.8}'
+#
+# chartId: the steering prompt now carries the chart the pipeline drafted for
+# this mention ({{chartId}}) — carry it into the verdict JSON so the 7-day
+# Redis key and the durable chart store stay linked by one identifier.
+# Architecture-class verdicts add "delegate_to":"mia"; the platform re-steers
+# to that seat with the same chartId (config/stc-steering.json classRoutes).
 #
 # Ref: jgwill/Miadi#549
 
@@ -41,17 +47,17 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 BASE_URL="${MIADI_BASE_URL:-http://127.0.0.1:3335}"
 
 # Resolve the writer token: environment first, then the repo .env, then /src/_env.sh.
-TOKEN="${ITERAX_TOKEN_WRITER:-}"
+TOKEN="${MIADI_API_TOKEN_WRITER:-}"
 if [ -z "$TOKEN" ] && [ -f "$REPO_ROOT/.env" ]; then
-  TOKEN=$(grep -E '^ITERAX_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+  TOKEN=$(grep -E '^MIADI_API_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
 fi
 if [ -z "$TOKEN" ] && [ -f /src/_env.sh ]; then
   # shellcheck disable=SC1091
-  TOKEN=$( . /src/_env.sh 2>/dev/null; printf '%s' "${ITERAX_TOKEN_WRITER:-} " | tr -d ' ' )
+  TOKEN=$( . /src/_env.sh 2>/dev/null; printf '%s' "${MIADI_API_TOKEN_WRITER:-} " | tr -d ' ' )
 fi
 
 if [ -z "$TOKEN" ]; then
-  echo "no ITERAX_TOKEN_WRITER available — cannot write '$KEY'" >&2
+  echo "no MIADI_API_TOKEN_WRITER available — cannot write '$KEY'" >&2
   echo "  export it, or add it to $REPO_ROOT/.env" >&2
   exit 1
 fi

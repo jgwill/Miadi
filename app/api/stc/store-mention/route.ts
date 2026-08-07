@@ -7,6 +7,7 @@ import { requireMiadiAuth } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
 import type { STCBotName } from '@/lib/stc-bot-detector';
+import { isWriterToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -63,7 +64,7 @@ const MENTION_TTL_SECONDS = Number.parseInt(process.env.STC_MENTION_TTL || '7776
  *
  * The only live caller is `.github-hooks/stc`, whose curl runs backgrounded with
  * output discarded — so a 401 here would be invisible. It must send the header;
- * `ITERAX_TOKEN_WRITER` is already in the environment the hook inherits.
+ * `MIADI_API_TOKEN_WRITER` is already in the environment the hook inherits.
  *
  * Ref: jgwill/Miadi#556
  */
@@ -71,7 +72,7 @@ function isAuthorizedWriter(request: NextRequest): boolean {
   const authHeader = request.headers.get('authorization');
   const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
   return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+    token && (isWriterToken(token)),
   );
 }
 

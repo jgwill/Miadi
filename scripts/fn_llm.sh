@@ -122,7 +122,7 @@ export SESSION_ROOT_DIR="/src/_sessiondata"
 
 # Call the Threeway Event Hub webhook with JSON payload
 # Usage: _threeway_eh_call_webhook <endpoint> <json_payload>
-# Environment: THREEWAY_EH_API_URL, THREEWAY_EH_TOKEN
+# Environment: THREEWAY_EH_API_URL, MIADI_API_TOKEN_READER
 _threeway_eh_call_webhook() {
     local _endpoint="$1"
     local _payload="$2"
@@ -131,8 +131,8 @@ _threeway_eh_call_webhook() {
         echo "Warning: THREEWAY_EH_API_URL not set, skipping webhook call" >&2
         return 1
     fi
-    if [ -z "$THREEWAY_EH_TOKEN" ]; then
-        echo "Warning: THREEWAY_EH_TOKEN not set, skipping webhook call" >&2
+    if [ -z "$MIADI_API_TOKEN_READER" ]; then
+        echo "Warning: MIADI_API_TOKEN_READER not set, skipping webhook call" >&2
         return 1
     fi
     
@@ -140,7 +140,7 @@ _threeway_eh_call_webhook() {
     
     curl -s -X POST "$_url" \
         -H "Content-Type: application/json" \
-        -H "Authorization: Bearer $THREEWAY_EH_TOKEN" \
+        -H "Authorization: Bearer $MIADI_API_TOKEN_READER" \
         -d "$_payload" 2>/dev/null || {
         echo "Warning: Webhook call to $_url failed" >&2
         return 1
@@ -399,7 +399,7 @@ newsessionuuid() {
     _dirs_json="$_dirs_json]"
     
     # Call the webhook (non-blocking, background)
-    if [ -n "$THREEWAY_EH_API_URL" ] && [ -n "$THREEWAY_EH_TOKEN" ]; then
+    if [ -n "$THREEWAY_EH_API_URL" ] && [ -n "$MIADI_API_TOKEN_READER" ]; then
         _threeway_eh_newsession "$_session_id" "$_namespace" "$_claude_prompt" "$_mcp_json" "$_dirs_json" "$_executed_in_folder" "$_session_launcher" "$_session_dir" &
         echo "📡 Session event sent to event hub"
     fi

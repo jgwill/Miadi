@@ -68,7 +68,12 @@ inquiry-weave status  --episode <ref> [--json]
 inquiry-weave register --episode <ref> [--dry-run]
 \`\`\`
 
-## Story library (cycle three seam)
+## The two catalogs (cycle three seam)
+
+\`\`\`bash
+inquiry-weave catalog [--chronicle-root <dir>] [--series <name>] [--json]
+inquiry-weave stories [--stories-root <dir>] [--json]
+\`\`\`
 
 The published-story shelf is enumerated from \`MIADI_STORIES_ROOT\` (default
 \`/home/mia/Documents/Twine/Stories\`) into a StoryLibraryManifest; episode
@@ -76,6 +81,16 @@ identity is parsed from shelf names (\`Episode_040...\`, \`Episode-044-...\`)
 and joined onto chronicle entries as their book forms. Identity rule for
 published books: IFID first, story name second, never pid — the published
 HTML is a render, never a record.
+
+Both subcommands are read-only. \`stories\` prints, on its own line, how many
+shelf entries carry no episode number — those are attached to no episode by
+\`linkStoryForms\` and are therefore reachable from no episode room. Read that
+line as a finding.
+
+**Ownership of the chronicle→book edge.** \`@miadi/episodic-memory-schema\`
+declares it; \`@miadi/inquiry-weave\` enumerates and relates it and never
+authors a story; \`packages/passages\` derives a book from a vessel; the
+\`/chronicle\` surface renders it and scrapes nothing.
 
 ## Environment
 

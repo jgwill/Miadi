@@ -1,6 +1,6 @@
 {
-  "name": "miadi-code",
-  "version": "0.1.4",
+  "name": "@miadi/code",
+  "version": "0.1.5",
   "description": "Miadi terminal agent: Three-Universe narrative intelligence with multi-engine support (Gemini, Claude, Ollama) and coaia-narrative MCP integration.",
   "bin": {
     "miadi-code": "dist/index.js",
@@ -31,6 +31,9 @@
   "dependencies": {
     "@langchain/core": "^0.3.0",
     "@langchain/langgraph": "^0.2.0",
+    "@miadi/episodic-memory-schema": "^0.7.1",
+    "@miadi/hooks-core": "^0.5.0",
+    "@miadi/node-service-kit": "^0.1.1",
     "@modelcontextprotocol/sdk": "0.6.1",
     "ava-langchain-narrative-tracing": "^0.1.1",
     "ava-langchain-prompt-decomposition": "^0.1.1",
@@ -38,12 +41,13 @@
     "ava-langgraph-narrative-intelligence": "^0.1.1",
     "ava-langgraph-prompt-decomposition-engine": "^0.1.1",
     "chalk": "^5.3.0",
-    "coaia-narrative": "^0.10.1",
+    "coaia-narrative": "^0.16.0",
     "coaia-visualizer": "^1.4.3",
     "commander": "^12.0.0",
     "enquirer": "^2.4.1",
     "ioredis": "^5.4.0",
     "langfuse": "^3.0.0",
+    "mia-co": "^0.14.2",
     "ora": "^8.0.0",
     "uuid": "^10.0.0"
   },

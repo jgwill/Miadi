@@ -17,8 +17,15 @@ export function SiteChrome({ children, forgeState }: SiteChromeProps) {
   // A voice room is a destination, not a page inside the site. Suppressing the
   // two chrome bars reclaims ~100px on a 664px phone viewport — 15% of the
   // screen — for one line, using the pattern /v already established.
+  // /tide joins them 2026-08-02: the cockpit is the same kind of destination —
+  // opened to work in, never navigated through — and on a phone it was paying
+  // ~100px for bars it does not use. Its own back link ("← tide docs") already
+  // carries the way out.
   const isViewerRoute =
-    pathname === "/v" || pathname.startsWith("/v/") || /^\/voice\/[^/]+$/.test(pathname)
+    pathname === "/v" ||
+    pathname.startsWith("/v/") ||
+    pathname === "/tide" ||
+    /^\/voice\/[^/]+$/.test(pathname)
 
   return (
     <ThemeProvider>

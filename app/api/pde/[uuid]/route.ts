@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import { getPdeWithValidation } from "@/lib/pde-redis"
+import { isReaderToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -17,12 +18,7 @@ function validateToken(request: NextRequest): boolean {
   const authHeader = request.headers.get("authorization")
   if (!authHeader || !authHeader.startsWith("Bearer ")) return false
   const token = authHeader.substring(7)
-  const expectedToken = process.env.THREEWAY_EH_TOKEN || process.env.EH_TOKEN
-  if (!expectedToken) {
-    console.warn("Auth token not configured, skipping auth in non-production")
-    return process.env.NODE_ENV !== "production"
-  }
-  return token === expectedToken
+  return isReaderToken(token)
 }
 
 export async function GET(

@@ -39,8 +39,11 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { uuid: string } }
 ) {
-  return trace('rag.status', async (span) => {
-    try {
+  // lib/tracer.ts trace() is a fire-and-forget logger, not a span wrapper.
+  // Called as one, the handler body never ran and this route answered 500 with
+  // an empty body. The body now runs directly; trace() logs beside it.
+  const traceAttrs: Record<string, unknown> = {};
+  try {
       const { uuid } = params;
       
       if (!uuid || !uuid.startsWith('rag-')) {
@@ -75,10 +78,9 @@ export async function GET(
         : { progress: 0, currentPhase: 'unknown', message: '' };
       
       // Log to span
-      span.setAttribute('rag.uuid', uuid);
-      span.setAttribute('rag.status', status.status);
-      span.setAttribute('rag.progress', progress.progress);
-      
+      traceAttrs['rag.uuid'] = uuid;
+      traceAttrs['rag.status'] = status.status;
+      traceAttrs['rag.progress'] = progress.progress;
       // Build response
       const response = {
         uuid,
@@ -101,15 +103,16 @@ export async function GET(
       
     } catch (error: any) {
       console.error('RAG status error:', error);
-      span.setAttribute('error', true);
-      span.setAttribute('error.message', error.message);
-      
+      traceAttrs['error'] = true;
+      traceAttrs['error.message'] = error.message;
       return NextResponse.json(
         { error: 'Failed to retrieve RAG status', details: error.message },
         { status: 500 }
       );
     }
-  });
+  finally {
+    trace('rag.status', traceAttrs);
+  }
 }
 
 // ============================================================================

@@ -1,9 +1,55 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { HERDR_ACCENT } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
+
+/**
+ * Inspector CSS, injected ONCE by app/tide/page.tsx alongside PANE_CARD_CSS.
+ * Breakpoint 760px is shared with the page: below it this panel is rendered
+ * inside a bottom sheet (`.tide-detail`), which is the scroll container the
+ * sticky header here sticks to.
+ *
+ * Everything the phone needs that an inline style cannot express lives here:
+ * media queries, `-webkit-overflow-scrolling`, and the 16px input rule that
+ * stops iOS Safari zooming the page when the steer box takes focus.
+ */
+export const PANE_INSPECTOR_CSS = `
+.tide-inspector { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; overflow: hidden; font-family: monospace; }
+.tide-inspector__head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #2a2a2a; background: #141414; }
+.tide-inspector__body { padding: 14px 16px; }
+.tide-copyrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 14px; border-bottom: 1px solid #1f1f1f; background: #161616; }
+.tide-scrollback {
+  background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;
+  padding: 10px 12px;
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.tide-peek { margin: 0; font-size: 11px; line-height: 1.55; color: #d0d0d0; white-space: pre; }
+.tide-peek--wrap { white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 760px) {
+  /* Inside the sheet the panel is the sheet — its own frame would double the
+     border, and its \`overflow: hidden\` would make the sticky header inert
+     (an overflow container that cannot scroll never scrolls its sticky child). */
+  .tide-inspector { border: none; border-radius: 0; background: transparent; overflow: visible; }
+  .tide-inspector__head { position: sticky; top: 26px; z-index: 2; padding: 8px 12px; gap: 8px; }
+  .tide-inspector__body { padding: 12px; }
+  .tide-copyrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 6px 12px; }
+  .tide-copyrow::-webkit-scrollbar { display: none; }
+  .tide-copychip { flex: 0 0 auto; min-height: 44px; padding: 0 12px; font-size: 12px; }
+  .tide-inspector__tap { min-height: 44px; }
+  /* Scrollback is the headline on a phone: give it the room, keep the steer box
+     reachable by thumb underneath. */
+  .tide-scrollback { max-height: 46vh; max-height: 46dvh; padding: 8px 10px; }
+  /* < 16px in a focused field is what makes iOS Safari zoom the whole page. */
+  .tide-steer-input { font-size: 16px !important; }
+  .tide-steer-opt { min-height: 44px; }
+}
+`
 
 /**
  * What the inspector points at — one tmux pane or one herdr pane. The two id
@@ -78,28 +124,43 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Small copy-to-clipboard chip that flashes "copied" feedback. */
+/**
+ * Small copy-to-clipboard chip that flashes its result.
+ *
+ * Three states, not two. `copyText` already had a failure return that nothing
+ * read: on a phone over a non-secure origin the clipboard API is absent AND the
+ * execCommand fallback is blocked, so a tap did nothing and said nothing. A
+ * silent no-op reads as "copied" to the person holding the phone, which is the
+ * same species of lie as a 401 rendered as an empty list. It says so now.
+ */
 function CopyChip({ label, value, title }: { label: string; value: string | undefined; title?: string }) {
-  const [done, setDone] = useState(false)
+  const [state, setState] = useState<"idle" | "done" | "failed">("idle")
   if (!value) return null
+  const done = state === "done"
+  const failed = state === "failed"
+  const tone = done ? "#4a9e5c" : failed ? "#ef4444" : null
   return (
     <button
+      className="tide-copychip"
       title={title ?? value}
       onClick={async () => {
-        if (await copyText(value)) {
-          setDone(true)
-          setTimeout(() => setDone(false), 1200)
-        }
+        const ok = await copyText(value)
+        setState(ok ? "done" : "failed")
+        setTimeout(() => setState("idle"), ok ? 1600 : 2600)
       }}
       style={{
-        background: done ? "#4a9e5c22" : "#1a1a1a",
-        border: `1px solid ${done ? "#4a9e5c80" : "#333"}`,
-        color: done ? "#4a9e5c" : "#959595",
+        display: "inline-flex", alignItems: "center", justifyContent: "center",
+        background: tone ? `${tone}22` : "#1a1a1a",
+        border: `1px solid ${tone ? `${tone}80` : "#333"}`,
+        color: tone ?? "#959595",
         borderRadius: 6, padding: "3px 9px", cursor: "pointer",
         fontFamily: "monospace", fontSize: 11, whiteSpace: "nowrap",
+        transition: "background .15s, border-color .15s, color .15s",
       }}
     >
-      {done ? "✓ copied" : `⧉ ${label}`}
+      <span aria-live="polite">
+        {done ? "✓ copied" : failed ? "copy blocked" : `⧉ ${label}`}
+      </span>
     </button>
   )
 }
@@ -117,6 +178,28 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   const [peek, setPeek] = useState<PeekData | HerdrPeekData | null>(null)
   const [peekLoading, setPeekLoading] = useState(false)
   const [peekError, setPeekError] = useState<string | null>(null)
+  // Soft wrap defaults ON — that is the behaviour this panel already had. OFF
+  // is for TUI output whose columns only line up unwrapped; the horizontal
+  // scroll it produces is contained by `.tide-scrollback`, never by the page.
+  const [wrapPeek, setWrapPeek] = useState(true)
+
+  // Stick-to-bottom. A terminal's newest line is the one you came for, and the
+  // container used to open scrolled to the OLDEST of forty. It follows the tail
+  // on every refresh UNLESS the reader has scrolled up — then it holds position,
+  // because yanking someone away from the line they are reading is worse than
+  // making them scroll back down.
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const stickToBottom = useRef(true)
+  const onPeekScroll = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 28
+  }, [])
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !stickToBottom.current) return
+    el.scrollTop = el.scrollHeight
+  }, [peek, wrapPeek])
 
   const [message, setMessage] = useState("")
   const [submitEnter, setSubmitEnter] = useState(true)
@@ -150,6 +233,8 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
     setPeek(null)
     setSteerResult(null)
     setSteerError(null)
+    // A new pane is a new tail to follow, whatever the last one's scroll was.
+    stickToBottom.current = true
     loadPeek()
   }, [paneParam, loadPeek])
 
@@ -211,15 +296,9 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
   const resultBin = steerResult?.result.multiplexer === "herdr" ? "herdr" : "tmux"
 
   return (
-    <div style={{
-      background: "#1a1a1a", border: "1px solid #333", borderRadius: 12,
-      overflow: "hidden", fontFamily: "monospace",
-    }}>
+    <div className="tide-inspector">
       {/* Header */}
-      <div style={{
-        display: "flex", alignItems: "center", gap: 10, padding: "10px 14px",
-        borderBottom: "1px solid #2a2a2a", background: "#141414",
-      }}>
+      <div className="tide-inspector__head">
         <span style={{ fontSize: 13, fontWeight: 700, color: accent }}>{displayId}</span>
         {target.kind === "tmux" && (
           <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />
@@ -230,19 +309,20 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             background: `${HERDR_ACCENT}18`, border: `1px solid ${HERDR_ACCENT}55`, color: HERDR_ACCENT,
           }}>{target.pane.label}</span>
         )}
-        <span style={{ color: "#555", fontSize: 11, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{target.pane.cwd ?? ""}</span>
-        <button onClick={onClose} style={{
+        {/* `minWidth: 0` is what lets this actually ellipsize — a flex item's
+            default min-width is auto, so without it the long path pushes the
+            close button off the edge instead of truncating. */}
+        <span title={target.pane.cwd ?? ""} style={{ color: "#555", fontSize: 11, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{target.pane.cwd ?? ""}</span>
+        <button onClick={onClose} className="tide-inspector__tap" style={{
           background: "none", border: "1px solid #333", color: "#686868",
-          borderRadius: 6, padding: "3px 8px", cursor: "pointer", fontSize: 11,
+          borderRadius: 6, padding: "3px 10px", cursor: "pointer", fontSize: 11,
+          flexShrink: 0,
         }}>✕ close</button>
       </div>
 
       {/* Action menu — copy session / pane targets to the clipboard */}
-      <div style={{
-        display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center",
-        padding: "8px 14px", borderBottom: "1px solid #1f1f1f", background: "#161616",
-      }}>
-        <span style={{ fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", color: "#555", marginRight: 2 }}>
+      <div className="tide-copyrow">
+        <span style={{ fontSize: 10, letterSpacing: ".1em", textTransform: "uppercase", color: "#555", marginRight: 2, flexShrink: 0 }}>
           copy
         </span>
         {target.kind === "tmux" && (
@@ -257,7 +337,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
               </>
             )}
             {!resolved && !peekLoading && (
-              <span style={{ fontSize: 10, color: "#555" }}>session targets load with scrollback</span>
+              <span style={{ fontSize: 10, color: "#555", flexShrink: 0, whiteSpace: "nowrap" }}>session targets load with scrollback</span>
             )}
           </>
         )}
@@ -270,21 +350,35 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
         )}
       </div>
 
-      <div style={{ padding: "14px 16px" }}>
+      <div className="tide-inspector__body">
 
         {/* Peek section */}
         <div style={{ marginBottom: 18 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
             <span style={{ fontSize: 11, letterSpacing: ".1em", textTransform: "uppercase", color: "#555" }}>Scrollback</span>
             <button
               onClick={loadPeek}
               disabled={peekLoading}
+              className="tide-inspector__tap"
               style={{
                 background: "none", border: "1px solid #404040", color: accent,
                 borderRadius: 6, padding: "3px 10px", cursor: "pointer", fontSize: 11,
               }}
             >
               {peekLoading ? "loading…" : "↺ refresh"}
+            </button>
+            <button
+              onClick={() => setWrapPeek(v => !v)}
+              aria-pressed={wrapPeek}
+              title={wrapPeek ? "Long lines wrap to the panel width" : "Long lines run off and scroll sideways inside the panel"}
+              className="tide-inspector__tap"
+              style={{
+                background: "none", border: `1px solid ${wrapPeek ? "#404040" : "#2a2a2a"}`,
+                color: wrapPeek ? "#959595" : "#686868",
+                borderRadius: 6, padding: "3px 10px", cursor: "pointer", fontSize: 11,
+              }}
+            >
+              wrap {wrapPeek ? "on" : "off"}
             </button>
             {resolved && (
               <span style={{ fontSize: 10, color: "#555" }}>
@@ -304,35 +398,25 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             </div>
           )}
 
+          {/* One ref for both shapes: exactly one of these ever renders, so the
+              tail-following effect above always has the live container. */}
           {tmuxPeek && tmuxPeek.content && (
-            <div style={{
-              background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8,
-              padding: "10px 12px", maxHeight: 280, overflowY: "auto",
-            }}>
-              <div style={{ fontSize: 10, color: "#555", marginBottom: 6 }}>
+            <div ref={scrollRef} onScroll={onPeekScroll} className="tide-scrollback">
+              <div style={{ fontSize: 10, color: "#555", marginBottom: 6, whiteSpace: "nowrap" }}>
                 {resolved
                   ? `${resolved.session_name} · ${resolved.window_name} · ${resolved.command}`
                   : tmuxPeek.target}
               </div>
-              <pre style={{
-                margin: 0, fontSize: 11, lineHeight: 1.55, color: "#d0d0d0",
-                whiteSpace: "pre-wrap", wordBreak: "break-word",
-              }}>{tmuxPeek.content}</pre>
+              <pre className={wrapPeek ? "tide-peek tide-peek--wrap" : "tide-peek"}>{tmuxPeek.content}</pre>
             </div>
           )}
 
           {herdrPeek && herdrPeek.text && (
-            <div style={{
-              background: "#0a0a0a", border: "1px solid #2a2a2a", borderRadius: 8,
-              padding: "10px 12px", maxHeight: 280, overflowY: "auto",
-            }}>
-              <div style={{ fontSize: 10, color: "#555", marginBottom: 6 }}>
+            <div ref={scrollRef} onScroll={onPeekScroll} className="tide-scrollback">
+              <div style={{ fontSize: 10, color: "#555", marginBottom: 6, whiteSpace: "nowrap" }}>
                 herdr · {herdrPeek.pane}
               </div>
-              <pre style={{
-                margin: 0, fontSize: 11, lineHeight: 1.55, color: "#d0d0d0",
-                whiteSpace: "pre-wrap", wordBreak: "break-word",
-              }}>{herdrPeek.text}</pre>
+              <pre className={wrapPeek ? "tide-peek tide-peek--wrap" : "tide-peek"}>{herdrPeek.text}</pre>
             </div>
           )}
         </div>
@@ -353,6 +437,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             }}
             placeholder="Type text to send to this pane…  (⌘/Ctrl + Enter to send)"
             rows={3}
+            className="tide-steer-input"
             style={{
               width: "100%", boxSizing: "border-box",
               background: "#0e0e0e", border: "1px solid #333", borderRadius: 8,
@@ -363,21 +448,21 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
 
           {/* Options row */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, marginTop: 8 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 12, color: "#d0d0d0" }}>
+            <label className="tide-steer-opt" style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 12, color: "#d0d0d0" }}>
               <input
                 type="checkbox"
                 checked={submitEnter}
                 onChange={e => setSubmitEnter(e.target.checked)}
-                style={{ accentColor: "#d4a843", width: 14, height: 14, cursor: "pointer" }}
+                style={{ accentColor: "#d4a843", width: 16, height: 16, cursor: "pointer" }}
               />
               ⏎ send Enter after content
             </label>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 11, color: "#959595" }}>
+            <label className="tide-steer-opt" style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 11, color: "#959595" }}>
               <input
                 type="checkbox"
                 checked={showPreview}
                 onChange={e => setShowPreview(e.target.checked)}
-                style={{ accentColor: "#686868", width: 13, height: 13, cursor: "pointer" }}
+                style={{ accentColor: "#686868", width: 16, height: 16, cursor: "pointer" }}
               />
               show command preview
             </label>
@@ -408,6 +493,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
             <button
               onClick={sendSteer}
               disabled={steerLoading || !message.trim()}
+              className="tide-inspector__tap"
               style={{
                 background: message.trim() ? "#d4a843" : "#2a2a2a",
                 border: "none", color: message.trim() ? "#1c1c1c" : "#686868",
@@ -422,6 +508,7 @@ export function PaneInspector({ target, onClose }: { target: InspectorTarget; on
               <button
                 onClick={() => setMessage("")}
                 disabled={steerLoading}
+                className="tide-inspector__tap"
                 style={{
                   background: "none", border: "1px solid #404040", color: "#959595",
                   borderRadius: 6, padding: "7px 12px", cursor: "pointer", fontSize: 12,

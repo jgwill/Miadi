@@ -28,10 +28,10 @@ load_env() {
     fi
 }
 
-# Configuration - use EH_API_URL and EH_TOKEN from .env files
+# Configuration - use EH_API_URL and MIADI_API_TOKEN_WRITER from .env files
 configure_api() {
     API_BASE_URL="${EH_API_URL}"
-    AUTH_TOKEN="${EH_TOKEN}"
+    AUTH_TOKEN="${MIADI_API_TOKEN_WRITER}"
     
     if [[ -z "$API_BASE_URL" ]]; then
         echo -e "${RED}Error: EH_API_URL not set in environment${NC}"
@@ -40,8 +40,8 @@ configure_api() {
     fi
     
     if [[ -z "$AUTH_TOKEN" ]]; then
-        echo -e "${RED}Error: EH_TOKEN not set in environment${NC}"
-        echo "Please set EH_TOKEN in your .env file"
+        echo -e "${RED}Error: MIADI_API_TOKEN_WRITER not set in environment${NC}"
+        echo "Please set MIADI_API_TOKEN_WRITER in your .env file"
         exit 1
     fi
     

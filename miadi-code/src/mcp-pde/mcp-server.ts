@@ -93,7 +93,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           },
           send_to_miadi: {
             type: 'boolean',
-            description: 'Send decomposition to Miadi webhook after storage. Default: true when PDE_MIADI_WEBHOOK env is set.',
+            description: 'Send decomposition to Miadi webhook after storage. Default: true; URL from MIADI_PDE_WEBHOOK or derived from the backend.',
           },
         },
         required: ['llm_response', 'original_prompt'],

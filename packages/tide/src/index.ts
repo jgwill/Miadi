@@ -11,6 +11,10 @@ export {
   readNavigatorPosture,
   evaluateSteerGate,
   requireSteerGate,
+  // The narrow, named exception to the line above: an authenticated human's
+  // presence answering the gate (William's ruling 2026-08-02). The raw
+  // brander stays unexported.
+  humanConsentSteerGate,
 } from "./steer-gate"
 export type {
   SteerPostureMode,

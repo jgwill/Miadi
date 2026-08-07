@@ -29,6 +29,7 @@ import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
 
+import { draftSteerChart } from './chart-manager';
 import { resolveWorkspace } from './workspace-resolver';
 
 const execFileAsync = promisify(execFile);
@@ -67,6 +68,14 @@ export interface SteeringConfig {
   enabled: boolean;
   description?: string;
   target: SteerTarget;
+  /** Named seats a steer can be routed to besides the default target — keys
+   *  are seat names ("mia"), values full targets. A steer naming a seat that
+   *  is not here is REFUSED, never sent to the default: landing routed work on
+   *  the default seat is exactly the overload seat routing exists to end. */
+  seats?: Record<string, SteerTarget>;
+  /** Routes a work class to a named seat ("architecture" → "mia"). The triage
+   *  verdict's delegate_to is expressed through this map. */
+  classRoutes?: Record<string, string>;
   defaults: {
     dryRun: boolean;
     triageKeyPrefix: string;
@@ -93,6 +102,13 @@ export interface SteerInput {
   action?: string;
   context?: string;
   mentionId?: string;
+  /** Chart this steer belongs to. When absent and a workspace resolves, the
+   *  dispatch drafts one — the chartId is born in the pipeline, not in a seat. */
+  chartId?: string;
+  /** Work class for routing (e.g. "architecture"), resolved via config.classRoutes. */
+  class?: string;
+  /** Explicit named seat target from config.seats. Wins over class routing. */
+  seat?: string;
   /** Render only — never touch tmux. */
   dryRun?: boolean;
   /** Where this content came from, for the log: webhook | api | ui | practice */
@@ -107,6 +123,10 @@ export interface SteerResult {
   sentText?: string;
   dispatched: boolean;
   triageKey: string;
+  /** The chart this steer travels with — drafted by the pipeline when absent. */
+  chartId?: string;
+  /** The named seat this steer was routed to, when routing applied. */
+  seat?: string;
   target: { kind: string; session: string; alive: boolean; pane?: string };
   unresolved: string[];
   warnings: string[];
@@ -132,6 +152,8 @@ export interface DispatchRecord {
   dryRun: boolean;
   dispatched: boolean;
   triageKey: string;
+  chartId?: string;
+  seat?: string;
   session: string;
   chars: number;
   unresolved: string[];
@@ -229,6 +251,30 @@ export function validateSteeringConfig(candidate: unknown): string[] {
   if (c.defaults && typeof c.defaults.triageKeyPrefix === 'string' && !c.defaults.triageKeyPrefix.startsWith('stc:triage')) {
     problems.push('defaults.triageKeyPrefix must start with "stc:triage" so triage stays out of the stc:mention namespace');
   }
+  if (c.seats !== undefined) {
+    if (typeof c.seats !== 'object' || c.seats === null) {
+      problems.push('seats, when set, must be an object of named targets');
+    } else {
+      for (const [name, t] of Object.entries(c.seats)) {
+        if (!/^[A-Za-z0-9_-]+$/.test(name)) problems.push(`seat name "${name}" may only contain letters, digits, _ -`);
+        if (!t || t.kind !== 'tmux') problems.push(`seats.${name}.kind must be "tmux" (the only implemented transport)`);
+        else if (!t.session || typeof t.session !== 'string' || !/^[A-Za-z0-9_.:-]+$/.test(t.session)) {
+          problems.push(`seats.${name}.session must be a non-empty string of letters, digits, and _ . : -`);
+        }
+      }
+    }
+  }
+  if (c.classRoutes !== undefined) {
+    if (typeof c.classRoutes !== 'object' || c.classRoutes === null) {
+      problems.push('classRoutes, when set, must map a class name to a seat name');
+    } else {
+      for (const [klass, seatName] of Object.entries(c.classRoutes)) {
+        if (typeof seatName !== 'string' || !(c.seats && c.seats[seatName])) {
+          problems.push(`classRoutes.${klass} names seat "${String(seatName)}" which is not defined in seats`);
+        }
+      }
+    }
+  }
   return problems;
 }
 
@@ -325,6 +371,7 @@ export const STEER_VARIABLES = [
   'commentBody', 'author', 'eventType', 'action', 'context',
   'workspacePath', 'workspaceExists', 'workspaceClause',
   'mentionId', 'triageKey', 'triageHelper', 'triageTtl', 'timestamp',
+  'chartId', 'chartClause',
 ] as const;
 
 export function buildVariables(
@@ -459,6 +506,12 @@ export function buildVariables(
     triageHelper,
     triageTtl: String(config.defaults.triageTtlSeconds),
     timestamp: new Date().toISOString(),
+    // Same discipline as the workspace clause: a chart either exists by id or
+    // its absence is stated — never a fabricated identifier.
+    chartId: input.chartId || '',
+    chartClause: input.chartId
+      ? `chart ${input.chartId} — update THIS chart; do not create another for this mention`
+      : 'no chart was drafted for this steer (no workspace resolved, or drafting failed) — if you chart it yourself, say so in the triage',
   };
 }
 
@@ -664,8 +717,56 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
 
   const tpl = config.templates[bot];
   const warnings: string[] = [];
-  const target = config.target;
+
+  // Seat routing: an explicit seat wins, then the class route. A named seat
+  // that is not configured is a REFUSAL, not a fallback — landing routed work
+  // on the default seat is precisely the overload seat routing exists to end.
+  const seatName = input.seat || (input.class ? config.classRoutes?.[input.class] : undefined);
+  let target = config.target;
+  let seatError: string | undefined;
+  if (seatName) {
+    const seatTarget = config.seats?.[seatName];
+    if (seatTarget) {
+      target = { ...FALLBACK_TARGET, ...seatTarget };
+    } else {
+      seatError =
+        `seat "${seatName}" is not defined in config.seats — nothing was sent; ` +
+        `the default seat is not a stand-in for a named one`;
+    }
+  }
+
   const alive = await tmuxSessionAlive(target.session);
+
+  // The chartId is born in the pipeline, not in a seat's hands. Drafting
+  // failure never fails a dispatch — and is never papered over either: the
+  // prompt's chartClause states plainly that no chart exists.
+  if (!input.chartId && input.repository && parseRepository(input.repository) && !(input.dryRun ?? config.defaults.dryRun)) {
+    const issueStr = input.issueNumber != null ? String(input.issueNumber) : '';
+    const prStr = input.prNumber != null ? String(input.prNumber) : '';
+    const subject =
+      issueStr && issueStr !== '0' ? `issue-${issueStr}`
+      : prStr && prStr !== '0' ? `pr-${prStr}`
+      : input.mentionId || dispatchId;
+    try {
+      const drafted = draftSteerChart(input.repository.trim(), {
+        bot,
+        discriminator: subject,
+        issueTitle: input.issueTitle,
+        commentBody: input.commentBody,
+        eventType: input.eventType,
+        author: input.author,
+      });
+      if (drafted) {
+        input.chartId = drafted.chartId;
+      } else {
+        warnings.push('chart drafting returned nothing — the steer goes out without a chartId and the prompt says so');
+      }
+    } catch (error) {
+      warnings.push(
+        `chart drafting failed (${error instanceof Error ? error.message : String(error)}) — the steer goes out without a chartId`,
+      );
+    }
+  }
 
   // Resolve the agent's pane before dispatch. Falling back to the bare session
   // is the old behaviour and still works — but it is recorded as a warning, so
@@ -731,6 +832,8 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     sentText: sendText,
     dispatched: false,
     triageKey: vars.triageKey,
+    chartId: input.chartId || undefined,
+    seat: seatName || undefined,
     unresolved,
     warnings,
   };
@@ -739,6 +842,8 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = 'steering is disabled in config/stc-steering.json';
   } else if (!tpl.enabled) {
     result.error = `template "${bot}" is disabled`;
+  } else if (seatError) {
+    result.error = seatError;
   } else if (dryRun) {
     result.success = true;
   } else if (!alive) {
@@ -784,6 +889,8 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     dryRun,
     dispatched: result.dispatched,
     triageKey: result.triageKey,
+    chartId: input.chartId || undefined,
+    seat: seatName || undefined,
     session: resolvedPane ? `${target.session}:${resolvedPane}` : target.session,
     chars: sendText.length,
     unresolved,
@@ -821,6 +928,8 @@ export async function steeringStatus() {
       ...(paneUnresolvedReason ? { paneUnresolvedReason } : {}),
     },
     defaults: config.defaults,
+    seats: Object.keys(config.seats || {}),
+    classRoutes: config.classRoutes || {},
     bots: STEER_BOTS.map((bot) => ({
       bot,
       configured: Boolean(config.templates[bot]),

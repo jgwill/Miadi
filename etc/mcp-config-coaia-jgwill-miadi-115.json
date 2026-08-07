@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+
+    "jgwill-miadi-115-chart": {     
+         "command": "npx", 
+         "args": ["-y", "coaia-memory@2.3.1", "--memory-path", "/src/memories/jgwill-miadi-115-chart251212.jsonl"]
+    }
+
+  }
+}

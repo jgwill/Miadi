@@ -17,7 +17,8 @@ Client (Claude.ai / VS Code / Copilot) → HTTP POST /mcp → Express + Streamab
 
 ### Key Components
 
-- **`src/api-client.ts`** — HTTP client with Bearer token auth (`EH_TOKEN`)
+- **`src/api-client.ts`** — HTTP client with Bearer token auth (`MIADI_API_TOKEN_WRITER`, falling back to `MIADI_API_TOKEN_READER`)
+- **`src/api-error.ts`** — portal error normalization: 404 → `{found:false}`, failures keep status + the portal's own body
 - **`src/tools/*.ts`** — 17 tool modules, each exporting an object of named functions
 - **`src/types.ts`** — TypeScript interfaces from OpenAPI spec
 - **`src/tool-registry.ts`** — Role-based tool selection engine (env var driven)
@@ -37,7 +38,9 @@ Client (Claude.ai / VS Code / Copilot) → HTTP POST /mcp → Express + Streamab
 
 ### Authentication
 
-`/mcp` requires `Authorization: Bearer <token>`. Token is `MCP_AUTH_TOKEN` env var, falling back to `EH_TOKEN`. `/health` and `/` are unauthenticated.
+`/mcp` requires `Authorization: Bearer <token>` — `MCP_AUTH_TOKEN`. `/health` and `/` are unauthenticated.
+
+The token this server presents to the **portal** is separate: `MIADI_API_TOKEN_WRITER` (preferred) or `MIADI_API_TOKEN_READER`. The tier matters — `/api/memory` POST, `list=true` key listing and `/api/forge-state` all answer 401 to a reader-tier token, which is what made half the memory tools look broken.
 
 ### CORS
 
@@ -46,8 +49,8 @@ Pre-configured for: `claude.ai`, `api.claude.ai`, `app.claude.ai`, `*.ngrok.io`,
 ## Required Environment
 
 \`\`\`bash
-EH_TOKEN=<bearer-token>     # Exits on startup if missing
-EH_API_URL=<api-base-url>   # Exits on startup if missing
+MIADI_API_TOKEN_WRITER=<writer-tier token>   # or MIADI_API_TOKEN_READER; one is required
+MIADI_MCP_API_URL=<portal base url>          # defaults to http://localhost:3335
 \`\`\`
 
 ### Optional

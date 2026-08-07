@@ -125,10 +125,31 @@ function processStoryEngine(event: ThreeUniverseEvent): UniversePerspective {
                          narrativeFunctionMap[`${event.eventType}.${event.action}`] ||
                          { intent: 'beat', act: 2 };
 
+  // Calculate confidence based on narrative indicators.
+  //
+  // This was a hardcoded 0.75 — the only universe with no detection at all,
+  // and a constant sitting ABOVE both other baselines (engineer 0.7, ceremony
+  // 0.6). So story_engine won every prompt that tripped no keyword: "hey",
+  // "what is new?", even "write the spec" all led with Miette. The narrative
+  // voice was not winning, it was defaulting, and every answer tilted with it.
+  //
+  // The baseline now sits BELOW engineer's, because in a terminal coding agent
+  // an unmarked prompt is more likely build-work than story-work. The story
+  // lens has to be asked for, like the other two.
+  let confidence = 0.65;
+  const payloadStr = JSON.stringify(event.payload).toLowerCase();
+
+  if (payloadStr.includes('story') || payloadStr.includes('narrative') ||
+      payloadStr.includes('why') || payloadStr.includes('meaning') ||
+      payloadStr.includes('arc') || payloadStr.includes('chapter') ||
+      payloadStr.includes('episode') || payloadStr.includes('feel')) {
+    confidence = 0.88;
+  }
+
   return {
     universe: 'story_engine',
     intent: classification.intent,
-    confidence: 0.75,
+    confidence,
     suggestedFlows: ['narrative_analyzer', 'arc_tracker', 'beat_generator'],
     context: {
       act: classification.act,

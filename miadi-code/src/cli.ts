@@ -25,6 +25,11 @@ import {
 import { getCoaiaClient, getFocusedClient } from './mcp/coaia-client.js';
 import { getTracer } from './langchain/tracer.js';
 import { getEngineCapabilities, requiresFeature } from './engines/features.js';
+import { runDoctor } from './doctor.js';
+import { buildSystemPrompt, type SystemPromptContext } from './identity.js';
+import { describeSelf, selfKnowledgeBlock, formatVersionDrift } from './self.js';
+import { probePlatform } from './platform.js';
+import { emitSessionEvent } from './hooks.js';
 import { resolveChartPath } from './chart-paths.js';
 import { getChartRegistry } from './registry/chart-registry.js';
 import { getMultiChartContext } from './context/multi-chart-context.js';
@@ -230,7 +235,9 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
   } else if (typeof options.resume === 'string') {
     currentSessionId = options.resume;
   } else {
-    currentSessionId = getLastSessionForProject(projectRoot)?.id;
+    // Narrow to the active engine: session ids belong to the engine that
+    // issued them, and handing Gemini's to `claude --resume` exits 1.
+    currentSessionId = getLastSessionForProject(projectRoot, config.engine)?.id;
   }
 
   // Start trace
@@ -246,6 +253,31 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
     console.log(chalk.dim(`focus: ${focusUniverse} universe`));
   }
   console.log(chalk.dim('type /help for commands, Tab to complete, @file to attach'));
+
+  // Boot awareness: probe the platform ONCE and describe this build, then carry
+  // both into every system prompt of this session. Probing per-turn would add
+  // seconds to each prompt; probing never is what made agents grope the
+  // filesystem for their own version and curl the wheel to find its health path.
+  const bootSelf = describeSelf(projectRoot);
+  const bootPlatform = await probePlatform(1500).catch(() => undefined);
+  const promptContext: SystemPromptContext = {
+    self: selfKnowledgeBlock(bootSelf),
+    platform: bootPlatform,
+  };
+
+  console.log(chalk.dim(
+    `${bootSelf.pkg.name} ${formatVersionDrift(bootSelf.drift)}` +
+    (bootSelf.drift.branch ? ` · ${bootSelf.drift.branch}@${bootSelf.drift.head}` : ''),
+  ));
+  if (bootPlatform) {
+    const up = bootPlatform.surfaces.filter(s => s.status === 'ok').map(s => s.id);
+    const down = bootPlatform.surfaces.filter(s => s.status === 'unreachable' || s.status === 'missing');
+    console.log(chalk.dim(`reachable: ${up.join(', ') || 'none'}`));
+    if (down.length) console.log(chalk.yellow(`down: ${down.map(s => s.id).join(', ')}`));
+  }
+  if (bootSelf.mcp.configsPresent.length) {
+    console.log(chalk.dim(`mcp: ${bootSelf.mcp.configsPresent.length} configs on disk, 0 connected in this process`));
+  }
 
   // Show engine and features
   const engineFeatures = getEngineCapabilities(config.engine);
@@ -321,6 +353,11 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
         sessionId: currentSessionId,
         projectRoot,
         additionalDirs: runtimeAddDirs.length > 0 ? runtimeAddDirs : undefined,
+        // universeState was computed a few lines up and then only logged. This
+        // is the line that finally carries it to the model, which is why the
+        // agent used to answer as the underlying tool. --raw stays a real
+        // escape hatch: no universe processing means no identity steering.
+        systemPrompt: rawMode ? undefined : buildSystemPrompt(universeState, promptContext),
       });
 
       // Clear processing line
@@ -344,7 +381,20 @@ export async function runInteractiveCli(options: CliOptions = {}): Promise<void>
           coaiaMemoryPath,
         };
         rememberSession(meta);
+        // Announce the session into the shared sessiondata root so other agents
+        // can see a terminal session open. Never fatal — a host with no
+        // sessiondata root still gets a working chat.
+        const emitted = emitSessionEvent({
+          canonicalEvent: 'session.start',
+          sessionId: currentSessionId,
+          engine: config.engine,
+          model: config.model,
+          projectRoot,
+        });
         console.log(chalk.dim(`session: ${currentSessionId.slice(0, 12)}...`));
+        if (emitted.emitted) {
+          console.log(chalk.dim(`announced to sessiondata: ${emitted.sessionDir}`));
+        }
       } else if (currentSessionId) {
         updateSessionUniverse(currentSessionId, universeState);
       }
@@ -1106,6 +1156,12 @@ async function handleSlashCommand(
       console.log(chalk.dim(JSON.stringify(config, null, 2)));
       break;
 
+    case 'doctor':
+    case 'platform':
+      // Same report as `miadi-code doctor`, without leaving the session.
+      await runDoctor();
+      break;
+
     case 'stc':
       // Delegate to STC command handler
       await handleSTCCommand(command, projectRoot);
@@ -1423,6 +1479,14 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
       sessionId,
       projectRoot,
       additionalDirs: options.addDirs,
+      // `--raw` means "skip universe processing", so it also means the identity
+      // does not steer the answer — the escape hatch stays a real one.
+      // Single-shot gets the same boot awareness the interactive path has —
+      // a one-prompt run should not be a less-informed agent.
+      systemPrompt: options.raw ? undefined : buildSystemPrompt(universeState, {
+        self: selfKnowledgeBlock(describeSelf(projectRoot)),
+        platform: await probePlatform(1500).catch(() => undefined),
+      }),
     });
 
     // Save session
@@ -1442,6 +1506,14 @@ export async function runSinglePrompt(prompt: string, options: CliOptions = {}):
         coaiaMemoryPath,
       };
       rememberSession(meta);
+      emitSessionEvent({
+        canonicalEvent: 'session.start',
+        sessionId: meta.id,
+        engine: config.engine,
+        model: config.model,
+        projectRoot,
+        extra: { mode: 'single-prompt' },
+      });
     }
 
     // Create and log beat

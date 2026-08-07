@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { TensionChartData } from '@/types/ceremony';
 import { structuralTensionTracker } from '@/lib/ceremonial-spiral';
+import { isReaderToken } from "@/lib/api-tokens"
 
 // Validate token function
 function validateToken(request: Request): boolean {
@@ -18,9 +19,7 @@ function validateToken(request: Request): boolean {
   
   const token = authHeader.substring(7);
   return (
-    token === process.env.ITERAX_TOKEN ||
-    token === process.env.ITERAX_TOKEN_WRITER ||
-    token === process.env.THREEWAY_TOKEN
+    isReaderToken(token)
   );
 }
 

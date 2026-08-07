@@ -5,9 +5,10 @@
  * RED → GREEN: TDD for resolveBinaryPath / resolveEngineBinaries.
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, test } from 'node:test';
 import assert from 'node:assert';
 import { existsSync } from 'fs';
+import { isClaudeSessionId } from './runner.js';
 
 // These imports will fail until the functions are exported from binary-resolver.ts
 import { resolveBinaryPath, resolveEngineBinaries } from './binary-resolver.js';
@@ -74,5 +75,29 @@ describe('resolveEngineBinaries', () => {
       bins.copilot.startsWith('/') || bins.copilot === 'copilot',
       `copilot bin should be absolute or fallback, got: ${bins.copilot}`
     );
+  });
+});
+
+describe('isClaudeSessionId', () => {
+  test('accepts a real Claude session UUID', () => {
+    assert.strictEqual(isClaudeSessionId('8f82d9c8-30d1-485b-9dc0-c87655526c19'), true);
+    assert.strictEqual(isClaudeSessionId('8F82D9C8-30D1-485B-9DC0-C87655526C19'), true);
+  });
+
+  // The live failure: "--resume requires a valid session ID ... Provided value
+  // "fake-2" is not a UUID", engine exit 1, the user's prompt lost.
+  test('rejects the ids that killed the engine', () => {
+    for (const bad of ['fake-2', 'fake-session-1', 'miadi-m9x2k1-abc123', '', 'not-a-uuid']) {
+      assert.strictEqual(isClaudeSessionId(bad), false, `${bad} must not reach --resume`);
+    }
+  });
+
+  test('rejects a UUID with the wrong shape rather than trusting the dashes', () => {
+    assert.strictEqual(isClaudeSessionId('8f82d9c8-30d1-485b-9dc0-c8765552'), false);
+    assert.strictEqual(isClaudeSessionId('zzzzzzzz-30d1-485b-9dc0-c87655526c19'), false);
+  });
+
+  test('tolerates surrounding whitespace', () => {
+    assert.strictEqual(isClaudeSessionId('  8f82d9c8-30d1-485b-9dc0-c87655526c19  '), true);
   });
 });

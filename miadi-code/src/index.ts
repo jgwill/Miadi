@@ -10,7 +10,10 @@
 import { Command } from 'commander';
 import { runInteractiveCli, runSinglePrompt, handleWebhookPayload } from './cli.js';
 import { getConfigPath, loadConfig, saveConfig } from './config.js';
-import { listSessions, clearSessions } from './session.js';
+import { listSessions, clearSessions, pushSessionsToRedis, fetchSessionsFromRedis } from './session.js';
+import { isKnownEngine, ENGINES } from './engines/features.js';
+import { runDoctor } from './doctor.js';
+import { toEpisodeMetadata } from './hooks.js';
 import { Engine, Universe } from './types.js';
 import chalk from 'chalk';
 import { readFileSync } from 'fs';
@@ -197,34 +200,73 @@ program
 program
   .command('config')
   .description('View or update miadi-code configuration')
-  .option('--set-engine <engine>', 'Set default engine (gemini|claude|ollama)')
+  .option('--set-engine <engine>', `Set default engine (${ENGINES.join('|')})`)
   .option('--set-gemini-bin <path>', 'Set path to gemini binary')
   .option('--set-claude-bin <path>', 'Set path to claude binary')
+  .option('--set-copilot-bin <path>', 'Set path to copilot binary')
   .option('--set-ollama-host <url>', 'Set Ollama host URL')
   .option('--set-model <model>', 'Set default model')
   .option('--set-yolo <bool>', 'Set default YOLO mode (true/false)')
-  .option('--set-redis-url <url>', 'Set Redis URL for session storage')
-  .option('--set-langfuse-key <key>', 'Set Langfuse public key')
+  .option('--set-redis-url <url>', 'Set legacy redis:// URL (not the platform store)')
+  .option('--set-redis-rest-url <url>', 'Set Upstash REST URL — the Miadi platform store')
+  .option('--set-redis-rest-token <token>', 'Set Upstash REST token')
+  .option('--set-langfuse-key <key>', 'Set Langfuse public key (pk-lf-...)')
+  .option('--set-langfuse-secret <key>', 'Set Langfuse secret key (sk-lf-...)')
+  .option('--set-langfuse-host <url>', 'Set Langfuse host URL')
   .option('--set-coaia-memory-path <path>', 'Set path to COAIA JSONL chart store')
   .action((opts) => {
     if (Object.keys(opts).some(k => k.startsWith('set'))) {
       const partial: Record<string, unknown> = {};
-      if (opts.setEngine) partial.engine = opts.setEngine;
+      if (opts.setEngine) {
+        // Reject at the boundary. An unvalidated value used to persist happily
+        // and then crash the next `chat` on a capability lookup, far from here.
+        if (!isKnownEngine(opts.setEngine)) {
+          console.error(chalk.red(`✗ unknown engine "${opts.setEngine}"`));
+          console.error(chalk.dim(`  known engines: ${ENGINES.join(', ')}`));
+          process.exit(1);
+        }
+        partial.engine = opts.setEngine;
+      }
       if (opts.setGeminiBin) partial.geminiBinary = opts.setGeminiBin;
       if (opts.setClaudeBin) partial.claudeBinary = opts.setClaudeBin;
+      if (opts.setCopilotBin) partial.copilotBinary = opts.setCopilotBin;
       if (opts.setOllamaHost) partial.ollamaHost = opts.setOllamaHost;
       if (opts.setModel) partial.model = opts.setModel;
       if (opts.setYolo !== undefined) partial.yoloMode = opts.setYolo === 'true';
       if (opts.setRedisUrl) partial.redisUrl = opts.setRedisUrl;
+      if (opts.setRedisRestUrl) partial.redisRestUrl = opts.setRedisRestUrl;
+      if (opts.setRedisRestToken) partial.redisRestToken = opts.setRedisRestToken;
+      // Tracing needs BOTH keys; the secret had no setter, so a public key set
+      // here could never switch tracing on by itself.
       if (opts.setLangfuseKey) partial.langfusePublicKey = opts.setLangfuseKey;
+      if (opts.setLangfuseSecret) partial.langfuseSecretKey = opts.setLangfuseSecret;
+      if (opts.setLangfuseHost) partial.langfuseHost = opts.setLangfuseHost;
       if (opts.setCoaiaMemoryPath) partial.coaiaMemoryPath = opts.setCoaiaMemoryPath;
-      
+
       saveConfig(partial);
       console.log(chalk.green('✅ configuration updated'));
     }
-    
+
     console.log(chalk.dim(`config file: ${getConfigPath()}`));
     console.log(JSON.stringify(loadConfig(), null, 2));
+  });
+
+// ═══════════════════════════════════════════════════════════════════
+// Doctor Command
+// ═══════════════════════════════════════════════════════════════════
+
+program
+  .command('doctor')
+  .description('Report which Miadi platform surfaces and engines are reachable')
+  .option('--json', 'Output as JSON')
+  .option('--timeout <ms>', 'Per-surface probe timeout in milliseconds', '2000')
+  .action(async (opts) => {
+    const timeout = Number.parseInt(opts.timeout, 10);
+    const code = await runDoctor({
+      json: opts.json,
+      timeout: Number.isFinite(timeout) && timeout > 0 ? timeout : 2000,
+    });
+    process.exit(code);
   });
 
 // ═══════════════════════════════════════════════════════════════════
@@ -236,15 +278,56 @@ program
   .description('List or manage saved sessions')
   .option('--clear', 'Clear all saved sessions')
   .option('--json', 'Output as JSON')
-  .action((opts) => {
+  .option('--push', 'Mirror local sessions into the shared Miadi platform Redis')
+  .option('--remote', 'List sessions as the platform Redis currently holds them')
+  .option('--episodes', 'Emit sessions as @miadi/episodic-memory-schema EpisodeMetadata')
+  .action(async (opts) => {
     if (opts.clear) {
       clearSessions();
       console.log(chalk.green('✅ sessions cleared'));
       return;
     }
-    
+
+    if (opts.push) {
+      const result = await pushSessionsToRedis();
+      if (!result.configured) {
+        console.log(chalk.yellow('⚠️  platform Redis not configured — set KV_REST_API_URL + KV_REST_API_TOKEN'));
+        process.exit(1);
+      }
+      if (!result.ok) {
+        console.error(chalk.red(`✗ push failed: ${result.error}`));
+        process.exit(1);
+      }
+      console.log(chalk.green(`✅ mirrored ${result.count} session(s) to the platform Redis`));
+      return;
+    }
+
+    if (opts.remote) {
+      const remote = await fetchSessionsFromRedis();
+      if (remote === null) {
+        console.log(chalk.yellow('⚠️  platform Redis unconfigured or unreachable'));
+        process.exit(1);
+      }
+      if (opts.json) {
+        console.log(JSON.stringify(remote, null, 2));
+        return;
+      }
+      console.log(chalk.dim(`platform Redis holds ${remote.length} session(s):`));
+      for (const s of remote.slice(-20)) {
+        console.log(chalk.dim(`  ${s.id.slice(0, 12)}... | ${s.engine} | ${s.startedAt}`));
+      }
+      return;
+    }
+
+    if (opts.episodes) {
+      // The platform's shape, not this package's private one — so a session can
+      // travel to any Miadi surface without a translator at each boundary.
+      console.log(JSON.stringify(listSessions().map(s => toEpisodeMetadata(s)), null, 2));
+      return;
+    }
+
     const sessions = listSessions();
-    
+
     if (opts.json) {
       console.log(JSON.stringify(sessions, null, 2));
       return;

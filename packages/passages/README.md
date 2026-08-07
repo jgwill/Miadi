@@ -69,11 +69,53 @@ relating and syncing inquiries stays inquiry-weave behavior. The JavaScript
 distribution is the canonical implementation; the Python distribution does not
 expose `mkepisode` yet.
 
+### sketch — derive a book from an episode vessel
+
+`mkepisode` owns birth; `sketch` owns the modality switch. It reads a vessel and
+emits Twee source derived from it — **source only, no HTML render, and no write
+outside `--out`**. The chronicle stays canonical and read-only.
+
+```bash
+passages sketch --episode 311                       # to stdout
+passages sketch --episode 311 --out book.twee       # to a file
+passages sketch --episode 311 --json                # the derivation report
+```
+
+A passage is never invented, it is read. Each vessel unit becomes one passage:
+every `inquiry/weave.yaml` entry, every `## ` section of the narrative document,
+every `*audio-manifest.json`, every `lineage.relates_to` exit, plus a board and a
+provenance page. Every emitted passage carries a `passages-sketch` stamp naming
+its source and the hash **the vessel already recorded** for it — copied, never
+computed. Units the vessel records no hash for are stamped `unstamped` with a
+reason, because the set of unverifiable passages is a finding a reader is owed.
+
+Full mapping table, the ep311 worked fixture, and the explicit list of what a
+machine cannot produce: `rispecs/episode-to-passages.contract.md`.
+
+### validate — hold a book to its vessel
+
+```bash
+passages validate --episode 311 --twee book.twee
+```
+
+Re-reads the vessel, compares every stamped hash against the vessel's current
+records, and walks every internal link from the declared start. Exits `1` on
+drift, on a stamped source that has left the vessel, or on a link with no passage
+behind it; `0` when clean. Unstamped passages are reported, never failed — a
+hand-authored passage is allowed to exist, it simply cannot be verified.
+
+This is the structural half of PARITY ALWAYS. It does not replace the browser
+walk: Harlowe *runtime* errors surface only when rendered, so `validate` also
+lists markup candidates for a human to check.
+
 ## Status
 
-The npm distribution now ships the canonical `mkepisode` Chronicle vessel
-command. Broader episode-to-passage narrative formulation remains early-stage.
-The Python distribution remains a placeholder and does not expose `mkepisode`.
+The npm distribution ships the canonical `mkepisode` Chronicle vessel command,
+plus `passages sketch` and `passages validate` — the episode→book derivation
+named in `rispecs/episode-to-book.spec.md` §S3 and specified in
+`rispecs/episode-to-passages.contract.md`. Rendering `.twee` to a
+library-visible `.html` stays with the Twine repo's donor injector. The Python
+distribution remains a placeholder and exposes none of these.
 
 ## License
 

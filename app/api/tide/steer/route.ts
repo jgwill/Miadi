@@ -1,6 +1,7 @@
 import { requireMiadiAuth, isTrustedTailnetRequest } from "@/lib/api-gate"
 import { NextRequest, NextResponse } from "next/server"
-import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
+import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
+import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer` and `app/api/stc/store-mention`:
@@ -15,7 +16,7 @@ import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATT
  * The gate runs before the body is read, and applies to `preview` too — the
  * checked property must not depend on attacker-supplied input.
  *
- * Callers carry the token: `scripts/fn_tide.sh` resolves ITERAX_TOKEN_WRITER
+ * Callers carry the token: `scripts/fn_tide.sh` resolves MIADI_API_TOKEN_WRITER
  * (env → repo .env → /src/_env.sh) in `_tide_post`.
  *
  * Ref: jgwill/Miadi#559
@@ -35,8 +36,23 @@ function isAuthorizedWriter(request: NextRequest): boolean {
   const authHeader = request.headers.get("authorization")
   const token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined
   return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+    token && (isWriterToken(token)),
   )
+}
+
+/**
+ * William's ruling, 2026-08-02: the controller lease gates AGENTS, never the
+ * authenticated human. Every request that reaches a send here has already
+ * passed the writer gate — a named person on the tailnet or an operator token
+ * — and that authenticated presence IS the consent. Asking that person to also
+ * run `tide mode controller` at a host terminal made the portal's reply button
+ * a dead end by default. Posture and TTY therefore answer as satisfied on this
+ * route; target liveness still applies, so a dead pane refuses exactly as
+ * before. Agents steering through the package directly still meet the full
+ * lease.
+ */
+function humanConsentGate() {
+  return humanConsentSteerGate("voice/tide steer route — isAuthorizedWriter (tailnet identity or writer token)")
 }
 
 /**
@@ -53,6 +69,10 @@ function isAuthorizedWriter(request: NextRequest): boolean {
  *   paneLabel    herdr only: durable pane label, resolved optional
  *                to the current pane id at execution time
  *                (survives herdr restarts)
+ *   session      herdr only: the session the pane lives   optional, but
+ *                in. Omitted reaches `default` — and a     required in
+ *                pane id from another session means        practice for
+ *                nothing there.                            any non-default
  */
 /**
  * A steered message must not carry its own Enter.
@@ -93,10 +113,11 @@ export async function POST(req: NextRequest) {
     preview?: unknown
     multiplexer?: unknown
     paneLabel?: unknown
+    session?: unknown
   }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const { pane, message, submit, preview, multiplexer, paneLabel } = body
+  const { pane, message, submit, preview, multiplexer, paneLabel, session } = body
 
   if (multiplexer !== undefined && multiplexer !== "tmux" && multiplexer !== "herdr") {
     return NextResponse.json({ error: `multiplexer must be "tmux" or "herdr"` }, { status: 400 })
@@ -114,6 +135,26 @@ export async function POST(req: NextRequest) {
     const paneId = typeof pane === "string" && pane.length > 0 ? pane : undefined
     if (paneId !== undefined && !HERDR_PANE_ID_PATTERN.test(paneId)) {
       return NextResponse.json({ error: `pane must be a herdr pane id (e.g. "w1:p2")` }, { status: 400 })
+    }
+    // THE SESSION IS PART OF THE ADDRESS, not decoration. herdr pane ids are
+    // session-scoped and the CLI reaches `default` when none is named, so this
+    // route used to ask `default` about an id that belonged to another session
+    // and get back "pane_not_found" — which the voice room, correctly reading
+    // the gate's words, showed as "that pane is gone". The card had carried the
+    // session the whole time; the route destructured every field except that
+    // one. Found on a live card, 2026-08-05.
+    //
+    // Constrained to a session NAME, not a path: this value reaches an argv.
+    const sessionName =
+      typeof session === "string" && session.trim().length > 0 ? session.trim() : undefined
+    if (session !== undefined && sessionName === undefined) {
+      return NextResponse.json({ error: "session must be a non-empty string" }, { status: 400 })
+    }
+    if (sessionName !== undefined && !/^[A-Za-z0-9._-]{1,120}$/.test(sessionName)) {
+      return NextResponse.json(
+        { error: "session must be a herdr session name (letters, digits, . _ -)" },
+        { status: 400 },
+      )
     }
     if (paneId === undefined && label === undefined) {
       return NextResponse.json({ error: "herdr steer requires a pane id or a non-empty paneLabel" }, { status: 400 })
@@ -142,10 +183,10 @@ export async function POST(req: NextRequest) {
             { status: 400 },
           )
         }
-        const result = buildHerdrSendKeysPlan(paneId, message, withEnter, label)
+        const result = buildHerdrSendKeysPlan(paneId, message, withEnter, label, sessionName)
         return NextResponse.json({ mode: "preview", result })
       }
-      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label })
+      const result = await sendKeys(paneId ?? "", message, { submit: withEnter, multiplexer: "herdr", paneLabel: label, session: sessionName, gate: humanConsentGate() })
       return NextResponse.json({ mode: "sent", result })
     } catch (err) {
       const msg = err instanceof Error ? err.message : "tide steer failed"
@@ -193,7 +234,7 @@ export async function POST(req: NextRequest) {
       const result = buildSendKeysPlan(pane, message, withEnter)
       return NextResponse.json({ mode: "preview", result })
     }
-    const result = await sendKeys(pane, message, { submit: withEnter })
+    const result = await sendKeys(pane, message, { submit: withEnter, gate: humanConsentGate() })
     return NextResponse.json({ mode: "sent", result })
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide steer failed"

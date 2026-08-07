@@ -2,7 +2,24 @@
 export * from "./types";
 export { ASSEMBLY_PERSONAS, PERSONA_IDS, getPersona } from "./personas";
 export { VOICE_MAP, resolveVoice, isKnownPersona } from "./voice-map";
-export { resolveOrigin, originTarget, sanitizeOriginToken } from "./origin";
+export {
+  resolveOrigin,
+  originTarget,
+  sanitizeOriginToken,
+  // The write-side gate. Readers use `resolveOrigin`; anything that appends to
+  // the ledger uses these.
+  requireOrigin,
+  checkOriginInput,
+  OriginDeclarationError,
+  ORIGIN_CONTRACT,
+  ORIGIN_CONTRACT_HELP,
+} from "./origin";
+export {
+  probeOriginTarget,
+  OriginUnverifiedError,
+  type OriginProbeResult,
+  type CommandRunner,
+} from "./origin-verify";
 export type {
   VoiceOrigin,
   VoiceOriginInput,

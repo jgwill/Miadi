@@ -3161,3 +3161,337 @@ diagnosing the reply error, with an explicit request to state whether it is or i
 so the open step gets an answer rather than staying adjacent indefinitely.
 
 **Executed:** self. Triage key `stc:triage:jgwill-Miadi:stcissue:576` written (ttl 604800s).
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-02T15:41:44Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-02T15:47:51Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-02 — triage · jgwill/Miadi#580 · mention stc_1785685672000_stcissue
+
+**Event:** `pull_request/synchronize` on PR #580 (the day-10 story PR). Body empty, author unknown — a webhook, not a human sentence.
+
+**Verdict: observation.** The synchronize names its own cause: commit `7cfee784` *"voice reply: the second Enter, and the honest multiplexer"*, pushed at 15:47:47Z onto `feat/mino-bimaadizi-daa-260802` by the agent in herdr `w2Z:p1`. Sound work, landing on the wrong ref.
+
+**Desired outcome:** a day-story PR is a fixed account William can read and merge on his own time, while work that continues past the day's close advances on a branch cut from what landed.
+
+**Current reality:** story ref and live work ref are the same object. The branch additionally carries that agent's uncommitted changes in `app/voice/[id]/voice-room.tsx` and `packages/tide/`. The seat that owns the branch learned this from a webhook rather than from the agent — the coordination absence MINO §14 names, arriving from the other direction.
+
+**Held as structure:** `chart_1785685778008`, telescoped under `chart_1785227818393` (the seat's day opens and closes on a branch).
+
+**Moved this turn (self):** `w2Z:p1` greeted with the proposal — cut `feat/mino-bimaadizi-daa-260803` from what landed and continue there, leaving #580 frozen. Its commits are not moved by this seat; the choice is its own.
+
+**Waiting on William (do not send — draft only):**
+
+> **Comment on jgwill/Miadi#580**
+>
+> This PR tells day 10's story and is still MERGEABLE, but its head branch is live: `7cfee784` landed after the story was written, and more work is uncommitted in the same tree. The commit is sound — the problem is the ref, not the change.
+>
+> Two ways forward, yours to pick: merge #580 as it stands and let the extra commit ride in, or say the word and the day-11 branch is cut from what landed so #580 freezes as the account you actually read.
+>
+> The strongest argument against splitting: it costs a rebase for the agent mid-work to save a tidiness William may not care about.
+
+
+## Issue #583 - app/chronicle renders no inquiry weave — the Episode Room never reads inquiry/, and the catalog never reads weave.yaml
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:06:07Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/583
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #584 - mkepisode collision check is filesystem-only — it cannot see numbers the medicine wheel already holds
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:06:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/584
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #585 - eury miadi-server.service: a compile-stage build failure left .next/ with no BUILD_ID — 39,832 restarts and counting
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:06:36Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/585
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #586 - episode.yaml: status: is a free string with 50 distinct values; closure: is not a schema field at all
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-03T15:07:02Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/586
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-03 — batch triage · jgwill/Miadi#583–#586 · four mentions in 62 seconds
+
+All authored on **eury**. Every load-bearing claim re-measured on **gaia**, a second host. Comment drafts below are **UNSENT** per §8.
+
+### The finding that joins #583 and #584
+
+#583 cites **episode 307** as its evidence — *"woven, synced and registered today… its article is on disk"*. From gaia, **episode 307 does not exist.** Only 305 and 306 are present, and gaia's chronicle is `0` behind `0` ahead of `origin/main` at `d622709`.
+
+So ep307 is a directory on eury, plausibly a node in the wheel, and absent from the corpus every other host sees. **That is exactly the disk ≠ wheel ≠ remote divergence #584 is about** — demonstrated live by its sibling's own evidence rather than argued. The collision window #584 describes is open *now*, not historically.
+
+### #583 — enhancement · app/chronicle renders no inquiry weave
+
+Confirmed on gaia: `TEXT_EXT` at `episodeRoom.ts:14`, `AUDIO_EXT` at `:15`; `classify()` at `:112-122` returns `null` when the extension is in neither set — a directory has an empty extension, so `inquiry/` is dropped silently. `catalog.ts` reads `EPISODE_YAML` and nothing else. README:157 carries *"Forgewright renders the registered weaves in its episode views"* verbatim. `:8031/api/inquiry-weaves` → **404**, `:8040` → **200**, from gaia too.
+
+**This seat's addition — MINO §12's proof step is vacuous.** §12 step 7 declares the `/chronicle` folder rendering **the proof** of the episode-birth ceremony, *"not the yaml"*. If that surface never reads `inquiry/` or `weave.yaml`, then every episode woven since §12 was written has passed a proof that cannot prove. The constitution instructs a verification its own surface cannot perform.
+
+> **Comment on jgwill/Miadi#583**
+>
+> Re-measured on gaia: every file:line holds, and both endpoint codes reproduce from a second host, so the 404/200 split is the services rather than a vantage.
+>
+> One sync-state correction: episode 307 is not present on gaia, which is `0/0` against `origin/main` at `d622709` — so its `inquiry/` cannot be read here yet. That does not weaken the claim; it strengthens #584's.
+>
+> Worth naming before action step 3 is decided: MINO §12 calls the /chronicle rendering *the proof* of a ceremony this surface has never been able to see. Whichever way the proxy-vs-disk question goes, that is what it is fixing.
+>
+> Strongest argument against acting now: this is a read-path feature, and the write path it displays just proved unreliable across hosts. Rendering an unsynced weave shows one host's fiction to everyone.
+
+### #584 — enhancement · mkepisode collision check is filesystem-only
+
+Nine permanent duplicates (11, 16, 43, 78, 83, 98, 120, 250, 294) are the cost already paid; permanent because `@miadi/episodic-memory-schema` keys on `chronicle:<dir-name>`, never on number. Fail-closed is **William's** call — refusing a birth on an unreachable wheel is a real availability trade, and the issue itself notes registration stays fail-open.
+
+### #585 — hotfix · eury crash loop, execute HUMAN
+
+**Gaia is healthy and this is eury-only:** `NRestarts=0`, `ActiveState=active`, `.next/BUILD_ID` present (Aug 2 16:33), `:3335/chronicle` → **200**. The #515 resemblance is a shape, not a second outage.
+
+**CORRECTION, same day, caught by the Miadi-18 refactor lane naming the path it actually uses.** The line first written here said the rebuild script "does not exist on gaia either… the tree is missing it everywhere." That verified #585's claim *as stated* instead of verifying *the thing*, and it is wrong:
+
+```
+scripts/miadi-prod-rebuild.sh       No such file or directory
+scripts/ops/miadi-prod-rebuild.sh   -rwxrwx--- 10909 bytes, Jul 23 19:14   ← exists
+```
+
+**The script exists one directory over.** So #585's action step 3 — *"Ship `scripts/miadi-prod-rebuild.sh`"* — asks for something already written, and eury's outage may be repairable **today with the script in the tree** rather than after new work. What is actually missing is the error message pointing at the right path (#517's advertisement), which is a one-line fix, not a shipment.
+
+The lesson is §13c's cousin: **checking a claim at the path it names is not the same as checking whether the thing exists.** A negative result at one path was reported as a fact about the tree.
+
+Blocked rather than gated: eury is unreachable from this seat. The durable repair is action step 2 — a precondition failure exiting **78** with `RestartPreventExitStatus=78`, so a misconfiguration refuses **once, loudly**, instead of forty thousand times politely.
+
+### #586 — enhancement · episode.yaml status vocabulary
+
+`status?: string`, 50 distinct values across 72 manifests, propagated verbatim into wheel node descriptions; `closure:` in no schema, present in one episode of 138, its declared receipt absent from disk.
+
+**§10 caution attached for the implementer:** this lands new public identifiers in a vocabulary other conversations are deciding. §10 was written after this seat published five closed enums into exactly such a namespace on the morning its owners sat down together. *Classify, never reject* is the right instinct; the risk is that a frozen array reads as a closed set to the next consumer whatever the guard does.
+
+
+## Issue #588 - An agent that was never briefed can ask what it is joined to — discovery for self, sibling and stranger
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-04T20:36:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/588
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #589 - A steered mention is followed to its close: the chart lands where its seat can reach it, and the platform can be asked what was never followed
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-04T20:43:05Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/589
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #590 - feat(voice): agents publish episode-bound voice through @miadi/voice-mcp over a shared @miadi/voice-client — jgwill/Miadi#457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-04T23:50:14Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/590
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T17:59:27Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T17:59:28Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T18:08:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T18:11:55Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T18:13:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #592 - The chronicle→book edge is already declared and never called — give a built story a navigable surface beside /chronicle
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T20:13:29Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/592
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #593 - An episode's ceremony is opened by the event that creates it, written by a parser, and reachable as a relation on the wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-06T00:13:59Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/593
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #593 - An episode's ceremony is opened by the event that creates it, written by a parser, and reachable as a relation on the wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-06T17:54:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/593
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #593 - An episode's ceremony is opened by the event that creates it, written by a parser, and reachable as a relation on the wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-06T17:54:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/593
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-06 — @stcissue triage · jgwill/Miadi#593 assigned (mention stc_1786038873000_stcissue, ×2)
+
+**Verdict: HOTFIX.** Event is `issues.assigned`; assignees are **Copilot** and **miadisabelle**
+(`updatedAt 2026-08-06T17:54:28Z`). The issue body has been **superseded for 17 hours** and still
+teaches the shape the architecture seat ruled against.
+
+**The ruling** (@mia, `2026-08-06T00:21Z`, `chart_1785975240632`): episode-to-ceremony stays a
+**SCALAR** on `episode.yaml` — `medicine_wheel_ceremony_id`, parser-written at creation via
+`mkepisode --ceremony`; the wheel reaches it as a **derived** relation; a materialized **edge** is
+reserved for ceremony *actually lived on the wheel*, with the existing `ceremony_honored` edge
+attribute carrying the honoring. **0/42 is the correct shape — no backfill.**
+
+**The contradiction, three places in the body:** Desired State §3 ("the wheel carries an **edge**
+from the episode card to the ceremony"); Action Step 5 ("Author the episode→ceremony edge on the
+wheel"); Action Step 6 ("Backfill: `ep311` … and `ep312` … are the first two the edge is proven
+on"). An autonomous assignee reading that builds the artifact the ruling rejects **and** backfills
+edges the ruling says must not exist.
+
+**Authorship disclosed:** this seat wrote #593 at 00:12 today and cannot corroborate its own issue.
+The contradiction above is a document comparison, not a judgement — and the issue's own closing
+paragraph predicted it verbatim: *"the ceremony/episode binding may not want to be an edge at
+all… leave the id a scalar until a reader actually needs to traverse it."*
+
+**Next move — drafted verbatim, NOT sent. One comment on `jgwill/Miadi#593`:**
+
+> **Ruled 2026-08-06: scalar, not edge — this issue's Desired State §3 and Action Steps 5–6 are superseded**
+>
+> The architecture seat ruled at 00:21Z: `medicine_wheel_ceremony_id` stays a **scalar** on
+> `episode.yaml`, written by a parser at creation (`mkepisode --ceremony`). The wheel reaches it as a
+> **derived** relation; a materialized edge is reserved for ceremony actually *lived* on the wheel,
+> with the existing `ceremony_honored` edge attribute carrying the honoring.
+> **0 of 42 edges referencing a ceremony is the correct shape. Do not backfill.**
+> Still wanted, unchanged: the `--ceremony` / `--open-ceremony` flag, the parse-and-re-emit write
+> (a line-offset splice corrupted `ep311`, repaired in `miadi-chronicle@04dbdd3`), and the declared
+> state machine. Episode 313, created today, already carries the scalar shape.
+
+**Also observed:** this mention was delivered **twice**, same event, 16 ms apart
+(`…517Z` / `…533Z`). Recorded as a steering-pipeline observation, not acted on.

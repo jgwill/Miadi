@@ -17,7 +17,7 @@ Claude → MCP Tool Calls → MCP Server → HTTP API → Miadi Agent System
 - **MCP SDK Integration**: Uses `@modelcontextprotocol/sdk v1.17.0`
 - **StdioServerTransport**: Handles MCP protocol communication
 - **Tool Registration**: 26 tools registered with Zod schemas
-- **Environment Validation**: Validates `EH_TOKEN` and `EH_API_URL` on startup
+- **Environment Validation**: Validates `MIADI_API_TOKEN_WRITER` / `MIADI_API_TOKEN_READER` on startup
 
 #### 2. **API Client** (`src/api-client.ts`)
 - **Axios HTTP Client**: Configured with Bearer token authentication
@@ -65,7 +65,7 @@ npm run build
 
 ### Environment Configuration
 \`\`\`bash
-EH_TOKEN="your_miadi_api_token"
+MIADI_API_TOKEN_WRITER="your_writer_tier_token"
 EH_API_URL="https://your-api-endpoint.com"
 \`\`\`
 
@@ -183,7 +183,7 @@ API Error → Axios Interceptor → Tool Error Handler → MCP Error Response �
       "command": "node",
       "args": ["/absolute/path/to/dist/index.js"],
       "env": {
-        "EH_TOKEN": "your_token_here",
+        "MIADI_API_TOKEN_WRITER": "your_writer_token_here",
         "EH_API_URL": "https://your-api-endpoint.com"
       }
     }
@@ -193,7 +193,7 @@ API Error → Axios Interceptor → Tool Error Handler → MCP Error Response �
 
 ### Production Deployment
 1. **Build**: `npm run build`
-2. **Environment**: Set `EH_TOKEN` and `EH_API_URL`
+2. **Environment**: Set `MIADI_API_TOKEN_WRITER` and `MIADI_MCP_API_URL`
 3. **Start**: `npm start`
 4. **Monitor**: Check logs for tool usage and errors
 
@@ -229,7 +229,7 @@ All tools must return responses in the correct MCP format:
 
 ### Environment Validation
 Server exits on startup if required environment variables are missing:
-- `EH_TOKEN`: Bearer authentication token
+- `MIADI_API_TOKEN_WRITER`: portal bearer token, write tier (`MIADI_API_TOKEN_READER` for read-only)
 - `EH_API_URL`: Base URL for Miadi API
 
 ### Type Safety

@@ -55,7 +55,7 @@ export const narrativeBridgeTools = {
         summary: `Event analyzed: lead universe is ${analysis.lead_universe} with coherence ${analysis.coherence_score}`
       };
     } catch (error: any) {
-      throw new Error(`Failed to analyze narrative event: ${error.message}`);
+      throw error;
     }
   },
 
@@ -89,7 +89,7 @@ export const narrativeBridgeTools = {
         message: response.message
       };
     } catch (error: any) {
-      throw new Error(`Failed to create story beat: ${error.message}`);
+      throw error;
     }
   },
 
@@ -117,7 +117,7 @@ export const narrativeBridgeTools = {
         summary
       };
     } catch (error: any) {
-      throw new Error(`Failed to get narrative position: ${error.message}`);
+      throw error;
     }
   },
 
@@ -177,7 +177,7 @@ export const narrativeBridgeTools = {
         summary: `Event processed: ${analyzeResult.summary}. ${positionResult.summary}`
       };
     } catch (error: any) {
-      throw new Error(`Failed to process webhook event: ${error.message}`);
+      throw error;
     }
   },
 
@@ -225,7 +225,7 @@ export const narrativeBridgeTools = {
         summary
       };
     } catch (error: any) {
-      throw new Error(`Failed to list beats: ${error.message}`);
+      throw error;
     }
   },
 
@@ -250,7 +250,7 @@ export const narrativeBridgeTools = {
         summary
       };
     } catch (error: any) {
-      throw new Error(`Failed to get beat: ${error.message}`);
+      throw error;
     }
   },
 
@@ -284,7 +284,7 @@ export const narrativeBridgeTools = {
         summary
       };
     } catch (error: any) {
-      throw new Error(`Failed to get recent beats: ${error.message}`);
+      throw error;
     }
   }
 };

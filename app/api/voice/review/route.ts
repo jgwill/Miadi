@@ -7,9 +7,12 @@ import { NextResponse } from "next/server";
 import {
   getAssemblyVoiceAdapter,
   isKnownPersona,
+  checkOriginInput,
+  ORIGIN_CONTRACT_HELP,
   MAX_TEXT_LENGTH,
   MAX_FIELD_LENGTH,
   type AudioReviewRequest,
+  type VoiceOriginInput,
 } from "@miadi/voice";
 
 export const runtime = "nodejs";
@@ -49,7 +52,25 @@ export async function POST(req: Request) {
   const url = new URL(req.url);
   const dryRun = url.searchParams.get("dry_run") === "1" || b.dry_run === true;
 
+  // A live review delivery appends to the same ledger as `/publish`, so it owes
+  // the same return address. A dry run writes nothing and needs none — the
+  // distinction is what the request DOES, not which route it arrived on.
+  if (!dryRun) {
+    const originProblems = checkOriginInput(b.origin as VoiceOriginInput | undefined);
+    if (originProblems.length > 0) {
+      return NextResponse.json(
+        {
+          error: "origin is required — a voice nobody can answer is refused",
+          problems: originProblems,
+          help: ORIGIN_CONTRACT_HELP,
+        },
+        { status: 400 },
+      );
+    }
+  }
+
   const request: AudioReviewRequest = {
+    origin: b.origin as VoiceOriginInput | undefined,
     text: typeof b.text === "string" ? b.text : "",
     persona: typeof b.persona === "string" ? b.persona : undefined,
     lang: b.lang === "fr" || b.lang === "en" ? b.lang : undefined,

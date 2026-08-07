@@ -97,7 +97,35 @@ echo "════════════════════════�
 echo ""
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 1. Stop current server
+# 1. Build FIRST — a failed build must cost no downtime
+#
+# This script used to stop the server, flip the mode flag, and only then build.
+# Paid for on 2026-08-03: the build failed on a Google-font fetch and the portal
+# stayed down until someone noticed. Order is now build → stop → flip → start,
+# the same order miadi-refresh.sh has always used.
+# ═══════════════════════════════════════════════════════════════════════════
+echo_info "Building project (this may take 2-5 minutes)..."
+cd "$PROJECT_DIR"
+
+# `sudo -u <me>` re-enters with a stripped environment and the build loses the
+# caches and network settings it needs. When we are already that user, don't.
+run_as_user() {
+    if [[ "$(id -un)" == "$USER_NAME" ]]; then
+        "$@"
+    else
+        sudo -u "$USER_NAME" "$@"
+    fi
+}
+
+if run_as_user pnpm build; then
+    echo_success "Build completed successfully"
+else
+    echo_error "Build failed — server left running, nothing was flipped"
+    exit 1
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 2. Stop current server
 # ═══════════════════════════════════════════════════════════════════════════
 echo_info "Stopping current server..."
 if sudo -u "$USER_NAME" XDG_RUNTIME_DIR=/run/user/$(id -u "$USER_NAME") \
@@ -111,24 +139,11 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 2. Switch to prod mode
+# 3. Switch to prod mode
 # ═══════════════════════════════════════════════════════════════════════════
 echo_info "Switching to production mode..."
 echo "prod" | sudo tee "$MIADI_MODE_FILE" > /dev/null
 echo_success "Mode set to: production"
-
-# ═══════════════════════════════════════════════════════════════════════════
-# 3. Build project
-# ═══════════════════════════════════════════════════════════════════════════
-echo_info "Building project (this may take 2-5 minutes)..."
-cd "$PROJECT_DIR"
-
-if sudo -u "$USER_NAME" pnpm build; then
-    echo_success "Build completed successfully"
-else
-    echo_error "Build failed"
-    exit 1
-fi
 
 # ═══════════════════════════════════════════════════════════════════════════
 # 4. Restart server

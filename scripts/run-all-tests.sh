@@ -64,7 +64,7 @@ quick_api_test() {
     # Test basic API connectivity
     echo "Testing: $EH_API_URL/api/workflow/howto"
     
-    if response=$(curl -s -m 10 -H "Authorization: Bearer $EH_TOKEN" "$EH_API_URL/api/workflow/howto"); then
+    if response=$(curl -s -m 10 -H "Authorization: Bearer $MIADI_API_TOKEN_WRITER" "$EH_API_URL/api/workflow/howto"); then
         if echo "$response" | jq -e '.availableTopics' > /dev/null 2>&1; then
             echo -e "${GREEN}✓ API is accessible and working${NC}"
             topic_count=$(echo "$response" | jq -r '.availableTopics | length')
@@ -75,7 +75,7 @@ quick_api_test() {
         fi
     else
         echo -e "${RED}✗ API not accessible${NC}"
-        echo "Check your EH_API_URL and EH_TOKEN in .env file"
+        echo "Check your EH_API_URL and MIADI_API_TOKEN_WRITER in .env file"
         return 1
     fi
     
@@ -93,7 +93,7 @@ test_agent_registration() {
     echo "Registering test agent: $test_agent_id"
     
     if response=$(curl -s -m 10 -X POST \
-        -H "Authorization: Bearer $EH_TOKEN" \
+        -H "Authorization: Bearer $MIADI_API_TOKEN_WRITER" \
         -H "Content-Type: application/json" \
         -d "$payload" \
         "$EH_API_URL/api/workflow/agent-notify"); then
@@ -119,7 +119,7 @@ main() {
     
     echo -e "${YELLOW}Environment Configuration:${NC}"
     echo "API URL: $EH_API_URL"
-    echo "Token: ${EH_TOKEN:0:20}..."
+    echo "Token: ${MIADI_API_TOKEN_WRITER:0:20}..."
     echo
     
     # Quick connectivity tests first
@@ -145,7 +145,7 @@ main() {
     
     # Test 1: Core functionality (simplified version)
     echo -e "${BLUE}Test Suite 1: Core API Functionality${NC}"
-    if curl -s -m 10 -H "Authorization: Bearer $EH_TOKEN" "$EH_API_URL/api/workflow/howto" | jq -e '.availableTopics' > /dev/null 2>&1; then
+    if curl -s -m 10 -H "Authorization: Bearer $MIADI_API_TOKEN_WRITER" "$EH_API_URL/api/workflow/howto" | jq -e '.availableTopics' > /dev/null 2>&1; then
         echo -e "${GREEN}✓ HOWTO endpoint working${NC}"
         ((tests_passed++))
     else
@@ -155,7 +155,7 @@ main() {
     
     # Test 2: Agent workflow endpoints
     echo -e "${BLUE}Test Suite 2: Agent Workflow Endpoints${NC}"
-    if curl -s -m 10 -H "Authorization: Bearer $EH_TOKEN" "$EH_API_URL/api/workflow/list" > /dev/null 2>&1; then
+    if curl -s -m 10 -H "Authorization: Bearer $MIADI_API_TOKEN_WRITER" "$EH_API_URL/api/workflow/list" > /dev/null 2>&1; then
         echo -e "${GREEN}✓ Workflow list endpoint accessible${NC}"
         ((tests_passed++))
     else
@@ -165,7 +165,7 @@ main() {
     
     # Test 3: Memory integration
     echo -e "${BLUE}Test Suite 3: Memory Integration${NC}"
-    if curl -s -m 10 -H "Authorization: Bearer $EH_TOKEN" "$EH_API_URL/api/memory?key=test" > /dev/null 2>&1; then
+    if curl -s -m 10 -H "Authorization: Bearer $MIADI_API_TOKEN_WRITER" "$EH_API_URL/api/memory?key=test" > /dev/null 2>&1; then
         echo -e "${GREEN}✓ Memory API accessible${NC}"
         ((tests_passed++))
     else

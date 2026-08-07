@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+     "mcp-pde": {
+      "command": "node",
+      "args": [
+        "/src/Miadi-18/miadi-code/dist/mcp-pde-server.js"
+      ],
+      "env": { }
+    }
+  }
+}

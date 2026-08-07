@@ -11,6 +11,7 @@
 import type { EpisodeManifestEntry, ChronicleManifest } from "@miadi/episodic-memory-schema"
 import type { ArcKey, DirectionKey } from "./theme"
 import { ARCS } from "./theme"
+import { selectBookForms } from "./storyShelf"
 import type { ChronicleEntryView, ChronicleRelationView } from "./types"
 
 function haystack(entry: EpisodeManifestEntry): string {
@@ -193,6 +194,9 @@ export function enrichEntry(
     theme: inferTheme(entry),
     arc: inferArc(entry),
     relations: entry.relations.map((r) => resolveRelation(r, byNumber, bySlug, byName)),
+    // Multiplicity is resolved here, where the manifest is read — the components
+    // receive one door plus its alternates, never a list to choose from.
+    books: selectBookForms(entry.stories, entry.name),
   }
 }
 

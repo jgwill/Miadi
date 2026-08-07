@@ -4,6 +4,36 @@ import { DomainBadge, ConfidenceBar, domainColor } from "./domain-badge"
 
 export type PaneDrift = "new" | "moved" | "stale"
 
+/**
+ * Mobile rules for the pane cards, injected ONCE by app/tide/page.tsx — the only
+ * mount point for this module. Per-card <style> tags would emit the same block
+ * fifty times, so the component owns the CSS and the page owns the injection.
+ *
+ * Breakpoint 760px is shared with the page and the inspector: below it the
+ * cockpit is a one-column list with the detail panel as a sheet.
+ */
+export const PANE_CARD_CSS = `
+.tide-card { padding: 10px 12px; }
+.tide-group { margin-bottom: 20px; }
+.tide-group__head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .tide-card { padding: 8px 10px; }
+  /* A cwd is the tallest thing on a phone card — three wrapped lines of
+     break-all path. Clamped, not truncated in JS: the full string stays in the
+     DOM for select-and-copy and for the title tooltip. */
+  .tide-card__cwd {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  }
+  .tide-card__cmd {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;
+  }
+  .tide-group { margin-bottom: 14px; }
+  .tide-group__head { margin-bottom: 6px; }
+}
+`
+
 export interface PaneData {
   tmux_pane: string      // e.g. "%56"
   pid: number
@@ -36,6 +66,7 @@ export function PaneCard({
   return (
     <div
       onClick={onClick}
+      className="tide-card"
       style={{
         background: selected ? "#2a2a2a" : "#1e1e1e",
         // Longhand sides only — mixing `border` shorthand with `borderLeft`
@@ -45,7 +76,6 @@ export function PaneCard({
         borderBottom: `1px solid ${selected ? color : "#333"}`,
         borderLeft: `3px solid ${color}`,
         borderRadius: 8,
-        padding: "10px 12px",
         cursor: onClick ? "pointer" : "default",
         transition: "all .15s",
         opacity: pane.drift === "stale" ? 0.35 : pane.domain_id ? 1 : 0.6,
@@ -55,12 +85,19 @@ export function PaneCard({
         <span style={{ fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600 }}>
           {pane.tmux_pane}
         </span>
+        {/* ACTIVE is the one state a phone reader scans for, and at 9px with no
+            mark it read as another grey chip. Lit dot + 10px is the whole
+            change — no new state, no new source of truth. */}
         {pane.is_active && (
           <span style={{
-            fontSize: 9, padding: "1px 6px", borderRadius: 999,
-            background: "#4a9e5c22", border: "1px solid #4a9e5c60", color: "#4a9e5c",
+            display: "inline-flex", alignItems: "center", gap: 4,
+            fontSize: 10, padding: "1px 7px", borderRadius: 999,
+            background: "#4a9e5c26", border: "1px solid #4a9e5c80", color: "#63c077",
             fontFamily: "monospace", letterSpacing: ".08em",
-          }}>ACTIVE</span>
+          }}>
+            <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#4a9e5c", flexShrink: 0 }} />
+            ACTIVE
+          </span>
         )}
         {drift && (
           <span
@@ -79,12 +116,12 @@ export function PaneCard({
         </div>
       </div>
 
-      <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
+      <div className="tide-card__cwd" title={pane.cwd} style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
         {pane.cwd}
       </div>
 
       {lastCmd && (
-        <div style={{ fontFamily: "monospace", fontSize: 10, color: "#686868", marginBottom: 6, wordBreak: "break-all" }}>
+        <div className="tide-card__cmd" title={lastCmd} style={{ fontFamily: "monospace", fontSize: 10, color: "#686868", marginBottom: 6, wordBreak: "break-all" }}>
           <span style={{ color: "#4a9e5c" }}>$ </span>
           <span style={{ color: "#959595" }}>{lastCmd.length > 80 ? lastCmd.slice(0, 80) + "…" : lastCmd}</span>
         </div>
@@ -140,8 +177,8 @@ export function DomainGroup({
   const label = domainId ?? "unknown"
 
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+    <div className="tide-group">
+      <div className="tide-group__head">
         <span style={{ width: 10, height: 10, borderRadius: "50%", background: color }} />
         <span style={{ fontFamily: "monospace", fontSize: 13, color, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
@@ -193,6 +230,7 @@ export function HerdrPaneCard({
   return (
     <div
       onClick={onClick}
+      className="tide-card"
       style={{
         background: selected ? "#2a2a2a" : "#1e1e1e",
         // Longhand sides only — mixing `border` shorthand with `borderLeft`
@@ -202,7 +240,6 @@ export function HerdrPaneCard({
         borderBottom: `1px solid ${selected ? HERDR_ACCENT : "#333"}`,
         borderLeft: `3px solid ${HERDR_ACCENT}`,
         borderRadius: 8,
-        padding: "10px 12px",
         cursor: onClick ? "pointer" : "default",
         transition: "all .15s",
       }}
@@ -233,13 +270,13 @@ export function HerdrPaneCard({
       </div>
 
       {pane.cwd && (
-        <div style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
+        <div className="tide-card__cwd" title={pane.cwd} style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
           {pane.cwd}
         </div>
       )}
 
       {pane.terminal_title_stripped && (
-        <div style={{ fontFamily: "monospace", fontSize: 10, color: "#686868", marginBottom: 6, wordBreak: "break-all" }}>
+        <div className="tide-card__cmd" title={pane.terminal_title_stripped} style={{ fontFamily: "monospace", fontSize: 10, color: "#686868", marginBottom: 6, wordBreak: "break-all" }}>
           {pane.terminal_title_stripped.length > 80
             ? pane.terminal_title_stripped.slice(0, 80) + "…"
             : pane.terminal_title_stripped}
@@ -278,8 +315,8 @@ export function HerdrWorkspaceGroup({
     : workspaceId
 
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+    <div className="tide-group">
+      <div className="tide-group__head">
         <span style={{ width: 10, height: 10, borderRadius: "50%", background: HERDR_ACCENT }} />
         <span style={{ fontFamily: "monospace", fontSize: 13, color: HERDR_ACCENT, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>

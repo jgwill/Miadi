@@ -34,7 +34,7 @@ export const sessionTools = {
 
       return await miadiApi.startSession(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to start session: ${error.message}`);
+      throw error;
     }
   },
 
@@ -45,7 +45,7 @@ export const sessionTools = {
     try {
       return await miadiApi.getCurrentSession(sessionId);
     } catch (error: any) {
-      throw new Error(`Failed to get current session: ${error.message}`);
+      throw error;
     }
   },
 
@@ -71,7 +71,7 @@ export const sessionTools = {
 
       return await miadiApi.switchMode(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to switch mode: ${error.message}`);
+      throw error;
     }
   },
 
@@ -97,7 +97,7 @@ export const sessionTools = {
 
       return await miadiApi.switchPersona(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to switch persona: ${error.message}`);
+      throw error;
     }
   },
 
@@ -112,7 +112,7 @@ export const sessionTools = {
 
       return await miadiApi.endSession(sessionId);
     } catch (error: any) {
-      throw new Error(`Failed to end session: ${error.message}`);
+      throw error;
     }
   },
 
@@ -127,7 +127,7 @@ export const sessionTools = {
     try {
       return await miadiApi.listSessions(userId, limit, offset);
     } catch (error: any) {
-      throw new Error(`Failed to list sessions: ${error.message}`);
+      throw error;
     }
   }
 };

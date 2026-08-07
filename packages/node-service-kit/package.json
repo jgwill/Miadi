@@ -1,0 +1,75 @@
+{
+  "name": "@miadi/node-service-kit",
+  "version": "0.1.1",
+  "description": "Runtime primitives for small Node services on phones and servers: atomic JSON with three-state reads, host identity and self-signed certs, display formatting, and tailnet peer calls. Zero dependencies, requireable and importable.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./json": {
+      "types": "./dist/json.d.ts",
+      "import": "./dist/json.js",
+      "default": "./dist/json.js"
+    },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.js",
+      "default": "./dist/host.js"
+    },
+    "./format": {
+      "types": "./dist/format.d.ts",
+      "import": "./dist/format.js",
+      "default": "./dist/format.js"
+    },
+    "./tailnet": {
+      "types": "./dist/tailnet.d.ts",
+      "import": "./dist/tailnet.js",
+      "default": "./dist/tailnet.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "atomic-write",
+    "termux",
+    "tailscale",
+    "self-signed",
+    "node-service"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/node-service-kit"
+  },
+  "license": "MIT",
+  "contributors": [
+    {
+      "name": "Gerico1007",
+      "url": "https://github.com/Gerico1007"
+    }
+  ]
+}

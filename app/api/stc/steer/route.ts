@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server';
 
 import { trace } from '@/lib/tracer';
 import { steer, steeringStatus, normalizeBot, type SteerInput } from '@/lib/stc/steering';
+import { isWriterToken } from "@/lib/api-tokens"
 
 /**
  * Writer gate. Follows the house pattern used by the other webhook-ish routes
@@ -31,7 +32,7 @@ import { steer, steeringStatus, normalizeBot, type SteerInput } from '@/lib/stc/
  * The gate runs before the body is read, and applies to dry runs too — the
  * checked property must not depend on attacker-supplied input.
  *
- * The live caller is `.github-hooks/stc`, which sends `ITERAX_TOKEN_WRITER`.
+ * The live caller is `.github-hooks/stc`, which sends `MIADI_API_TOKEN_WRITER`.
  *
  * Ref: jgwill/Miadi#556
  */
@@ -39,7 +40,7 @@ function isAuthorizedWriter(request: Request): boolean {
   const authHeader = request.headers.get('authorization');
   const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
   return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
+    token && (isWriterToken(token)),
   );
 }
 
@@ -65,6 +66,9 @@ function toSteerInput(body: Record<string, any>): SteerInput {
     action: pick<string>(body.action, body.webhook_action),
     context: pick<string>(body.context),
     mentionId: pick<string>(body.mentionId, body.mention_id, body.id),
+    chartId: pick<string>(body.chartId, body.chart_id),
+    class: pick<string>(body.class, body.workClass, body.work_class),
+    seat: pick<string>(body.seat),
     dryRun: typeof body.dryRun === 'boolean' ? body.dryRun : undefined,
     source: pick<string>(body.source) ?? 'api',
   };

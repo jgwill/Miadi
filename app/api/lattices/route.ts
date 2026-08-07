@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { formatLatticeKey } from "@/lib/lattice"
 import { normalizeLatticeListPattern, stripLatticeListPrefix, buildLatticeKeyList } from "@/lib/lattice-listing"
+import { isReaderToken, isWriterToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -12,13 +13,10 @@ function validateToken(request: Request, requireWriter = false): boolean {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return false
   const token = authHeader.substring(7)
   if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+    return isWriterToken(token)
   }
   return (
-    token === process.env.ITERAX_TOKEN ||
-    token === process.env.ITERAX_TOKEN_READER ||
-    token === process.env.ITERAX_TOKEN_WRITER ||
-    token === process.env.THREEWAY_TOKEN
+    isReaderToken(token)
   )
 }
 

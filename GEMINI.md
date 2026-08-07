@@ -162,8 +162,8 @@ Optional environment variables:
 OPENAI_API_KEY=your_openai_api_key
 GITHUB_WEBHOOK_SECRET=your_github_webhook_secret
 QSTASH_TOKEN=your_qstash_token
-ITERAX_TOKEN=your_iterax_token
-ITERAX_TOKEN_WRITER=your_iterax_writer_token
+MIADI_API_TOKEN_READER=your_reader_token
+MIADI_API_TOKEN_WRITER=your_writer_token
 \`\`\`
 
 ### Installation
@@ -389,7 +389,7 @@ Comprehensive documentation is available in the `/docs` directory:
 
 ## 🧰 CLI Testing Tools
 
-Quick scripts are available in the `scripts` directory to test the memory API. Set `ITERAX_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`). The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
+Quick scripts are available in the `scripts` directory to test the memory API. Set `MIADI_API_TOKEN_WRITER` and optionally `BASE_URL` (defaults to `http://localhost:3000`). The scripts automatically load variables from a `.env` file in your current directory or from `$HOME/.env` if available.
 
 \`\`\`bash
 # store a value with a 60 second TTL

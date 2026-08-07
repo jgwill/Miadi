@@ -226,6 +226,9 @@ When a segment matched several episodes, its ref additionally carries
 | HTTP resolution API | `app/api/chronicle/resolve/route.ts` |
 | chip/card renderer | `app/articles/components/ChronicleRef.tsx` |
 | articles wiring | `app/articles/[slug]/page.tsx` |
+| artifact-ref helpers (pure, no deps) | `app/chronicle/lib/inventoryRef.ts` |
+| inventory loader (server-only IO) | `app/chronicle/lib/inventory.ts` |
+| inventory renderer | `app/articles/components/ChronicleInventory.tsx` |
 | unit tests | `tests/chronicle-dsl.test.mjs` (compiles `dsl.ts` via `tsc`, no new deps) |
 | demo / living doc | `app/articles/files/miadi-chronicle-dsl-the-chronicle-learns-an-address-202607220400.md` |
 
@@ -238,10 +241,62 @@ queries like "all text that references episode 126 through an echo-of
 relation." Deferred until the embedding pipeline lands on the articles
 surface.
 
-## 7. Evolution guardrails
+## 7. Artifact references — the inventory shape (v1.1)
+
+A reference may address an **artifact inside an episode** rather than the
+episode itself. v1.1 defines one artifact: the infrastructure inventory —
+the census of services prototyped or running during an episode
+(`services-inventory.json` in the vessel), with its relational layer on the
+medicine wheel. Born of episode 311 (William, 2026-08-06): *"be capable of
+talking about the inventory of the services I prototyped when I was
+exploring technologies inside of an episode."*
+
+### 7.1 Forms
+
+Two triggers, deterministic and independent:
+
+```
+miadi-chronicle://311/services-inventory          reserved artifact segment
+miadi-chronicle://311?mc.show=inventory            rendering option
+{{ miadi-chronicle://311/services-inventory | label="the running world" }}
+```
+
+`services-inventory` as the LAST path segment is a **reserved artifact
+segment** (registry of one in v1.1; episode folders can never collide —
+they are date-prefixed). It is stripped before episode resolution; the
+remaining segments resolve per §1. With only `mc.show=inventory`, the whole
+path resolves as usual and the artifact name takes its default.
+
+### 7.2 Two layers, two modalities
+
+- **Scalar (vessel):** `<episode>/services-inventory.json` under
+  `$MIADI_CHRONICLE_ROOT` — the census written down; source of truth.
+- **Relational (wheel):** service nodes in the `infra@0.1.0` facet shape
+  fetched from `$MW_API_URL` (default `http://127.0.0.1:8040`) — ownership,
+  ports, obligations, métis notes.
+
+The block names the modality it achieved: `relational` (both layers),
+`standalone` (vessel only — wheel unreachable), `wheel-only`, `none`.
+Either layer's absence is data, never an error, per the §2 degradation rule.
+This is the two-modalities ruling in miniature: the artifact works
+standalone; it becomes relational when the wheel answers.
+
+### 7.3 Rendering rules
+
+- Same server-side rule as chips/cards: pages pre-load both layers per
+  request; the markdown override stays synchronous; no client fetching.
+- The block is phrasing-valid (span-based) — it renders inside a paragraph.
+- Unresolved episode or `none` modality degrades to a muted chip.
+- References only reachable through a full markdown parse (reference-style
+  links) degrade to an ordinary chip — the text-level scan feeds the loader.
+
+## 8. Evolution guardrails
 
 - The scheme name, path precedence, `mc.` fold-in, and graceful-degradation
   rule are the **stable surface** — breaking them requires a v2 spec.
 - New query keys and directive options are additive and free.
+- New artifact segments (§7.1) are additive: each must be a name no episode
+  folder can carry, and each new artifact shape documents its layers and
+  modalities the way §7.2 does.
 - Cross-store addressing (other chronicle roots) would extend the authority
   slot (`miadi-chronicle://root@…/`) — reserved, unimplemented.

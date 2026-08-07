@@ -502,7 +502,7 @@ EOF
 # instead of /dev/null. See jgwill/Miadi#556.
 (curl -sS -X POST http://localhost:3335/api/stc/store-mention \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${ITERAX_TOKEN_WRITER}" \
+  -H "Authorization: Bearer ${MIADI_API_TOKEN_WRITER}" \
   -d "$MENTION_JSON" >>"$WEBHOOK_OUTPUT_FILE" 2>&1) &
 
 echo "💾 Stored mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -540,7 +540,7 @@ if [ -n "$STEER_REQUEST" ]; then
   # See jgwill/Miadi#556.
   STEER_RESPONSE=$(curl -s -m 25 -X POST http://localhost:3335/api/stc/steer \
     -H "Content-Type: application/json" \
-    -H "Authorization: Bearer ${ITERAX_TOKEN_WRITER}" \
+    -H "Authorization: Bearer ${MIADI_API_TOKEN_WRITER}" \
     -d "$STEER_REQUEST" 2>/dev/null)
 
   STEER_DISPATCHED=$(echo "$STEER_RESPONSE" | jq -r '.dispatched // false' 2>/dev/null)
