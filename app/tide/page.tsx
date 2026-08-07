@@ -182,7 +182,14 @@ interface TideFault {
   message: string
 }
 
-type TideFetchResult<T> = { ok: true; data: T } | ({ ok: false; body: unknown } & TideFault)
+type TideFetchResult<T> =
+  // `headers` rides along on success because freshness is not part of the body:
+  // /api/tide/terminals answers a BARE ARRAY (the arrival resolver checks
+  // Array.isArray), so the age of the inventory it served can only travel in
+  // headers. A cockpit that shows a cached list without its age is telling a
+  // half-truth, which is the class of defect this whole surface exists to end.
+  | { ok: true; data: T; headers: Headers }
+  | ({ ok: false; body: unknown } & TideFault)
 
 /**
  * Every tide fetch goes through here, and the reason is the whole bug class this
@@ -229,7 +236,54 @@ async function tideFetch<T>(url: string, init?: RequestInit): Promise<TideFetchR
   if (body === null || typeof body !== "object") {
     return { ok: false, body, kind: "malformed", status: res.status, message: `${url} did not answer JSON` }
   }
-  return { ok: true, data: body as T }
+  return { ok: true, data: body as T, headers: res.headers }
+}
+
+/**
+ * Freshness of the tmux inventory, read from the headers
+ * `app/api/tide/terminals/route.ts` sets. THREE STATES, and the cockpit must
+ * never collapse them:
+ *   • fresh       — collected just now.
+ *   • stale       — a cached snapshot, age shown, a refresh running behind it.
+ *   • unavailable — `terminalsFault` is set; this object is null and NOTHING is
+ *                   known about any pane. Never rendered as "gone".
+ *
+ * Why a cache exists at all: `tide operator terminals` needs ~115s on this host
+ * because it makes 1 + 2×N tmux server round-trips for N panes (~1.1s each here,
+ * 41 sessions), re-asking tmux per pane for session/window/env that its own bulk
+ * `list-panes -a -F` call already returned. Measured 2026-08-07.
+ */
+interface TerminalsMeta {
+  freshness: "fresh" | "stale"
+  ageMs: number
+  collectedAt: string | null
+  collectionMs: number | null
+  panes: number
+}
+
+function readTerminalsMeta(h: Headers, rows: number): TerminalsMeta | null {
+  const freshness = h.get("x-tide-inventory-freshness")
+  if (freshness !== "fresh" && freshness !== "stale") return null
+  const num = (name: string) => {
+    const v = Number(h.get(name))
+    return Number.isFinite(v) ? v : null
+  }
+  return {
+    freshness,
+    ageMs: num("x-tide-inventory-age-ms") ?? 0,
+    collectedAt: h.get("x-tide-inventory-collected-at"),
+    collectionMs: num("x-tide-collection-ms"),
+    panes: num("x-tide-inventory-panes") ?? rows,
+  }
+}
+
+/** "just now" / "4m ago" — an age a person reads, not a millisecond count. */
+function ageWords(ms: number): string {
+  if (ms < 45_000) return "just now"
+  const mins = Math.round(ms / 60_000)
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.floor(mins / 60)
+  return `${hours}h ${mins % 60}m ago`
 }
 
 /**
@@ -392,6 +446,7 @@ export default function TideLivePage() {
   const [health, setHealth] = useState<HealthData | null>(null)
   const [herdr, setHerdr] = useState<HerdrInventoryData | null>(null)
   const [terminals, setTerminals] = useState<TerminalRow[] | null>(null)
+  const [terminalsMeta, setTerminalsMeta] = useState<TerminalsMeta | null>(null)
   const [healthFault, setHealthFault] = useState<TideFault | null>(null)
   const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
   const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
@@ -435,10 +490,23 @@ export default function TideLivePage() {
   //      met a bare 500: a 401 was being read as `available: false` and rendered
   //      as "herdr is not answering… reload once herdr is back", sending him to
   //      wait on a machine that was never down.
+  //   D2 the inventory itself could not be COLLECTED → same class as C, and it
+  //      was the live defect on 2026-08-07: /api/tide/terminals answered 500
+  //      (an 8s timeout on a command that legitimately needs ~114s), the fetch
+  //      set `terminals` to `[]` so the arrival would not hang forever, and an
+  //      empty-because-unreadable inventory then rendered as "That pane is not
+  //      here." for a pane that was alive. An inventory we could not read is not
+  //      an inventory that came back empty — the same distinction the herdr
+  //      branch already makes, missing on the tmux side.
   const [steerFrom, setSteerFrom] = useState<string | null>(null)
-  const [steerMiss, setSteerMiss] = useState<
-    { kind: "gone" | "unavailable" | "drifted" | "locked"; addr: string; resolved?: string } | null
-  >(null)
+  const [steerMiss, setSteerMiss] = useState<{
+    kind: "gone" | "unavailable" | "drifted" | "locked"
+    addr: string
+    resolved?: string
+    /** Which inventory could not answer — the wording differs, and naming the
+     *  wrong one sends a person to restart a service that was never involved. */
+    source?: "herdr" | "tmux"
+  } | null>(null)
   const [steerApplied, setSteerApplied] = useState(false)
 
   // Any 401/403 on a surface an arrival depends on. Checked BEFORE the mux
@@ -466,7 +534,7 @@ export default function TideLivePage() {
       // else means it answered, and an answer of "unavailable" is state C.
       if (herdr === null) return
       if (!herdr.available) {
-        setSteerMiss({ kind: "unavailable", addr }); setSteerApplied(true); return
+        setSteerMiss({ kind: "unavailable", addr, source: "herdr" }); setSteerApplied(true); return
       }
       const panes = (herdr.panes ?? []).filter(
         (pn): pn is HerdrPaneData => typeof pn.pane_id === "string",
@@ -475,7 +543,7 @@ export default function TideLivePage() {
       const byId = paneId ? panes.find(pn => pn.pane_id === paneId) : undefined
       const hit = byLabel ?? byId
       if (!hit) {
-        setSteerMiss({ kind: "gone", addr }); setSteerApplied(true); return
+        setSteerMiss({ kind: "gone", addr, source: "herdr" }); setSteerApplied(true); return
       }
       setSelected({ kind: "herdr", pane: hit })
       setSteerFrom(q.get("from"))
@@ -484,7 +552,7 @@ export default function TideLivePage() {
       // the seam where a stale label overrides a correct one. Say it rather than
       // resolve it quietly.
       if (byLabel && paneId && byLabel.pane_id !== paneId) {
-        setSteerMiss({ kind: "drifted", addr, resolved: byLabel.pane_id })
+        setSteerMiss({ kind: "drifted", addr, resolved: byLabel.pane_id, source: "herdr" })
       }
       setSteerApplied(true)
       return
@@ -504,6 +572,13 @@ export default function TideLivePage() {
       // And `session` was never on the context wire at all — the
       // `as unknown as { session?: string }` cast existed to silence a compiler
       // that was right. The live rows carry `session_name`.
+      // State D2, checked BEFORE the list, because it explains the list. The
+      // fetch turns any failure into `[]` so this effect cannot wait forever —
+      // which means an empty `terminals` is ambiguous and only the fault can
+      // disambiguate it. Auth faults are already handled above as `locked`.
+      if (terminalsFault) {
+        setSteerMiss({ kind: "unavailable", addr, source: "tmux" }); setSteerApplied(true); return
+      }
       if (terminals === null) return
       const session = q.get("session")
       const norm = (s: string) => s.replace(/^%/, "")
@@ -511,17 +586,20 @@ export default function TideLivePage() {
         (paneId ? terminals.find(t => norm(t.pane_id) === norm(paneId)) : undefined) ??
         (session ? terminals.find(t => t.session_name === session && t.pane_active) : undefined) ??
         (session ? terminals.find(t => t.session_name === session) : undefined)
-      if (!hit) { setSteerMiss({ kind: "gone", addr }); setSteerApplied(true); return }
+      if (!hit) { setSteerMiss({ kind: "gone", addr, source: "tmux" }); setSteerApplied(true); return }
       setSelected({ kind: "tmux", pane: terminalToPane(hit) })
       setSteerFrom(q.get("from"))
       // Same disclosure the herdr branch makes: the link named one address and a
       // different one answered. Say both rather than resolve it quietly.
       if (paneId && norm(hit.pane_id) !== norm(paneId)) {
-        setSteerMiss({ kind: "drifted", addr, resolved: `${hit.session_name} · ${hit.pane_id}` })
+        setSteerMiss({
+          kind: "drifted", addr, source: "tmux",
+          resolved: `${hit.session_name} · ${hit.pane_id}`,
+        })
       }
       setSteerApplied(true)
     }
-  }, [herdr, terminals, locked, steerApplied])
+  }, [herdr, terminals, terminalsFault, locked, steerApplied])
 
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
@@ -579,8 +657,17 @@ export default function TideLivePage() {
     // yet" to the arrival effect and a failed fetch must not make it wait forever
     // — the same defect the three miss states were written to end.
     tideFetch<TerminalRow[]>("/api/tide/terminals").then(r => {
-      if (r.ok && Array.isArray(r.data)) { setTerminals(r.data); setTerminalsFault(null) }
-      else { setTerminals([]); setTerminalsFault(r.ok ? null : r) }
+      if (r.ok && Array.isArray(r.data)) {
+        setTerminals(r.data)
+        setTerminalsFault(null)
+        setTerminalsMeta(readTerminalsMeta(r.headers, r.data.length))
+      } else {
+        setTerminals([])
+        setTerminalsFault(r.ok ? null : r)
+        // An inventory we could not read has no age. Clearing this is what stops
+        // the previous snapshot's freshness line from vouching for a failed read.
+        setTerminalsMeta(null)
+      }
     })
     const r = await tideFetch<ContextSnapshot>("/api/tide/context")
     if (r.ok && isContextSnapshot(r.data)) {
@@ -697,6 +784,27 @@ export default function TideLivePage() {
         </div>
       ))}
 
+      {/* THE THIRD STATE. `terminalsFault` covers "unavailable" in red above and
+          a fresh inventory needs no notice, but a CACHED one does: every claim
+          the cockpit makes about a tmux pane — including "that pane is not
+          here" — is only as current as this snapshot. Saying the age is what
+          keeps a cache from becoming the quiet lie the 500 already was. */}
+      {terminalsMeta?.freshness === "stale" && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="tide-fault"
+          style={{ background: "#141a20", border: "1px solid #24384a", color: "#8fb0c8" }}
+        >
+          tmux inventory is cached — {terminalsMeta.panes} pane
+          {terminalsMeta.panes === 1 ? "" : "s"}, collected {ageWords(terminalsMeta.ageMs)}
+          {terminalsMeta.collectionMs !== null
+            ? ` (it took ${(terminalsMeta.collectionMs / 1000).toFixed(0)}s)`
+            : ""}
+          . A refresh is running behind this page; reload to pick it up.
+        </div>
+      )}
+
       {/* Domain summary bar */}
       {snapshot && (
         <div className="tide-summary">
@@ -781,7 +889,9 @@ export default function TideLivePage() {
                     {steerMiss.kind === "locked"
                       ? "Locked — this cockpit needs an operator credential."
                       : steerMiss.kind === "unavailable"
-                        ? "herdr is not answering on this host."
+                        ? steerMiss.source === "tmux"
+                          ? "The tmux inventory could not be read."
+                          : "herdr is not answering on this host."
                         : steerMiss.kind === "drifted"
                           ? "The label moved."
                           : "That pane is not here."}
@@ -807,6 +917,12 @@ export default function TideLivePage() {
                         about. Open this from the host itself, or arrive over a network the portal
                         already trusts.
                       </>
+                    ) : steerMiss.kind === "unavailable" && steerMiss.source === "tmux" ? (
+                      <>
+                        {" "}— and the portal could not enumerate tmux, so <em>nothing is known to be
+                        gone</em>. That pane may well be alive and holding your reply; the list simply
+                        did not answer. The red line above says why. Reload to try the inventory again.
+                      </>
                     ) : steerMiss.kind === "unavailable" ? (
                       <>
                         {" "}— and nothing could be looked up, so <em>nothing is known to be gone</em>.
@@ -814,8 +930,17 @@ export default function TideLivePage() {
                       </>
                     ) : (
                       <>
-                        . Nothing was selected. A pane id that has been reused belongs to someone
-                        else now, so the cockpit will not choose a neighbour for you.
+                        {steerMiss.source === "tmux" && terminalsMeta ? (
+                          <>
+                            {" "}— absent from a tmux inventory of {terminalsMeta.panes} panes
+                            collected {ageWords(terminalsMeta.ageMs)}
+                            {terminalsMeta.freshness === "stale" ? ", which is a cached snapshot" : ""}.
+                          </>
+                        ) : (
+                          "."
+                        )}{" "}
+                        Nothing was selected. A pane id that has been reused belongs to someone else
+                        now, so the cockpit will not choose a neighbour for you.
                       </>
                     )}
                   </div>
@@ -828,7 +953,7 @@ export default function TideLivePage() {
                         cursor: "pointer", fontFamily: "monospace", fontSize: 12,
                       }}
                     >
-                      Reload the herd
+                      {steerMiss.source === "tmux" ? "Reload the inventory" : "Reload the herd"}
                     </button>
                     {steerFrom && (
                       <a
