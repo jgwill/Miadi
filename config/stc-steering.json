@@ -73,6 +73,7 @@
     }
   },
   "classRoutes": {
-    "architecture": "mia"
+    "architecture": "mia",
+    "review": "mia"
   }
 }
