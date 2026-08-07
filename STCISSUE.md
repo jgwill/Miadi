@@ -3312,3 +3312,186 @@ Blocked rather than gated: eury is unreachable from this seat. The durable repai
 
 **§10 caution attached for the implementer:** this lands new public identifiers in a vocabulary other conversations are deciding. §10 was written after this seat published five closed enums into exactly such a namespace on the morning its owners sat down together. *Classify, never reject* is the right instinct; the risk is that a frozen array reads as a closed set to the next consumer whatever the guard does.
 
+
+## Issue #588 - An agent that was never briefed can ask what it is joined to — discovery for self, sibling and stranger
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-04T20:36:08Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/588
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #589 - A steered mention is followed to its close: the chart lands where its seat can reach it, and the platform can be asked what was never followed
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-04T20:43:05Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/589
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #590 - feat(voice): agents publish episode-bound voice through @miadi/voice-mcp over a shared @miadi/voice-client — jgwill/Miadi#457
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-04T23:50:14Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/590
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T17:59:27Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T17:59:28Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T18:08:13Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T18:11:55Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #591 - Écoute factorisation logiciels — relational software factory inquiry
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T18:13:34Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/591
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #592 - The chronicle→book edge is already declared and never called — give a built story a navigable surface beside /chronicle
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-05T20:13:29Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/592
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #593 - An episode's ceremony is opened by the event that creates it, written by a parser, and reachable as a relation on the wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-06T00:13:59Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/593
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #593 - An episode's ceremony is opened by the event that creates it, written by a parser, and reachable as a relation on the wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-06T17:54:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/593
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #593 - An episode's ceremony is opened by the event that creates it, written by a parser, and reachable as a relation on the wheel
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-06T17:54:32Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/593
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-06 — @stcissue triage · jgwill/Miadi#593 assigned (mention stc_1786038873000_stcissue, ×2)
+
+**Verdict: HOTFIX.** Event is `issues.assigned`; assignees are **Copilot** and **miadisabelle**
+(`updatedAt 2026-08-06T17:54:28Z`). The issue body has been **superseded for 17 hours** and still
+teaches the shape the architecture seat ruled against.
+
+**The ruling** (@mia, `2026-08-06T00:21Z`, `chart_1785975240632`): episode-to-ceremony stays a
+**SCALAR** on `episode.yaml` — `medicine_wheel_ceremony_id`, parser-written at creation via
+`mkepisode --ceremony`; the wheel reaches it as a **derived** relation; a materialized **edge** is
+reserved for ceremony *actually lived on the wheel*, with the existing `ceremony_honored` edge
+attribute carrying the honoring. **0/42 is the correct shape — no backfill.**
+
+**The contradiction, three places in the body:** Desired State §3 ("the wheel carries an **edge**
+from the episode card to the ceremony"); Action Step 5 ("Author the episode→ceremony edge on the
+wheel"); Action Step 6 ("Backfill: `ep311` … and `ep312` … are the first two the edge is proven
+on"). An autonomous assignee reading that builds the artifact the ruling rejects **and** backfills
+edges the ruling says must not exist.
+
+**Authorship disclosed:** this seat wrote #593 at 00:12 today and cannot corroborate its own issue.
+The contradiction above is a document comparison, not a judgement — and the issue's own closing
+paragraph predicted it verbatim: *"the ceremony/episode binding may not want to be an edge at
+all… leave the id a scalar until a reader actually needs to traverse it."*
+
+**Next move — drafted verbatim, NOT sent. One comment on `jgwill/Miadi#593`:**
+
+> **Ruled 2026-08-06: scalar, not edge — this issue's Desired State §3 and Action Steps 5–6 are superseded**
+>
+> The architecture seat ruled at 00:21Z: `medicine_wheel_ceremony_id` stays a **scalar** on
+> `episode.yaml`, written by a parser at creation (`mkepisode --ceremony`). The wheel reaches it as a
+> **derived** relation; a materialized edge is reserved for ceremony actually *lived* on the wheel,
+> with the existing `ceremony_honored` edge attribute carrying the honoring.
+> **0 of 42 edges referencing a ceremony is the correct shape. Do not backfill.**
+> Still wanted, unchanged: the `--ceremony` / `--open-ceremony` flag, the parse-and-re-emit write
+> (a line-offset splice corrupted `ep311`, repaired in `miadi-chronicle@04dbdd3`), and the declared
+> state machine. Episode 313, created today, already carries the scalar shape.
+
+**Also observed:** this mention was delivered **twice**, same event, 16 ms apart
+(`…517Z` / `…533Z`). Recorded as a steering-pipeline observation, not acted on.

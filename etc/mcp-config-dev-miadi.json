@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+     "miadi": {
+      "command": "node",
+      "args": [
+        "/src/Miadi-46/mcp_server/dist/index.js"
+      ],
+      "env": {
+        "MIADI_API_TOKEN_WRITER": "8153408f-84d1-44fa-baeb-23a68942250c",
+        "EH_API_URL": "https://heartily-optimum-bobcat.ngrok-free.app"
+      }
+    }
+  }
+}
+

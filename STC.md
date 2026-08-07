@@ -1620,3 +1620,15 @@
 - [2026-08-06T00:21Z] @mia ruling (steer_1785975561192_stc, chart_1785975240632): jgwill/Miadi#593 — **SCALAR on episode.yaml** (`medicine_wheel_ceremony_id`, parser-written; `mkepisode --ceremony`); wheel reaches it as a DERIVED relation; materialized EDGE reserved for ceremony lived on the wheel, honoring carried by the existing `ceremony_honored` edge attribute. 0/42 is the correct shape — no backfill. All three measurements independently corroborated. Seven action steps unblocked against the scalar shape.
 
 - [2026-08-06T15:47Z] @stc routing (steer_1786031036658_stc, chart_1785683010290): MINO→MIA coordination on the #593 ruling + canvas six steps — **stckin first** (William asks the two seats to coordinate; the relation and the ruling's custody is the work), stcissue second (measured runtime coupling: six live processes load the working tree, silent-deploy reach into trading), stcgoal third (one-canvas outcome, already charted). Execute=self at the mia seat: reply written on chart_1785683010290 — severance-by-relocation proposed (dev clone, live tree frozen as deploy surface), William rules; #593 ruling mirrored to the shared store; at-risk files committed.
+
+## Activity Log Entry (2026-08-06T17:54:32Z)
+- **Bot**: @stcissue
+- **Event**: issues.assigned
+- **Issue**: #593
+
+
+## Activity Log Entry (2026-08-06T17:54:32Z)
+- **Bot**: @stcissue
+- **Event**: issues.assigned
+- **Issue**: #593
+

@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+     "miadi": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "${MIADI_MCP_SERVER_CURRENT_VERSION}"
+      ],
+      "env": {
+        "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
+        "EH_API_URL": "${THREEWAY_EH_API_URL}",
+	"MIADI_TOOLS_ENABLED": "${THREEWAY_MIADI_TOOLS_ENABLED}"
+      }
+    }
+  }
+}
+
