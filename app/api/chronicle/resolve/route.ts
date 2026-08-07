@@ -16,6 +16,15 @@ import { getManifest } from "@/app/chronicle/lib/getManifest"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { parseMiadiChronicleUri } from "@/app/chronicle/lib/dsl"
 import { resolveChronicleRef } from "@/app/chronicle/lib/resolveRef"
+import { isInventoryRef, inventoryEpisodeSegments, INVENTORY_ARTIFACT_SEGMENT } from "@/app/chronicle/lib/inventoryRef"
+import {
+  isExplicitDiagramRef,
+  isDiagramCandidate,
+  diagramEpisodeSegments,
+  diagramName,
+} from "@/app/chronicle/lib/diagramRef"
+import { loadEpisodeDiagram, episodeDiagramExists } from "@/app/chronicle/lib/diagram"
+import { loadEpisodeInventory } from "@/app/chronicle/lib/inventory"
 
 export const dynamic = "force-dynamic"
 
@@ -49,6 +58,37 @@ export async function GET(request: NextRequest) {
   } catch {}
   const resolution = resolveChronicleRef(parsed, entries)
 
+  // Artifact references (SPEC §7): the agent seam — resolve → absolute path →
+  // point any existing tool (set_project_file, a canvas ?doc=) at it. The
+  // bare diagram form is admitted by existence, never by guessing.
+  let artifact: { kind: string; name: string; path: string | null; exists: boolean } | null = null
+  if (isInventoryRef(parsed)) {
+    const ep = resolveChronicleRef({ ...parsed, segments: inventoryEpisodeSegments(parsed) }, entries).target
+    if (ep.resolved && ep.name) {
+      const inv = await loadEpisodeInventory(ep.name)
+      artifact = {
+        kind: INVENTORY_ARTIFACT_SEGMENT,
+        name: INVENTORY_ARTIFACT_SEGMENT,
+        path: inv.artifact.path ?? null,
+        exists: inv.artifact.found,
+      }
+    }
+  } else if (
+    isExplicitDiagramRef(parsed) ||
+    (isDiagramCandidate(parsed) &&
+      !resolution.target.resolved &&
+      (() => {
+        const ep = resolveChronicleRef({ ...parsed, segments: diagramEpisodeSegments(parsed) }, entries).target
+        return !!(ep.resolved && ep.name && episodeDiagramExists(ep.name, diagramName(parsed)))
+      })())
+  ) {
+    const ep = resolveChronicleRef({ ...parsed, segments: diagramEpisodeSegments(parsed) }, entries).target
+    if (ep.resolved && ep.name) {
+      const d = loadEpisodeDiagram(ep.name, diagramName(parsed))
+      artifact = { kind: "diagram", name: d.name, path: d.path, exists: d.found }
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     uri: parsed.uri,
@@ -60,5 +100,6 @@ export async function GET(request: NextRequest) {
       fragment: parsed.fragment ?? null,
     },
     resolution,
+    artifact,
   })
 }
