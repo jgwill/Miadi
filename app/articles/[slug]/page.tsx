@@ -94,11 +94,25 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
       }
     } else if (detectDiagram(parsed)) {
       const target = resolveForDiagram(parsed).target;
-      if (target.resolved && target.name && !diagrams.has(parsed.uri)) {
-        diagrams.set(parsed.uri, loadEpisodeDiagram(target.name, diagramName(parsed)));
+      // Keyed by episode+name, NOT the raw URI: the directive form folds
+      // mc.* options into the rendered href, so the override sees a
+      // different uri string than the pre-transform scan did.
+      if (target.resolved && target.name) {
+        const key = `${target.name}//${diagramName(parsed)}`;
+        if (!diagrams.has(key)) {
+          diagrams.set(key, loadEpisodeDiagram(target.name, diagramName(parsed)));
+        }
       }
     }
   }
+  const diagramKeyFor = (parsed: ParsedChronicleUri): string | null => {
+    if (isInventoryRef(parsed)) return null;
+    if (!isExplicitDiagramRef(parsed) && !isDiagramCandidate(parsed)) return null;
+    if (!isExplicitDiagramRef(parsed) && resolveChronicleRef(parsed, entries).target.resolved)
+      return null;
+    const ep = resolveForDiagram(parsed).target;
+    return ep.resolved && ep.name ? `${ep.name}//${diagramName(parsed)}` : null;
+  };
 
   const DIRECTION_COLORS: Record<string, string> = {
     east: 'border-yellow-400 text-yellow-600 dark:text-yellow-400',
@@ -155,14 +169,17 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
                       />
                     );
                   }
-                  if (diagrams.has(parsed.uri)) {
-                    return (
-                      <ChronicleDiagram
-                        parsed={parsed}
-                        resolution={resolveForDiagram(parsed)}
-                        diagram={diagrams.get(parsed.uri)}
-                      />
-                    );
+                  {
+                    const diagramKey = diagramKeyFor(parsed);
+                    if (diagramKey && diagrams.has(diagramKey)) {
+                      return (
+                        <ChronicleDiagram
+                          parsed={parsed}
+                          resolution={resolveForDiagram(parsed)}
+                          diagram={diagrams.get(diagramKey)}
+                        />
+                      );
+                    }
                   }
                   return (
                     <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>
