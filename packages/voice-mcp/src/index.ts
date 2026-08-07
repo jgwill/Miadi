@@ -48,7 +48,11 @@ export { createHttpHandlers } from "./handlers.js";
 export { listEpisodeFolders, matchRef, episodePath, isEpisodeFolder } from "./chronicle.js";
 
 const NAME = "@miadi/voice-mcp";
-const VERSION = "0.1.0";
+// Kept in step with package.json BY HAND, and it drifted: this read 0.1.0 while
+// the package was 0.3.1 and the registry held 0.3.2, so every banner and every
+// MCP handshake announced a version that had not existed for weeks. A server
+// that misreports its own identity makes every downstream bug report wrong.
+const VERSION = "0.3.3";
 
 // ── Shared schema fragments ─────────────────────────────────────────────────
 
@@ -378,7 +382,7 @@ export async function main(): Promise<void> {
   // broken tool and is a one-variable fix.
   console.error(
     `${NAME} ${VERSION} — api=${config.apiUrl} token=${config.tokenTier} ` +
-      `chronicle=${config.chronicleRoot}` +
+      `from=${config.tokenSource} chronicle=${config.chronicleRoot}` +
       (config.tokenTier === "writer"
         ? ""
         : ` ⚠ publishing needs MIADI_API_TOKEN_WRITER; reads work without it`),
