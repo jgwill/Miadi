@@ -37,6 +37,8 @@ import {
   type AppendLineageEdgeResult,
   type LineageField,
 } from "./lineage.js"
+import { projectLineageEdge, type LineageEdgeOutcome } from "./lineage-edge.js"
+import { episodeNodeId } from "./episode-node.js"
 import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
@@ -66,6 +68,10 @@ Commands:
   register (--episode <ref> | --artefact <ref>) [--dry-run]
   lineage  --from <ref> --to <ref> --relation <text>
            [--kind continues-from|relates-to] [--reverse [--reverse-relation <text>]]
+           [--no-wheel]   author the manifest only; by default the relation is
+                          ALSO projected onto the medicine wheel as an edge —
+                          including when episode.yaml already carried it, which
+                          is the case that most needs the wheel checked
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
@@ -103,6 +109,7 @@ const VALUE_FLAGS = new Set([
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
+  "no-wheel",
   "all",
   "dry-run",
   "json",
@@ -452,7 +459,18 @@ function lineageFieldFromKind(kind: string): LineageField {
   }
 }
 
-function lineageLines(result: AppendLineageEdgeResult): string[] {
+/**
+ * One authored relation, in both records it must live in: the manifest on disk
+ * and the edge on the wheel. They are reported together because reporting only
+ * the first is what let a chronicle look woven and stay isolated.
+ */
+interface LineagePair {
+  manifest: AppendLineageEdgeResult
+  wheel?: LineageEdgeOutcome
+}
+
+function lineageLines(pair: LineagePair): string[] {
+  const result = pair.manifest
   const verb = result.alreadyPresent
     ? "already present"
     : result.dryRun
@@ -465,9 +483,22 @@ function lineageLines(result: AppendLineageEdgeResult): string[] {
     `  in: ${result.episodeYamlPath}`,
   ]
   if (result.alreadyPresent) {
-    lines.push("  note: an equal edge already existed — left unchanged")
+    // Deliberately no longer says "left unchanged" full stop. The manifest was
+    // left unchanged; the wheel is a separate record and its line follows.
+    lines.push("  note: the manifest already carried this relation")
   } else if (result.dryRun) {
     lines.push("  note: dry-run — no file written")
+  }
+  const wheel = pair.wheel
+  if (wheel) {
+    const wheelVerb = {
+      created: "edge created on the wheel",
+      "already-present": "edge already on the wheel",
+      skipped: "edge would be created on the wheel (dry-run)",
+      pending: "EDGE NOT ON THE WHEEL — owed",
+    }[wheel.state]
+    lines.push(`  wheel: ${wheelVerb} — ${wheel.edge_id}`)
+    if (wheel.error) lines.push(`    reason: ${wheel.error}`)
   }
   return lines
 }
@@ -479,32 +510,74 @@ async function commandLineage(context: CommandContext): Promise<number> {
   const field = lineageFieldFromKind(stringFlag(context.flags, "kind") ?? "relates-to")
   const dryRun = context.flags.get("dry-run") === true
 
-  const results: AppendLineageEdgeResult[] = []
-  results.push(
-    await appendLineageEdge({
-      episodeYamlPath: join(from.dir, "episode.yaml"),
-      field,
-      target: { episode: to.number, path: to.path },
-      relation,
-      dryRun,
-    }),
-  )
+  // `--no-wheel` authors the manifest only. The default is to project, because
+  // the manifest alone is what made ep300, ep314 and ep315 read as woven while
+  // the wheel held no edge between them.
+  const skipWheel = context.flags.get("no-wheel") === true
+
+  const results: LineagePair[] = []
+
+  const forward = await appendLineageEdge({
+    episodeYamlPath: join(from.dir, "episode.yaml"),
+    field,
+    target: { episode: to.number, path: to.path },
+    relation,
+    dryRun,
+  })
+  results.push({
+    manifest: forward,
+    // Projected whether or not the manifest changed — `alreadyPresent` is the
+    // case that most needs the wheel checked, not a reason to skip it.
+    wheel: skipWheel
+      ? undefined
+      : await projectLineageEdge(
+          context.env.mwUrl,
+          {
+            fromNodeId: episodeNodeId(from.path),
+            toNodeId: episodeNodeId(to.path),
+            relationshipType: field,
+            description: relation,
+          },
+          { dryRun },
+        ),
+  })
 
   const reverseRelation = stringFlag(context.flags, "reverse-relation")
   const wantReverse = context.flags.get("reverse") === true || reverseRelation !== undefined
   if (wantReverse) {
-    results.push(
-      await appendLineageEdge({
-        episodeYamlPath: join(to.dir, "episode.yaml"),
-        field: "relates_to",
-        target: { episode: from.number, path: from.path },
-        relation: reverseRelation ?? relation,
-        dryRun,
-      }),
-    )
+    const back = await appendLineageEdge({
+      episodeYamlPath: join(to.dir, "episode.yaml"),
+      field: "relates_to",
+      target: { episode: from.number, path: from.path },
+      relation: reverseRelation ?? relation,
+      dryRun,
+    })
+    results.push({
+      manifest: back,
+      wheel: skipWheel
+        ? undefined
+        : await projectLineageEdge(
+            context.env.mwUrl,
+            {
+              fromNodeId: episodeNodeId(to.path),
+              toNodeId: episodeNodeId(from.path),
+              relationshipType: "relates_to",
+              description: reverseRelation ?? relation,
+            },
+            { dryRun },
+          ),
+    })
   }
 
-  emit(context, results, results.flatMap(lineageLines))
+  // `--json` keeps the manifest result FLAT and gains a `wheel` sibling. Nesting
+  // it under `manifest` would have been tidier and would have broken every
+  // existing reader of `payload[0].field` — the projection is an addition to
+  // this command's contract, not a reshaping of it.
+  emit(
+    context,
+    results.map((pair) => ({ ...pair.manifest, wheel: pair.wheel })),
+    results.flatMap(lineageLines),
+  )
   return 0
 }
 
