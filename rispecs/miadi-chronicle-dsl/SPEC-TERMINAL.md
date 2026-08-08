@@ -1,9 +1,19 @@
 # miadi-chronicle:// — the terminal surface (v1.2 proposal)
 
 > Status: **proposed** (2026-08-07) · Companion to `SPEC.md` (v1.1, implemented)
+> Tracking: `jgwill/Miadi#595` · Grounding: `foundations/resource-addressing-and-terminal-hypermedia/`
 > Origin: William's question — "in Terminator, could these become clickable,
 > like a custom URI scheme paired with OSC 8 hyperlinks?"
 > Answer: **yes, but not through OSC 8.** Grounds below.
+>
+> **⚠ §1 and §3 are under revision.** They were written against tmux 3.2a, which
+> drops OSC 8 entirely. herdr 0.7.4 — the multiplexer this stack is migrating to
+> — implements OSC 8 natively through Ghostty's terminal core, and the
+> requirement has since been stated as *every* terminal, which a
+> Terminator-specific plugin cannot serve. The inversion (OSC 8 emitter +
+> `.desktop` registration as primary, plugin demoted to optional) is recorded as
+> the open decision in `jgwill/Miadi#595` and **awaits William's ruling.**
+> §2 and §4-§7 are unaffected.
 
 `SPEC.md` gives the scheme a grammar, a resolver, and a browser. This spec
 gives it a **terminal** — and, because the same resolver serves both, closes
