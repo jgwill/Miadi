@@ -4,6 +4,8 @@
  * Exit codes: 0 ok, 1 operational error, 2 usage/resolution error.
  */
 
+import { readdir } from "node:fs/promises"
+import { existsSync } from "node:fs"
 import { isAbsolute, join } from "node:path"
 import { resolveEnv, type WeaveEnv } from "./env.js"
 import {
@@ -43,7 +45,8 @@ import { installSkill, skillMarkdown, SkillInstallError } from "./skill.js"
 import { syncArtefact, type SyncResult } from "./sync.js"
 import { artefactStatus, episodeStatus } from "./status.js"
 import { registerArtefact, registerEpisode, type RegisterResult } from "./register.js"
-import { readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
+import { doctorWeaves, type DoctorEpisodeRef, type DoctorReport } from "./doctor.js"
+import { episodeWeavePath, readArtefactWeave, readEpisodeWeave, WeaveError } from "./weave.js"
 
 export interface CliStreams {
   stdout: { write(chunk: string): unknown }
@@ -65,6 +68,9 @@ Commands:
   inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner/repo] [--no-issue]
   sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
   status   (--episode <ref> | --artefact <ref>) [--json]
+  doctor   (--episode <ref> | --all) [--json]
+           the debt ledger — read-only; reports per-weave debts (artefact,
+           git, sync, issue anchor, wheel registration) and changes nothing
   register (--episode <ref> | --artefact <ref>) [--dry-run]
   lineage  --from <ref> --to <ref> --relation <text>
            [--kind continues-from|relates-to] [--reverse [--reverse-relation <text>]]
@@ -445,6 +451,71 @@ async function commandRegister(context: CommandContext): Promise<number> {
   return 0
 }
 
+function doctorLines(report: DoctorReport): string[] {
+  const indebted = report.weaves.filter((weave) => weave.debts.length > 0).length
+  const lines = [
+    `doctor: ${report.chronicleRoot}`,
+    `  ${report.weaves.length} weave(s) examined · ${indebted} carrying debt · wheel ${
+      report.wheelConsulted ? "consulted" : "not consulted"
+    }`,
+  ]
+  for (const weave of report.weaves) {
+    if (weave.debts.length === 0) {
+      lines.push(`${weave.episode} / ${weave.artefact}: clean`)
+    } else {
+      lines.push(`${weave.episode} / ${weave.artefact}`)
+      for (const debt of weave.debts) lines.push(`  debt: ${debt.kind} — ${debt.detail}`)
+    }
+    for (const note of weave.notes) lines.push(`  note: ${note}`)
+  }
+  for (const warning of report.warnings) lines.push(`  warning: ${warning}`)
+  return lines
+}
+
+/**
+ * The debt ledger. Exit 0 only when doctor looked everywhere and found
+ * nothing owed; `could-not-look` counts as debt because a ledger that could
+ * not see the wheel cannot attest clean. Exit 2 when the root itself could
+ * not be read — doctor never examined anything at all.
+ */
+async function commandDoctor(context: CommandContext): Promise<number> {
+  const episodeRef = stringFlag(context.flags, "episode")
+  const all = context.flags.get("all") === true
+  if ((episodeRef !== undefined) === all) {
+    throw new UsageError("doctor needs exactly one of --episode or --all")
+  }
+  const chronicleRoot = context.env.chronicleRoot
+  let episodes: DoctorEpisodeRef[]
+  try {
+    if (all) {
+      const entries = await readdir(chronicleRoot, { withFileTypes: true })
+      episodes = entries
+        .filter(
+          (entry) =>
+            entry.isDirectory() && existsSync(episodeWeavePath(join(chronicleRoot, entry.name))),
+        )
+        .map((entry) => ({
+          name: entry.name,
+          dir: join(chronicleRoot, entry.name),
+          path: entry.name,
+        }))
+        .sort((left, right) => (left.name < right.name ? -1 : 1))
+    } else {
+      const episode = await resolveEpisode(chronicleRoot, episodeRef!)
+      episodes = [{ name: episode.name, dir: episode.dir, path: episode.path }]
+    }
+  } catch (error) {
+    if (error instanceof EpisodeResolutionError) throw error
+    const code = (error as NodeJS.ErrnoException).code
+    throw new EpisodeResolutionError(
+      `chronicle root unreadable: ${chronicleRoot}${code ? ` (${code})` : ""} — pass --chronicle-root or set MIADI_CHRONICLE_ROOT`,
+    )
+  }
+  const report = await doctorWeaves(context.env, episodes)
+  emit(context, report, doctorLines(report))
+  return report.weaves.some((weave) => weave.debts.length > 0) ? 1 : 0
+}
+
 function lineageFieldFromKind(kind: string): LineageField {
   switch (kind) {
     case "continues-from":
@@ -717,6 +788,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   inquire: commandInquire,
   sync: commandSync,
   status: commandStatus,
+  doctor: commandDoctor,
   register: commandRegister,
   lineage: commandLineage,
   catalog: commandCatalog,

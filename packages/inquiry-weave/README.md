@@ -43,6 +43,7 @@ inquiry-weave promote  --artefact <name|path> (--episode <ref> | --new-episode <
 inquiry-weave inquire  --episode <ref> --slug <slug> [--title <t>] [--repo owner/repo] [--no-issue]
 inquiry-weave sync     (--artefact <ref> [--episode <ref>] | --episode <ref> [--all])
 inquiry-weave status   (--episode <ref> | --artefact <ref>) [--json]
+inquiry-weave doctor   (--episode <ref> | --all) [--json]
 inquiry-weave register (--episode <ref> | --artefact <ref>) [--dry-run]
 inquiry-weave lineage  --from <ref> --to <ref> --relation <text> [--kind …] [--reverse]
 inquiry-weave catalog  [--chronicle-root <dir>] [--series <name>] [--json]
@@ -92,6 +93,31 @@ room. The count is printed on its own line for exactly that reason.
 (`StoryManifestEntry`, `linkStoryForms`, `EpisodeManifestEntry.stories`); this package
 *enumerates* it (`buildStoryLibraryCatalog`) and relates it. It never authors a story —
 deriving a book from a vessel belongs to `packages/passages`.
+
+## The debt ledger (`doctor`)
+
+`status` answers "what is related"; `doctor` answers "what is owed". It walks the
+episode `inquiry/weave.yaml` files (one episode, or `--all`) and reports per-weave
+debts. **Read-only throughout**: files are read, git is asked, the wheel is listed —
+it POSTs nothing and WRITES nothing.
+
+| debt | meaning |
+|---|---|
+| `artefact-missing` | artefact path does not exist on this host |
+| `vessel-only` | nothing beyond `AGENTS.md`/`.weave.yaml` — birth state never grown (`.hch/` ignored) |
+| `artefact-untracked` | inside a git repo but no file of the artefact is tracked |
+| `artefact-dirty` | tracked, with modified/untracked files inside the artefact dir |
+| `artefact-unpushed` | commits touching the artefact are not on the containing repo's upstream (skipped with a note when there is no upstream) |
+| `episode-ahead` | the episode copy holds files the vessel lacks — someone wrote into the mirror, and a future sync could clobber it |
+| `no-issue-anchor` | no issue woven — the weave cannot be voiced back and an issue-keyed surface cannot address it |
+| `never-synced` / `sync-stale` | from the existing freshness classification (`classifyFreshness`), never reimplemented |
+| `unregistered` | the wheel (`MW_API_URL`) holds no record for the weave id |
+| `could-not-look` | the wheel could not be consulted — that check alone degrades, the run never fails for it |
+
+Exit codes: `0` no debts, `1` debts found (`could-not-look` counts — a ledger that
+could not see the wheel cannot attest clean), `2` the chronicle root itself could not
+be read. A weave with no debts prints one `clean` line. `--json` emits
+`{weaves:[{id, episode, artefact, debts:[{kind, detail}]}]}` plus context fields.
 
 ## Environment
 
