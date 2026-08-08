@@ -638,6 +638,19 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/jeremyai:
+    dependencies:
+      '@miadi/ava8':
+        specifier: workspace:*
+        version: link:../ava8
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/miette-echo:
     devDependencies:
       '@types/node':
@@ -661,6 +674,32 @@ importers:
       '@miadi/hooks-core':
         specifier: 0.5.0
         version: 0.5.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/recording:
+    dependencies:
+      '@miadi/episodic-memory-schema':
+        specifier: ^0.7.1
+        version: 0.7.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/recording-client:
+    dependencies:
+      '@miadi/recording':
+        specifier: workspace:^0.1.0
+        version: link:../recording
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -2512,6 +2551,9 @@ packages:
 
   '@miadi/episodic-memory-schema@0.6.2':
     resolution: {integrity: sha512-z7pSccllocCCqe8GaMY1/lWphNU6nDmXe1tr+TZvaxixLI3aBppoZmfs+qkMbHz03tQzo+6ZZKiktedLnmB12g==}
+
+  '@miadi/episodic-memory-schema@0.7.1':
+    resolution: {integrity: sha512-nMdjMS2LGAzDBA6mYScQiV6pOIE7IA8iijHlKUaAZIDdG2qtCCr28L33T6uYCloO3SlQxsA3Oe6tH+sVULQj/A==}
 
   '@miadi/hooks-core@0.5.0':
     resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
@@ -10400,6 +10442,8 @@ snapshots:
   '@miadi/episodic-memory-schema@0.2.0': {}
 
   '@miadi/episodic-memory-schema@0.6.2': {}
+
+  '@miadi/episodic-memory-schema@0.7.1': {}
 
   '@miadi/hooks-core@0.5.0': {}
 

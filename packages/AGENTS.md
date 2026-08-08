@@ -19,6 +19,8 @@ Treat packages as shared contracts. Before changing a manifest, API export, READ
 | `@miadi/hooks-gateway` | 0.1.0 | Gateway first slice: POST /events ingress, idempotency ledger, log worker, hooks-core httpSink |
 | `@miadi/inquiry-weave` | 0.3.0 | Relate/sync IAIP inquiry artefacts, GitHub issues, chronicle episodes |
 | `@miadi/plan-insight` | 0.3.1 | Capability-injected plan interpretation, run/receipt contracts, validated Miette perspective-ready results |
+| `@miadi/recording` | 0.1.0 | Capture core abstracted from gmtermux — take lifecycle, TLID rule, provenance sidecars, driver seam |
+| `@miadi/recording-client` | 0.1.0 | Recording wire envelope (canonical + gmtermux pixel dialects) and dep-free fetch client |
 | `@miadi/stcbots` | 1.0.0 | GitHub automation for STC workflow |
 | `@miadi/tide` | 0.2.1 | Typed client for ironsilk tide runtime (incl. herdr transport) |
 | `@miadi/tide-contract` | 0.2.1 | Schema-first Tide API contract |
