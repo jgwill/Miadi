@@ -1,0 +1,68 @@
+{
+  "name": "@miadi/jeremyai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The melodic resonator layer — publish a melody from ABC and keep its catalog, lineage and consent. Renders through @miadi/ava8 in-process and seams out only to the audio toolchain Miadi does not carry. ESM only.",
+  "license": "MIT",
+  "author": "Miadi",
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/jeremyai",
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/jeremyai"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "import": "./dist/render.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "PROVENANCE.md",
+    "LICENSE",
+    "rispecs"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "dependencies": {
+    "@miadi/ava8": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "jeremyai",
+    "melodic-resonator",
+    "abc-notation",
+    "melody",
+    "catalog",
+    "lineage",
+    "consent"
+  ]
+}

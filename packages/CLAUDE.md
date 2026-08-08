@@ -22,6 +22,7 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `ava8-core` | npm | Headless ABC text model, notes↔MIDI, instruments, tempo, swappable glyph cosmology |
 | `ava8-abcjs` | npm | abcjs binding — score rendering and soundfont playback, no React |
 | `ava8-react` | npm | React components and hooks over ava8-core/ava8-abcjs, no radix, no tailwind |
+| `jeremyai` | npm | Melodic resonator — publish a melody from ABC over `@miadi/ava8`, keep catalog, lineage and consent. Seams out only to the audio toolchain Miadi does not carry. `private` until told |
 | `stcbots` | npm | GitHub automation for STC workflow (@stcgoal etc.) |
 | `voice` | npm | Voice capability — Edge-TTS producer, persona/voice map, KV ledger, channel adapter |
 | `voice-client` | npm | HTTP access to `/api/voice/*` — wire envelope, writer/reader token tier, episode binding |
