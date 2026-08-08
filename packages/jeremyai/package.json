@@ -1,22 +1,31 @@
 {
   "name": "@miadi/jeremyai",
   "version": "0.1.0",
-  "description": "The melodic resonator layer — Miadi's own surface for publishing a melody and keeping its catalog, lineage and consent. Absorbs the JamAI melody capability onto Miadi primitives; does not vendor the standalone generator.",
+  "private": true,
+  "description": "The melodic resonator layer — publish a melody from ABC and keep its catalog, lineage and consent. Renders through @miadi/ava8 in-process and seams out only to the audio toolchain Miadi does not carry. ESM only.",
   "license": "MIT",
   "author": "Miadi",
   "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/jeremyai",
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
     "directory": "packages/jeremyai"
   },
-  "type": "commonjs",
+  "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "import": "./dist/index.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "import": "./dist/render.js"
     },
     "./package.json": "./package.json"
   },
@@ -24,15 +33,20 @@
     "dist",
     "README.md",
     "PROVENANCE.md",
-    "LICENSE"
+    "LICENSE",
+    "rispecs"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "type-check": "tsc -p tsconfig.build.json --noEmit",
-    "prepublishOnly": "npm run build"
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "dependencies": {
+    "@miadi/ava8": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22",
     "typescript": "^5.4.0"
   },
   "publishConfig": {
@@ -43,7 +57,12 @@
   },
   "keywords": [
     "miadi",
+    "jeremyai",
     "melodic-resonator",
-    "jeremyai"
+    "abc-notation",
+    "melody",
+    "catalog",
+    "lineage",
+    "consent"
   ]
 }
