@@ -32,6 +32,18 @@ miadi-chronicle episode lives at `@miadi/composition-to-episode` — transitiona
 strangler-era tooling whose "composition" refers to the legacy source format,
 not to this domain.
 
+## Songbird belongs here (ruled 2026-08-09)
+
+**Songbird — sing a phrase, see its notes, get a MIDI — is STUDIO domain, and it
+stays.** The human's ruling: it is "really part of what's going to help me create
+some musical elements to my film." Do not confuse it with the capture domain's
+`midi` kind: `@miadi/capture` ingests a MIDI take that already exists on a
+device (origin `captured`); Songbird *authors* MIDI from a sung phrase (origin
+`authored`/`derived`) — that is a studio act, and its future home is this
+domain, wherever the studio successor lands. Until then, Songbird keeps running
+where it lives today (gmtermux, branch `50-songbird-sung-capture` lineage),
+protected by the strangler rule: nothing that sings falls silent.
+
 ## What exists today
 
 Vocabulary, and nothing more:
