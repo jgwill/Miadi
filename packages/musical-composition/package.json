@@ -1,10 +1,8 @@
 {
   "name": "@miadi/musical-composition",
-  "version": "0.1.4",
-  "description": "The studio artifact domain \u2014 musical compositions as musicians' artifacts. Reads gmtermux composition folders and weaves them into miadi-chronicle episodes; authors episode provenance \u2014 never rewrites a composition.",
-  "publishConfig": {
-    "access": "public"
-  },
+  "version": "0.1.0",
+  "private": true,
+  "description": "The studio artifact domain home — a musical composition as a musician's artifact: key, capo, tempo, sections, chords, MIDI takes. Domain vocabulary only today; the studio's successor shape is undecided and held by the human.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -16,23 +14,13 @@
     },
     "./package.json": "./package.json"
   },
-  "bin": {
-    "composition": "dist/bin.js"
-  },
   "files": [
     "dist",
-    "README.md",
-    "rispecs"
+    "README.md"
   ],
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
-    "test": "npm run build && node --test test/*.test.mjs",
-    "prepublishOnly": "npm run build"
-  },
-  "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.5.1 || ^0.6.0 || ^0.7.0",
-    "@miadi/inquiry-weave": "^0.6.3",
-    "yaml": "^2.5.0"
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
@@ -40,11 +28,9 @@
   "keywords": [
     "miadi",
     "musical-composition",
-    "composition",
+    "studio",
+    "songwriting",
     "gmtermux",
-    "miadi-chronicle",
-    "passages",
-    "episodic-memory",
     "etuaptmumk"
   ],
   "repository": {

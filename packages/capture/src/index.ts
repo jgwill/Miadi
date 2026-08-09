@@ -5,7 +5,8 @@
  *
  * A take is durable before it belongs to anything: choosing a composition or
  * an episode changes the destination, not the durability. Association is owned
- * elsewhere (`@miadi/musical-composition`, `@miadi/inquiry-weave`); this
+ * elsewhere (`@miadi/musical-composition` for the studio domain,
+ * `@miadi/inquiry-weave` / `@miadi/composition-to-episode` for episodes); this
  * package only makes sure there is something whole to associate.
  *
  * @example

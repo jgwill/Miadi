@@ -4,7 +4,9 @@ Companion specs (the neighbouring lanterns of this workstream):
 - `@miadi/inquiry-weave:rispecs/medicine-wheel-registration.spec.md` — the relation-registration side
 - `packages/passages/rispecs/mkepisode.spec.md` — the episode-authoring side
 
-Status: **implemented in v0.1** — `composition weave` creates the vessel via
+Status: **implemented in v0.1** — `composition-to-episode weave` (bin renamed
+from `composition` under the 2026-08-09 three-roles ruling,
+`rispecs/capture-vocabulary.spec.md` §3.1) creates the vessel via
 inquiry-weave, relates both sides, and overlays provenance onto `episode.yaml`.
 
 ## Reverse Engineering (current reality)

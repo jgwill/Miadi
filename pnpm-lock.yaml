@@ -589,6 +589,22 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/composition-to-episode:
+    dependencies:
+      '@miadi/episodic-memory-schema':
+        specifier: ^0.5.1 || ^0.6.0 || ^0.7.0
+        version: 0.7.1
+      '@miadi/inquiry-weave':
+        specifier: ^0.6.3
+        version: 0.6.3
+      yaml:
+        specifier: ^2.5.0
+        version: 2.9.0
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/episodic-memory-schema:
     devDependencies:
       typescript:
@@ -671,16 +687,6 @@ importers:
         version: 5.9.3
 
   packages/musical-composition:
-    dependencies:
-      '@miadi/episodic-memory-schema':
-        specifier: ^0.5.1 || ^0.6.0 || ^0.7.0
-        version: 0.7.1
-      '@miadi/inquiry-weave':
-        specifier: ^0.6.3
-        version: 0.6.3
-      yaml:
-        specifier: ^2.5.0
-        version: 2.9.0
     devDependencies:
       typescript:
         specifier: ^5.4.0

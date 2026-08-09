@@ -1,0 +1,56 @@
+{
+  "name": "@miadi/composition-to-episode",
+  "version": "0.1.4",
+  "description": "The migration weaver \u2014 transitional, strangler-era tooling. Reads a legacy gmtermux composition folder and weaves its provenance into a miadi-chronicle episode; never rewrites a composition, never invents an episode number, marks every projection canonical:false.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "composition-to-episode": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "rispecs"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@miadi/episodic-memory-schema": "^0.5.1 || ^0.6.0 || ^0.7.0",
+    "@miadi/inquiry-weave": "^0.6.3",
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "composition-to-episode",
+    "migration",
+    "gmtermux",
+    "miadi-chronicle",
+    "passages",
+    "episodic-memory",
+    "etuaptmumk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/composition-to-episode"
+  },
+  "license": "MIT"
+}

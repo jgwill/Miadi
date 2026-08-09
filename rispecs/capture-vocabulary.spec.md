@@ -51,7 +51,19 @@ A capture produces takes; the domain is capture; the unit is a take. Both words 
 
 ## 3. musical-composition
 
-**musical-composition** is the studio artifact — key, capo, tempo, sections, chords, MIDI. The package is `@miadi/musical-composition`, **renamed from `@miadi/composition`**.
+**musical-composition** is the studio artifact — key, capo, tempo, sections, chords, MIDI. The package is `@miadi/musical-composition` — the studio domain home.
+
+### 3.1 The Three-Roles Ruling (2026-08-09, later the same day)
+
+Three roles were entangled in the former `@miadi/composition`, and the human ruled them **fully separated** — "otherwise will always be confused":
+
+| Role | Package |
+|---|---|
+| **studio domain** — the musical artifact: key, capo, tempo, sections, chords, MIDI takes | `@miadi/musical-composition` |
+| **migration weaver** — transitional: reads a legacy gmtermux composition folder, weaves its provenance into a chronicle episode | `@miadi/composition-to-episode` |
+| **the device act** of capturing | `@miadi/capture`, `@miadi/capture-client` |
+
+This ruling **supersedes the earlier same-day framing** under which the weaver code lived inside `@miadi/musical-composition`. The weaver moved whole to `packages/composition-to-episode` — the "composition" in its name refers to the legacy gmtermux **source format**, not the studio domain. `packages/musical-composition` is now the studio domain home: domain vocabulary and the confession (its PROVENANCE section), no studio code yet — the successor shape remains §11.2's unknown, held by the human.
 
 The word **"composition" alone is deprecated as over-broad**. The authority is the human's own committed confession at the top of `packages/composition/README.md` (commit `29673b6c`):
 
@@ -186,7 +198,8 @@ An agent that fills any of these in without the human's word is guessing, and th
 - `./capture-service.spec.md` — the service this vocabulary governs
 - `packages/recording/` → `@miadi/capture` (core: lifecycle, store, driver seam, tlid)
 - `packages/recording-client/` → `@miadi/capture-client`
-- `packages/composition/` → `@miadi/musical-composition` (README top = the confession, commit `29673b6c`)
+- `packages/musical-composition/` — `@miadi/musical-composition`, the studio domain home (the confession lives verbatim in its PROVENANCE section; originally commit `29673b6c`)
+- `packages/composition-to-episode/` — `@miadi/composition-to-episode`, the migration weaver (transitional; the code formerly named `@miadi/composition`) — see §3.1
 - `packages/episodic-memory-schema/` — consumed, never forked (§9)
 - medicine-wheel branch `recording-record-family` — the registry the noun ruling moves (§8)
 - forgewright branch `episode-recordings-section` — the fail-closed reader (§8.2)

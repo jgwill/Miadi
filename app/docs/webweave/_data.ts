@@ -7,9 +7,12 @@
  *   pypi.org/pypi/miadi-webweave/json, pypi.org/pypi/miadi-webweave-mcp/json
  *   miadi_webweave_mcp/tools.py (tool-name count)
  *
- * 2026-08-09: packages/composition was renamed packages/musical-composition
- * (@miadi/composition → @miadi/musical-composition); the FAMILY row below
- * carries the new name, its other values still as read on 2026-07-26.
+ * 2026-08-09: packages/composition was renamed packages/musical-composition,
+ * then split later the same day — the weaver code moved whole to
+ * packages/composition-to-episode (@miadi/composition-to-episode), while
+ * @miadi/musical-composition became the studio domain home. The FAMILY row
+ * below carries the weaver's name, its other values still as read on
+ * 2026-07-26.
  */
 
 export interface StatusPill {
@@ -56,9 +59,9 @@ export const FAMILY: FamilyRow[] = [
     refuses: "Never generates inquiry content. Vessels and relations only, enforced by an executable test.",
   },
   {
-    pkg: "@miadi/musical-composition",
+    pkg: "@miadi/composition-to-episode",
     version: "0.1.1",
-    does: "Reads gmtermux composition folders and weaves them into chronicle episodes, on top of inquiry-weave.",
+    does: "Reads legacy gmtermux composition folders and weaves them into chronicle episodes, on top of inquiry-weave.",
     refuses: "Never rewrites a composition. It authors episode provenance and stops there.",
   },
   {
