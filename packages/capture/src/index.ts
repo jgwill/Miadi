@@ -5,12 +5,12 @@
  *
  * A take is durable before it belongs to anything: choosing a composition or
  * an episode changes the destination, not the durability. Association is owned
- * elsewhere (`@miadi/composition`, `@miadi/inquiry-weave`); this package only
- * makes sure there is something whole to associate.
+ * elsewhere (`@miadi/musical-composition`, `@miadi/inquiry-weave`); this
+ * package only makes sure there is something whole to associate.
  *
  * @example
  * ```ts
- * import { Recorder, TakeStore } from "@miadi/recording"
+ * import { Recorder, TakeStore } from "@miadi/capture"
  *
  * const store = new TakeStore("/sdcard/Recordings")
  * const recorder = new Recorder({

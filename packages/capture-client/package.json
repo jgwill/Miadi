@@ -1,7 +1,7 @@
 {
-  "name": "@miadi/recording",
+  "name": "@miadi/capture-client",
   "version": "0.1.0",
-  "description": "The capture core abstracted from gmtermux — a take lifecycle state machine over a pluggable capture driver, one TLID naming rule, and provenance that survives a restart. A take is durable before it belongs to anything; association is someone else's ceremony.",
+  "description": "HTTP access to a capture service — the canonical /api/recordings envelope plus the pixel dialect gmtermux serves today, a dependency-free fetch client that normalizes both, and register() for POSTing capture records. Drives a recorder from any process that does not own the device.",
   "publishConfig": {
     "access": "public"
   },
@@ -18,6 +18,7 @@
   },
   "files": [
     "dist",
+    "src",
     "README.md"
   ],
   "scripts": {
@@ -27,7 +28,7 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.7.1"
+    "@miadi/capture": "workspace:^0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -35,18 +36,16 @@
   },
   "keywords": [
     "miadi",
-    "recording",
     "capture",
-    "take",
-    "provenance",
+    "recording",
+    "api-client",
     "gmtermux",
-    "songbird",
-    "episodic-memory"
+    "pixel-recorder"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
-    "directory": "packages/recording"
+    "directory": "packages/capture-client"
   },
   "license": "MIT",
   "engines": {

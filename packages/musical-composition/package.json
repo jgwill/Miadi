@@ -1,7 +1,7 @@
 {
-  "name": "@miadi/composition",
+  "name": "@miadi/musical-composition",
   "version": "0.1.4",
-  "description": "Read gmtermux composition folders and weave them into miadi-chronicle episodes. Reads compositions and authors episode provenance \u2014 never rewrites a composition.",
+  "description": "The studio artifact domain \u2014 musical compositions as musicians' artifacts. Reads gmtermux composition folders and weaves them into miadi-chronicle episodes; authors episode provenance \u2014 never rewrites a composition.",
   "publishConfig": {
     "access": "public"
   },
@@ -39,6 +39,7 @@
   },
   "keywords": [
     "miadi",
+    "musical-composition",
     "composition",
     "gmtermux",
     "miadi-chronicle",
@@ -49,7 +50,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
-    "directory": "packages/composition"
+    "directory": "packages/musical-composition"
   },
   "license": "MIT"
 }

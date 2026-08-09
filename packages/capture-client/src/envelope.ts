@@ -1,25 +1,27 @@
 /**
- * The recording wire envelope — one definition of what crosses a recording
+ * The capture wire envelope — one definition of what crosses a capture
  * service's HTTP boundary, in both dialects that exist.
  *
  * **canonical** is the hub form: `/api/recordings/*`, the envelope a Next
  * route-handler deployment serves. **pixel** is the device form gmtermux's
  * Pixel Recorder serves today (`web/pixel/routes/recording.js`, verified
  * against the source 2026-08-08): bare `/start`, `/stop`, `/pause`,
- * `/resume`, `/status`, `/recordings`, `/audio/:filename`.
+ * `/resume`, `/status`, `/recordings`, `/audio/:filename`. (The hub routes
+ * still say `recordings` on the wire — the service-side rename lands
+ * separately; this envelope speaks the routes as served.)
  *
  * Canonical record shapes (`RecorderStatus`, `CompletedTake`, `TakeRecord`)
- * belong to `@miadi/recording` and are imported as types, never re-declared.
+ * belong to `@miadi/capture` and are imported as types, never re-declared.
  * This file describes only the envelope around them — and the *normalized*
  * client-side summaries a caller receives, which are deliberately the same
  * regardless of dialect.
  */
 
-import type { CaptureProvenance } from "@miadi/recording"
+import type { ArtifactOrigin, CaptureProvenance } from "@miadi/capture"
 
-export type RecordingDialect = "canonical" | "pixel"
+export type CaptureDialect = "canonical" | "pixel"
 
-export interface RecordingRoutes {
+export interface CaptureRoutes {
   status: string
   start: string
   pause: string
@@ -30,7 +32,7 @@ export interface RecordingRoutes {
 }
 
 /** The hub form. */
-export const CANONICAL_ROUTES: RecordingRoutes = {
+export const CANONICAL_ROUTES: CaptureRoutes = {
   status: "/api/recordings/status",
   start: "/api/recordings/start",
   pause: "/api/recordings/pause",
@@ -41,7 +43,7 @@ export const CANONICAL_ROUTES: RecordingRoutes = {
 }
 
 /** The device form gmtermux serves today. */
-export const PIXEL_ROUTES: RecordingRoutes = {
+export const PIXEL_ROUTES: CaptureRoutes = {
   status: "/status",
   start: "/start",
   pause: "/pause",
@@ -51,7 +53,7 @@ export const PIXEL_ROUTES: RecordingRoutes = {
   audio: (filename: string) => `/audio/${encodeURIComponent(filename)}`,
 }
 
-export function routesFor(dialect: RecordingDialect): RecordingRoutes {
+export function routesFor(dialect: CaptureDialect): CaptureRoutes {
   return dialect === "pixel" ? PIXEL_ROUTES : CANONICAL_ROUTES
 }
 
@@ -93,14 +95,39 @@ export interface TakeSummary {
   sizeBytes?: number
   modifiedAt?: string
   hasTranscription?: boolean
-  /** Compositions this take is already woven into, when the service says. */
-  compositions: { slug: string; title?: string }[]
 }
 
 export interface TakeListResult {
   takes: TakeSummary[]
   /** Entries the service sent that failed normalization — counted, never kept. */
   ignoredCount: number
+}
+
+/**
+ * One capture record as POSTed to a registry route. Snake_case is the wire
+ * form. `id` honors the id law: when registering a capture that already has
+ * an identity (assigning it to an episode or composition later), pass the
+ * original id — never mint a second name for the same take.
+ */
+export interface CaptureRegistration {
+  filename: string
+  kind: TakeSummary["kind"]
+  origin: ArtifactOrigin
+  uri: string
+  device: string
+  started_at: string
+  duration_seconds: number
+  /** Episode this capture belongs to, when known. */
+  episode_path?: string
+  /** Composition slug this capture belongs to, when known. */
+  composition?: string
+  /** The original id, when this capture already has one. */
+  id?: string
+}
+
+export interface RegisterWireResult extends ControlResult {
+  /** The id the registry assigned or confirmed, when it says. */
+  id?: string
 }
 
 // ── Normalizers — fail-closed readings of what a service answered ───────────
@@ -205,6 +232,19 @@ export function normalizeStop(body: unknown): StopWireResult {
   }
 }
 
+/** Read a register answer: `{ ok | success, id?, error? }`. */
+export function normalizeRegister(body: unknown): RegisterWireResult {
+  const record = asRecord(body)
+  if (!record) return { ok: false, error: "unreadable answer" }
+  const inner = asRecord(record.record) ?? asRecord(record.capture)
+  return {
+    ...controlOf(record),
+    id:
+      asOptionalString(record.id) ??
+      (inner ? asOptionalString(inner.id) : undefined),
+  }
+}
+
 function kindOf(record: Record<string, unknown>): TakeSummary["kind"] {
   if (record.kind === "audio" || record.kind === "video" || record.kind === "midi") {
     return record.kind
@@ -220,14 +260,6 @@ function normalizeTake(value: unknown): TakeSummary | null {
   if (!record) return null
   const filename = basenameOf(record.filename)
   if (!filename) return null
-  const compositions: TakeSummary["compositions"] = []
-  if (Array.isArray(record.compositions)) {
-    for (const entry of record.compositions) {
-      const item = asRecord(entry)
-      const slug = item ? asOptionalString(item.slug) : undefined
-      if (slug) compositions.push({ slug, title: asOptionalString(item?.title) })
-    }
-  }
   return {
     filename,
     kind: kindOf(record),
@@ -242,7 +274,6 @@ function normalizeTake(value: unknown): TakeSummary | null {
       typeof record.hasTranscription === "boolean"
         ? record.hasTranscription
         : undefined,
-    compositions,
   }
 }
 
@@ -269,4 +300,30 @@ export function normalizeTakeList(body: unknown): TakeListResult {
     else ignoredCount += 1
   }
   return { takes, ignoredCount }
+}
+
+// ── Pixel dialect extras — concepts only the pixel service speaks ───────────
+
+export interface PixelCompositionRef {
+  slug: string
+  title?: string
+}
+
+/**
+ * Compositions a raw pixel list entry claims a take is woven into. This is a
+ * pixel-dialect concept — the gmtermux service stores the association beside
+ * the take — so it does not travel on the dialect-independent `TakeSummary`.
+ * Callers who know they speak pixel read it here, explicitly, from the raw
+ * list entries the service answered with.
+ */
+export function pixelCompositionsOf(entry: unknown): PixelCompositionRef[] {
+  const record = asRecord(entry)
+  if (!record || !Array.isArray(record.compositions)) return []
+  const refs: PixelCompositionRef[] = []
+  for (const item of record.compositions) {
+    const ref = asRecord(item)
+    const slug = ref ? asOptionalString(ref.slug) : undefined
+    if (slug) refs.push({ slug, title: asOptionalString(ref?.title) })
+  }
+  return refs
 }

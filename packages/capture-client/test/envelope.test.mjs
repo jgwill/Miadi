@@ -7,7 +7,9 @@ import {
   normalizeStatus,
   normalizeStart,
   normalizeStop,
+  normalizeRegister,
   normalizeTakeList,
+  pixelCompositionsOf,
 } from "../dist/index.js"
 
 test("route tables: both dialects, audio filename encoded", () => {
@@ -77,7 +79,28 @@ test("normalizeStop reads canonical provenance when present", () => {
   assert.equal(stopped.capture.device, "larix")
 })
 
-test("normalizeTakeList: pixel array, dropped entries counted", () => {
+test("normalizeRegister reads ok, id, and refusal words", () => {
+  const confirmed = normalizeRegister({ ok: true, id: "artifact:audio:a.m4a" })
+  assert.equal(confirmed.ok, true)
+  assert.equal(confirmed.id, "artifact:audio:a.m4a")
+
+  const nested = normalizeRegister({
+    success: true,
+    record: { id: "artifact:audio:b.m4a" },
+  })
+  assert.equal(nested.id, "artifact:audio:b.m4a")
+
+  const refused = normalizeRegister({ ok: false, error: "id already registered" })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.error, "id already registered")
+
+  assert.deepEqual(normalizeRegister("garbage"), {
+    ok: false,
+    error: "unreadable answer",
+  })
+})
+
+test("normalizeTakeList: pixel array, dropped entries counted, dialect-independent shape", () => {
   const result = normalizeTakeList([
     {
       filename: "260704152457.m4a",
@@ -86,7 +109,7 @@ test("normalizeTakeList: pixel array, dropped entries counted", () => {
       hasTranscription: true,
       isVideo: false,
       isMidi: false,
-      compositions: [{ slug: "ep097-ceremony", title: "Ceremony" }, { bogus: true }],
+      compositions: [{ slug: "ep097-ceremony", title: "Ceremony" }],
     },
     { filename: "260705090000.mid", isMidi: true },
     { notAFilename: true },
@@ -98,8 +121,21 @@ test("normalizeTakeList: pixel array, dropped entries counted", () => {
   assert.equal(audio.kind, "audio")
   assert.equal(audio.sizeBytes, 12345)
   assert.equal(audio.hasTranscription, true)
-  assert.deepEqual(audio.compositions, [{ slug: "ep097-ceremony", title: "Ceremony" }])
+  // Association is a pixel-dialect concept — it never rides TakeSummary.
+  assert.equal("compositions" in audio, false)
   assert.equal(midi.kind, "midi")
+})
+
+test("pixelCompositionsOf reads association from a raw pixel entry, explicitly", () => {
+  const entry = {
+    filename: "260704152457.m4a",
+    compositions: [{ slug: "ep097-ceremony", title: "Ceremony" }, { bogus: true }],
+  }
+  assert.deepEqual(pixelCompositionsOf(entry), [
+    { slug: "ep097-ceremony", title: "Ceremony" },
+  ])
+  assert.deepEqual(pixelCompositionsOf({ filename: "a.m4a" }), [])
+  assert.deepEqual(pixelCompositionsOf("garbage"), [])
 })
 
 test("normalizeTakeList: canonical {takes} and {recordings} wrappers", () => {

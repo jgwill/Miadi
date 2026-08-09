@@ -8,9 +8,10 @@
  * `chronicle_episode` node per episode — the exact nodes the app `/chronicle`
  * surface and forgewright read.
  *
- * This module owns the *catalog of episodes*. It never imports `@miadi/composition`
- * (a single composition is a single episode's concern); the dependency edge stays
- * `schema ← inquiry-weave ← composition`.
+ * This module owns the *catalog of episodes*. It never imports
+ * `@miadi/musical-composition` (a single composition is a single episode's
+ * concern); the dependency edge stays
+ * `schema ← inquiry-weave ← musical-composition`.
  */
 
 import { readdir, readFile } from "node:fs/promises"

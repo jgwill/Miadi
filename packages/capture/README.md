@@ -1,8 +1,13 @@
-# @miadi/recording
+# @miadi/capture
 
 The capture core abstracted from gmtermux — a take lifecycle state machine
 over a pluggable capture driver, one TLID naming rule, and provenance that
 survives the process that captured it.
+
+A **capture** is any take a device makes in one unrepeatable instant — kinds:
+`audio | video | midi | other`. Captures include video ("I wanna be able to
+shoot video"); the lifecycle, the TLID rule, and the sidecar are the same for
+every kind, because none of them ever learned what a microphone is.
 
 Extraction contract: `gmtermux/rispecs/composition-recorder-suite.spec.md`
 (the `recording` aspect) and `gmtermux/rispecs/recording.spec.md`. Vocabulary:
@@ -21,19 +26,19 @@ Extraction contract: `gmtermux/rispecs/composition-recorder-suite.spec.md`
   sidecar, closing the defect where provenance lived only in process memory
   and degraded to file mtime after a restart.
 - **`CaptureDriver` / `SegmentJoiner`** — the device seam. Termux, ALSA, or
-  any host that owns a microphone implements these; the lifecycle never
+  any host that owns a capture device implements these; the lifecycle never
   learns which.
 
 ## What this package refuses to own
 
 - **Association.** A take is durable before it belongs to anything. Binding a
   take to a composition is the composition store's act; binding to a chronicle
-  episode belongs to `@miadi/inquiry-weave` / `@miadi/composition`. This
-  package only guarantees there is something whole to associate, and
+  episode belongs to `@miadi/inquiry-weave` / `@miadi/musical-composition`.
+  This package only guarantees there is something whole to associate, and
   `toArtifactReference()` to speak the episode vocabulary when asked.
-- **Transport.** The HTTP envelope lives in `@miadi/recording-client`.
+- **Transport.** The HTTP envelope lives in `@miadi/capture-client`.
 - **Bytes at rest beyond the library directory.** Registries (medicine-wheel's
-  recording records) hold records and URIs, never audio.
+  capture records) hold records and URIs, never media.
 
 ## The origin law
 
@@ -46,9 +51,9 @@ unrepeatable take safe to delete.
 ## Example
 
 ```ts
-import { Recorder, TakeStore } from "@miadi/recording"
+import { Recorder, TakeStore } from "@miadi/capture"
 
-const store = new TakeStore(process.env.RECORDINGS_DIR ?? "./recordings")
+const store = new TakeStore(process.env.CAPTURES_DIR ?? "./captures")
 const recorder = new Recorder({
   driver: platformDriver,   // your CaptureDriver
   joiner: ffmpegJoiner,     // your lossless SegmentJoiner
