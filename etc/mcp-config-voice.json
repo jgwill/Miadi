@@ -1,12 +1,15 @@
 {
-  "//": "Register @miadi/voice-mcp beside the other Miadi MCP servers. Run from the repo so the workspace links resolve; @miadi/voice-client must be built first (pnpm --filter @miadi/voice-client build). MIADI_API_TOKEN_WRITER is the tier that can publish — a reader token answers 401 on every publish and works for every read. MW_API_URL is the CHRONICLE wheel on ilex over the ssh tunnel; mw.tail3b11eb.ts.net is Gaia's ceremony wheel and has been offline since 2026-07-29.",
+  "//": "Register @miadi/voice-mcp beside the other Miadi MCP servers. FIXED 2026-08-07: the args entry read ${$MIADI_SRC} — a double sigil, which is not a variable reference. It never expanded, node was handed a path that does not exist, the server died before the handshake, and the session came up with no mcp__miadi-voice__* tools and nothing in the transcript saying why. One character was the whole outage. MIADI_SRC is /src/Miadi -> /a/src/Miadi-18. If you need a form that survives a clean checkout (dist/ is gitignored), swap command/args for: \"command\": \"npx\", \"args\": [\"-y\", \"@miadi/voice-mcp@0.3.3\", \"miadi-voice-mcp\"] — the registry copy carries real dependency versions, not workspace:*.",
+  "//token": "As of 0.3.3 the server resolves MIADI_API_TOKEN_WRITER from the repo's .env when the environment does not carry it, and its startup banner names the source (token=writer from=/a/src/Miadi/.env). So an unexpanded ${MIADI_API_TOKEN_WRITER} here degrades to reads instead of silently 401-ing every publish. Never paste a literal token into this file.",
+  "//wheel": "MW_API_URL is the CHRONICLE wheel on ilex over the ssh tunnel (127.0.0.1:8040). mw.tail3b11eb.ts.net is Gaia's ceremony wheel and has been offline since 2026-07-29 — an episode registered there is lost.",
   "mcpServers": {
     "miadi-voice": {
       "command": "node",
-      "args": ["${$MIADI_SRC}/packages/voice-mcp/dist/index.js"],
+      "args": ["${MIADI_SRC}/packages/voice-mcp/dist/index.js"],
       "env": {
         "MIADI_API_URL": "http://127.0.0.1:3335",
         "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
+        "MIADI_SRC": "${MIADI_SRC}",
         "MIADI_CHRONICLE_ROOT": "${MIADI_CHRONICLE_ROOT}",
         "MW_API_URL": "${MIADI_CHRONICLE_MW_URL}",
         "ASSEMBLY_VOICE_AUDIO_DIR": "${MIADI_ASSEMBLY_VOICE_AUDIO_DIR}"

@@ -96,6 +96,17 @@ export interface SteerInput {
   issueTitle?: string;
   issueUrl?: string;
   prNumber?: number | string;
+  /** THE SUBJECT — what surface carried this matter. A seat receives a matter;
+   *  a GitHub issue is one surface it can arrive on, a commit is another.
+   *  `issueNumber` / `issueTitle` above are the issue-shaped special case kept
+   *  for every existing caller; when a subject is given it is authoritative. */
+  subjectKind?: 'issue' | 'pull_request' | 'commit' | 'comment' | 'member' | string;
+  /** Identity within the surface: issue number, short sha. */
+  subjectId?: string;
+  /** Canonical identity: issue number, full 40-char sha. */
+  subjectRef?: string;
+  subjectTitle?: string;
+  subjectUrl?: string;
   commentBody?: string;
   author?: string;
   eventType?: string;
@@ -142,6 +153,12 @@ export interface DispatchRecord {
   bot: SteerBotName;
   repository: string;
   issueNumber: string;
+  /** What kind of surface carried this matter ('issue', 'commit', …). Absent on
+   *  records written before commit-borne mentions existed. */
+  subjectKind?: string;
+  /** The typed discriminator this dispatch was identified by — the same string
+   *  that ends the triage key. This is what the debounce compares. */
+  subjectId?: string;
   source: string;
   /** The GitHub action and derived context that caused this dispatch.
    *  Without them the log cannot distinguish a dispatch caused by someone
@@ -362,12 +379,45 @@ export function buildTriageKey(
   return [prefix, slug(repository), bot, slug(discriminator)].join(':');
 }
 
+/**
+ * The last key segment, TYPED.
+ *
+ * The old rule was `realIssue || realPr || mentionId` — a bare number with no
+ * statement of what kind of thing it numbered. Issue #7 and PR #7 in the same
+ * repository therefore wrote the SAME triage key and destroyed each other's
+ * answer, and a commit had no number at all so it fell through to a mentionId
+ * that changes on every delivery — a key nobody could ever look up twice.
+ *
+ * The convention is the one this file already uses when drafting a chart
+ * (`issue-${n}` / `pr-${n}` in steer() below): `<kind>-<id>`.
+ *
+ * THE ONE EXCEPTION IS LOAD-BEARING: an issue keeps the BARE NUMBER it has
+ * always had. Every key already written is an issue key, so nothing is
+ * rewritten, nothing migrates, and a lookup by issue number still finds its
+ * history. The read-side rule is simply: a bare numeric discriminator MEANS
+ * `issue-<n>`.
+ */
+export function subjectDiscriminator(
+  kind: string | undefined,
+  id: string | undefined,
+  fallback: string,
+): string {
+  const cleanId = (id || '').trim();
+  if (!cleanId) return fallback;
+  const k = (kind || '').trim().toLowerCase();
+  // Bare number for an issue — the format every existing key is already in.
+  if (!k || k === 'issue') return cleanId;
+  if (k === 'pull_request' || k === 'pr') return `pr-${cleanId}`;
+  return `${k}-${cleanId}`;
+}
+
 /** The variables a prompt template may interpolate. Exported so the UI can
  *  show an accurate reference list rather than a hand-maintained one. */
 export const STEER_VARIABLES = [
   'bot', 'botLabel', 'direction', 'stateVai', 'stcFile',
   'repository', 'owner', 'repo',
   'issueNumber', 'issueTitle', 'issueUrl', 'prNumber', 'number', 'subject',
+  'subjectKind', 'subjectId', 'subjectRef', 'subjectTitle', 'subjectUrl',
   'commentBody', 'author', 'eventType', 'action', 'context',
   'workspacePath', 'workspaceExists', 'workspaceClause',
   'mentionId', 'triageKey', 'triageHelper', 'triageTtl', 'timestamp',
@@ -436,12 +486,23 @@ export function buildVariables(
   // silently overwrote. Fall through to the mention id, which is unique.
   const realIssue = issueNumber && issueNumber !== '0' ? issueNumber : '';
   const realPr = prNumber && prNumber !== '0' ? prNumber : '';
+
+  // THE SUBJECT. An explicit one from the caller wins; otherwise it is derived
+  // from the issue/PR numbers exactly as before, so every existing caller keeps
+  // producing the values it always produced.
+  const subjectKind =
+    input.subjectKind || (realIssue ? 'issue' : realPr ? 'pull_request' : '');
+  const subjectId = input.subjectId || realIssue || realPr || '';
+  const subjectRef = input.subjectRef || subjectId;
+  const subjectTitle = input.subjectTitle || input.issueTitle || '';
   // A bare number identifies nothing without a repository — "issue 42" of WHAT.
   // With the old "unknown/unknown" segment, every repository-less steer about an
   // issue 42, from any seat, wrote the SAME key stc:triage:unknown-unknown:stc:42
   // and destroyed the previous answer. Same reasoning as the `0` case above: when
   // the value cannot identify, fall through to the mention id, which is unique.
-  const discriminator = parsedRepo ? realIssue || realPr || mentionId : mentionId;
+  const discriminator = parsedRepo
+    ? subjectDiscriminator(subjectKind, subjectId, mentionId)
+    : mentionId;
   // 'no-repo' rather than a slugged sentinel: it is a deliberate namespace for
   // steers that have no repository, not a stand-in for one we failed to learn.
   const triageKey = buildTriageKey(
@@ -467,13 +528,18 @@ export function buildVariables(
     // which reads as a real issue that does not exist rather than as a missing
     // number — the key builder below already knew better; the display did not.
     issueNumber: realIssue,
-    issueTitle: input.issueTitle || '',
+    // The headline of whatever arrived. For an issue this is the issue title,
+    // unchanged. For a commit it is the commit's first line — which is what the
+    // preamble's title slot should show, rather than a blank where a GitHub
+    // issue's title would have gone.
+    issueTitle: subjectTitle,
     // Only synthesise a URL from a repository that exists as a repository. With
     // the old default this produced https://github.com/unknown/unknown/issues/42
     // — well-formed, clickable, fetchable, and pointing at nothing. An agent
     // cannot tell a fabricated URL from a real one by looking at it. Empty is the
     // established way this file renders "nothing to show" for a link.
     issueUrl:
+      input.subjectUrl ||
       input.issueUrl ||
       (!parsedRepo
         ? ''
@@ -483,12 +549,26 @@ export function buildVariables(
             ? `https://github.com/${givenRepository}/pull/${realPr}`
             : ''),
     prNumber: realPr,
-    /** Whichever number this event is actually about. Use this in prompts:
-     *  a pull_request event has no issue number and an issues event has no PR
-     *  number, so a template naming only one of them is wrong half the time. */
-    number: realIssue || realPr,
-    /** "issue" or "pull request", so a prompt can say which it received. */
-    subject: realIssue ? 'issue' : realPr ? 'pull request' : 'mention',
+    /** Whichever identity this event is actually about. Use this in prompts:
+     *  a pull_request event has no issue number, an issues event has no PR
+     *  number, and a commit has neither — it has a sha. A template naming only
+     *  one of them is wrong most of the time. */
+    number: realIssue || realPr || subjectId,
+    /** What KIND of thing arrived, so a prompt can say what it received rather
+     *  than calling everything an issue. "mention" remains the honest answer
+     *  when the surface is genuinely unknown. */
+    subject: realIssue
+      ? 'issue'
+      : realPr
+        ? 'pull request'
+        : subjectKind
+          ? subjectKind.replace(/_/g, ' ')
+          : 'mention',
+    subjectKind: subjectKind || '',
+    subjectId: subjectId || '',
+    subjectRef: subjectRef || '',
+    subjectTitle,
+    subjectUrl: input.subjectUrl || '',
     commentBody: (input.commentBody || '').trim(),
     // "by unknown" reads as an attribution to someone; it is not one. Likewise
     // "manual/" asserted that a human typed this, when the truth was simply that
@@ -655,12 +735,24 @@ export function recordDispatch(record: DispatchRecord): void {
 const DEBOUNCE_MS = Number.parseInt(process.env.STC_DISPATCH_DEBOUNCE_MS || '120000', 10);
 
 /** Has an identical dispatch already gone out inside the window?
- *  Identity is (bot, repository, issue) — deliberately NOT the action, because
- *  the whole point is that one act produces several actions that share a key. */
+ *  Identity is (bot, repository, SUBJECT) — deliberately NOT the action, because
+ *  the whole point is that one act produces several actions that share a key.
+ *
+ *  The third argument is now the TYPED discriminator (`562`, `pr-7`,
+ *  `commit-2b3091e`), not a bare issue number. It was the bare number, and a
+ *  commit has none: every commit-borne mention compared as `''`, so two
+ *  unrelated commits pushed to the same repository inside the window were
+ *  judged the same steer and the second was refused as coalesced. That failure
+ *  mode is worse than the one this whole change repairs — "told about the first
+ *  one only" looks like a working feature. jgwill/binscripts took four pushes in
+ *  about 65 minutes on 2026-08-11, two of them three minutes apart.
+ *
+ *  Old records carry `issueNumber` and no `subjectId`; the comparison below
+ *  falls back to it, and for an issue the two values are identical anyway. */
 export function recentlyDispatched(
   bot: string,
   repository: string,
-  issueNumber: string,
+  discriminator: string,
   nowMs: number,
 ): DispatchRecord | null {
   if (!(DEBOUNCE_MS > 0)) return null;
@@ -674,7 +766,7 @@ export function recentlyDispatched(
   for (const r of readDispatches(60)) {
     if (!r.dispatched || r.dryRun) continue;
     if (r.bot !== bot || r.repository !== repository) continue;
-    if ((r.issueNumber || '') !== (issueNumber || '')) continue;
+    if ((r.subjectId || r.issueNumber || '') !== (discriminator || '')) continue;
     const t = Date.parse(r.timestamp);
     if (Number.isFinite(t) && nowMs - t < DEBOUNCE_MS) return r;
   }
@@ -743,9 +835,16 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   if (!input.chartId && input.repository && parseRepository(input.repository) && !(input.dryRun ?? config.defaults.dryRun)) {
     const issueStr = input.issueNumber != null ? String(input.issueNumber) : '';
     const prStr = input.prNumber != null ? String(input.prNumber) : '';
+    // A commit gets `commit-2b3091e` here, the same shape the issue and PR cases
+    // already used. Without this it fell through to the mentionId, which changes
+    // on every delivery — so a redelivered push drafted a brand new chart.
+    const kindStr = (input.subjectKind || '').toLowerCase() === 'pull_request'
+      ? 'pr'
+      : (input.subjectKind || '').toLowerCase();
     const subject =
       issueStr && issueStr !== '0' ? `issue-${issueStr}`
       : prStr && prStr !== '0' ? `pr-${prStr}`
+      : kindStr && input.subjectId ? `${kindStr}-${input.subjectId}`
       : input.mentionId || dispatchId;
     try {
       const drafted = draftSteerChart(input.repository.trim(), {
@@ -817,6 +916,9 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
   }
 
   const { rendered, unresolved, vars } = composePrompt(config, bot, input);
+  // The typed identity this dispatch is known by — the same string that ends the
+  // triage key. `562` for an issue (unchanged), `pr-7`, `commit-2b3091e`.
+  const debounceDiscriminator = subjectDiscriminator(vars.subjectKind, vars.subjectId, '');
   const dryRun = input.dryRun ?? config.defaults.dryRun;
   const { sendText, warnings: prepWarnings } = prepareForTmux(rendered, target);
   warnings.push(...prepWarnings);
@@ -850,16 +952,15 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = `tmux session "${target.session}" is not running — nothing was sent`;
   } else if (
     source === 'webhook' &&
-    recentlyDispatched(bot, vars.repository, vars.issueNumber || vars.prNumber || '', Date.parse(timestamp))
+    recentlyDispatched(bot, vars.repository, debounceDiscriminator, Date.parse(timestamp))
   ) {
     // Refused, not failed. The seat already holds this one; waking it again
     // would overwrite an answer it has not finished giving.
-    const prior = recentlyDispatched(
-      bot, vars.repository, vars.issueNumber || vars.prNumber || '', Date.parse(timestamp),
-    );
+    const prior = recentlyDispatched(bot, vars.repository, debounceDiscriminator, Date.parse(timestamp));
     result.error =
-      `coalesced — @${bot} was already steered on ${vars.repository}#${vars.issueNumber || vars.prNumber} ` +
-      `at ${prior?.timestamp} (within ${DEBOUNCE_MS}ms). Same triage key; nothing was sent.`;
+      `coalesced — @${bot} was already steered on ${vars.repository} ${vars.subject} ` +
+      `${debounceDiscriminator || '(no subject)'} at ${prior?.timestamp} (within ${DEBOUNCE_MS}ms). ` +
+      `Same triage key; nothing was sent.`;
   } else if (unresolvedTarget) {
     result.error = unresolvedTarget;
     result.success = false;
@@ -883,6 +984,8 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     bot,
     repository: vars.repository,
     issueNumber: vars.issueNumber || vars.prNumber || '',
+    subjectKind: vars.subjectKind || undefined,
+    subjectId: debounceDiscriminator || undefined,
     source,
     action: input.action || undefined,
     context: input.context || undefined,

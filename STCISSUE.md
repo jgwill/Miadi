@@ -3495,3 +3495,59 @@ all… leave the id a scalar until a reader actually needs to traverse it."*
 
 **Also observed:** this mention was delivered **twice**, same event, 16 ms apart
 (`…517Z` / `…533Z`). Recorded as a steering-pipeline observation, not acted on.
+
+## Issue #0 - Untitled
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-07T09:16:48Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/0
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## Issue #595 - A chronicle reference resolves the same way in a terminal as in the browser — one resolver, a real artifact registry, and fragments that cannot rot
+
+- **Repository**: jgwill/Miadi
+- **State**: open
+- **Category**: technical
+- **Logged**: 2026-08-07T11:36:09Z
+- **GitHub Link**: https://github.com/jgwill/Miadi/issues/595
+
+### Current Reality
+Issue being tracked via @stcissue bot.
+
+
+## 2026-08-07 — triage: jgwill/Miadi#595 (one resolver, a real artifact registry, fragments that cannot rot)
+
+**Verdict: enhancement, architecture-class. Owner already assigned — not this seat.** Key
+`stc:triage:jgwill-Miadi:stcissue:595`, chart `chart_1786102572231`.
+
+William assigned it by voice in the same window it arrived: the seat in tmux pane
+**`mia-translution-terminator`** works on it. That is the owner nearest the code — the seat that
+landed the terminal `miadi-chronicle://` surface (`4d555837`) and the diagram card (`0d788748`,
+`30e3bef0`) this morning.
+
+**No lane opened, no re-steer sent, and that is deliberate.** Dispatching one would put a second
+agent on a surface that already has one — the MINO §14 collision this seat paid for on 2026-08-02,
+when two healers deployed two answers to `svc:loomino`. The triage key names the owner and the work
+stays theirs.
+
+**What this seat contributes instead — one measured fact the assigned seat does not have, and it is
+the registry half of the issue:**
+
+> The diagram renders from the **filesystem**, not from the wheel. `/api/machines` walks
+> `MIADI_CHRONICLE_ROOT` and lists `*.smdf.json` on disk. `GET 127.0.0.1:8040/api/nodes` returns
+> **76 nodes with exactly one `state_machine` relation, on ep090**. So an episode's machine is
+> *visible* and is not *addressable as a relation* — nothing on the wheel can point at it, and
+> nothing can point from it.
+
+That is precisely the distance between a viewer and a registry. The resolver being built will
+resolve an address; whether the thing at that address exists as a relation or only as a file the
+server happened to find is the question underneath it.
+
+Since 11:42 the seam to close it is open rather than missing: `@miadi/inquiry-weave@0.6.7` projects
+relations onto the wheel. Recorded here and on `chart_1786094979042` rather than sent into a
+working pane — briefing something further along than you is condescension with a timestamp.

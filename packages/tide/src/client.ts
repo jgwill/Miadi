@@ -41,6 +41,7 @@ import {
   TideDaemonError,
 } from "./socket"
 import { TideError } from "./errors"
+import type { TideFailureDetail } from "./errors"
 import {
   HERDR_PANE_ID_PATTERN,
   buildHerdrSendKeysPlan,
@@ -89,10 +90,99 @@ export function resetTideBinCache(): void {
 // TideError now lives in errors.ts (so herdr.ts can throw it without an import
 // cycle); re-exported here to keep the public surface unchanged.
 export { TideError }
+export type { TideFailureKind, TideFailureDetail } from "./errors"
 
 export interface TideRunOptions {
   timeoutMs?: number
   cwd?: string
+}
+
+/** The fields Node hangs off an `execFile` rejection. All optional — none is guaranteed. */
+interface ExecFileFailure {
+  code?: number | string | null
+  killed?: boolean
+  signal?: string | null
+  stderr?: string | Buffer
+  message?: string
+}
+
+/** First `n` non-empty lines of stderr, trimmed — enough to name a cause, not a transcript. */
+function stderrTail(raw: unknown, n = 3): string | null {
+  const s = typeof raw === "string" ? raw : Buffer.isBuffer(raw) ? raw.toString("utf8") : ""
+  const lines = s.split("\n").map(l => l.trimEnd()).filter(l => l.trim().length > 0)
+  if (lines.length === 0) return null
+  return lines.slice(-n).join(" | ")
+}
+
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`
+
+/**
+ * Turn an `execFile` rejection into a sentence that names WHAT happened.
+ *
+ * Node's own message is `Command failed: <argv>` for a timeout kill exactly as
+ * it is for a non-zero exit, so the previous wrapper — `tide <args> failed:
+ * <that>` — asserted a failure that in the timeout case had not been observed
+ * at all. A timeout must say it is a timeout, and must carry elapsed AND limit
+ * together: either number alone is unactionable.
+ */
+function classifyExecFailure(
+  bin: string,
+  args: string[],
+  err: unknown,
+  elapsedMs: number,
+  timeoutMs: number,
+): TideError {
+  const e = (err ?? {}) as ExecFileFailure
+  const argv = `${bin} ${args.join(" ")}`
+  const stderr = stderrTail(e.stderr)
+  const tail = stderr ? ` · stderr: ${stderr}` : ""
+  const base: Omit<TideFailureDetail, "kind"> = { command: argv, elapsedMs, timeoutMs, stderr }
+
+  if (e.code === "ENOENT") {
+    return new TideError(
+      `tide CLI not found at ${bin} — resolution is TIDE_BIN → \`which tide\` → the legacy path, ` +
+        `and every leg missed. This is our configuration, not the runtime.`,
+      err,
+      { ...base, kind: "binary_missing" },
+    )
+  }
+  if (e.code === "EACCES" || e.code === "EPERM") {
+    return new TideError(`tide CLI at ${bin} is not executable (${String(e.code)})`, err, {
+      ...base,
+      kind: "binary_not_executable",
+    })
+  }
+  if (e.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
+    return new TideError(
+      `\`${argv}\` produced more than the 8 MiB stdout budget after ${secs(elapsedMs)} — ` +
+        `the answer was real and too large to buffer, not a failure of the command.`,
+      err,
+      { ...base, kind: "output_too_large" },
+    )
+  }
+  // The timeout kill: `execFile` sets killed and a signal, and leaves `code`
+  // null because the child never got to exit on its own terms.
+  if (e.killed === true || (e.signal != null && typeof e.code !== "number")) {
+    return new TideError(
+      `\`${argv}\` TIMED OUT: killed with ${e.signal ?? "SIGTERM"} after ${secs(elapsedMs)}, ` +
+        `limit ${secs(timeoutMs)}. It was not observed to fail — it was not given time to answer. ` +
+        `Raise the limit for this verb or serve a cached inventory.${tail}`,
+      err,
+      { ...base, kind: "timeout", signal: e.signal ?? "SIGTERM", exitCode: null },
+    )
+  }
+  if (typeof e.code === "number") {
+    return new TideError(
+      `\`${argv}\` exited ${e.code} after ${secs(elapsedMs)}${tail || " with no stderr"}`,
+      err,
+      { ...base, kind: "exit", exitCode: e.code },
+    )
+  }
+  return new TideError(
+    `\`${argv}\` could not be run after ${secs(elapsedMs)}: ${e.message ?? String(err)}${tail}`,
+    err,
+    { ...base, kind: "spawn" },
+  )
 }
 
 /** Core helper: run `tide <args> --format json`, parse and return JSON, or throw `TideError`. */
@@ -101,22 +191,28 @@ export async function runTideJson<T = unknown>(
   opts: TideRunOptions = {},
 ): Promise<T> {
   const bin = await resolveTideBin()
+  const timeoutMs = opts.timeoutMs ?? 10_000
+  const startedAt = Date.now()
   let stdout: string
   try {
     const res = await pExecFile(bin, args, {
-      timeout: opts.timeoutMs ?? 10_000,
+      timeout: timeoutMs,
       cwd: opts.cwd,
       maxBuffer: 8 * 1024 * 1024,
     })
     stdout = res.stdout
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    throw new TideError(`tide ${args.join(" ")} failed: ${msg}`, err)
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
   }
   try {
     return JSON.parse(stdout) as T
   } catch (err) {
-    throw new TideError(`tide ${args.join(" ")} returned non-JSON output`, err)
+    throw new TideError(`tide ${args.join(" ")} returned non-JSON output`, err, {
+      kind: "non_json",
+      command: `${bin} ${args.join(" ")}`,
+      elapsedMs: Date.now() - startedAt,
+      timeoutMs,
+    })
   }
 }
 
@@ -189,13 +285,35 @@ export async function getContext(opts: GetContextOptions = {}): Promise<ContextS
   })
 }
 
+/**
+ * How long `tide operator terminals` is given before it is killed.
+ *
+ * MEASURED, not guessed. On gaia, 2026-08-07, 52 live tmux panes:
+ * `/usr/bin/time` reported **113.79s**, exit 0, 29,225 bytes of correct JSON.
+ * The cost is per-pane and roughly linear — `TerminalInventory._target_from_row`
+ * calls `DomainDetector.detect` for every row, and each detect spawns
+ * `tmux display-message`, reads the pane env, and shells out to `git` in the
+ * pane's cwd. ~2.2s × panes. So the limit must scale with the herd, not with
+ * how long a cockpit request "ought" to take.
+ *
+ * 240s is 2.1× the measurement — headroom for roughly double today's pane count
+ * before the kill returns. The previous limit was **8s**, i.e. 7% of the time
+ * the command actually needs, which is why this verb had been reporting
+ * `Command failed` since the herd outgrew ~4 panes.
+ *
+ * A limit this long is only safe because the route in front of it caches and
+ * revalidates in the background (`app/api/tide/terminals/route.ts`); a cockpit
+ * must never block a person for two minutes on every load.
+ */
+export const TERMINALS_TIMEOUT_MS = 240_000
+
 /** Operator cockpit — read-only inventory of tmux terminal targets. */
 export function getTerminals(opts: GetTerminalsOptions = {}): Promise<TideTerminalsResult> {
   const args = ["operator", "terminals"]
   const domain = opts.domain?.trim()
   if (domain) args.push("--domain", domain)
   args.push("--format", "json")
-  return runTideJson<TideTerminalsResult>(args, { timeoutMs: 8_000, ...opts })
+  return runTideJson<TideTerminalsResult>(args, { timeoutMs: TERMINALS_TIMEOUT_MS, ...opts })
 }
 
 /**

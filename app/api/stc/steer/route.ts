@@ -60,6 +60,14 @@ function toSteerInput(body: Record<string, any>): SteerInput {
     issueTitle: pick<string>(body.issueTitle, body.issue_title),
     issueUrl: pick<string>(body.issueUrl, body.issue_url),
     prNumber: pick(body.prNumber, body.pr_number),
+    // THE SUBJECT — what surface carried this matter. Accepted in both dialects
+    // like everything else here, so `.github-hooks/stc` can post its existing
+    // snake_case payload with the new fields appended.
+    subjectKind: pick<string>(body.subjectKind, body.subject_kind),
+    subjectId: pick<string>(body.subjectId, body.subject_id),
+    subjectRef: pick<string>(body.subjectRef, body.subject_ref),
+    subjectTitle: pick<string>(body.subjectTitle, body.subject_title),
+    subjectUrl: pick<string>(body.subjectUrl, body.subject_url),
     commentBody: pick<string>(body.commentBody, body.comment_body),
     author: pick<string>(body.author, body.comment_author, body.sender),
     eventType: pick<string>(body.eventType, body.event_type),

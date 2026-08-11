@@ -4,7 +4,7 @@
 import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
-import { STCBotDetector } from "@/lib/stc-bot-detector"
+import { STCBotDetector, claimCommitDelivery } from "@/lib/stc-bot-detector"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -441,11 +441,29 @@ export async function POST(request: Request) {
       
       // Execute STC bot handlers for each detected mention
       stcMentions.forEach(mention => {
+        // A commit-borne mention is claimed before it is dispatched. GitHub
+        // retries deliveries and a human can re-send one from the repository
+        // settings page days later; the debounce downstream is a 120-second
+        // window, which is not an answer to "have we already handed this exact
+        // commit to this seat". The claim is atomic, so a redelivery — however
+        // much later — stops here instead of waking the seat twice.
+        if (mention.context === 'commit' && mention.subject) {
+          const repoFullName = body.repository?.full_name || agentFriendlyData.repository.fullName;
+          if (!claimCommitDelivery(repoFullName, mention.subject.ref, mention.bot)) {
+            trace("stc.bot.commit.already_delivered", {
+              bot: mention.bot,
+              repository: repoFullName,
+              ref: mention.subject.ref,
+            });
+            return;
+          }
+        }
+
         const stcEnv = {
           ...hookEnv,
           ...STCBotDetector.getHookEnv(mention, body),
         };
-        
+
         // Execute specific STC bot handler
         GitHubWebhookHooks.executeHooks(
           mention.bot, // Use bot name as event type (e.g., "stcgoal")

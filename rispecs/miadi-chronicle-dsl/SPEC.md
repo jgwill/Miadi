@@ -281,6 +281,31 @@ Either layer's absence is data, never an error, per the §2 degradation rule.
 This is the two-modalities ruling in miniature: the artifact works
 standalone; it becomes relational when the wheel answers.
 
+### 7.2b The diagram artifact (state machines)
+
+An episode's state machines live at `<episode>/diagrams/<name>.smdf.json`.
+Three reference forms, deterministic:
+
+```
+miadi-chronicle://311/diagrams/relational-factory      reserved penultimate segment
+miadi-chronicle://311/relational-factory?mc.show=diagram   rendering option
+miadi-chronicle://311/relational-factory               bare — fallback by existence
+```
+
+The **bare form** is admitted at resolution time only: when the final segment
+does not resolve as an episode but the episode named by the segments before
+it holds `diagrams/<name>.smdf.json`, the reference is a diagram — existence
+decides, nothing is guessed. An episode journey whose tail IS an episode
+(`092/126`) is never captured by the fallback.
+
+The resolve API answers artifact references with an `artifact` object —
+`{ kind: "diagram" | "services-inventory", name, path, exists }` — the agent
+seam: resolve → absolute path → hand it to `set_project_file` or a canvas
+`?doc=`. A resolved episode with a missing diagram keeps `path` (where it
+WOULD live) and `exists: false` — naming a missing diagram is how an
+episode's first one is created. Helpers: `diagramRef.ts` (pure),
+`diagram.ts` (server-only loader), `ChronicleDiagram.tsx` (renderer).
+
 ### 7.3 Rendering rules
 
 - Same server-side rule as chips/cards: pages pre-load both layers per

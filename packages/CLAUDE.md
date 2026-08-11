@@ -26,6 +26,8 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 | `voice` | npm | Voice capability — Edge-TTS producer, persona/voice map, KV ledger, channel adapter |
 | `voice-client` | npm | HTTP access to `/api/voice/*` — wire envelope, writer/reader token tier, episode binding |
 | `voice-mcp` | npm | MCP server: play, find, publish and mint episode-bound voice from an agent's tool loop |
+| `recording` | npm | Capture core abstracted from gmtermux — take lifecycle over a pluggable driver, one TLID rule, provenance sidecars |
+| `recording-client` | npm | HTTP access to a recording service — canonical `/api/recordings` envelope + gmtermux pixel dialect, dep-free fetch client |
 | `miadi` | Python | Python package (see `pyproject.toml`) |
 
 ## Key Decisions

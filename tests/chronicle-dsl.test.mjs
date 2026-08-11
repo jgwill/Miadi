@@ -20,7 +20,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
 const outDir = mkdtempSync(join(tmpdir(), "miadi-dsl-test-"))
 
 execSync(
-  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts app/chronicle/lib/inventoryRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
+  `npx tsc app/chronicle/lib/dsl.ts app/chronicle/lib/resolveRef.ts app/chronicle/lib/inventoryRef.ts app/chronicle/lib/diagramRef.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`,
   { cwd: repoRoot, stdio: "inherit" },
 )
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
@@ -36,6 +36,9 @@ const { parseMiadiChronicleUri, transformDirectives, findDirectives, extractChro
 const { resolveChronicleUri } = await import(pathToFileURL(join(outDir, "resolveRef.js")).href)
 const { isInventoryRef, inventoryEpisodeSegments, INVENTORY_ARTIFACT_SEGMENT } = await import(
   pathToFileURL(join(outDir, "inventoryRef.js")).href,
+)
+const { isExplicitDiagramRef, isDiagramCandidate, diagramEpisodeSegments, diagramName } = await import(
+  pathToFileURL(join(outDir, "diagramRef.js")).href,
 )
 
 /** Fixture mirroring the real catalog's shape — including duplicate numbers. */
@@ -287,6 +290,36 @@ test("waypoints survive artifact stripping", () => {
   const parsed = parseMiadiChronicleUri("miadi-chronicle://092/126/services-inventory")
   assert.equal(isInventoryRef(parsed), true)
   assert.deepEqual(inventoryEpisodeSegments(parsed), ["092", "126"])
+})
+
+
+// --- artifact references: the diagram shape (SPEC §7.2b) ---
+
+test("explicit diagrams segment is detected and stripped", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://311/diagrams/relational-factory")
+  assert.equal(isExplicitDiagramRef(parsed), true)
+  assert.deepEqual(diagramEpisodeSegments(parsed), ["311"])
+  assert.equal(diagramName(parsed), "relational-factory")
+})
+
+test("mc.show=diagram marks the shape without the segment", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://311/relational-factory?mc.show=diagram")
+  assert.equal(isExplicitDiagramRef(parsed), true)
+  assert.deepEqual(diagramEpisodeSegments(parsed), ["311"])
+})
+
+test("bare two-segment form is a candidate, not an explicit diagram", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://311/relational-factory")
+  assert.equal(isExplicitDiagramRef(parsed), false)
+  assert.equal(isDiagramCandidate(parsed), true)
+  assert.deepEqual(diagramEpisodeSegments(parsed), ["311"])
+  assert.equal(diagramName(parsed), "relational-factory")
+})
+
+test("diagram name sheds its .smdf.json suffix; single segments are no candidates", () => {
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://311/diagrams/x.smdf.json")
+  assert.equal(diagramName(parsed), "x")
+  assert.equal(isDiagramCandidate(parseMiadiChronicleUri("miadi-chronicle://311")), false)
 })
 
 rmSync(outDir, { recursive: true, force: true })

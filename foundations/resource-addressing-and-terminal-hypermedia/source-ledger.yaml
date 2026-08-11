@@ -1,0 +1,750 @@
+---
+# Source Ledger — Resource Addressing & Terminal Hypermedia
+# Every URL, DOI, RFC number, standard edition and date below was checked live
+# on 2026-08-07 unless `verified: false` or `verified: partial`.
+# An unverified citation is carried MARKED rather than dropped: a labelled
+# unverified source is data; an unlabelled one is a liability.
+
+meta:
+  packet: resource-addressing-and-terminal-hypermedia
+  generated: 2026-08-07
+  method: deep-research-foundations — diamond pattern, 4 parallel live-web lanes
+  verification_status: live-web-verified
+  note: >-
+    Does NOT inherit the root foundations/source-ledger.yaml status
+    (training-knowledge-only, 2026-05-19). Software version claims are NOT in
+    this ledger — they are measurements on host gaia dated 2026-08-07 and live
+    in jgwill/Miadi#595. Grounding and measurement are kept in separate places.
+  grounds:
+    - rispecs/miadi-chronicle-dsl/SPEC.md
+    - rispecs/miadi-chronicle-dsl/SPEC-TERMINAL.md
+  tracking_issue: jgwill/Miadi#595
+  action_required:
+    - id: RA-20
+      why: load-bearing for the "ruling is contingent on SMDF's data model" argument
+      action: fetch the OMG XMI 2.5.1 PDF, or reduce the claim to a hedge
+    - id: RA-03
+      why: bibliographic details from secondary sources only
+      action: verify or drop
+    - id: ansi-x364
+      why: no ANSI catalogue record retrieved
+      action: cite ECMA-48 / ISO 6429 instead
+
+fields:
+
+  - id: persistent-identification
+    name: Persistent Identification, Indirection & Resolution
+    file: persistent-identification-and-resolution.md
+    decisions_supported:
+      - non-HTTP URI scheme with a local resolver service
+      - multi-key path precedence (folder-name / number / slug / date)
+      - "ambiguity is data, never an error" + alternates
+      - resolver host kept out of the identifier (MIADI_CHRONICLE_ROOT as config)
+    references:
+      - id: KW06
+        title: "A framework for distributed digital object services"
+        author: "Kahn, R. & Wilensky, R."
+        year: 2006
+        venue: "Int. J. Digital Libraries 6(2):115-123 (written 1993-1995)"
+        url: https://www.doi.org/resources/2006_05_02_Kahn_Framework.pdf
+        doi: 10.1007/s00799-005-0128-x
+        supports: identifier/resolution separation; handle definition; direct lineage for resolveRef.ts
+        verified: true
+      - id: RFC3986
+        title: "Uniform Resource Identifier (URI): Generic Syntax"
+        year: 2005
+        venue: STD 66 / RFC 3986
+        url: https://www.rfc-editor.org/rfc/rfc3986.html
+        doi: 10.17487/RFC3986
+        supports: "§3.2 authority component (the // defect); §6 normalization ladder; fragment is media-type scoped"
+        verified: true
+      - id: RFC7595
+        title: "Guidelines and Registration Procedures for URI Schemes"
+        year: 2015
+        venue: BCP 35 / RFC 7595
+        url: https://www.rfc-editor.org/rfc/rfc7595.html
+        doi: 10.17487/RFC7595
+        supports: "§3.5 context of use; §3.8 reverse-domain private form; §6 unique-namespace MUST; provisional = First Come First Served"
+        verified: true
+      - id: IANA-URI
+        title: "Uniform Resource Identifier (URI) Schemes registry"
+        url: https://www.iana.org/assignments/uri-schemes/uri-schemes.xhtml
+        supports: "no registered scheme begins with miadi or contains chronicle (registry updated 2026-07-29); ark/did/swh are Provisional"
+        verified: true
+      - id: ARK43
+        title: "The ARK Identifier Scheme"
+        author: "Kunze, J.A. & Bermès, E."
+        venue: "draft-kunze-ark-43, rev. 2026-05-08"
+        url: https://datatracker.ietf.org/doc/draft-kunze-ark/
+        supports: "NMA identity-inert; 'persistence is purely a matter of service'; ?info inflection"
+        verified: true
+      - id: ARK-SPT
+        title: "ARK Suffix Passthrough"
+        url: https://arks.org/about/ark-suffix-passthrough/
+        supports: "if A has target T, A/X has target T/X — one rule replacing an artifact-segment registry"
+        verified: true
+      - id: WIM18
+        title: "Uniform resolution of compact identifiers for biomedical data"
+        author: "Wimalaratne, S.M. et al."
+        year: 2018
+        venue: "Scientific Data 5:180029"
+        url: https://escholarship.org/uc/item/1436z545
+        doi: 10.1038/sdata.2018.29
+        supports: compact-identifier and meta-resolver definitions; provider codes + Provider Default rule
+        verified: true
+      - id: KUN17
+        title: "Persistence Statements: Describing Digital Stickiness"
+        author: "Kunze, J. et al."
+        year: 2017
+        venue: "Data Science Journal 16:39"
+        doi: 10.5334/dsj-2017-039
+        supports: three persistence dimensions incl. identifier validity / non-reassignment
+        verified: true
+      - id: RFC8141
+        title: "Uniform Resource Names (URNs)"
+        year: 2017
+        doi: 10.17487/RFC8141
+        url: https://www.rfc-editor.org/rfc/rfc8141.html
+        supports: r-/q-/f-component split as self-describing sub-object addressing
+        verified: true
+      - id: RFC4151
+        title: "The 'tag' URI Scheme"
+        year: 2005
+        url: https://www.rfc-editor.org/rfc/rfc4151.html
+        supports: permanent registration for a scheme with no authoritative resolution mechanism
+        verified: true
+      - id: RFC4452
+        title: "The 'info' URI Scheme for Information Assets with Identifiers in Public Namespaces"
+        year: 2006
+        url: https://www.rfc-editor.org/rfc/rfc4452.html
+        supports: "'Implementations MUST NOT assume that an info URI can be dereferenced'"
+        verified: true
+      - id: RFC6648
+        title: "Deprecating the 'X-' Prefix and Similar Constructs in Application Protocols"
+        year: 2012
+        venue: BCP 178
+        url: https://www.rfc-editor.org/rfc/rfc6648.html
+        supports: "'temporary' prefixes become permanent de facto"
+        verified: true
+      - id: BL98
+        title: "Cool URIs don't change"
+        author: "Berners-Lee, T."
+        year: 1998
+        url: https://www.w3.org/Provider/Style/URI
+        supports: "'URIs don't change: people change them'"
+        verified: true
+      - id: LD06
+        title: "Linked Data — Design Issues"
+        author: "Berners-Lee, T."
+        year: 2006
+        url: https://www.w3.org/DesignIssues/LinkedData.html
+        supports: "principle 2 'use HTTP URIs'; the named objection to inventing schemes"
+        verified: true
+      - id: TAG06
+        title: "URNs, Namespaces and Registries"
+        author: "Thompson, H.S. & Orchard, D. (eds.)"
+        year: 2006
+        venue: W3C TAG Finding
+        url: https://www.w3.org/2001/tag/doc/URNsAndRegistries-50
+        supports: "persistence is a management issue; new schemes bottom out in HTTP anyway"
+        verified: true
+      - id: CURIE10
+        title: "CURIE Syntax 1.0"
+        year: 2010
+        venue: W3C Working Group Note
+        url: https://www.w3.org/TR/curie/
+        supports: "'MUST NOT be used as values for attributes… specified to contain only URIs' — the urlTransform whitelist is the symptom"
+        verified: true
+      - id: DID10
+        title: "Decentralized Identifiers (DIDs) v1.0"
+        year: 2022
+        venue: W3C Recommendation
+        url: https://www.w3.org/TR/did-1.0/
+        supports: rootless scheme precedent; resolution vs URL dereferencing
+        verified: true
+      - id: SWHID-C6
+        title: "SWHID Specification v1.2 — Clause 6: Qualified Identifiers"
+        url: https://www.swhid.org/specification/v1.2/6.Qualified_identifiers/
+        supports: ";k=v" qualifiers, canonical order, at-most-once — self-describing artifact references
+        verified: true
+      - id: HAL10
+        title: "When owl:sameAs Isn't the Same: An Analysis of Identity in Linked Data"
+        author: "Halpin, H. et al."
+        year: 2010
+        venue: ISWC 2010, LNCS 6496
+        doi: 10.1007/978-3-642-17746-0_20
+        supports: damage of over-eager asserted equivalence; grounds the alternates policy
+        verified: true
+      - id: N2T
+        title: "About N2T.net"
+        url: https://n2t.net/e/about.html
+        supports: "'a kind of server that specializes in indirection'; scheme-agnostic meta-resolver"
+        verified: true
+      - id: FAIR16
+        title: "The FAIR Guiding Principles for scientific data management and stewardship"
+        year: 2016
+        doi: 10.1038/sdata.2016.18
+        supports: globally unique and persistent identifier as a first principle
+        verified: true
+      - id: RFC3650
+        title: "Handle System Overview"
+        year: 2003
+        url: https://www.rfc-editor.org/rfc/rfc3650.html
+        supports: "'persistence of handles depends more on administrative policies than the technology itself'"
+        verified: true
+      - id: KH17
+        title: "20 Years of Persistent Identifiers – Which Systems are Here to Stay?"
+        year: 2017
+        doi: 10.5334/dsj-2017-009
+        supports: organizational factors, not technology, determined which PID systems survived
+        verified: partial
+        note: bibliographic + abstract verified; full text not opened
+      - id: ISO26324
+        title: "ISO 26324:2022 — Digital object identifier system"
+        url: https://www.iso.org/standard/81599.html
+        supports: DOI standards standing
+        verified: partial
+        note: iso.org returns 403; edition/year corroborated via DOI Handbook
+      - id: ISO18670
+        title: "ISO/IEC 18670:2025 — SoftWare Hash IDentifier (SWHID) Specification V1.2"
+        url: https://www.iso.org/standard/89985.html
+        supports: SWHID's standing as an international standard
+        verified: partial
+        note: iso.org 403; corroborated via swhid.org and OpenChain
+      - id: PURL96
+        title: "Introduction to Persistent Uniform Resource Locators"
+        year: 1996
+        venue: "Proc. INET'96"
+        url: https://www.isoc.org/inet96/proceedings/a4/a4_1.htm
+        supports: PURL as an HTTP-redirect indirection layer
+        verified: false
+        note: >-
+          The ISOC URL 301-redirects to web.archive.org, unfetchable here.
+          Observed live: the canonical citation for persistent locators no
+          longer resolves at its own host.
+
+  - id: hypertext-transclusion
+    name: Hypertext Theory, Transclusion & the Link/Anchor Distinction
+    file: hypertext-and-transclusion.md
+    decisions_supported:
+      - "OSC 8 over regex linkification (the marked/unmarked anchor argument)"
+      - "mc. prefix separating presentation specifications from anchoring"
+      - "naming the chip a marked anchor, not a transclusion"
+      - "emitting both OSC 8 and the plain-text URI"
+    references:
+      - id: gronbaek-trigg-1994
+        title: "Design issues for a Dexter-based hypermedia system"
+        author: "Grønbæk, K. & Trigg, R.H."
+        year: 1994
+        venue: "CACM 37(2):40-49"
+        url: https://cs.au.dk/~kgronbak/homepage/pubs/CACM_issues.pdf
+        doi: 10.1145/175235.175238
+        supports: >-
+          THE anchor of the terminal argument. Marked vs unmarked anchors;
+          "Unmarked anchors have no link markers; normally their location within
+          a component must be computed"; constant-time vs O(n) follow; an
+          unmarked anchor's value IS the matched text.
+        verified: true
+      - id: halasz-schwartz-1994
+        title: "The Dexter hypertext reference model"
+        year: 1994
+        venue: "CACM 37(2):30-39"
+        doi: 10.1145/175235.175237
+        supports: "presentation specification = storage↔run-time interface; anchoring = storage↔within-component; grounds the mc. namespace"
+        verified: partial
+        note: ACM full text 403; definitions taken from gronbaek-trigg-1994 and a secondary summary
+      - id: nelson-1965
+        title: "Complex information processing: a file structure for the complex, the changing and the indeterminate"
+        author: "Nelson, T.H."
+        year: 1965
+        doi: 10.1145/800197.806036
+        supports: coinage of "hypertext"; does NOT contain "transclusion"
+        verified: true
+      - id: nelson-xanalog
+        title: "Xanalogical Structure (Project Xanadu)"
+        url: https://xanadu.com.au/ted/XUsurvey/xuDation.html
+        supports: >-
+          "Transclusions are not copies and they are not instances, but the same
+          thing knowably and visibly in more than once place"; link vs
+          transclusion = different vs same; "Not distinguishing between links and
+          transclusions is causing misery everywhere"
+        verified: true
+      - id: nelson-csur-1999
+        title: "Xanalogical structure, needed now more than ever"
+        year: 1999
+        venue: "ACM Comput. Surv. 31(4es), Art. 33"
+        doi: 10.1145/345966.346033
+        supports: one-way links critique; embedded markup "paralyze and constrict"
+        verified: true
+      - id: nelson-markup-1997
+        title: "Embedded Markup Considered Harmful"
+        year: 1997
+        venue: "WWW Journal 2(4):129-134"
+        url: https://www.xml.com/pub/a/w3j/s3.nelson.html
+        supports: grounds the mc.* fold-in as a stated departure
+        verified: true
+      - id: engelbart-1995
+        title: "Toward augmenting the human intellect and boosting our collective IQ"
+        year: 1995
+        venue: "CACM 38(8):30-32"
+        doi: 10.1145/208344.208352
+        supports: >-
+          "Every knowledge object … has an unambiguous address, understandable
+          and readable by a user" — the counterweight requiring the plain URI
+          stay visible
+        verified: true
+      - id: engelbart-1990
+        title: "Knowledge-domain interoperability and an open hyperdocument system"
+        year: 1990
+        venue: "CSCW '90, pp.143-156"
+        doi: 10.1145/99332.99351
+        supports: back-link capability as an explicit OHS requirement; readable address path
+        verified: partial
+        note: DOI/pages via Crossref; quotes via dougengelbart.org summary — verify against the scanned original before publishing verbatim
+      - id: bush-1945
+        title: "As We May Think"
+        year: 1945
+        venue: "The Atlantic, July 1945"
+        supports: associative indexing and trails — ancestor of the journey path (092/126)
+        verified: true
+        note: text fetched from a hosted copy, not the publisher of record
+      - id: xlink-11
+        title: "XML Linking Language (XLink) Version 1.1"
+        year: 2010
+        venue: W3C Recommendation
+        url: https://www.w3.org/TR/xlink11/
+        supports: 'href + show="embed" + title = the directive form, term for term; out-of-line links and linkbases'
+        verified: true
+      - id: xinclude-10
+        title: "XML Inclusions (XInclude) Version 1.0 (Second Edition)"
+        year: 2006
+        venue: W3C Recommendation
+        url: https://www.w3.org/TR/xinclude/
+        supports: 'inclusion as infoset merging; parse="text" for non-XML surfaces'
+        verified: true
+      - id: goulding-2010
+        title: "Hyperorders and transclusion: understanding dimensional hypertext"
+        year: 2010
+        venue: "HT'10 pp.201-210"
+        doi: 10.1145/1810617.1810652
+        supports: instance vs identity transclusion — the honest label for the card
+        verified: true
+        note: abstract-level only; ACM full text 403
+      - id: wcag-249
+        title: "WCAG 2.2 Understanding SC 2.4.9 Link Purpose (Link Only)"
+        url: https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html
+        supports: label-integrity obligation once label is free of target; companion SC 2.4.4 (Level A)
+        verified: true
+      - id: org-transclusion
+        title: "Org-transclusion User Manual (GNU ELPA)"
+        url: https://nobiot.github.io/org-transclusion/
+        supports: >-
+          working prior art for text-only transclusion; marks transcluded regions
+          with a leading "| " on a text-only terminal; read-only with explicit refresh
+        verified: true
+      - id: voss-2019
+        title: "Infrastructure-Agnostic Hypertext"
+        year: 2019
+        venue: "Hypertext 2019"
+        doi: 10.48550/arXiv.1907.00259
+        supports: transclusion independent of data formats and protocols; content locators
+        verified: true
+      - id: html401-links
+        title: "HTML 4.01 §12 Links"
+        url: https://www.w3.org/TR/html401/struct/links.html
+        supports: "'A link has two ends -- called anchors -- and a direction'"
+        verified: true
+      - id: nelson-lit-machines
+        title: "Literary Machines (Mindful Press)"
+        supports: coinage of "transclusion"
+        verified: false
+        note: >-
+          1980 vs 1981 first-publication date unresolved across sources.
+          NEVER assert a single date; use "first editions 1980-81, concept from
+          Xanadu's 1960 founding".
+      - id: engelbart-1962
+        title: "Augmenting Human Intellect: A Conceptual Framework"
+        year: 1962
+        venue: "SRI Summary Report AFOSR-3223"
+        supports: the augmentation framing
+        verified: false
+        note: citation confirmed across sources; full text not read
+      - id: roam-blockref
+        title: "Roam block reference vs block embed"
+        supports: read-only reference vs synchronized embed distinction
+        verified: false
+        note: implementation README, not Roam's own docs
+      - id: wikipedia-transclusion
+        title: "Transclusion (Wikipedia)"
+        supports: the loose modern sense of the word
+        verified: false
+        note: tertiary; the quoted Nelson phrase was NOT verified against the source talk
+
+  - id: robust-anchoring
+    name: Robust Anchoring, Fragment Identifiers & Reference Rot
+    file: robust-anchoring-and-reference-rot.md
+    decisions_supported:
+      - "SPEC-TERMINAL §4.3: #state= and #event= spellable, #transition= forbidden"
+      - "the rename policy the ruling still needs"
+      - "graceful degradation of a broken reference"
+    references:
+      - id: RA-04
+        title: "Web Annotation Data Model"
+        year: 2017
+        venue: "W3C Recommendation, 23 February 2017"
+        url: https://www.w3.org/TR/annotation-model/
+        supports: >-
+          §4.2.5 — position selectors are "very brittle with regards to changes
+          to the resource. Any edits or dynamically transcluded content may
+          change the selection"; RECOMMENDS a State. §4.2 — multiple selectors
+          "maximize the chances that it will be discoverable later".
+          THE anchor citation for §4.3.
+        verified: true
+        note: section attribution independently re-verified — it is §4.2.5, not §4.2.4
+      - id: RA-01
+        title: "Robust Hyperlinks and Locations"
+        author: "Phelps, T.A. & Wilensky, R."
+        year: 2000
+        venue: "D-Lib Magazine 6(7/8)"
+        url: https://www.dlib.org/dlib/july00/wilensky/07wilensky.html
+        doi: 10.1045/july2000-wilensky
+        supports: >-
+          robust-location composition (UID / tree walk / context); UIDs "survive
+          the most violent document changes, except its own deletion";
+          strict-but-fragile vs permissive-but-robust; tree walks hardened
+          against sibling insert/delete/reorder — the caution against
+          over-claiming that position cannot be durable
+        verified: true
+      - id: RA-02
+        title: "Robust intra-document locations"
+        year: 2000
+        venue: "Computer Networks 33(1-6):105-118 (WWW9)"
+        doi: 10.1016/S1389-1286(00)00043-8
+        supports: peer-reviewed venue for RA-01
+        verified: partial
+        note: >-
+          Metadata only. The canonical WWW9 URL now returns 404 and www9.org
+          redirects offsite — the foundational reference-rot paper has itself
+          suffered link rot. The DOI is the durable surrogate.
+      - id: RA-14
+        title: "State Chart XML (SCXML)"
+        year: 2015
+        venue: "W3C Recommendation, 1 September 2015"
+        url: https://www.w3.org/TR/scxml/
+        supports: >-
+          states carry an optional id of XML type ID; transition has ONLY
+          event/cond/target/type — no id at all. §3.14 uniqueness within session.
+          Near-exact prior art for the ruling.
+        verified: true
+      - id: RA-15
+        title: "W3C ISSUE-828 — unique IDs for transitions"
+        year: 2013
+        venue: "SCXML-LC-Comments, www-voice archive, 1 February 2013"
+        url: https://lists.w3.org/Archives/Public/www-voice/2013JanMar/0056.html
+        supports: >-
+          Kistner: "the only way to uniquely talk about a particular transition
+          is to fully describe it, in contrast with a state, which can be
+          uniquely identified with a short id string." Barnett declined on COST
+          grounds, not durability — cite for the observation, not the ruling.
+        verified: true
+        note: both messages fetched; the W3C tracker page itself 404s
+      - id: RA-10
+        title: "Scholarly Context Not Found: One in Five Articles Suffers from Reference Rot"
+        author: "Klein, M. et al."
+        year: 2014
+        venue: "PLOS ONE 9(12):e115253"
+        doi: 10.1371/journal.pone.0115253
+        supports: verbatim definitions of link rot / content drift / reference rot
+        verified: true
+      - id: RA-11
+        title: "Scholarly Context Adrift: Three out of Four URI References Lead to Changed Content"
+        author: "Jones, S.M. et al."
+        year: 2016
+        venue: "PLOS ONE 11(12):e0167475"
+        doi: 10.1371/journal.pone.0167475
+        supports: "76.35% content drift vs ~82.71% reference rot — drift dominates rot ~3:1; the silent failure is the common one"
+        verified: true
+      - id: RA-05
+        title: "XPointer Framework"
+        year: 2003
+        venue: "W3C Recommendation, 25 March 2003"
+        url: https://www.w3.org/TR/xptr-framework/
+        supports: shorthand pointer (barename) definition; ordered left-to-right pointer-part fallback
+        verified: true
+      - id: RA-06
+        title: "XPointer element() Scheme"
+        year: 2002
+        venue: "W3C WORKING DRAFT (Last Call), 10 July 2002 — never a Recommendation"
+        url: https://www.w3.org/TR/2002/WD-xptr-element-20020710/
+        supports: coexistence of bare-name and child-sequence addressing
+        verified: true
+        note: makes NO robustness claim — verified absence. Cite for syntax only.
+      - id: RA-16
+        title: "Xtext Documentation — Integration with EMF"
+        url: https://eclipse.dev/Xtext/documentation/308_emf_integration.html
+        supports: >-
+          path fragments "can be easily broken by reordering the elements in a
+          resource"; rejects "fragile, relative, generic paths" and opaque UUIDs
+          in favour of human-readable name-based fragments — independent
+          convergence from a different community and decade
+        verified: true
+      - id: RA-13
+        title: "Statecharts: a visual formalism for complex systems"
+        author: "Harel, D."
+        year: 1987
+        venue: "Science of Computer Programming 8(3):231-274"
+        doi: 10.1016/0167-6423(87)90035-9
+        supports: hierarchical state naming as the native identity mechanism
+        verified: true
+        note: SILENT on addressing/serialization/identifier durability — do NOT cite for the ruling
+      - id: RA-09
+        title: "Media Fragments URI 1.0 (basic)"
+        year: 2012
+        venue: "W3C Recommendation, 25 September 2012"
+        url: https://www.w3.org/TR/media-frags/
+        supports: 'name-alias (#id=) over a positional address (#t=), both spellable'
+        verified: true
+        note: a mild COUNTER-example — W3C exposes both forms, with no robustness comparison
+      - id: RA-12
+        title: "HTTP Framework for Time-Based Access to Resource States — Memento"
+        year: 2013
+        venue: "RFC 7089, Informational, INDEPENDENT SUBMISSION — no IETF standing"
+        doi: 10.17487/RFC7089
+        supports: reaching a prior state as the remedy for drift; the alias-table idea without an archive
+        verified: true
+      - id: RA-18
+        title: "Fuzzy Anchoring (Hypothes.is)"
+        year: 2013
+        url: https://web.hypothes.is/blog/fuzzy-anchoring/
+        supports: four-rung fallback ladder; RangeSelector "vulnerable to changes to the structure of the page"
+        verified: true
+      - id: RA-17
+        title: "Unique identification of elements in evolving software models"
+        author: "Wenzel, S."
+        venue: "Software and Systems Modeling (Springer)"
+        doi: 10.1007/s10270-012-0311-7
+        supports: 'stable identifier != stable referent: UUIDs "can be misleading because the elements to which they are assigned might change completely"'
+        verified: partial
+        note: DOI/title/venue/author verified; abstract via search index only (Springer IdP redirect blocked direct fetch)
+      - id: RA-03
+        title: "Robust Hyperlinks Cost Just Five Words Each"
+        author: "Phelps, T.A. & Wilensky, R."
+        venue: "UCB/CSD-00-1091, EECS Dept., UC Berkeley, 2000"
+        supports: lexical-signature sizing
+        verified: false
+        note: bibliographic details from secondary sources only — VERIFY OR DROP
+      - id: RA-20
+        title: "OMG XML Metadata Interchange (XMI) 2.5.1"
+        url: https://www.omg.org/spec/XMI/2.5.1/PDF/
+        supports: >-
+          every model element including transitions carries a file-unique xmi:id
+          — the counter-example grounding "the ruling is contingent on SMDF's
+          data model, not on statechart theory"
+        verified: false
+        note: LOAD-BEARING and unverified. Fetch the OMG PDF or reduce §4.5 to a hedge.
+
+  - id: terminal-hypermedia
+    name: Terminal Hypermedia & Local-First Resolution
+    file: terminal-hypermedia-and-local-first.md
+    decisions_supported:
+      - "OSC 8 emission mechanics and the emit-both rule"
+      - "the open ladder (local file before remote route)"
+      - "modality reporting"
+      - "graceful degradation of broken references"
+    references:
+      - id: ecma48-5e
+        title: "Standard ECMA-48 — Control Functions for Coded Character Sets, 5th ed."
+        year: 1991
+        url: https://ecma-international.org/wp-content/uploads/ECMA-48_5th_edition_june_1991.pdf
+        supports: "§5.6 control strings; §8.3.89 OSC; §8.3.143 ST; command-string byte ranges"
+        verified: true
+        note: >-
+          The canonical OSC 8 gist misattributes ST to §8.3.89 (that is OSC).
+          Cite ECMA-48 directly or inherit the error.
+      - id: osc8-gist
+        title: "Hyperlinks (a.k.a. HTML-like anchors) in terminal emulators"
+        author: "Koblinger, E."
+        year: 2017
+        url: https://gist.github.com/egmontkob/eb114294efbcd5adb1944c9f3cb5feda
+        supports: >-
+          full OSC 8 syntax; id= semantics; 2083-byte URI limit; ~250-byte id
+          limit; the file:// hostname rule; "there's no way of detecting whether
+          the terminal emulator supports hyperlinks"; "should not be the only
+          means of figuring out the target"
+        verified: true
+        note: created 2017-04-24, last revision 2025-03-24 (gist API)
+      - id: RFC3986-appC
+        title: "RFC 3986 Appendix C — Delimiting a URI in Context"
+        year: 2005
+        doi: 10.17487/RFC3986
+        url: https://www.rfc-editor.org/rfc/rfc3986.txt
+        supports: >-
+          the standards-track statement of the linkification boundary problem;
+          "Using <> angle brackets around each URI is especially recommended";
+          the remedy is producer-supplied delimiters, not smarter recognition
+        verified: true
+      - id: rfc8089
+        title: "The 'file' URI Scheme"
+        year: 2017
+        doi: 10.17487/RFC8089
+        url: https://www.rfc-editor.org/rfc/rfc8089.txt
+        supports: 'file-auth = "localhost" / host — grounds the file://$(hostname)/ fix'
+        verified: true
+      - id: gruber-regex
+        title: "An Improved Liberal, Accurate Regex Pattern for Matching URLs"
+        author: "Gruber, J."
+        year: 2010
+        url: https://daringfireball.net/2010/07/improved_regex_for_matching_urls
+        supports: 'admitted-arbitrary "two levels of balanced parens"; "makes no attempt to parse URLs according to any official specification"'
+        verified: true
+      - id: tmux-src
+        title: "tmux tty-features.c and tmux.1 (upstream master)"
+        url: https://raw.githubusercontent.com/tmux/tmux/master/tty-features.c
+        supports: >-
+          hyperlinks feature backed by the Hls terminfo extension; default table
+          enables it ONLY for tmux, iTerm2, foot, WezTerm, ghostty — VTE/GNOME
+          Terminal, kitty, Konsole, Alacritty, Windows Terminal are absent.
+          allow-passthrough is the DCS tunnel and is a DIFFERENT mechanism.
+        verified: true
+      - id: osc8-adoption
+        title: "OSC8-Adoption — terminal emulators supporting OSC 8"
+        url: https://github.com/Alhadis/OSC8-Adoption
+        supports: per-emulator support matrix; GNU screen and xterm unsupported
+        verified: true
+        note: curated through 2025-09
+      - id: ctlseqs
+        title: "XTerm Control Sequences"
+        author: "Dickey, T."
+        url: https://invisible-island.net/xterm/ctlseqs/ctlseqs.txt
+        supports: "xterm has no OSC Ps = 8; ST preferred over BEL since XFree86-3.1.2Ee (Aug 1996)"
+        verified: true
+      - id: fd-smi
+        title: "Shared MIME-info Database v0.21"
+        year: 2018
+        url: https://specifications.freedesktop.org/shared-mime-info/latest/ar01s02.html
+        supports: "§2.15 x-scheme-handler/foo definition"
+        verified: true
+      - id: fd-desktop
+        title: "Desktop Entry Specification v1.5"
+        year: 2020
+        url: https://specifications.freedesktop.org/desktop-entry/latest/
+        supports: "§10 MimeType key; §7 Exec field codes %u vs %f"
+        verified: true
+      - id: fd-mimeapps
+        title: "Association between MIME types and applications (mimeapps.list) v1.0.1"
+        year: 2014
+        url: https://specifications.freedesktop.org/mime-apps/latest/
+        supports: >-
+          eight-level precedence with $XDG_CURRENT_DESKTOP interpolation;
+          desktop-specific files cannot add or remove associations — handler
+          registration is best-effort, never a resolution guarantee
+        verified: true
+      - id: localfirst
+        title: "Local-first software: you own your data, in spite of the cloud"
+        author: "Kleppmann, M., Wiggins, A., van Hardenberg, P., McGranaghan, M."
+        year: 2019
+        venue: "Onward! 2019, pp.154-178"
+        url: https://www.inkandswitch.com/essay/local-first/
+        doi: 10.1145/3359591.3359737
+        supports: 'ideal #3 "The network is optional" — grounds the open ladder'
+        verified: true
+      - id: foxbrewer
+        title: "Harvest, Yield, and Scalable Tolerant Systems"
+        author: "Fox, A. & Brewer, E."
+        year: 1999
+        venue: "HotOS-VII"
+        doi: 10.5555/822076.822436
+        supports: >-
+          "yield, which is the probability of completing a request, and harvest,
+          which measures the fraction of the data reflected in the response,
+          i.e. the completeness of the answer" — the academic name for modality
+        verified: true
+      - id: rfc9413
+        title: "Maintaining Robust Protocols"
+        author: "Thomson, M. & Schinazi, D. (IAB)"
+        year: 2023
+        doi: 10.17487/RFC9413
+        url: https://www.rfc-editor.org/rfc/rfc9413.txt
+        supports: >-
+          rejects the "tolerate the unexpected" reading of Postel; "negative
+          consequences to interoperability accumulate over time if
+          implementations silently accept faulty input"; active protocol
+          maintenance
+        verified: true
+        note: formerly drafted as "The Harmful Consequences of the Robustness Principle" — the title changed
+      - id: rfc761
+        title: "DoD Standard Transmission Control Protocol"
+        year: 1980
+        doi: 10.17487/RFC0761
+        supports: "§2.10 the canonical robustness-principle phrasing"
+        verified: true
+      - id: rfc1122
+        title: "Requirements for Internet Hosts — Communication Layers"
+        year: 1989
+        doi: 10.17487/RFC1122
+        supports: "§1.2.2 restatement plus the 'malevolent entities' hardening gloss"
+        verified: true
+      - id: rfc7234
+        title: "HTTP/1.1: Caching"
+        year: 2014
+        doi: 10.17487/RFC7234
+        supports: "§5.5 Warning header incl. code 112 Disconnected Operation — the prior art for modality"
+        verified: true
+      - id: rfc9111
+        title: "HTTP Caching"
+        year: 2022
+        doi: 10.17487/RFC9111
+        supports: >-
+          §8.3 obsoletes the Warning header because it "is not widely generated
+          or surfaced to users" — the cautionary precedent for modality
+        verified: true
+      - id: rfc9457
+        title: "Problem Details for HTTP APIs"
+        year: 2023
+        doi: 10.17487/RFC9457
+        supports: the current standard shape for machine-readable degradation reporting
+        verified: true
+      - id: prov-o
+        title: "PROV-O: The PROV Ontology"
+        year: 2013
+        venue: W3C Recommendation
+        url: https://www.w3.org/TR/prov-o/
+        supports: Entity/Activity/wasGeneratedBy as the vocabulary for "which layer answered"
+        verified: true
+      - id: mdn-pe
+        title: "MDN Glossary — Progressive Enhancement"
+        url: https://developer.mozilla.org/en-US/docs/Glossary/Progressive_Enhancement
+        supports: baseline-for-all framing — the correct frame for the ladder, since terminal capability cannot be detected
+        verified: true
+      - id: mdn-gd
+        title: "MDN Glossary — Graceful degradation"
+        url: https://developer.mozilla.org/en-US/docs/Glossary/Graceful_degradation
+        supports: the contrasting frame
+        verified: true
+      - id: iso6429
+        title: "ISO/IEC 6429:1992 — Control functions for coded character sets, 3rd ed."
+        url: https://www.iso.org/standard/12782.html
+        supports: ISO equivalent of ECMA-48 5th ed.
+        verified: partial
+        note: iso.org returns 403; designation/date confirmed via ANSI webstore metadata
+      - id: champeon
+        title: "Inclusive Web Design For the Future"
+        author: "Champeon, S. & Finck, N."
+        year: 2003
+        venue: "SXSW Interactive, 11 March 2003"
+        supports: coinage and date of "progressive enhancement"
+        verified: false
+        note: consistent across secondary sources; primary only on web.archive.org, unfetchable here
+      - id: avizienis
+        title: "Basic Concepts and Taxonomy of Dependable and Secure Computing"
+        year: 2004
+        venue: "IEEE TDSC 1(1):11-33"
+        doi: 10.1109/TDSC.2004.2
+        supports: dependability anchor for graceful degradation / fail-soft
+        verified: partial
+        note: DOI resolves; full text paywalled; the specific wording NOT verified
+      - id: ansi-x364
+        title: "ANSI X3.64-1979 — Additional Controls for Use with ANSI Code for Information Interchange"
+        supports: ANSI lineage of the same control set
+        verified: false
+        note: secondary sources only; no ANSI catalogue record retrieved. CITE ECMA-48 / ISO 6429 INSTEAD.

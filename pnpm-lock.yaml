@@ -25,7 +25,7 @@ importers:
         version: 1.4.0
       '@hookform/resolvers':
         specifier: ^3.9.1
-        version: 3.10.0(react-hook-form@7.84.0(react@19.2.8))
+        version: 3.10.0(react-hook-form@7.85.0(react@19.2.8))
       '@medicine-wheel/app':
         specifier: ^0.5.5
         version: 0.5.5(@babel/core@7.29.7(supports-color@8.1.1))(@cfworker/json-schema@4.1.1)(@playwright/test@1.58.2)(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(immer@11.1.15)(supports-color@8.1.1)
@@ -326,7 +326,7 @@ importers:
         version: 19.2.8(react@19.2.8)
       react-hook-form:
         specifier: latest
-        version: 7.84.0(react@19.2.8)
+        version: 7.85.0(react@19.2.8)
       react-markdown:
         specifier: latest
         version: 10.1.0(@types/react@19.2.17)(react@19.2.8)(supports-color@8.1.1)
@@ -563,11 +563,37 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
-  packages/composition:
+  packages/capture:
+    dependencies:
+      '@miadi/episodic-memory-schema':
+        specifier: ^0.7.1
+        version: 0.7.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/capture-client:
+    dependencies:
+      '@miadi/capture':
+        specifier: workspace:^0.1.0
+        version: link:../capture
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/composition-to-episode:
     dependencies:
       '@miadi/episodic-memory-schema':
         specifier: ^0.5.1 || ^0.6.0 || ^0.7.0
-        version: 0.6.2
+        version: 0.7.1
       '@miadi/inquiry-weave':
         specifier: ^0.6.3
         version: 0.6.3
@@ -638,11 +664,30 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/jeremyai:
+    dependencies:
+      '@miadi/ava8':
+        specifier: workspace:*
+        version: link:../ava8
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/miette-echo:
     devDependencies:
       '@types/node':
         specifier: ^22
         version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/musical-composition:
+    devDependencies:
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
@@ -2512,6 +2557,9 @@ packages:
 
   '@miadi/episodic-memory-schema@0.6.2':
     resolution: {integrity: sha512-z7pSccllocCCqe8GaMY1/lWphNU6nDmXe1tr+TZvaxixLI3aBppoZmfs+qkMbHz03tQzo+6ZZKiktedLnmB12g==}
+
+  '@miadi/episodic-memory-schema@0.7.1':
+    resolution: {integrity: sha512-nMdjMS2LGAzDBA6mYScQiV6pOIE7IA8iijHlKUaAZIDdG2qtCCr28L33T6uYCloO3SlQxsA3Oe6tH+sVULQj/A==}
 
   '@miadi/hooks-core@0.5.0':
     resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
@@ -7076,8 +7124,8 @@ packages:
       react: '>= 16.8 || ^17.0.0 || ^18.0.0 || ^19.0.0'
       react-dom: '>= 16.8 || ^17.0.0 || ^18.0.0 || ^19.0.0'
 
-  react-hook-form@7.84.0:
-    resolution: {integrity: sha512-+hWvQP6GLco56mDwrbU4XnHix8t1z90ltZsDIrREl+jnQFQxYLX8oAzqe/Xn8nHpmoXTY5M6oEXrAhbP1qevNQ==}
+  react-hook-form@7.85.0:
+    resolution: {integrity: sha512-U2MTriFXnclmV4rOE20p2DcRFv5WEg3FIcBFOKcOLFHDVvGIMPvLTkTWefUsonmlaVy23khVDxDWym6uJVGOzw==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       react: ^16.8.0 || ^17 || ^18 || ^19
@@ -9710,9 +9758,9 @@ snapshots:
     dependencies:
       hono: 4.12.32
 
-  '@hookform/resolvers@3.10.0(react-hook-form@7.84.0(react@19.2.8))':
+  '@hookform/resolvers@3.10.0(react-hook-form@7.85.0(react@19.2.8))':
     dependencies:
-      react-hook-form: 7.84.0(react@19.2.8)
+      react-hook-form: 7.85.0(react@19.2.8)
 
   '@humanwhocodes/config-array@0.13.0(supports-color@5.5.0)':
     dependencies:
@@ -10393,13 +10441,15 @@ snapshots:
 
   '@miadi/composition@0.1.4':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.6.2
+      '@miadi/episodic-memory-schema': 0.7.1
       '@miadi/inquiry-weave': 0.6.3
       yaml: 2.9.0
 
   '@miadi/episodic-memory-schema@0.2.0': {}
 
   '@miadi/episodic-memory-schema@0.6.2': {}
+
+  '@miadi/episodic-memory-schema@0.7.1': {}
 
   '@miadi/hooks-core@0.5.0': {}
 
@@ -16181,7 +16231,7 @@ snapshots:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  react-hook-form@7.84.0(react@19.2.8):
+  react-hook-form@7.85.0(react@19.2.8):
     dependencies:
       react: 19.2.8
 

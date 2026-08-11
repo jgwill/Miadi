@@ -11,6 +11,9 @@ Treat packages as shared contracts. Before changing a manifest, API export, READ
 | Package | Version | Purpose |
 |---------|---------|---------|
 | `@miadi/a2a-contracts` | 0.1.1 | TypeScript A2A v2 contract types |
+| `@miadi/capture` | 0.1.0 | Capture core abstracted from gmtermux — take lifecycle, TLID rule, provenance sidecars, driver seam |
+| `@miadi/capture-client` | 0.1.0 | Capture wire envelope (canonical + gmtermux pixel dialects), dep-free fetch client, register() |
+| `@miadi/composition-to-episode` | 0.1.4 | Migration weaver (transitional) — reads legacy gmtermux composition folders, weaves provenance into chronicle episodes |
 | `@miadi/episodic-memory-schema` | 0.2.0 | Episodic memory schema, types, and observation adapters |
 | `@miadi/foundations-wampum-narrative-engine` | 0.1.0 | Wampum Narrative Engine foundation content |
 | `@miadi/hello-world` | 1.0.1 | npm publication pipeline validation package |
@@ -18,6 +21,7 @@ Treat packages as shared contracts. Before changing a manifest, API export, READ
 | `@miadi/hooks-core` | 0.5.0 | Hook taxonomy, event envelopes, sessiondata writers, validators, permission-evidence + supervised-launch guards |
 | `@miadi/hooks-gateway` | 0.1.0 | Gateway first slice: POST /events ingress, idempotency ledger, log worker, hooks-core httpSink |
 | `@miadi/inquiry-weave` | 0.3.0 | Relate/sync IAIP inquiry artefacts, GitHub issues, chronicle episodes |
+| `@miadi/musical-composition` | 0.1.0 | Studio artifact domain home (private) — domain vocabulary only; studio code awaits the human's successor decision |
 | `@miadi/plan-insight` | 0.3.1 | Capability-injected plan interpretation, run/receipt contracts, validated Miette perspective-ready results |
 | `@miadi/stcbots` | 1.0.0 | GitHub automation for STC workflow |
 | `@miadi/tide` | 0.2.1 | Typed client for ironsilk tide runtime (incl. herdr transport) |

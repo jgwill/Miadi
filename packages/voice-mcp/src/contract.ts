@@ -4,6 +4,8 @@
 // Separate from index.ts so that `handlers.ts` (which implements this surface)
 // and `index.ts` (which registers it) do not import each other.
 
+import { readFileSync } from "node:fs";
+
 import { resolveVoiceToken, type TokenTier } from "@miadi/voice-client";
 
 import type {
@@ -38,6 +40,14 @@ export interface VoiceMcpConfig {
   /** Which grade the resolved token is, so a 401 can say so. */
   tokenTier: TokenTier;
   /**
+   * WHERE the credential came from — `env`, the path of the `.env` that supplied
+   * it, or `none`. A server that can only say "token=none" tells an operator that
+   * something is wrong and nothing about where to put the fix; saying which file
+   * was read, and which files were looked at and missed, turns a dead tool into a
+   * one-line repair. Never carries the value itself.
+   */
+  tokenSource: string;
+  /**
    * The Chronicle wheel. `http://127.0.0.1:8040` is the only correct value for
    * chronicle work; `mw.tail3b11eb.ts.net` is Gaia's ceremony wheel and is
    * offline since 2026-07-29. A card registered there is lost.
@@ -58,14 +68,81 @@ export interface VoiceMcpConfig {
   audioRoot?: string;
 }
 
+/**
+ * The `.env` files consulted when the process environment carries no token,
+ * in order. A stdio MCP server inherits whatever environment its host chose to
+ * hand it, and an unexpanded `${MIADI_API_TOKEN_WRITER}` in a `.mcp.json`
+ * arrives as an empty string — indistinguishable, from inside, from a host that
+ * never had the value. The repo's own `.env` is where the token actually lives
+ * on this host, so the server reads it rather than being silently degraded to
+ * reads by a config-file typo.
+ */
+function envFileCandidates(env: NodeJS.ProcessEnv): string[] {
+  const explicit = env.MIADI_ENV_FILE?.trim();
+  if (explicit) return [explicit];
+  const src = env.MIADI_SRC?.trim();
+  return [...(src ? [`${src}/.env`] : []), "/a/src/Miadi/.env"];
+}
+
+/**
+ * Reads ONLY the two tier-named token keys out of a `.env`. Deliberately not a
+ * dotenv implementation and deliberately not exported: this is a fallback for
+ * one credential, not a second configuration mechanism competing with the
+ * process environment. Never throws — an unreadable file is simply not a source.
+ */
+function tokensFromEnvFile(path: string): Record<string, string> {
+  const wanted = new Set(["MIADI_API_TOKEN_WRITER", "MIADI_API_TOKEN_READER"]);
+  const found: Record<string, string> = {};
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return found;
+  }
+  for (const line of text.split("\n")) {
+    const match = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
+    if (!match) continue;
+    const [, key, rawValue] = match;
+    if (!wanted.has(key)) continue;
+    const value = rawValue.trim().replace(/^["']|["']$/g, "");
+    // An unexpanded placeholder is absence wearing a value's clothes.
+    if (!value || value.startsWith("${")) continue;
+    found[key] = value;
+  }
+  return found;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): VoiceMcpConfig {
   const chronicleRoot =
     env.MIADI_CHRONICLE_ROOT || "/srv/miadi/episodes/miadi-chronicle";
-  const token = resolveVoiceToken(env as Record<string, string | undefined>);
+
+  let token = resolveVoiceToken(env as Record<string, string | undefined>);
+  let tokenSource = token.token ? "env" : "none";
+
+  if (!token.token) {
+    const looked: string[] = [];
+    for (const path of envFileCandidates(env)) {
+      looked.push(path);
+      const fromFile = tokensFromEnvFile(path);
+      if (!Object.keys(fromFile).length) continue;
+      const merged = resolveVoiceToken({
+        ...(env as Record<string, string | undefined>),
+        ...fromFile,
+      });
+      if (merged.token) {
+        token = merged;
+        tokenSource = path;
+        break;
+      }
+    }
+    if (!token.token) tokenSource = `none (looked: ${looked.join(", ")})`;
+  }
+
   return {
     apiUrl: env.MIADI_API_URL || "http://127.0.0.1:3335",
     apiToken: token.token ?? undefined,
     tokenTier: token.tier,
+    tokenSource,
     wheelUrl: env.MW_API_URL || "http://127.0.0.1:8040",
     chronicleRoot,
     chronicleGitRoot: env.MIADI_CHRONICLE_GIT_ROOT || "/srv/miadi/episodes",

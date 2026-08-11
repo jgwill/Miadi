@@ -1,0 +1,54 @@
+{
+  "name": "@miadi/capture-client",
+  "version": "0.1.0",
+  "description": "HTTP access to a capture service — the canonical /api/recordings envelope plus the pixel dialect gmtermux serves today, a dependency-free fetch client that normalizes both, and register() for POSTing capture records. Drives a recorder from any process that does not own the device.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": {
+    "@miadi/capture": "workspace:^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "capture",
+    "recording",
+    "api-client",
+    "gmtermux",
+    "pixel-recorder"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/capture-client"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}

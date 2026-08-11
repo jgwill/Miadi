@@ -1,13 +1,44 @@
-# @miadi/composition
+# @miadi/composition-to-episode
 
-Read a gmtermux composition folder and weave it into a miadi-chronicle episode.
+The migration weaver. This package reads a **legacy gmtermux composition
+folder** and weaves its provenance into a **miadi-chronicle episode**:
 
-A composition is where a recording lands: a folder on an Android device holding
-voice clips, Whisper transcripts, images, MIDI takes, and the songwriting layer
-of a piece — key, capo, tempo, sections, chords. It is a musician's artifact.
-This package reads that artifact and authors its provenance into the chronicle,
-so a film or musical production and an episode ledger can hold the same work
-without either one rewriting the other.
+```bash
+composition-to-episode weave <dir> --number N
+```
+
+The word "composition" in this package's name refers to the legacy **source
+format** — the gmtermux `compositions*/` folder with its lazy
+`composition.json` manifest — not to the musical-composition studio domain.
+The studio domain lives at `@miadi/musical-composition`; the device act of
+capturing lives at `@miadi/capture`. This package is neither: it is the
+instrument that carries the old world into the new one.
+
+## Transitional, strangler-era
+
+This is migration tooling. It exists because years of gmtermux compositions
+predate the chronicle and must cross over without being rewritten. It is the
+instrument that will execute the 74-row migration map ruled in the episode 318
+vessel:
+
+```
+/srv/miadi/episodes/miadi-chronicle/2026-08-09-episode-318-a-folder-is-a-composition-the-capture-service-the-code-cannot-yet-hold/MIGRATION-MAP-compositions-to-chronicle-260809.md
+```
+
+When the corpus has crossed and the capture family owns new takes end-to-end,
+this package's work is done. It accretes no studio features and no capture
+features — a strangler-fig instrument, not a domain home.
+
+## The three roles, separated
+
+Three roles were once entangled in `@miadi/composition`. They are now fully
+separate — otherwise, in the human's ruling, they "will always be confused":
+
+| Role | Package |
+| --- | --- |
+| Studio artifact domain (key, capo, tempo, sections, chords) | `@miadi/musical-composition` |
+| Migration weaver (this package — transitional) | `@miadi/composition-to-episode` |
+| The device act of capturing | `@miadi/capture`, `@miadi/capture-client` |
 
 ## The ownership split
 
@@ -15,7 +46,7 @@ without either one rewriting the other.
 | --- | --- |
 | Creating and narrating episodes | `passages` |
 | Relating and syncing artefacts to episodes | `@miadi/inquiry-weave` |
-| Reading compositions, authoring their provenance | `@miadi/composition` |
+| Reading legacy compositions, authoring their provenance | `@miadi/composition-to-episode` |
 | Observing heterogeneous sources without judging them | `@miadi/episodic-memory-schema` |
 
 The dependency runs one way. This package imports inquiry-weave and the schema;
@@ -57,15 +88,19 @@ directory is the identity and the manifest materializes on the first edit.
 ## Usage
 
 ```bash
-composition observe  <dir>              # read a composition, print its observation
-composition classify <dir>              # classify it without touching it
-composition project  <dir>              # print the episode.yaml overlay it would write
-composition weave    <dir> --number 250 # create the vessel and relate both sides
-composition weave    <dir> --episode 250 --dry-run
+composition-to-episode observe  <dir>              # read a composition, print its observation
+composition-to-episode classify <dir>              # classify it without touching it
+composition-to-episode project  <dir>              # print the episode.yaml overlay it would write
+composition-to-episode weave    <dir> --number 250 # create the vessel and relate both sides
+composition-to-episode weave    <dir> --episode 250 --dry-run
 ```
 
+The bin is named `composition-to-episode`, whole. The bare word `composition`
+belongs to the studio domain's future and is over-broad by ruling
+(`rispecs/capture-vocabulary.spec.md` §3) — this CLI never claims it.
+
 ```ts
-import { readComposition, classifyComposition, weaveComposition } from "@miadi/composition"
+import { readComposition, classifyComposition, weaveComposition } from "@miadi/composition-to-episode"
 
 const source = await readComposition("/path/to/compositions-nyro/ep250-routing")
 const assessment = classifyComposition(source)
@@ -109,3 +144,12 @@ a hand-authored lineage always wins. Every other key is left exactly as found.
 
 `@miadi/episodic-memory-schema@^0.3.0` — 0.2.0 swept the songwriting layer into
 `unmappedFields` and labelled `.mid` and `.mp4` clips as audio.
+
+## Provenance
+
+This code was born as `@miadi/composition`, briefly carried the name
+`@miadi/musical-composition` (2026-08-09, same day), and settled here when the
+human ruled the three roles fully separate. The confession that named the
+entanglement — the founding wound — lives verbatim in the PROVENANCE section of
+`packages/musical-composition/README.md`, the studio domain home, where it was
+written.

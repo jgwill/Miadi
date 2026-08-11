@@ -20,11 +20,11 @@ export interface RunCliOptions {
   env?: NodeJS.ProcessEnv
 }
 
-const USAGE = `composition — read gmtermux compositions and weave them into chronicle episodes
+const USAGE = `composition-to-episode — read legacy gmtermux compositions and weave them into chronicle episodes
 
-  composition observe  <dir>                 read a composition and print its observation
-  composition classify <dir>                 classify a composition without touching it
-  composition weave    <dir> [options]       relate a composition to a chronicle episode
+  composition-to-episode observe  <dir>                 read a composition and print its observation
+  composition-to-episode classify <dir>                 classify a composition without touching it
+  composition-to-episode weave    <dir> [options]       relate a composition to a chronicle episode
 
 weave options
   --episode <ref>      relate to an existing episode (number, directory name, or path)
@@ -53,7 +53,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
   const json = flags.json === true
 
   if (dir === undefined) {
-    err(`composition ${command}: a composition directory is required`)
+    err(`composition-to-episode ${command}: a composition directory is required`)
     return 2
   }
 
@@ -124,12 +124,12 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       }
 
       default:
-        err(`composition: unknown command '${command}'`)
+        err(`composition-to-episode: unknown command '${command}'`)
         err(USAGE)
         return 2
     }
   } catch (error) {
-    err(`composition ${command}: ${(error as Error).message}`)
+    err(`composition-to-episode ${command}: ${(error as Error).message}`)
     return error instanceof CompositionWeaveError ? 2 : 1
   }
 }

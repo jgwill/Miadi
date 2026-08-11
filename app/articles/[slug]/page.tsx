@@ -14,10 +14,22 @@ import {
 import { resolveChronicleRef } from '@/app/chronicle/lib/resolveRef';
 import { isInventoryRef, inventoryEpisodeSegments } from '@/app/chronicle/lib/inventoryRef';
 import { loadEpisodeInventory, type EpisodeInventory } from '@/app/chronicle/lib/inventory';
+import {
+  isExplicitDiagramRef,
+  isDiagramCandidate,
+  diagramEpisodeSegments,
+  diagramName,
+} from '@/app/chronicle/lib/diagramRef';
+import {
+  loadEpisodeDiagram,
+  episodeDiagramExists,
+  type EpisodeDiagram,
+} from '@/app/chronicle/lib/diagram';
 import type { ChronicleEntryView } from '@/app/chronicle/lib/types';
 import type { ParsedChronicleUri } from '@/app/chronicle/lib/dsl';
 import { ChronicleRef } from '../components/ChronicleRef';
 import { ChronicleInventory } from '../components/ChronicleInventory';
+import { ChronicleDiagram } from '../components/ChronicleDiagram';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,15 +69,50 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   // References the text-level scan misses degrade to a chip, never an error.
   const resolveForInventory = (parsed: ParsedChronicleUri) =>
     resolveChronicleRef({ ...parsed, segments: inventoryEpisodeSegments(parsed) }, entries);
+  const resolveForDiagram = (parsed: ParsedChronicleUri) =>
+    resolveChronicleRef({ ...parsed, segments: diagramEpisodeSegments(parsed) }, entries);
+  // A bare `<episode>/<name>` is a diagram when its tail is NOT an episode but
+  // the episode before it holds diagrams/<name>.smdf.json — existence decides,
+  // nothing is guessed (SPEC §7, the bare-form fallback).
+  const detectDiagram = (parsed: ParsedChronicleUri): boolean => {
+    if (isInventoryRef(parsed)) return false;
+    if (isExplicitDiagramRef(parsed)) return true;
+    if (!isDiagramCandidate(parsed)) return false;
+    if (resolveChronicleRef(parsed, entries).target.resolved) return false;
+    const episode = resolveForDiagram(parsed).target;
+    return !!(episode.resolved && episode.name && episodeDiagramExists(episode.name, diagramName(parsed)));
+  };
   const inventories = new Map<string, EpisodeInventory>();
+  const diagrams = new Map<string, EpisodeDiagram>();
   for (const uri of extractChronicleUris(content)) {
     const parsed = parseMiadiChronicleUri(uri);
-    if (!parsed || !isInventoryRef(parsed)) continue;
-    const target = resolveForInventory(parsed).target;
-    if (target.resolved && target.name && !inventories.has(target.name)) {
-      inventories.set(target.name, await loadEpisodeInventory(target.name));
+    if (!parsed) continue;
+    if (isInventoryRef(parsed)) {
+      const target = resolveForInventory(parsed).target;
+      if (target.resolved && target.name && !inventories.has(target.name)) {
+        inventories.set(target.name, await loadEpisodeInventory(target.name));
+      }
+    } else if (detectDiagram(parsed)) {
+      const target = resolveForDiagram(parsed).target;
+      // Keyed by episode+name, NOT the raw URI: the directive form folds
+      // mc.* options into the rendered href, so the override sees a
+      // different uri string than the pre-transform scan did.
+      if (target.resolved && target.name) {
+        const key = `${target.name}//${diagramName(parsed)}`;
+        if (!diagrams.has(key)) {
+          diagrams.set(key, loadEpisodeDiagram(target.name, diagramName(parsed)));
+        }
+      }
     }
   }
+  const diagramKeyFor = (parsed: ParsedChronicleUri): string | null => {
+    if (isInventoryRef(parsed)) return null;
+    if (!isExplicitDiagramRef(parsed) && !isDiagramCandidate(parsed)) return null;
+    if (!isExplicitDiagramRef(parsed) && resolveChronicleRef(parsed, entries).target.resolved)
+      return null;
+    const ep = resolveForDiagram(parsed).target;
+    return ep.resolved && ep.name ? `${ep.name}//${diagramName(parsed)}` : null;
+  };
 
   const DIRECTION_COLORS: Record<string, string> = {
     east: 'border-yellow-400 text-yellow-600 dark:text-yellow-400',
@@ -121,6 +168,18 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
                         }
                       />
                     );
+                  }
+                  {
+                    const diagramKey = diagramKeyFor(parsed);
+                    if (diagramKey && diagrams.has(diagramKey)) {
+                      return (
+                        <ChronicleDiagram
+                          parsed={parsed}
+                          resolution={resolveForDiagram(parsed)}
+                          diagram={diagrams.get(diagramKey)}
+                        />
+                      );
+                    }
                   }
                   return (
                     <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>

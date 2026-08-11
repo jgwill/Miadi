@@ -15,13 +15,24 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 # Configuration: Auto-commit charts (default: disabled)
 AUTO_COMMIT_CHARTS="${AUTO_COMMIT_CHARTS:-false}"
 
+# THE SUBJECT — whatever surface carried the matter to this seat. Prefers the
+# STC_SUBJECT_* environment the server sets when it routed a mention
+# (lib/stc-bot-detector.ts::getHookEnv); falls back to the same jq this file has
+# always used, so every existing caller — including .github-hooks/issues, which
+# sets no subject at all — produces byte-identical values.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/stc-subject.sh
+. "$SCRIPT_DIR/lib/stc-subject.sh" 2>/dev/null || true
+stc_subject_load "$PAYLOAD"
+
 # Extract common event information
 EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
-ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
-ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "Untitled"')
+ISSUE_NUMBER="$STC_SUBJECT_ISSUE_NUMBER"
+ISSUE_TITLE="${STC_SUBJECT_TITLE:-Untitled}"
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // .sender.login // "unknown"')
-COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 500)
+[ "$COMMENT_AUTHOR" = "unknown" ] && [ -n "$STC_SUBJECT_AUTHOR" ] && COMMENT_AUTHOR="$STC_SUBJECT_AUTHOR"
+COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 500)
 PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // ""')
 
 # ── Milestone detection for chart routing ──
@@ -173,17 +184,26 @@ STCGOAL_TEMPLATE
       STC_FILE="STCISSUE.md"
       if [ -f "$STC_FILE" ]; then
         echo "   ✓ Found $STC_FILE - appending issue link" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        # The link is the subject's OWN url. Building
+        # ".../issues/${ISSUE_NUMBER}" unconditionally produced
+        # ".../issues/0" for every non-issue surface — a well-formed,
+        # clickable URL pointing at nothing, which a reader cannot tell from a
+        # real one by looking at it.
+        SUBJECT_LINK="${STC_SUBJECT_URL:-}"
+        [ -z "$SUBJECT_LINK" ] && [ "$STC_SUBJECT_KIND" = "issue" ] && \
+          SUBJECT_LINK="https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}"
         ISSUE_ENTRY="
-## Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+## ${STC_SUBJECT_LABEL} - ${ISSUE_TITLE}
 
 - **Repository**: ${REPO_FULL_NAME}
+- **Surface**: ${STC_SUBJECT_KIND}
 - **State**: open
 - **Category**: technical
 - **Logged**: $(date -u +%Y-%m-%dT%H:%M:%SZ)
-- **GitHub Link**: https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}
+- **Link**: ${SUBJECT_LINK:-(none)}
 
 ### Current Reality
-${COMMENT_BODY:-Issue being tracked via @stcissue bot.}
+${COMMENT_BODY:-Matter being tracked via @stcissue bot.}
 "
         echo "$ISSUE_ENTRY" >> "$STC_FILE"
         echo "   ✓ Appended issue to $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -369,7 +389,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
     fi
 
     if [ "$SKIP_OBSERVATION" = "false" ]; then
-      OBSERVATION="@${BOT_NAME} triggered: Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE} (${EVENT_TYPE})"
+      OBSERVATION="@${BOT_NAME} triggered: ${STC_SUBJECT_LABEL} - ${ISSUE_TITLE} (${EVENT_TYPE})"
       curl -s -X POST http://localhost:3335/api/stc/charts \
         -H "Content-Type: application/json" \
         -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" >/dev/null 2>&1
@@ -386,7 +406,12 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
     fi
     
     if [ "$SHOULD_COMMIT" = "true" ]; then
-      COMMIT_MSG="[coaia] @${BOT_NAME} Issue #${ISSUE_NUMBER} - ${EVENT_TYPE}"
+      # The "[coaia]" prefix is load-bearing, not decoration: this commit is
+      # committed AND PUSHED by lib/stc/chart-manager.ts, its text contains
+      # "@${BOT_NAME}", and the push comes back as a webhook. The marker is what
+      # lib/stc-bot-detector.ts excludes on, and without it the platform steers
+      # itself in a loop. Do not remove it.
+      COMMIT_MSG="[coaia] @${BOT_NAME} ${STC_SUBJECT_LABEL} - ${EVENT_TYPE}"
       COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
         -H "Content-Type: application/json" \
         -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" 2>/dev/null)
@@ -412,16 +437,30 @@ fi
 # REDIS STORAGE - Store mention for monitoring/reporting
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // ""')
-COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
+ISSUE_TITLE="$STC_SUBJECT_TITLE"
+# 200 characters is enough for a comment excerpt and far too little for a
+# commit, whose body carries the sha, the branch, the pusher and the files the
+# triage has to look at. The narrow cap stays for every other surface.
+if [ "$STC_SUBJECT_KIND" = "commit" ]; then
+  COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 1200)
+else
+  COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 200)
+fi
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+[ "$COMMENT_AUTHOR" = "unknown" ] && [ -n "$STC_SUBJECT_AUTHOR" ] && COMMENT_AUTHOR="$STC_SUBJECT_AUTHOR"
 PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // ""')
 TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 MENTION_ID="stc_$(date +%s)000_${BOT_NAME}"
 WEBHOOK_KEY="${WEBHOOK_STRUCTURED_KEY:-unknown}"
 
 # Determine context
-if [ "$EVENT_TYPE" = "issue_comment" ]; then
+if [ "$STC_SUBJECT_KIND" = "commit" ]; then
+  # First, and by the SUBJECT rather than by the event type. A commit-borne
+  # mention arrives with eventType "push", which matched none of the tests below
+  # and fell all the way through to CONTEXT="pr" — the same class of bug the two
+  # comments further down were written about.
+  CONTEXT="commit"
+elif [ "$EVENT_TYPE" = "issue_comment" ]; then
   CONTEXT="comment"
 elif case "$EVENT_TYPE" in issues*) true ;; *) false ;; esac && [ "$WEBHOOK_ACTION" = "assigned" ]; then
   # Prefix match, not equality. `.github-hooks/issues` rewrites the event type
@@ -527,12 +566,20 @@ STEER_REQUEST=$(jq -n \
   --arg action "$WEBHOOK_ACTION" \
   --arg context "$CONTEXT" \
   --arg mention_id "$MENTION_ID" \
+  --arg subject_kind "$STC_SUBJECT_KIND" \
+  --arg subject_id "$STC_SUBJECT_ID" \
+  --arg subject_ref "$STC_SUBJECT_REF" \
+  --arg subject_title "$STC_SUBJECT_TITLE" \
+  --arg subject_url "$STC_SUBJECT_URL" \
   --argjson issue_number "${ISSUE_NUMBER:-0}" \
   --argjson pr_number "${PR_NUMBER:-0}" \
   '{bot:$bot, repository:$repository, issue_number:$issue_number,
     issue_title:$issue_title, pr_number:$pr_number, comment_body:$comment_body,
     author:$author, event_type:$event_type, action:$action, context:$context,
-    mention_id:$mention_id, source:"webhook"}' 2>/dev/null)
+    mention_id:$mention_id,
+    subject_kind:$subject_kind, subject_id:$subject_id, subject_ref:$subject_ref,
+    subject_title:$subject_title, subject_url:$subject_url,
+    source:"webhook"}' 2>/dev/null)
 
 if [ -n "$STEER_REQUEST" ]; then
   # The writer token is required in production. This curl captures its response,

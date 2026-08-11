@@ -1,7 +1,7 @@
 {
-  "name": "@miadi/composition",
+  "name": "@miadi/composition-to-episode",
   "version": "0.1.4",
-  "description": "Read gmtermux composition folders and weave them into miadi-chronicle episodes. Reads compositions and authors episode provenance \u2014 never rewrites a composition.",
+  "description": "The migration weaver \u2014 transitional, strangler-era tooling. Reads a legacy gmtermux composition folder and weaves its provenance into a miadi-chronicle episode; never rewrites a composition, never invents an episode number, marks every projection canonical:false.",
   "publishConfig": {
     "access": "public"
   },
@@ -17,7 +17,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "composition": "dist/bin.js"
+    "composition-to-episode": "dist/bin.js"
   },
   "files": [
     "dist",
@@ -39,7 +39,8 @@
   },
   "keywords": [
     "miadi",
-    "composition",
+    "composition-to-episode",
+    "migration",
     "gmtermux",
     "miadi-chronicle",
     "passages",
@@ -49,7 +50,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jgwill/Miadi.git",
-    "directory": "packages/composition"
+    "directory": "packages/composition-to-episode"
   },
   "license": "MIT"
 }

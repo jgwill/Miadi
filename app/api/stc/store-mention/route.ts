@@ -18,7 +18,10 @@ export interface STCMention {
   id: string;
   bot: STCBotName;
   timestamp: string;
-  context: 'issue' | 'comment' | 'pr' | 'assignment' | 'review' | 'member';
+  // 'commit' is a real surface, not a stray value: a matter can arrive on a
+  // commit message exactly as it arrives on an issue. Without it here the store
+  // would accept an off-contract string in silence.
+  context: 'issue' | 'comment' | 'pr' | 'assignment' | 'review' | 'member' | 'commit';
   
   // GitHub event data
   event_type: string;
