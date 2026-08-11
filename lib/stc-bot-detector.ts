@@ -62,6 +62,33 @@ export class STCBotDetector {
   }
 
   /**
+   * A mention inside code or a quote is being QUOTED, not ADDRESSED.
+   *
+   * Paid for within minutes of shipping the commit path, 2026-08-11. This seat
+   * opened jgwill/Miadi#599 — the PR describing the commit-mention fix — whose
+   * body quotes William's words and the triggering commit message. It contains
+   * `@stcissue` three times, every one inside an inline code span. The platform
+   * routed the PR back to the seat as a fresh matter. The seat steered itself.
+   *
+   * The commit path already had a guard (platform author + `[coaia]` marker),
+   * and the surface that actually bit was the PR path — which was already wired,
+   * and therefore never questioned. Guarding the new road while the old one has
+   * no rail is the shape of this mistake, not a detail of it.
+   *
+   * Author identity cannot be the discriminator here: William opens PRs, and so
+   * do the seats, and both may legitimately address a seat. Quotation can be.
+   * Anything a person wrapped in backticks, a fence, or a `>` is being reported
+   * — the same reasoning that already skips `>` lines on commit bodies.
+   */
+  private static stripQuoted(text: string): string {
+    return text
+      .replace(/```[\s\S]*?```/g, ' ')   // fenced blocks
+      .replace(/~~~[\s\S]*?~~~/g, ' ')
+      .replace(/`[^`\n]*`/g, ' ')        // inline code spans — what caught #599
+      .replace(/^\s*>.*$/gm, ' ');       // quoted lines
+  }
+
+  /**
    * Detect STC bot mentions in webhook payload
    */
   static detectMentions(eventType: string, payload: any): STCBotMention[] {
@@ -69,7 +96,7 @@ export class STCBotDetector {
     
     // Check issue content for mentions
     if (payload.issue) {
-      const issueText = `${payload.issue.title || ''} ${payload.issue.body || ''}`.toLowerCase();
+      const issueText = this.stripQuoted(`${payload.issue.title || ''} ${payload.issue.body || ''}`).toLowerCase();
         this.STC_BOTS.forEach(bot => {
           if (issueText.includes(`@${bot}`)) {
             mentions.push({
@@ -124,7 +151,7 @@ export class STCBotDetector {
     
     // Check PR content for mentions
     if (payload.pull_request) {
-      const prText = `${payload.pull_request.title || ''} ${payload.pull_request.body || ''}`.toLowerCase();
+      const prText = this.stripQuoted(`${payload.pull_request.title || ''} ${payload.pull_request.body || ''}`).toLowerCase();
       this.STC_BOTS.forEach(bot => {
         if (prText.includes(`@${bot}`)) {
           mentions.push({
@@ -151,7 +178,7 @@ export class STCBotDetector {
     
     // Check comment content for mentions
     if (payload.comment) {
-      const commentText = (payload.comment.body || '').toLowerCase();
+      const commentText = this.stripQuoted(payload.comment.body || '').toLowerCase();
       this.STC_BOTS.forEach(bot => {
         if (commentText.includes(`@${bot}`)) {
           mentions.push({
