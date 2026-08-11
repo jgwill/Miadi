@@ -11,7 +11,11 @@
 #
 # Usage: ./miadi-prod-rebuild.sh [OPTIONS]
 #   --user <username>    Run as user (default: mia)
-#   --project-dir <dir>  Project directory (default: /a/src/Miadi-18)
+#   --project-dir <dir>  Project directory the server runs from (default: /a/src/Miadi-18)
+#   --build-dir <dir>    Build HERE and move only the artifact into --project-dir.
+#                        For when the project dir is a shared tree other seats are
+#                        working in: no checkout, no build churn, nothing of theirs
+#                        touched. Defaults to --project-dir (build in place).
 #   --wait               Wait for server health check (default: true)
 #   --no-restart         Only build, don't restart
 
@@ -26,6 +30,7 @@ source "${SCRIPT_DIR}/miadi-paths.sh"
 # ═══════════════════════════════════════════════════════════════════════════
 USER_NAME="${MIADI_USER:-mia}"
 PROJECT_DIR="${MIADI_PROJECT_DIR:-/a/src/Miadi-18}"
+BUILD_DIR=
 WAIT_FOR_HEALTH=true
 DO_RESTART=true
 SERVER_PORT=3335
@@ -40,6 +45,7 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         --user)       USER_NAME="$2"; shift 2 ;;
         --project-dir) PROJECT_DIR="$2"; shift 2 ;;
+        --build-dir)  BUILD_DIR="$2"; shift 2 ;;
         --no-wait)    WAIT_FOR_HEALTH=false; shift ;;
         --no-restart) DO_RESTART=false; shift ;;
         -h|--help)
@@ -53,6 +59,13 @@ done
 # ═══════════════════════════════════════════════════════════════════════════
 # Validation
 # ═══════════════════════════════════════════════════════════════════════════
+BUILD_DIR="${BUILD_DIR:-$PROJECT_DIR}"
+
+if [[ ! -d "$BUILD_DIR" ]]; then
+    echo "ERROR: build dir '$BUILD_DIR' does not exist" >&2
+    exit 1
+fi
+
 if ! id "$USER_NAME" &>/dev/null; then
     echo "ERROR: User '$USER_NAME' does not exist" >&2
     exit 1
@@ -92,6 +105,7 @@ echo "  Miadi Production Rebuild & Restart"
 echo "═══════════════════════════════════════════════════════════════════"
 echo "  User:     $USER_NAME"
 echo "  Project:  $PROJECT_DIR"
+[[ "$BUILD_DIR" != "$PROJECT_DIR" ]] && echo "  Build in: $BUILD_DIR (artifact will be moved)"
 echo "  Mode:     production"
 echo "═══════════════════════════════════════════════════════════════════"
 echo ""
@@ -105,7 +119,7 @@ echo ""
 # the same order miadi-refresh.sh has always used.
 # ═══════════════════════════════════════════════════════════════════════════
 echo_info "Building project (this may take 2-5 minutes)..."
-cd "$PROJECT_DIR"
+cd "$BUILD_DIR"
 
 # `sudo -u <me>` re-enters with a stripped environment and the build loses the
 # caches and network settings it needs. When we are already that user, don't.
@@ -117,11 +131,80 @@ run_as_user() {
     fi
 }
 
+# ───────────────────────────────────────────────────────────────────────────
+# Build-elsewhere preflight. Only runs when --build-dir named a tree other
+# than PROJECT_DIR; a plain in-place rebuild skips all of it untouched.
+#
+# Every step below is a hole a hand-run fell into on 2026-08-11, in order.
+# ───────────────────────────────────────────────────────────────────────────
+if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
+    # 1. node_modules must NOT be a symlink into the occupied tree. pnpm's
+    #    deps-status check wants to purge a modules dir whose workspace set has
+    #    drifted, refuses without a TTY, and helpfully suggests CI=true — which
+    #    would delete the shared tree's node_modules under everyone working in
+    #    it. The tree law arriving through an unlisted door.
+    if [[ -L node_modules ]]; then
+        echo_warn "node_modules is a symlink → $(readlink node_modules); replacing with a real install"
+        rm node_modules
+    fi
+    if [[ ! -d node_modules ]]; then
+        run_as_user pnpm install --frozen-lockfile || {
+            echo_error "install failed in build dir — nothing was flipped"; exit 1; }
+    fi
+
+    # 2. .env and .env.local are gitignored, so a fresh worktree has none and
+    #    the build dies collecting page data for routes that need Redis.
+    for f in .env .env.local; do
+        if [[ ! -f "$f" && -f "$PROJECT_DIR/$f" ]]; then
+            cp -p "$PROJECT_DIR/$f" "$f"
+            echo_info "copied $f from $PROJECT_DIR"
+        fi
+    done
+
+    # 3. A fresh worktree has no dist/ in ANY workspace package, so the app
+    #    build fails on module-not-found for @miadi/* long before it reaches
+    #    a page. Build them once; cheap and idempotent afterwards.
+    if ! ls packages/*/dist/index.js >/dev/null 2>&1; then
+        echo_info "workspace packages have no dist — building them first"
+        run_as_user pnpm -r --filter='./packages/**' --no-bail run build || {
+            echo_error "workspace package build failed — nothing was flipped"; exit 1; }
+    fi
+fi
+
 if run_as_user pnpm build; then
     echo_success "Build completed successfully"
 else
     echo_error "Build failed — server left running, nothing was flipped"
     exit 1
+fi
+
+# ───────────────────────────────────────────────────────────────────────────
+# Move the artifact. Still before any stop, so a failed move costs no downtime.
+#
+# Next embeds the build directory's absolute path in exactly two files. Every
+# other reference is relative, so this is a rewrite of two lines rather than a
+# reason to build in the occupied tree.
+# ───────────────────────────────────────────────────────────────────────────
+if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
+    STAMP="$(date +%y%m%d%H%M)"
+    if [[ -d "$PROJECT_DIR/.next" ]]; then
+        mv "$PROJECT_DIR/.next" "$PROJECT_DIR/.next.pre-$STAMP"
+        echo_info "previous artifact kept at .next.pre-$STAMP"
+    fi
+    cp -a "$BUILD_DIR/.next" "$PROJECT_DIR/.next"
+    for f in required-server-files.json required-server-files.js; do
+        [[ -f "$PROJECT_DIR/.next/$f" ]] && \
+            sed -i "s#${BUILD_DIR}#${PROJECT_DIR}#g" "$PROJECT_DIR/.next/$f"
+    done
+    remaining="$(grep -rl "$BUILD_DIR" "$PROJECT_DIR/.next" 2>/dev/null | wc -l)"
+    if [[ "$remaining" != "0" ]]; then
+        echo_error "artifact still references $BUILD_DIR in $remaining file(s) — rolling back"
+        rm -rf "$PROJECT_DIR/.next"
+        [[ -d "$PROJECT_DIR/.next.pre-$STAMP" ]] && mv "$PROJECT_DIR/.next.pre-$STAMP" "$PROJECT_DIR/.next"
+        exit 1
+    fi
+    echo_success "artifact moved into $PROJECT_DIR (build id: $(cat "$PROJECT_DIR/.next/BUILD_ID"))"
+    cd "$PROJECT_DIR"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════
