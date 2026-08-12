@@ -6,11 +6,13 @@
 // HTTP surface at `/api/voice/*` (through `@miadi/voice-client`) and the folder
 // list under `MIADI_CHRONICLE_ROOT`. They are implemented.
 //
-// Two are not: `voice_create_episode` and `voice_episode_closing_status` mint
-// and prove a chronicle vessel, which means `mkepisode`, a wheel registration
-// and the five-stage closing gate. Those keep throwing `NotImplementedError`
-// naming their contract, because a tool that reports a stage it did not prove is
-// worse than a tool that refuses.
+// The remaining two — `voice_create_episode` and `voice_episode_closing_status`
+// — mint and prove a chronicle vessel: `mkepisode`, the wheel registration, and
+// the five-stage closing gate, implemented in `closing.ts` (2026-08-12, ep320).
+// The gate is part of the tool, not after it: every stage is proven by running
+// its probe and reporting what the command actually said, `owed` is a
+// first-class state, and stages 2/3 (commit, push) stay the human's — the tool
+// emits their exact commands and never runs them.
 //
 // AND THE PART DELIBERATELY LEFT UNBUILT. Resolution here consults exactly what
 // it is given: an explicit reference, a caller-supplied `cwd`, or an existing
@@ -26,14 +28,19 @@ import {
   createVoiceClient,
   episodeOf,
   episodeNodeId,
+  episodeFolderOf,
   episodeFromPath,
   type VoiceApiClient,
   type VoiceMessage,
 } from "@miadi/voice-client";
 
-import { listEpisodeFolders, matchRef } from "./chronicle.js";
-import { NotImplementedError, type VoiceMcpConfig, type VoiceMcpHandlers } from "./contract.js";
+import { isEpisodeFolder, listEpisodeFolders, matchRef } from "./chronicle.js";
+import { mintEpisode, numberIsFree, proveClosing, refusePoisonedWheel } from "./closing.js";
+import type { VoiceMcpConfig, VoiceMcpHandlers } from "./contract.js";
 import type {
+  ClosingStatusResult,
+  CreateEpisodeInput,
+  CreateEpisodeResult,
   EpisodeResolution,
   EpisodeResolutionMethod,
   ListEpisodeVoicesInput,
@@ -197,7 +204,7 @@ export function createHttpHandlers(
     return { voices, unplayable };
   }
 
-  return {
+  const api: VoiceMcpHandlers = {
     async playEpisode(input): Promise<PlayEpisodeResult> {
       const resolution = await resolve({ episode: input.episode });
       if (!resolution.episode) return { resolution, voices: [], unplayable: [] };
@@ -279,19 +286,91 @@ export function createHttpHandlers(
       return { resolution, total: filtered.length, voices: split(limited).voices };
     },
 
-    async createEpisode() {
-      throw new NotImplementedError(
-        "voice_create_episode",
-        "voice-mcp.spec.md § Tool 4 · voice_create_episode and " +
-          "§ The closing gate is part of the tool, not after it",
-      );
+    async createEpisode(input: CreateEpisodeInput): Promise<CreateEpisodeResult> {
+      refusePoisonedWheel(config.wheelUrl);
+      if (!Number.isInteger(input.number) || input.number <= 0) {
+        throw new Error(`number must be a positive integer, got ${input.number}`);
+      }
+      if (!input.title?.trim()) throw new Error("title is required — it becomes the folder slug");
+      if (!input.goal?.trim()) {
+        throw new Error("goal is required — the desired result this episode advances");
+      }
+      if (!input.references?.length) {
+        throw new Error(
+          "at least one owner/repo#n reference is required — it is the provenance " +
+            "anchor, and the first becomes the card's source_issue",
+        );
+      }
+
+      // Free over local ∪ origin/main, never the local root alone
+      // ([episode-addressing spec § Number Allocation]).
+      const allocation = await numberIsFree(config, input.number);
+      if (!allocation.free) throw new Error(`refusing to mint: ${allocation.observed}`);
+
+      const mint = await mintEpisode(config, input);
+      const report = await proveClosing(config, mint.folder);
+
+      const result: CreateEpisodeResult = {
+        episode: mint.folder,
+        nodeId: episodeNodeId(mint.folder),
+        path: mint.vesselPath,
+        closing: report.closing,
+        owedActions: report.owedActions,
+      };
+
+      // The first voice publishes like any other voice — same return-address
+      // contract, no shortcut. It makes the episode audible at birth. Note the
+      // spec's caution: a large first voice into an unpushed vessel narrows the
+      // room to rename if another host takes the number first.
+      if (input.firstVoice) {
+        result.firstVoice = await api.publishToEpisode({
+          text: input.firstVoice.text,
+          episode: mint.folder,
+          ...(input.firstVoice.persona ? { persona: input.firstVoice.persona } : {}),
+          ...(input.firstVoice.lang ? { lang: input.firstVoice.lang } : {}),
+          source: "episode-first-voice",
+          origin: input.firstVoice.origin,
+        });
+      }
+      return result;
     },
 
-    async episodeClosingStatus() {
-      throw new NotImplementedError(
-        "voice_episode_closing_status",
-        "voice-mcp.spec.md § Tool 6 · voice_episode_closing_status",
-      );
+    async episodeClosingStatus(input: { episode: string }): Promise<ClosingStatusResult> {
+      if (!input.episode?.trim()) {
+        throw new Error("episode is required: the folder name, chronicle:<folder>, or ep<NNN>");
+      }
+      const folders = await listEpisodeFolders(config.chronicleRoot);
+      const match = matchRef(input.episode, folders);
+      let folder = match.folder;
+
+      if (!folder && match.candidates.length > 1) {
+        throw new Error(
+          `"${input.episode}" matches ${match.candidates.length} folders ` +
+            `(${match.candidates.join(", ")}) — it resolves to neither; choosing is not this tool's call`,
+        );
+      }
+      // A well-formed folder name absent on disk is a valid subject, not an
+      // error: the wheel may still hold its card, and that is GHOST-NODE drift
+      // this tool exists to report.
+      if (!folder) {
+        const bare = episodeFolderOf(input.episode.trim());
+        if (isEpisodeFolder(bare)) folder = bare;
+      }
+      if (!folder) {
+        throw new Error(
+          `"${input.episode}" matches no folder under ${config.chronicleRoot} and is not ` +
+            `a well-formed episode reference (folder name, chronicle:<folder>, or ep<NNN>)`,
+        );
+      }
+
+      const report = await proveClosing(config, folder);
+      return {
+        episode: folder,
+        closing: report.closing,
+        drift: report.drift,
+        owedActions: report.owedActions,
+      };
     },
   };
+  return api;
 }
