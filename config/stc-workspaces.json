@@ -881,6 +881,38 @@
       },
       "createdAt": "2026-07-20T20:26:34.903Z",
       "updatedAt": "2026-07-20T20:26:34.903Z"
+    },
+    {
+      "id": "miadisabelle-kherix-hermeneia",
+      "repository": "miadisabelle/kherix-hermeneia",
+      "localPath": "/home/mia/.hermes",
+      "description": "Kherix's live tree \u2014 NOT /workspace/repos/miadisabelle/kherix-hermeneia, which is a second clone the fallback would otherwise pick",
+      "stcFiles": {
+        "enabled": true,
+        "files": [
+          "STC.md",
+          "STCGOAL.md",
+          "STCISSUE.md",
+          "STCMASTERY.md"
+        ],
+        "autoCreate": false
+      },
+      "bots": {
+        "stcgoal": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcissue": {
+          "enabled": true,
+          "autoSync": false
+        },
+        "stcmastery": {
+          "enabled": true,
+          "autoSync": false
+        }
+      },
+      "createdAt": "2026-08-12T21:00:00.000Z",
+      "updatedAt": "2026-08-12T21:00:00.000Z"
     }
   ],
   "defaults": {
