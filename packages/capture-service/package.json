@@ -1,0 +1,63 @@
+{
+  "name": "@miadi/capture-service",
+  "version": "0.1.0",
+  "description": "The capture deployable — @miadi/capture's Recorder and TakeStore behind HTTP: start/pause/resume/stop, ranged playback, Groq transcription sidecars, and one registration POST per take to the chronicle registry. A take is durable on disk before the registry ever hears of it; a failed registration queues and retries, never loses.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "miadi-capture-service": "./dist/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "start": "node dist/main.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "dependencies": {
+    "@miadi/capture": "workspace:^0.1.0",
+    "@miadi/capture-client": "workspace:^0.1.0",
+    "@miadi/episodic-memory-schema": "^0.7.1",
+    "@miadi/node-service-kit": "workspace:^0.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "capture",
+    "recording",
+    "take",
+    "http-service",
+    "termux",
+    "transcription",
+    "groq",
+    "medicine-wheel"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/capture-service"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}

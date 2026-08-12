@@ -1,0 +1,68 @@
+{
+  "name": "@miadi/capture-ui",
+  "version": "0.1.0",
+  "description": "Reusable recording UI for the capture domain — a lifecycle hook and headless, minimally-styled React components (record button, recorder panel, take list, inbox, assign-to-episode picker) over @miadi/capture-client. The record button is written once; every surface restyles it. No component fetches episode lists or holds a service URL: the host passes a client instance in and receives callbacks out.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/capture-ui"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "capture",
+    "recording",
+    "take",
+    "inbox",
+    "react",
+    "headless",
+    "record-button"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@miadi/capture-client": "workspace:^0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "jsdom": "^29.1.1",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.4.0"
+  }
+}

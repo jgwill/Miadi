@@ -1,8 +1,7 @@
 {
   "name": "@miadi/musical-composition",
   "version": "0.1.0",
-  "private": true,
-  "description": "The studio artifact domain home — a musical composition as a musician's artifact: key, capo, tempo, sections, chords, MIDI takes. Domain vocabulary only today; the studio's successor shape is undecided and held by the human.",
+  "description": "The studio artifact domain, founded \u2014 musical composition (key, capo, tempo, sections, chords, MIDI takes authored by acts like Songbird). A name claimed and a founding README; studio code arrives as the successor takes shape.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
