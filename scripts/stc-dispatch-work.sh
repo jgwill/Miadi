@@ -105,8 +105,11 @@ Verify before you trust: the triage above was honest when written and may have
 aged. Check the claims you are about to act on, and say so if one no longer
 holds — a stale premise reported is worth more than work done on it.
 
-Do not send anything to GitHub on a human's behalf. Drafts are welcome; sending
-is theirs. If the work needs a consent you do not have, stop and name it.
+Reversible + a repo we own -> do it and report it. That includes commits, pushes
+to a feature branch, builds, restarts, and opening and merging issues and PRs in
+repos we own. HOLD only: force-push, rewritten history, npm publish, release tags,
+deletions, and anything in someone else's repository. If you hold, name the act
+and its owner in one line -- do not stop the rest of the work.
 
 When you are done, record what changed against the same namespace:
 
