@@ -197,6 +197,78 @@ test("duplicate episode number fails without modifying the chronicle", async (t)
   assert.deepEqual(await readdir(roots.chronicleRoot), before)
 })
 
+test("a manifest-less directory is named as adoptable in the refusal", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  await mkdir(join(roots.chronicleRoot, "2026-06-19-episode-067-renaud-meeting"))
+  const result = await run(
+    ["-n", "67", "-t", "t", "-g", "g", "-r", "r", "--chronicle-root", roots.chronicleRoot],
+  )
+  assert.equal(result.code, 1)
+  assert.match(result.stderr, /NO episode\.yaml/)
+  assert.match(result.stderr, /--adopt/)
+})
+
+test("--adopt gives a manifest-less directory its episode.yaml in place", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const name = "2026-06-19-episode-067-renaud-meeting"
+  const dir = join(roots.chronicleRoot, name)
+  await mkdir(dir)
+  await writeFile(join(dir, "draft.md"), "hand-written before adoption\n", "utf8")
+
+  const result = await run([
+    "-n", "67",
+    "-t", "Renaud meeting",
+    "-g", "the relationship becomes provenance the chronicle can see",
+    "-r", "provenance/nicolas-renaud-260619.md",
+    "--adopt",
+    "--chronicle-root", roots.chronicleRoot,
+  ])
+
+  assert.equal(result.code, 0)
+  assert.match(result.stdout, /^adopted: /m)
+  // The directory keeps its own identity — not today's date, not a new slug.
+  const yaml = await readFile(join(dir, "episode.yaml"), "utf8")
+  assert.match(yaml, /^episode: 67$/m)
+  assert.match(yaml, /^date: '2026-06-19'$/m)
+  assert.match(yaml, /^slug: renaud-meeting$/m)
+  assert.match(yaml, /^status: vessel$/m)
+  // Nothing that predated the adoption is touched, and no second directory appears.
+  assert.equal(await readFile(join(dir, "draft.md"), "utf8"), "hand-written before adoption\n")
+  assert.deepEqual(await readdir(roots.chronicleRoot), [name])
+  assert.deepEqual((await readdir(dir)).sort(), ["draft.md", "episode.yaml"])
+})
+
+test("--adopt refuses to overwrite an existing manifest", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const dir = join(roots.chronicleRoot, "2026-01-01-episode-133-existing")
+  await mkdir(dir)
+  await writeFile(join(dir, "episode.yaml"), "episode: 133\nstatus: woven\n", "utf8")
+  const result = await run([
+    "-n", "133", "-t", "again", "-g", "g", "-r", "r",
+    "--adopt", "--chronicle-root", roots.chronicleRoot,
+  ])
+  assert.equal(result.code, 1)
+  assert.match(result.stderr, /never overwrites a manifest/)
+  assert.equal(await readFile(join(dir, "episode.yaml"), "utf8"), "episode: 133\nstatus: woven\n")
+})
+
+test("--adopt on a free number creates the vessel normally", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const result = await run([
+    "-n", "901", "-t", "fresh-vessel", "-g", "g", "-r", "r",
+    "--adopt", "--chronicle-root", roots.chronicleRoot,
+  ])
+  assert.equal(result.code, 0)
+  assert.match(result.stdout, /^created: /m)
+  assert.deepEqual(await readdir(roots.chronicleRoot), [
+    `${LOCAL_TODAY}-episode-901-fresh-vessel`,
+  ])
+})
+
 test("missing or invalid flags are usage errors (exit 2), nothing written", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)

@@ -21,6 +21,7 @@
 
 const path = require("node:path")
 const { rename, rm, rmdir, writeFile } = require("node:fs/promises")
+const { existsSync } = require("node:fs")
 const { pathToFileURL } = require("node:url")
 
 const USAGE = `Usage: mkepisode -n <number> -t <title> -g <goal> -r <reference> [-r <reference> ...]
@@ -32,13 +33,23 @@ Flags:
   -g, --goal <text>        required desired result the episode advances
   -r, --reference <text>   required, repeatable; ordered provenance locators
       --chronicle-root <dir>  explicit root (default: $MIADI_CHRONICLE_ROOT)
+      --adopt              give an existing MANIFEST-LESS episode directory its
+                           episode.yaml (and registration receipt) in place;
+                           refuses when an episode.yaml is already there
       --register [url]     register the episode card into medicine-wheel; url
                            defaults to $MW_API_URL (no other default is assumed)
       --no-register        never register, even when MW_API_URL is set
   -h, --help
 
 Creates <root>/<local-date>-episode-<number>-<slug>/episode.yaml (status: vessel).
-Never overwrites, merges into, or repairs an existing episode.
+Never overwrites or merges into an episode that already has a manifest.
+
+--adopt is the one repair path: a directory born by hand (mkdir, a clone, an
+agent writing notes straight into the chronicle) resolves by number but carries
+no episode.yaml, so every downstream tool — register, lineage, the wheel, the
+/chronicle surface — cannot see it. Adoption writes the missing manifest beside
+the existing content, keeping the directory's own date, number and slug, and
+touches nothing else in it.
 
 Registration runs when MW_API_URL is set or --register is given, and writes a
 truthful .mw-registration.json receipt (state registered | already-registered |
@@ -131,6 +142,9 @@ function parseArgs(argv) {
       case "--no-register":
         parsed.noRegister = true
         break
+      case "--adopt":
+        parsed.adopt = true
+        break
       default:
         throw new MkepisodeUsageError(`unknown argument '${token}'`)
     }
@@ -158,7 +172,7 @@ function validate(parsed) {
   }
   const slug = normalizeSlug(title)
   if (slug === "") throw new MkepisodeUsageError(`title '${title}' yields an empty slug`)
-  return { number, title, goal, references, slug }
+  return { number, title, goal, references, slug, adopt: parsed.adopt === true }
 }
 
 function describeError(error) {
@@ -272,66 +286,121 @@ async function runMkepisode(argv, options = {}) {
     const weave = await load()
     const { chronicleRoot } = weave.resolveEnv({ chronicleRoot: parsed.chronicleRoot }, env)
 
-    let numberTaken = false
+    let existing
+    let ambiguous = false
     try {
-      await weave.resolveEpisode(chronicleRoot, String(vessel.number))
-      numberTaken = true
+      existing = await weave.resolveEpisode(chronicleRoot, String(vessel.number))
     } catch (error) {
-      if (error instanceof weave.AmbiguousEpisodeError) numberTaken = true
-      else if (error instanceof weave.EpisodeResolutionError) numberTaken = false
+      if (error instanceof weave.AmbiguousEpisodeError) ambiguous = true
+      else if (error instanceof weave.EpisodeResolutionError) existing = undefined
       else throw error
     }
-    if (numberTaken) {
+    // Ambiguity is never adoptable: several directories carry the number, so
+    // there is no single vessel the manifest belongs to.
+    if (ambiguous) {
       throw new MkepisodeError(
-        `episode number ${vessel.number} already resolves under ${chronicleRoot} — mkepisode never overwrites, merges or repairs`,
+        `episode number ${vessel.number} is ambiguous under ${chronicleRoot} (duplicate directories) — resolve the duplication by hand first`,
+      )
+    }
+    if (existing !== undefined && !vessel.adopt) {
+      const orphan = !existsSync(path.join(existing.dir, "episode.yaml"))
+      throw new MkepisodeError(
+        `episode number ${vessel.number} already resolves under ${chronicleRoot} — mkepisode never overwrites or merges` +
+          (orphan
+            ? `; ${existing.name} has NO episode.yaml, so it is invisible to register, lineage and the wheel — re-run with --adopt to write the missing manifest in place`
+            : ""),
       )
     }
 
-    const date = localDateStamp(now())
-    const identity = await weave.scaffoldEpisode(chronicleRoot, {
-      number: vessel.number,
-      slug: vessel.slug,
-      title: vessel.title,
-      date,
-    })
-    try {
-      // The vessel manifest (goal + references) is passages' authoring surface;
-      // it replaces the scaffold's package-generated episode.yaml in the same
-      // invocation. The vessel is one directory + one manifest, so the empty
-      // inquiry/ stub is removed — inquiry-weave recreates it on first relate.
+    let identity
+    let date
+    let adopted = false
+    if (existing !== undefined) {
+      // Adoption: the directory is not ours, so we add exactly one file to it
+      // and keep its own identity (date, number, slug read off the name).
+      adopted = true
+      identity = existing
+      date = existing.date ?? localDateStamp(now())
       const manifestPath = path.join(identity.dir, "episode.yaml")
+      if (existsSync(manifestPath)) {
+        throw new MkepisodeError(
+          `${manifestPath} already exists — mkepisode never overwrites a manifest, --adopt only fills a missing one`,
+        )
+      }
       const temporaryManifestPath = path.join(
         identity.dir,
         `.episode.yaml.mkepisode-${process.pid}`,
       )
-      await writeFile(
-        temporaryManifestPath,
-        buildManifestYaml({ ...vessel, date }),
-        { encoding: "utf8", flag: "wx" },
-      )
-      await rename(temporaryManifestPath, manifestPath)
-      await rmdir(path.join(identity.dir, "inquiry"))
-    } catch (error) {
       try {
-        await rm(identity.dir, { recursive: true, force: true })
-      } catch (cleanupError) {
-        throw new MkepisodeError(
-          `episode vessel creation failed: ${describeError(error)}; rollback failed: ${describeError(cleanupError)}`,
+        await writeFile(
+          temporaryManifestPath,
+          buildManifestYaml({
+            ...vessel,
+            number: existing.number ?? vessel.number,
+            slug: existing.slug ?? vessel.slug,
+            date,
+          }),
+          { encoding: "utf8", flag: "wx" },
         )
+        await rename(temporaryManifestPath, manifestPath)
+      } catch (error) {
+        // Rollback removes only what we wrote. Never the directory: every
+        // byte in it predates this invocation.
+        await rm(temporaryManifestPath, { force: true }).catch(() => {})
+        throw error
       }
-      throw error
+    } else {
+      date = localDateStamp(now())
+      identity = await weave.scaffoldEpisode(chronicleRoot, {
+        number: vessel.number,
+        slug: vessel.slug,
+        title: vessel.title,
+        date,
+      })
+      try {
+        // The vessel manifest (goal + references) is passages' authoring surface;
+        // it replaces the scaffold's package-generated episode.yaml in the same
+        // invocation. The vessel is one directory + one manifest, so the empty
+        // inquiry/ stub is removed — inquiry-weave recreates it on first relate.
+        const manifestPath = path.join(identity.dir, "episode.yaml")
+        const temporaryManifestPath = path.join(
+          identity.dir,
+          `.episode.yaml.mkepisode-${process.pid}`,
+        )
+        await writeFile(
+          temporaryManifestPath,
+          buildManifestYaml({ ...vessel, date }),
+          { encoding: "utf8", flag: "wx" },
+        )
+        await rename(temporaryManifestPath, manifestPath)
+        await rmdir(path.join(identity.dir, "inquiry"))
+      } catch (error) {
+        try {
+          await rm(identity.dir, { recursive: true, force: true })
+        } catch (cleanupError) {
+          throw new MkepisodeError(
+            `episode vessel creation failed: ${describeError(error)}; rollback failed: ${describeError(cleanupError)}`,
+          )
+        }
+        throw error
+      }
     }
 
     const lines = [
-      `created: ${identity.dir}`,
-      `  episode: ${vessel.number}`,
-      `  slug: ${vessel.slug}`,
+      `${adopted ? "adopted" : "created"}: ${identity.dir}`,
+      `  episode: ${identity.number ?? vessel.number}`,
+      `  slug: ${identity.slug ?? vessel.slug}`,
       `  goal: ${vessel.goal}`,
       `  references: ${vessel.references.length}`,
     ]
 
     if (registration.enabled) {
-      const outcome = await registerVesselNode(weave, registration.url, vessel, identity)
+      const outcome = await registerVesselNode(
+        weave,
+        registration.url,
+        { ...vessel, number: identity.number ?? vessel.number },
+        identity,
+      )
       const receipt = {
         state: outcome.state,
         node_id: outcome.node_id,

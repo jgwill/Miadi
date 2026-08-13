@@ -45,6 +45,33 @@ mkepisode \
   -r "jgwill/Miadi#133"
 ```
 
+#### `--adopt` — the one repair path
+
+A directory born by hand (`mkdir`, a clone, an agent writing notes straight into
+the chronicle) resolves by number but carries no `episode.yaml`. Every tool
+downstream — `inquiry-weave register`, `lineage`, the medicine wheel, the
+`/chronicle` surface — reads the manifest, so such a folder is invisible to all
+of them, and `mkepisode` used to refuse the number without offering any way
+forward. That left the vessel permanently unreachable.
+
+`--adopt` writes the missing manifest **in place**, keeping the directory's own
+date, number and slug (read off its name) and touching nothing else in it:
+
+```bash
+mkepisode --adopt \
+  -n 67 \
+  -t "Renaud meeting" \
+  -g "The relationship becomes provenance the chronicle can see." \
+  -r "provenance/nicolas-renaud-260619.md"
+```
+
+It refuses when an `episode.yaml` is already present — adoption only ever fills
+a missing manifest, it never overwrites or merges one — and it refuses an
+ambiguous number (several directories carrying it), because there is no single
+vessel the manifest would belong to. On a free number it simply creates the
+vessel normally, so agents can pass it unconditionally. Registration and the
+`.mw-registration.json` receipt run exactly as they do at birth.
+
 Flags: `-n/--number` (required positive integer), `-t/--title` (required; kebab-case
 preserved as slug, otherwise normalized), `-g/--goal` (required), `-r/--reference`
 (required, repeatable, order preserved), `--chronicle-root` (explicit override;
