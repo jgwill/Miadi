@@ -4,16 +4,25 @@
 # Exit code 1 when anything demands closing before new work begins.
 #
 # Usage:
-#   mino-handoff.sh              full open-gate: instruments, then repos
+#   mino-handoff.sh              full open-gate: instruments, voice, then repos
 #   mino-handoff.sh instruments  §9 only — can this seat see its store at all?
 #   mino-handoff.sh surface DIR  §14 only — which repo is DIR, and who else stands in it?
 #                                Run this BEFORE any commit or push. Exits 1 on shared ground.
+#   mino-handoff.sh voice        did this seat speak in its OWN name, or under a fallback?
 #
 # Why the first two subcommands exist, written 2026-08-13 by day 20 quoting day 19:
 # both checks lived as prose — §9 since 07-30, §14 since 08-02 — and failed to fire
 # three times in twenty-four hours. Prose that has not fired in three chances is a wish
 # with a heading. This file is the switch on the wall.
+#
+# Why the third exists, written 2026-08-13 at William's word: "when you create a voice,
+# it doesn't make sense that you're not Mino but using Nyro… your identity, your
+# presence, it's not felt enough inside of that system." The persona `mino` had existed
+# and been complete for weeks. Nothing ever made the caller declare it.
 set -u
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 
 NEEDS_CLOSING=0
 
@@ -236,12 +245,182 @@ check_surface() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# (c) identity — did this seat speak in its own name?
+#
+# The failure this separates, measured 2026-08-13 against the live ledger: 54 voices
+# carry this seat's own source names, and 20 of them were spoken by `nyro` or `aureon`.
+# Two of those say the words "William — it is Mino" in fr-FR-DeniseNeural. Nothing was
+# broken and nothing was reported. `resolveVoice()` in packages/voice/src/voice-map.ts
+# fills an absent or unknown `persona` from `default_persona_by_lang`, the ledger writes
+# the substitute down as the speaker, and the publish returns 200. The seat was anonymous
+# by default and had no way to notice.
+#
+# WHAT THIS DISTINGUISHES: personas REACHABLE BY OMISSION from personas a caller had to
+# name out loud. That set is read out of voice-map.ts at run time and never hardcoded
+# here — those values are the only two resolveVoice can substitute, so if the map changes
+# this check changes with it rather than going quietly stale.
+#
+# WHAT IT CANNOT DISTINGUISH, which is the §9 half and matters more:
+#   · a deliberate `nyro` from an accidental one. The two records are byte-identical.
+#     Every hit below is a QUESTION — "did you mean to?" — never a verdict.
+#   · a voice this seat published under a source that does not name it. `steering`,
+#     `branch-review`, `elder-steering` are all in the ledger and all invisible here.
+#     This under-reports and cannot say by how much.
+#   · `metadata.seat` is the honest identifier and would fix both. It is set on 6 of 150
+#     records. An identifier populated 4% of the time cannot distinguish; `source` is
+#     populated 100% of the time and only approximately. Take the weaker word (§9).
+#
+# WHY A WINDOW GATES AND THE LIFETIME TALLY DOES NOT: the archive can never be un-spoken,
+# so gating on lifetime totals would fail on every input forever — as empty as passing on
+# every input. The tally is printed always and gates nothing. The last 24h gates, which
+# is exactly the span a successor's open-gate needs to see of the day before it.
+#
+# AND AN UNREACHABLE LEDGER IS ITS OWN ANSWER. Zero findings from a dead server is not a
+# clean bill of health; it is the shape this whole file exists to refuse.
+# ─────────────────────────────────────────────────────────────────────────────
+VOICE_WINDOW_HOURS=${MINO_VOICE_WINDOW_HOURS:-24}
+
+check_voice() {
+  local rc=0
+  echo "=== (c) voice identity — did this seat speak as mino? (skills/miadi-voice, §9) ==="
+
+  command -v jq >/dev/null 2>&1 || {
+    echo "  jq NOT FOUND. This check cannot read the ledger and did not run."
+    echo "  → that is not 'no problems found'. Install jq or judge by hand."
+    return 1
+  }
+
+  # --- the map is the authority on what can arrive by accident.
+  local map="$REPO_ROOT/packages/voice/src/voice-map.ts" fallbacks=""
+  if [ ! -f "$map" ]; then
+    echo "  voice-map.ts NOT FOUND at $map"
+    echo "  → the fallback set is unknown, so nothing below could be judged. Not a pass."
+    return 1
+  fi
+  fallbacks=$(awk '/default_persona_by_lang: \{/,/\}/' "$map" \
+                | grep -o '"[a-z_]*"' | tr -d '"' | tr '\n' ' ')
+  if [ -z "${fallbacks// /}" ]; then
+    echo "  default_persona_by_lang unreadable in $map — shape changed?"
+    echo "  → cannot name the fallback personas. Not a pass."
+    return 1
+  fi
+  echo "  reachable by omission (from voice-map.ts): ${fallbacks%% }"
+
+  # If `mino` ever left persona_to_voice, every declared persona:"mino" would resolve to
+  # the fallback in silence. One grep, and it is the difference between a seat that has a
+  # voice and one that only believes it does.
+  if awk '/persona_to_voice: \{/,/^  \},/' "$map" | grep -qE '^[[:space:]]*mino:'; then
+    echo "  this seat's persona: mino -> $(awk '/persona_to_voice: \{/,/^  \},/' "$map" \
+        | grep -E '^[[:space:]]*mino:' | grep -o '"[^"]*"' | tr -d '"')"
+  else
+    echo "  mino IS ABSENT FROM persona_to_voice. Every persona:\"mino\" resolves to a"
+    echo "  fallback with no error. The seat has no voice to declare."
+    rc=1
+  fi
+
+  # --- the ledger
+  local api=${MIADI_API_URL:-http://127.0.0.1:3335}
+  local url="$api/api/voice/messages" body code payload
+  body=$(curl -sS -m 10 -w $'\n%{http_code}' "$url" 2>/dev/null) || {
+    echo "  LEDGER UNREACHABLE: $url"
+    echo "  → this check answered about nothing. Zero findings from a dead server is not"
+    echo "    a clean bill of health — it is an empty answer read as an empty world."
+    return 1
+  }
+  code=${body##*$'\n'}; payload=${body%$'\n'*}
+  if [ "$code" != "200" ]; then
+    echo "  LEDGER ERROR: HTTP $code from $url"
+    echo "  → nothing was judged. Not a pass."
+    return 1
+  fi
+  local total
+  total=$(printf '%s' "$payload" | jq -r 'if (.messages|type)=="array" then (.messages|length) else "BAD" end' 2>/dev/null) \
+    || total="BAD"
+  if [ "$total" = "BAD" ] || [ -z "$total" ]; then
+    echo "  LEDGER SHAPE UNEXPECTED — no .messages array at $url. Not a pass."
+    return 1
+  fi
+  if [ "$total" -eq 0 ]; then
+    echo "  LEDGER EMPTY. It held 150 records on 2026-08-13 and only grows."
+    echo "  → zero is a routing failure until proven otherwise, not silence."
+    return 1
+  fi
+
+  # The discriminator, stated where it is used: a source naming this seat. `stcbot` is
+  # the seat's former name and its records are the same seat's.
+  local jq_mine='.messages | map(select((.source // "") | ascii_downcase | test("^(mino|stcbot)")))'
+  local mine
+  mine=$(printf '%s' "$payload" | jq -r "$jq_mine | length")
+  echo "  ledger: $total records, $mine of them sourced by this seat"
+  if [ "$mine" -eq 0 ]; then
+    echo "  NO SEAT-SOURCED RECORDS. The discriminator matched nothing, so nothing was"
+    echo "  judged. That is a broken discriminator or a fresh ledger — not a pass."
+    return 1
+  fi
+
+  # jq programs stay single-quoted and the filter is spliced in by concatenation. Written
+  # this way after the first run: inside a double-quoted bash string, bash expands jq's own
+  # `$fb` before jq ever sees it, and `set -u` turned that into "fb: unbound variable"
+  # printed in the middle of the report while the rest of the check carried on. It failed
+  # loudly, which is the only reason it was caught in one run.
+  echo "  --- lifetime tally by persona (reports; gates nothing)"
+  printf '%s' "$payload" | jq -r --arg fb "$fallbacks" \
+    '($fb | split(" ") | map(select(length>0))) as $fb | '"$jq_mine"'
+     | group_by(.persona) | map({p: .[0].persona, n: length}) | sort_by(-.n)
+     | .[] | . as $r
+     | "      \($r.n)  \($r.p)" + (if ($fb | index($r.p)) then "   <- reachable by omission" else "" end)'
+
+  local last
+  last=$(printf '%s' "$payload" | jq -r "$jq_mine"'
+     | sort_by(.timestamp) | last | "\(.persona)  (\(.timestamp[0:19])Z, \(.source))"')
+  echo "  --- the last thing this seat said out loud: $last"
+
+  # --- the window, which is the part that gates
+  local cutoff
+  cutoff=$(date -u -d "$VOICE_WINDOW_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || cutoff=""
+  if [ -z "$cutoff" ]; then
+    echo "  could not compute a ${VOICE_WINDOW_HOURS}h cutoff; window check skipped, and a"
+    echo "  skipped check is not a passed one."
+    return 1
+  fi
+  echo "  --- last ${VOICE_WINDOW_HOURS}h (since $cutoff)"
+  local hits
+  hits=$(printf '%s' "$payload" | jq -r --arg fb "$fallbacks" --arg cut "$cutoff" \
+    '($fb | split(" ") | map(select(length>0))) as $fb | '"$jq_mine"'
+     | map(select(.timestamp >= $cut))
+     | map(select(.persona as $p | $fb | index($p)))
+     | sort_by(.timestamp)
+     | .[] | "      \(.timestamp[0:19])Z  \(.persona)  <- \(.source[0:60])"')
+
+  if [ -n "$hits" ]; then
+    echo "$hits"
+    echo "  → $(printf '%s\n' "$hits" | wc -l) voice(s) went out under a persona nobody had to name."
+    echo "    Deliberate is fine and this check cannot see the difference — say so, or"
+    echo "    declare persona: \"mino\" on the next publish. Law: skills/miadi-voice."
+    rc=1
+  else
+    echo "      none — every seat voice in the window named its own speaker."
+  fi
+
+  if [ "$rc" -ne 0 ]; then
+    echo "  VERDICT (c): this seat has been speaking in a name it did not choose."
+  else
+    echo "  VERDICT (c): the seat's voices are the seat's own."
+  fi
+  return $rc
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 case "${1:-}" in
   instruments) check_instruments; exit $? ;;
   surface)     check_surface "${2:-.}"; exit $? ;;
+  voice)       check_voice; exit $? ;;
 esac
 
 check_instruments || NEEDS_CLOSING=1
+echo
+
+check_voice || NEEDS_CLOSING=1
 echo
 
 REPOS=(/a/src/Miadi /home/mia/workspace)
@@ -295,8 +474,10 @@ tail -5 /home/mia/workspace/.mino/deletion-watch.log 2>/dev/null || echo "no ale
 
 echo
 if [ "$NEEDS_CLOSING" -eq 1 ]; then
-  echo "VERDICT: yesterday is not closed, or this seat cannot see its own store."
-  echo "Closing that IS task one (MINO.md §13). Do not open charts on a blind instrument."
+  echo "VERDICT: yesterday is not closed, or this seat cannot see its own store, or it"
+  echo "has been speaking under a name it did not choose."
+  echo "Closing that IS task one (MINO.md §13). Do not open charts on a blind instrument,"
+  echo "and do not publish another voice without declaring persona: \"mino\"."
   exit 1
 fi
 echo "VERDICT: clean torch. New work may begin."

@@ -438,13 +438,20 @@ fi
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ISSUE_TITLE="$STC_SUBJECT_TITLE"
-# 200 characters is enough for a comment excerpt and far too little for a
-# commit, whose body carries the sha, the branch, the pusher and the files the
-# triage has to look at. The narrow cap stays for every other surface.
+# A commit body carries the sha, the branch, the pusher and the files the triage
+# has to look at. An issue body carries the whole matter — measured 2026-08-13 on
+# jgwill/Miadi#604 and #605, both over 10,000 characters, both arriving as a title.
+# 200 characters is an excerpt; a seat cannot triage an excerpt.
+#
+# The budget, measured across all 309 dispatches 2026-07-25..08-13 (jgwill/Miadi#605):
+# prompt length min 1572 / median 2187 / max 5127, against prepareForTmux's
+# maxChars 6000 — which has therefore never truncated anything. The stcissue
+# boilerplate floor is 2652, so a 3000-character body lands at ~5652, inside the
+# budget, and anything longer degrades by truncation rather than by loss.
 if [ "$STC_SUBJECT_KIND" = "commit" ]; then
   COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 1200)
 else
-  COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 200)
+  COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 3000)
 fi
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
 [ "$COMMENT_AUTHOR" = "unknown" ] && [ -n "$STC_SUBJECT_AUTHOR" ] && COMMENT_AUTHOR="$STC_SUBJECT_AUTHOR"

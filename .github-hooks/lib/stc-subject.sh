@@ -31,9 +31,18 @@
 # NO-REGRESSION CONTRACT: when the environment carries no subject — which is
 # every issue, comment, PR and member event today, and every invocation from
 # .github-hooks/issues — the fallback reproduces the old values byte for byte.
-# In particular STC_SUBJECT_BODY falls back to `.comment.body` ONLY, never to
-# `.issue.body`, because that is what the old code read; widening it would
-# silently change what every seat receives.
+#
+# ONE DELIBERATE EXCEPTION, taken 2026-08-13 (jgwill/Miadi#605, Track A item 1).
+# The contract above previously bound STC_SUBJECT_BODY to `.comment.body` ONLY,
+# never `.issue.body`, on the grounds that widening it "would silently change
+# what every seat receives." That reasoning held for every field except this
+# one, because an `issues.opened` payload has no `.comment` object at all: the
+# preserved value was the empty string, and the thing preserved was the defect.
+# Measured on jgwill/Miadi#604 the same day — a 10,810-character issue body
+# reached a seat as ~191 characters of repo, number and title, inside 2,652
+# characters of instructions on how to answer it. Measured again on #605.
+# The widening is announced here rather than silent, and it is one-way: an
+# event that HAS `.comment.body` still reads `.comment.body`, byte for byte.
 #
 # Sourced by the seat hooks, .github-hooks/stc and
 # scripts/mino-bimaadizi-daa-stc.sh. Requires jq for the fallback path.
@@ -122,7 +131,10 @@ stc_subject_load() {
       ;;
   esac
   STC_SUBJECT_REF="$STC_SUBJECT_ID"
-  STC_SUBJECT_BODY=$(printf '%s' "$payload" | jq -r '.comment.body // ""')
+  # `.issue.body` is the deliberate widening recorded in the contract above:
+  # a comment event still reads `.comment.body` first and unchanged; an
+  # issues.opened event, which has no `.comment` object, stops resolving to "".
+  STC_SUBJECT_BODY=$(printf '%s' "$payload" | jq -r '.comment.body // .issue.body // ""')
 
   export STC_SUBJECT_KIND STC_SUBJECT_ID STC_SUBJECT_REF STC_SUBJECT_TITLE \
          STC_SUBJECT_BODY STC_SUBJECT_URL STC_SUBJECT_AUTHOR \
