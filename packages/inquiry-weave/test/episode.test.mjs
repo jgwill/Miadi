@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
+import { symlink } from "node:fs/promises"
 import { join } from "node:path"
 import {
   allocateEpisodeNumber,
@@ -103,4 +104,17 @@ test("the missing-manifest remedy names the repair, not just the absence", () =>
   const message = missingManifestRemedy("/chronicle/2026-06-19-episode-067-renaud-meeting")
   assert.match(message, /episode\.yaml is missing/)
   assert.match(message, /mkepisode --adopt/)
+})
+
+test("a symlinked episode directory resolves instead of minting a duplicate", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const real = await makeEpisode(roots.chronicleRoot, "storage-target-no-number")
+  await symlink(real, join(roots.chronicleRoot, "2026-06-19-episode-106-linked"))
+  // isDirectory() is false for a symlink; before this, resolution missed it and
+  // scaffoldEpisode created a SECOND directory carrying 106.
+  const identity = await resolveEpisode(roots.chronicleRoot, "106")
+  assert.equal(identity.number, 106)
+  assert.equal(identity.name, "2026-06-19-episode-106-linked")
+  assert.ok((await allocateEpisodeNumber(roots.chronicleRoot)) > 106)
 })

@@ -301,7 +301,12 @@ export async function getEpisodeRoom(
     const num = scalar(meta.episode)
     room.number = num !== undefined && /^\d+$/.test(num) ? Number(num) : undefined
     room.canonicalPath = scalar(meta.canonical_path)
-    room.issueRefs = list(meta.issue_refs)
+    // `issue_refs` is the hand-authored spelling; `references` is what
+    // mkepisode writes, and it is the required, ordered provenance anchor of
+    // every vessel the tool has ever made. Reading only the first emptied the
+    // Source-issues card for every tool-born episode — 42 manifests carry
+    // `references`, 5 carry `issue_refs`. Both are the same claim.
+    room.issueRefs = [...list(meta.issue_refs), ...list(meta.references)]
     room.sourcePaths = list(meta.source_paths)
   }
 

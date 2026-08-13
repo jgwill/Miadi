@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createServer } from "node:http"
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -569,4 +569,79 @@ test("an inquiry-weave without registerEpisodeNode yields a pending receipt, ves
   const receipt = JSON.parse(await readFile(join(dir, MW_RECEIPT_BASENAME), "utf8"))
   assert.equal(receipt.state, "pending")
   assert.match(receipt.error, /0\.3\.0/)
+})
+
+test("--adopt keeps the date written in the directory name, never today's", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  // No slug segment, so the full episode-name pattern does not match and
+  // identity.date is undefined — but the date is right there in the name.
+  const dir = join(roots.chronicleRoot, "2026-06-19-episode-068")
+  await mkdir(dir)
+  const result = await run([
+    "-n", "68", "-t", "extending the wheel", "-g", "g", "-r", "r",
+    "--adopt", "--chronicle-root", roots.chronicleRoot,
+  ])
+  assert.equal(result.code, 0)
+  const yaml = await readFile(join(dir, "episode.yaml"), "utf8")
+  assert.match(yaml, /^date: '2026-06-19'$/m)
+  assert.doesNotMatch(yaml, new RegExp(`^date: '${LOCAL_TODAY}'$`, "m"))
+})
+
+test("--adopt refuses a directory whose name carries no date rather than inventing one", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  await mkdir(join(roots.chronicleRoot, "episode-69-notes"))
+  const result = await run([
+    "-n", "69", "-t", "t", "-g", "g", "-r", "r",
+    "--adopt", "--chronicle-root", roots.chronicleRoot,
+  ])
+  assert.equal(result.code, 1)
+  assert.match(result.stderr, /no YYYY-MM-DD in its name/)
+  assert.equal(existsSync(join(roots.chronicleRoot, "episode-69-notes", "episode.yaml")), false)
+})
+
+test("--status names what an adopted directory actually holds", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const dir = join(roots.chronicleRoot, "2026-06-19-episode-070-finished-work")
+  await mkdir(dir)
+  await writeFile(join(dir, "draft.md"), "years of work\n", "utf8")
+  const result = await run([
+    "-n", "70", "-t", "finished work", "-g", "g", "-r", "r",
+    "--adopt", "--status", "woven", "--chronicle-root", roots.chronicleRoot,
+  ])
+  assert.equal(result.code, 0)
+  assert.match(await readFile(join(dir, "episode.yaml"), "utf8"), /^status: woven$/m)
+})
+
+test("--adopt refuses a dangling episode.yaml symlink instead of replacing it", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const dir = join(roots.chronicleRoot, "2026-06-19-episode-071-linked")
+  await mkdir(dir)
+  await symlink(join(dir, "nowhere.yaml"), join(dir, "episode.yaml"))
+  const result = await run([
+    "-n", "71", "-t", "t", "-g", "g", "-r", "r",
+    "--adopt", "--chronicle-root", roots.chronicleRoot,
+  ])
+  // existsSync answers false for a dangling symlink; adoption must not read
+  // that as "no manifest" and clobber the pointer.
+  assert.equal(result.code, 1)
+  assert.match(result.stderr, /already exists/)
+})
+
+test("--adopt never deletes a stray temp file it did not write", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const dir = join(roots.chronicleRoot, "2026-06-19-episode-072-stray")
+  await mkdir(dir)
+  const stray = join(dir, `.episode.yaml.mkepisode-${process.pid}`)
+  await writeFile(stray, "someone else's in-flight write\n", "utf8")
+  const result = await run([
+    "-n", "72", "-t", "t", "-g", "g", "-r", "r",
+    "--adopt", "--chronicle-root", roots.chronicleRoot,
+  ])
+  assert.equal(result.code, 0)
+  assert.equal(await readFile(stray, "utf8"), "someone else's in-flight write\n")
 })

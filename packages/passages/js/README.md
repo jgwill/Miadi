@@ -48,11 +48,17 @@ mkepisode \
 #### `--adopt` — the one repair path
 
 A directory born by hand (`mkdir`, a clone, an agent writing notes straight into
-the chronicle) resolves by number but carries no `episode.yaml`. Every tool
-downstream — `inquiry-weave register`, `lineage`, the medicine wheel, the
-`/chronicle` surface — reads the manifest, so such a folder is invisible to all
-of them, and `mkepisode` used to refuse the number without offering any way
-forward. That left the vessel permanently unreachable.
+the chronicle) resolves by number but carries no `episode.yaml`.
+`inquiry-weave lineage` cannot author an edge on it and the `/chronicle` surface
+cannot render it — both read the manifest — and `mkepisode` used to refuse the
+number without offering any way forward, leaving the vessel permanently
+unreachable.
+
+**The medicine wheel is not one of those readers**, which is what makes this
+shape dangerous: `registerEpisodeNode` derives the card from the directory
+*name*, so a manifest-less vessel registers successfully and the wheel then
+reports it healthy. Two episodes in the live chronicle are in exactly that
+state. A green wheel is not evidence that a vessel has a manifest.
 
 `--adopt` writes the missing manifest **in place**, keeping the directory's own
 date, number and slug (read off its name) and touching nothing else in it:
@@ -69,16 +75,33 @@ It refuses when an `episode.yaml` is already present — adoption only ever fill
 a missing manifest, it never overwrites or merges one — and it refuses an
 ambiguous number (several directories carrying it), because there is no single
 vessel the manifest would belong to. On a free number it simply creates the
-vessel normally, so agents can pass it unconditionally. Registration and the
-`.mw-registration.json` receipt run exactly as they do at birth.
+vessel normally. Registration and the `.mw-registration.json` receipt run
+exactly as they do at birth.
+
+Three refusals worth knowing, because each one is a case where guessing would
+have been quieter than stopping:
+
+- **A directory whose name carries no `YYYY-MM-DD`** is refused rather than
+  stamped with today. The date is part of the identity being preserved; minting
+  one would rewrite a June episode as an August one under the directory's own
+  authority.
+- **An `episode.yaml` that cannot be read** — a dangling symlink, an unreadable
+  parent — is refused rather than treated as absent. `existsSync` answers
+  `false` for both, which would let adoption replace a manifest pointer with a
+  file, the one thing this flag promises never to do.
+- **`--status`** exists because adoption runs, by definition, on directories
+  that already hold work. The default `vessel` describes an empty one; pass
+  `--status woven` (or whatever is true) rather than stamping finished work as
+  empty.
 
 Flags: `-n/--number` (required positive integer), `-t/--title` (required; kebab-case
 preserved as slug, otherwise normalized), `-g/--goal` (required), `-r/--reference`
 (required, repeatable, order preserved), `--chronicle-root` (explicit override;
-defaults to `$MIADI_CHRONICLE_ROOT`), `--register [url]` / `--no-register` (see
-below). It never overwrites, merges into, or repairs an existing episode, and fails
-without writing when the episode number already resolves. The episode directory is
-stamped with the local calendar date.
+defaults to `$MIADI_CHRONICLE_ROOT`), `--adopt` and `--status <text>` (above),
+`--register [url]` / `--no-register` (below). It never overwrites or merges into an
+episode that already has a manifest, and fails without writing when the number
+already resolves and `--adopt` was not given. A created directory is stamped with the
+local calendar date; an adopted one keeps its own.
 
 **Vessels visible at birth** (`jgwill/Miadi#490`): when `MW_API_URL` is set or
 `--register` is given (`--register <url>` overrides the env; no other default url is

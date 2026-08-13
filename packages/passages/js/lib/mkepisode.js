@@ -21,7 +21,7 @@
 
 const path = require("node:path")
 const { rename, rm, rmdir, writeFile } = require("node:fs/promises")
-const { existsSync } = require("node:fs")
+const { lstatSync } = require("node:fs")
 const { pathToFileURL } = require("node:url")
 
 const USAGE = `Usage: mkepisode -n <number> -t <title> -g <goal> -r <reference> [-r <reference> ...]
@@ -34,8 +34,10 @@ Flags:
   -r, --reference <text>   required, repeatable; ordered provenance locators
       --chronicle-root <dir>  explicit root (default: $MIADI_CHRONICLE_ROOT)
       --adopt              give an existing MANIFEST-LESS episode directory its
-                           episode.yaml (and registration receipt) in place;
-                           refuses when an episode.yaml is already there
+                           episode.yaml in place; refuses when one is already there
+      --status <text>      manifest status (default: vessel). An adopted directory
+                           usually already holds finished work — say so here rather
+                           than stamping it empty
       --register [url]     register the episode card into medicine-wheel; url
                            defaults to $MW_API_URL (no other default is assumed)
       --no-register        never register, even when MW_API_URL is set
@@ -46,10 +48,12 @@ Never overwrites or merges into an episode that already has a manifest.
 
 --adopt is the one repair path: a directory born by hand (mkdir, a clone, an
 agent writing notes straight into the chronicle) resolves by number but carries
-no episode.yaml, so every downstream tool — register, lineage, the wheel, the
-/chronicle surface — cannot see it. Adoption writes the missing manifest beside
-the existing content, keeping the directory's own date, number and slug, and
-touches nothing else in it.
+no episode.yaml. Lineage cannot be authored on it and /chronicle cannot render
+it — both read the manifest. (The medicine wheel does NOT: it derives a card
+from the directory name alone, so a manifest-less vessel can be registered and
+look healthy while remaining unreadable to everything else.) Adoption writes the
+missing manifest beside the existing content, keeping the directory's own date,
+number and slug, and changes nothing that was already there.
 
 Registration runs when MW_API_URL is set or --register is given, and writes a
 truthful .mw-registration.json receipt (state registered | already-registered |
@@ -83,7 +87,7 @@ function buildManifestYaml(vessel) {
     `slug: ${yamlScalar(vessel.slug)}`,
     `date: '${vessel.date}'`,
     "series: miadi-chronicle",
-    "status: vessel",
+    `status: ${yamlScalar(vessel.status ?? "vessel")}`,
     "type: chronicle-episode",
     `goal: ${yamlScalar(vessel.goal)}`,
     "references:",
@@ -145,6 +149,10 @@ function parseArgs(argv) {
       case "--adopt":
         parsed.adopt = true
         break
+      case "--status":
+        parsed.status = valueOf(index, token)
+        index += 1
+        break
       default:
         throw new MkepisodeUsageError(`unknown argument '${token}'`)
     }
@@ -172,7 +180,9 @@ function validate(parsed) {
   }
   const slug = normalizeSlug(title)
   if (slug === "") throw new MkepisodeUsageError(`title '${title}' yields an empty slug`)
-  return { number, title, goal, references, slug, adopt: parsed.adopt === true }
+  const status = (parsed.status ?? "vessel").trim()
+  if (status === "") throw new MkepisodeUsageError("--status must be non-empty")
+  return { number, title, goal, references, slug, status, adopt: parsed.adopt === true }
 }
 
 function describeError(error) {
@@ -187,6 +197,41 @@ function localDateStamp(date) {
 }
 
 const MW_RECEIPT_BASENAME = ".mw-registration.json"
+
+/**
+ * `absent` | `present` | a reason we could not tell.
+ *
+ * existsSync answers false for a dangling symlink and for EACCES alike, so it
+ * cannot separate "there is no manifest" from "there is one and I cannot see
+ * it". lstat does not follow, so a symlink — live or dangling — reads as
+ * something being there, which is the answer that keeps adoption honest.
+ */
+function manifestPresence(manifestPath) {
+  try {
+    lstatSync(manifestPath)
+    return "present"
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      // The entry is not there — but confirm the directory itself is readable,
+      // or ENOENT is indistinguishable from a parent we cannot traverse.
+      try {
+        lstatSync(path.dirname(manifestPath))
+        return "absent"
+      } catch (parentError) {
+        return `unreadable directory: ${describeError(parentError)}`
+      }
+    }
+    return `unreadable: ${describeError(error)}`
+  }
+}
+
+const EPISODE_NAME_DATE = /^(\d{4}-\d{2}-\d{2})-/
+
+/** The date an episode directory already declares in its own name. */
+function dateFromEpisodeName(name) {
+  const match = EPISODE_NAME_DATE.exec(name)
+  return match ? match[1] : undefined
+}
 
 function findSourceIssue(references) {
   return references.find((reference) => /^[\w.-]+\/[\w.-]+#\d+$/.test(reference))
@@ -303,11 +348,11 @@ async function runMkepisode(argv, options = {}) {
       )
     }
     if (existing !== undefined && !vessel.adopt) {
-      const orphan = !existsSync(path.join(existing.dir, "episode.yaml"))
+      const presence = manifestPresence(path.join(existing.dir, "episode.yaml"))
       throw new MkepisodeError(
         `episode number ${vessel.number} already resolves under ${chronicleRoot} — mkepisode never overwrites or merges` +
-          (orphan
-            ? `; ${existing.name} has NO episode.yaml, so it is invisible to register, lineage and the wheel — re-run with --adopt to write the missing manifest in place`
+          (presence === "absent"
+            ? `; ${existing.name} has NO episode.yaml, so lineage cannot be authored on it and /chronicle cannot render it — re-run with --adopt to write the missing manifest in place`
             : ""),
       )
     }
@@ -316,39 +361,43 @@ async function runMkepisode(argv, options = {}) {
     let date
     let adopted = false
     if (existing !== undefined) {
-      // Adoption: the directory is not ours, so we add exactly one file to it
-      // and keep its own identity (date, number, slug read off the name).
+      // Adoption: the directory is not ours. We add the manifest and keep the
+      // directory's own identity — number, slug and date read off its name.
       adopted = true
       identity = existing
-      date = existing.date ?? localDateStamp(now())
-      const manifestPath = path.join(identity.dir, "episode.yaml")
-      if (existsSync(manifestPath)) {
+      const presence = manifestPresence(path.join(identity.dir, "episode.yaml"))
+      if (presence !== "absent") {
         throw new MkepisodeError(
-          `${manifestPath} already exists — mkepisode never overwrites a manifest, --adopt only fills a missing one`,
+          presence === "present"
+            ? `${path.join(identity.dir, "episode.yaml")} already exists — mkepisode never overwrites a manifest, --adopt only fills a missing one`
+            : // A dangling symlink, or a directory we cannot read. existsSync
+              // answers false for both, which would have let adoption replace a
+              // manifest pointer with a file — the one thing this flag promises
+              // never to do. An answer that cannot distinguish is refused.
+              `cannot determine whether ${path.join(identity.dir, "episode.yaml")} exists (${presence}) — refusing rather than guessing; resolve it by hand`,
         )
       }
-      const temporaryManifestPath = path.join(
-        identity.dir,
-        `.episode.yaml.mkepisode-${process.pid}`,
+      // The date is in the directory's name. Taking today's instead would
+      // silently rewrite a June episode as an August one — an invented fact
+      // wearing the directory's authority. If the name does not carry one,
+      // refuse: adoption preserves identity, it does not mint it.
+      date = existing.date ?? dateFromEpisodeName(identity.name)
+      if (date === undefined) {
+        throw new MkepisodeError(
+          `${identity.name} carries no YYYY-MM-DD in its name, so adoption has no date to preserve — rename the directory to the canonical <date>-episode-<n>-<slug> form first`,
+        )
+      }
+      const manifestPath = path.join(identity.dir, "episode.yaml")
+      // `wx` IS the atomicity primitive here: it fails when the manifest
+      // appeared between the check and the write. The temp-file + rename dance
+      // the creation path needs is actively wrong for adoption — rename(2)
+      // REPLACES its destination, and an `rm` of a temp file we may not have
+      // written deletes someone else's work under a comment claiming otherwise.
+      await writeFile(
+        manifestPath,
+        buildManifestYaml({ ...vessel, slug: existing.slug ?? vessel.slug, date }),
+        { encoding: "utf8", flag: "wx" },
       )
-      try {
-        await writeFile(
-          temporaryManifestPath,
-          buildManifestYaml({
-            ...vessel,
-            number: existing.number ?? vessel.number,
-            slug: existing.slug ?? vessel.slug,
-            date,
-          }),
-          { encoding: "utf8", flag: "wx" },
-        )
-        await rename(temporaryManifestPath, manifestPath)
-      } catch (error) {
-        // Rollback removes only what we wrote. Never the directory: every
-        // byte in it predates this invocation.
-        await rm(temporaryManifestPath, { force: true }).catch(() => {})
-        throw error
-      }
     } else {
       date = localDateStamp(now())
       identity = await weave.scaffoldEpisode(chronicleRoot, {

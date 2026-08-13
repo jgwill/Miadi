@@ -58,9 +58,27 @@ function identityFromDir(chronicleRoot: string, dir: string): EpisodeIdentity {
   }
 }
 
+/**
+ * Every directory-ish entry, symlinks included.
+ *
+ * `isDirectory()` is false for a symlink to a directory, so a symlinked episode
+ * was invisible to resolution while being a perfectly ordinary episode to every
+ * reader that opened it — and scaffolding then happily minted a SECOND directory
+ * carrying the same number, manufacturing the ambiguity that nothing can repair.
+ */
 async function listEpisodeDirs(chronicleRoot: string): Promise<string[]> {
   const entries = await readdir(chronicleRoot, { withFileTypes: true })
-  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+  return entries
+    .filter((entry) => {
+      if (entry.isDirectory()) return true
+      if (!entry.isSymbolicLink()) return false
+      try {
+        return statSync(join(chronicleRoot, entry.name)).isDirectory()
+      } catch {
+        return false // dangling link: nothing is there to be an episode
+      }
+    })
+    .map((entry) => entry.name)
 }
 
 /**
@@ -108,10 +126,12 @@ export function episodeManifestPath(episodeDir: string): string {
  * Whether an episode directory carries its manifest.
  *
  * resolveEpisode() answers by DIRECTORY NAME alone, so a folder made by hand
- * resolves — and holds its number — while every reader downstream (register,
- * lineage, medicine-wheel, app/chronicle) reads the manifest and finds nothing.
+ * resolves — and holds its number — while lineage and app/chronicle read the
+ * manifest and find nothing. Note which consumers are NOT in that list: the
+ * medicine wheel derives its card from the directory name too, so registration
+ * succeeds on a manifest-less vessel and the wheel then reports it healthy.
  * Consumers that need the manifest must ask this separately; the two questions
- * are not the same question.
+ * are not the same question, and the wheel answering yes is not evidence.
  */
 export function hasEpisodeManifest(episodeDir: string): boolean {
   return existsSync(episodeManifestPath(episodeDir))
@@ -125,8 +145,10 @@ export function hasEpisodeManifest(episodeDir: string): boolean {
 export function missingManifestRemedy(episodeDir: string): string {
   return (
     `${episodeManifestPath(episodeDir)} is missing — the directory resolves by name but carries no manifest, ` +
-    `so it is invisible to register, lineage, the medicine wheel and /chronicle. ` +
-    `Give it one in place with: mkepisode --adopt -n <number> -t <title> -g <goal> -r <reference>`
+    `so lineage cannot be authored on it and /chronicle cannot render it. ` +
+    `(The medicine wheel is NOT a manifest reader: it derives a card from the directory name, ` +
+    `so this vessel can be registered and read healthy while staying unreadable to everything else.) ` +
+    `Give it a manifest in place with: mkepisode --adopt -n <number> -t <title> -g <goal> -r <reference>`
   )
 }
 
