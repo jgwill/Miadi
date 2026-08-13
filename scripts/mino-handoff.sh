@@ -470,7 +470,30 @@ fi
 
 echo
 echo "=== deletion watch (last 5 alerts) ==="
-tail -5 /home/mia/workspace/.mino/deletion-watch.log 2>/dev/null || echo "no alerts logged"
+# §9: an identifier that cannot distinguish is worse than none. The old line was
+#   tail -5 "$DW_LOG" 2>/dev/null || echo "no alerts logged"
+# which printed the same reassuring sentence whether the watcher had found nothing
+# or had never run at all — the log is only written ON A HIT, so its absence is the
+# NORMAL case and reads identically to a dead cron. Found 2026-08-13 inside the
+# script written to embody §9, and it survived PR #603 unnoticed.
+# The watcher's proof of life is its STATE file, which it rewrites every run.
+DW_LOG=/home/mia/workspace/.mino/deletion-watch.log
+DW_STATE=/home/mia/workspace/.mino/deletion-watch.state
+if [ ! -f "$DW_STATE" ]; then
+  echo "  WATCHER NEVER RAN — no $DW_STATE. Absence of alerts proves nothing."
+  NEEDS_CLOSING=1
+else
+  dw_age=$(( $(date +%s) - $(stat -c %Y "$DW_STATE") ))
+  if [ "$dw_age" -gt 7200 ]; then
+    echo "  WATCHER STALE — state last written ${dw_age}s ago (cron is hourly). Alerts cannot be trusted."
+    NEEDS_CLOSING=1
+  elif [ -f "$DW_LOG" ]; then
+    echo "  watcher alive (state ${dw_age}s old). Last alerts:"
+    tail -5 "$DW_LOG" | sed 's/^/    /'
+  else
+    echo "  watcher alive (state ${dw_age}s old) and has never logged an alert — genuine quiet, not a missing log."
+  fi
+fi
 
 echo
 if [ "$NEEDS_CLOSING" -eq 1 ]; then
