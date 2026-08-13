@@ -164,7 +164,19 @@ if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
     # 3. A fresh worktree has no dist/ in ANY workspace package, so the app
     #    build fails on module-not-found for @miadi/* long before it reaches
     #    a page. Build them once; cheap and idempotent afterwards.
-    if ! ls packages/*/dist/index.js >/dev/null 2>&1; then
+    #
+    # The guard below was `ls packages/*/dist/index.js`, which is an ANY gate
+    # where an ALL gate was meant: 25 of 36 packages matched, so the whole step
+    # was skipped and the packages that had no dist stayed without one. It cost
+    # a failed rebuild on 2026-08-13, and it failed in the direction that looks
+    # like success — the step reported nothing and moved on. Named packages only,
+    # because dist/ is gitignored and `@miadi/voice-client`'s tsconfig path now
+    # resolves to its published entry (dist) rather than into its source.
+    NEEDS_DIST=0
+    for p in voice-client; do
+        [[ -f "packages/$p/dist/index.js" ]] || NEEDS_DIST=1
+    done
+    if [[ "$NEEDS_DIST" -eq 1 ]] || ! ls packages/*/dist/index.js >/dev/null 2>&1; then
         echo_info "workspace packages have no dist — building them first"
         run_as_user pnpm -r --filter='./packages/**' --no-bail run build || {
             echo_error "workspace package build failed — nothing was flipped"; exit 1; }

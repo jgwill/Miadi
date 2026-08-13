@@ -39,7 +39,7 @@
         "./packages/voice/src/index.ts"
       ],
       "@miadi/voice-client": [
-        "./packages/voice-client/src/index.ts"
+        "./packages/voice-client/dist/index.js"
       ]
     }
   },
