@@ -19,10 +19,10 @@ import { steer, steeringStatus, normalizeBot, type SteerInput } from '@/lib/stc/
 import { isWriterToken } from "@/lib/api-tokens"
 
 /**
- * Writer gate. Follows the house pattern used by the other webhook-ish routes
- * (`app/api/stc/store-mention`, `app/api/workflow/webhook`, `app/api/notion/webhook`,
- * `app/api/pde/webhook`): enforced in production, open outside it so local
- * development keeps working. Accepts the same tokens as `lib/auth-utils.ts`.
+ * Writer gate. Enforced in EVERY environment — missing/invalid token answers
+ * 401 whatever NODE_ENV says (jgwill/Miadi#607 finding 2; this used to follow
+ * the webhook-route pattern of "enforced in production, open outside it", and
+ * that openness was the finding). Accepts the same tokens as `lib/auth-utils.ts`.
  *
  * This is the sharpest edge in the STC surface: POST here types text into a live
  * tmux session and presses Enter, and several seats on this host run with
@@ -86,16 +86,23 @@ export async function POST(request: Request) {
   const denied = requireMiadiAuth(request, { write: true });
   if (denied) return denied;
   if (!isAuthorizedWriter(request)) {
-    if (process.env.NODE_ENV === 'production') {
+    // FAIL CLOSED IN EVERY ENVIRONMENT — jgwill/Miadi#607 finding 2. This
+    // branch used to warn-and-serve when NODE_ENV != production; an ungated
+    // POST here is remote code execution by way of an agent's keyboard, and
+    // NODE_ENV describes a build, not a boundary. The ONLY exception is an
+    // explicit local-dev bypass behind MIADI_STEER_DEV_BYPASS=1, which nothing
+    // sets by default — the default is closed — and which production ignores
+    // entirely.
+    const devBypass =
+      process.env.NODE_ENV !== 'production' && process.env.MIADI_STEER_DEV_BYPASS === '1';
+    if (!devBypass) {
       trace('stc.steer.unauthorized', { source: 'http' });
       return NextResponse.json(
         { error: 'Unauthorized', message: 'Writer token required to steer a session' },
         { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
       );
     }
-    // Outside production, serve the request but make the gap audible rather
-    // than silent — this is the line that tells us a caller needs the header.
-    console.warn('[stc/steer] unauthenticated dispatch accepted (NODE_ENV != production)');
+    console.warn('[stc/steer] unauthenticated dispatch accepted — MIADI_STEER_DEV_BYPASS=1 (non-production only)');
   }
 
   let body: Record<string, any>;

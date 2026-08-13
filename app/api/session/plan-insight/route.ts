@@ -15,6 +15,7 @@ import { Redis } from "@upstash/redis"
 import { createHash, randomUUID } from "crypto"
 import { trace } from "@/lib/tracer"
 import { generatePerspective } from "@/lib/plan-insight/generatePerspective"
+import { isAcceptableSessionFolder } from "@/lib/plan-insight/readSessionContext"
 import type { PlanInsightPayload, PlanInsightJob } from "@/lib/plan-insight/types"
 import { isReaderToken } from "@/lib/api-tokens"
 
@@ -121,6 +122,29 @@ export async function POST(request: NextRequest) {
     if (missing.length > 0) {
       return NextResponse.json(
         { error: "Bad Request", message: `Missing required fields: ${missing.join(", ")}` },
+        { status: 400 }
+      )
+    }
+
+    // CONTAINMENT — jgwill/Miadi#607 finding 1. `session_folder` reaches
+    // fs.readFile in the background job and its contents are echoed back
+    // through the job GET route, so only a folder inside the sessiondata
+    // root(s) is accepted (realpath-checked when it exists, lexically when it
+    // does not — see lib/plan-insight/readSessionContext.ts, which re-checks
+    // with realpath before any byte is read). The attempted path is deliberately
+    // NOT echoed back into the response; it goes to the server-side trace only.
+    if (!(await isAcceptableSessionFolder(body.session_folder))) {
+      trace("plan-insight.post.session_folder_rejected", {
+        session_id: body.session_id,
+        session_folder: body.session_folder,
+      })
+      return NextResponse.json(
+        {
+          error: "Bad Request",
+          message:
+            "session_folder must be an absolute path inside the sessiondata root " +
+            "(MIADI_SESSIONDATA_ROOT, default /src/_sessiondata)",
+        },
         { status: 400 }
       )
     }

@@ -4,9 +4,10 @@ import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATT
 import { isWriterToken } from "@/lib/api-tokens"
 
 /**
- * Writer gate. Same shape as `app/api/stc/steer` and `app/api/stc/store-mention`:
- * enforced in production, loud warning and continue outside it so local
- * development keeps working. Accepts the same tokens as `lib/auth-utils.ts`.
+ * Writer gate. Same shape as `app/api/stc/steer`: enforced in EVERY
+ * environment — missing/invalid token answers 401 whatever NODE_ENV says
+ * (jgwill/Miadi#607 finding 2; this used to warn-and-serve outside
+ * production). Accepts the same tokens as `lib/auth-utils.ts`.
  *
  * This is the widest keystroke funnel in the app. POST here types text into a
  * pane and presses Enter, across **both** tmux and herdr — and herdr seats are
@@ -95,15 +96,24 @@ export async function POST(req: NextRequest) {
   const denied = requireMiadiAuth(req, { write: true });
   if (denied) return denied;
   if (!isAuthorizedWriter(req)) {
-    if (process.env.NODE_ENV === "production") {
+    // FAIL CLOSED IN EVERY ENVIRONMENT — jgwill/Miadi#607 finding 2. This
+    // branch used to warn-and-serve when NODE_ENV != production, which made
+    // "development" an unauthenticated keystroke door on a host whose port is
+    // published through ngrok. NODE_ENV describes a build, not a boundary.
+    // The ONLY exception is an explicit local-dev bypass behind
+    // MIADI_STEER_DEV_BYPASS=1, which nothing sets by default — the default is
+    // closed — and which production ignores entirely.
+    const devBypass =
+      process.env.NODE_ENV !== "production" && process.env.MIADI_STEER_DEV_BYPASS === "1"
+    if (!devBypass) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Writer token required to steer a pane" },
         { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
       )
     }
-    // Outside production, serve the request but make the gap audible rather than
-    // silent — this is the line that tells us a caller needs the header.
-    console.warn("[tide/steer] unauthenticated keystroke injection accepted (NODE_ENV != production)")
+    console.warn(
+      "[tide/steer] unauthenticated keystroke injection accepted — MIADI_STEER_DEV_BYPASS=1 (non-production only)",
+    )
   }
 
   let body: {
