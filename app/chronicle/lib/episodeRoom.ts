@@ -5,21 +5,51 @@
  * allowed to read THAT episode's folder directly — script, narration, chapters,
  * interludes, audio, and its `episode.yaml`. Every path is sanitized against the
  * chronicle root so a folder or file name can never escape it.
+ *
+ * Since jgwill/Miadi#604 the room is also THE playback projection of
+ * `voice-episode-binding.spec.md` § The two-corpus resolution: the folder
+ * corpus (composed audio, read here) and the ledger corpus (spoken voices,
+ * read through `@miadi/voice-client` — the single implementation of the
+ * binding rule) meet in `audioTracks` and only there. Nothing is copied,
+ * nothing moves; a failed ledger read degrades to folder-only.
  */
 
+import { cache } from "react"
 import fs from "node:fs/promises"
 import path from "node:path"
+import {
+  createVoiceClient,
+  episodeOf,
+  type VoiceApiClient,
+  type VoiceMessage,
+} from "@miadi/voice-client"
 import { chronicleRoot } from "./getManifest"
 
 const TEXT_EXT = new Set([".md", ".txt"])
 const AUDIO_EXT = new Set([".mp3", ".ogg"])
 const MAX_TEXT_BYTES = 400_000
 
+/** A room render must never hang on the KV ledger; it degrades instead. */
+const LEDGER_TIMEOUT_MS = 4_000
+
 export interface AudioTrackView {
+  /** Stable identity: the filename for folder tracks, the ledger message id
+   *  for ledger tracks (`audio_file` may be null there — jgwill/Miadi#604). */
+  id: string
+  /** Folder-relative filename; `""` on a ledger record without audio. */
   file: string
   label: string
   sub: string
   primary: boolean
+  /** Which corpus this entry came from — the discriminator the desired state
+   *  asks every entry to carry (spec § The two-corpus resolution). */
+  corpus: "folder" | "ledger"
+  /** Ready-to-play URL. Present on ledger tracks (`/api/voice/audio/<key>`);
+   *  folder tracks omit it and the client keeps building the chronicle route. */
+  src?: string
+  /** Present when the voice is bound to this episode but cannot be served.
+   *  The entry renders with its reason — never silently dropped (spec:315-341). */
+  unplayableReason?: string
 }
 
 export interface RoomSegmentView {
@@ -153,15 +183,89 @@ const DOC_LABELS: Record<string, string> = {
   status: "Status",
 }
 
-function audioLabel(stem: string): { label: string; sub: string; primary: boolean } {
-  if (stem === "episode") return { label: "Full episode", sub: "episode", primary: true }
+function audioLabel(stem: string): { label: string; sub: string } {
+  if (stem === "episode") return { label: "Full episode", sub: "episode" }
   const seg = segmentKey(stem)
-  if (seg) return { label: seg.label, sub: stem, primary: false }
-  return { label: titleize(stem), sub: stem, primary: false }
+  if (seg) return { label: seg.label, sub: stem }
+  return { label: titleize(stem), sub: stem }
+}
+
+/** `2026-08-13T14:28:25.084100Z` → `2026-08-13 14:28 UTC` — deterministic,
+ *  never locale-dependent (the string is built server-side and serialized). */
+function publishedAt(timestamp: string): string {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(timestamp)
+  return m ? `${m[1]} ${m[2]} UTC` : timestamp
+}
+
+/**
+ * Ledger records bound to an episode, projected as audio tracks.
+ *
+ * Labelled by persona and published time — never a raw filename (the ledger
+ * key is a UUID, which is an address, not a name). Ordered by timestamp:
+ * spec § Playback path puts spoken records after segments, in spoken order.
+ * A record without a servable file becomes an explicit unplayable entry with
+ * its reason (spec:315-341). Ledger tracks are never `primary`.
+ */
+export function ledgerAudioTracks(messages: readonly VoiceMessage[]): AudioTrackView[] {
+  return [...messages]
+    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    .map((m) => {
+      const base = {
+        id: m.id,
+        file: m.audio_file ?? "",
+        label: `${titleize(m.persona)} · ${publishedAt(m.timestamp)}`,
+        sub: "",
+        primary: false,
+        corpus: "ledger" as const,
+      }
+      if (!m.audio_file) {
+        return {
+          ...base,
+          unplayableReason:
+            "bound to this episode, but the record carries no audio file — the spoken text survives in the ledger",
+        }
+      }
+      return { ...base, src: `/api/voice/audio/${encodeURIComponent(m.audio_file)}` }
+    })
+}
+
+/**
+ * Exactly one primary among the folder tracks, deterministically.
+ *
+ * The old rule marked EVERY stem `episode` primary — ep001 carries both
+ * `episode.mp3` and `episode.ogg`, so it had two, and the client silently took
+ * whichever `readdir` happened to list first. Rule now: the lexicographically
+ * first `episode`-stem candidate wins; no candidate, no primary; ledger tracks
+ * are never candidates.
+ */
+function electPrimary(tracks: AudioTrackView[]): void {
+  const candidates = tracks.filter((t) => t.corpus === "folder" && t.sub === "episode")
+  if (candidates.length === 0) return
+  let winner = candidates[0]
+  for (const c of candidates) if (c.file.localeCompare(winner.file) < 0) winner = c
+  winner.primary = true
+}
+
+// One reader-tier client for the room's ledger half, created lazily so pages
+// that never reach a room pay nothing. GET /api/voice/messages is ungated by
+// design, like every other voice read.
+let voiceReader: VoiceApiClient | null = null
+function voiceClient(): VoiceApiClient {
+  if (!voiceReader) voiceReader = createVoiceClient({ timeoutMs: LEDGER_TIMEOUT_MS })
+  return voiceReader
+}
+
+export interface EpisodeRoomDeps {
+  /** Test seam. Production consumes `VoiceClient.episodeVoices()` — the single
+   *  implementation of the binding read; this room never re-implements it. */
+  episodeVoices?: (episode: string) => Promise<VoiceMessage[]>
 }
 
 /** Read an episode room, or null when the folder does not exist / escapes root. */
-export async function getEpisodeRoom(episode: string): Promise<EpisodeRoom | null> {
+export async function getEpisodeRoom(
+  episode: string,
+  deps: EpisodeRoomDeps = {},
+): Promise<EpisodeRoom | null> {
   const dir = resolveWithinRoot(episode)
   if (!dir) return null
 
@@ -215,7 +319,9 @@ export async function getEpisodeRoom(episode: string): Promise<EpisodeRoom | nul
     }
     if (rf.role === "audio") {
       const meta = audioLabel(rf.stem)
-      room.audioTracks.push({ file, label: meta.label, sub: meta.sub, primary: meta.primary })
+      // `primary` is elected once, after the loop — never per file (ep001's
+      // two `episode.*` stems both claimed it under the per-file rule).
+      room.audioTracks.push({ id: file, file, label: meta.label, sub: meta.sub, primary: false, corpus: "folder" })
       // Audio attaches to its segment via the `sub` filter during assembly; it
       // must not seed a segment bucket on its own, or an audio-only stem (e.g.
       // a `chapter-05.mp3` with no matching text) would render an empty panel.
@@ -254,6 +360,8 @@ export async function getEpisodeRoom(episode: string): Promise<EpisodeRoom | nul
     segmentMap.set(rf.stem, bucket)
   }
 
+  electPrimary(room.audioTracks)
+
   // --- assemble segments (attach segment audio) ---
   for (const [stem, bucket] of segmentMap) {
     const seg: RoomSegmentView = {
@@ -279,12 +387,90 @@ export async function getEpisodeRoom(episode: string): Promise<EpisodeRoom | nul
     return rank(a.kind) - rank(b.kind)
   })
 
+  // ── THE MERGE POINT — the two corpora meet here and only here ──
+  // (spec § The two-corpus resolution; jgwill/Miadi#604.) Chosen inside
+  // `getEpisodeRoom()` rather than between it and the page handoff because the
+  // room IS the projection every consumer reads — a merge in the page would be
+  // a second site the next caller of `getEpisodeRoom()` silently misses — and
+  // because the issue requires the sort below to run after the merge. The
+  // ledger read degrades to folder-only on any failure: the KV half must never
+  // take down the folder half of the page.
+  try {
+    const bound = await (deps.episodeVoices ?? ((e: string) => voiceClient().episodeVoices(e)))(episode)
+    for (const track of ledgerAudioTracks(bound)) room.audioTracks.push(track)
+  } catch {
+    /* ledger unreachable → the room stays folder-only */
+  }
+
+  // Folder tracks first (primary leading, then by segment stem), ledger tracks
+  // after, holding the timestamp order `ledgerAudioTracks` set — spec
+  // § Playback path: segment order first, spoken records by timestamp after.
   const primaryRank = (t: AudioTrackView) => (t.primary ? 0 : 1)
-  room.audioTracks.sort((a, b) => primaryRank(a) - primaryRank(b) || a.sub.localeCompare(b.sub))
+  const corpusRank = (t: AudioTrackView) => (t.corpus === "folder" ? 0 : 1)
+  room.audioTracks.sort(
+    (a, b) =>
+      corpusRank(a) - corpusRank(b) ||
+      (a.corpus === "folder" && b.corpus === "folder"
+        ? primaryRank(a) - primaryRank(b) || a.sub.localeCompare(b.sub)
+        : 0),
+  )
   room.docs.sort((a, b) => a.label.localeCompare(b.label))
 
   return room
 }
+
+export interface VoicedEpisodesDeps {
+  /** Test seam. Production reads the manifest once through the voice client. */
+  messages?: () => Promise<VoiceMessage[]>
+}
+
+/**
+ * Which episode folders hold at least one voice, from either corpus — the
+ * honest upstream for the catalog's `hasAudioHint` (jgwill/Miadi#604:
+ * `entry.structured` only ever meant "an `episode.yaml` was observed", so
+ * episode 323 counted as voiced while its room showed nothing). Folder
+ * evidence is one readdir sweep of the chronicle root; ledger evidence is one
+ * manifest read resolved through voice-client's `episodeOf` — the single
+ * binding implementation. Either half failing degrades to the other.
+ */
+export async function computeVoicedEpisodes(
+  deps: VoicedEpisodesDeps = {},
+): Promise<Set<string>> {
+  const voiced = new Set<string>()
+  try {
+    const root = path.resolve(chronicleRoot())
+    const entries = await fs.readdir(root, { withFileTypes: true })
+    await Promise.all(
+      entries
+        .filter((d) => d.isDirectory())
+        .map(async (d) => {
+          try {
+            const files = await fs.readdir(path.join(root, d.name))
+            if (files.some((f) => AUDIO_EXT.has(path.extname(f).toLowerCase()))) {
+              voiced.add(d.name)
+            }
+          } catch {
+            /* unreadable folder → no folder evidence for it */
+          }
+        }),
+    )
+  } catch {
+    /* no chronicle root → ledger evidence only */
+  }
+  try {
+    const messages = await (deps.messages ?? (() => voiceClient().messages()))()
+    for (const m of messages) {
+      const episode = episodeOf(m).episode
+      if (episode) voiced.add(episode)
+    }
+  } catch {
+    /* ledger unreachable → folder evidence only */
+  }
+  return voiced
+}
+
+/** Per-request cached form for the pages. */
+export const getVoicedEpisodes = cache(() => computeVoicedEpisodes())
 
 function unquote(s: string): string {
   const t = s.trim()

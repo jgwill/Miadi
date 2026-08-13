@@ -127,6 +127,11 @@ export async function POST(req: Request) {
     const message = await produce({
       text,
       metadata,
+      // The validated folder name, passed separately from metadata so the
+      // producer stamps the top-level `episode_binding` OUTSIDE the caller
+      // spread (jgwill/Miadi#604). `metadata.episode` above stays — 41 live
+      // records and every pre-#604 reader depend on that key.
+      episode,
       // The publisher's return address, already checked above. Fields the server
       // stamps (serverHost, reach, attested) are added inside produce() and
       // cannot be supplied here.

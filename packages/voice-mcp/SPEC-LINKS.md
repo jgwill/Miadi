@@ -4,7 +4,9 @@
 behaviour on its own — every handler names the section that governs it in the
 error it throws. Read these before implementing anything here.
 
-Status recorded 2026-08-04, re-verified at the close of this authoring pass.
+Status recorded 2026-08-04; refreshed 2026-08-13 (jgwill/Miadi#604): the
+voice-episode-binding spec exists — it landed in `6dc64e69` on 2026-08-04 —
+and this file's earlier "not yet written" row misled readers for nine days.
 
 ## Owned by this package
 
@@ -23,15 +25,19 @@ original. These are cited in the spec and in the code, never copied.
 | `/a/src/Miadi/rispecs/episode-addressing/SPEC.md` | Domain master for episode identity | present |
 | `/a/src/Miadi/rispecs/episode-addressing/episode-addressing.spec.md` | Address grammar `ep<NNN>[.<II>][/<segment>]`, iteration decision rule, number allocation, wheel-key contract | present |
 | `/a/src/Miadi/rispecs/episode-addressing/episode-addressing.kin.md` | Why episodic memory is already an opus | present |
-| `/a/src/Miadi/rispecs/voice-episode-binding/` | Playback path, enforcement decision table, discovery resolution order, the two-corpus resolution | **not yet written** |
+| `/a/src/Miadi/rispecs/voice-episode-binding/` | Playback path, enforcement decision table, discovery resolution order, the two-corpus resolution | **present** — landed `6dc64e69`, 2026-08-04 |
 
-### What the missing document blocks
+### The four cited verdicts, now rulable
 
-Four verdicts are cited by this package and cannot be implemented until
-`voice-episode-binding` lands. The tools have their shape; they do not yet have
-their rulings.
+The scaffold-era table below named what could not be implemented before the
+binding spec existed. The spec exists, all six handlers are code (none throws
+`NotImplementedError` — `e295ffdd`), and since 2026-08-13 the binding itself
+is a top-level `episode_binding` on `VoiceMessage` stamped by `produce()`
+(jgwill/Miadi#604). What each verdict still owes is the spec's own ladder —
+the ranked resolvers in `produce()` and the enforcement modes — which belongs
+to its own issue.
 
-| Cited as | Needed by |
+| Cited as | Consumed by |
 |---|---|
 | `§ Playback path` | `voice_play_episode` |
 | `§ Discovery resolution order` | `voice_resolve_episode`, and every tool that omits `episode` |

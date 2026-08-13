@@ -14,6 +14,7 @@ import { posNum } from "./env";
 import { getLedger, type VoiceLedger } from "./ledger";
 import { sanitizePwd } from "./pwd";
 import { resolveVoice, VOICE_MAP } from "./voice-map";
+import { episodeBindingFor } from "./types";
 import type { VoiceLang, VoiceMessage, VoiceSource } from "./types";
 import { requireOrigin, type VoiceOriginInput } from "./origin";
 import {
@@ -39,6 +40,14 @@ export interface ProduceOptions {
    * `OriginDeclarationError` before any TTS runs.
    */
   origin: VoiceOriginInput;
+  /**
+   * The chronicle folder this voice belongs to, already folder-shape-validated
+   * by the caller's gate (the publish route refuses a mis-shaped one with 400).
+   * Stamped as a top-level `episode_binding` OUTSIDE the metadata spread, so a
+   * publisher's metadata cannot override where its voice lives
+   * (voice-episode-binding.spec.md § The Binding Record).
+   */
+  episode?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -227,6 +236,14 @@ export async function produce(
     // "self-declared" until an agent can register its pane, which is the honest
     // state and must be rendered as such.
     record.origin = origin;
+
+    // The episode binding — top-level, stamped AFTER the metadata spread above,
+    // so no caller metadata key can override it. `null` is written, not
+    // omitted: absence and "this voice belongs to no episode" are different
+    // facts, and the negative is recorded (voice-episode-binding.spec.md § The
+    // Binding Record). `metadata.episode` keeps being written by the route for
+    // now — 41 live records and every pre-#604 reader depend on it.
+    record.episode_binding = episodeBindingFor(opts.episode, new Date().toISOString());
 
     await ledger.append(record);
     return record;

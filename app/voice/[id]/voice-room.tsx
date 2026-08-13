@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { episodeOf } from "@miadi/voice-client";
 import { personaView } from "@/app/voice/components/persona-style";
 
 /* ────────────────────────────── wire shapes ────────────────────────────── */
@@ -49,7 +50,11 @@ interface VoiceMessage {
   audio_file?: string;
   pwd?: string;
   project_path?: string;
-  metadata?: { audio_url?: string; voice?: string };
+  metadata?: { audio_url?: string; voice?: string; [k: string]: unknown };
+  /** The spec-ruled top-level binding (jgwill/Miadi#604); null when unbound.
+   *  This local shape stays a structural subset — `episodeOf` accepts it via
+   *  its `EpisodeSource` parameter, so the binding read has ONE implementation. */
+  episode_binding?: { episode: string } | null;
   origin?: VoiceOrigin | null;
 }
 interface TerminalRow {
@@ -141,6 +146,12 @@ export function VoiceRoom({ id }: { id: string }) {
   const target = origin?.target;
   const steerable = origin?.reach === "steerable";
   const persona = personaView(message?.persona ?? "", personas);
+  // The episode this voice belongs to, read through the single binding
+  // implementation (episode_binding → metadata.episode → path). The chip below
+  // renders only when this resolves; absence renders NOTHING — never a
+  // disabled state (voice-episode-binding.spec.md: "absence is the honest
+  // affordance").
+  const episode = message ? episodeOf(message).episode : null;
 
   useEffect(() => {
     fetch("/api/voice/agents")
@@ -530,6 +541,21 @@ export function VoiceRoom({ id }: { id: string }) {
           </div>
         )}
       </div>
+
+      {/* the episode this voice was spoken into — present or absent, never disabled */}
+      {episode && (
+        <div style={{ margin: "0 0 8px" }}>
+          <Link
+            href={`/chronicle/${encodeURIComponent(episode)}`}
+            style={{ ...link, gap: 6, fontSize: 12 }}
+            title={episode}
+          >
+            <span aria-hidden>▤</span>
+            <Token>{episode}</Token>
+            <span aria-hidden>→</span>
+          </Link>
+        </div>
+      )}
 
       {/* the audio he was listening to, replayable here */}
       {message.audio_file && (

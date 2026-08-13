@@ -72,13 +72,16 @@ export function isWriteGated(path: string): boolean {
 // ── Episode binding ─────────────────────────────────────────────────────────
 
 /**
- * Where an episode binding is written on a ledger record.
+ * Where an episode binding was written on a ledger record BEFORE the spec-ruled
+ * top-level field existed.
  *
- * `VoiceMessage` has no top-level `episode` field and this package does not add
- * one: that promotion belongs to the voice-episode-binding spec, which has not
- * been written (see `packages/voice-mcp/SPEC-LINKS.md`). Until it rules, the
- * binding travels in `metadata`, which `produce()` persists verbatim — verified
- * at `packages/voice/src/producer.ts:158`.
+ * Since 2026-08-13 (jgwill/Miadi#604) the binding lives at
+ * `VoiceMessage.episode_binding` — top-level, owned by `@miadi/voice`, stamped
+ * by `produce()` outside the caller-metadata spread, exactly where
+ * `voice-episode-binding.spec.md` § The Binding Record puts it. This metadata
+ * key remains the backfill-READ for the 41 live records that predate the field
+ * (`episodeOf` consults it second), and the route keeps writing it for now so
+ * pre-#604 readers keep resolving. Never backfill-written.
  *
  * The constant exists so publisher and reader cannot disagree about the key.
  */

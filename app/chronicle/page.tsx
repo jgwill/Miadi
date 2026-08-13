@@ -1,4 +1,5 @@
 import { getManifest } from "./lib/getManifest"
+import { getVoicedEpisodes } from "./lib/episodeRoom"
 import { enrichManifest } from "./lib/inference"
 import { ChronicleExplorer } from "./components/ChronicleExplorer"
 import { PALETTE, FONT_SANS } from "./lib/theme"
@@ -7,7 +8,9 @@ export const dynamic = "force-dynamic"
 
 export default async function ChroniclePage() {
   const manifest = await getManifest()
-  const entries = enrichManifest(manifest)
+  // Voices that exist — folder audio or bound ledger records — not the
+  // presence of an episode.yaml (jgwill/Miadi#604).
+  const entries = enrichManifest(manifest, await getVoicedEpisodes())
 
   const collisions = manifest.diagnostics.filter((d) => d.code.includes("collision")).length
 

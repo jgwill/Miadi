@@ -5,7 +5,7 @@ import Link from "next/link"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
-import type { EpisodeRoom } from "../lib/episodeRoom"
+import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
 
 interface Panel {
@@ -58,15 +58,22 @@ export function EpisodeRoomView({
   const active = panels.find((p) => p.id === tab) ?? panels[0]
 
   const audioRef = useRef<HTMLAudioElement>(null)
-  const primary = room.audioTracks.find((t) => t.primary) ?? room.audioTracks[0]
-  const [track, setTrack] = useState(primary?.file ?? "")
-  const audioSrc = (file: string) => `/chronicle/${encodeURIComponent(room.name)}/audio/${encodeURIComponent(file)}`
+  // Unplayable entries are shown (with their reason) but never auto-selected.
+  const playable = room.audioTracks.filter((t) => !t.unplayableReason)
+  const primary = playable.find((t) => t.primary) ?? playable[0]
+  // A ledger track arrives with its address (`src`); a folder track keeps the
+  // chronicle audio route built here, as before (jgwill/Miadi#604).
+  const trackSrc = (t: AudioTrackView) =>
+    t.src ?? `/chronicle/${encodeURIComponent(room.name)}/audio/${encodeURIComponent(t.file)}`
+  // Selection keys on `id`, never `file`: a ledger record's audio_file may be
+  // null, and two such records must not collapse into one entry.
+  const [track, setTrack] = useState(primary?.id ?? "")
 
-  const play = (file: string) => {
-    setTrack(file)
+  const play = (t: AudioTrackView) => {
+    setTrack(t.id)
     const a = audioRef.current
     if (a) {
-      a.src = audioSrc(file)
+      a.src = trackSrc(t)
       a.play().catch(() => {})
     }
   }
@@ -162,14 +169,44 @@ export function EpisodeRoomView({
           {/* voice */}
           {room.audioTracks.length > 0 && (
             <Card title="Voice">
-              <audio ref={audioRef} src={primary ? audioSrc(primary.file) : undefined} controls preload="none" style={{ width: "100%", height: 36 }} />
+              <audio ref={audioRef} src={primary ? trackSrc(primary) : undefined} controls preload="none" style={{ width: "100%", height: 36 }} />
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
                 {room.audioTracks.map((t) => {
-                  const on = t.file === track
+                  // Each entry says which corpus it came from (spec § The
+                  // two-corpus resolution); ledger entries show their message
+                  // id — the ledger key — rather than a raw filename.
+                  const provenance = `${t.corpus} · ${t.corpus === "ledger" ? t.id : t.file}`
+                  if (t.unplayableReason) {
+                    // Found but not servable: rendered with its reason, never
+                    // dropped (spec:315-341).
+                    return (
+                      <div
+                        key={t.id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 11,
+                          textAlign: "left",
+                          padding: "9px 11px",
+                          borderRadius: 8,
+                          border: `1px dashed ${PALETTE.borderMid}`,
+                          color: PALETTE.muted,
+                        }}
+                      >
+                        <span style={{ width: 24, height: 24, flex: "none", borderRadius: 999, border: `1px solid ${PALETTE.muted}`, color: PALETTE.muted, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>✕</span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25 }}>{t.label}</div>
+                          <div style={{ fontSize: 10.5, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{provenance}</div>
+                          <div style={{ fontSize: 10.5, fontStyle: "italic", marginTop: 2 }}>{t.unplayableReason}</div>
+                        </span>
+                      </div>
+                    )
+                  }
+                  const on = t.id === track
                   return (
                     <button
-                      key={t.file}
-                      onClick={() => play(t.file)}
+                      key={t.id}
+                      onClick={() => play(t)}
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -187,7 +224,7 @@ export function EpisodeRoomView({
                       <span style={{ width: 24, height: 24, flex: "none", borderRadius: 999, background: t.primary ? PALETTE.accent : PALETTE.muted, color: PALETTE.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>▶</span>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25 }}>{t.label}</div>
-                        <div style={{ fontSize: 10.5, color: PALETTE.muted, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.file}</div>
+                        <div style={{ fontSize: 10.5, color: PALETTE.muted, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{provenance}</div>
                       </span>
                     </button>
                   )

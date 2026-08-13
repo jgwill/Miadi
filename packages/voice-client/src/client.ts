@@ -177,12 +177,15 @@ export class VoiceApiClient {
   }
 
   /**
-   * Every voice bound to an episode.
+   * Every voice bound to an episode, as raw ledger records.
    *
-   * Reads the manifest and filters locally: the ledger has no episode index, and
-   * a route that pretended to have one would be a second implementation of a
-   * binding rule that is not yet specified. At the 100-record scale verified on
-   * 2026-08-04 this is one request either way.
+   * Reads the manifest and filters locally through `filterByEpisode` — the one
+   * implementation of the binding read (voice-episode-binding.spec.md ruled the
+   * binding 2026-08-04; jgwill/Miadi#604 landed it). The server's
+   * `GET /api/voice/messages?episode=` answers the same question as a playback
+   * projection (`voices[]` + `unplayable[]`) by calling this same filter
+   * in-process; this method stays for callers that want the records themselves.
+   * At the 147-record scale verified 2026-08-13 this is one request either way.
    */
   async episodeVoices(episode: string): Promise<VoiceMessage[]> {
     return filterByEpisode(await this.messages(), episode);

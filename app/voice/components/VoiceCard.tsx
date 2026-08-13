@@ -7,6 +7,7 @@
 // to go and whether the address can be believed.
 import { useState } from "react";
 import type { VoiceMessage } from "@miadi/voice";
+import { episodeOf } from "@miadi/voice-client";
 import { personaView, relativeTime } from "./persona-style";
 import ReturnAddress from "./ReturnAddress";
 
@@ -71,6 +72,13 @@ export default function VoiceCard({
   // chip told, one chip over: a global value wearing a per-message face. Absent
   // now means absent, and the button simply does not appear.
   const pwd = message.pwd || message.origin?.cwd || "";
+  // The episode this voice belongs to, read through the ONE implementation of
+  // the binding (`episodeOf`: episode_binding → metadata.episode → path).
+  // When no binding resolves the chip is not rendered at all — never a
+  // disabled state: "absence is the honest affordance"
+  // (voice-episode-binding.spec.md § From a voice back to its episode).
+  const episode = episodeOf(message).episode;
+  const episodeNum = episode ? /-episode-(\d+)-/.exec(episode)?.[1] : undefined;
   const audioSrc =
     (message.metadata?.audio_url as string | undefined) ||
     (message.audio_file ? `/api/voice/audio/${message.audio_file}` : "");
@@ -136,6 +144,19 @@ export default function VoiceCard({
       )}
 
       <footer className="mt-3 flex flex-col gap-2">
+        {episode ? (
+          <a
+            href={`/chronicle/${encodeURIComponent(episode)}`}
+            title={episode}
+            className="inline-flex min-h-11 max-w-full touch-manipulation items-center gap-1.5 self-start rounded-xl border border-white/10 bg-white/5 px-3 text-xs text-slate-200 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          >
+            <span aria-hidden>▤</span>
+            <span className="min-w-0 truncate" translate="no">
+              {episodeNum ? `episode ${episodeNum}` : episode}
+            </span>
+            <span aria-hidden>→</span>
+          </a>
+        ) : null}
         {/* The primary action, full width and thumb-sized, because this is the one
             thing William reaches for after hearing a message. Everything below it
             is for someone sitting at a keyboard. `p.color` is deliberately not

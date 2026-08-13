@@ -1,23 +1,29 @@
 // Reading an episode off a voice record.
 //
-// ⚠️ PROVISIONAL, AND DELIBERATELY NARROW. The ranked discovery order — how a
-// tool decides which episode a caller is inside when nothing says so — is owed
-// by the voice-episode-binding spec, which is not yet written (see
-// `packages/voice-mcp/SPEC-LINKS.md` § What the missing document blocks).
-// Inventing that order here would create a second source of truth for it, and
-// it would be the wrong one.
+// DELIBERATELY NARROW. The ranked discovery order — how a tool decides which
+// episode a caller is inside when nothing says so — is owed by
+// `rispecs/voice-episode-binding/voice-episode-binding.spec.md`
+// (§ Discovery resolution order), which landed 2026-08-04 in `6dc64e69`, and
+// its enforcement ladder belongs to `produce()`, not here. What this module
+// does is the part that needs no resolver: given a record that ALREADY carries
+// a binding, say what it is. Three readings, in order:
 //
-// What this module does instead is the part that needs no ruling: given a record
-// that ALREADY carries a binding, say what it is. Two readings, in order:
+//   1. `episode_binding.episode` — the top-level binding the spec rules
+//      (§ The Binding Record), stamped by the server outside the caller
+//      metadata spread since 2026-08-13 (jgwill/Miadi#604). Authoritative.
+//   2. `metadata.episode` — written at publish time by anything going through
+//      this client or the publish route before the top-level field existed.
+//      The backfill-READ for the 41 live records that carry it; never
+//      backfill-written.
+//   3. a folder-shaped segment inside `project_path` or `pwd` — how the 7 of
+//      100 records verified on 2026-08-04 name their episode, incidentally,
+//      because an agent happened to be standing in the folder.
 //
-//   1. `metadata.episode` — written at publish time by anything going through
-//      this client or the publish route. Authoritative.
-//   2. a folder-shaped segment inside `project_path` or `pwd` — how the 7 of 100
-//      records verified on 2026-08-04 name their episode, incidentally, because
-//      an agent happened to be standing in the folder.
-//
-// Reading (2) is recognition, not inference: the string is either shaped like an
-// episode folder or it is not.
+// Reading (3) is recognition, not inference: the string is either shaped like
+// an episode folder or it is not. An explicit `episode_binding: null` does NOT
+// stop readings (2) and (3): the resolvers do not run at publish time yet, so
+// today's null means "the caller named nothing", not "the server ruled this
+// voice episodeless after looking".
 
 import { EPISODE_FOLDER_PATTERN, EPISODE_METADATA_KEY } from "./envelope.js";
 import type { VoiceMessage } from "./envelope.js";
@@ -28,6 +34,19 @@ export type EpisodeBinding = "declared" | "path" | "none";
 export interface EpisodeReading {
   episode: string | null;
   binding: EpisodeBinding;
+}
+
+/**
+ * The fields `episodeOf` actually reads — a structural subset of `VoiceMessage`
+ * so surfaces that carry their own narrower wire shape (`app/voice/[id]/
+ * voice-room.tsx` declares one deliberately) can still consume THIS
+ * implementation instead of growing a second one.
+ */
+export interface EpisodeSource {
+  episode_binding?: { episode: string } | null;
+  metadata?: Record<string, unknown>;
+  project_path?: string | null;
+  pwd?: string | null;
 }
 
 /** The wheel node id for an episode folder. */
@@ -53,12 +72,20 @@ export function episodeFromPath(candidate: string | null | undefined): string | 
  * `null` with binding `none` is the honest answer for 93 of the 100 records that
  * existed on 2026-08-04 — not a failure, and not something to guess around.
  */
-export function episodeOf(message: VoiceMessage): EpisodeReading {
+export function episodeOf(message: EpisodeSource): EpisodeReading {
+  // 1 — the top-level binding, server-stamped, not caller-overridable.
+  const bound = message.episode_binding?.episode;
+  if (typeof bound === "string" && bound.trim()) {
+    return { episode: episodeFolderOf(bound.trim()), binding: "declared" };
+  }
+
+  // 2 — the metadata key the 41 pre-#604 records carry. Read, never rewritten.
   const declared = message.metadata?.[EPISODE_METADATA_KEY];
   if (typeof declared === "string" && declared.trim()) {
     return { episode: episodeFolderOf(declared.trim()), binding: "declared" };
   }
 
+  // 3 — recognition of a folder-shaped path segment.
   const fromPath =
     episodeFromPath(message.project_path) ?? episodeFromPath(message.pwd ?? null);
   if (fromPath) return { episode: fromPath, binding: "path" };

@@ -51,6 +51,7 @@ export {
   foldersForEpisodeNumber,
   type EpisodeBinding,
   type EpisodeReading,
+  type EpisodeSource,
 } from "./episode.js";
 
 export {

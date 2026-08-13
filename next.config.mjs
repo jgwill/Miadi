@@ -12,6 +12,17 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  experimental: {
+    // Let the webpack pass resolve the `.js` specifiers inside
+    // @miadi/voice-client's SOURCE (its internal imports carry explicit `.js`
+    // for its dist/ESM story). This is the exact seam the publish route's
+    // header comment names as unset — set now so the app can consume
+    // `episodeOf`/`episodeVoices` from the package instead of re-implementing
+    // the binding rule (jgwill/Miadi#604). `.js` still resolves to real .js
+    // first; only a miss falls through to .ts. Turbopack resolves the TS
+    // `.js`→`.ts` convention natively and ignores this key.
+    extensionAlias: { '.js': ['.js', '.ts'] },
+  },
   images: {
     unoptimized: true,
   },

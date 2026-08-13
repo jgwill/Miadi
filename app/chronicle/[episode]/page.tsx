@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { getManifest } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
-import { getEpisodeRoom } from "../lib/episodeRoom"
+import { getEpisodeRoom, getVoicedEpisodes } from "../lib/episodeRoom"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -27,7 +27,7 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
   if (!room) notFound()
 
   const manifest = await getManifest()
-  const enriched = enrichManifest(manifest)
+  const enriched = enrichManifest(manifest, await getVoicedEpisodes())
   let entry: ChronicleEntryView | undefined = enriched.find((e) => e.name === episode)
 
   // Some folders on disk are not catalogued (no parseable number). Still render

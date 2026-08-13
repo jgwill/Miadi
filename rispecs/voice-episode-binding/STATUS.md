@@ -1,10 +1,14 @@
 # Voice–Episode Binding — STATUS
 
-**Status**: 📝 Specified — no binding code exists
-**Last Updated**: 2026-08-04
+**Status**: 🔨 Partially built — the binding record, the read path, and the
+playback projection exist (jgwill/Miadi#604); the resolver ladder, the
+enforcement modes, and the durable `voices:` half do not
+**Last Updated**: 2026-08-13
 **Spec**: `voice-episode-binding.spec.md`
 **Measured against**: live `miadi-server` (systemd, port 3335, next-server
-16.2.12), live KV ledger, `/srv/miadi/episodes` at `dab89a9`, all 2026-08-04
+16.2.12), live KV ledger (147 records), `/srv/miadi/episodes`, 2026-08-13.
+The #604 changes are measured against the working tree; the running server
+answers for the pre-#604 build until redeployed.
 
 ---
 
@@ -36,22 +40,47 @@
 
 ---
 
+## What #604 built (2026-08-13)
+
+- **`episode_binding` exists** — a top-level field on `VoiceMessage`
+  (`packages/voice/src/types.ts`), shaped exactly as § The Binding Record
+  rules, stamped by `produce()` OUTSIDE the caller-metadata spread, written as
+  an explicit `null` when unbound. Documented in
+  `schemas/voice-message.schema.json` the way `origin` was. The 147 records
+  that predate it carry none; the 41 with `metadata.episode` are backfill-READ
+  by `episodeOf` (binding → metadata → path), never backfill-written.
+- **`/api/voice/publish` takes `episode`** — folder-shape validated, refused
+  with 400 when mis-shaped, stored both as `metadata.episode` (compatibility)
+  and as the stamped `episode_binding` (`method: explicit-ref`,
+  `attested: declared` — enforcement table row 1).
+- **An episode-scoped read exists** — `GET /api/voice/messages?episode=<folder>`
+  answers the ledger half of the playback projection (`voices[]` +
+  `unplayable[]`, corpus-discriminated) by calling voice-client's
+  `filterByEpisode`; the unscoped call is byte-compatible with the old route.
+- **The chronicle room is the playback projection** —
+  `app/chronicle/lib/episodeRoom.ts` merges bound ledger voices into
+  `audioTracks` at one point, each entry naming its corpus; a bound-but-
+  unservable voice renders as an explicit unplayable entry with its reason.
+- **`/voice` has an episode dimension** — the card and `/voice/<id>` render an
+  episode chip when a binding resolves, and nothing when it does not.
+- **A record-level resolver exists** — `voice_resolve_episode`
+  (`packages/voice-mcp`) answers explicit-ref / record-binding / cwd, and
+  refuses to guess beyond them.
+
 ## What is still not built
 
-- **`episode_binding` does not exist.** The union of top-level keys across all
-  100 live ledger records is `audio_file, id, lang, listened, metadata, origin,
-  persona, project_path, pwd, source, text, timestamp`. No `episode`, no
-  `episode_id`, and none of the four `metadata` keys (`plan_pane_id`,
-  `review_pack_id`, `source_session_id`, `voice`) is one.
-- **No enforcement of any kind.** `produce()` never asks about an episode;
-  `/api/voice/publish` has no episode parameter. Mode `off` is the only mode that
-  exists, and it exists by absence.
-- **No resolver.** Nothing answers "which episode am I inside?"
-- **No committed voice manifest.** No `voices:` key anywhere; the durable half of
-  the spoken corpus does not exist.
-- **No episode surface for spoken voices.** `/voice` is a flat reverse-chronological
-  feed of all 100; `/voice/<id>` is a reply room. Neither has an episode dimension.
+- **The ranked resolver ladder in `produce()`.** Publishing consults no
+  resolvers; only a caller-named episode binds. `session-origin`, `cwd`,
+  `wheel-search` and inheritance (§ Discovery resolution order) are unwritten.
+- **Enforcement modes.** `MIADI_VOICE_REQUIRE_EPISODE` does not exist; mode
+  `off` is still the only mode, now by explicit `null` rather than by absence.
+- **No committed voice manifest.** No `voices:` key anywhere; the durable half
+  of the spoken corpus (spec:246-291) does not exist. Its own issue.
+- **No promotion path.** Spoken → composed (spec:527-545) remains a human
+  commit with no tooling. Its own issue.
 - **No `.m4a` playback.** 20 tracked files, no route serves the extension.
+- **Nested folder audio still 404s.** The bare-filename constraint stands; the
+  92 stranded files remain stranded.
 
 ---
 

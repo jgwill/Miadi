@@ -148,8 +148,18 @@ function resolveRelation(
   return view
 }
 
-/** Build a whole-catalog enrichment: every entry as a serializable view model. */
-export function enrichManifest(manifest: ChronicleManifest): ChronicleEntryView[] {
+/**
+ * Build a whole-catalog enrichment: every entry as a serializable view model.
+ *
+ * `voiced` is the set of episode folders that actually hold a voice — folder
+ * audio or a bound ledger record — computed server-side by
+ * `getVoicedEpisodes()` (`lib/episodeRoom.ts`). This module stays pure: the
+ * set is observed elsewhere and handed in.
+ */
+export function enrichManifest(
+  manifest: ChronicleManifest,
+  voiced?: ReadonlySet<string>,
+): ChronicleEntryView[] {
   const byNumber = new Map<number, EpisodeManifestEntry[]>()
   const bySlug = new Map<string, EpisodeManifestEntry>()
   const byName = new Map<string, EpisodeManifestEntry>()
@@ -163,7 +173,7 @@ export function enrichManifest(manifest: ChronicleManifest): ChronicleEntryView[
     byName.set(e.name, e)
   }
 
-  return manifest.episodes.map((entry) => enrichEntry(entry, byNumber, bySlug, byName))
+  return manifest.episodes.map((entry) => enrichEntry(entry, byNumber, bySlug, byName, voiced))
 }
 
 export function enrichEntry(
@@ -171,6 +181,7 @@ export function enrichEntry(
   byNumber: Map<number, EpisodeManifestEntry[]>,
   bySlug: Map<string, EpisodeManifestEntry>,
   byName: Map<string, EpisodeManifestEntry>,
+  voiced?: ReadonlySet<string>,
 ): ChronicleEntryView {
   const title = entry.title ?? titleFromSlug(entry.slug) ?? entry.name
   const type = entry.type
@@ -186,10 +197,12 @@ export function enrichEntry(
     status: entry.status,
     type,
     structured: entry.structured,
-    // A structured episode with audio artifacts is common; we cannot see files
-    // here, so this is a soft hint the room confirms. Structured episodes almost
-    // always carry a voiced form.
-    hasAudioHint: entry.structured,
+    // Voices that exist, not the presence of an `episode.yaml` — this used to
+    // equal `entry.structured`, which made episode 323 count as "voiced" in
+    // the Explorer header while its room showed no voice at all
+    // (jgwill/Miadi#604). Callers that render the signal pass the observed
+    // set; without one the honest default is "not claimed".
+    hasAudioHint: voiced?.has(entry.name) ?? false,
     direction: inferDirection(entry),
     theme: inferTheme(entry),
     arc: inferArc(entry),
