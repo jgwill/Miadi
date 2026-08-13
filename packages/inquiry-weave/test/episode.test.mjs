@@ -8,6 +8,9 @@ import {
   parseEpisodeName,
   resolveEpisode,
   scaffoldEpisode,
+  episodeManifestPath,
+  hasEpisodeManifest,
+  missingManifestRemedy,
 } from "../dist/index.js"
 import { makeEpisode, makeRoots } from "./fixtures.mjs"
 
@@ -77,4 +80,27 @@ test("scaffoldEpisode creates dir, minimal episode.yaml, inquiry/, padded number
   assert.match(yaml, /episode: 7/)
   assert.match(yaml, /series: miadi-chronicle/)
   assert.match(yaml, /status: scaffold/)
+})
+
+test("resolution and the manifest are two different questions", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  // A folder made by hand: it resolves by name and holds the number, and it
+  // carries no manifest — which is exactly how episodes went invisible.
+  const dir = await makeEpisode(roots.chronicleRoot, "2026-06-19-episode-067-renaud-meeting")
+  const identity = await resolveEpisode(roots.chronicleRoot, "67")
+  assert.equal(identity.number, 67)
+  assert.equal(hasEpisodeManifest(identity.dir), false)
+  assert.equal(episodeManifestPath(dir), join(dir, "episode.yaml"))
+
+  const withManifest = await makeEpisode(roots.chronicleRoot, "2026-05-04-episode-001-portal", {
+    episodeYaml: "episode: 1\n",
+  })
+  assert.equal(hasEpisodeManifest(withManifest), true)
+})
+
+test("the missing-manifest remedy names the repair, not just the absence", () => {
+  const message = missingManifestRemedy("/chronicle/2026-06-19-episode-067-renaud-meeting")
+  assert.match(message, /episode\.yaml is missing/)
+  assert.match(message, /mkepisode --adopt/)
 })

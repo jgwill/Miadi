@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
+import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
 
@@ -177,4 +177,39 @@ test("derives an episode slug without repeating the episode number", () => {
   assert.equal(deriveEpisodeSlug("ep097-ceremony-agent-skills"), "ceremony-agent-skills")
   assert.equal(deriveEpisodeSlug("111-pi-coding-agent-ilex-mut4ep099-075"), "pi-coding-agent-ilex-mut4ep099-075")
   assert.equal(deriveEpisodeSlug("guillaume-journal-personnel"), "guillaume-journal-personnel")
+})
+
+test("relating to a manifest-less folder seeds its identity, not provenance alone", async () => {
+  const roots = await setup()
+  // A folder born by hand: it resolves by number and carries no episode.yaml.
+  const orphan = join(roots.chronicleRoot, "2026-06-19-episode-067-renaud-meeting")
+  await mkdir(orphan, { recursive: true })
+
+  const result = await weaveComposition({ ...baseOptions(roots), number: 67 })
+
+  assert.equal(result.episodeCreated, false)
+  assert.equal(result.episode.dir, orphan)
+  const manifest = parse(await readFile(join(orphan, "episode.yaml"), "utf8"))
+  // Without identity the manifest is unreadable by the wheel and /chronicle,
+  // while still counting as "has a manifest" everywhere that only checks presence.
+  assert.equal(manifest.episode, 67)
+  assert.equal(manifest.slug, "renaud-meeting")
+  assert.equal(manifest.date, "2026-06-19")
+  assert.equal(manifest.series, "miadi-chronicle")
+  assert.equal(manifest.status, "vessel")
+  assert.ok(manifest.source_composition)
+})
+
+test("an authored manifest keeps every field it already carried", async () => {
+  const roots = await setup()
+  const first = await weaveComposition({ ...baseOptions(roots), number: 250 })
+  const manifestPath = join(first.episode.dir, "episode.yaml")
+  const before = parse(await readFile(manifestPath, "utf8"))
+
+  await weaveComposition({ ...baseOptions(roots), number: 250 })
+
+  const after = parse(await readFile(manifestPath, "utf8"))
+  assert.equal(after.episode, before.episode)
+  assert.equal(after.title, before.title)
+  assert.equal(after.status, before.status)
 })

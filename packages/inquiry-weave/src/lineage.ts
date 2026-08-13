@@ -23,7 +23,9 @@
 
 import { readFile, writeFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
+import { dirname } from "node:path"
 import { isMap, isSeq, parseDocument } from "yaml"
+import { missingManifestRemedy } from "./episode.js"
 
 export class LineageError extends Error {}
 
@@ -113,9 +115,9 @@ export async function appendLineageEdge(
     throw new LineageError("a lineage edge needs a target episode number or path")
   }
   if (!existsSync(input.episodeYamlPath)) {
-    throw new LineageError(
-      `episode.yaml not found: ${input.episodeYamlPath} — author edits an existing manifest only`,
-    )
+    // Author edits an existing manifest only — but a missing one is now
+    // repairable, so say how rather than leaving the caller at a dead end.
+    throw new LineageError(missingManifestRemedy(dirname(input.episodeYamlPath)))
   }
 
   const before = await readFile(input.episodeYamlPath, "utf8")

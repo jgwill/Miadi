@@ -1,7 +1,7 @@
 {
   "name": "@miadi/composition-to-episode",
-  "version": "0.1.4",
-  "description": "The migration weaver \u2014 transitional, strangler-era tooling. Reads a legacy gmtermux composition folder and weaves its provenance into a miadi-chronicle episode; never rewrites a composition, never invents an episode number, marks every projection canonical:false.",
+  "version": "0.1.5",
+  "description": "The migration weaver — transitional, strangler-era tooling. Reads a legacy gmtermux composition folder and weaves its provenance into a miadi-chronicle episode; never rewrites a composition, never invents an episode number, marks every projection canonical:false.",
   "publishConfig": {
     "access": "public"
   },

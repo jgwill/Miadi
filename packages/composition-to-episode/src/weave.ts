@@ -138,7 +138,7 @@ export async function weaveComposition(
   })
   diagnostics.push(...relation.diagnostics)
 
-  await applyEpisodeOverlay(episode.dir, overlay, diagnostics)
+  await applyEpisodeOverlay(episode, overlay, diagnostics)
 
   return {
     composition,
@@ -227,13 +227,14 @@ export function deriveEpisodeSlug(compositionSlug: string): string {
  * other key is left exactly as found, including ones we would have written.
  */
 async function applyEpisodeOverlay(
-  episodeDir: string,
+  episode: EpisodeIdentity,
   overlay: EpisodeOverlay,
   diagnostics: string[],
 ): Promise<void> {
-  const manifestPath = join(episodeDir, "episode.yaml")
+  const manifestPath = join(episode.dir, "episode.yaml")
 
   let manifest: Record<string, unknown> = {}
+  let manifestExisted = true
   try {
     const parsed = parse(await readFile(manifestPath, "utf8"))
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
@@ -242,7 +243,30 @@ async function applyEpisodeOverlay(
       diagnostics.push("episode.yaml is not a mapping; composition provenance appended fresh.")
     }
   } catch {
-    diagnostics.push("episode.yaml not found; composition provenance written into a new manifest.")
+    manifestExisted = false
+    diagnostics.push(
+      "episode.yaml not found; the episode's identity was seeded before the composition provenance " +
+        "(a manifest carrying only provenance is unreadable by the medicine wheel and /chronicle).",
+    )
+  }
+
+  // Identity before provenance. Writing source_composition into a folder with
+  // no manifest used to produce a file with no episode/title/slug/date at all —
+  // which reads as "has a manifest" to every checker while remaining invisible
+  // to the wheel and to /chronicle, and blocks `mkepisode --adopt` from ever
+  // repairing it. Seed only what is absent; never overwrite what was authored.
+  if (!manifestExisted || manifest.episode === undefined) {
+    const identity: Record<string, unknown> = {
+      episode: episode.number,
+      title: episode.slug ?? episode.name,
+      slug: episode.slug,
+      date: episode.date,
+      series: "miadi-chronicle",
+      status: "vessel",
+    }
+    for (const [key, value] of Object.entries(identity)) {
+      if (value !== undefined && manifest[key] === undefined) manifest[key] = value
+    }
   }
 
   manifest.source_composition = overlay.source_composition

@@ -97,6 +97,39 @@ export async function resolveEpisode(
   throw new EpisodeResolutionError(`episode not found: ${ref} (looked under ${chronicleRoot})`)
 }
 
+export const EPISODE_MANIFEST_BASENAME = "episode.yaml"
+
+/** Where an episode's manifest lives. Resolution is by directory; this is the file. */
+export function episodeManifestPath(episodeDir: string): string {
+  return join(episodeDir, EPISODE_MANIFEST_BASENAME)
+}
+
+/**
+ * Whether an episode directory carries its manifest.
+ *
+ * resolveEpisode() answers by DIRECTORY NAME alone, so a folder made by hand
+ * resolves — and holds its number — while every reader downstream (register,
+ * lineage, medicine-wheel, app/chronicle) reads the manifest and finds nothing.
+ * Consumers that need the manifest must ask this separately; the two questions
+ * are not the same question.
+ */
+export function hasEpisodeManifest(episodeDir: string): boolean {
+  return existsSync(episodeManifestPath(episodeDir))
+}
+
+/**
+ * The repair sentence, in one place so every consumer says it identically.
+ * `mkepisode --adopt` (passages >= 0.2.0) writes the missing manifest in place,
+ * keeping the directory's own date, number and slug.
+ */
+export function missingManifestRemedy(episodeDir: string): string {
+  return (
+    `${episodeManifestPath(episodeDir)} is missing — the directory resolves by name but carries no manifest, ` +
+    `so it is invisible to register, lineage, the medicine wheel and /chronicle. ` +
+    `Give it one in place with: mkepisode --adopt -n <number> -t <title> -g <goal> -r <reference>`
+  )
+}
+
 /** Max existing episode number + 1 — the only safe rule given wild duplicates. */
 export async function allocateEpisodeNumber(chronicleRoot: string): Promise<number> {
   let max = 0

@@ -187,7 +187,12 @@ test("refuses a missing file, empty relation, and a target with no episode or pa
       target: { episode: 44 },
       relation: "x",
     }),
-    (error) => error instanceof LineageError && /not found/.test(error.message),
+    // A missing manifest is repairable now, so the refusal must name the repair
+    // rather than leaving the caller at a dead end.
+    (error) =>
+      error instanceof LineageError &&
+      /is missing/.test(error.message) &&
+      /mkepisode --adopt/.test(error.message),
   )
   await assert.rejects(
     appendLineageEdge({ episodeYamlPath: path, field: "relates_to", target: { episode: 44 }, relation: "  " }),
