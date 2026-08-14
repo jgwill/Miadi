@@ -691,7 +691,7 @@ importers:
   packages/hooks-gateway:
     dependencies:
       '@miadi/hooks-core':
-        specifier: 0.5.0
+        specifier: ^0.5.0
         version: 0.5.0
     devDependencies:
       '@types/node':
@@ -751,10 +751,10 @@ importers:
   packages/plan-insight:
     dependencies:
       '@miadi/episodic-memory-schema':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: ^0.7.1
+        version: 0.7.1
       '@miadi/hooks-core':
-        specifier: 0.5.0
+        specifier: ^0.5.0
         version: 0.5.0
     devDependencies:
       '@types/node':
@@ -2601,9 +2601,6 @@ packages:
   '@miadi/composition@0.1.4':
     resolution: {integrity: sha512-JPiMGFr6WfUIQGfY+B123vmZGD8l9z9+citDP+wd9CaqY1iw6K6d31eBGcIFJgicyMXa0UKrp1qymDk0d2eGKQ==}
     hasBin: true
-
-  '@miadi/episodic-memory-schema@0.2.0':
-    resolution: {integrity: sha512-u+SnkV8717BARniBoL6PTByqlSDj/vM91WqRge7MC6Tbv104q1wYVoGvMA6AGPooRdqsBXtihIHnelkdhEkTPQ==}
 
   '@miadi/episodic-memory-schema@0.6.2':
     resolution: {integrity: sha512-z7pSccllocCCqe8GaMY1/lWphNU6nDmXe1tr+TZvaxixLI3aBppoZmfs+qkMbHz03tQzo+6ZZKiktedLnmB12g==}
@@ -10498,8 +10495,6 @@ snapshots:
       '@miadi/episodic-memory-schema': 0.7.1
       '@miadi/inquiry-weave': 0.6.3
       yaml: 2.9.0
-
-  '@miadi/episodic-memory-schema@0.2.0': {}
 
   '@miadi/episodic-memory-schema@0.6.2': {}
 
