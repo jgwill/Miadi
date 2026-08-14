@@ -20,9 +20,17 @@
 
 ---
 
-# Miadi-18: The Narrative Computing Hub 🌀
+# Miadi — a relational software factory
 
-> **Creative Orientation Statement**: This platform enables creators to manifest a living narrative of their work, transforming fragmented development events into a continuous stream of collective wisdom through three interconnected universes.
+> **Film-media as knowledge practice.** Miadi manufactures software through
+> relations — between humans, agent seats, structural tension charts, and
+> chronicle episodes — and its first product line is film-media: synopsis,
+> animation, and musical composition as ways of knowing (Episode 300).
+>
+> **The chronicle is its episodic memory.** Every episode born at
+> `$MIADI_CHRONICLE_ROOT` (/srv/miadi/episodes/miadi-chronicle) is a unit of
+> memory the factory reads back, relates, and builds from — born with
+> `mkepisode`, woven with `inquiry-weave`, registered in the medicine wheel.
 
 ## 🎯 Creative Intent
 
