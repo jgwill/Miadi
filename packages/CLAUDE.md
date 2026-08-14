@@ -73,6 +73,24 @@ Publish leaf-first, and let `verify-published-deps.mjs` confirm it.
 `npm i -g passages @miadi/voice-mcp @miadi/inquiry-weave @miadi/plan-insight` for everyone.
 0.3.3 is deprecated on npm; 0.4.0 is the clean release. Ref jgwill/Miadi#467.)*
 
+### Ranges rot silently — check for drift, not just breakage
+
+`verify-published-deps.mjs` also reports **drift**: a published range that can never reach the
+newest published version of a first-party sibling. Nothing errors; consumers just quietly get
+years-old halves. `miadi@2.0.3` shipped `@miadi/inquiry-weave@^0.2.0` and `passages@^0.1.3`
+while 0.6.9 and 0.2.2 were live — `npm i -g miadi` installed a stack nobody had run together
+since. Fixed in 2.0.4. Run the audit after any publish round, and treat a ⚠ line as work:
+
+```bash
+node scripts/ops/verify-published-deps.mjs           # ⚠ drift is reported, exit 0
+node scripts/ops/verify-published-deps.mjs --strict  # drift fails the run too
+```
+
+`packages/miadi/js` is a **meta-package** — no code, only the family it pulls in. Its ranges
+are the version of the stack a user actually receives, so they track what is *published*, not
+what is local (`@miadi/hermes-conductor` is locally 0.2.0 but published 0.1.2 — the umbrella
+must say `^0.1.2`).
+
 **When a global install fails right after a publish**, first suspect npm's cached packument —
 `npm i <pkgs> --prefer-online` re-resolves against the registry. A stale packument reproduces
 the *old* error for minutes after the fix is live.

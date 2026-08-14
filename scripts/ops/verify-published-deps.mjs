@@ -46,30 +46,96 @@ async function fetchJson(url) {
   return res.json();
 }
 
-const names = process.argv.slice(2).length ? process.argv.slice(2) : localManifests();
+// Range satisfaction, limited to the shapes first-party manifests actually use:
+// "1.2.3", "^1.2.3", and unions of those ("^0.5.1 || ^0.6.0"). Anything else
+// returns null — unknown means silent, never a false accusation.
+function satisfies(version, range) {
+  const parse = (v) => {
+    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  };
+  const target = parse(version);
+  if (!target) return null;
+  const gte = (a, b) => {
+    for (let i = 0; i < 3; i += 1) {
+      if (a[i] !== b[i]) return a[i] > b[i];
+    }
+    return true;
+  };
+  let known = false;
+  for (const clause of range.split('||').map((c) => c.trim())) {
+    const caret = clause.startsWith('^');
+    const base = parse(caret ? clause.slice(1) : clause);
+    if (!base) continue;
+    known = true;
+    if (!caret) {
+      if (base.every((n, i) => n === target[i])) return true;
+      continue;
+    }
+    // npm caret: the leftmost non-zero field is held fixed. ^0.0.3 means 0.0.3.
+    const fixed = base[0] !== 0 ? 0 : base[1] !== 0 ? 1 : 2;
+    const samePrefix = base.slice(0, fixed + 1).every((n, i) => n === target[i]);
+    if (samePrefix && gte(target, base)) return true;
+  }
+  return known ? false : null;
+}
+
+const strict = process.argv.includes('--strict');
+const argNames = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const firstParty = new Set(localManifests());
+const names = argNames.length ? argNames : [...firstParty];
 const problems = [];
+const drift = [];
+const latestOf = new Map();
 let checked = 0;
 
-for (const name of names.sort()) {
+async function latest(name) {
+  if (!latestOf.has(name)) {
+    const meta = await fetchJson(`https://registry.npmjs.org/${name.replace('/', '%2f')}/latest`);
+    latestOf.set(name, meta?.version ?? null);
+  }
+  return latestOf.get(name);
+}
+
+for (const name of [...names].sort()) {
   const meta = await fetchJson(`https://registry.npmjs.org/${name.replace('/', '%2f')}/latest`);
   if (!meta) continue; // never published — nothing to audit
+  latestOf.set(name, meta.version);
   checked += 1;
   const deps = { ...(meta.dependencies ?? {}), ...(meta.optionalDependencies ?? {}) };
   for (const [dep, range] of Object.entries(deps)) {
-    if (typeof range === 'string' && range.startsWith('workspace:')) {
+    if (typeof range !== 'string') continue;
+    if (range.startsWith('workspace:')) {
       problems.push(`${name}@${meta.version} → ${dep}="${range}" (unrewritten workspace protocol)`);
       continue;
     }
-    if (/^\d+\.\d+\.\d+/.test(range)) {
+    if (/^\d+\.\d+\.\d+$/.test(range)) {
       const exact = await fetchJson(`https://registry.npmjs.org/${dep.replace('/', '%2f')}/${range}`);
-      if (!exact) problems.push(`${name}@${meta.version} → ${dep}="${range}" (version not on registry)`);
+      if (!exact) {
+        problems.push(`${name}@${meta.version} → ${dep}="${range}" (version not on registry)`);
+        continue;
+      }
+    }
+    // Drift: a first-party dependency whose newest published version this
+    // range can never reach. Consumers silently get years-old halves.
+    if (!firstParty.has(dep)) continue;
+    const newest = await latest(dep);
+    if (!newest) continue;
+    if (satisfies(newest, range) === false) {
+      drift.push(`${name}@${meta.version} → ${dep}="${range}" cannot reach ${dep}@${newest}`);
     }
   }
 }
 
+if (drift.length > 0) {
+  console.log(`⚠ ${drift.length} first-party range(s) behind what is published:`);
+  for (const d of drift) console.log(`  ${d}`);
+  console.log('  Widen the range, bump the package, republish. Leaf packages first.\n');
+}
+
 if (problems.length === 0) {
   console.log(`✓ ${checked} published package(s) clean — no workspace: ranges, no missing pins.`);
-  process.exit(0);
+  process.exit(drift.length > 0 && strict ? 1 : 0);
 }
 
 console.error(`✗ ${problems.length} published manifest problem(s):`);

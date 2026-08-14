@@ -241,15 +241,77 @@ test("a declared binding wins, a path is recognised, and neither is invented", (
   });
 });
 
+test("the top-level episode_binding is read first — the spec's home for the binding", () => {
+  // jgwill/Miadi#604: episode_binding → metadata.episode → path, in that order.
+  const binding = {
+    schemaVersion: 1 as const,
+    episode: EPISODE,
+    nodeId: `chronicle:${EPISODE}`,
+    method: "explicit-ref" as const,
+    reason: `caller named episode "${EPISODE}" at publish; folder shape validated by the route`,
+    attested: "declared" as const,
+    boundAt: "2026-08-13T17:00:00.000Z",
+  };
+
+  assert.deepEqual(episodeOf(message({ episode_binding: binding })), {
+    episode: EPISODE,
+    binding: "declared",
+  });
+
+  // The top-level field wins over a disagreeing metadata key: metadata is the
+  // caller-influenced bag, episode_binding is the server's stamp.
+  assert.deepEqual(
+    episodeOf(
+      message({
+        episode_binding: binding,
+        metadata: { [EPISODE_METADATA_KEY]: "2026-01-01-episode-1-elsewhere" },
+      }),
+    ),
+    { episode: EPISODE, binding: "declared" },
+  );
+});
+
+test("an explicit null binding does not erase the older readings", () => {
+  // Today's null means "the caller named nothing" — the resolvers do not run at
+  // publish time yet — so the 41 metadata records and the path recognition must
+  // keep resolving underneath it. No migration, backfill-READ only.
+  assert.deepEqual(
+    episodeOf(message({ episode_binding: null, metadata: { [EPISODE_METADATA_KEY]: EPISODE } })),
+    { episode: EPISODE, binding: "declared" },
+  );
+  assert.deepEqual(
+    episodeOf(
+      message({ episode_binding: null, pwd: `/srv/miadi/episodes/miadi-chronicle/${EPISODE}` }),
+    ),
+    { episode: EPISODE, binding: "path" },
+  );
+  assert.deepEqual(episodeOf(message({ episode_binding: null })), {
+    episode: null,
+    binding: "none",
+  });
+});
+
 test("filtering by episode keeps only what is actually bound", () => {
   const bound = message({ id: "a", metadata: { [EPISODE_METADATA_KEY]: EPISODE } });
   const byPath = message({ id: "b", pwd: `/srv/miadi/episodes/miadi-chronicle/${EPISODE}` });
   const other = message({ id: "c", metadata: { [EPISODE_METADATA_KEY]: "2026-01-01-episode-1-x" } });
   const unbound = message({ id: "d" });
+  const topLevel = message({
+    id: "e",
+    episode_binding: {
+      schemaVersion: 1,
+      episode: EPISODE,
+      nodeId: `chronicle:${EPISODE}`,
+      method: "explicit-ref",
+      reason: "caller named it",
+      attested: "declared",
+      boundAt: "2026-08-13T17:00:00.000Z",
+    },
+  });
 
   assert.deepEqual(
-    filterByEpisode([bound, byPath, other, unbound], EPISODE).map((m) => m.id),
-    ["a", "b"],
+    filterByEpisode([bound, byPath, other, unbound, topLevel], EPISODE).map((m) => m.id),
+    ["a", "b", "e"],
   );
 });
 

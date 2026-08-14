@@ -1,6 +1,6 @@
 {
   "name": "miadi",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "A software factory for producing relational movies",
   "main": "index.js",
   "scripts": {
@@ -13,15 +13,15 @@
   "dependencies": {
     "@miadi/a2a-contracts": "^0.1.1",
     "@miadi/agent-pi": "^2.0.0",
-    "@miadi/episodic-memory-schema": "^0.2.0",
-    "@miadi/hermes-conductor": "^0.1.0",
+    "@miadi/episodic-memory-schema": "^0.7.1",
+    "@miadi/hermes-conductor": "^0.1.2",
     "@miadi/hooks-core": "^0.5.0",
     "@miadi/hooks-gateway": "^0.1.0",
-    "@miadi/inquiry-weave": "^0.2.0",
-    "@miadi/mcp": "^1.4.12",
-    "@miadi/plan-insight": "^0.3.1",
-    "@miadi/tide": "^0.3.0",
-    "@miadi/tide-contract": "^0.2.1",
-    "passages": "^0.1.3"
+    "@miadi/inquiry-weave": "^0.6.9",
+    "@miadi/mcp": "^1.4.13",
+    "@miadi/plan-insight": "^0.3.2",
+    "@miadi/tide": "^0.4.0",
+    "@miadi/tide-contract": "^0.3.0",
+    "passages": "^0.2.2"
   }
 }

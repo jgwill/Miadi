@@ -32,7 +32,7 @@
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
-    "@miadi/hooks-core": "0.5.0"
+    "@miadi/hooks-core": "^0.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
