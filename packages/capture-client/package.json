@@ -25,7 +25,7 @@
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
     "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
     "test": "npm run build && node --test test/*.test.mjs",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
   },
   "dependencies": {
     "@miadi/capture": "workspace:^0.1.0"

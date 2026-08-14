@@ -26,7 +26,7 @@
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
     "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
     "start": "node dist/index.js",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
     "@miadi/voice": "workspace:*",

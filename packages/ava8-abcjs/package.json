@@ -24,7 +24,7 @@
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
     "test": "npm run build && node --test test/*.test.mjs",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
     "@miadi/ava8-core": "workspace:*",

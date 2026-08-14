@@ -38,6 +38,45 @@ Packages are shared contracts, not app utilities. Breaking a type or export here
 - `ava8-react` is the first package here to ship React components — `react`/`react-dom` are peerDependencies there and it sits behind the `@miadi/ava8` `./react` subpath, so node-only consumers install no React
 - Package dependencies must be grounded in sibling `package.json` files. Inspect `../*/package.json` before adding dependencies, use real `@miadi/*` names, prefer `workspace:*` for local packages, and update `pnpm-lock.yaml` with verification.
 
+## Publishing — `pnpm publish`, never `npm publish`
+
+Any package here that keeps `workspace:*` ranges (grep them: `grep -l '"workspace:' packages/*/package.json`)
+**must** be published with pnpm, from the package directory:
+
+```bash
+cd packages/<pkg>
+pnpm publish --access public --no-git-checks
+node ../../scripts/ops/verify-published-deps.mjs   # registry says clean?
+```
+
+pnpm rewrites `workspace:*` into the sibling's real version at pack time. `npm publish`
+ships the literal string, and every consumer then dies at install:
+
+```
+npm error code EUNSUPPORTEDPROTOCOL
+npm error Unsupported URL Type "workspace:": workspace:*
+```
+
+Two guards now exist so this cannot be shipped again by hand:
+
+- `scripts/ops/guard-workspace-publish.mjs` — wired as the first clause of `prepublishOnly`
+  in every workspace-protocol package. It aborts `npm publish` and passes under pnpm.
+- `scripts/ops/verify-published-deps.mjs` — audits what is *already* on the registry
+  (workspace ranges + pinned versions that do not exist). Run it after every publish round.
+
+**Before a sibling is rewritten, it must exist on the registry at that version.** pnpm writes
+the *local* version number: publishing `@miadi/voice-mcp` while `@miadi/voice` is locally
+0.3.2 but only 0.3.1 is published produces a tarball pointing at a version nobody can install.
+Publish leaf-first, and let `verify-published-deps.mjs` confirm it.
+
+*(Earned 2026-08-14 — `@miadi/voice-mcp@0.3.3` shipped `workspace:*`, breaking
+`npm i -g passages @miadi/voice-mcp @miadi/inquiry-weave @miadi/plan-insight` for everyone.
+0.3.3 is deprecated on npm; 0.4.0 is the clean release. Ref jgwill/Miadi#467.)*
+
+**When a global install fails right after a publish**, first suspect npm's cached packument —
+`npm i <pkgs> --prefer-online` re-resolves against the registry. A stale packument reproduces
+the *old* error for minutes after the fix is live.
+
 ## The chronicle→book edge — who owns which half
 
 An episode becomes an interactive book (a Twine story on the shelf). Four owners already

@@ -13,6 +13,23 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-fresh-restart.sh` | Nuclear: wipe `.next` + `node_modules`, reinstall, restart | ✗ | minutes |
 | `miadi-autostart.sh` | One-time installer: config, launcher, systemd units, ngrok, tailscale | — | — |
 | `miadi-paths.sh` | Sourced helper resolving the install prefix | — | — |
+| `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
+| `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
+
+## Publishing a package (the other direction of delivery)
+
+`miadi-refresh.sh` absorbs what other teams publish. These two protect what
+*we* publish:
+
+```bash
+cd packages/<pkg> && pnpm publish --access public --no-git-checks
+node scripts/ops/verify-published-deps.mjs
+```
+
+`pnpm publish` rewrites `workspace:*` into the sibling's real version; `npm publish`
+ships the literal string and every consumer dies on `EUNSUPPORTEDPROTOCOL`. The guard
+makes that mistake impossible by hand; the verifier catches one already on the registry.
+Full rule and history: `packages/CLAUDE.md` → *Publishing*.
 
 ## The daily refresh
 

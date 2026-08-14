@@ -72,6 +72,15 @@ changing anything in this directory.
    the last file living outside this repository is recoverable from inside it.
    Diff generated against live before assuming the cutover is safe.
 
+9. **Publishing a package is `pnpm publish`, never `npm publish`.**
+   `guard-workspace-publish.mjs` is wired into `prepublishOnly` of every
+   workspace-protocol package and aborts the npm path; run
+   `node scripts/ops/verify-published-deps.mjs` after any publish round to
+   confirm the registry copy is clean. Paid for on 2026-08-14:
+   `@miadi/voice-mcp@0.3.3` went out with raw `workspace:*` and broke
+   `npm i -g` for four packages. Rule and history: `packages/CLAUDE.md` →
+   *Publishing*.
+
 ## Ports and identity
 
 Port `3335` is the single public surface (ngrok `heartily-optimum-bobcat`,

@@ -22,6 +22,7 @@
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
     "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build",
     "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-voice-client-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && printf '{\"type\":\"module\"}' > \"$d/package.json\" && node --test \"$d\"/test/*.test.js"
   },
   "dependencies": {
