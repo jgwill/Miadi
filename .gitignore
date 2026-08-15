@@ -108,3 +108,7 @@ packages/**/*.code-workspace
 # asterion is a symlink to the standalone repo miadisabelle/asterion.
 # It lives at /workspace/repos/miadisabelle/asterion and is versioned there, not here.
 packages/asterion
+
+# Articles editor snapshots — the pre-save copy kept by app/articles/lib/articleStore.ts.
+# Local undo for the editor; git holds the durable history via the commit button.
+app/articles/.versions/

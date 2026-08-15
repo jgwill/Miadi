@@ -124,9 +124,17 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <Link href="/articles" className="text-sm text-muted-foreground hover:underline mb-4 inline-block">
-        ← Back to Articles
-      </Link>
+      <div className="flex items-center justify-between mb-4">
+        <Link href="/articles" className="text-sm text-muted-foreground hover:underline">
+          ← Back to Articles
+        </Link>
+        <Link
+          href={`/articles/${slug}/edit`}
+          className="text-sm px-3 py-1.5 rounded-lg border hover:bg-muted transition-colors"
+        >
+          ✏️ Edit
+        </Link>
+      </div>
 
       <div className={`border-l-4 ${dirClass} pl-6 mb-8`}>
         <h1 className="text-3xl font-bold mb-2">{article.title}</h1>
