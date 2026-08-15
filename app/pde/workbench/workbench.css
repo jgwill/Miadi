@@ -51,8 +51,10 @@
   --wb-fg-2: hsl(var(--foreground) / 0.82);
   --wb-fg-3: hsl(var(--muted-foreground));
   --wb-fg-4: hsl(var(--muted-foreground) / 0.72);
-  --wb-fg-inverse-1: hsl(var(--primary-foreground));
-  --wb-fg-inverse-2: hsl(var(--primary-foreground) / 0.7);
+  /* Ink for the always-dark code surfaces (JSON pane, command runner).
+     Constant in both themes — those two panes never lighten. */
+  --wb-fg-inverse-1: #fafafa;
+  --wb-fg-inverse-2: #a1a1aa;
   /* Ink that always sits on a saturated fill (direction glyphs, run pips) */
   --wb-on-color: #ffffff;
   --wb-border-1: hsl(var(--border));
@@ -139,7 +141,7 @@
 /* Titlebar */
 .wb-root .titlebar { display: flex; align-items: center; gap: var(--wb-space-5); padding: 10px var(--wb-space-5); border-bottom: 1px solid var(--wb-border-1); background: var(--wb-surface-page); }
 .wb-root .titlebar-brand { display: flex; align-items: baseline; gap: 10px; font-family: var(--wb-font-serif); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; color: var(--wb-fg-1); }
-.wb-root .titlebar-brand .glyph { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--wb-graphite-900); color: var(--wb-fg-inverse-1); font-family: var(--wb-font-serif); font-size: 13px; font-weight: 700; border-radius: var(--wb-radius-sm); transform: translateY(3px); }
+.wb-root .titlebar-brand .glyph { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; background: var(--wb-graphite-900); color: var(--wb-fg-inverse-1); font-family: var(--wb-font-serif); font-size: 13px; font-weight: 700; border-radius: var(--wb-radius-sm); transform: translateY(3px); color: hsl(var(--primary-foreground)); }
 .wb-root .titlebar-home { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--wb-fg-3); padding: 4px 8px; border-radius: var(--wb-radius-md); transition: background var(--wb-dur-fast), color var(--wb-dur-fast); }
 .wb-root .titlebar-home:hover { background: var(--wb-parchment-100); color: var(--wb-fg-1); }
 .wb-root .titlebar-brand small { font-family: var(--wb-font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-fg-3); margin-left: 4px; }
@@ -187,7 +189,7 @@
 .wb-root .sidebar-filter { display: flex; align-items: center; gap: 4px; padding: 6px 14px 8px; flex-wrap: wrap; border-bottom: 1px solid var(--wb-border-2); }
 .wb-root .sidebar-filter .label-mini { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--wb-fg-4); margin-right: 4px; }
 .wb-root .filter-chip { display: inline-flex; align-items: center; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 3px; border: 1px solid var(--wb-border-1); color: var(--wb-fg-3); background: var(--wb-surface-page); cursor: pointer; }
-.wb-root .filter-chip.active { background: var(--wb-graphite-900); border-color: var(--wb-graphite-900); color: var(--wb-fg-inverse-1); }
+.wb-root .filter-chip.active { background: var(--wb-graphite-900); border-color: var(--wb-graphite-900); color: hsl(var(--primary-foreground)); }
 .wb-root .tree { flex: 1; overflow-y: auto; padding: 6px 0 var(--wb-space-5); }
 .wb-root .tree-section-title { font-family: var(--wb-font-sans); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--wb-fg-4); padding: 12px 14px 4px; }
 .wb-root .tree-node { display: flex; align-items: center; gap: 6px; padding: 4px 14px 4px 0; font-size: 13px; color: var(--wb-fg-2); border-left: 2px solid transparent; cursor: pointer; user-select: none; position: relative; transition: background var(--wb-dur-fast); }
@@ -400,10 +402,13 @@
 .wb-root .statusbar .spacer { flex: 1; }
 
 /* Runner drawer */
-.wb-root .runner-drawer { position: absolute; right: 0; bottom: 26px; top: auto; width: 480px; max-height: 60vh; background: var(--wb-surface-code); color: var(--wb-fg-inverse-1); border-top-left-radius: var(--wb-radius-lg); box-shadow: var(--wb-shadow-3); display: flex; flex-direction: column; transform: translateY(100%); transition: transform var(--wb-dur-slow) var(--wb-ease-out); z-index: 50; }
+.wb-root .runner-drawer { position: absolute; right: 0; bottom: 26px; top: auto; width: 480px; max-height: 60vh; background: var(--wb-surface-code); color: var(--wb-fg-inverse-1); border-top-left-radius: var(--wb-radius-lg); box-shadow: var(--wb-shadow-3); display: flex; flex-direction: column; transform: translateY(calc(100% + 26px)); transition: transform var(--wb-dur-slow) var(--wb-ease-out); z-index: 50; }
 .wb-root .runner-drawer.open { transform: translateY(0); }
 .wb-root .runner-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #26262a; font-family: var(--wb-font-mono); font-size: 12px; color: #a1a1aa; }
 .wb-root .runner-head .title { color: var(--wb-fg-inverse-1); font-weight: 600; }
+/* The drawer keeps its dark ground in the light theme too, so its buttons
+   cannot borrow the light-theme hover surface. */
+.wb-root .runner-head .icon-btn:hover { background: #26262a; color: var(--wb-fg-inverse-1); }
 .wb-root .runner-head .spacer { flex: 1; }
 .wb-root .runner-body { flex: 1; padding: 12px 14px; overflow-y: auto; font-family: var(--wb-font-mono); font-size: 12px; line-height: 1.55; }
 .wb-root .runner-body .line { white-space: pre-wrap; }
