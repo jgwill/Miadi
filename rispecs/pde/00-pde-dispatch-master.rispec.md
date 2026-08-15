@@ -28,16 +28,22 @@ sitting in. Verified properties of that act:
   `pde-<uuid>.{json,md}`; children nest as folders inside the parent's folder.
   Downstream commands (`clarify`, `qmd-inquiry-decompose`, `pde-to-st`, `stc`,
   `executor`) add artifacts into that same folder.
-- **`miaco` makes no outbound HTTP calls of any kind.** Its dependency set
-  carries no HTTP client and its `dist/` contains no `fetch(`/`http`/`https`
-  call sites. `decompose run --format json` prints a completion payload to
-  stdout and stops there.
+- **`miaco`'s own code makes no outbound HTTP calls.** Its `dist/` contains no
+  `fetch(` call sites; the only `http://` literals are an engine base-URL
+  default handed to a spawned binary. (Its dependency *tree* does contain HTTP
+  clients, via a transitive dependency — but nothing in `dist/` imports that
+  dependency. The manifest and the import graph disagree, and the import graph
+  is the one that runs.) `decompose run --format json` prints a completion
+  payload to stdout and stops there.
 - **`miaco` has no knowledge of tmux, herdr, or `send-keys`.** It spawns an
   engine binary directly.
 - **`miaco` cannot create a GitHub milestone or issue.** `--child-kind
   milestone|issue` labels a folder's role in its own tree and shapes the prompt
-  handed to the engine; there is no GitHub client, no `gh issue create`, no
-  token use. `gh` appears only as an *engine alias* for GitHub Copilot.
+  handed to the engine; no GitHub client is reachable from its code. `gh`
+  appears only as a *provider alias* for GitHub Copilot. Note the narrower
+  companion truth, corrected in `03`: the milestone and issue **numbers** are
+  produced today, by Miadi's own milestone-chain surface — what no producer does
+  is write them into a folder's `meta.json`.
 
 Meanwhile Miadi already runs a mature **steering layer** that gets prompts into
 live seats — built for the STC bots, not for PDE:
@@ -146,6 +152,8 @@ folder became — with no manual step between, and every refusal legible.
 - [ ] `miaco` reports completion without Miadi polling the filesystem.
 - [ ] A root PDE of `child_kind: milestone` becomes a GitHub milestone; its `issue` children become issues under it; the numbers land back in `meta.json`.
 - [ ] Every state transition writes a ledger line; every refusal names the command a human could run instead.
+- [ ] No state can be entered that has no exit, and no ledger can be written that cannot be found by its id.
+- [ ] A seat holds one dispatch at a time.
 - [ ] Nothing above is claimed as working until it is; `STATUS.md` is the authority.
 
 ---
@@ -157,21 +165,23 @@ folder became — with no manual step between, and every refusal legible.
 **Behavior:** A dispatch advances through named states. Each transition appends
 one line to the dispatch ledger and is idempotent under retry.
 
-```
-requested → briefed → dispatched → running → decomposed → reconciled
-                 ↘ refused                        ↘ failed
-```
+| State | Meaning | Who writes it | Reachable from |
+|---|---|---|---|
+| `requested` | An envelope was accepted and validated | The dispatch surface | — (entry) |
+| `briefed` | The brief exists on disk at a path the seat can read | The dispatch surface | `requested` |
+| `dispatched` | The pointer reached the seat, was submitted, **and was read back** | The transport | `briefed` |
+| `running` | The seat reported it started work | The seat, via callback | `dispatched` |
+| `decomposed` | A `.pde/` folder exists with a parseable `meta.json` | The seat, via callback | `dispatched`, `running` |
+| `reconciled` | Miadi read the tree, validated it, attached it, indexed it | The callback receiver | `decomposed` |
+| `unreconciled` | A folder arrived and its tree does not validate | The callback receiver | `decomposed` |
+| `refused` | The dispatch did not land, with a reason and a manual command | **Any** stage before `dispatched` | `requested`, `briefed` |
+| `failed` | The seat took the work and it did not produce a tree | The seat, or the timeout | `dispatched`, `running` |
 
-| State | Meaning | Who writes it |
-|---|---|---|
-| `requested` | An envelope was accepted and validated | The dispatch surface |
-| `briefed` | The brief exists on disk at a path the seat can read | The dispatch surface |
-| `dispatched` | The pointer reached the seat and was submitted | The transport |
-| `running` | The seat reported it started work | The seat, via callback |
-| `decomposed` | A `.pde/` folder exists with a parseable `meta.json` | The seat, via callback |
-| `reconciled` | Miadi read the tree, attached it to its parent, indexed it | The callback receiver |
-| `refused` | The dispatch did not land, with a reason and a manual command | Whichever stage refused |
-| `failed` | The seat took the work and it did not produce a tree | The seat, or a timeout |
+`reconciled`, `unreconciled`, `refused` and `failed` are terminal. Every
+non-terminal state has an exit — including the timeout's, which is what makes
+silence legible rather than eternal. (An earlier draft carried an ASCII diagram
+that placed `refused` and `failed` on branches this table contradicts; the table
+is the authority and the diagram is gone.)
 
 **A dispatch that reaches `decomposed` but never `reconciled` is not done.**
 This mirrors the five-stage episode gate the chronicle already enforces: written
@@ -182,18 +192,24 @@ is not reconciled.
 
 Detailed in `01-pde-seat-dispatch.rispec.md`. In summary:
 
-| Posture | Addresses | Transport it rides | Cap | Refuses when |
-|---|---|---|---|---|
-| `named` | a configured seat by name | the logical-seat steer surface | ~6000 chars | the seat is not in the registry |
-| `pane` | one exact live pane | the pane-precise steer surface | ~2000 chars | the pane is not in the live inventory, or a human is composing in it |
-| `fresh` | a lane that does not exist yet | lane creation, then a pointer | pointer only | the workspace cannot be created, or the working directory is absent |
+Caps in this table are **verified present behaviour** of the transports. Every
+refusal listed is **desired** — none of them exists yet, in any posture.
+
+| Posture | Addresses | Transport it rides | Cap *(verified)* | Refuses when *(desired)* | Blocked on |
+|---|---|---|---|---|---|
+| `named` | a configured seat by name | the logical-seat steer surface | 6000 chars, truncating | the seat is not in the registry; the seat already holds a dispatch | **a `raw` passthrough on that transport** — today it requires an STC bot name and wraps the message in that bot's ceremony |
+| `pane` | one exact live pane | the pane-precise steer surface | 2000 chars, rejecting | the pane is not in the live inventory; a human is composing in it; it already holds a dispatch | nothing — the transport suffices |
+| `fresh` | a lane that does not exist yet | lane creation, then a pointer | pointer only | the workspace cannot be created, or the working directory is absent | nothing — **this is the honest first posture** |
 
 ### The return path
 
 Detailed in `02-pde-callback-contract.rispec.md`. In summary: the existing PDE
 webhook grows a correlation id and a lifecycle `event`, keeps its v1 body shape
 working untouched, and accepts a **dispatch-scoped credential** minted per
-dispatch rather than requiring the seat to hold a general token.
+dispatch rather than requiring the seat to hold a general token. It also closes
+something true today: that endpoint's reader tier accepts a token published into
+browser JavaScript, so the first item of work there is a tightening, not a
+feature.
 
 ### The upstream asks
 
@@ -201,18 +217,26 @@ Detailed in `03-miaco-upgrade-requirements.rispec.md`. In summary, `mia-co`
 needs three things it does not have, in this order of cheapness:
 
 1. `--on-complete <command>` — exec a local command with the completion JSON on
-   stdin. Needs no HTTP client; a one-line hook does the POST.
+   stdin. Needs no HTTP client; a one-line hook does the POST. **This is the
+   item the whole callback contract waits on**, which is why it leads even
+   though the next one is smaller.
 2. `--dispatch-id <id>` — carried through into `meta.json` so a folder can be
-   traced back to the request that asked for it.
+   traced back to the request that asked for it. Rides the existing
+   `--meta`→`provenance` mechanism, so it is a naming, not new machinery.
 3. `miaco milestone create` / `miaco issue sync` — a `.pde/` tree becomes a
-   GitHub milestone with issues under it, via `gh`, idempotently.
+   GitHub milestone with issues under it, via `gh`, idempotently, stamping the
+   numbers into `meta.json` while the milestone-chain store stays authoritative
+   for their state.
+
+*(This ordering is the pack's; `01`, `03` and `STATUS.md` all carry it.)*
 
 ### Data
 
-#### `DispatchRecord`
+#### `PdeDispatchRecord`
 Description: one line per state transition, written beside the decomposition it
 concerns rather than in a global log, so that moving a `.pde/` folder moves its
-provenance with it.
+provenance with it. Named with its prefix because the steering layer already
+exports a `DispatchRecord` of a different shape.
 
 - **Behavior:** Append-only JSONL at `<pde-folder>/dispatch/<dispatch_id>.jsonl`.
   When the logical-seat transport is used, one mirror line is also appended to
@@ -251,16 +275,25 @@ Description: what a folder must remember about how it came to exist.
 
 ### Implementation priority
 
-1. **The brief and the ledger** — `DispatchRecord`, the on-disk brief, and the
-   state machine. Everything else depends on correlation existing.
-2. **The `named` posture** on the logical-seat transport — the largest cap, an
-   existing registry, an existing refusal rule.
-3. **`miaco --on-complete` + `--dispatch-id`** upstream, and the callback's
-   lifecycle event — the loop closes here.
-4. **The `pane` posture**, including the occupancy check.
-5. **The `fresh` posture**, following the lane-creation shape already proven.
+1. **The brief, the ledger and the dispatch index** — `PdeDispatchRecord`, the
+   on-disk brief, the state machine, and the id→location index without which a
+   moved ledger cannot be found. Everything else depends on correlation
+   existing, and none of it needs a transport to build or test.
+2. **The `fresh` posture** — it follows the lane-creation shape already proven
+   and depends on nothing that does not exist. *(The `named` posture looks like
+   the cheaper first step and is not: it is blocked behind a passthrough on a
+   transport it does not own. Ranking it first is the mistake this list was
+   corrected to stop making.)*
+3. **`miaco --on-complete` + `--dispatch-id`** upstream, and on the callback
+   side the credential tightening followed by the lifecycle event — the loop
+   closes here.
+4. **`SeatConcurrency` and `OccupancyGuard`**, then **the `pane` posture**. The
+   guards come first: they are what make writing into an already-open seat
+   defensible at all.
+5. **The `raw` passthrough** on the logical-seat transport, then **the `named`
+   posture** end to end.
 6. **`miaco milestone create` / `issue sync`** and the reconciliation that
-   triggers them.
+   signals for them.
 
 The workbench going live (jgwill/Miadi#286) can begin at step 2 and does not
 have to wait for step 6.
@@ -268,8 +301,11 @@ have to wait for step 6.
 ### Dependencies
 
 - `mia-co` ≥ a version carrying `--on-complete` and `--dispatch-id` (does not exist).
+- A `raw` passthrough on the logical-seat steer transport (does not exist) — the `named` posture cannot ship without it.
 - The steering registry gaining PDE-owned seats, or a PDE registry of the same shape.
+- The meta schema's `engine` enum widened to the set the CLI supports, or the envelope constrained to the set the schema admits — one or the other, before a dispatch can name an engine the reconciler would reject.
 - `gh` present and authenticated on whichever host performs the milestone path.
+- Seat and dispatch surface sharing a filesystem, until the brief has a transport of its own.
 
 ### Migration path
 

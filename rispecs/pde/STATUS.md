@@ -10,10 +10,9 @@ code wins and this file is stale.
 
 ## Where PDE specs live (the consolidation question, answered)
 
-The previous version of this file said only: *"Not sure of its relation of `./`
-and `../pde-web-ui/` and `../miadi-code/pde` and `../pde-orchestration-ceremony.rispec.md`.
-it is starting to be confusing to have many places. All needs consolidations."*
-That confusion was real and is worth answering rather than repeating.
+The previous version of this file recorded, and only recorded, that four PDE
+spec locations existed and nobody knew which owned what. That confusion was
+real. Here is the answer.
 
 | Location | What it actually owns | Posture |
 |---|---|---|
@@ -39,7 +38,8 @@ note recorded.
 | Ceremony composer | `lib/pde/ceremony-composer.ts` | Engineer view grounded; Ceremony and Story views are templating, and the UI says so |
 | Consumed-tree Redis schema | `lib/pde/redis-schema.ts` | `pde:consumed:<session_id>`, 30-day TTL |
 | Consume route | `app/api/pde/consume/route.ts` | `POST` reads a tree and composes; `GET` reads the record back |
-| PDE webhook receiver | `app/api/pde/webhook/route.ts` | Stores through the shared store function so the timestamp index is maintained |
+| PDE webhook receiver | `app/api/pde/webhook/route.ts` | Stores through the shared store function so the timestamp index is maintained. **Its reader-tier gate accepts the `NEXT_PUBLIC_` mirror of the reader token — a credential published into browser chunks.** `02-pde-callback-contract` makes tightening this its item 0 |
+| Decompose receiver | `app/api/pde/decompose/route.ts` | Accepts `{decomposition, workdir, sessionId}`, same reader gate, same store function — **a second endpoint doing most of the webhook's job.** `02` rules that the webhook carries the lifecycle and this one does not |
 | List / detail / validate / review routes | `app/api/pde/…` | Reader-token gated |
 | Milestone chain state | `app/api/pde/milestone-chain/route.ts` + `lib/pde-neon.ts` | Redis hot path with a durable shadow; shells to `miaco steer` when `MIADI_MIACO_BIN` is set, and **defers with the command when it is not** |
 | Workbench UI shell | `components/pde-workbench/pde-workbench.tsx` | Renders; see below for what it renders |
@@ -52,7 +52,7 @@ note recorded.
 | Mino gist export | `exportToMinoGist()` is a stub returning `null`, so `mino_gist_url` is always `null` in consume responses. |
 | `.github-hooks/pde-received` | Fires, and only logs. Its own comments list three unimplemented ideas. |
 | `types/pde.ts` enums vs. real folders | On-disk `meta.json` files carry `child_kind`/`children[].kind` values (`sub-task`, `follow-up`) and `provenance.kind` values that the strict Zod enums do not admit. Real trees may fail validation. **Unresolved — worth an issue of its own.** |
-| `provenance.repository` / `milestoneNumber` | Rendered by the workbench, produced by nothing. |
+| `provenance.repository` / `milestoneNumber` | Rendered by the workbench; **produced today by the milestone-chain surface** (`app/api/pde/milestone-chain` + `lib/pde-neon.ts`, Redis with a Postgres shadow, incl. `attach-child` / `resolve-child` / `reconcile-count`). What no producer does is write them into a folder's `meta.json`. `03` rules the chain authoritative for state and the folder a write-once stamp. |
 
 ### ⬜ Not implemented — the dispatch pack, entirely
 
@@ -62,11 +62,12 @@ four files to learn it:
 | Thing | Spec |
 |---|---|
 | `PdeDispatchRequest` envelope, `PdeSeatSelector`, dispatch surface and status routes | `01-pde-seat-dispatch` |
-| Brief-on-disk writer, dispatch ledger, state machine | `01-pde-seat-dispatch` |
-| Occupancy guard before writing into any pane | `01-pde-seat-dispatch` |
+| Brief-on-disk writer, `PdeDispatchRecord` ledger, dispatch index, state machine | `01-pde-seat-dispatch` |
+| Occupancy guard, and one-dispatch-per-seat | `01-pde-seat-dispatch` |
+| A `raw` passthrough on the logical-seat steer transport — **the `named` posture is blocked on it** | `01-pde-seat-dispatch` (upstream of PDE, inside this repo) |
 | Lifecycle `event` and `dispatch_id` on the callback | `02-pde-callback-contract` |
-| Dispatch-scoped credential; idempotency; timeout | `02-pde-callback-contract` |
-| Reconciler and ledger relocation | `02-pde-callback-contract` |
+| Dispatch-scoped credential; reader-tier refusal; idempotency; timeout sweep | `02-pde-callback-contract` |
+| Reconciler, path containment, `unreconciled`, ledger relocation | `02-pde-callback-contract` |
 | `miaco --on-complete`, `--on-start`, `--dispatch-id` | `03-miaco-upgrade-requirements` (upstream) |
 | `miaco milestone create`, `miaco issue sync` | `03-miaco-upgrade-requirements` (upstream) |
 
@@ -89,11 +90,11 @@ touching any of them, correct the header from the filesystem before trusting it.
 
 In order, and each independently useful:
 
-1. The brief writer and the dispatch ledger — no transport required to build or test either.
-2. The `named` posture over the existing logical-seat steer surface.
-3. `miaco --on-complete` upstream, then `dispatch_id` + `event` on the callback. **This is where the loop closes.**
-4. The occupancy guard, then the `pane` posture.
-5. The `fresh` posture.
+1. The brief writer, the `PdeDispatchRecord` ledger, and the dispatch index — no transport required to build or test any of them.
+2. The `fresh` posture — it depends on nothing that does not exist. **Not the `named` posture**, which looks cheaper and is blocked behind a transport passthrough it does not own.
+3. `miaco --on-complete` upstream; on the callback side the reader-tier tightening first, then `dispatch_id` + `event`. **This is where the loop closes.**
+4. One-dispatch-per-seat and the occupancy guard, then the `pane` posture.
+5. The `raw` passthrough, then the `named` posture.
 6. `miaco milestone create` / `issue sync`, and the reconciliation signal that asks for them.
 
 ## Related

@@ -22,7 +22,17 @@
 A PDE webhook exists and works. Verified behaviour:
 
 - It accepts `POST` with a body of `{ decomposition, rootKey, workdir, sentAt }`
-  and requires a **reader-tier Bearer token**, failing closed.
+  and requires a **reader-tier Bearer token**, failing closed with no
+  environment branch.
+- **That tier is weaker than it looks, and this is the pack's most consequential
+  present-day finding.** The reader check accepts the `NEXT_PUBLIC_`-prefixed
+  mirror of the reader token — the value Next.js inlines into public JavaScript
+  chunks — on a surface that is published through a tunnel. Anyone who loads a
+  Miadi page holds a credential that can post to this endpoint today.
+- **A second endpoint already accepts almost the same body.** A decompose route
+  takes `{ decomposition, workdir, sessionId }`, gates on the same reader check,
+  and writes through the same store function. The protocol fork this spec warns
+  about has already happened; §Screens below says what becomes of it.
 - It validates that `decomposition.id` and `decomposition.result.primary` are
   present, then stores the record in Redis — writing the record, the timestamp
   sorted-set index and the session index through one shared store function.
@@ -34,7 +44,8 @@ A PDE webhook exists and works. Verified behaviour:
   handing it the stored payload on stdin. That hook today **only logs** — its
   own comments list three unimplemented ideas and it exits 0.
 - Its expected caller is the MCP-side PDE module, which owns the path constant
-  and sends a Bearer token from an environment variable.
+  and sends a Bearer token from an environment variable. *(Outside-the-repo
+  claim — that module is not in this tree and this was not verified here.)*
 
 What it cannot do: tell you *which request* produced this decomposition, tell
 you anything before the decomposition finished, or tell you that one failed.
@@ -43,10 +54,7 @@ that dies is indistinguishable from one that was never sent.
 
 ### Structural quality worth preserving
 
-- **Fail closed.** No environment-dependent bypass. (The area's own agent notes
-  once claimed a dev bypass existed; the token check has no such branch. The
-  documentation was wrong, and it has since been corrected — but the lesson is
-  that a claimed bypass is worth verifying before it is relied upon.)
+- **Fail closed.** The token check has no environment branch.
 - **One store function.** The indexes are part of the write, not an optional
   extra a caller might forget.
 - **Ignore what you did not ask for.** A caller-supplied storage key that
@@ -86,9 +94,11 @@ workbench shows the node. Nothing polled anything.
 - [ ] A v1 body with no new fields is accepted exactly as before
 - [ ] `dispatch_id` correlates every event to its ledger
 - [ ] `started`, `decomposed`, `failed` and `progress` are the whole vocabulary
-- [ ] A seat can report using a credential scoped to one dispatch
+- [ ] A seat can report using a credential scoped to one dispatch, and the browser-published reader tier is refused
 - [ ] Duplicate `(dispatch_id, event)` is a no-op, not a second write
 - [ ] `decomposed` triggers reconciliation, and reconciliation is what closes the dispatch
+- [ ] A folder path outside its dispatch's `workdir` is refused unread
+- [ ] No state can be entered that has no exit
 
 ---
 
@@ -123,6 +133,21 @@ optional so that an unmodified v1 caller is still correct.
 
 - **Behavior:** `event` absent means `decomposed` — that is exactly what a v1
   caller means, so v1 keeps working with no special case.
+
+**Each event maps to exactly one dispatch-state outcome. There are four events
+and six states; the mapping is not one-to-one and must be stated rather than
+inferred:**
+
+| Event | Dispatch state after | Deadline |
+|---|---|---|
+| `started` | `running` | starts the clock |
+| `progress` | **no transition** — appends to the ledger only | **refreshes the deadline** (this is its only reason to exist) |
+| `decomposed` | `decomposed`, then `reconciled` or `unreconciled` once the `Reconciler` has run | stops |
+| `failed` | `failed` | stops |
+
+`requested`, `briefed` and `dispatched` are written by the dispatch surface and
+have no corresponding event — a seat cannot report a state it was not present
+for.
 - **Behavior:** `decomposed` without a parseable `decomposition` is rejected;
   `started`, `progress` and `failed` require no decomposition at all.
 - **Behavior:** Unknown `event` values are rejected rather than ignored. The
@@ -142,9 +167,12 @@ Description: what a seat holds in order to report, and nothing more.
   moved to `failed` by timeout, and the credential stops being accepted at the
   same moment — so a very late seat gets a clear rejection rather than writing
   into a story that already ended.
-- **Behavior:** A general reader-or-writer credential is also accepted, so
-  existing callers and operators are not locked out. The scoped credential is
-  the *safe* option, not the *only* one.
+- **Behavior:** A general **writer**-tier credential is also accepted, so
+  operators and the existing caller are not locked out. **The reader tier is
+  not** — it includes the browser-published mirror named under Current Reality,
+  and accepting it would let any page visitor close another dispatch or hand
+  the `Reconciler` a path. Migrating the existing v1 caller off the reader tier
+  is part of this specification, not a later concern.
 
 ### Components
 
@@ -166,9 +194,21 @@ Description: the endpoint. One path for every event.
 Description: what runs on `decomposed`, and the only thing that can move a
 dispatch to `reconciled`.
 
-- **Behavior:** Reads the tree from the folder the event names, using the
-  established tree reader — validating that every node shares one session and
-  one root, and surfacing orphaned children as warnings rather than errors.
+- **Behavior:** **Resolves the folder path inside a containment boundary before
+  reading anything.** The real path of the folder the event names, and the real
+  path of the `workdir` recorded on the dispatch at `requested`, are both
+  resolved, and the first must sit under the second. Anything else is refused
+  without being read. A caller-named path read without containment is the
+  defect this repository has already paid for once, in a different reader.
+- **Behavior:** Reads the tree from the contained folder, using the established
+  tree reader — validating that every node shares one session and one root, and
+  surfacing orphaned children as warnings rather than errors.
+- **Behavior:** **A tree that fails validation moves the dispatch to
+  `unreconciled`**, carrying the validation errors and the folder path. It does
+  not park at `decomposed` — the timeout fires only on the absence of a terminal
+  report and would never collect it, so a state with no exit is a state that
+  leaks. `unreconciled` is terminal and re-runnable: an operator who fixes the
+  tree can ask for reconciliation again against the same `dispatch_id`.
 - **Behavior:** Confirms the produced folder's parent linkage matches what the
   dispatch asked for. A child that arrived under a different parent than
   requested is a **discrepancy**, recorded as such and left in place — the
@@ -190,6 +230,11 @@ Description: the thing that makes silence mean something.
   without a `decomposed` or `failed` event moves the dispatch to `failed` with
   `error.kind: "timeout"`, and records the last event actually received so an
   operator can see how far it got.
+- **Behavior:** **Something has to notice.** Request handlers do not hold timers
+  between requests, so the deadline is evaluated by a **lazy check on every read
+  of the dispatch status, plus one periodic sweep** over open dispatches. Named
+  because "silence means something" is otherwise a sentence with no process
+  behind it. The sweep may be the daily pipeline; it may not be nothing.
 - **Behavior:** A timeout is a statement about the **ledger**, never about the
   seat. It does not kill anything, does not touch the pane, and does not clean
   up files. If the seat later finishes, its folder is a valid decomposition
@@ -206,6 +251,11 @@ forks.
 - **Behavior:** Responds `202` for an accepted event, `200` for an idempotent
   repeat, `400` for a malformed or unknown-event body, `401` for a credential
   that does not authorise this `dispatch_id`, `410` for an expired dispatch.
+- **Behavior:** **The webhook path carries the lifecycle; the sibling decompose
+  route does not.** That route keeps its present job — accepting a completed
+  decomposition from a caller that knows nothing of dispatch — and gains no
+  `event`, no `dispatch_id` and no correlation. One endpoint speaks the
+  lifecycle, or the fork this section names becomes permanent.
 - **Behavior:** The response body always carries the dispatch's current state,
   so a seat that reports learns immediately whether it is still expected.
 
@@ -229,14 +279,19 @@ forks.
 
 ### Implementation priority
 
+0. **Refuse the reader tier on this endpoint and migrate the v1 caller to a
+   writer credential.** Ahead of everything, because it is true today and costs
+   one condition. Every item below widens what this endpoint can do.
 1. `dispatch_id` accepted and stored — the single smallest change, and every
    other item depends on it.
-2. `event` with the closed vocabulary, defaulting to `decomposed`.
+2. `event` with the closed vocabulary, defaulting to `decomposed`, with the
+   event→state mapping.
 3. Idempotency keyed on `(dispatch_id, event)`.
-4. The `Reconciler`, including the ledger relocation.
-5. The `DispatchCredential` — until it exists, seats report with an existing
-   credential and the brief must say so plainly.
-6. `DispatchTimeout`.
+4. The `Reconciler` — containment first, then the read, then the ledger
+   relocation, then `unreconciled`.
+5. The `DispatchCredential` — until it exists, seats report with a writer
+   credential and the brief must say so plainly rather than implying otherwise.
+6. `DispatchTimeout`, both the lazy check and the sweep.
 
 ### Dependencies
 
@@ -246,13 +301,6 @@ forks.
   `03-miaco-upgrade-requirements`. Until then a human or a wrapper script sends
   the event, which is a valid first implementation and should be stated in the
   brief rather than hidden.
-
-### Migration path
-
-Additive only. A caller that knows nothing of this spec keeps working, keeps
-being stored, and keeps being listed. The absence of `dispatch_id` is not an
-error and must never become one — decompositions born from a human at a
-keyboard are first-class forever.
 
 ---
 
@@ -270,10 +318,14 @@ keyboard are first-class forever.
 
 - ⏳ v1 body accepted byte-for-byte as before, with `event` defaulted
 - ⏳ Closed event vocabulary, unknown values rejected
+- ⏳ Every event maps to the stated dispatch state, `progress` included
 - ⏳ Idempotency proven by a repeated post
 - ⏳ Ledger written before the side effect, in every path
+- ⏳ Reader tier refused; the v1 caller migrated to writer or scoped
+- ⏳ Containment proven by a folder path outside its dispatch's `workdir`
+- ⏳ `unreconciled` reachable, terminal, and re-runnable
 - ⏳ Scoped credential never present in pointer text
-- ⏳ Timeout closes the dispatch without touching the seat
+- ⏳ Timeout evaluated by both the lazy read and the sweep, touching no seat
 
 🌸: The difference between a system that waits and a system that watches is one
 sentence sent home at the end of the work. This spec is mostly about making
