@@ -14,12 +14,19 @@ and named as a package in `docs/distributed-event-architecture.md:153`.
 
 ```
 sessiondata JSONL ──► read.ts ──► InterpreterEvent[] ──► project.ts ──► SessionProjection
+                                                             ▲                │
+                                                    classify.ts               │
+                                              (what each count is worth)      │
                                                                               │
                                                           aspects.ts ◄────────┤
                                                         (4 RISE aspects,      │
                                                          ≤55 words each)      │
-                                                         ceremony.ts ◄────────┘
-                                                        (built, never written)
+                                                         ceremony.ts ◄────────┤
+                                                        (built, never written) │
+                                                                              │
+                       watch.ts ◄── poll ── diff ── emit ONLY what is new ────┤
+                       fleet.ts ◄── many sessions, one line each ─────────────┤
+                        pane.ts ◄── tmux correlation, confidence not identity ┘
 ```
 
 ## Install / use
@@ -41,8 +48,13 @@ miadi-hooks-interpret session  <id|dir>   projection: mission, tools, creations,
 miadi-hooks-interpret aspects  <id|dir>   4 RISE aspects + the ceremony entry
 miadi-hooks-interpret agents   <id|dir>   launch/output correlation, orphans named
 miadi-hooks-interpret ceremony <id|dir>   the ceremony entry alone
+miadi-hooks-interpret watch    <id|dir>   poll; print ONLY what is new since the last emission
+miadi-hooks-interpret pane     <id|dir>   best-effort tmux correlation, confidence and candidates
+miadi-hooks-interpret fleet               one line per session across the whole capture root
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
+  watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
+  fleet:  --since <45m|2h|3d>  --limit <n>
 ```
 
 Session root: `--root`, else `$MIADI_SESSIONDATA_ROOT`, else `/src/_sessiondata`
@@ -81,6 +93,15 @@ here are the re-measured ones.
   manifest · 9 manifests with no output.** Most returned agent work has no
   dispatch record; that is the interesting half, and it is surfaced as
   `orphan_outputs`, never filtered.
+- **`watch` is live and polls** (see *Seams* for why polling). A tick that
+  changes nothing prints nothing; a tick that changes something prints only the
+  change. The baseline header is emitted exactly once.
+- **`fleet`'s scan is complete, and only its projection is bounded.** Every
+  directory under the root is stat'd — 4,134 of them in **798 ms** on this host,
+  files included — and `bounds.not_projected` names what `--limit` left out.
+- **`corrections` carries its own confidence** and refuses records that
+  contradict themselves. See *The correction count* below; this is the one
+  behavioural change in 0.2.0.
 
 ## What is a seam
 
@@ -94,6 +115,85 @@ Named honestly rather than faked.
 | **`openclaw` is not a `hooks-core` agent kind.** | `AGENT_KINDS` has five; openclaw writes into the same root anyway. It lives in this package's own `InterpreterAgent` union and maps through this package's own `FALLBACK_EVENT_MAP`, marked `mapping_source: "fallback"`. |
 | **The ceremony entry is built, never written.** | The contract puts the record in the shared Medicine-Wheel store. Writing to a shared surface is an outward act with other occupants; `buildCeremonyEntry()` returns the record with `written: false` and a `store_hint`, and the caller decides. |
 | **Version is read from the shipped manifest, never a literal.** | `interpreterVersion()` reads `package.json`, and answers `"unknown"` rather than guessing. A constant drifts — `stateloom-mcp` reported `0.2.0` for two releases while the registry served `0.2.2`. |
+| **`watch` polls; it does not subscribe.** | `fs.watch` is inotify, and inotify is per-inode. Producers here rewrite `last_*.json` by replace-and-rename, which strands a watch on an unlinked inode and then goes silent forever; the root is also reached through `/src` → `/a/src`, so a watch can be registered on one spelling while writes arrive through the other. A watcher whose failure mode is silence is worse than one that costs a stat. Latency is therefore bounded by `--interval` (default 3s), never by the producer. |
+| **`watch` has no channel back in.** | It makes a long run *legible*; it does not make it *steerable*. There is no way to send anything to the observed agent from here, and this package will not grow one — steering belongs to the surface that owns the agent, not to its observer. |
+| **`pane` correlates on `cwd`, which is not an identifier.** | The real join key, `TMUX_PANE`, is present in 5 of 8 live agent environments and in **no event on disk** (`jgwill/binscripts#158`). Verified here: on one session the string `TMUX_PANE` appears 63 times across 7 ledgers and *every* occurrence is inside a `tool_input` — an agent typing a tmux command — never a producer field. So `pane` matches recorded `cwd` against `pane_current_path`, reports a confidence, and names a pane **only** on `unique-cwd-match`. Measured on this host: 11 live panes share `/home/mia/workspace` and 6 share `/a/src/Miadi-18`, so `ambiguous-N-panes` is the common answer, not the corner case. |
+| **`fleet --limit` bounds the projection.** | The scan is complete; the deep read is not. `bounds.not_projected` is always populated and the rendered footer states it, because a silent truncation reads as "covered everything". |
+
+## The correction count — the one behavioural change in 0.2.0
+
+0.1.0's uncertainty reporting covered **time** (`at_source`, `at_inferred`) and
+**order** (`report.ordering`). It covered **meaning** not at all. So the package
+flagged doubt on the dimensions it had thought of and bought unearned confidence
+on the one it had not — and it spent that confidence on the single most
+load-bearing number it produces, because a human reads "N human redirections" as
+a verdict on himself.
+
+**What it got wrong.** On live session `20260815_183136_0830ca2e` a one-line
+greeting — *"we are two with the same limit then ;)"* — was reported as
+`corrections 1` with `rejected_tool: ?`, while the **same record** was reported
+as the mission. It carries `is_first_turn: true`. A prompt is not a redirection
+of itself.
+
+**Where that came from — not `hooks-core`.** `NATIVE_EVENT_MAP.hermes` maps
+`pre_llm_call` → `prompt.submit`; nothing upstream calls this record a
+correction. The decision is made *here*, by this package's own
+`SYNTHETIC_LEDGER_STEMS` rule that for a synthetic ledger the filename outranks
+the record. That rule is still right — only the filename knows the hermes
+ledger's intent — and it is also **not evidence**: a producer's choice of
+filename is a label, not a measurement. So the fix belongs here. (The producer
+defect is real too, and worth reporting: hermes writes *every* user turn into a
+ledger named `corrective_feedback`.)
+
+**Measured across the whole root, 2026-08-15:**
+
+| ledger | sessions | records | name a rejected tool | duplicate a prompt | `is_first_turn` |
+|---|---|---|---|---|---|
+| `_claude_CorrectiveFeedback.jsonl` | 219 | 700 | **700 / 700** | — | — |
+| `_hermes_corrective_feedback.jsonl` | 491 | 705 | **0 / 705** | **691 (98%)** | 291 |
+
+Claude's ledger discriminates and its count is worth something. Hermes's is a
+copy of the prompt stream wearing a different filename.
+
+**What 0.2.0 does.** Every corrective record is graded:
+
+| confidence | meaning |
+|---|---|
+| `rejected-tool-recorded` | the record names the tool the human rejected, with his words. A measurement. |
+| `distinct-feedback-field` | a correction-only field carried the text; no rejected tool. |
+| `ledger-filename-only` | nothing in the record says correction — only the name of the file it landed in. |
+
+and checked against the session's own prompts for **contradictions**
+(`first-turn-of-session`, `is-the-mission`) and **weaknesses**
+(`duplicate-of-prompt`). A record is excluded from `corrections` only when a
+contradiction beats filename-only evidence — so a greeting that is the mission
+is dropped, while a genuine mid-session *"too short, that excludes the title"*
+is kept and flagged weak. **A measurement always outranks an inference**: a
+record naming a rejected tool is never excluded, whatever contradicts it.
+
+Nothing is discarded. Excluded records move to `corrections_disputed`, each
+carrying its `reason`, and `classification.corrections` reports the grades, the
+**floor** (what the headline number is worth — a count is only as good as its
+worst member) and a one-sentence `note`. `classification.derived` extends the
+same treatment to `plans_proposed`, `creations`, `state`, `mission` and `agents`.
+
+The CLI never prints a bare integer beside an unknown rejected tool:
+
+```
+corrections 0 counted · 1 excluded
+          0 correction(s) counted, 1 excluded as contradictions. Evidence:
+          ledger-filename-only×1. Excluded records are kept in
+          `corrections_disputed` with their reason — nothing was dropped silently.
+  ⚐ EXCLUDED: [J. Guillaume D-Isabelle] we are two with the same limit then ;)
+     Excluded: only the ledger's filename called this a correction, and the same
+     text is this session's first prompt — a prompt is not a redirection of itself.
+```
+
+**This is a behaviour change, deliberately.** `SessionProjection.corrections`
+holds fewer items than it did in 0.1.0. The type is unchanged and additive
+(`Correction` gained `confidence`, `evidence`, `disputed_by`, `counted`,
+`reason`), every 0.1.0 export still resolves, and `corrections ∪
+corrections_disputed` is exactly what 0.1.0 called `corrections`.
 
 ## What the reader had to tolerate
 
@@ -220,3 +320,31 @@ is read-only by construction; no test writes into sessiondata.
 - provider hook behaviour or JSONL writing (that is `hooks-core`)
 - transport, ledger or worker dispatch (that is `hooks-gateway`)
 - writing into the Medicine-Wheel store, or any act on the Implementer's repos
+
+## What 0.2.0 still cannot do
+
+0.2.0 makes a long run **legible**; it does not make it **steerable**, and it
+does not know **who** it is watching. `watch` is a poller with no channel back
+in — it can tell a human that a session just went `tool-in-flight` or that a
+correction landed, but there is no path from this package to the observed agent,
+and there will not be one here: steering belongs to the surface that owns the
+agent, not to its observer. Its latency is bounded by `--interval`, so "live"
+means "within a few seconds", and it notices only what a producer has already
+flushed to disk — an agent that is thinking hard and writing nothing is
+indistinguishable from an idle one. `pane` cannot identify an occupant, only
+name candidates: the join key that would settle it (`TMUX_PANE`) is in 5 of 8
+live agent environments and in **no event on disk**, so on this host the common
+answer is `ambiguous-N-panes` and it stays that way until
+`jgwill/binscripts#158` puts the field into the data. `fleet` reads a bounded
+number of sessions per run and its `last_activity` is a file-mtime **upper
+bound** wherever the producer wrote no timestamps, which is every claude
+session; it also has no notion of a *fleet* beyond "directories under one root",
+so an agent writing somewhere else is invisible to it rather than reported
+missing. And the corrections work bounds a defect rather than removing it: on
+hermes the corrective ledger still carries no discriminating evidence, so a
+counted `ledger-filename-only` correction is a **ceiling on redirections, not a
+count of them**, and the real repair — a producer that only writes that ledger
+when a human actually redirected something — is upstream and unwritten. There
+is still no `trace_id` anywhere, no envelope, and no cross-session causality: two
+sessions that worked on the same thing are two rows, and joining them is still
+the human's job.

@@ -41,6 +41,23 @@ export {
   type ToolRun
 } from "./project";
 
+// Classification provenance — the honesty surface over MEANING, not only time.
+export {
+  buildDerivations,
+  classifyCorrections,
+  correctionTextOf,
+  normalizeText,
+  promptTextOf,
+  rejectedToolOf,
+  type ClassificationReport,
+  type CorrectionClassification,
+  type CorrectionConfidence,
+  type CorrectionDispute,
+  type CorrectionVerdict,
+  type Derivation,
+  type DerivationConfidence
+} from "./classify";
+
 // Aspects
 export {
   ASPECT_WORD_LIMIT,
@@ -57,13 +74,56 @@ export {
 // Agent launch/output correlation
 export {
   correlateAgents,
+  countAgents,
   parseFrontmatter,
   type AgentCorrelation,
+  type AgentCounts,
   type AgentLaunch,
   type AgentOutput,
   type AgentPair,
   type AgentPairState
 } from "./agents";
+
+// Live watching — poll, and emit only what is new.
+export {
+  diffProjections,
+  fingerprintSession,
+  renderDelta,
+  sessionIdOf,
+  watchSession,
+  type SessionDelta,
+  type StateChange,
+  type WatchOptions
+} from "./watch";
+
+// Cross-session fleet view.
+export {
+  FLEET_DEFAULT_LIMIT,
+  FLEET_MAX_BYTES_PER_FILE,
+  parseDuration,
+  renderFleet,
+  scanFleet,
+  scanRoot,
+  type FleetBounds,
+  type FleetOptions,
+  type FleetRow,
+  type FleetScan
+} from "./fleet";
+
+// Best-effort tmux pane correlation, never upgraded to a claim.
+export {
+  correlatePane,
+  decidePane,
+  listTmuxPanes,
+  renderPane,
+  sessionCwds,
+  type CorrelatePaneOptions,
+  type ListPanesResult,
+  type PaneConfidence,
+  type PaneCorrelation,
+  type PaneRecord,
+  type SessionCwd
+} from "./pane";
 
 // Ceremony entry
 export {

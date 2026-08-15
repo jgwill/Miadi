@@ -6,6 +6,17 @@
 // plan_or_pde.proposed, assistant.stop, feedback.corrective) plus session.end
 // for closure, and it says out loud when a field is a bound rather than a fact.
 
+import {
+  buildDerivations,
+  classifyCorrections,
+  correctionTextOf,
+  promptTextOf,
+  rejectedToolOf,
+  type ClassificationReport,
+  type CorrectionConfidence,
+  type CorrectionDispute,
+  type CorrectionVerdict
+} from "./classify";
 import { derivePlanProposals } from "./read";
 import type { InterpreterAgent, InterpreterEvent, ReadReport } from "./types";
 
@@ -49,6 +60,17 @@ export type Correction = {
   rejected_tool: string | null;
   rejected_tool_use_id: string | null;
   agent: InterpreterAgent;
+  // ── added in 0.2.0: the classification's own provenance ──────────────────
+  /** how much this classification is worth. See classify.ts. */
+  confidence: CorrectionConfidence;
+  /** the payload fields that carried it, by name. */
+  evidence: string[];
+  /** contradictions and weaknesses found against the session's prompts. */
+  disputed_by: CorrectionDispute[];
+  /** false for items in `corrections_disputed`. */
+  counted: boolean;
+  /** one sentence a human reads without knowing the enums. */
+  reason: string;
 };
 
 export type PlanProposal = {
@@ -75,7 +97,24 @@ export type SessionProjection = {
   tool_counts: Record<string, number>;
   creations: Creation[];
   plans_proposed: PlanProposal[];
+  /**
+   * Human redirections this projection stands behind.
+   *
+   * CHANGED IN 0.2.0 and deliberately: 0.1.0 counted every record that landed in
+   * a ledger named "corrective feedback", which on hermes is every user turn.
+   * A record whose ONLY evidence is that filename and whose content contradicts
+   * the claim — it is the session's first turn, or it is the mission itself —
+   * now moves to `corrections_disputed` instead of inflating this number.
+   * Nothing is dropped: both arrays together are every record the reader
+   * classified as corrective.
+   */
   corrections: Correction[];
+  /** classified corrective, then refused, each carrying its `reason`. */
+  corrections_disputed: Correction[];
+  /** what `corrections.length` is actually worth, in a sentence. */
+  corrections_note: string;
+  /** the full confidence surface for every derived field, not just time. */
+  classification: ClassificationReport;
   stops: number;
   first_at: string | null;
   last_at: string | null;
@@ -148,43 +187,21 @@ export function toolTarget(payload: Record<string, unknown>): string | null {
   return null;
 }
 
-/** The human's own words, per harness. Never invents text that is not there. */
-function promptText(payload: Record<string, unknown>): string | null {
-  const direct = str(payload["prompt"]) ?? str(payload["user_prompt"]) ?? str(payload["message"]);
-  if (direct) return direct;
-  const extra = payload["extra"];
-  if (extra && typeof extra === "object" && !Array.isArray(extra)) {
-    const value = str((extra as Record<string, unknown>)["user_message"]);
-    if (value) return value;
-  }
-  const context = payload["context"];
-  if (context && typeof context === "object" && !Array.isArray(context)) {
-    const value = str((context as Record<string, unknown>)["content"]);
-    if (value) return value;
-  }
-  return null;
-}
-
-function correctionText(payload: Record<string, unknown>): string | null {
-  return (
-    str(payload["user_feedback_message"]) ??
-    str(payload["feedback"]) ??
-    promptText(payload)
-  );
-}
-
-function firstLine(text: string, max = 240): string {
-  const line = text.split("\n").find((l) => l.trim().length > 0) ?? text;
-  const trimmed = line.trim();
-  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
-}
+// The prompt/correction text readers live in classify.ts so the classifier and
+// the projection read the same field in the same order. Two spellings of "the
+// prompt text" is how a count and its own justification drift apart.
+const promptText = promptTextOf;
+const correctionText = correctionTextOf;
 
 export function projectSession(
   events: InterpreterEvent[],
   report: ReadReport
 ): SessionProjection {
   const prompts: Prompt[] = [];
-  const corrections: Correction[] = [];
+  // Corrective records are COLLECTED here and graded after the prompts are
+  // known — a correction can only be judged against the turn it claims to
+  // redirect, so classification cannot happen inside the fold.
+  const correctiveEvents: InterpreterEvent[] = [];
   const toolRuns: ToolRun[] = [];
   const toolCounts: Record<string, number> = {};
   const creations = new Map<string, Creation>();
@@ -232,14 +249,7 @@ export function projectSession(
         break;
       }
       case "feedback.corrective": {
-        corrections.push({
-          at: event.at,
-          at_inferred: event.at_inferred,
-          text: correctionText(event.payload),
-          rejected_tool: str(event.payload["rejected_tool_name"]),
-          rejected_tool_use_id: str(event.payload["rejected_tool_use_id"]),
-          agent: event.agent
-        });
+        correctiveEvents.push(event);
         break;
       }
       case "tool.after":
@@ -294,6 +304,35 @@ export function projectSession(
   }
   toolRuns.sort((a, b) => a.seq - b.seq);
 
+  // ── classification, now that the prompts of this session are known ─────────
+  const correctionClassification = classifyCorrections(
+    events,
+    prompts.map((p) => p.text)
+  );
+  const verdictBySeq = new Map<number, CorrectionVerdict>(
+    correctionClassification.verdicts.map((v) => [v.seq, v])
+  );
+  const corrections: Correction[] = [];
+  const correctionsDisputed: Correction[] = [];
+  for (const event of correctiveEvents) {
+    const verdict = verdictBySeq.get(event.seq);
+    const correction: Correction = {
+      at: event.at,
+      at_inferred: event.at_inferred,
+      text: correctionText(event.payload),
+      rejected_tool: rejectedToolOf(event.payload),
+      rejected_tool_use_id: str(event.payload["rejected_tool_use_id"]),
+      agent: event.agent,
+      confidence: verdict?.confidence ?? "ledger-filename-only",
+      evidence: verdict?.evidence ?? [],
+      disputed_by: verdict?.disputed_by ?? [],
+      counted: verdict?.counted ?? true,
+      reason: verdict?.reason ?? "No verdict was produced for this record."
+    };
+    if (correction.counted) corrections.push(correction);
+    else correctionsDisputed.push(correction);
+  }
+
   const plans: PlanProposal[] = derivePlanProposals(events).map((event) => ({
     at: event.at,
     at_inferred: event.at_inferred,
@@ -317,6 +356,18 @@ export function projectSession(
 
   const state = deriveState(events, report, prompts, toolRuns, corrections, closed, stops);
 
+  const classification: ClassificationReport = {
+    corrections: correctionClassification,
+    derived: buildDerivations({
+      corrections: correctionClassification,
+      plansProposed: plans.length,
+      creations: creations.size,
+      agentsInferred: events.some((e) => e.agent_inferred),
+      ordering: report.ordering,
+      missionFromUnorderedStream: report.ordering !== "producer-timestamps" && prompts.length > 1
+    })
+  };
+
   return {
     session_id: report.session_id,
     session_dir: report.session_dir,
@@ -328,6 +379,9 @@ export function projectSession(
     creations: [...creations.values()].sort((a, b) => b.writes - a.writes),
     plans_proposed: plans,
     corrections,
+    corrections_disputed: correctionsDisputed,
+    corrections_note: correctionClassification.note,
+    classification,
     stops,
     first_at: firstAt,
     last_at: lastAt,

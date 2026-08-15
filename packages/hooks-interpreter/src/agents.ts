@@ -181,6 +181,60 @@ function readOutput(path: string, agentId: string): AgentOutput {
   };
 }
 
+export type AgentCounts = {
+  manifests: number;
+  outputs: number;
+  paired: number;
+  orphan_outputs: number;
+  pending_launches: number;
+};
+
+/**
+ * Counts only, from filenames alone — no file is opened.
+ *
+ * `correlateAgents` reads every `.output.md` and every manifest to build the
+ * pairs, which is right for one session and wrong for a fleet: across the root
+ * there are 1,728 output files, and a cross-session view that only needs
+ * "how many orphans" should not pay to parse all of them. The join is on the
+ * filename stem either way, so the counts are identical — this is the same
+ * arithmetic without the reads.
+ */
+export function countAgents(idOrDir: string, root?: string): AgentCounts {
+  const empty: AgentCounts = {
+    manifests: 0,
+    outputs: 0,
+    paired: 0,
+    orphan_outputs: 0,
+    pending_launches: 0
+  };
+  const agentsDir = join(resolveSessionDir(idOrDir, root), "agents");
+  if (!existsSync(agentsDir)) return empty;
+
+  let names: string[];
+  try {
+    names = readdirSync(agentsDir);
+  } catch {
+    return empty;
+  }
+
+  const launches = new Set<string>();
+  const outputs = new Set<string>();
+  for (const name of names) {
+    if (name.endsWith(".launch.json")) launches.add(name.slice(0, -".launch.json".length));
+    else if (name.endsWith(".output.md")) outputs.add(name.slice(0, -".output.md".length));
+  }
+  let paired = 0;
+  for (const id of outputs) if (launches.has(id)) paired += 1;
+
+  return {
+    manifests: launches.size,
+    outputs: outputs.size,
+    paired,
+    orphan_outputs: outputs.size - paired,
+    pending_launches: launches.size - paired
+  };
+}
+
 export function correlateAgents(idOrDir: string, root?: string): AgentCorrelation {
   const sessionDir = resolveSessionDir(idOrDir, root);
   const agentsDir = join(sessionDir, "agents");

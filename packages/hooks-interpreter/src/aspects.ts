@@ -146,8 +146,13 @@ export function emitAspects(
       [
         missionLine,
         projection.prompts.length > 1 ? `${projection.prompts.length} prompts in the turn.` : "",
+        // The aspect carries the confidence with the number, in one word, or it
+        // does not carry the number at all. "3 human redirections" and "3
+        // ledger-flagged turns" are different claims about the human.
         projection.corrections.length > 0
-          ? `${projection.corrections.length} human redirection(s) recorded.`
+          ? projection.classification.corrections.floor === "ledger-filename-only"
+            ? `${projection.corrections.length} ledger-flagged turn(s), evidence weak.`
+            : `${projection.corrections.length} human redirection(s) recorded.`
           : ""
       ].filter(Boolean)
     ),

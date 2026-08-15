@@ -7,17 +7,25 @@
 
 import { correlateAgents } from "./agents";
 import { render, validateAspect } from "./aspects";
+import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
+import { correlatePane, renderPane } from "./pane";
 import type { ReadSessionOptions } from "./read";
+import { watchSession } from "./watch";
 
 const USAGE = [
-  "usage: miadi-hooks-interpret <command> <session-id|session-dir> [options]",
+  "usage: miadi-hooks-interpret <command> [<session-id|session-dir>] [options]",
   "",
-  "commands:",
+  "one session:",
   "  session <id>    projection: mission, tools, creations, corrections, state",
   "  aspects <id>    RISE aspects, <=55 words each, plus the ceremony entry",
   "  agents <id>     launch/output correlation, orphans named explicitly",
   "  ceremony <id>   the ceremony entry alone (built, never written)",
+  "  watch <id>      poll and print ONLY what is new since the last emission",
+  "  pane <id>       best-effort tmux correlation, confidence and candidates",
+  "",
+  "many sessions:",
+  "  fleet           one line per session across the whole capture root",
   "",
   "options:",
   "  --json                  machine-readable output",
@@ -26,7 +34,17 @@ const USAGE = [
   "  --include-aggregate     also read _<agent>_hooks_all.jsonl (a superset)",
   "  --include-transcripts   also read _transcript_final.jsonl",
   "  --no-dedupe             keep byte-identical records from aliased ledgers",
-  "  --max-bytes <n>         per-file read cap (default 67108864)"
+  "  --max-bytes <n>         per-file read cap (default 67108864)",
+  "",
+  "watch options:",
+  "  --interval <ms>         poll period (default 3000)",
+  "  --once-on-change        exit after the first tick that carries a change",
+  "  --quiet                 print only state transitions and corrections",
+  "  --ticks <n>             stop after n polls (default: run until interrupted)",
+  "",
+  "fleet options:",
+  "  --since <duration>      only sessions active within e.g. 45m, 2h, 3d",
+  "  --limit <n>             how many to read and project (default 25)"
 ].join("\n");
 
 export type CliStreams = {
@@ -39,6 +57,14 @@ type ParsedArgs = {
   target: string | null;
   json: boolean;
   options: ReadSessionOptions;
+  /** watch */
+  intervalMs?: number;
+  onceOnChange: boolean;
+  quiet: boolean;
+  ticks?: number;
+  /** fleet */
+  since?: string;
+  limit?: number;
   error?: string;
 };
 
@@ -47,6 +73,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
     command: null,
     target: null,
     json: false,
+    onceOnChange: false,
+    quiet: false,
     options: {}
   };
   const positional: string[] = [];
@@ -75,6 +103,36 @@ export function parseArgs(argv: string[]): ParsedArgs {
         const value = Number(argv[++i]);
         if (!Number.isFinite(value) || value <= 0) parsed.error = "--max-bytes needs a positive number";
         else parsed.options.maxBytesPerFile = value;
+        break;
+      }
+      case "--once-on-change":
+        parsed.onceOnChange = true;
+        break;
+      case "--quiet":
+        parsed.quiet = true;
+        break;
+      case "--interval": {
+        const value = Number(argv[++i]);
+        if (!Number.isFinite(value) || value <= 0) parsed.error = "--interval needs a positive number of ms";
+        else parsed.intervalMs = value;
+        break;
+      }
+      case "--ticks": {
+        const value = Number(argv[++i]);
+        if (!Number.isInteger(value) || value <= 0) parsed.error = "--ticks needs a positive integer";
+        else parsed.ticks = value;
+        break;
+      }
+      case "--since": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--since needs a duration like 45m, 2h, 3d";
+        else parsed.since = value;
+        break;
+      }
+      case "--limit": {
+        const value = Number(argv[++i]);
+        if (!Number.isInteger(value) || value <= 0) parsed.error = "--limit needs a positive integer";
+        else parsed.limit = value;
         break;
       }
       default:
@@ -106,14 +164,18 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     err(USAGE);
     return 2;
   }
-  if (!args.command || !args.target) {
+  // `fleet` is the one command that answers across sessions, so it is the one
+  // command that takes no session id.
+  const needsTarget = args.command !== "fleet";
+  if (!args.command || (needsTarget && !args.target)) {
     err(USAGE);
     return 2;
   }
+  const target = args.target ?? "";
 
   switch (args.command) {
     case "session": {
-      const { projection } = await interpretSession(args.target, args.options);
+      const { projection } = await interpretSession(target, args.options);
       if (args.json) {
         out(JSON.stringify(projection, null, 2));
         return 0;
@@ -129,9 +191,30 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(`mission   ${projection.mission ? truncate(projection.mission.text, 300) : "(no prompt captured)"}`));
       out(line(`prompts   ${projection.prompts.length}`));
       out(line(`plans     ${projection.plans_proposed.length} proposed (derived from tool.before on a plan tool)`));
-      out(line(`corrections ${projection.corrections.length}`));
+      // A bare integer beside an unknown rejected tool is the exact defect 0.2.0
+      // is closing: the confidence travels WITH the number, never under it.
+      const cls = projection.classification.corrections;
+      out(
+        line(
+          `corrections ${projection.corrections.length} counted` +
+            (cls.floor ? ` · weakest evidence: ${cls.floor}` : "") +
+            (projection.corrections_disputed.length > 0
+              ? ` · ${projection.corrections_disputed.length} excluded`
+              : "")
+        )
+      );
+      out(line(`          ${projection.corrections_note}`));
       for (const correction of projection.corrections.slice(0, 3)) {
-        out(line(`  ↳ ${correction.rejected_tool ?? "?"}: ${truncate(correction.text ?? "(no text)", 160)}`));
+        out(
+          line(
+            `  ↳ ${correction.rejected_tool ?? "(no tool named)"}: ${truncate(correction.text ?? "(no text)", 160)}`
+          )
+        );
+        out(line(`     evidence: ${correction.confidence} — ${correction.evidence.join(", ")}`));
+      }
+      for (const correction of projection.corrections_disputed.slice(0, 3)) {
+        out(line(`  ⚐ EXCLUDED: ${truncate(correction.text ?? "(no text)", 140)}`));
+        out(line(`     ${correction.reason}`));
       }
       out(line(`stops     ${projection.stops}`));
       out(line(""));
@@ -155,7 +238,7 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     }
 
     case "aspects": {
-      const { aspects, ceremony } = await interpretSession(args.target, args.options);
+      const { aspects, ceremony } = await interpretSession(target, args.options);
       if (args.json) {
         out(JSON.stringify({ aspects, ceremony }, null, 2));
         return 0;
@@ -171,7 +254,7 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     }
 
     case "agents": {
-      const correlation = correlateAgents(args.target, args.options.root);
+      const correlation = correlateAgents(target, args.options.root);
       if (args.json) {
         out(JSON.stringify(correlation, null, 2));
         return 0;
@@ -192,9 +275,53 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     }
 
     case "ceremony": {
-      const { ceremony } = await interpretSession(args.target, args.options);
+      const { ceremony } = await interpretSession(target, args.options);
       out(JSON.stringify(ceremony, null, 2));
       return 0;
+    }
+
+    case "watch": {
+      return watchSession(target, {
+        ...args.options,
+        intervalMs: args.intervalMs,
+        onceOnChange: args.onceOnChange,
+        quiet: args.quiet,
+        json: args.json,
+        maxTicks: args.ticks,
+        onLine: out
+      });
+    }
+
+    case "fleet": {
+      let scan;
+      try {
+        scan = await scanFleet({
+          ...args.options,
+          since: args.since,
+          limit: args.limit
+        });
+      } catch (error) {
+        err(`miadi-hooks-interpret: ${String(error instanceof Error ? error.message : error)}`);
+        return 2;
+      }
+      if (args.json) {
+        out(JSON.stringify(scan, null, 2));
+        return 0;
+      }
+      for (const l of renderFleet(scan)) out(l);
+      return 0;
+    }
+
+    case "pane": {
+      const correlation = await correlatePane(target, args.options);
+      if (args.json) {
+        out(JSON.stringify(correlation, null, 2));
+        return 0;
+      }
+      for (const l of renderPane(correlation)) out(l);
+      // A correlation that names no pane is a successful, honest answer — not a
+      // failure. Exit 0 in every case except a tmux that could not be reached.
+      return correlation.confidence === "tmux-unavailable" ? 1 : 0;
     }
 
     default:
