@@ -89,8 +89,16 @@ export async function resolveEpisode(
   ref: string,
 ): Promise<EpisodeIdentity> {
   const trimmed = ref.trim()
-  if (/^\d+$/.test(trimmed)) {
-    const wanted = Number(trimmed)
+  // `ep<NNN>` is the form the episode-addressing spec owns, and the one
+  // `voice_resolve_episode` documents itself as accepting. This resolver took a bare
+  // number or a path and rejected it outright — so an agent holding the canonical
+  // address got `episode not found` from the verb and fell back to hand-rolling the
+  // git and curl the verb exists to replace. Measured 2026-08-14 (ep325):
+  // `status --episode ep325` failed while `--episode 325` resolved the same vessel.
+  // Two resolvers in one platform must not disagree about the address.
+  const numeric = /^ep(\d+)$/i.exec(trimmed)?.[1] ?? trimmed
+  if (/^\d+$/.test(numeric)) {
+    const wanted = Number(numeric)
     const matches = (await listEpisodeDirs(chronicleRoot)).filter(
       (name) => parseEpisodeName(name).number === wanted,
     )
@@ -99,7 +107,7 @@ export async function resolveEpisode(
     }
     if (matches.length > 1) throw new AmbiguousEpisodeError(trimmed, matches.sort())
     throw new EpisodeResolutionError(
-      `no episode numbered ${trimmed} under ${chronicleRoot}`,
+      `no episode numbered ${numeric} under ${chronicleRoot}`,
     )
   }
   const candidates = [
