@@ -1,0 +1,537 @@
+// Session reader — raw, heterogeneous, un-enveloped JSONL in, typed
+// InterpreterEvent out.
+//
+// WHAT IS REALLY ON DISK (measured 2026-08-15, /src/_sessiondata, 4,169 dirs):
+//
+//   claude   _claude_<Event>.jsonl   keys: cwd, hook_event_name, permission_mode,
+//                                    prompt_id, session_id, tool_input, tool_name,
+//                                    tool_use_id, transcript_path
+//                                    NO captured_at, NO captured_by, NO trace_id.
+//   codex    _codex_<Event>.jsonl    same plus model, turn_id, captured_at, captured_by
+//   gemini   _gemini_<Event>.jsonl   plus timestamp (ISO-Z) AND captured_at (local offset)
+//   hermes   _hermes_<event>.jsonl   keys: hook_event_name, tool_name, tool_input,
+//                                    session_id, cwd, extra, captured_at, captured_by
+//   openclaw _openclaw_<x>.jsonl     NO hook_event_name at all: type + action +
+//                                    sessionKey + timestamp + context
+//
+// So a reader that requires `HookEventEnvelope` reads nothing that exists. This
+// one normalises instead, and reports what it could not claim rather than
+// hiding it.
+//
+// Four tolerances this reader had to grow, each paid for by a real file:
+//   1. Pretty-printed JSON inside a `.jsonl` file. `_claude_CorrectiveFeedback.jsonl`
+//      is multi-line objects — 26 lines, 2 records. Line-by-line parsing reads zero.
+//   2. Aggregate ledgers. `_<agent>_hooks_all.jsonl` is a superset of every other
+//      file in the directory (verified: all 64 pre_tool_use + 64 post_tool_use +
+//      user_prompt_submit + corrective_feedback + session_start records of one
+//      hermes session appear inside its hooks_all). Read by default = double count.
+//   3. Alias files. `_codex_UserPromptSubmit.jsonl` and `_codex_user_inputs.jsonl`
+//      hold byte-identical record sets; so do `_gemini_SessionStart.jsonl` /
+//      `_gemini_session_starts.jsonl` and `_claude_AssistantResponse.jsonl` /
+//      `_claude_Stop.jsonl`. Content dedupe collapses them.
+//   4. Derived ledgers whose records carry the ORIGINAL native event name.
+//      `_hermes_corrective_feedback.jsonl` records say `hook_event_name:
+//      "pre_llm_call"` — which maps to prompt.submit. The filename is the only
+//      thing that knows it is corrective feedback, so for that documented set of
+//      filenames the file stem wins over the record.
+
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
+import { basename, isAbsolute, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+import {
+  AGENT_KINDS,
+  isCanonicalEvent,
+  stableStringify,
+  toCanonicalEvent,
+  type AgentKind,
+  type CanonicalEvent
+} from "@miadi/hooks-core";
+
+import {
+  INTERPRETER_AGENTS,
+  type EventOrdering,
+  type InterpreterAgent,
+  type InterpreterEvent,
+  type MappingSource,
+  type ReadReport,
+  type SessionRead,
+  type SkippedFile,
+  type TimeSource
+} from "./types";
+
+// Matches hooks-core's own CLI default (src/cli.ts). On this host /src is a
+// symlink to /a/src, so both spellings reach the same inode.
+export const DEFAULT_SESSIONDATA_ROOT = "/src/_sessiondata";
+
+/**
+ * The interpreter's OWN fallback map — deliberately not in hooks-core.
+ *
+ * hooks-core omits synthetic ledger events from NATIVE_EVENT_MAP on purpose
+ * ("derived by dedicated hooks, not dispatched as native events" — events.ts).
+ * They exist on disk anyway, and `feedback.corrective` is one of the five events
+ * the Interpreter contract requires, so the interpreter claims them here rather
+ * than pretending hooks-core already did.
+ */
+export const FALLBACK_EVENT_MAP: Record<string, CanonicalEvent> = {
+  // synthetic ledger events, every agent's spelling
+  CorrectiveFeedback: "feedback.corrective",
+  corrective_feedback: "feedback.corrective",
+  AcceptedRedirection: "approval.accepted_redirection",
+  accepted_redirection: "approval.accepted_redirection",
+  // hermes native names present on disk but absent from NATIVE_EVENT_MAP.hermes
+  permission_request: "approval.request",
+  subagent_start: "subagent.start",
+  on_error: "error.occurred",
+  // openclaw — the agent kind hooks-core v0.5.0 does not have. Native name is
+  // synthesised as `${type}_${action}` because openclaw writes no hook_event_name.
+  message_received: "prompt.submit",
+  message_sent: "assistant.stop",
+  gateway_startup: "session.start",
+  gateway_shutdown: "session.end",
+  session_compact_before: "context.pre_compact",
+  command_new: "notification"
+};
+
+/**
+ * Filenames whose stem declares the event regardless of what the records say.
+ * Only synthetic ledgers written by a dedicated hook belong here — see tolerance
+ * 4 above. Everything else lets the record win.
+ */
+export const SYNTHETIC_LEDGER_STEMS: Record<string, CanonicalEvent> = {
+  CorrectiveFeedback: "feedback.corrective",
+  corrective_feedback: "feedback.corrective",
+  AcceptedRedirection: "approval.accepted_redirection",
+  accepted_redirection: "approval.accepted_redirection"
+};
+
+/** Tool names that mean "an intention was surfaced before it became code". */
+export const PLAN_TOOL_NAMES: readonly string[] = [
+  "ExitPlanMode",
+  "exit_plan_mode",
+  "update_plan"
+] as const;
+
+export type ReadSessionOptions = {
+  /** sessiondata root. Default: $MIADI_SESSIONDATA_ROOT or /src/_sessiondata. */
+  root?: string;
+  /** Collapse byte-identical records written to two ledgers. Default true. */
+  dedupe?: boolean;
+  /** Read `_<agent>_hooks_all.jsonl` too. Default false — it is a superset. */
+  includeAggregateLedgers?: boolean;
+  /** Read `_transcript_final.jsonl`. Default false — replica of progressive. */
+  includeTranscripts?: boolean;
+  /** Stop reading a file past this many bytes and mark it truncated. Default 64 MiB. */
+  maxBytesPerFile?: number;
+  /** Give up accumulating a pretty-printed record after this many lines. Default 2000. */
+  maxPendingLines?: number;
+};
+
+const DEFAULT_MAX_BYTES = 64 * 1024 * 1024;
+const DEFAULT_MAX_PENDING = 2000;
+
+const AGENT_SET = new Set<string>(INTERPRETER_AGENTS);
+const CORE_AGENT_SET = new Set<string>(AGENT_KINDS);
+
+/** Files that are indexes across sessions, not this session's stream. */
+const CROSS_SESSION_FILES = new Set([
+  "session_index.jsonl",
+  "sessions.jsonl",
+  "session_starts_all.jsonl",
+  "gemini_session_starts_all.jsonl",
+  "codex_session_starts_all.jsonl",
+  "hermes_hooks_all.jsonl"
+]);
+
+export function resolveSessionDir(idOrDir: string, root?: string): string {
+  const base = root ?? process.env.MIADI_SESSIONDATA_ROOT ?? DEFAULT_SESSIONDATA_ROOT;
+  if (idOrDir.includes("/") || isAbsolute(idOrDir)) return resolve(idOrDir);
+  return join(base, idOrDir);
+}
+
+/** `_claude_PreToolUse.jsonl` → { agent: "claude", stem: "PreToolUse" }. */
+export function parseSessionFileName(file: string): {
+  agent: InterpreterAgent | null;
+  stem: string;
+} {
+  const name = basename(file).replace(/\.jsonl$/i, "");
+  const m = /^_([a-z]+)_(.+)$/.exec(name);
+  if (m && AGENT_SET.has(m[1])) {
+    return { agent: m[1] as InterpreterAgent, stem: m[2] };
+  }
+  return { agent: null, stem: name.replace(/^_/, "") };
+}
+
+function skipReason(
+  name: string,
+  opts: Required<Pick<ReadSessionOptions, "includeAggregateLedgers" | "includeTranscripts">>
+): string | null {
+  if (!name.endsWith(".jsonl")) return "not a .jsonl file";
+  if (name.startsWith("last_")) return "tail snapshot; duplicates the last record of its ledger";
+  if (CROSS_SESSION_FILES.has(name)) return "cross-session index, not this session's stream";
+  if (!opts.includeAggregateLedgers && /_hooks_all\.jsonl$/.test(name)) {
+    return "aggregate ledger; superset of the per-event files (includeAggregateLedgers to read)";
+  }
+  if (!opts.includeAggregateLedgers && /^openclaw_events_all\.jsonl$/.test(name)) {
+    return "aggregate ledger; superset of the per-event files (includeAggregateLedgers to read)";
+  }
+  if (/_transcript_latest\.jsonl$/.test(name)) return "pointer file duplicating the transcript";
+  if (!opts.includeTranscripts && /^_?transcript(_final)?\.jsonl$/.test(name)) {
+    return "full transcript replica, not a hook stream (includeTranscripts to read)";
+  }
+  return null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** Native event name, in the order of decreasing trustworthiness. */
+function deriveNativeEvent(
+  record: Record<string, unknown>,
+  stem: string,
+  agent: InterpreterAgent
+): string | null {
+  const declared = str(record["hook_event_name"]);
+  if (declared) return declared;
+  if (agent === "openclaw") {
+    const type = str(record["type"]);
+    const action = str(record["action"]);
+    if (type && action) return `${type}_${action}`;
+    if (type) return type;
+  }
+  // Transcript-shaped records (`_responses_progressive.jsonl`) carry `type`
+  // (assistant | user | system) and no hook name. Prefixed so they can never be
+  // confused with a real native event.
+  const type = str(record["type"]);
+  if (type) return `progressive:${type}`;
+  return stem || null;
+}
+
+function mapCanonical(
+  agent: InterpreterAgent,
+  nativeEvent: string | null,
+  stem: string
+): { canonical: CanonicalEvent | null; source: MappingSource } {
+  const stemOverride = SYNTHETIC_LEDGER_STEMS[stem];
+  if (stemOverride) return { canonical: stemOverride, source: "file_stem" };
+  if (!nativeEvent) return { canonical: null, source: "unmapped" };
+  if (CORE_AGENT_SET.has(agent)) {
+    const mapped = toCanonicalEvent(agent as AgentKind, nativeEvent);
+    if (mapped) return { canonical: mapped, source: "record_native" };
+  }
+  const fallback = FALLBACK_EVENT_MAP[nativeEvent];
+  if (fallback) return { canonical: fallback, source: "fallback" };
+  // A producer may already speak canonical (the gateway path does).
+  if (isCanonicalEvent(nativeEvent)) {
+    return { canonical: nativeEvent, source: "record_native" };
+  }
+  return { canonical: null, source: "unmapped" };
+}
+
+function deriveTime(
+  record: Record<string, unknown>,
+  fileMtime: string
+): { at: string | null; source: TimeSource; inferred: boolean } {
+  const capturedAt = str(record["captured_at"]);
+  if (capturedAt) return { at: capturedAt, source: "captured_at", inferred: false };
+  const timestamp = str(record["timestamp"]);
+  if (timestamp) return { at: timestamp, source: "timestamp", inferred: false };
+  for (const key of ["launched_at", "completed_at", "created_at", "time"]) {
+    const value = str(record[key]);
+    if (value) return { at: value, source: "record_field", inferred: false };
+  }
+  // Nothing in the record. The file's mtime is a true UPPER BOUND — the record
+  // was written no later than the last write to its file — and nothing more.
+  return { at: fileMtime, source: "inferred_file_mtime", inferred: true };
+}
+
+/**
+ * Tolerant record stream over one file.
+ *
+ * Never throws on a bad line: a line that is not JSON either starts a
+ * pretty-printed accumulation or is counted as malformed and dropped.
+ */
+async function* streamRecords(
+  file: string,
+  maxBytes: number,
+  maxPendingLines: number,
+  counters: { lines: number; malformed: number; multiline: number; truncated: boolean }
+): AsyncGenerator<{ record: Record<string, unknown>; line: number }> {
+  const stream = createReadStream(file, { encoding: "utf8" });
+  const rl = createInterface({ input: stream, crlfDelay: Infinity });
+
+  let bytes = 0;
+  let lineNo = 0;
+  let pending: string[] = [];
+  let pendingStart = 0;
+
+  try {
+    for await (const raw of rl) {
+      lineNo += 1;
+      counters.lines += 1;
+      bytes += Buffer.byteLength(raw, "utf8") + 1;
+      if (bytes > maxBytes) {
+        counters.truncated = true;
+        break;
+      }
+
+      const trimmed = raw.trim();
+
+      if (pending.length === 0) {
+        if (trimmed.length === 0) continue;
+        const single = tryParse(trimmed);
+        if (single) {
+          yield { record: single, line: lineNo };
+          continue;
+        }
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          pending = [raw];
+          pendingStart = lineNo;
+          continue;
+        }
+        counters.malformed += 1;
+        continue;
+      }
+
+      pending.push(raw);
+      const joined = tryParse(pending.join("\n"));
+      if (joined) {
+        counters.multiline += 1;
+        const at = pendingStart;
+        pending = [];
+        yield { record: joined, line: at };
+        continue;
+      }
+      if (pending.length >= maxPendingLines) {
+        counters.malformed += pending.length;
+        pending = [];
+      }
+    }
+  } finally {
+    rl.close();
+    stream.destroy();
+  }
+
+  if (pending.length > 0) counters.malformed += pending.length;
+}
+
+function tryParse(text: string): Record<string, unknown> | null {
+  try {
+    return asRecord(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Read one session's whole stream.
+ *
+ * @param idOrDir a session id (joined onto the root) or a path to a session dir.
+ */
+export async function readSession(
+  idOrDir: string,
+  options: ReadSessionOptions = {}
+): Promise<SessionRead> {
+  const sessionDir = resolveSessionDir(idOrDir, options.root);
+  const dedupe = options.dedupe !== false;
+  const includeAggregateLedgers = options.includeAggregateLedgers === true;
+  const includeTranscripts = options.includeTranscripts === true;
+  const maxBytes = options.maxBytesPerFile ?? DEFAULT_MAX_BYTES;
+  const maxPendingLines = options.maxPendingLines ?? DEFAULT_MAX_PENDING;
+
+  const fallbackSessionId = basename(sessionDir);
+  const report: ReadReport = {
+    session_id: fallbackSessionId,
+    session_dir: sessionDir,
+    files_read: [],
+    files_skipped: [],
+    lines_seen: 0,
+    records_parsed: 0,
+    malformed_skipped: 0,
+    multiline_recovered: 0,
+    duplicates_collapsed: 0,
+    truncated_files: [],
+    unmapped_native_events: {},
+    agents: [],
+    ordering: "file-append-order"
+  };
+
+  if (!existsSync(sessionDir)) {
+    return { events: [], report };
+  }
+
+  const entries = readdirSync(sessionDir, { withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => e.name)
+    .sort();
+
+  const candidates: string[] = [];
+  const skipped: SkippedFile[] = [];
+  for (const name of entries) {
+    const reason = skipReason(name, { includeAggregateLedgers, includeTranscripts });
+    if (reason) {
+      if (name.endsWith(".jsonl")) skipped.push({ file: name, reason });
+      continue;
+    }
+    candidates.push(name);
+  }
+  report.files_skipped = skipped;
+
+  // Agent attribution for unprefixed files (`_responses_progressive.jsonl`).
+  // Measured: 1,993 sessions hold that file and 88 of them have no `_claude_*`
+  // sibling, so "the dominant prefixed agent, else claude" is a heuristic and is
+  // flagged as inferred on every event it produces.
+  const prefixCounts = new Map<InterpreterAgent, number>();
+  for (const name of candidates) {
+    const { agent } = parseSessionFileName(name);
+    if (agent) prefixCounts.set(agent, (prefixCounts.get(agent) ?? 0) + 1);
+  }
+  let dominantAgent: InterpreterAgent = "claude";
+  let best = -1;
+  for (const [agent, count] of prefixCounts) {
+    if (count > best) {
+      best = count;
+      dominantAgent = agent;
+    }
+  }
+
+  const events: InterpreterEvent[] = [];
+  const seen = new Set<string>();
+  const agentsSeen: InterpreterAgent[] = [];
+  let seq = 0;
+
+  for (const name of candidates) {
+    const file = join(sessionDir, name);
+    const { agent: prefixAgent, stem } = parseSessionFileName(name);
+    const agent = prefixAgent ?? dominantAgent;
+    const agentInferred = prefixAgent === null;
+
+    let mtime = new Date().toISOString();
+    try {
+      mtime = statSync(file).mtime.toISOString();
+    } catch {
+      // unreadable stat is not a reason to drop the file's records
+    }
+
+    const counters = { lines: 0, malformed: 0, multiline: 0, truncated: false };
+    for await (const { record, line } of streamRecords(file, maxBytes, maxPendingLines, counters)) {
+      const nativeEvent = deriveNativeEvent(record, stem, agent);
+      const { canonical, source } = mapCanonical(agent, nativeEvent, stem);
+      const time = deriveTime(record, mtime);
+
+      // Dedupe on the payload AND the event it resolved to, never on the bytes
+      // alone. Measured on hermes session 20260606_173606_b9883f: the SAME
+      // record is written byte-identical into `_hermes_user_prompt_submit.jsonl`
+      // and `_hermes_corrective_feedback.jsonl`, because the human's turn was
+      // both a prompt and a correction. Keying on bytes alone let the
+      // alphabetically-first file claim it and silently deleted the other
+      // meaning — a session with one prompt read as having none. Keying on
+      // payload+event still collapses the pure aliases (codex
+      // UserPromptSubmit/user_inputs, gemini SessionStart/session_starts, claude
+      // AssistantResponse/Stop), because those resolve to the same event.
+      if (dedupe) {
+        const key = createHash("sha1")
+          .update(`${canonical ?? nativeEvent ?? "?"} ${stableStringify(record)}`)
+          .digest("hex");
+        if (seen.has(key)) {
+          report.duplicates_collapsed += 1;
+          continue;
+        }
+        seen.add(key);
+      }
+
+      if (!canonical && nativeEvent) {
+        report.unmapped_native_events[nativeEvent] =
+          (report.unmapped_native_events[nativeEvent] ?? 0) + 1;
+      }
+      if (!agentsSeen.includes(agent)) agentsSeen.push(agent);
+
+      events.push({
+        session_id:
+          str(record["session_id"]) ??
+          str(record["sessionId"]) ??
+          str(record["sessionKey"]) ??
+          fallbackSessionId,
+        canonical_event: canonical,
+        native_event: nativeEvent,
+        mapping_source: source,
+        at: time.at,
+        at_source: time.source,
+        at_inferred: time.inferred,
+        agent,
+        agent_inferred: agentInferred,
+        source_file: file,
+        line,
+        seq: seq++,
+        payload: record
+      });
+      report.records_parsed += 1;
+    }
+
+    report.files_read.push(name);
+    report.lines_seen += counters.lines;
+    report.malformed_skipped += counters.malformed;
+    report.multiline_recovered += counters.multiline;
+    if (counters.truncated) report.truncated_files.push(name);
+  }
+
+  report.agents = agentsSeen;
+  const declared = events.find((e) => e.session_id && e.session_id !== fallbackSessionId);
+  if (declared && !events.some((e) => e.session_id === fallbackSessionId)) {
+    report.session_id = declared.session_id;
+  }
+
+  // Files are read in directory-sort order, so `_claude_PostToolUse.jsonl` is
+  // read BEFORE `_claude_PreToolUse.jsonl`. That is not a bug to hide behind a
+  // sort: for a producer that writes no timestamps, cross-file chronology is
+  // simply not recoverable, and inventing one would be exactly the failure of
+  // upgrading a guess into a claim. So the reader states which case it is in
+  // and only re-sorts when the producers actually stamped their records.
+  const stampedCount = events.filter((e) => e.at && !e.at_inferred).length;
+  const ordering: EventOrdering =
+    events.length === 0 || stampedCount === 0
+      ? "file-append-order"
+      : stampedCount === events.length
+        ? "producer-timestamps"
+        : "mixed";
+  report.ordering = ordering;
+  if (ordering !== "file-append-order") {
+    events.sort((a, b) => {
+      const at = (a.at ?? "").localeCompare(b.at ?? "");
+      return at !== 0 ? at : a.seq - b.seq;
+    });
+  }
+
+  return { events, report };
+}
+
+/**
+ * `plan_or_pde.proposed` is RESERVED in hooks-core's taxonomy and nothing emits
+ * it — events.ts says so in its own comment, and no file in /src/_sessiondata
+ * carries it. The Interpreter contract needs it (surfacing intent before code is
+ * its highest-value moment), so this derives it from `tool.before` on a plan
+ * tool. That is a seam, not a source: the day a producer emits the real event,
+ * delete this and read it directly.
+ */
+export function derivePlanProposals(events: InterpreterEvent[]): InterpreterEvent[] {
+  const plans: InterpreterEvent[] = [];
+  for (const event of events) {
+    if (event.canonical_event !== "tool.before") continue;
+    const tool = str(event.payload["tool_name"]);
+    if (!tool || !PLAN_TOOL_NAMES.includes(tool)) continue;
+    plans.push({
+      ...event,
+      canonical_event: "plan_or_pde.proposed",
+      mapping_source: "fallback",
+      native_event: `${event.native_event ?? "tool.before"}:${tool}`
+    });
+  }
+  return plans;
+}

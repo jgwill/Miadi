@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+// miadi-hooks-interpret — read another agent's session and say what it is
+// becoming.
+//
+// runCli is pure (injectable streams) so it is testable; direct invocation is
+// guarded so importing this module has no side effects.
+
+import { correlateAgents } from "./agents";
+import { render, validateAspect } from "./aspects";
+import { interpretSession } from "./interpret";
+import type { ReadSessionOptions } from "./read";
+
+const USAGE = [
+  "usage: miadi-hooks-interpret <command> <session-id|session-dir> [options]",
+  "",
+  "commands:",
+  "  session <id>    projection: mission, tools, creations, corrections, state",
+  "  aspects <id>    RISE aspects, <=55 words each, plus the ceremony entry",
+  "  agents <id>     launch/output correlation, orphans named explicitly",
+  "  ceremony <id>   the ceremony entry alone (built, never written)",
+  "",
+  "options:",
+  "  --json                  machine-readable output",
+  "  --root <dir>            sessiondata root (default $MIADI_SESSIONDATA_ROOT",
+  "                          or /src/_sessiondata)",
+  "  --include-aggregate     also read _<agent>_hooks_all.jsonl (a superset)",
+  "  --include-transcripts   also read _transcript_final.jsonl",
+  "  --no-dedupe             keep byte-identical records from aliased ledgers",
+  "  --max-bytes <n>         per-file read cap (default 67108864)"
+].join("\n");
+
+export type CliStreams = {
+  stdout?: (line: string) => void;
+  stderr?: (line: string) => void;
+};
+
+type ParsedArgs = {
+  command: string | null;
+  target: string | null;
+  json: boolean;
+  options: ReadSessionOptions;
+  error?: string;
+};
+
+export function parseArgs(argv: string[]): ParsedArgs {
+  const parsed: ParsedArgs = {
+    command: null,
+    target: null,
+    json: false,
+    options: {}
+  };
+  const positional: string[] = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    switch (arg) {
+      case "--json":
+        parsed.json = true;
+        break;
+      case "--no-dedupe":
+        parsed.options.dedupe = false;
+        break;
+      case "--include-aggregate":
+        parsed.options.includeAggregateLedgers = true;
+        break;
+      case "--include-transcripts":
+        parsed.options.includeTranscripts = true;
+        break;
+      case "--root": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--root needs a directory";
+        else parsed.options.root = value;
+        break;
+      }
+      case "--max-bytes": {
+        const value = Number(argv[++i]);
+        if (!Number.isFinite(value) || value <= 0) parsed.error = "--max-bytes needs a positive number";
+        else parsed.options.maxBytesPerFile = value;
+        break;
+      }
+      default:
+        if (arg.startsWith("--")) parsed.error = `unknown option ${arg}`;
+        else positional.push(arg);
+    }
+  }
+  parsed.command = positional[0] ?? null;
+  parsed.target = positional[1] ?? null;
+  return parsed;
+}
+
+function line(value: string): string {
+  return value;
+}
+
+export async function runCli(argv: string[], streams: CliStreams = {}): Promise<number> {
+  const out = streams.stdout ?? ((text: string) => process.stdout.write(`${text}\n`));
+  const err = streams.stderr ?? ((text: string) => process.stderr.write(`${text}\n`));
+
+  if (argv.length === 0 || argv[0] === "--help" || argv[0] === "-h" || argv[0] === "help") {
+    out(USAGE);
+    return 0;
+  }
+
+  const args = parseArgs(argv);
+  if (args.error) {
+    err(`miadi-hooks-interpret: ${args.error}`);
+    err(USAGE);
+    return 2;
+  }
+  if (!args.command || !args.target) {
+    err(USAGE);
+    return 2;
+  }
+
+  switch (args.command) {
+    case "session": {
+      const { projection } = await interpretSession(args.target, args.options);
+      if (args.json) {
+        out(JSON.stringify(projection, null, 2));
+        return 0;
+      }
+      const r = projection.read;
+      out(line(`session   ${projection.session_id}`));
+      out(line(`dir       ${projection.session_dir}`));
+      out(line(`agents    ${projection.agents.join(", ") || "(none)"}`));
+      out(line(`state     ${projection.state.status} — ${projection.state.detail}`));
+      out(line(`window    ${projection.first_at ?? "?"} → ${projection.last_at ?? "?"}`));
+      out(line(`          ${projection.time_note}`));
+      out(line(""));
+      out(line(`mission   ${projection.mission ? truncate(projection.mission.text, 300) : "(no prompt captured)"}`));
+      out(line(`prompts   ${projection.prompts.length}`));
+      out(line(`plans     ${projection.plans_proposed.length} proposed (derived from tool.before on a plan tool)`));
+      out(line(`corrections ${projection.corrections.length}`));
+      for (const correction of projection.corrections.slice(0, 3)) {
+        out(line(`  ↳ ${correction.rejected_tool ?? "?"}: ${truncate(correction.text ?? "(no text)", 160)}`));
+      }
+      out(line(`stops     ${projection.stops}`));
+      out(line(""));
+      out(line(`tools     ${formatCounts(projection.tool_counts)}`));
+      out(line(`created   ${projection.creations.length} path(s)`));
+      for (const creation of projection.creations.slice(0, 8)) {
+        out(line(`  · ${creation.path} (${creation.tools.join("/")} ×${creation.writes})`));
+      }
+      out(line(""));
+      out(line(`read      ${r.records_parsed} records from ${r.files_read.length} file(s), ${r.lines_seen} lines, order=${r.ordering}`));
+      out(line(`          ${r.malformed_skipped} malformed line(s) skipped, ${r.multiline_recovered} pretty-printed record(s) recovered`));
+      out(line(`          ${r.duplicates_collapsed} duplicate record(s) collapsed, ${r.files_skipped.length} file(s) skipped`));
+      if (r.truncated_files.length > 0) {
+        out(line(`          TRUNCATED: ${r.truncated_files.join(", ")} — tail not read`));
+      }
+      const unmapped = Object.entries(r.unmapped_native_events).sort((a, b) => b[1] - a[1]);
+      if (unmapped.length > 0) {
+        out(line(`          unmapped native events: ${unmapped.slice(0, 6).map(([k, v]) => `${k}×${v}`).join(", ")}`));
+      }
+      return 0;
+    }
+
+    case "aspects": {
+      const { aspects, ceremony } = await interpretSession(args.target, args.options);
+      if (args.json) {
+        out(JSON.stringify({ aspects, ceremony }, null, 2));
+        return 0;
+      }
+      for (const aspect of aspects) {
+        const check = validateAspect(aspect);
+        out(line(`${render(aspect)}`));
+        out(line(`   [${check.word_count}/55 words${check.ok ? "" : " — OVER LIMIT"}] from ${aspect.derived_from.join(", ")}`));
+        out(line(""));
+      }
+      out(line(`ceremony  observes session:${ceremony.implementer_session_id} · store hint ${ceremony.store_hint} · written=${ceremony.written}`));
+      return aspects.every((a) => validateAspect(a).ok) ? 0 : 1;
+    }
+
+    case "agents": {
+      const correlation = correlateAgents(args.target, args.options.root);
+      if (args.json) {
+        out(JSON.stringify(correlation, null, 2));
+        return 0;
+      }
+      out(line(`session   ${correlation.session_id}`));
+      out(line(`agents/   ${correlation.exists ? correlation.agents_dir : "(no agents directory)"}`));
+      out(line(`counts    ${correlation.counts.manifests} manifest(s), ${correlation.counts.outputs} output(s), ${correlation.counts.paired} paired`));
+      out(line(`orphans   ${correlation.counts.orphan_outputs} output(s) with NO dispatch manifest`));
+      out(line(`pending   ${correlation.counts.pending_launches} manifest(s) with no output yet`));
+      out(line(""));
+      for (const pair of correlation.pairs) {
+        const label =
+          pair.launch?.description ?? pair.output?.description ?? "(no description)";
+        const when = pair.launch?.launched_at ?? pair.output?.completed_at ?? "?";
+        out(line(`  ${pair.state.padEnd(24)} ${pair.agent_id}  ${when}  ${truncate(label, 60)}`));
+      }
+      return 0;
+    }
+
+    case "ceremony": {
+      const { ceremony } = await interpretSession(args.target, args.options);
+      out(JSON.stringify(ceremony, null, 2));
+      return 0;
+    }
+
+    default:
+      err(`miadi-hooks-interpret: unknown command "${args.command}"`);
+      err(USAGE);
+      return 2;
+  }
+}
+
+function truncate(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+function formatCounts(counts: Record<string, number>): string {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) return "(none)";
+  return entries.map(([name, count]) => `${name}×${count}`).join(" ");
+}
+
+if (require.main === module) {
+  runCli(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error: unknown) => {
+      process.stderr.write(`miadi-hooks-interpret: ${String(error)}\n`);
+      process.exitCode = 1;
+    });
+}
