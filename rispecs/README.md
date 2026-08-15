@@ -69,6 +69,16 @@ Functional-space map for implementing Jerry's Episode 099 plan inside `miadi-age
 - **Space Specs**: `spaces/`
 - **Machine Map**: `fixtures/episode099-functional-space-map.json`
 
+### 🌅 [pde/](./pde/)
+**Prompt Decomposition Engine — the artifact and its lifecycle** — mixed: the folder, reader and consume route are ✅ built; the dispatch pack is 📋 PROPOSED
+
+The `.pde/` tree itself — how a decomposition is shaped on disk, read back, validated and harvested — plus the dispatch pack that would let a decomposition be *asked for* rather than typed: a brief on disk, a seat, a ledger, and a callback that closes the loop.
+
+- **Status (read this first)**: `STATUS.md` — three-tier, and the authority over every spec header in the folder
+- **Dispatch Pack**: `00-pde-dispatch-master.rispec.md` → `01-pde-seat-dispatch` → `02-pde-callback-contract` → `03-miaco-upgrade-requirements`
+- **The artifact**: `pde-filesystem-hierarchy`, `pde-meta-schema`, `pde-tree-reader`, `pde-consume-route`
+- **Neighbours** (do not conflate): `miadi-code/pde/` owns the decomposition *engine*; `pde-web-ui/` owns the dashboard; `pde-orchestration-ceremony.rispec.md` sits above all three
+
 ---
 
 ## Root-Level Specifications
