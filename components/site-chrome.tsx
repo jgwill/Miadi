@@ -21,10 +21,15 @@ export function SiteChrome({ children, forgeState }: SiteChromeProps) {
   // opened to work in, never navigated through — and on a phone it was paying
   // ~100px for bars it does not use. Its own back link ("← tide docs") already
   // carries the way out.
+  // /pde/workbench joins them 2026-08-14: the workbench is the same species of
+  // destination as /tide — a full-viewport cockpit whose own titlebar carries
+  // the way out ("← PDE"). It renders position:fixed, so the two bars were
+  // being painted only to be covered.
   const isViewerRoute =
     pathname === "/v" ||
     pathname.startsWith("/v/") ||
     pathname === "/tide" ||
+    pathname === "/pde/workbench" ||
     /^\/voice\/[^/]+$/.test(pathname)
 
   return (

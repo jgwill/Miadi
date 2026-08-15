@@ -4,20 +4,21 @@ Prompt Decomposition Engine UI at `/pde` — dashboard listing active decomposit
 
 ## How to Work Here
 
-Two distinct surfaces with different purposes. Dashboard is a lightweight list view; Workbench is a rich editor that loads its own fonts. Keep them separate. Auth note: `/api/pde/` requires Bearer token in production but allows unauthenticated access in dev — this asymmetry is intentional and documented.
+Two distinct surfaces with different purposes. Dashboard is a lightweight list view; Workbench is a full-viewport cockpit. They share one skin: both resolve colour, radius and type from `app/globals.css`. Auth note: `/api/pde/` requires a Bearer reader token — `lib/api-tokens.ts` fails closed and has no `NODE_ENV` branch, so an unauthenticated dashboard fetch returns 401 in dev too.
 
 ## Patterns
 
 - Dashboard: client component, fetches `GET /api/pde/list?limit=20`, renders `DecompositionCard` per item
-- Workbench: server component (layout.tsx), loads Newsreader + JetBrains Mono via `next/font`, renders `PdeWorkbench`
+- Workbench: server component (`workbench/page.tsx`) rendering `PdeWorkbench`; no private webfonts — Inter arrives from the root layout
 - `PdeSummary` type from `@/lib/pde-types` — the data contract between API and UI
 - UI primitives: `Card`, `Badge`, `Separator` from `@/components/ui/` (shadcn)
 - Workbench styles: `workbench.css` alongside `page.tsx` — scoped to workbench only
 
 ## Key Decisions
 
-- Workbench has its own CSS file and fonts — intentionally isolated from global styles, keeps the editor feel distinct
-- Auth asymmetry (dev open / prod gated) is a development convenience — do not remove the production token check
+- Workbench keeps its own CSS file for LAYOUT, but its `--wb-*` tokens resolve from the app shell tokens (`--background`, `--card`, `--border`, `--foreground`, `--primary`, `--radius`) plus the Medicine Wheel accents, so it follows the site theme toggle. Restyle by editing the token block, not the 300 rules under it
+- The reader-token requirement is not environment-dependent — do not add a dev bypass to `/api/pde/`
+- `/pde/workbench` is a destination route in `components/site-chrome.tsx` (like `/tide`): no navbar, own titlebar, own way out
 - `DecompositionCard` is the canonical display unit — do not inline decomposition rendering in the list page
 
 ## Key Files

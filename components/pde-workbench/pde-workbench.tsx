@@ -1598,6 +1598,9 @@ export function PdeWorkbench() {
               <span className="glyph">M</span>
               Miadi <small>PDE Workbench</small>
             </div>
+            <a className="titlebar-home" href="/pde" title="Back to the PDE dashboard">
+              ← PDE
+            </a>
             <div className="titlebar-spacer" />
             {pde && (
               <div className="global-session">
