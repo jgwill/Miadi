@@ -51,9 +51,16 @@ export function readArticleRaw(slug: string): string | null {
   return fs.readFileSync(articlePath(slug), 'utf-8');
 }
 
-/** UTC `YYYYMMDDHHmmssSSS` — lexical order is chronological order. */
+/**
+ * UTC `YYYYMMDDHHmmssSSS` — lexical order is chronological order.
+ *
+ * `\D` rather than a character class on purpose: Tailwind's extractor scans
+ * every file under app/, and reads a bracketed literal holding a colon as an
+ * arbitrary-property utility — emitting invalid CSS into globals.css that
+ * fails the build. Keep colons out of bracketed literals in scanned source.
+ */
 export function versionId(now: Date = new Date()): string {
-  return now.toISOString().replace(/[-:TZ.]/g, '').slice(0, 17);
+  return now.toISOString().replace(/\D/g, '').slice(0, 17);
 }
 
 function versionsDirFor(slug: string): string {
