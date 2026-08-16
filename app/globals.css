@@ -28,6 +28,10 @@ body {
 
 @layer base {
   :root {
+    /* Tells the UA to paint scrollbars, form controls and the nav's key inputs
+     * in the matching scheme; without it the dark theme keeps light scrollbars
+     * and a light caret/autofill in every bar input. */
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
@@ -63,6 +67,7 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
+    color-scheme: dark;
     --background: 0 0% 10%;
     --foreground: 0 0% 98%;
     --card: 0 0% 12%;
@@ -195,34 +200,143 @@ body {
   }
 }
 
-/* Section navigation (components/section-nav.tsx) — ported from the Medicine
- * Wheel navbar. Per-item direction accent arrives via --nav-c (set inline);
- * gold (--mw-ring) is the default. Surfaces and text use Miadi's hsl(var(--*))
- * tokens so the bar reads correctly in both the light and the dark theme. */
+/* Section navigation (components/section-nav.tsx) — the single chrome bar,
+ * ported from the Medicine Wheel navbar. Per-item direction accent arrives via
+ * --nav-c (set inline); gold (--mw-ring) is the default. Surfaces and text use
+ * Miadi's hsl(var(--*)) tokens so the bar reads correctly in both the light and
+ * the dark theme. */
 @layer components {
+  /* One accent resolution shared by every direction-coloured chrome element.
+   * tokens.css tunes the --mw-* palette for the wheel's midnight ground, so
+   * --mw-north (#F7F5F0) and --mw-east (#FFD700) leave no visible edge on the
+   * light theme's white bar — the Docs underline simply disappeared. Mixing the
+   * accent toward the current foreground keeps the direction identity and
+   * restores the contrast, without touching the NAV_ITEMS colors. */
+  .nav-item,
+  .nav-icon-btn,
+  .nav-accent {
+    --nav-accent: var(--nav-c, var(--mw-ring, #ffd700));
+  }
+  html:not(.dark) .nav-item,
+  html:not(.dark) .nav-icon-btn,
+  html:not(.dark) .nav-accent {
+    --nav-accent: color-mix(in srgb, var(--nav-c, var(--mw-ring, #ffd700)) 55%, hsl(var(--foreground)));
+  }
+  .nav-accent {
+    color: var(--nav-accent);
+  }
+
   .nav-item {
+    display: inline-flex;
+    align-items: center;
     white-space: nowrap;
     padding: 0.5rem 0.75rem;
     border-radius: 0.375rem;
     font-size: 0.875rem;
     font-weight: 500;
     color: hsl(var(--muted-foreground));
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition: background 150ms ease, color 150ms ease;
   }
   .nav-item:hover {
     color: hsl(var(--foreground));
-    background: color-mix(in srgb, var(--nav-c, hsl(var(--muted-foreground))) 12%, transparent);
+    /* Mixed into the secondary surface rather than into transparency: a white
+     * accent over a white bar produced no hover feedback at all. */
+    background: color-mix(in srgb, var(--nav-accent) 14%, hsl(var(--secondary)));
   }
   .nav-item--active {
     color: hsl(var(--foreground));
     background: hsl(var(--secondary));
-    box-shadow: inset 0 -2px 0 var(--nav-c, var(--mw-ring, #ffd700));
+    box-shadow: inset 0 -2px 0 var(--nav-accent);
   }
+
+  /* Icon-only chrome controls — theme, forge, auto-refresh, voice, extended
+   * lookups, menu. Shared so the whole cluster carries one hit target, one
+   * hover surface and one focus treatment; --on repeats the .nav-item--active
+   * shape so a lit control and a current page read as the same system. */
+  .nav-icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    /* 2rem on a mouse: nine icons, eight words, the search and the brand all
+     * share one 1280px line, and every 4px of target is 36px of bar. Coarse
+     * pointers get the full 44px below — there the words are away. */
+    min-width: 2rem;
+    min-height: 2rem;
+    border-radius: 0.375rem;
+    color: hsl(var(--muted-foreground));
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 150ms ease, color 150ms ease;
+  }
+  .nav-icon-btn:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+  }
+  .nav-icon-btn--on {
+    color: hsl(var(--foreground));
+    background: hsl(var(--secondary));
+    box-shadow: inset 0 -2px 0 var(--nav-accent);
+  }
+
+  /* Inset offset on .nav-item: the words live inside .nav-scroll, whose clip
+   * box would shave an outward ring off the first and last item. */
+  .nav-item:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -2px;
+  }
+  .nav-icon-btn:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
   .nav-scroll {
     overflow-x: auto;
     scrollbar-width: none;
+    overscroll-behavior-x: contain;
   }
   .nav-scroll::-webkit-scrollbar {
     display: none;
+  }
+
+  /* A scroll nobody can see is a scroll nobody takes. On a phone the icon
+   * cluster is wider than its room, and the scrollbar is hidden by design —
+   * so the edge with icons still behind it fades instead. components/nav/
+   * nav-tools.tsx measures which side that is and applies the class. */
+  .nav-scroll--fade-r {
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  }
+  .nav-scroll--fade-l {
+    mask-image: linear-gradient(to left, #000 calc(100% - 1.75rem), transparent);
+  }
+  .nav-scroll--fade-x {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.75rem,
+      #000 calc(100% - 1.75rem),
+      transparent
+    );
+  }
+}
+
+/* Coarse pointers get the 44px target. It fits: the bar is 56px tall, and at
+ * 375px the brand plus five controls come to ~358px even with the forge open. */
+@media (pointer: coarse) {
+  .nav-icon-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .nav-item {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-icon-btn {
+    transition: none;
   }
 }
