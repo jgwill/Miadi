@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { getManifest } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { getEpisodeRoom, getVoicedEpisodes } from "../lib/episodeRoom"
+import { readEpisodeAttention } from "../lib/attention"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { PALETTE, FONT_SANS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
@@ -25,6 +26,9 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
 
   const room = await getEpisodeRoom(episode)
   if (!room) notFound()
+
+  // What needs a human in THIS episode — read beside the room, shown first.
+  const attention = await readEpisodeAttention(episode)
 
   const manifest = await getManifest()
   const enriched = enrichManifest(manifest, await getVoicedEpisodes())
@@ -51,7 +55,13 @@ export default async function EpisodeRoomPage({ params }: { params: Promise<{ ep
 
   return (
     <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
-      <EpisodeRoomView entry={entry} room={room} issues={issueLinks(room.issueRefs)} />
+      <EpisodeRoomView
+        entry={entry}
+        room={room}
+        issues={issueLinks(room.issueRefs)}
+        attention={attention?.items}
+        attentionError={attention?.parseError}
+      />
     </main>
   )
 }

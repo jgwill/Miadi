@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
 import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
+import type { AttentionItem } from "../lib/attention"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
 
 interface Panel {
@@ -27,10 +28,14 @@ export function EpisodeRoomView({
   entry,
   room,
   issues,
+  attention = [],
+  attentionError,
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
   issues: Array<{ ref: string; url: string | null }>
+  attention?: AttentionItem[]
+  attentionError?: string
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -98,6 +103,71 @@ export function EpisodeRoomView({
         {entry.type && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.type}</Chip>}
         {entry.status && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.status}</Chip>}
       </div>
+
+      {/* What needs a human — rendered before anything else in the room.
+          Open items lead; answered ones stay visible, dimmed, as the record
+          of decisions taken. A parse error is shown, never swallowed. */}
+      {(attention.length > 0 || attentionError) && (
+        <section
+          aria-label="Needs attention"
+          style={{
+            marginTop: 18,
+            border: `1px solid ${PALETTE.accent}55`,
+            borderLeft: `4px solid ${PALETTE.accent}`,
+            borderRadius: 10,
+            background: `${PALETTE.accent}0d`,
+            padding: "12px 16px",
+          }}
+        >
+          <div style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text, marginBottom: 8 }}>
+            Needs attention
+            <span style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 400, color: PALETTE.muted, marginLeft: 8 }}>
+              {attention.filter((a) => a.state === "open").length} open
+            </span>
+          </div>
+          {attentionError && (
+            <div style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.accent, marginBottom: 8 }}>
+              attention.json exists but could not be read: {attentionError}
+            </div>
+          )}
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 9 }}>
+            {[...attention]
+              .sort((a, b) => (a.state === b.state ? 0 : a.state === "open" ? -1 : 1))
+              .map((item) => {
+                const open = item.state === "open"
+                return (
+                  <li key={item.id} style={{ opacity: open ? 1 : 0.55 }}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: PALETTE.text }}>
+                        {item.question}
+                      </span>
+                      {item.asked && (
+                        <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
+                          {item.asked}
+                        </span>
+                      )}
+                      {!open && (
+                        <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
+                          answered{item.answered_at ? ` ${item.answered_at}` : ""}
+                        </span>
+                      )}
+                    </div>
+                    {open && item.unlocks && (
+                      <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 1 }}>
+                        unlocks: {item.unlocks}
+                      </div>
+                    )}
+                    {!open && item.answer && (
+                      <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 1 }}>
+                        answer: {item.answer}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+          </ul>
+        </section>
+      )}
 
       <div style={{ display: "flex", gap: 16, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
         {/* main reading column */}
