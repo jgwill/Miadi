@@ -235,3 +235,116 @@ calls (`INQUIRY_WEAVE_ISSUE_LIB` injects a fake issue lib).
 ---
 🌸: A loom, not a pen — the weave holds artefact, issue, and episode in relation so none
 drifts from the others, while the question itself stays yours to ask.
+
+## `resolve` — one chronicle reference, answered
+
+```bash
+inquiry-weave resolve "miadi-chronicle:311/services-inventory"
+```
+
+```
+écoute factorisation logiciels — the relational software factory
+  [room·local] [room·tailnet] [room·public] [wheel·captures]
+  [wheel·graph] [wheel·node] [wheel·relations] [file·inventory]
+  <miadi-chronicle:311/services-inventory>
+  episode 311 · 2026-08-05-episode-311-coute-… · matched by number
+  path: /srv/miadi/episodes/…/services-inventory.json
+  modality: relational
+```
+
+Turns a `miadi-chronicle:` reference into every door it opens. Contract:
+`rispecs/miadi-chronicle-dsl/SPEC.md` (v1.1) and `SPEC-TERMINAL.md` (v1.2);
+grounding in `foundations/resource-addressing-and-terminal-hypermedia/`.
+
+Each bracket is its own OSC 8 hyperlink, and the canonical reference stays
+visible beside them — the OSC 8 specification says a hyperlink "should not be
+the only means of figuring out the target", and there is no way to detect
+whether a terminal supports them. `--raw` drops the escape for clean capture.
+
+**The reference is host-free.** `miadi-chronicle:311` is the name; a base is
+chosen at render time. That is ARK's Name Mapping Authority rule — the
+resolver's hostport is identity-inert — and it is why the same reference reads
+correctly from this host, the tailnet, or the public front.
+
+| flag | does |
+| --- | --- |
+| `--json` | the full result: `canonical`, `resolution`, `artifact`, `destinations[]`, `open`, `shareable`, `path`, `modality` |
+| `--base local\|internal\|public` | lead with one door. Reorders; never removes one |
+| `--local` | lead with the file on this disk |
+| `--verify` | ask the wheel whether the episode is really on it |
+| `--raw` | no escape sequences |
+
+**`--verify` exists because a 200 proves nothing.** The wheel's `/graph`,
+`/nodes` and `/relations` pages are client-routed, and so is forgewright's
+chronicle view: both return 200 for an episode name that does not exist
+(measured `?episode=9999-99-99-episode-000-nope` → 200). Only
+`GET /api/nodes/<id>` discriminates, and that is what `--verify` asks.
+
+**Two answers, never collapsed.** `open` is where a human click should land —
+the episode room. `path` is the bytes on this host. An earlier draft returned
+only the file, and clicking it opened a text editor on raw JSON: local-first is
+about data ownership and availability, not about presentation.
+
+### Forms
+
+```
+miadi-chronicle:092/126?view=wheel#scene=river   # canonical, rootless
+miadi-chronicle://092/126                        # accepted forever, normalized away
+```
+
+`//` is RFC 3986 §3.2's authority marker, so a conformant parser reads the
+first path segment as a host — `new URL("miadi-chronicle://126")` yields host
+`"126"` and an **empty path**. Producers emit rootless; parsers accept both.
+
+### Artifact segments
+
+`services-inventory` · `state-machine` · `captures` · `recordings` · `inquiry`
+· `plans`. The last four are served by the medicine wheel and are keyed by
+`episode_path` — the **full folder name**. The episode number is not a key
+there: `?episode_number=320` returns 0 records for an episode whose
+`?episode_path=<folder>` returns 1.
+
+### Fragments
+
+`#state=` and `#event=` are spellable; `#transition=`, `#parameter=`,
+`#action=` and `#source=` are not. State names are unique tree-wide (SMDF's
+V002) so they survive structural motion; transitions are addressed positionally
+and a sibling insert silently retargets the reference. Name-keyed fragments are
+durable against structural motion and **fragile against rename** — see
+`SPEC-TERMINAL.md` §4.3a.
+
+## `terminal install` — clickable references in Terminator
+
+```bash
+inquiry-weave terminal install --enable
+```
+
+Writes three files and one config line, each printed:
+
+| path | is |
+| --- | --- |
+| `~/.config/terminator/plugins/miadi_chronicle_url_handler.py` | the URL handler |
+| `~/.config/environment.d/50-miadi-chronicle.conf` | systemd user environment |
+| `~/bin/miadi-chronicle-open` | the resolver wrapper a click runs |
+| `enabled_plugins` in the Terminator config | only with `--enable`, after a backup |
+
+Then restart Terminator and **Ctrl+click** a `miadi-chronicle:` reference
+anywhere in its output. Plain click needs `link_single_click = True`.
+
+`--force` overwrites, `--dry-run` previews, `terminal uninstall` reverses it,
+`terminal show` prints the paths. Running install twice is safe.
+
+**Why a plugin when OSC 8 exists.** Terminator has two click paths: an OSC 8
+hyperlink calls `open_url(prepare=False)` and goes straight to `xdg-open`,
+while a regex match calls `prepare=True` — the only path that consults
+`url_handler` plugins. So the plugin covers what OSC 8 structurally cannot: a
+bare `miadi-chronicle:311` in output that knows nothing about miadi — a git
+log, a grep hit, an agent's raw text.
+
+**Why the environment drop-in.** A GUI process inherits nothing from your
+shell, so `MIADI_URL_BASE`, `MW_API_URL` and `MIADI_CHRONICLE_ROOT` are absent
+at click time and every click falls back to localhost. `environment.d` is the
+OS's own answer — read by systemd's user-environment generator at session
+start, so every GUI process in the session inherits it. Takes effect at the
+next login; the wrapper carries the same values as a fallback until then.
+Test with `env -i`, which is the real click condition. See `jgwill/Miadi#620`.
