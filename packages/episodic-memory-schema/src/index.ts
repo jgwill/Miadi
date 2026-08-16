@@ -35,3 +35,20 @@ export {
   captureStableKey,
 } from "./adapters/common.js"
 export type { StableArtifactIdInput } from "./adapters/common.js"
+
+/**
+ * The ATTENTION contract — what needs a human, as data (ep332,
+ * jgwill/Miadi#615). One owner for the shape every surface renders.
+ */
+export {
+  ATTENTION_FILE,
+  ATTENTION_SCHEMA_VERSION,
+  toAttentionItem,
+  parseAttentionStore,
+  serializeAttentionStore,
+} from "./attention.js"
+export type {
+  AttentionItem,
+  AttentionStore,
+  ParsedAttentionStore,
+} from "./attention.js"
