@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 interface Version {
@@ -16,6 +17,7 @@ interface Version {
  */
 export default function EditArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const router = useRouter();
 
   const [content, setContent] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -59,66 +61,82 @@ export default function EditArticlePage({ params }: { params: Promise<{ slug: st
 
   const unsaved = loaded && content !== baseline;
 
-  async function save() {
-    setBusy(true);
-    setError('');
-    try {
-      const res = await fetch('/api/articles', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, content }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'save failed');
-      setBaseline(content);
-      setVersions(data.versions || []);
-      setStatus(data.snapshot ? `Saved — previous kept as version ${data.snapshot}` : 'Saved — no change to snapshot');
-      await refreshGit();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'save failed');
-    } finally {
-      setBusy(false);
-    }
+  /**
+   * The inner steps THROW on failure. `run` below turns that into the error
+   * banner — so a failed save can never be followed by a commit of whatever
+   * stale content is still on disk.
+   */
+  async function doSave(): Promise<string> {
+    const res = await fetch('/api/articles', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, content }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'save failed');
+    setBaseline(content);
+    setVersions(data.versions || []);
+    return data.snapshot ? `Saved — previous kept as version ${data.snapshot}` : 'Saved — no change to snapshot';
   }
 
-  async function loadVersion(id: string) {
+  async function doCommit(): Promise<string> {
+    const res = await fetch('/api/articles/commit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, message: commitMessage }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'commit failed');
+    return data.committed ? `Committed ${data.hash} on ${data.branch}` : 'Nothing to commit';
+  }
+
+  /** One busy/error/status envelope for every action the buttons trigger. */
+  async function run(action: () => Promise<string | null>) {
     setBusy(true);
     setError('');
     try {
+      const message = await action();
+      if (message !== null) setStatus(message);
+      await refreshGit();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'action failed');
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+  }
+
+  const save = () => run(doSave);
+
+  const commit = () =>
+    run(async () => {
+      const saved = unsaved ? await doSave() : null;
+      const committed = await doCommit();
+      return saved ? `${saved} · ${committed}` : committed;
+    });
+
+  /**
+   * Save, commit, and land back on the article — the finish-and-read move.
+   * Navigation happens only after both steps succeed; `refresh()` re-renders
+   * the server component so the view shows the version just written.
+   */
+  const commitAndView = () =>
+    run(async () => {
+      if (unsaved) await doSave();
+      await doCommit();
+      router.refresh();
+      router.push(`/articles/${slug}`);
+      return null;
+    });
+
+  const loadVersion = (id: string) =>
+    run(async () => {
       const res = await fetch(`/api/articles?slug=${encodeURIComponent(slug)}&version=${id}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'version load failed');
       setContent(data.content);
-      setStatus(`Loaded version ${id} into the editor — Save to restore it`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'version load failed');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function commit() {
-    setBusy(true);
-    setError('');
-    try {
-      if (unsaved) {
-        await save();
-      }
-      const res = await fetch('/api/articles/commit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, message: commitMessage }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'commit failed');
-      setStatus(data.committed ? `Committed ${data.hash} on ${data.branch}` : 'Nothing to commit');
-      await refreshGit();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'commit failed');
-    } finally {
-      setBusy(false);
-    }
-  }
+      return `Loaded version ${id} into the editor — Save to restore it`;
+    });
 
   /** Insert a chronicle directive at the cursor — the form the reader resolves. */
   function insertChronicleRef() {
@@ -185,7 +203,14 @@ export default function EditArticlePage({ params }: { params: Promise<{ slug: st
             className="w-full px-3 py-2 rounded-lg border bg-background font-mono text-sm leading-relaxed"
           />
 
-          <div className="flex flex-wrap items-center gap-3 mt-4">
+          <input
+            value={commitMessage}
+            onChange={e => setCommitMessage(e.target.value)}
+            placeholder="commit message"
+            className="w-full mt-3 px-3 py-2 rounded-lg border bg-background text-sm"
+          />
+
+          <div className="flex flex-wrap items-center gap-3 mt-3">
             <button
               type="button"
               onClick={save}
@@ -194,20 +219,23 @@ export default function EditArticlePage({ params }: { params: Promise<{ slug: st
             >
               {busy ? 'Working…' : 'Save'}
             </button>
-            <input
-              value={commitMessage}
-              onChange={e => setCommitMessage(e.target.value)}
-              placeholder="commit message"
-              className="flex-1 min-w-[14rem] px-3 py-2 rounded-lg border bg-background text-sm"
-            />
             <button
               type="button"
               onClick={commit}
               disabled={busy || !loaded}
               className="px-5 py-2.5 rounded-lg border-2 border-primary text-primary hover:bg-primary/10 disabled:opacity-50 transition-colors"
-              title="Saves if needed, then commits this one file"
+              title="Saves if needed, then commits this one file — stays in the editor"
             >
               Commit to git
+            </button>
+            <button
+              type="button"
+              onClick={commitAndView}
+              disabled={busy || !loaded}
+              className="px-5 py-2.5 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+              title="Save (keeping the previous as a version), commit that one file, then read the article"
+            >
+              ✓ Save, commit &amp; view
             </button>
           </div>
         </div>
