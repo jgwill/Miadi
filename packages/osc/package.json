@@ -1,0 +1,50 @@
+{
+  "name": "@miadi/osc",
+  "version": "0.1.0",
+  "description": "Open Sound Control 1.0 over UDP, both directions — strict encoding, total decoding (a malformed packet keeps its metadata and names its parse error), and sender/listener that never confuse a destination port with an observed source port. The wire of the Episode 083 movement practice.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "osc",
+    "open-sound-control",
+    "udp",
+    "wekinator",
+    "movement"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/osc"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}

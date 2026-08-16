@@ -1,0 +1,57 @@
+{
+  "name": "@miadi/movement-conductor",
+  "version": "0.1.0",
+  "description": "Movement conducted into musical expression — one source, many listeners. Sensor streams become nine-channel frames; each conducted frame is heard simultaneously by Wekinator (/wek/inputs), by the score being recorded (a TLID-named take, corpus-compatible with the Episode 083 captures), and by live meters. Recording and performing are one gesture.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "dependencies": {
+    "@miadi/capture": "workspace:^0.1.0",
+    "@miadi/osc": "workspace:^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "movement",
+    "osc",
+    "wekinator",
+    "conductor",
+    "capture",
+    "performance",
+    "expression",
+    "gesture"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/movement-conductor"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
