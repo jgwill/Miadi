@@ -56,14 +56,22 @@ export async function GET(request: NextRequest) {
   try {
     entries = enrichManifest(await getManifest())
   } catch {}
-  const resolution = resolveChronicleRef(parsed, entries)
+  // An artifact reference resolves its EPISODE, not the reserved segment: the
+  // segment is stripped before matching, exactly as it is for the browser page
+  // and for `inquiry-weave resolve`. Without this the most common artifact
+  // reference resolved to nothing over HTTP while the page resolved it fine —
+  // the same contract answering two different ways depending on the door.
+  const resolution = resolveChronicleRef(
+    isInventoryRef(parsed) ? { ...parsed, segments: inventoryEpisodeSegments(parsed) } : parsed,
+    entries,
+  )
 
   // Artifact references (SPEC §7): the agent seam — resolve → absolute path →
   // point any existing tool (set_project_file, a canvas ?doc=) at it. The
   // bare diagram form is admitted by existence, never by guessing.
   let artifact: { kind: string; name: string; path: string | null; exists: boolean } | null = null
   if (isInventoryRef(parsed)) {
-    const ep = resolveChronicleRef({ ...parsed, segments: inventoryEpisodeSegments(parsed) }, entries).target
+    const ep = resolution.target
     if (ep.resolved && ep.name) {
       const inv = await loadEpisodeInventory(ep.name)
       artifact = {

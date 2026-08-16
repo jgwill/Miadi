@@ -17,6 +17,13 @@ export const MIADI_CHRONICLE_SCHEME = "miadi-chronicle:"
 /** Rendering options folded into the URI query under the reserved prefix. */
 export const OPTION_PREFIX = "mc."
 
+// `(?:\/\/)?` — the rootless form is canonical and `//` is accepted forever.
+// RFC 3986 §3.2 makes `//` the authority marker, so every conformant parser
+// reads the first path segment as a host: new URL("miadi-chronicle://126")
+// yields host "126" and an EMPTY path. It also made SPEC §8's reserved
+// `//root@…/` growth slot unreachable, since episode data already occupied it.
+// @miadi/inquiry-weave emits rootless; this surface must accept what it emits.
+//
 // Numbered groups (repo tsc target is ES6; named groups need ES2018):
 // URI_RE      → [1]=path  [2]=query  [3]=fragment
 // The scheme is case-insensitive per RFC 3986; the path is not.
@@ -29,13 +36,13 @@ export const OPTION_PREFIX = "mc."
 // page with nothing to explain why (earned 2026-08-15, episode 103 on the
 // film-media article).
 const URI_RE =
-  /^miadi-chronicle:\/\/([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
+  /^miadi-chronicle:(?:\/\/)?([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
 
 // DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
 // letting the option tail cross newlines made an unclosed `{{` swallow every
 // following paragraph up to the next `}}` in the document.
 const DIRECTIVE_RE =
-  /\{\{[ \t]*(miadi-chronicle:\/\/[^|}\s]+)[ \t]*(?:\|[ \t]*([^}\n]*?))?[ \t]*\}\}/gi
+  /\{\{[ \t]*(miadi-chronicle:(?:\/\/)?[^|}\s]+)[ \t]*(?:\|[ \t]*([^}\n]*?))?[ \t]*\}\}/gi
 
 export interface ParsedChronicleUri {
   /** The full original URI. */
@@ -184,9 +191,9 @@ export function transformDirectives(markdown: string): string {
 export function extractChronicleUris(markdown: string): string[] {
   const uris = new Set<string>()
   for (const d of findDirectives(markdown)) uris.add(d.uri)
-  const LINK_RE = /\]\((miadi-chronicle:\/\/[^)\s]+)\)/gi
+  const LINK_RE = /\]\((miadi-chronicle:(?:\/\/)?[^)\s]+)\)/gi
   for (const m of markdown.matchAll(LINK_RE)) uris.add(m[1])
-  const AUTOLINK_RE = /<(miadi-chronicle:\/\/[^>\s]+)>/gi
+  const AUTOLINK_RE = /<(miadi-chronicle:(?:\/\/)?[^>\s]+)>/gi
   for (const m of markdown.matchAll(AUTOLINK_RE)) uris.add(m[1])
   return [...uris]
 }
