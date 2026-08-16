@@ -2,22 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState, type CSSProperties } from "react"
-import {
-  Bird,
-  BookOpen,
-  Home,
-  Lock,
-  RefreshCcw,
-  RefreshCw,
-  ScrollText,
-  Search,
-  Unlock,
-  Volume2,
-} from "lucide-react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { Lock, RefreshCcw, RefreshCw, Unlock } from "lucide-react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
-import { isNavActive, navColor } from "@/lib/nav-items"
+import { CLUSTER_ITEMS, isNavActive } from "@/lib/nav-items"
 import { cn } from "@/lib/utils"
 
 interface NavToolsProps {
@@ -26,24 +15,42 @@ interface NavToolsProps {
 
 /* The icon cluster, moved up from the second chrome bar (components/navbar.tsx)
  * whole. These icons are the compact reading of the wheel: the same
- * destinations the words carry, in the form that survives a phone. Each one
- * takes its direction colour from lib/nav-items.ts, so an icon and its word can
- * never disagree, and lights the same way a current page does.
+ * destinations the words carry, in the form that survives a phone. Each takes
+ * its direction colour from lib/nav-items.ts, so an icon and its word can never
+ * disagree, and lights the same way a current page does.
  *
  * They are not duplicates of the menu — below xl they ARE the menu. */
-const ICON_LINKS = [
-  { href: "/", label: "Home", Icon: Home },
-  { href: "/c", label: "Cluster Search", Icon: Search },
-  { href: "/articles", label: "Articles", Icon: BookOpen },
-  { href: "/chronicle", label: "Chronicle", Icon: ScrollText },
-  // Voice has no word in the menu; West is the story direction it belongs to.
-  { href: "/voice", label: "Voice", Icon: Volume2, color: "var(--mw-west)" },
-  { href: "/docs/mighty-eagle", label: "MightyEagle Docs", Icon: Bird },
-]
-
 export function NavTools({ forgeState }: NavToolsProps) {
   const pathname = usePathname()
   const [autoRefresh, setAutoRefresh] = useState(false)
+
+  /* On a phone the strip is wider than the room it gets, so it scrolls. A
+   * scroll nobody can see is a scroll nobody takes: these two flags fade
+   * whichever edge still has icons behind it. */
+  const stripRef = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+
+  useEffect(() => {
+    const el = stripRef.current
+    if (!el) return
+
+    const measure = () => {
+      const hidden = el.scrollWidth - el.clientWidth
+      setEdges({
+        left: el.scrollLeft > 4,
+        right: hidden > 4 && el.scrollLeft < hidden - 4,
+      })
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    el.addEventListener("scroll", measure, { passive: true })
+    return () => {
+      observer.disconnect()
+      el.removeEventListener("scroll", measure)
+    }
+  }, [forgeState])
 
   // Initialize autoRefresh state from localStorage
   useEffect(() => {
@@ -83,17 +90,16 @@ export function NavTools({ forgeState }: NavToolsProps) {
     localStorage.setItem("autoRefresh", newState.toString())
   }
 
-  const home = ICON_LINKS[0]
-  const rest = ICON_LINKS.slice(1)
+  const [home, ...destinations] = CLUSTER_ITEMS
 
-  const iconLink = ({ href, label, Icon, color }: (typeof ICON_LINKS)[number]) => {
+  const iconLink = ({ href, label, color, Icon }: (typeof CLUSTER_ITEMS)[number]) => {
     const active = isNavActive(pathname, href)
     return (
       <Link
         key={href}
         href={href}
         className={cn("nav-icon-btn", active && "nav-icon-btn--on")}
-        style={{ "--nav-c": color ?? navColor(href) } as CSSProperties}
+        style={{ "--nav-c": color } as CSSProperties}
         aria-current={active ? "page" : undefined}
         aria-label={label}
         title={label}
@@ -106,7 +112,15 @@ export function NavTools({ forgeState }: NavToolsProps) {
   return (
     /* nav-scroll, not wrap: the cluster keeps its single line at every width —
      * on a phone it scrolls rather than pushing the bar to two rows. */
-    <div className="nav-scroll flex min-w-0 shrink items-center gap-0 sm:gap-0.5">
+    <div
+      ref={stripRef}
+      className={cn(
+        "nav-scroll flex min-w-0 shrink items-center gap-0 sm:gap-0.5",
+        edges.left && edges.right && "nav-scroll--fade-x",
+        edges.left && !edges.right && "nav-scroll--fade-l",
+        !edges.left && edges.right && "nav-scroll--fade-r",
+      )}
+    >
       {iconLink(home)}
 
       <ThemeToggle />
@@ -147,7 +161,7 @@ export function NavTools({ forgeState }: NavToolsProps) {
        * old bar. */}
       <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border" />
 
-      {rest.map(iconLink)}
+      {destinations.map(iconLink)}
     </div>
   )
 }

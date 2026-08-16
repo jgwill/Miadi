@@ -300,6 +300,26 @@ body {
   .nav-scroll::-webkit-scrollbar {
     display: none;
   }
+
+  /* A scroll nobody can see is a scroll nobody takes. On a phone the icon
+   * cluster is wider than its room, and the scrollbar is hidden by design —
+   * so the edge with icons still behind it fades instead. components/nav/
+   * nav-tools.tsx measures which side that is and applies the class. */
+  .nav-scroll--fade-r {
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+  }
+  .nav-scroll--fade-l {
+    mask-image: linear-gradient(to left, #000 calc(100% - 1.75rem), transparent);
+  }
+  .nav-scroll--fade-x {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.75rem,
+      #000 calc(100% - 1.75rem),
+      transparent
+    );
+  }
 }
 
 /* Coarse pointers get the 44px target. It fits: the bar is 56px tall, and at

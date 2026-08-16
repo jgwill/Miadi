@@ -2,14 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { Menu, SlidersHorizontal, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 import { ClusterSearch } from "@/components/nav/cluster-search"
 import { NavKeyPanel } from "@/components/nav/nav-key-panel"
 import { NavTools } from "@/components/nav/nav-tools"
-import { NAV_ITEMS, isNavActive } from "@/lib/nav-items"
+import { ALL_DESTINATIONS, NAV_ITEMS, isNavActive } from "@/lib/nav-items"
 
 /* Section navigation — ported from the Medicine Wheel navbar
  * (medicine-wheel/components/navigation.tsx). Each item carries a Four-Direction
@@ -37,22 +37,46 @@ export function SectionNav({ forgeState }: SectionNavProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [extendedOpen, setExtendedOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
 
   // Both disclosures push the page's first line of content down. Escape is the
-  // way back out that does not require tabbing through everything they opened.
+  // way back out that does not require tabbing through everything they opened,
+  // and on a touch screen a tap anywhere off the bar is the same instinct.
   useEffect(() => {
     if (!mobileOpen && !extendedOpen) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
+
+    const closeAll = () => {
       setMobileOpen(false)
       setExtendedOpen(false)
     }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeAll()
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) closeAll()
+    }
+
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("pointerdown", onPointerDown)
+    }
   }, [mobileOpen, extendedOpen])
 
+  /* Arriving somewhere closes the sheet. Next keeps the layout mounted across a
+   * route change, so without this the menu stays open over the page it just
+   * navigated to — the one thing a phone has no room for. */
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [pathname])
+
   return (
-    <nav aria-label="Primary" className="relative border-b border-border bg-background/80 backdrop-blur-md">
+    <nav
+      ref={navRef}
+      aria-label="Primary"
+      className="relative border-b border-border bg-background/80 backdrop-blur-md"
+    >
       {/* Up to fifteen focusable controls now stand between the top of the page
        * and its content — the price of folding two bars into one. The skip link
        * is the keyboard way past them. */}
@@ -131,28 +155,38 @@ export function SectionNav({ forgeState }: SectionNavProps) {
       {extendedOpen && <NavKeyPanel />}
 
       {mobileOpen && (
+        /* The sheet is the whole map, not a spillover list: every destination
+         * the bar knows, each as icon + word so the strip above is legible by
+         * the same signs. Two columns because a phone reaches a 2×5 grid with
+         * its thumb where it scrolls a 1×9 list. The bottom padding clears the
+         * iOS home indicator; the max-height keeps the sheet inside the
+         * viewport on a short screen in landscape. */
         <div
           id="nav-section-menu"
-          className="space-y-1 border-t border-border bg-background/95 px-4 pb-4 pt-2 backdrop-blur-md xl:hidden"
+          className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-border bg-background/95 px-3 pt-2 backdrop-blur-md xl:hidden"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         >
           <ClusterSearch className="mb-2 sm:hidden" />
-          {NAV_ITEMS.map((item) => {
-            const active = isNavActive(pathname, item.href)
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                /* flex, not block: .nav-item centres its label on the 44px
-                 * coarse-pointer target only while it stays a flex box. */
-                className={cn("nav-item flex w-full", active && "nav-item--active")}
-                style={{ "--nav-c": item.color } as CSSProperties}
-                aria-current={active ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            )
-          })}
+          <div className="grid grid-cols-2 gap-1">
+            {ALL_DESTINATIONS.map(({ href, label, color, Icon }) => {
+              const active = isNavActive(pathname, href)
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileOpen(false)}
+                  /* flex, not block: .nav-item centres its label on the 44px
+                   * coarse-pointer target only while it stays a flex box. */
+                  className={cn("nav-item flex w-full gap-2.5", active && "nav-item--active")}
+                  style={{ "--nav-c": color } as CSSProperties}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon size={17} aria-hidden="true" className="nav-accent shrink-0" />
+                  {label}
+                </Link>
+              )
+            })}
+          </div>
         </div>
       )}
     </nav>
