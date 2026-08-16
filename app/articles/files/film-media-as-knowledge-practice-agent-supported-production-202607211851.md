@@ -5,7 +5,11 @@ date: "2026"
 tags: ["ceremony", "film", "concordia", "ep056"]
 direction: "east"
 abstract: "# Film & Media as Knowledge Practice: Agent-Supported Production
+
+{{ miadi-chronicle://103/ }}
+
 ## Master's Project Proposal — Film Production, Concordia University
+
 
 ### Abstract (v2)
 
