@@ -2,9 +2,45 @@
 
 **Packet:** `movement-capture-and-networked-musical-expression` · **Date:** 2026-08-16
 **Method:** four parallel live-web lanes, Sonnet, dispatched by Opus 5 (1M context)
-**Verification:** `live-web-verified` — 67 sources across four field files, 66 marked verified in the session that cited them
+**Verification:** `live-web-verified` — 66 sources across four field files, 66 marked verified in the session that cited them
 
 ---
+
+> ## ⚠ CORRECTION — 2026-08-16, same day, before this packet was pushed outward
+>
+> **The section below was written as though 5.01 Hz were the instrument's rate. It
+> is the rate of the first and slowest of at least three captures in the Episode
+> 083 corpus.** Measured directly from `sensor_data/*.summary.json` in the episode
+> vessel:
+>
+> | capture | packets / duration | delivered rate |
+> |---|---|---|
+> | `osc_capture_20260622_121524` | 376 / 74.98 s | **5.01 Hz** |
+> | `body_dance_with_iris_3min_20260622_133004` | 7,740 / 180.23 s | **43.00 Hz** |
+> | `osc_movement_30s_20260626_200822` | 1,800 / 30.005 s | **59.99 Hz** |
+>
+> The first two came from **the same sender endpoint** (`100.71.17.43:65336`)
+> about seventy-five minutes apart and differ by **8.6×**. The episode said so
+> itself on 2026-06-26, in `movement-sample-osc_movement_30s_20260626_200822-note.md`:
+> *"The rate is about sixty frames per second, much denser than the older five-Hz
+> prelude capture and also higher than the later forty-three-Hz body-dance sample."*
+>
+> **The correct statement is a band, not a number: the Episode 083 corpus delivers
+> ~5–60 Hz across its takes, and no take records what was asked for.**
+>
+> **What survives unchanged:** the Nyquist arithmetic *for the 5.01 Hz take*; that
+> `SENSOR_DELAY` is a documented hint (which now explains the *variance*, and
+> explains it far better than it explained a single number); and that the right
+> posture is to record the limit rather than smooth it.
+>
+> **What this makes stronger, not weaker:** the repair was already specified and
+> not built. [`01-score-schema-v2`](../../rispecs/movement-conductor-family/01-score-schema-v2.spec.md)'s
+> requested-rate-beside-delivered-rate field is exactly the field whose absence let
+> a packet quote one take's rate as an instrument's property. **The archive caught
+> us, which is what an honest archive is for.**
+>
+> The original text is kept below rather than rewritten — the house rule is to set
+> a correction beside a claim, never over it. Read the table above first.
 
 ## The one number every field turned out to be about
 
@@ -12,6 +48,10 @@ Four lanes were briefed on four different objects — the wire, the mapping, the
 sensor, the record. All four came back holding the same number: **5.01 Hz**, and
 its successor **~9.9 Hz**. They disagree about what it costs, and the
 disagreement is the most useful thing in this packet.
+
+*(Read as: all four came back holding the same **take**. See the correction
+above — the number was one capture's, and the lanes were each handed it in the
+brief. That is a dispatcher error, not a lane error.)*
 
 | field | what it says about the rate |
 |---|---|

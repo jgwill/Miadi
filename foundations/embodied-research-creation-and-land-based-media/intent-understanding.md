@@ -40,7 +40,7 @@ that makes both survivable.
 - It claims *"consent and provenance are recorded at every ingest; the record of who contributed what travels with the artefact."* In the code, the score format carries no consent field at all.
 - Its aesthetic claim — *the story and the song made by one process* — has a falsification condition written down, which is rare and good, and no experiment that would run it.
 - The Concordia alignment exists but rests on a compiled roster that the vessel itself flagged as a lagging secondary source, with the correction written as an unfinished action step.
-- One correction already landed from this packet's own verification: Erin Manning's chair is **Concordia University Research Chair in Relational Art and Philosophy** — an earlier "Speculative Pragmatism" title is stale.
+- One correction already landed from this packet's own verification: Erin Manning's chair is **Concordia University Research Chair in Speculative Pragmatism, Art and Pedagogy** — an earlier "Relational Art and Philosophy" claim was a lane error, contradicted by two independent live checks.
 
 ## Desired outcome
 

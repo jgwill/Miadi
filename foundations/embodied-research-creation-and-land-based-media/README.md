@@ -1,7 +1,7 @@
 # Embodied Research-Creation & Land-Based Media
 
 **Date:** 2026-08-16 · **Method:** `deep-research-foundations`, Research Diamond, 4 field lanes + 1 live verification lane
-**Verification:** `live-web-verified` — 130 sources, 124 live-verified; 38 pages fetched for the faculty verification
+**Verification:** `live-web-verified` — 137 sources, 131 live-verified; 38 pages fetched for the faculty verification
 **Grounds:** the Episode 083 landbase movement practice, and the research proposal being prepared for the **Mel Hoppenheim School of Cinema, Concordia University**
 **Sibling:** [`../movement-capture-and-networked-musical-expression/`](../movement-capture-and-networked-musical-expression/) — the engineering half. **Neither packet is complete alone.**
 
@@ -42,9 +42,9 @@ professionally.
 | field | holds accountable | sources |
 |---|---|---|
 | [Research-creation, somatics & movement as thought](./research-creation-somatics-and-movement-as-thought.md) | that **making is research** and movement itself thinks | 33 |
-| [Land-based, Indigenous & more-than-human methodologies](./land-based-indigenous-and-more-than-human-methodologies.md) | the claim to **ceremony**, to **landbase**, to relational accountability | 30 |
-| [Visual music, sonification & sound from movement](./visual-music-sonification-and-sound-from-movement.md) | that **the story and the song are one process**, and that an audience can hear it | 37 |
-| [Performance documentation, liveness & the captured body](./performance-documentation-liveness-and-the-captured-body.md) | that **consent travels with the artefact** | 30 |
+| [Land-based, Indigenous & more-than-human methodologies](./land-based-indigenous-and-more-than-human-methodologies.md) | the claim to **ceremony**, to **landbase**, to relational accountability | 32 |
+| [Visual music, sonification & sound from movement](./visual-music-sonification-and-sound-from-movement.md) | that **the story and the song are one process**, and that an audience can hear it | 39 |
+| [Performance documentation, liveness & the captured body](./performance-documentation-liveness-and-the-captured-body.md) | that **consent travels with the artefact** | 33 |
 
 ## What the packet found
 

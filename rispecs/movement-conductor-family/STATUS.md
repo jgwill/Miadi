@@ -19,7 +19,7 @@ branch, running on ilex from a worktree.
 
 Two `deep-research-foundations` packets, `jgwill/Miadi` `3cca3868`:
 `foundations/movement-capture-and-networked-musical-expression/` (66 sources) and
-`foundations/embodied-research-creation-and-land-based-media/` (130 sources).
+`foundations/embodied-research-creation-and-land-based-media/` (137 sources).
 Mirrored into `miadisabelle/Etuaptmumk-RSM` at `foundations/` with a
 drift-detectable manifest; **`jgwill/Miadi` is canonical**.
 
@@ -27,7 +27,7 @@ drift-detectable manifest; **`jgwill/Miadi` is canonical**.
 
 | episode | relation | inquiry |
 |---|---|---|
-| **083** — `2026-06-22-…-osc-landbase-movement-capture-to-wekinator` | the parent spine: the practice, the corpus, the honest 5.01 Hz | `ep83-movement-foundations-the-instrument-gets-its-fields-260816-59450603-…` — the episode's **first** inquiry |
+| **083** — `2026-06-22-…-osc-landbase-movement-capture-to-wekinator` | the parent spine: the practice, the corpus, and its honest rate band (~5–60 Hz across takes) | `ep83-movement-foundations-the-instrument-gets-its-fields-260816-59450603-…` — the episode's **first** inquiry |
 | **294** — `2026-07-22-…-motion-into-chronicle-dance-capture-lineage` | the Season 4 room: the toolset as something an audience can meet | `ep294-season4-firekeeper-movement-toolset-260816-ebef3392-…` — the episode's **first** inquiry, carrying `film-plan.md` and `artifact-kit.json` for a specified-not-built segment |
 
 ## Upgrade specifications — the menu
@@ -84,6 +84,7 @@ channels equally.
 ## Known limits carried forward
 
 - The **9.9 Hz** figure from 2026-08-15 is lane-reported and **not independently verified**.
+- **CORRECTED 2026-08-16:** the 5.01 Hz headline was the corpus's FIRST and SLOWEST take. `sensor_data/*.summary.json` in the ep083 vessel also holds 43.00 Hz (7,740/180.23 s) and 59.99 Hz (1,800/30.005 s) — the first two from the SAME sender endpoint 75 minutes apart. State a band (~5–60 Hz), never a number, and note that no take records what was asked for — which is precisely what `01-score-schema-v2` would fix.
 - **No latency budget** may be claimed for the `gaia.tail3b11eb.ts.net` hop — no music-control study of overlay VPNs exists; it must be measured.
 - Erin Manning's **2023–2026 output** is unreconciled between two lanes; her Concordia profile's most recent item is 2022. Fetch the publisher page before citing either 2025 title.
 - **Nicolas Renaud's department** is partially ambiguous — two profiles, one email, one populated showing First Peoples Studies (SCPA).

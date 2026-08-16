@@ -105,9 +105,10 @@ on purpose; deferred so it is made once.
 
 **Size S · not breaking**
 
-**Current reality:** `packages/foundations/scripts/bundle.mjs:55-72`
-regex-scrapes a source ledger for exactly two things — `generated:` and a `fields:`
-list — into `manifest.json`. The movement packet's ledger carries
+**Current reality:** `packages/foundations/scripts/bundle.mjs:118-128` reads a
+source ledger for exactly two things — `generated:` and a `fields:` list (the
+latter via `extractFields()`, `bundle.mjs:57-100`) — into `manifest.json`. The
+movement packet's ledger carries
 `sibling_packet: ../embodied-research-creation-and-land-based-media/`
 (`source-ledger.yaml:17`), and its `context-layer.md:6` states outright *"Neither
 packet is complete alone."* **Nothing in the bundle, `listFoundations()`, or the

@@ -15,8 +15,8 @@ meta:
   branch: feat/movement-conductor-ep083
   head: 79d6c55c
   sibling_packet: ../movement-capture-and-networked-musical-expression/
-  total_sources: 130
-  live_verified: 124
+  total_sources: 137
+  live_verified: 131
   predictions_file: ../PREDICTIONS-260816-movement-packets.md
   standing: >
     The land-based field file is an outsider literature review compiled to ground a
@@ -39,8 +39,8 @@ fields:
   - id: land-based-indigenous
     name: Land-Based, Indigenous & More-Than-Human Methodologies
     file: land-based-indigenous-and-more-than-human-methodologies.md
-    sources: 30
-    live_verified: 28
+    sources: 32
+    live_verified: 30
     decisions_supported:
       - whether "structured as ceremony" is defensible as written (no — reword supplied)
       - whether "landbase" may be used unglossed (no — it is an active Canadian policy term)
@@ -50,8 +50,8 @@ fields:
   - id: visual-music-sonification
     name: Visual Music, Sonification & Sound from Movement
     file: visual-music-sonification-and-sound-from-movement.md
-    sources: 37
-    live_verified: 37
+    sources: 39
+    live_verified: 39
     decisions_supported:
       - the strongest case against the project (perceived gesture-sound causality)
       - the one runnable experiment that tests the central claim
@@ -60,8 +60,8 @@ fields:
   - id: captured-body
     name: Performance Documentation, Liveness & the Captured Body
     file: performance-documentation-liveness-and-the-captured-body.md
-    sources: 30
-    live_verified: 30
+    sources: 33
+    live_verified: 33
     decisions_supported:
       - what six fields make "consent travels with the artefact" verifiable
       - what nine IMU channels actually expose about a person

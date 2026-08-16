@@ -13,8 +13,8 @@ Studio** prototype, which is the only piece a person touches with their hands.
 
 ### Current reality, read at `3cca3868`
 
-312 lines across four files. `src/message.ts` handles exactly **three OSC type
-tags** — `f` (`:68`, `:120`), `i` (`:72`, `:126`), `s` (`:80`, `:138`) — with
+312 lines across four files. `src/message.ts` handles **four OSC type
+tags** — `f` (`:68`, `:120`), `i` (`:72`, `:126`), `d` (`:76`, `:132`), `s` (`:80`, `:138`) — with
 inference defaulting to `"s"` for strings and `"f"` for everything else (`:43`).
 
 Confirmed absent across all four source files: **no bundle support, no time tags,

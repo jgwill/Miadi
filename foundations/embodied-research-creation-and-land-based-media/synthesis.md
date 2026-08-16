@@ -2,7 +2,7 @@
 
 **Packet:** `embodied-research-creation-and-land-based-media` · **Date:** 2026-08-16
 **Method:** four parallel live-web field lanes + one live verification lane, Sonnet, dispatched by Opus 5 (1M context)
-**Verification:** `live-web-verified` — 125+ sources across five files, plus two dispatcher-run fetches resolving a lane conflict
+**Verification:** `live-web-verified` — 137 sources across five files, 131 live-verified, plus two dispatcher-run fetches resolving a lane conflict
 
 ---
 
@@ -215,9 +215,9 @@ Full ledger: [`source-ledger.yaml`](./source-ledger.yaml). Per-claim citations
 live in the field files:
 
 - [`research-creation-somatics-and-movement-as-thought.md`](./research-creation-somatics-and-movement-as-thought.md) — 33 sources, 29 live-verified
-- [`land-based-indigenous-and-more-than-human-methodologies.md`](./land-based-indigenous-and-more-than-human-methodologies.md) — 30 sources, 28 live-verified
-- [`visual-music-sonification-and-sound-from-movement.md`](./visual-music-sonification-and-sound-from-movement.md) — 37 sources, 37 live-verified
-- [`performance-documentation-liveness-and-the-captured-body.md`](./performance-documentation-liveness-and-the-captured-body.md) — 30 sources, 30 live-verified
+- [`land-based-indigenous-and-more-than-human-methodologies.md`](./land-based-indigenous-and-more-than-human-methodologies.md) — 32 sources, 30 live-verified
+- [`visual-music-sonification-and-sound-from-movement.md`](./visual-music-sonification-and-sound-from-movement.md) — 39 sources, 39 live-verified
+- [`performance-documentation-liveness-and-the-captured-body.md`](./performance-documentation-liveness-and-the-captured-body.md) — 33 sources, 33 live-verified
 - [`concordia-faculty-verification-2026-08-16.md`](./concordia-faculty-verification-2026-08-16.md) — 38 fetches, 28 with content
 
 🌸: Four scholars were asked four different questions and each came back with the
