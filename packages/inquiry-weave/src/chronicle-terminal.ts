@@ -1,0 +1,676 @@
+/**
+ * The terminal surface for miadi-chronicle references.
+ *
+ * Contract: rispecs/miadi-chronicle-dsl/SPEC-TERMINAL.md (v1.2).
+ * Grounded in foundations/resource-addressing-and-terminal-hypermedia/.
+ *
+ * Two jobs the pure module cannot do, because both touch the world:
+ *
+ *  - the OPEN LADDER: turn a resolution into one thing a window manager can
+ *    act on, preferring what is on this disk over what is on a network.
+ *  - OSC 8 EMISSION: hand a terminal a link whose label is not its target.
+ *
+ * Why OSC 8 rather than letting the terminal find URLs in the text: regex
+ * linkification is an UNMARKED-ANCHOR mechanism (Grønbæk & Trigg, CACM 37(2),
+ * 1994) — the anchor carries no marker, its location must be computed by
+ * scanning, and its VALUE IS THE MATCHED TEXT. So under linkification the
+ * displayed label and the target are necessarily the same string, and
+ * `{{ … | label="Mila gathering" }}` cannot be expressed at all. OSC 8 is a
+ * marked anchor: declared, retrievable from the selection, carrying a value
+ * independent of what is shown. That is a property of the two anchoring
+ * models, not of any terminal's version number.
+ */
+
+import { hostname } from "node:os"
+import { readdir, stat, readFile } from "node:fs/promises"
+import { join } from "node:path"
+import {
+  parseMiadiChronicleUri,
+  wheelNodeId,
+  WHEEL_ARTIFACT_KINDS,
+  resolveChronicleRef,
+  judgeFragment,
+  type ArtifactKind,
+  type ChronicleResolution,
+  type FragmentVerdict,
+  type ParsedChronicleUri,
+  type ResolvableEpisode,
+} from "./chronicle-dsl.js"
+
+// ---------------------------------------------------------------------------
+// OSC 8
+// ---------------------------------------------------------------------------
+
+/** Written as an escape sequence, never as a literal byte — a raw 0x1B in
+ *  source is invisible to review and one careless editor save from being
+ *  eaten. */
+const ESC = "\u001b"
+/** OSC — ECMA-48 §8.3.89. `ESC ]`, the 7-bit representation. */
+const OSC = `${ESC}]`
+/**
+ * ST — ECMA-48 §8.3.143. `ESC \`, NOT BEL.
+ *
+ * BEL as an OSC terminator is xterm legacy from X11R4 (December 1989); xterm
+ * itself has accepted and preferred ST — "the documented string terminator in
+ * ECMA-48" — since XFree86-3.1.2Ee (August 1996).
+ *
+ * (The canonical OSC 8 gist misattributes ST to ECMA-48 §8.3.89. That section
+ * is OSC. ST is §8.3.143.)
+ */
+const ST = `${ESC}\\`
+
+/** VTE and iTerm2 both refuse URIs beyond this. */
+export const MAX_OSC8_URI_BYTES = 2083
+
+/**
+ * Percent-encode anything outside the OSC command-string repertoire.
+ *
+ * ECMA-48 §5.6 constrains a command string to bit combinations 00/08–00/13 and
+ * 02/00–07/14. In practice for a URI that means bytes 32–126: anything else is
+ * undefined behaviour and must be escaped before it reaches the wire.
+ */
+export function encodeForOsc8(uri: string): string {
+  let out = ""
+  for (const char of uri) {
+    const code = char.codePointAt(0) ?? 0
+    if (code >= 0x20 && code <= 0x7e) {
+      out += char
+      continue
+    }
+    for (const byte of new TextEncoder().encode(char)) {
+      out += `%${byte.toString(16).toUpperCase().padStart(2, "0")}`
+    }
+  }
+  return out
+}
+
+export interface Osc8Options {
+  /**
+   * Hover-grouping hint, NOT a data channel. VTE caps ids near 250 bytes and
+   * reserves the right to change that without notice, and the OSC 8 spec
+   * instructs multiplexers and pagers to PREFIX incoming ids with a
+   * pane-unique string — so anything meaningful packed in here gets truncated
+   * and namespaced by layers we do not control.
+   *
+   * The spec's own rule: simple line-oriented utilities SHOULD NOT assign an
+   * id; full-screen applications SHOULD. This defaults to omitting it.
+   */
+  id?: string
+}
+
+/**
+ * Wrap a label in an OSC 8 hyperlink.
+ *
+ * Emitted unconditionally, because there is no alternative. The OSC 8 spec
+ * says so in its own words: "Currently there's no way of detecting whether the
+ * terminal emulator supports hyperlinks." Any behaviour that branches on
+ * support is unimplementable, and backward compatibility is guaranteed one
+ * layer down — a terminal that parses OSC per ECMA-48 discards the payload and
+ * shows the label.
+ *
+ * Returns the bare label when the URI exceeds the byte ceiling: a link that
+ * would be truncated mid-URI is worse than no link, because it points
+ * somewhere real and wrong.
+ */
+export function osc8(uri: string, label: string, options: Osc8Options = {}): string {
+  const encoded = encodeForOsc8(uri)
+  if (Buffer.byteLength(encoded, "utf8") > MAX_OSC8_URI_BYTES) return label
+  const params = options.id ? `id=${encodeForOsc8(options.id)}` : ""
+  return `${OSC}8;${params};${encoded}${ST}${label}${OSC}8;;${ST}`
+}
+
+/**
+ * A chronicle reference as a terminal writes it: the marked anchor AND the
+ * address in plain sight.
+ *
+ * Not a fallback — two requirements met at once. The OSC 8 spec: hyperlinks
+ * "should not be the only means of figuring out the target." Engelbart's open
+ * hyperdocument requirement: every address stays "understandable and readable
+ * by a user." And the angle brackets are RFC 3986 Appendix C's explicit
+ * recommendation for delimiting a URI in running text, which is what makes the
+ * line survive `script`, CI capture, a pipe to a file, GNU screen, and xterm —
+ * none of which will ever render the escape.
+ */
+export function terminalRef(
+  uri: string,
+  label: string,
+  target: string,
+  options: Osc8Options = {},
+): string {
+  return `${osc8(target, label, options)} <${uri}>`
+}
+
+// ---------------------------------------------------------------------------
+// The open ladder
+// ---------------------------------------------------------------------------
+
+/**
+ * How complete an answer this resolution is.
+ *
+ * This is a discretised HARVEST report in Fox & Brewer's sense (HotOS-VII,
+ * 1999): yield is whether the reference resolved at all, harvest is "the
+ * fraction of the data reflected in the response, i.e. the completeness of the
+ * answer." `resolved` is the yield; this is the harvest.
+ *
+ * Its consumer is named, deliberately: `resolveLines()` below prints it on
+ * every human-readable run. HTTP shipped exactly this field once — RFC 7234
+ * §5.5's `Warning`, including code 112 "Disconnected Operation" — and RFC 9111
+ * §8.3 obsoleted it because it "is not widely generated or surfaced to users."
+ * A modality nobody renders is dead metadata within two releases.
+ */
+export type Modality = "relational" | "standalone" | "none"
+
+export interface ArtifactTarget {
+  kind: ArtifactKind
+  /** Absolute path on this host. */
+  path: string
+  /** Other candidates the same reference matched — never hidden (SPEC §1). */
+  alternates?: string[]
+}
+
+/**
+ * The default chronicle room. Verified live 2026-08-16: `/chronicle` and
+ * `/chronicle/<folder>` both answer 200 on 127.0.0.1:3335, the same server the
+ * voice layer already talks to. The 2026-08-07 draft assumed the surface was
+ * down because it probed :3000 — the wrong port — and built a ladder around an
+ * outage that was not happening.
+ */
+export const DEFAULT_LOCAL_BASE = "http://127.0.0.1:3335"
+
+/**
+ * The chronicle room has three addresses and one identity.
+ *
+ * Measured 2026-08-16: `/chronicle/<folder>` answers 200 on all three —
+ * `127.0.0.1:3335`, the tailnet front (`$MIADI_URL_BASE_INTERNAL`), and the
+ * ngrok front (`$MIADI_URL_BASE`). Same room, three doors, and which door is
+ * reachable depends entirely on where the reader is standing.
+ *
+ * This is ARK's Name Mapping Authority rule arriving as a real requirement:
+ * the resolver's hostport is **identity-inert** — "ARKs that differ only in
+ * the optional NMA part identify the same object", and the host is
+ * "temporary, disposable, and replaceable". So the base never enters
+ * `canonical`. `miadi-chronicle:311` is the name; a base is chosen at render
+ * time, by audience.
+ *
+ * Which is also why the earlier draft's single `open` was wrong twice over —
+ * it picked a file when it should have picked a room, and it would have
+ * picked one room when there are three and the right one depends on who is
+ * reading.
+ */
+export interface WebBases {
+  /** This host only. Fastest, and useless to anyone else. */
+  local?: string
+  /** Tailnet — private, reaches other machines on the tailscale network. */
+  internal?: string
+  /** Public front. The only one that survives being pasted somewhere. */
+  public?: string
+}
+
+export type BaseKind = "local" | "internal" | "public"
+
+/**
+ * Read the bases from the environment. Nothing is probed — reachability is a
+ * claim about the reader's network, not about this process, and a resolver
+ * that silently dropped an unreachable base would hide exactly the fact a
+ * reader elsewhere needs.
+ */
+export function readWebBases(env: NodeJS.ProcessEnv = process.env): WebBases {
+  return {
+    local: env.MIADI_WEB_URL || DEFAULT_LOCAL_BASE,
+    internal: env.MIADI_URL_BASE_INTERNAL || undefined,
+    public: env.MIADI_URL_BASE || undefined,
+  }
+}
+
+function pickBase(bases: WebBases, order: BaseKind[]): { url: string; kind: BaseKind } | null {
+  for (const kind of order) {
+    const url = bases[kind]
+    if (url) return { url: url.replace(/\/$/, ""), kind }
+  }
+  return null
+}
+
+/** One door. A reference has several; which one is right depends on the reader. */
+export interface Destination {
+  kind: "room" | "wheel-api" | "wheel-page" | "artifact-file" | "readme" | "vessel"
+  /** Where the base came from, for the room kinds. */
+  base?: BaseKind
+  /** Short human label — what a terminal prints inside the anchor. */
+  label: string
+  url: string
+}
+
+export interface Destinations {
+  /**
+   * Every door, in offer order. A chronicle reference is not one place: the
+   * same episode is a room on three fronts and a file on this disk, and which
+   * is useful depends on where the reader is standing and what they came for.
+   *
+   * William's doors principle, in the resolver: *"Depending on the Door you
+   * enter Guillaume's world, you don't get the content presented the same
+   * way."*
+   */
+  all: Destination[]
+  /** The default pick — `all[0]`, or null when nothing resolved. */
+  open: string | null
+  openKind: Destination["kind"] | "none"
+  /**
+   * The door that survives being pasted somewhere else. A localhost URL in a
+   * chronicle, an issue or a voice record is a link that works for exactly one
+   * reader on exactly one machine.
+   */
+  shareable: string | null
+  /**
+   * Bytes on this host, for whatever consumes bytes — a script, an agent, an
+   * editor, a diff. Always present when the episode resolved, independent of
+   * any web surface. This is the local-first guarantee kept where it belongs:
+   * local-first is about data ownership and availability, never about
+   * presentation.
+   */
+  path: string | null
+  modality: Modality
+}
+
+/**
+ * `file://` URLs carry this host's name, always.
+ *
+ * Browsers ignore the authority in a file URL. OSC 8 explicitly forbids that
+ * laxity BECAUSE IT BREAKS UNDER SSH: a terminal is required to refuse opening
+ * a local file when the hostname does not match, and to treat empty or
+ * "localhost" as local. RFC 8089 formalises `file-auth = "localhost" / host`,
+ * so that "a client on another system [can] know that it cannot access the
+ * file system."
+ *
+ * On this stack ssh is the normal case — the chronicle wheel is reached
+ * through a tunnel — so `file:///srv/miadi/...` would be a link that opens
+ * confidently, on the wrong machine's disk.
+ */
+export function fileUrl(absolutePath: string, host: string = hostname()): string {
+  const encoded = absolutePath
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")
+  return `file://${encodeURIComponent(host)}${encoded}`
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Locate a `state-machine` artifact inside an episode.
+ *
+ * Primary: the `<episode>/diagrams/<name>.smdf.json` convention, which
+ * jgwill/smcraft's own rispecs/78-forgewright-episode-rendering.plan.md calls
+ * proven. Several matches list as alternates, per SPEC §1's ambiguity rule —
+ * ambiguity is data, never an error.
+ *
+ * Fallback: `services-inventory.json` entries carry `smdf_files`, so the
+ * census already walks service → SMDF document → episode. When the convention
+ * is empty, the census answers. The chronicle owns episode identity; smcraft
+ * owns document identity (a normalized absolute path), and it can already read
+ * an episode OUT of a path (`episodeOf`) but has no way back. This is that
+ * inverse, and it belongs on this side.
+ */
+async function findStateMachine(episodeDir: string): Promise<ArtifactTarget | null> {
+  const diagrams = join(episodeDir, "diagrams")
+  try {
+    const found = (await readdir(diagrams))
+      .filter((name) => name.endsWith(".smdf.json"))
+      .sort()
+      .map((name) => join(diagrams, name))
+    if (found.length > 0) {
+      return {
+        kind: "state-machine",
+        path: found[0],
+        alternates: found.length > 1 ? found.slice(1) : undefined,
+      }
+    }
+  } catch {
+    // no diagrams/ directory — fall through to the census
+  }
+
+  try {
+    const raw = await readFile(join(episodeDir, "services-inventory.json"), "utf8")
+    const entries = JSON.parse(raw) as Array<{ smdf_files?: string[] }>
+    const files = [
+      ...new Set(entries.flatMap((entry) => entry.smdf_files ?? [])),
+    ].sort()
+    if (files.length > 0) {
+      return {
+        kind: "state-machine",
+        path: files[0],
+        alternates: files.length > 1 ? files.slice(1) : undefined,
+      }
+    }
+  } catch {
+    // no census, or it is not the shape we expect — data, not an error
+  }
+  return null
+}
+
+export async function resolveArtifactTarget(
+  kind: ArtifactKind,
+  episodeDir: string,
+): Promise<ArtifactTarget | null> {
+  // Wheel-backed kinds have no file in the vessel; they are answered by the
+  // relational layer and are attached as doors instead.
+  if ((WHEEL_ARTIFACT_KINDS as readonly string[]).includes(kind)) return null
+  if (kind === "inventory") {
+    const path = join(episodeDir, "services-inventory.json")
+    return (await exists(path)) ? { kind, path } : null
+  }
+  return findStateMachine(episodeDir)
+}
+
+/**
+ * The wheel's own doors, and the one endpoint that can be believed.
+ *
+ * Measured 2026-08-16: `/graph`, `/nodes` and `/relations` all begin
+ * `"use client"`. Fetching `/nodes?node=<a real episode id>` and grepping the
+ * HTML for the episode name returns **zero hits** — the shell is byte-identical
+ * for any parameter, and focus happens in the browser after it fetches
+ * `/api/nodes`. `/graph?direction=nowhere` is a 200 too.
+ *
+ * Forgewright behaves the same way: `?episode=9999-99-99-episode-000-nope`
+ * → 200. Two services, two codebases, one trap.
+ *
+ * **So an HTTP 200 from any of these pages is not evidence the episode
+ * exists.** `GET /api/nodes/<id>` is — it returns the node or a real 404
+ * (`{"error":"Node not found: chronicle:nope"}`). A resolver that hands a human
+ * a page URL without checking it first is handing them a silently empty wheel.
+ */
+export const WHEEL_PAGE_DOORS = [
+  { path: "/graph", label: "wheel·graph" },
+  { path: "/nodes", label: "wheel·node" },
+  { path: "/relations", label: "wheel·relations" },
+] as const
+
+export function wheelUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return (env.MW_API_URL || "http://127.0.0.1:8040").replace(/\/$/, "")
+}
+
+/**
+ * Where a wheel-backed artifact actually lives.
+ *
+ * Every one is keyed by `episode_path` — the full folder name. The number is
+ * not a key: `?episode_number=320` returns 0 records for an episode whose
+ * `?episode_path=<folder>` returns 1, because the records carry no
+ * `episode_number` field and the filter compares strictly.
+ */
+export function wheelArtifactUrl(
+  kind: ArtifactKind,
+  episodeFolder: string,
+  base: string,
+): string | null {
+  const key = `episode_path=${encodeURIComponent(episodeFolder)}`
+  switch (kind) {
+    case "captures":
+      return `${base}/api/captures?${key}`
+    case "inquiry":
+      return `${base}/api/inquiry-weaves?${key}`
+    case "plans":
+      return `${base}/api/plan-perspectives?${key}`
+    default:
+      return null
+  }
+}
+
+export interface WheelVerdict {
+  checked: boolean
+  exists: boolean
+  nodeId: string
+  status?: number
+  error?: string
+}
+
+/**
+ * Ask the wheel whether this episode is actually on it.
+ *
+ * Opt-in (`--verify`) because it is a network call, and because a resolution
+ * that answers from the catalog on disk is already true about the disk. What
+ * this adds is the other half: whether the relational layer knows the episode
+ * too. Both answers are real, and they can disagree — forgewright's UI sees a
+ * 28-episode registry while its own disk routes resolve episodes the registry
+ * has never heard of.
+ */
+export async function verifyOnWheel(
+  episodeFolder: string,
+  base: string,
+  timeoutMs = 8000,
+): Promise<WheelVerdict> {
+  const nodeId = wheelNodeId(episodeFolder)
+  const url = `${base}/api/nodes/${encodeURIComponent(nodeId)}`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    return { checked: true, exists: response.ok, nodeId, status: response.status }
+  } catch (error) {
+    // Unreachable is not absent. A wheel that cannot be asked has not said no.
+    return { checked: true, exists: false, nodeId, error: (error as Error).message }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Enumerate every door this reference opens.
+ *
+ * Two questions, never collapsed: *"where do I go to read this?"* is a room,
+ * *"where does this live?"* is the vessel. The 2026-08-07 draft answered only
+ * the second and called it `open`, which is how a chronicle link came to open
+ * emacs on raw JSON.
+ */
+export async function buildDestinations(
+  resolution: ChronicleResolution,
+  parsed: ParsedChronicleUri,
+  chronicleRoot: string,
+  options: { bases?: WebBases; prefer?: BaseKind | "local-file"; wheelUrl?: string } = {},
+): Promise<{ destinations: Destinations; artifact: ArtifactTarget | null }> {
+  const empty: Destinations = {
+    all: [],
+    open: null,
+    openKind: "none",
+    shareable: null,
+    path: null,
+    modality: "none",
+  }
+  const name = resolution.target.name
+  if (!resolution.resolved || !name) return { destinations: empty, artifact: null }
+
+  const episodeDir = join(chronicleRoot, name)
+  const artifact = parsed.artifact
+    ? await resolveArtifactTarget(parsed.artifact, episodeDir)
+    : null
+
+  // The local answer — always, whatever any web surface is doing.
+  let path: string | null = null
+  let fileKind: Destination["kind"] = "vessel"
+  if (artifact) {
+    path = artifact.path
+    fileKind = "artifact-file"
+  } else if (await exists(join(episodeDir, "README.md"))) {
+    path = join(episodeDir, "README.md")
+    fileKind = "readme"
+  } else if (await exists(episodeDir)) {
+    path = episodeDir
+  }
+
+  // Harvest: an artifact ASKED FOR and not found is a partial answer even
+  // though the episode resolved. Reported, never inferred away.
+  const wheelBacked =
+    parsed.artifact !== null &&
+    (WHEEL_ARTIFACT_KINDS as readonly string[]).includes(parsed.artifact)
+  const modality: Modality =
+    parsed.artifact && !artifact && !wheelBacked ? "standalone" : "relational"
+
+  const bases = options.bases ?? readWebBases()
+  const route = resolution.target.route
+  const ROOM_LABEL: Record<BaseKind, string> = {
+    local: "room·local",
+    internal: "room·tailnet",
+    public: "room·public",
+  }
+
+  const doors: Destination[] = []
+  if (route) {
+    for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+      const base = bases[kind]
+      if (base) {
+        doors.push({
+          kind: "room",
+          base: kind,
+          label: ROOM_LABEL[kind],
+          url: `${base.replace(/\/$/, "")}${route}`,
+        })
+      }
+    }
+  }
+  // The wheel: an artifact endpoint when one is asked for, then the three
+  // page doors. Page doors are offered AFTER the room because they are
+  // client-routed — see WHEEL_PAGE_DOORS: a 200 from them means nothing.
+  const wheel = options.wheelUrl ?? wheelUrl()
+  if (wheel) {
+    const artifactUrl = parsed.artifact
+      ? wheelArtifactUrl(parsed.artifact, name, wheel)
+      : null
+    if (artifactUrl) {
+      doors.push({ kind: "wheel-api", label: `wheel·${parsed.artifact}`, url: artifactUrl })
+    }
+    const nodeId = encodeURIComponent(wheelNodeId(name))
+    for (const door of WHEEL_PAGE_DOORS) {
+      doors.push({ kind: "wheel-page", label: door.label, url: `${wheel}${door.path}?node=${nodeId}` })
+    }
+  }
+
+  if (path) {
+    doors.push({
+      kind: fileKind,
+      label: artifact ? `file·${parsed.artifact}` : fileKind === "readme" ? "file·readme" : "file·vessel",
+      url: fileUrl(path),
+    })
+  }
+
+  // The caller may name which door leads. Everything else stays on offer —
+  // a preference reorders the list, it never shortens it.
+  const prefer = options.prefer
+  if (prefer) {
+    // `local-file` names the file-backed kinds specifically. "Anything that is
+    // not a room" was wrong the moment the wheel's page doors arrived — they
+    // are not rooms and not files, and they silently outranked the file.
+    const FILE_KINDS: Destination["kind"][] = ["artifact-file", "readme", "vessel"]
+    const wanted = (d: Destination) =>
+      prefer === "local-file" ? FILE_KINDS.includes(d.kind) : d.base === prefer
+    doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
+  }
+
+  const shareable = doors.find((d) => d.base === "public")?.url
+    ?? doors.find((d) => d.base === "internal")?.url
+    ?? null
+
+  return {
+    destinations: {
+      all: doors,
+      open: doors[0]?.url ?? null,
+      openKind: doors[0]?.kind ?? "none",
+      shareable,
+      path,
+      modality,
+    },
+    artifact,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The whole answer
+// ---------------------------------------------------------------------------
+
+export interface ChronicleResolveResult {
+  ok: boolean
+  uri: string
+  /** Canonical rootless form — what a caller should persist or cite, and what
+   *  a future registered `x-scheme-handler/miadi-chronicle` app would receive. */
+  canonical: string
+  parsed: {
+    episodePath: string
+    segments: string[]
+    episodeSegments: string[]
+    artifact: ArtifactKind | null
+    query: Record<string, string>
+    options: Record<string, string>
+    fragment?: string
+  }
+  resolution: ChronicleResolution
+  artifact: ArtifactTarget | null
+  /** Every door, in offer order. */
+  destinations: Destination[]
+  /** The default pick — `destinations[0]`. */
+  open: string | null
+  openKind: Destinations["openKind"]
+  /** The door that survives being pasted elsewhere. */
+  shareable: string | null
+  /** Bytes on this host. Independent of `open`. */
+  path: string | null
+  modality: Modality
+  /** Present only when the fragment names something positional. */
+  fragmentWarning?: FragmentVerdict
+  /** Present only with --verify: what the wheel said about this episode. */
+  wheel?: WheelVerdict
+}
+
+export async function resolveForTerminal(
+  uri: string,
+  entries: ResolvableEpisode[],
+  chronicleRoot: string,
+  options: {
+    bases?: WebBases
+    prefer?: BaseKind | "local-file"
+    wheelUrl?: string
+    verify?: boolean
+  } = {},
+): Promise<ChronicleResolveResult | null> {
+  const parsed = parseMiadiChronicleUri(uri)
+  if (!parsed) return null
+  const resolution = resolveChronicleRef(parsed, entries)
+  const { destinations, artifact } = await buildDestinations(
+    resolution,
+    parsed,
+    chronicleRoot,
+    options,
+  )
+  const verdict = judgeFragment(parsed.fragment)
+  const wheel =
+    options.verify && resolution.target.name
+      ? await verifyOnWheel(resolution.target.name, options.wheelUrl ?? wheelUrl())
+      : undefined
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    parsed: {
+      episodePath: parsed.episodePath,
+      segments: parsed.segments,
+      episodeSegments: parsed.episodeSegments,
+      artifact: parsed.artifact,
+      query: parsed.query,
+      options: parsed.options,
+      fragment: parsed.fragment,
+    },
+    resolution,
+    artifact,
+    destinations: destinations.all,
+    open: destinations.open,
+    openKind: destinations.openKind,
+    shareable: destinations.shareable,
+    path: destinations.path,
+    modality: destinations.modality,
+    fragmentWarning: verdict && !verdict.durable ? verdict : undefined,
+    wheel,
+  }
+}
