@@ -11,8 +11,8 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@miadi/inquiry-weave": "workspace:^",
-    "@miadi/episodic-memory-schema": "workspace:^"
+    "@miadi/inquiry-weave": "^0.7.0",
+    "@miadi/episodic-memory-schema": "^0.8.0"
   },
   "keywords": [
     "miadi",
