@@ -52,6 +52,16 @@ const URI_RE =
 export const ARTIFACT_SEGMENTS = {
   "services-inventory": "inventory",
   "state-machine": "state-machine",
+  // Wheel-backed kinds. These live in the medicine wheel's store rather than
+  // in the vessel, and every one of them is keyed by `episode_path` — the full
+  // folder name. Measured 2026-08-16: `?episode_number=320` returns 0 records
+  // for an episode whose `?episode_path=<folder>` returns 1, because the
+  // records carry no `episode_number` field and the filter compares strictly.
+  // The number is a nickname; the folder name is the key.
+  captures: "captures",
+  recordings: "captures", // deprecated alias on the wheel; same records
+  inquiry: "inquiry",
+  plans: "plans",
 } as const
 
 export type ArtifactKind = (typeof ARTIFACT_SEGMENTS)[keyof typeof ARTIFACT_SEGMENTS]
@@ -61,6 +71,19 @@ const SHOW_TO_KIND: Record<string, ArtifactKind> = {
   inventory: "inventory",
   "state-machine": "state-machine",
   diagram: "state-machine",
+  captures: "captures",
+  recordings: "captures",
+  inquiry: "inquiry",
+  plans: "plans",
+}
+
+/** Kinds served by the medicine wheel rather than by the vessel on disk. */
+export const WHEEL_ARTIFACT_KINDS = ["captures", "inquiry", "plans"] as const
+
+/** The wheel node id for an episode. The observed format, not the expected one:
+ *  `chronicle:2026-08-05-episode-311-coute-…-factory`. */
+export function wheelNodeId(episodeFolder: string): string {
+  return `chronicle:${episodeFolder}`
 }
 
 export interface ParsedChronicleUri {

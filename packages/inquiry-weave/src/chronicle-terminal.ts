@@ -26,6 +26,8 @@ import { readdir, stat, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import {
   parseMiadiChronicleUri,
+  wheelNodeId,
+  WHEEL_ARTIFACT_KINDS,
   resolveChronicleRef,
   judgeFragment,
   type ArtifactKind,
@@ -230,7 +232,7 @@ function pickBase(bases: WebBases, order: BaseKind[]): { url: string; kind: Base
 
 /** One door. A reference has several; which one is right depends on the reader. */
 export interface Destination {
-  kind: "room" | "artifact-file" | "readme" | "vessel"
+  kind: "room" | "wheel-api" | "wheel-page" | "artifact-file" | "readme" | "vessel"
   /** Where the base came from, for the room kinds. */
   base?: BaseKind
   /** Short human label — what a terminal prints inside the anchor. */
@@ -356,11 +358,105 @@ export async function resolveArtifactTarget(
   kind: ArtifactKind,
   episodeDir: string,
 ): Promise<ArtifactTarget | null> {
+  // Wheel-backed kinds have no file in the vessel; they are answered by the
+  // relational layer and are attached as doors instead.
+  if ((WHEEL_ARTIFACT_KINDS as readonly string[]).includes(kind)) return null
   if (kind === "inventory") {
     const path = join(episodeDir, "services-inventory.json")
     return (await exists(path)) ? { kind, path } : null
   }
   return findStateMachine(episodeDir)
+}
+
+/**
+ * The wheel's own doors, and the one endpoint that can be believed.
+ *
+ * Measured 2026-08-16: `/graph`, `/nodes` and `/relations` all begin
+ * `"use client"`. Fetching `/nodes?node=<a real episode id>` and grepping the
+ * HTML for the episode name returns **zero hits** — the shell is byte-identical
+ * for any parameter, and focus happens in the browser after it fetches
+ * `/api/nodes`. `/graph?direction=nowhere` is a 200 too.
+ *
+ * Forgewright behaves the same way: `?episode=9999-99-99-episode-000-nope`
+ * → 200. Two services, two codebases, one trap.
+ *
+ * **So an HTTP 200 from any of these pages is not evidence the episode
+ * exists.** `GET /api/nodes/<id>` is — it returns the node or a real 404
+ * (`{"error":"Node not found: chronicle:nope"}`). A resolver that hands a human
+ * a page URL without checking it first is handing them a silently empty wheel.
+ */
+export const WHEEL_PAGE_DOORS = [
+  { path: "/graph", label: "wheel·graph" },
+  { path: "/nodes", label: "wheel·node" },
+  { path: "/relations", label: "wheel·relations" },
+] as const
+
+export function wheelUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return (env.MW_API_URL || "http://127.0.0.1:8040").replace(/\/$/, "")
+}
+
+/**
+ * Where a wheel-backed artifact actually lives.
+ *
+ * Every one is keyed by `episode_path` — the full folder name. The number is
+ * not a key: `?episode_number=320` returns 0 records for an episode whose
+ * `?episode_path=<folder>` returns 1, because the records carry no
+ * `episode_number` field and the filter compares strictly.
+ */
+export function wheelArtifactUrl(
+  kind: ArtifactKind,
+  episodeFolder: string,
+  base: string,
+): string | null {
+  const key = `episode_path=${encodeURIComponent(episodeFolder)}`
+  switch (kind) {
+    case "captures":
+      return `${base}/api/captures?${key}`
+    case "inquiry":
+      return `${base}/api/inquiry-weaves?${key}`
+    case "plans":
+      return `${base}/api/plan-perspectives?${key}`
+    default:
+      return null
+  }
+}
+
+export interface WheelVerdict {
+  checked: boolean
+  exists: boolean
+  nodeId: string
+  status?: number
+  error?: string
+}
+
+/**
+ * Ask the wheel whether this episode is actually on it.
+ *
+ * Opt-in (`--verify`) because it is a network call, and because a resolution
+ * that answers from the catalog on disk is already true about the disk. What
+ * this adds is the other half: whether the relational layer knows the episode
+ * too. Both answers are real, and they can disagree — forgewright's UI sees a
+ * 28-episode registry while its own disk routes resolve episodes the registry
+ * has never heard of.
+ */
+export async function verifyOnWheel(
+  episodeFolder: string,
+  base: string,
+  timeoutMs = 8000,
+): Promise<WheelVerdict> {
+  const nodeId = wheelNodeId(episodeFolder)
+  const url = `${base}/api/nodes/${encodeURIComponent(nodeId)}`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    return { checked: true, exists: response.ok, nodeId, status: response.status }
+  } catch (error) {
+    // Unreachable is not absent. A wheel that cannot be asked has not said no.
+    return { checked: true, exists: false, nodeId, error: (error as Error).message }
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -375,7 +471,7 @@ export async function buildDestinations(
   resolution: ChronicleResolution,
   parsed: ParsedChronicleUri,
   chronicleRoot: string,
-  options: { bases?: WebBases; prefer?: BaseKind | "local-file" } = {},
+  options: { bases?: WebBases; prefer?: BaseKind | "local-file"; wheelUrl?: string } = {},
 ): Promise<{ destinations: Destinations; artifact: ArtifactTarget | null }> {
   const empty: Destinations = {
     all: [],
@@ -408,7 +504,11 @@ export async function buildDestinations(
 
   // Harvest: an artifact ASKED FOR and not found is a partial answer even
   // though the episode resolved. Reported, never inferred away.
-  const modality: Modality = parsed.artifact && !artifact ? "standalone" : "relational"
+  const wheelBacked =
+    parsed.artifact !== null &&
+    (WHEEL_ARTIFACT_KINDS as readonly string[]).includes(parsed.artifact)
+  const modality: Modality =
+    parsed.artifact && !artifact && !wheelBacked ? "standalone" : "relational"
 
   const bases = options.bases ?? readWebBases()
   const route = resolution.target.route
@@ -432,6 +532,23 @@ export async function buildDestinations(
       }
     }
   }
+  // The wheel: an artifact endpoint when one is asked for, then the three
+  // page doors. Page doors are offered AFTER the room because they are
+  // client-routed — see WHEEL_PAGE_DOORS: a 200 from them means nothing.
+  const wheel = options.wheelUrl ?? wheelUrl()
+  if (wheel) {
+    const artifactUrl = parsed.artifact
+      ? wheelArtifactUrl(parsed.artifact, name, wheel)
+      : null
+    if (artifactUrl) {
+      doors.push({ kind: "wheel-api", label: `wheel·${parsed.artifact}`, url: artifactUrl })
+    }
+    const nodeId = encodeURIComponent(wheelNodeId(name))
+    for (const door of WHEEL_PAGE_DOORS) {
+      doors.push({ kind: "wheel-page", label: door.label, url: `${wheel}${door.path}?node=${nodeId}` })
+    }
+  }
+
   if (path) {
     doors.push({
       kind: fileKind,
@@ -444,8 +561,12 @@ export async function buildDestinations(
   // a preference reorders the list, it never shortens it.
   const prefer = options.prefer
   if (prefer) {
+    // `local-file` names the file-backed kinds specifically. "Anything that is
+    // not a room" was wrong the moment the wheel's page doors arrived — they
+    // are not rooms and not files, and they silently outranked the file.
+    const FILE_KINDS: Destination["kind"][] = ["artifact-file", "readme", "vessel"]
     const wanted = (d: Destination) =>
-      prefer === "local-file" ? d.kind !== "room" : d.base === prefer
+      prefer === "local-file" ? FILE_KINDS.includes(d.kind) : d.base === prefer
     doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
   }
 
@@ -499,13 +620,20 @@ export interface ChronicleResolveResult {
   modality: Modality
   /** Present only when the fragment names something positional. */
   fragmentWarning?: FragmentVerdict
+  /** Present only with --verify: what the wheel said about this episode. */
+  wheel?: WheelVerdict
 }
 
 export async function resolveForTerminal(
   uri: string,
   entries: ResolvableEpisode[],
   chronicleRoot: string,
-  options: { bases?: WebBases; prefer?: BaseKind | "local-file" } = {},
+  options: {
+    bases?: WebBases
+    prefer?: BaseKind | "local-file"
+    wheelUrl?: string
+    verify?: boolean
+  } = {},
 ): Promise<ChronicleResolveResult | null> {
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) return null
@@ -517,6 +645,10 @@ export async function resolveForTerminal(
     options,
   )
   const verdict = judgeFragment(parsed.fragment)
+  const wheel =
+    options.verify && resolution.target.name
+      ? await verifyOnWheel(resolution.target.name, options.wheelUrl ?? wheelUrl())
+      : undefined
   return {
     ok: true,
     uri: parsed.uri,
@@ -539,5 +671,6 @@ export async function resolveForTerminal(
     path: destinations.path,
     modality: destinations.modality,
     fragmentWarning: verdict && !verdict.durable ? verdict : undefined,
+    wheel,
   }
 }

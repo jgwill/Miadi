@@ -15,7 +15,15 @@ import {
   judgeFragment,
   ARTIFACT_SEGMENTS,
 } from "../dist/chronicle-dsl.js"
-import { osc8, encodeForOsc8, fileUrl, terminalRef } from "../dist/chronicle-terminal.js"
+import {
+  osc8,
+  encodeForOsc8,
+  fileUrl,
+  terminalRef,
+  wheelArtifactUrl,
+  WHEEL_PAGE_DOORS,
+} from "../dist/chronicle-terminal.js"
+import { wheelNodeId, WHEEL_ARTIFACT_KINDS } from "../dist/chronicle-dsl.js"
 import { captureStream, makeEpisode, makeRoots } from "./fixtures.mjs"
 
 const ESC = "\u001b"
@@ -77,8 +85,15 @@ test("a malformed reference is null, never a throw", () => {
 
 // --- the artifact registry (SPEC §7.1, widened) -----------------------------
 
-test("both reserved artifact segments are recognised and stripped", () => {
-  assert.deepEqual(Object.keys(ARTIFACT_SEGMENTS), ["services-inventory", "state-machine"])
+test("every reserved artifact segment is recognised and stripped", () => {
+  assert.deepEqual(Object.keys(ARTIFACT_SEGMENTS), [
+    "services-inventory",
+    "state-machine",
+    "captures",
+    "recordings",
+    "inquiry",
+    "plans",
+  ])
   const inv = parseMiadiChronicleUri("miadi-chronicle:311/services-inventory")
   assert.equal(inv.artifact, "inventory")
   assert.deepEqual(inv.episodeSegments, ["311"])
@@ -194,10 +209,20 @@ test("a reference opens every door it has, room first", async () => {
     assert.equal(result.resolution.resolved, true)
     assert.equal(result.canonical, "miadi-chronicle:126")
     assert.equal(result.modality, "relational")
-    // Three fronts serve the same room; the vessel is a fourth door.
+    // Three fronts serve the same room, the wheel offers three page doors,
+    // and the vessel is the last. Rooms lead because they are the only ones
+    // whose 200 means anything.
     assert.deepEqual(
       result.destinations.map((d) => d.label),
-      ["room·local", "room·tailnet", "room·public", "file·vessel"],
+      [
+        "room·local",
+        "room·tailnet",
+        "room·public",
+        "wheel·graph",
+        "wheel·node",
+        "wheel·relations",
+        "file·vessel",
+      ],
     )
     // A human click lands in a ROOM, not on the bytes. This is the assertion
     // that would have caught the draft that opened emacs on raw JSON.
@@ -237,7 +262,8 @@ test("a base preference reorders the doors and never removes one", async () => {
     )
     const result = JSON.parse(stdout)
     assert.equal(result.destinations[0].base, "public")
-    assert.equal(result.destinations.length, 4)
+    // Reordered, not shortened: three rooms + three wheel pages + the vessel.
+    assert.equal(result.destinations.length, 7)
   } finally {
     await roots.cleanup()
   }
@@ -250,6 +276,7 @@ test("--local leads with the file, still offering the rooms", async () => {
     const result = JSON.parse(stdout)
     assert.ok(result.open.startsWith("file://"))
     assert.ok(result.destinations.some((d) => d.kind === "room"))
+    assert.ok(result.destinations.some((d) => d.kind === "wheel-page"))
   } finally {
     await roots.cleanup()
   }
@@ -424,4 +451,76 @@ test("a room door exists even when the vessel does not", async () => {
   } finally {
     await roots.cleanup()
   }
+})
+
+// --- the wheel layer -------------------------------------------------------
+
+test("a wheel node id is chronicle:<full folder name>", () => {
+  // The observed format, not the expected one. The episode NUMBER is not a key
+  // anywhere on the wheel.
+  assert.equal(
+    wheelNodeId("2026-08-05-episode-311-factory"),
+    "chronicle:2026-08-05-episode-311-factory",
+  )
+})
+
+test("wheel artifacts are keyed by episode_path, never by number", () => {
+  // Measured on the live wheel: ?episode_number=320 returns 0 records for an
+  // episode whose ?episode_path=<folder> returns 1 — the records carry no
+  // episode_number field and the filter compares strictly.
+  const url = wheelArtifactUrl("captures", "2026-08-12-episode-320-finishing", "http://wheel")
+  assert.ok(url.includes("episode_path=2026-08-12-episode-320-finishing"))
+  assert.ok(!url.includes("episode_number"))
+  assert.equal(
+    wheelArtifactUrl("inquiry", "ep", "http://wheel"),
+    "http://wheel/api/inquiry-weaves?episode_path=ep",
+  )
+  assert.equal(
+    wheelArtifactUrl("plans", "ep", "http://wheel"),
+    "http://wheel/api/plan-perspectives?episode_path=ep",
+  )
+  // Vessel-backed kinds have no wheel endpoint.
+  assert.equal(wheelArtifactUrl("inventory", "ep", "http://wheel"), null)
+  assert.equal(wheelArtifactUrl("state-machine", "ep", "http://wheel"), null)
+})
+
+test("recordings is an alias for captures, not a separate kind", () => {
+  const rec = parseMiadiChronicleUri("miadi-chronicle:320/recordings")
+  const cap = parseMiadiChronicleUri("miadi-chronicle:320/captures")
+  assert.equal(rec.artifact, "captures")
+  assert.equal(cap.artifact, "captures")
+})
+
+test("wheel page doors are offered after the room, and are known to be unverifiable", () => {
+  // /graph, /nodes and /relations are all "use client": the shell is identical
+  // for any parameter and returns 200 for a fabricated node. Forgewright has
+  // the same shape. Only GET /api/nodes/<id> discriminates.
+  assert.deepEqual(
+    WHEEL_PAGE_DOORS.map((d) => d.label),
+    ["wheel·graph", "wheel·node", "wheel·relations"],
+  )
+})
+
+test("a wheel-backed artifact adds a door and stays relational", async () => {
+  const roots = await seed()
+  try {
+    const { stdout } = await run(
+      ["resolve", "miadi-chronicle:126/captures", "--json"],
+      { roots, env: { MW_API_URL: "http://wheel.example" } },
+    )
+    const result = JSON.parse(stdout)
+    // No file is looked for — these live in the relational layer by design, so
+    // reporting "absent from the vessel" would report the architecture as a gap.
+    assert.equal(result.artifact, null)
+    assert.equal(result.modality, "relational")
+    const api = result.destinations.find((d) => d.kind === "wheel-api")
+    assert.equal(api.label, "wheel·captures")
+    assert.ok(api.url.startsWith("http://wheel.example/api/captures?episode_path="))
+  } finally {
+    await roots.cleanup()
+  }
+})
+
+test("every wheel-backed kind is declared, so none silently looks for a file", () => {
+  assert.deepEqual([...WHEEL_ARTIFACT_KINDS], ["captures", "inquiry", "plans"])
 })

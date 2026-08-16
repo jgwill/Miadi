@@ -74,11 +74,14 @@ Commands:
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
   resolve  <miadi-chronicle:...> [--base local|internal|public] [--local]
-           [--web-url <url>] [--raw] [--json]
+           [--verify] [--web-url <url>] [--raw] [--json]
            one reference -> every door it opens: the room on each front that
            answers (local / tailnet / public) and the bytes on this host.
            --base local|internal|public leads with one; --local leads with the
            file. A preference reorders the doors, it never removes one.
+           --verify asks the wheel whether the episode is really on it: the
+           wheel and forgewright page doors are client-routed and answer 200
+           for any name, so only GET /api/nodes/<id> can be believed.
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
@@ -130,6 +133,7 @@ const BOOLEAN_FLAGS = new Set([
   "claude-symlink",
   "raw",
   "local",
+  "verify",
 ])
 
 interface ParsedArgs {
@@ -752,6 +756,8 @@ async function commandResolve(context: CommandContext): Promise<number> {
   const result = await resolveForTerminal(uri, manifest.episodes, chronicleRoot, {
     bases,
     prefer,
+    wheelUrl: context.env.mwUrl,
+    verify: context.flags.get("verify") === true,
   })
 
   // Unparseable is a usage error; parseable-but-unresolved is DATA, reported
@@ -809,10 +815,15 @@ function resolveLines(
     `  episode ${target.number ?? "--"} · ${target.name} · matched by ${target.matchedBy}`,
   )
   if (result.parsed.artifact) {
+    // A wheel-backed kind has no file in the vessel BY DESIGN — saying "not
+    // present" would report the architecture as an absence.
+    const onWheel = result.destinations.some((d) => d.kind === "wheel-api")
     lines.push(
       result.artifact
         ? `  artifact ${result.parsed.artifact}: ${result.artifact.path}`
-        : `  artifact ${result.parsed.artifact}: not present in this vessel`,
+        : onWheel
+          ? `  artifact ${result.parsed.artifact}: served by the wheel, not the vessel`
+          : `  artifact ${result.parsed.artifact}: not present in this vessel`,
     )
     for (const alternate of result.artifact?.alternates ?? []) {
       lines.push(`    also matched: ${alternate}`)
@@ -828,6 +839,18 @@ function resolveLines(
   // Ambiguity is data, never hidden and never an error (SPEC §1).
   for (const alternate of target.alternates ?? []) {
     lines.push(`  ambiguous with: ${alternate}`)
+  }
+  if (result.wheel) {
+    lines.push(
+      result.wheel.exists
+        ? `  wheel: on the wheel as ${result.wheel.nodeId}`
+        : `  wheel: NOT on the wheel (${result.wheel.error ?? `HTTP ${result.wheel.status}`}) — ${result.wheel.nodeId}`,
+    )
+    if (!result.wheel.exists && !result.wheel.error) {
+      // Unreachable is not absent; a 404 is. Only the second is a finding
+      // about the episode rather than about the network.
+      lines.push(`    the wheel page doors above will render empty for this one`)
+    }
   }
   if (result.fragmentWarning) {
     lines.push(`  fragment refused: #${result.fragmentWarning.key}=${result.fragmentWarning.value}`)
