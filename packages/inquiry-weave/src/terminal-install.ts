@@ -33,6 +33,7 @@ export class TerminalInstallError extends Error {
 export const PLUGIN_CLASS = "MiadiChronicleURLHandler"
 export const PLUGIN_FILENAME = "miadi_chronicle_url_handler.py"
 export const WRAPPER_FILENAME = "miadi-chronicle-open"
+export const ENV_DROPIN_FILENAME = "50-miadi-chronicle.conf"
 
 /**
  * The URI regex, in one place.
@@ -44,6 +45,44 @@ export const WRAPPER_FILENAME = "miadi-chronicle-open"
  */
 export const URI_MATCH_REGEX =
   String.raw`\bmiadi-chronicle:(?://)?[A-Za-z0-9._~/\-]+(?:\?[^\s<>"'` + "`" + String.raw`]*)?(?:#[^\s<>"'` + "`" + String.raw`]*)?`
+
+/**
+ * A systemd user environment drop-in — the OS's own answer to "a GUI app
+ * cannot see my shell variables".
+ *
+ * `~/.config/environment.d/*.conf` is read by
+ * /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator
+ * at user-session start, so every GUI process launched by that session
+ * inherits it — Terminator included. This machine already uses the pattern
+ * (999-node.conf), so it is the local convention, not an invention.
+ *
+ * It takes effect at the next login. The wrapper still carries its own
+ * defaults so a click works before then; the drop-in is what makes those
+ * defaults stop being the only copy.
+ */
+function envDropinSource(env: {
+  chronicleRoot: string
+  publicBase: string
+  internalBase: string
+  mwUrl: string
+}): string {
+  const lines = [
+    `# ${ENV_DROPIN_FILENAME} — miadi chronicle environment for GUI sessions.`,
+    `#`,
+    `# INSTALLED FILE — source of truth:`,
+    `#   jgwill/Miadi packages/inquiry-weave/src/terminal-install.ts`,
+    `# Reinstall with:  inquiry-weave terminal install --force`,
+    `#`,
+    `# Read by systemd's user-environment generator at session start, so every`,
+    `# GUI process inherits these — a terminal emulator does not get them from`,
+    `# your shell rc. Takes effect at the NEXT LOGIN.`,
+    `MIADI_CHRONICLE_ROOT=${env.chronicleRoot}`,
+  ]
+  if (env.publicBase) lines.push(`MIADI_URL_BASE=${env.publicBase}`)
+  if (env.internalBase) lines.push(`MIADI_URL_BASE_INTERNAL=${env.internalBase}`)
+  lines.push(`MW_API_URL=${env.mwUrl}`)
+  return `${lines.join("\n")}\n`
+}
 
 function pluginSource(): string {
   return `"""${PLUGIN_FILENAME} — Terminator URL handler for miadi-chronicle references.
@@ -230,20 +269,21 @@ export function installTerminalHandler(
   const pluginPath = join(home, ".config", "terminator", "plugins", PLUGIN_FILENAME)
   const wrapperPath = join(home, "bin", WRAPPER_FILENAME)
 
+  const bakeable = {
+    chronicleRoot:
+      options.chronicleRoot ?? env.MIADI_CHRONICLE_ROOT ?? "/srv/miadi/episodes/miadi-chronicle",
+    publicBase: options.publicBase ?? env.MIADI_URL_BASE ?? "",
+    internalBase: options.internalBase ?? env.MIADI_URL_BASE_INTERNAL ?? "",
+    mwUrl: options.mwUrl ?? env.MW_API_URL ?? "http://127.0.0.1:8040",
+  }
+  const envDropinPath = join(home, ".config", "environment.d", ENV_DROPIN_FILENAME)
+
   const targets: Array<{ path: string; content: string; mode?: number }> = [
     { path: pluginPath, content: pluginSource() },
+    { path: envDropinPath, content: envDropinSource(bakeable) },
     {
       path: wrapperPath,
-      content: wrapperSource({
-        binPath,
-        nodePath,
-        defaultBase,
-        chronicleRoot:
-          options.chronicleRoot ?? env.MIADI_CHRONICLE_ROOT ?? "/srv/miadi/episodes/miadi-chronicle",
-        publicBase: options.publicBase ?? env.MIADI_URL_BASE ?? "",
-        internalBase: options.internalBase ?? env.MIADI_URL_BASE_INTERNAL ?? "",
-        mwUrl: options.mwUrl ?? env.MW_API_URL ?? "http://127.0.0.1:8040",
-      }),
+      content: wrapperSource({ binPath, nodePath, defaultBase, ...bakeable }),
       mode: 0o755,
     },
   ]
@@ -316,6 +356,7 @@ export function uninstallTerminalHandler(
   const removed: string[] = []
   for (const path of [
     join(home, ".config", "terminator", "plugins", PLUGIN_FILENAME),
+    join(home, ".config", "environment.d", ENV_DROPIN_FILENAME),
     join(home, "bin", WRAPPER_FILENAME),
   ]) {
     if (pathState(path) === "present") {

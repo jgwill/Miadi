@@ -535,17 +535,27 @@ test("install writes both files, is idempotent, and --force overwrites", async (
   const { tmpdir } = await import("node:os")
   const home = await mkdtemp(join(tmpdir(), "iw-terminal-"))
 
-  const first = installTerminalHandler({ homeDir: home, env: {} })
-  assert.deepEqual(first.files.map((f) => f.state), ["written", "written"])
+  const first = installTerminalHandler({
+    homeDir: home,
+    env: { MIADI_URL_BASE: "https://public.example", MW_API_URL: "http://wheel.example" },
+  })
+  assert.deepEqual(first.files.map((f) => f.state), ["written", "written", "written"])
+
+  // The OS mechanism, not a workaround: a systemd user environment drop-in is
+  // how a GUI process gets a variable a shell rc would never reach it with.
+  const dropin = await readFile(first.files[1].path, "utf8")
+  assert.ok(first.files[1].path.endsWith(".config/environment.d/50-miadi-chronicle.conf"))
+  assert.ok(dropin.includes("MIADI_URL_BASE=https://public.example"))
+  assert.ok(dropin.includes("MW_API_URL=http://wheel.example"))
 
   // Running it twice is safe — the repair path must not need a clean machine.
   assert.deepEqual(
     installTerminalHandler({ homeDir: home, env: {} }).files.map((f) => f.state),
-    ["exists", "exists"],
+    ["exists", "exists", "exists"],
   )
   assert.deepEqual(
     installTerminalHandler({ homeDir: home, force: true, env: {} }).files.map((f) => f.state),
-    ["written", "written"],
+    ["written", "written", "written"],
   )
 
   // The plugin's regex is triple-quoted: the pattern contains a double quote,
@@ -556,7 +566,7 @@ test("install writes both files, is idempotent, and --force overwrites", async (
   assert.ok(plugin.includes(`class ${PLUGIN_CLASS}(plugin.URLHandler)`))
 
   // A GUI process inherits no environment, so the wrapper carries its own.
-  const wrapper = await readFile(first.files[1].path, "utf8")
+  const wrapper = await readFile(first.files[2].path, "utf8")
   for (const name of [
     "MIADI_CHRONICLE_ROOT",
     "MIADI_URL_BASE",
@@ -580,7 +590,7 @@ test("install writes both files, is idempotent, and --force overwrites", async (
   )
 
   const removed = uninstallTerminalHandler({ homeDir: home })
-  assert.equal(removed.removed.length, 2)
+  assert.equal(removed.removed.length, 3)
   assert.equal(removed.configState, "disabled")
   assert.ok(!(await readFile(configPath, "utf8")).includes(PLUGIN_CLASS))
 })
@@ -591,6 +601,6 @@ test("--dry-run writes nothing", async () => {
   const { tmpdir } = await import("node:os")
   const home = await mkdtemp(join(tmpdir(), "iw-terminal-dry-"))
   const result = installTerminalHandler({ homeDir: home, dryRun: true, env: {} })
-  assert.deepEqual(result.files.map((f) => f.state), ["would-write", "would-write"])
+  assert.deepEqual(result.files.map((f) => f.state), ["would-write", "would-write", "would-write"])
   await assert.rejects(() => access(result.files[0].path))
 })
