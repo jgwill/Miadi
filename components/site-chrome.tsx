@@ -3,9 +3,9 @@
 import type React from "react"
 import { usePathname } from "next/navigation"
 import AutoRefreshScript from "@/components/auto-refresh-script"
-import Navbar from "@/components/navbar"
 import { SectionNav } from "@/components/section-nav"
 import { ThemeProvider } from "@/components/theme-provider"
+import { cn } from "@/lib/utils"
 
 interface SiteChromeProps {
   children: React.ReactNode
@@ -34,9 +34,18 @@ export function SiteChrome({ children, forgeState }: SiteChromeProps) {
 
   return (
     <ThemeProvider>
-      {!isViewerRoute && <SectionNav />}
-      {!isViewerRoute && <Navbar forgeState={forgeState} />}
-      <div className={isViewerRoute ? "flex-1 overflow-hidden" : "flex-1 overflow-y-auto"}>
+      {!isViewerRoute && <SectionNav forgeState={forgeState} />}
+      {/* Target of the nav's "Skip to Content" link. tabIndex -1 keeps it out
+        * of the tab order while letting focus land here; the ring is suppressed
+        * because the element is the whole page body, not a control. */}
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className={cn(
+          "focus:outline-none",
+          isViewerRoute ? "flex-1 overflow-hidden" : "flex-1 overflow-y-auto",
+        )}
+      >
         {!isViewerRoute && <AutoRefreshScript forgeState={forgeState} />}
         {children}
       </div>
