@@ -112,3 +112,6 @@ packages/asterion
 # Articles editor snapshots — the pre-save copy kept by app/articles/lib/articleStore.ts.
 # Local undo for the editor; git holds the durable history via the commit button.
 app/articles/.versions/
+
+app/drop/
+app/img/
