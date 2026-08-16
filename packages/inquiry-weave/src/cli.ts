@@ -24,6 +24,14 @@ import {
 import { createIssue, IssueCreationError } from "./issue.js"
 import { buildChronicleCatalog } from "./catalog.js"
 import { osc8, readWebBases, resolveForTerminal } from "./chronicle-terminal.js"
+import {
+  installTerminalHandler,
+  uninstallTerminalHandler,
+  TerminalInstallError,
+  PLUGIN_CLASS,
+  PLUGIN_FILENAME,
+  WRAPPER_FILENAME,
+} from "./terminal-install.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
   indexStoriesByEpisode,
@@ -85,6 +93,12 @@ Commands:
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
+  terminal install | show | uninstall
+           [--enable] [--force] [--dry-run] [--bin-path <p>] [--default-base <b>]
+           install the Terminator URL handler so a bare miadi-chronicle:311 in
+           ANY output is Ctrl-clickable. Writes the plugin and its wrapper from
+           this package, so the setup is reproducible on the next machine
+           instead of hand-placed. --enable also adds it to enabled_plugins.
 
 Global flags:
   --inquiry-root <dir>    (default: $MIADI_INQUIRY_ROOT, $INQUIRY_ROOT)
@@ -119,6 +133,8 @@ const VALUE_FLAGS = new Set([
   "reverse-relation",
   "web-url",
   "base",
+  "bin-path",
+  "default-base",
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
@@ -134,6 +150,7 @@ const BOOLEAN_FLAGS = new Set([
   "raw",
   "local",
   "verify",
+  "enable",
 ])
 
 interface ParsedArgs {
@@ -870,6 +887,73 @@ function resolveLines(
   return lines
 }
 
+/**
+ * `inquiry-weave terminal install|show|uninstall`
+ *
+ * The Terminator handler lives in this package rather than in a home
+ * directory, because a setup that exists only as files somebody once wrote by
+ * hand cannot be reproduced, reviewed, or upgraded.
+ */
+async function commandTerminal(context: CommandContext): Promise<number> {
+  const action = stringFlag(context.flags, "subcommand") ?? "show"
+  const dryRun = context.flags.get("dry-run") === true
+
+  if (action === "show") {
+    const home = context.processEnv.HOME ?? ""
+    emit(
+      context,
+      {
+        pluginClass: PLUGIN_CLASS,
+        plugin: `${home}/.config/terminator/plugins/${PLUGIN_FILENAME}`,
+        wrapper: `${home}/bin/${WRAPPER_FILENAME}`,
+        install: "inquiry-weave terminal install --enable",
+      },
+      [
+        `plugin class: ${PLUGIN_CLASS}`,
+        `  plugin:  ${home}/.config/terminator/plugins/${PLUGIN_FILENAME}`,
+        `  wrapper: ${home}/bin/${WRAPPER_FILENAME}`,
+        `  install: inquiry-weave terminal install --enable`,
+        `  then restart Terminator; Ctrl+click a miadi-chronicle: reference`,
+      ],
+    )
+    return 0
+  }
+
+  if (action === "uninstall") {
+    const result = uninstallTerminalHandler({ dryRun })
+    emit(context, result, [
+      ...result.removed.map((p) => `${dryRun ? "would remove" : "removed"}: ${p}`),
+      `config: ${result.configState}`,
+    ])
+    return 0
+  }
+
+  if (action !== "install") {
+    throw new UsageError(`unknown terminal action '${action}' — use install, show or uninstall`)
+  }
+
+  const result = installTerminalHandler({
+    binPath: stringFlag(context.flags, "bin-path"),
+    defaultBase: stringFlag(context.flags, "default-base"),
+    force: context.flags.get("force") === true,
+    enable: context.flags.get("enable") === true,
+    dryRun,
+  })
+  const lines = result.files.map((f) => `${f.state}: ${f.path}`)
+  lines.push(`resolver: ${result.binPath}`)
+  lines.push(`config (${result.configPath}): ${result.configState}`)
+  if (result.backupPath) lines.push(`  backup: ${result.backupPath}`)
+  if (result.configState === "not-requested") {
+    lines.push(`  pass --enable to add ${PLUGIN_CLASS} to enabled_plugins`)
+  }
+  if (result.files.some((f) => f.state === "exists")) {
+    lines.push(`  some files already existed — pass --force to overwrite`)
+  }
+  lines.push(`restart Terminator, then Ctrl+click a miadi-chronicle: reference`)
+  emit(context, result, lines)
+  return 0
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   promote: commandPromote,
@@ -880,6 +964,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   lineage: commandLineage,
   catalog: commandCatalog,
   resolve: commandResolve,
+  terminal: commandTerminal,
   stories: commandStories,
   skill: commandSkill,
 }
@@ -895,7 +980,7 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
     let effectiveArgv = argv
     let positional: string | undefined
     if (
-      (argv[0] === "skill" || argv[0] === "resolve") &&
+      (argv[0] === "skill" || argv[0] === "resolve" || argv[0] === "terminal") &&
       argv[1] !== undefined &&
       !argv[1].startsWith("-")
     ) {
@@ -941,7 +1026,8 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
       error instanceof WeaveError ||
       error instanceof IssueCreationError ||
       error instanceof LineageError ||
-      error instanceof SkillInstallError
+      error instanceof SkillInstallError ||
+      error instanceof TerminalInstallError
     ) {
       stderr.write(`inquiry-weave: ${error.message}\n`)
       return 1
