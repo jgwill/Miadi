@@ -151,6 +151,14 @@ export function EpisodeRoomView({
                           answered{item.answered_at ? ` ${item.answered_at}` : ""}
                         </span>
                       )}
+                      {item.registration && item.registration !== "registered" && (
+                        <span
+                          title="The wheel projection disagrees with this file — run 'passages attention sync'"
+                          style={{ fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.accent, border: `1px solid ${PALETTE.accent}66`, padding: "0 5px", borderRadius: 4 }}
+                        >
+                          wheel: {item.registration}
+                        </span>
+                      )}
                     </div>
                     {open && item.unlocks && (
                       <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 1 }}>
