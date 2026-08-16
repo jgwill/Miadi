@@ -30,12 +30,14 @@ const GROUPS: DocsGroup[] = [
     act: "Act II",
     title: "Film-media as knowledge practice",
     intro:
-      "These surfaces treat film and media as a knowledge practice — the ground Episode 300, from shadow to song, is being built on.",
+      "These surfaces treat film and media as a knowledge practice — the ground Episode 300, from shadow to song, is being built on. Capture and voice are its two audio halves: one records an instant that cannot be repeated, the other speaks and says where to answer it.",
   },
   {
     id: "chronicle",
     act: "Act III",
     title: "The chronicle episodic memory system",
+    intro:
+      "An episode is a folder, a room, and a node on the medicine wheel. These surfaces name it, resolve it, render it, and carry what it still needs from a human.",
   },
 ]
 
@@ -115,6 +117,20 @@ const SURFACES: DocsSurface[] = [
     group: "film",
   },
   {
+    href: "/docs/capture",
+    label: "Capture",
+    desc: "A take is any capture a device makes in one unrepeatable instant — audio, video, MIDI. The lifecycle, the TLID name and the provenance sidecar, abstracted out of gmtermux into four packages, with a take durable before it belongs to anything.",
+    accent: "emerald",
+    group: "film",
+  },
+  {
+    href: "/docs/voice",
+    label: "Voice",
+    desc: "Agents speaking out loud: persona-voiced Edge-TTS bound to its episode, refused unless it declares the way back to the terminal that published it, and playable from a tool loop or the listening portal.",
+    accent: "emerald",
+    group: "film",
+  },
+  {
     href: "/docs/key-navigation-components",
     label: "Key Navigation Components",
     desc: "The navigation components of the narrative group database.",
@@ -126,7 +142,28 @@ const SURFACES: DocsSurface[] = [
   {
     href: "/chronicle",
     label: "The Chronicle",
-    desc: "The episodes the platform remembers itself by — episodic memory served as a surface, one directory per episode, registered in the medicine wheel at birth.",
+    desc: "The episodes the platform remembers itself by — episodic memory served as a surface, one directory per episode, registered in the medicine wheel at birth, with everything that needs a human waiting at the top.",
+    accent: "amber",
+    group: "chronicle",
+  },
+  {
+    href: "/docs/chronicle-address",
+    label: "The Chronicle, Addressed",
+    desc: "miadi-chronicle:311 is a name, not a URL — host-free, resolved into every door it opens: the room on three fronts, the wheel, the bytes on this disk. One resolver answers the terminal, the HTTP route and article prose.",
+    accent: "emerald",
+    group: "chronicle",
+  },
+  {
+    href: "/docs/attention",
+    label: "What Needs a Human",
+    desc: "The attention loop — agents store their open questions inside the episode, the board renders them first, and a badge shows exactly when the file and the wheel disagree.",
+    accent: "emerald",
+    group: "chronicle",
+  },
+  {
+    href: "/articles",
+    label: "Articles",
+    desc: "Prose that resolves chronicle references in place — a chip, a state-machine diagram, an episode's running world — and that can be edited, versioned and committed from the page itself.",
     accent: "amber",
     group: "chronicle",
   },

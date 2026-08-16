@@ -3,11 +3,13 @@
 MCP server that lets an agent **play, find, publish and mint episode-bound
 voice** — the tool surface over the Miadi voice layer and the Chronicle.
 
-> **State: four of six tools work.** Publish, play, list and resolve run against
-> the live server. `voice_create_episode` and `voice_episode_closing_status`
-> still refuse and name their contract — they mint and prove a chronicle vessel,
-> and a tool that reports a closing stage it did not prove is worse than one that
-> declines.
+> **State: all six tools work (0.4.0).** Publish, play, list and resolve run
+> against the live server. `voice_create_episode` and
+> `voice_episode_closing_status` stopped being promises on 2026-08-12: they mint
+> via `mkepisode`, refuse the retired wheel outright, and report all five closing
+> stages by running each probe and saying what it actually answered — never a
+> later word than the stage proven. Stages 2 and 3 (commit, push) stay the
+> human's: the tool emits their exact commands and never runs them.
 
 The sentence this package exists to satisfy, from William, 2026-08-04:
 
@@ -22,8 +24,8 @@ The sentence this package exists to satisfy, from William, 2026-08-04:
 | `voice_play_episode` | Resolve an episode to its voice audio and return playable references | works |
 | `voice_list_episode_voices` | Enumerate and search an episode's voices | works |
 | `voice_resolve_episode` | Answer which episode an agent is inside — with the reason, the alternatives, and an honest null | works, from what it is given |
-| `voice_create_episode` | Mint a vessel when none fits, reporting all five closing stages | refuses, names its contract |
-| `voice_episode_closing_status` | Re-prove the five closing stages, read-only | refuses, names its contract |
+| `voice_create_episode` | Mint a vessel when none fits, reporting all five closing stages | works (0.4.0) |
+| `voice_episode_closing_status` | Re-prove the five closing stages, read-only, naming drift | works (0.4.0) |
 
 ## Publishing requires a return address
 
