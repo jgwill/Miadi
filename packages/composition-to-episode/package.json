@@ -30,8 +30,8 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.7.1",
-    "@miadi/inquiry-weave": "^0.6.9",
+    "@miadi/episodic-memory-schema": "^0.8.0",
+    "@miadi/inquiry-weave": "^0.8.0",
     "yaml": "^2.5.0"
   },
   "devDependencies": {

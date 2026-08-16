@@ -27,7 +27,7 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.7.1"
+    "@miadi/episodic-memory-schema": "^0.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

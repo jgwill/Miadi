@@ -33,7 +33,7 @@
   "dependencies": {
     "@miadi/capture": "workspace:^",
     "@miadi/capture-client": "workspace:^",
-    "@miadi/episodic-memory-schema": "^0.7.1",
+    "@miadi/episodic-memory-schema": "^0.8.0",
     "@miadi/node-service-kit": "workspace:^"
   },
   "devDependencies": {
