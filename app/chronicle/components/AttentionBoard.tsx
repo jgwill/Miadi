@@ -60,6 +60,9 @@ export function AttentionBoard({ items }: { items: OpenAttention[] }) {
                 )}
                 <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.textDim, marginTop: 2 }}>
                   {item.episode}
+                  {item.registration && item.registration !== "registered" && (
+                    <span style={{ marginLeft: 8, color: PALETTE.accent }}>wheel: {item.registration}</span>
+                  )}
                 </div>
               </Link>
             </li>

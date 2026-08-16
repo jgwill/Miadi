@@ -17,6 +17,7 @@ const USAGE = `Usage: passages <command> [flags]
 Commands:
   sketch     derive Twee source from a Chronicle episode vessel
   validate   compare a book's stamps against the vessel and walk every link
+  attention  what needs a human — add/answer/list/sync (file + wheel + receipt)
   help       this message
 
   mkepisode is a separate bin of this same package (episode birth).
@@ -34,6 +35,10 @@ async function main(argv) {
     case "validate": {
       const { runValidate } = require("./lib/validate.js")
       return runValidate(rest)
+    }
+    case "attention": {
+      const { runAttention } = require("./lib/attention.js")
+      return runAttention(rest)
     }
     case undefined:
     case "help":
