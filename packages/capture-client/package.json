@@ -28,7 +28,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
   },
   "dependencies": {
-    "@miadi/capture": "workspace:^0.1.0"
+    "@miadi/capture": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

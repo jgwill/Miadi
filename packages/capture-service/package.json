@@ -31,10 +31,10 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
   },
   "dependencies": {
-    "@miadi/capture": "workspace:^0.1.0",
-    "@miadi/capture-client": "workspace:^0.1.0",
+    "@miadi/capture": "workspace:^",
+    "@miadi/capture-client": "workspace:^",
     "@miadi/episodic-memory-schema": "^0.7.1",
-    "@miadi/node-service-kit": "workspace:^0.1.1"
+    "@miadi/node-service-kit": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

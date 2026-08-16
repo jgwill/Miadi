@@ -50,7 +50,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
-    "@miadi/capture-client": "workspace:^0.1.0"
+    "@miadi/capture-client": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=18",
