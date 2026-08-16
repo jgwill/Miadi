@@ -23,6 +23,7 @@ import {
 } from "./episode.js"
 import { createIssue, IssueCreationError } from "./issue.js"
 import { buildChronicleCatalog } from "./catalog.js"
+import { resolveForTerminal, terminalRef } from "./chronicle-terminal.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
   indexStoriesByEpisode,
@@ -72,6 +73,9 @@ Commands:
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
+  resolve  <miadi-chronicle:...> [--web-url <url>] [--raw] [--json]
+           one reference -> where it lives. Answers with the web surface
+           down: the on-disk vessel is preferred over any network route.
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
@@ -82,6 +86,7 @@ Global flags:
   --stories-root <dir>    (default: $MIADI_STORIES_ROOT, then the Twine shelf)
   --repo <owner/repo>     (default: $MIADI_INQUIRY_REPO)
   --mw-url <url>          (default: $MW_API_URL)
+  --web-url <url>         (default: $MIADI_WEB_URL) last rung of resolve
   --dry-run --json --help
 
 The package relates and syncs; it never generates inquiry content, and it never
@@ -106,6 +111,7 @@ const VALUE_FLAGS = new Set([
   "relation",
   "kind",
   "reverse-relation",
+  "web-url",
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
@@ -118,6 +124,7 @@ const BOOLEAN_FLAGS = new Set([
   "global",
   "force",
   "claude-symlink",
+  "raw",
 ])
 
 interface ParsedArgs {
@@ -711,6 +718,110 @@ async function commandSkill(context: CommandContext): Promise<number> {
   return 0
 }
 
+/**
+ * `inquiry-weave resolve <uri>` — one chronicle reference, answered.
+ *
+ * The terminal half of SPEC-TERMINAL.md, and the reason the parser moved into
+ * this package: one resolver now serves the terminal, the HTTP route, and the
+ * articles surface, instead of §7.1 existing on one of the three.
+ *
+ * It answers offline. The catalog is a readdir over the chronicle root and the
+ * open ladder prefers the vessel on this disk, so a reference resolves with the
+ * Next.js surface down — which is the state it was in the day this was written.
+ */
+async function commandResolve(context: CommandContext): Promise<number> {
+  const uri = stringFlag(context.flags, "subcommand")
+  if (uri === undefined) {
+    throw new UsageError("resolve needs a URI: inquiry-weave resolve <miadi-chronicle:...>")
+  }
+  const chronicleRoot = context.env.chronicleRoot
+  const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
+    buildChronicleCatalog(chronicleRoot, { now: context.now }),
+  )
+  const webUrl =
+    stringFlag(context.flags, "web-url") ?? context.processEnv.MIADI_WEB_URL ?? undefined
+  const result = await resolveForTerminal(uri, manifest.episodes, chronicleRoot, webUrl)
+
+  // Unparseable is a usage error; parseable-but-unresolved is DATA, reported
+  // at exit 0 — a broken reference is a finding, not a crash (SPEC §2).
+  if (!result) {
+    throw new UsageError(
+      `not a chronicle reference: ${uri} — expected miadi-chronicle:<episode-path>`,
+    )
+  }
+  emit(context, result, resolveLines(result, context.flags.get("raw") === true))
+  return 0
+}
+
+/**
+ * Human-readable resolution.
+ *
+ * The label line is the marked anchor: `terminalRef` emits an OSC 8 hyperlink
+ * AND the canonical URI in angle brackets on the same line. Both, always —
+ * OSC 8 support cannot be detected, and its own spec says a hyperlink "should
+ * not be the only means of figuring out the target." `--raw` drops the escape
+ * for anything that must capture clean bytes.
+ *
+ * `modality` is printed here on every run. That is deliberate and it is this
+ * field's whole warrant: HTTP's equivalent (RFC 7234's `Warning`) was obsoleted
+ * for never being surfaced to users.
+ */
+function resolveLines(
+  result: NonNullable<Awaited<ReturnType<typeof resolveForTerminal>>>,
+  raw: boolean,
+): string[] {
+  const target = result.resolution.target
+  const label = result.parsed.options.label ?? target.title ?? result.canonical
+  const lines: string[] = []
+
+  if (!target.resolved) {
+    lines.push(`unresolved: ${result.canonical}`)
+    lines.push(`  no episode matched '${target.segment}' under the chronicle root`)
+    lines.push(`  modality: ${result.modality}`)
+    return lines
+  }
+
+  lines.push(
+    raw || result.open === null
+      ? `${label} <${result.canonical}>`
+      : terminalRef(result.canonical, label, result.open),
+  )
+  lines.push(
+    `  episode ${target.number ?? "--"} · ${target.name} · matched by ${target.matchedBy}`,
+  )
+  if (result.parsed.artifact) {
+    lines.push(
+      result.artifact
+        ? `  artifact ${result.parsed.artifact}: ${result.artifact.path}`
+        : `  artifact ${result.parsed.artifact}: not present in this vessel`,
+    )
+    for (const alternate of result.artifact?.alternates ?? []) {
+      lines.push(`    also matched: ${alternate}`)
+    }
+  }
+  for (const waypoint of result.resolution.waypoints) {
+    lines.push(
+      waypoint.resolved
+        ? `  via ${waypoint.name}`
+        : `  via ${waypoint.segment} (unresolved — waypoints never fail the target)`,
+    )
+  }
+  // Ambiguity is data, never hidden and never an error (SPEC §1).
+  for (const alternate of target.alternates ?? []) {
+    lines.push(`  ambiguous with: ${alternate}`)
+  }
+  if (result.fragmentWarning) {
+    lines.push(`  fragment refused: #${result.fragmentWarning.key}=${result.fragmentWarning.value}`)
+    lines.push(`    ${result.fragmentWarning.reason}`)
+  }
+  lines.push(`  open (${result.rung}): ${result.open ?? "nothing on this host"}`)
+  lines.push(`  modality: ${result.modality}`)
+  if (result.uri !== result.canonical) {
+    lines.push(`  canonical: ${result.canonical}   (\'//\' accepted, normalized away)`)
+  }
+  return lines
+}
+
 const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   relate: commandRelate,
   promote: commandPromote,
@@ -720,6 +831,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<number>> = {
   register: commandRegister,
   lineage: commandLineage,
   catalog: commandCatalog,
+  resolve: commandResolve,
   stories: commandStories,
   skill: commandSkill,
 }
@@ -729,16 +841,21 @@ export async function runCli(argv: string[], options: RunCliOptions = {}): Promi
   const stderr = options.stderr ?? process.stderr
   const processEnv = options.env ?? process.env
   try {
-    // `skill` takes one positional action (show|install); every other command
-    // stays strictly flag-driven, so the extra token is lifted before parsing.
+    // `skill` takes one positional action (show|install) and `resolve` takes
+    // one positional URI; every other command stays strictly flag-driven, so
+    // the extra token is lifted before parsing.
     let effectiveArgv = argv
-    let skillAction: string | undefined
-    if (argv[0] === "skill" && argv[1] !== undefined && !argv[1].startsWith("-")) {
-      skillAction = argv[1]
+    let positional: string | undefined
+    if (
+      (argv[0] === "skill" || argv[0] === "resolve") &&
+      argv[1] !== undefined &&
+      !argv[1].startsWith("-")
+    ) {
+      positional = argv[1]
       effectiveArgv = [argv[0], ...argv.slice(2)]
     }
     const { command, flags } = parseArgs(effectiveArgv)
-    if (skillAction !== undefined) flags.set("subcommand", skillAction)
+    if (positional !== undefined) flags.set("subcommand", positional)
     if (command === undefined || flags.get("help") === true) {
       stdout.write(USAGE)
       return command === undefined && flags.get("help") !== true && argv.length > 0 ? 2 : 0

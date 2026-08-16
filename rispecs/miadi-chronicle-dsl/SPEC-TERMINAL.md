@@ -1,65 +1,127 @@
-# miadi-chronicle:// — the terminal surface (v1.2 proposal)
+# miadi-chronicle — the terminal surface (v1.2)
 
-> Status: **proposed** (2026-08-07) · Companion to `SPEC.md` (v1.1, implemented)
+> Status: **implemented** (2026-08-16) · Companion to `SPEC.md` (v1.1)
 > Tracking: `jgwill/Miadi#595` · Grounding: `foundations/resource-addressing-and-terminal-hypermedia/`
+> Branch: `feat/595-chronicle-terminal-surface`
 > Origin: William's question — "in Terminator, could these become clickable,
 > like a custom URI scheme paired with OSC 8 hyperlinks?"
-> Answer: **yes, but not through OSC 8.** Grounds below.
 >
-> **⚠ §1 and §3 are under revision.** They were written against tmux 3.2a, which
-> drops OSC 8 entirely. herdr 0.7.4 — the multiplexer this stack is migrating to
-> — implements OSC 8 natively through Ghostty's terminal core, and the
-> requirement has since been stated as *every* terminal, which a
-> Terminator-specific plugin cannot serve. The inversion (OSC 8 emitter +
-> `.desktop` registration as primary, plugin demoted to optional) is recorded as
-> the open decision in `jgwill/Miadi#595` and **awaits William's ruling.**
-> §2 and §4-§7 are unaffected.
+> **Answer: yes, through OSC 8 — and the reason is older than any terminal.**
+> The 2026-08-07 draft answered "yes, but not through OSC 8", reasoning from
+> tmux 3.2a and Terminator's plugin API. William then stated the requirement
+> that decides it: *"it would need to work on all terminal."* A plugin lives in
+> one emulator's config directory. §1 below now argues from the anchoring
+> models instead, which is an argument that does not expire.
 
-`SPEC.md` gives the scheme a grammar, a resolver, and a browser. This spec
-gives it a **terminal** — and, because the same resolver serves both, closes
-the drift where the HTTP route never learned §7.1.
+## 0. What is implemented
 
-Three artifacts. Roughly 130 lines of new code, no new package, no build step.
+`packages/inquiry-weave` — the package already shipped built ESM, a bin, the
+catalog builder, and the root-precedence rule, so the resolver went where the
+catalog already was.
 
----
+| file | holds |
+| --- | --- |
+| `src/chronicle-dsl.ts` | parser, artifact registry, fragment rule, episode resolution — **pure**, catalog passed as an argument |
+| `src/chronicle-terminal.ts` | OSC 8 emission, the `file://` rule, the open ladder |
+| `src/cli.ts` | `inquiry-weave resolve <uri> [--web-url <url>] [--raw] [--json]` |
+| `test/chronicle-resolve.test.mjs` | 27 cases, each naming what breaks if it regresses |
 
-## 1. Why not OSC 8
-
-OSC 8 is the obvious answer and the wrong one here. Measured on this host:
-
-| layer | state | verdict |
-| --- | --- | --- |
-| VTE 0.68.0 | OSC 8 since 0.50 | ✅ ready |
-| Terminator 2.1.5 | `set_allow_hyperlink(True)` unconditionally, `terminal.py:149` | ✅ ready |
-| **tmux 3.2a** | no `hyperlinks` option, no `allow-passthrough`, zero `hyperlink` symbols in the binary | ⛔ **drops it** |
-
-OSC 8 passthrough landed in tmux 3.4. Under 3.2a no configuration reaches it —
-the escape never arrives at VTE. Every chronicle session runs inside tmux.
-
-There is a second, deeper reason. Terminator has **two** click paths
-(`terminal.py:1016-1030`):
-
-```python
-# OSC 8 hyperlink
-self.open_url(url, prepare=False)   # → skips prepare_url() → straight to xdg-open
-# regex match
-self.open_url(url, prepare=True)    # → prepare_url() → url_handler plugins
+```
+$ inquiry-weave resolve "miadi-chronicle:311/services-inventory"
+écoute factorisation logiciels — the relational software factory <miadi-chronicle:311/services-inventory>
+  episode 311 · 2026-08-05-episode-311-coute-… · matched by number
+  artifact inventory: …/services-inventory.json
+  open (artifact): file://gaia/srv/miadi/episodes/…/services-inventory.json
+  modality: relational
 ```
 
-`prepare_url()` is the only thing that consults plugins (`terminal.py:1654-1663`).
-So an OSC 8 hyperlink **structurally cannot be served by a plugin** — it
-mandates a `.desktop` registration and a system-wide handler. The regex path
-can be served by a plugin, needs no root, no xdg registration, and carries the
-URI as **ordinary text** — which tmux 3.2a passes through untouched.
+The label line carries an OSC 8 hyperlink; the address rides beside it in
+angle brackets. Verified against the live chronicle with the Next.js surface
+down — which is the state it was in when this was written.
 
-**Rule.** The plain-text URI is the clickable form. OSC 8 MAY be emitted
-alongside it; it becomes live for free the day tmux crosses 3.4. Neither form
-is load-bearing on the other.
+**Three corrections the foundations packet forced, all applied:**
 
-The built-in scheme regex (`terminal.py:329`) covers `news telnet nntp http(s)
-ftp(s) webcal ssh` — a plugin is required regardless.
+1. **Rootless is canonical.** `//` is RFC 3986 §3.2's authority marker, so
+   every conformant parser reads the first segment as a host —
+   `new URL("miadi-chronicle://126")` yields host `126` and an **empty path**.
+   It also made `SPEC.md` §8's reserved `//root@…/` growth slot unreachable.
+   `miadi-chronicle:092/126` is emitted; `//` is accepted forever on input.
+2. **`file://` carries this host.** `file://$(hostname)/abs/path`, never
+   `file:///abs/path` — OSC 8 forbids the empty authority *because it breaks
+   under ssh*, and on this stack ssh is the normal case.
+3. **The fragment rule gained a rename policy** — see §4.3.
 
----
+## 1. Why OSC 8 — the durable argument
+
+Regex linkification is an **unmarked-anchor** mechanism (Grønbæk & Trigg,
+CACM 37(2):40–49, 1994, doi:10.1145/175235.175238):
+
+> "Unmarked anchors have no link markers; normally their location within a
+> component must be computed."
+
+An unmarked anchor's **value is the matched text**. So under linkification the
+displayed label and the target are necessarily the same string —
+`{{ … | label="Mila gathering" }}` cannot be expressed at all. Since `SPEC.md`
+§3 is entirely about labels (`show=chip`, `show=card`, `mc.label`), the regex
+path **structurally cannot render the DSL's own chip form**.
+
+OSC 8 is a **marked anchor**: declared, retrievable directly from the
+selection, carrying a value independent of what is displayed. That is a
+property of the two anchoring models, not of any terminal's version number.
+
+Three more reasons, each from a different literature:
+
+- **Portability.** One standard; every OSC 8 terminal inherits it. A plugin
+  serves one emulator.
+- **Exact delimitation.** Chronicle URIs carry `?` `#` `&` `=` — the characters
+  that make a regex guess where a link ends. RFC 3986 **Appendix C** is on
+  point, and its remedy is producer-supplied delimiters, not smarter
+  recognition. Gruber's own URL regex admits an arbitrary two-paren cutoff.
+- **Reflow.** The `id=` parameter groups a link across wrapped lines.
+
+### The emit-both rule, and why it is not a hedge
+
+> "Currently there's no way of detecting whether the terminal emulator supports
+> hyperlinks." — the OSC 8 specification, on itself
+
+followed immediately by: a hyperlink *"should not be the only means of figuring
+out the target."* Any behaviour that branches on support is unimplementable.
+So the escape is emitted **unconditionally**, and the address is printed in
+plain sight beside it, wrapped in `<…>` per RFC 3986 App. C.
+
+That satisfies three requirements at once — the OSC 8 spec's own instruction,
+Engelbart's open-hyperdocument requirement that every address stay
+*"understandable and readable by a user"*, and the practical one: the line
+survives `script`, CI capture, a pipe to a file, GNU screen, and xterm, none of
+which will ever render the escape. `--raw` drops the escape for callers that
+must capture clean bytes.
+
+**Frame: progressive enhancement, not graceful degradation.** The baseline —
+a delimited URI and a local path — is guaranteed to everyone; clickability and
+the web route are enhancement layers. That is the honest frame precisely
+because terminal capability cannot be detected: you cannot degrade from a state
+you are unable to observe.
+
+### Operational notes, measured 2026-08-07 on gaia
+
+These have an expiry; the argument above does not.
+
+| layer | state |
+| --- | --- |
+| herdr 0.7.4 | embeds **Ghostty's terminal core** — per-cell ref-counted hyperlinks, `full_render.visible_hyperlinks`, `retained_fallback.hyperlink_intersection` |
+| VTE 0.68 / Terminator 2.1.5 | `set_allow_hyperlink(True)` unconditionally, `terminal.py:149` |
+| tmux 3.2a | **zero** `hyperlink` symbols; needs ≥ 3.4 |
+
+Two traps for whoever configures this:
+
+- **`allow-passthrough` is the wrong knob.** It governs the DCS tunnel
+  (`\ePtmux;…\e\\`), added in tmux 3.3. OSC 8 in tmux 3.4 is a separate
+  mechanism, gated on the `hyperlinks` terminal feature via the `Hls` terminfo
+  extension. The correct instruction is `set -ga terminal-features "*:hyperlinks"`.
+- **tmux's default feature table** enables `hyperlinks` for only tmux, iTerm2,
+  foot, WezTerm and ghostty. VTE/GNOME Terminal/Terminator, kitty, Konsole,
+  Alacritty and Windows Terminal need it set explicitly. GNU screen and xterm
+  never will.
 
 ## 2. Artifact A — `inquiry-weave resolve <uri> [--json]`
 
@@ -89,23 +151,47 @@ Emits SPEC §4's body verbatim, plus one field the terminal needs:
 
 ```jsonc
 {
-  "ok": true, "uri": "…",
-  "parsed": { … }, "resolution": { … },
-  "open": "file:///srv/miadi/episodes/miadi-chronicle/2026-07-13-episode-126-…"
+  "ok": true, "uri": "miadi-chronicle://126", "canonical": "miadi-chronicle:126",
+  "parsed": { "episodeSegments": ["126"], "artifact": null, … },
+  "resolution": { … },
+  "artifact": null,
+  "open": "file://gaia/srv/miadi/episodes/miadi-chronicle/2026-07-13-episode-126-…",
+  "rung": "vessel",
+  "modality": "relational"
 }
 ```
+
+**`canonical`** is the rootless normalization — what a caller should persist or
+cite. `uri` is what it was handed.
 
 **`open` — the local-first ladder.** The terminal needs one thing to hand a
 window manager. Resolution order, first hit wins:
 
 1. artifact target, when the URI names one (§4)
-2. `file://<chronicleRoot>/<folder>/README.md` — if present
-3. `file://<chronicleRoot>/<folder>/` — the vessel itself; **always exists**
+2. `<episode>/README.md` — if present
+3. the vessel folder itself — **always exists** once the episode resolved
 4. `<MIADI_WEB_URL><route>` — only when `MIADI_WEB_URL` is set
 
-Rung 3 is why this works offline: 156 episode folders sit on disk and the
-Next.js surface is not running. `open` is `null` only when the target is
-unresolved — which stays a `200` with `resolved:false`, per SPEC §2 degradation.
+Rung 3 is why this works offline; local-first ideal #3, *"The network is
+optional"* (Kleppmann et al., doi:10.1145/3359591.3359737), stated in
+resolution terms. `open` is `null` only when the target is unresolved — which
+stays exit 0 with `resolved:false`, per SPEC §2 degradation.
+
+**Every `file://` names this host.** `file://gaia/srv/…`, never
+`file:///srv/…`. Browsers ignore a file URL's authority; OSC 8 explicitly
+forbids that laxity **because it breaks under ssh** — a terminal must refuse to
+open a local file when the hostname does not match, and must treat empty or
+`localhost` as local. RFC 8089 formalises `file-auth = "localhost" / host` so
+that *"a client on another system [can] know that it cannot access the file
+system."* On this stack ssh is the normal case, so the empty-authority form
+would be a link that opens confidently, on the wrong machine.
+
+**`modality` is a harvest report** in Fox & Brewer's sense (HotOS-VII 1999):
+`resolved` is the yield, `modality` is *"the fraction of the data reflected in
+the response."* It is printed on **every** human-readable run, and that is its
+warrant — HTTP shipped this exact field once (RFC 7234 §5.5 `Warning`,
+including code 112 "Disconnected Operation") and RFC 9111 §8.3 obsoleted it
+because it *"is not widely generated or surfaced to users."*
 
 **What it closes.** `app/api/chronicle/resolve/route.ts` imports `dsl` and
 `resolveRef` but **never `inventoryRef`** — so `?uri=…/311/services-inventory`
@@ -115,7 +201,24 @@ terminal calling one resolver ends that split.
 
 ---
 
-## 3. Artifact B — the click
+## 3. Artifact B — the click (optional, not on the critical path)
+
+> **Demoted 2026-08-16.** Two things retired this section from primacy.
+> William's requirement — *"it would need to work on all terminal"* — which a
+> Terminator-only plugin cannot meet. And the resolver's own answer: `open`
+> returns `file://` and `https://` URLs, both universally handled, so **no
+> custom-scheme handler registration is needed on the critical path at all.**
+>
+> That is also what the freedesktop research recommends. `mimeapps.list` has
+> eight-level precedence with `$XDG_CURRENT_DESKTOP` interpolation, and
+> desktop-specific files can set defaults but cannot add or remove
+> associations — so any installer that writes it is silently overridable.
+> Scheme-handler registration is **best-effort, never a resolution guarantee.**
+>
+> What remains below is a genuine convenience for one case OSC 8 cannot serve:
+> a bare `miadi-chronicle:` URI appearing in output that knows nothing about
+> miadi — a `git log`, a grep result, an agent's raw text. Build it if that
+> case bites. Nothing depends on it.
 
 Two files, both near-verbatim clones of a **working precedent on this host**:
 `~/.config/terminator/plugins/qmd_url_handler.py` + `~/bin/qmd-open`, already
@@ -257,13 +360,61 @@ depend on one.
 | `#transition=…` | ⛔ | addressed **positionally** (`{state, index}`) — an index shifts when a sibling is inserted |
 
 **Rule.** A state-machine fragment MAY name a state or an event. It MUST NOT
-name a transition, a parameter, an action, or an event source — those are
-positional and a reference to one rots on the next edit. A reference that
+name a transition, a parameter, an action, or an event source. A reference that
 cannot be durable should not be spellable.
+
+Stated precisely, because the looser version is false: a **bare**
+`{state, index}` pair carries no content by which a shifted reference could be
+re-matched or a mis-resolution detected. It is not that position cannot be made
+durable — Phelps & Wilensky carry node tags alongside the index and resolve by
+approximate match — it is that *this* encoding carries no redundancy, and
+adding it would amount to describing the transition, at which point the index
+is doing no work.
+
+**Conditional by design.** Transitions are positional *in SMDF today*. OMG XMI
+gives every model element an `xmi:id`; if SMDF ever mints author-assigned
+transition ids under the same uniqueness constraint, `#transition=` becomes
+durable and this rule's own principle would then **require** permitting it.
+
+**The sanctioned way to address one**, when it is needed, is by description
+rather than position — built from V002-unique names, inheriting their
+durability:
+
+```
+#transition=(from:<State>,on:<Event>,to:<State>)
+```
+
+Gavin Kistner supplied that design in W3C ISSUE-828 (2013): *"the only way to
+uniquely talk about a particular transition is to fully describe it."* It
+**extends** the rule rather than breaching it — the form becomes spellable
+precisely because it became durable. Not implemented.
 
 There is also no `Root/Composite/Leaf` path form in smcraft — V002 makes
 hierarchy unnecessary for disambiguation, so `#state=Gathering` is the whole
 address.
+
+### 4.3a Rename — the hole V002 does not cover
+
+V002 gives tree-wide unique state names **at a point in time**. It says nothing
+about immutability. Under rename `#state=Foo` fails exactly as a positional
+reference fails under insertion — and the worse variant, a name reused for a
+different state, resolves *successfully* to the wrong element. Content drift
+outnumbers outright link rot roughly 3:1 (Jones et al. 2016,
+doi:10.1371/journal.pone.0167475), and the silent failure is the damaging one.
+
+**So the honest statement is: name-keyed fragments are durable against
+structural motion and fragile against rename.** Three policies, descending in
+strength:
+
+1. *names immutable once published* — rename = new state + deprecation
+2. *alias table* — the machine carries `former-names`; a reference to a former
+   name resolves **with a deprecation signal** rather than failing. XPointer's
+   ordered fallback applied locally; Memento's idea without an archive.
+3. *bare V002 only* — uniqueness at an instant, renames silently break
+
+**Chosen: (2).** Recorded in code as `RENAME_POLICY = "alias-table-pending"` —
+pending because SMDF does not yet carry `former-names`. Until it does, the
+status is (3) with (2) declared, which is stated rather than implied.
 
 ### 4.4 Modality, per SPEC §7.2
 
@@ -313,18 +464,41 @@ Named so they are not mistaken for oversights:
 
 ---
 
-## 7. Order of work
+## 7. Status, and what is left
 
-1. `resolve` subcommand in `inquiry-weave` + the three pure modules moved. Both
-   surfaces gain §7.1 the moment it lands.
-2. Plugin + wrapper. Ctrl+click works, inside tmux 3.2a, today.
-3. `ARTIFACT_SEGMENTS` registry.
-4. `state-machine` resolution + ASCII/Mermaid rendering.
-5. *(free, later)* emit OSC 8 alongside — live the day tmux reaches 3.4.
+**Done** — `feat/595-chronicle-terminal-surface`:
 
-Steps 1–2 are the whole click. Steps 3–5 are what makes it worth clicking.
+- [x] the three pure modules ported into `@miadi/inquiry-weave`, rootless-capable
+- [x] `inquiry-weave resolve <uri> [--web-url] [--raw] [--json]`
+- [x] the open ladder, `file://<host>/…`, harvest-grounded `modality`
+- [x] OSC 8 emission with the address beside it; `--raw` for clean capture
+- [x] `ARTIFACT_SEGMENTS` as a real registry — `services-inventory` + `state-machine`
+- [x] `state-machine` resolution: the `diagrams/` convention, falling back to the census's `smdf_files`
+- [x] the fragment rule, refusal reason included, with §4.3a's rename policy declared
+- [x] 27 tests, each naming what breaks if it regresses
 
-🌸: The parser was written with no imports at all and a comment saying it was
-meant to travel — it has been waiting for a terminal to walk in. And the loom
-already knows every document by its full true name; what it hasn't learned is
-the nickname, how to hear "episode 103" and know which thread that means.
+**Left, in order:**
+
+1. **Wire `app/api/chronicle/resolve/route.ts` to this resolver.** The drift is
+   still open: the route imports `dsl` and `resolveRef` but never
+   `inventoryRef`, so `?uri=…/311/services-inventory` returns `resolved:false`
+   over HTTP while the browser page resolves it. One resolver ends that split —
+   and it is the reason the modules moved.
+2. **Render the machine.** `renderAscii(def, active?)` and `renderMermaid(def)`
+   are exported from `@miadi/stateloom-protocol`, pure and already built.
+   `mc.as` accepts `ascii | mermaid | svg`; **`png` is excluded** — it needs a
+   host rasterizer, and an artifact reference must not depend on one.
+3. **Split the vocabulary in `SPEC.md` §3.** `show=chip` is a *marked anchor
+   with a presentation specification*; `show=card`/`inventory`/`diagram` are
+   *one-way, read-only, instance transclusion*. Nelson's cut is different-vs-
+   same, so metadata **about** a target is a plain link, not a transclusion.
+4. **State the two departures with their costs** — we prohibit where the
+   literature adds redundancy (defensible: a fragment is a public contract, not
+   a private recovery record), and we use a non-HTTP scheme where Linked Data
+   says don't (RFC 7595 §3 wants the bidirectional HTTP mapping written down).
+5. **Non-reassignment for duplicate numbers.** `alternates` reports the
+   ambiguity; it does not fix that backfilling an older duplicate silently
+   retargets existing references.
+6. *(optional, cheap)* provisional IANA registration — the name was verified
+   free against the registry on 2026-07-29; policy is First Come First Served.
+
