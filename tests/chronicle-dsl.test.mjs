@@ -90,10 +90,31 @@ test("parses folder-name and date segments", () => {
   assert.deepEqual(parseMiadiChronicleUri("miadi-chronicle://2026-05-30").segments, ["2026-05-30"])
 })
 
+test("a trailing slash is tolerated and normalized away", () => {
+  // RFC 3986 reads it as an empty final segment, and people type it by reflex.
+  // Refusing it returned null, which left the directive as raw `{{ }}` braces
+  // on the page with nothing to explain the silence.
+  assert.deepEqual(parseMiadiChronicleUri("miadi-chronicle://103/").segments, ["103"])
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle://103/").episodePath, "103")
+  assert.deepEqual(parseMiadiChronicleUri("miadi-chronicle://092/126/").segments, ["092", "126"])
+  const q = parseMiadiChronicleUri("miadi-chronicle://103/?view=wheel#scene=river")
+  assert.deepEqual(q.segments, ["103"])
+  assert.deepEqual(q.query, { view: "wheel" })
+  assert.equal(q.fragment, "scene=river")
+  // The fold rebuilds the href from the parsed parts, so the slash is gone
+  // from the rendered link too — one canonical form reaches the resolver.
+  assert.equal(
+    transformDirectives("{{ miadi-chronicle://103/ }}"),
+    "[103](miadi-chronicle://103)",
+  )
+})
+
 test("rejects malformed input without throwing", () => {
   assert.equal(parseMiadiChronicleUri("https://example.com"), null)
   assert.equal(parseMiadiChronicleUri("miadi-chronicle://"), null)
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle:///"), null)
   assert.equal(parseMiadiChronicleUri("miadi-chronicle://bad segment"), null)
+  assert.equal(parseMiadiChronicleUri("miadi-chronicle://103//126"), null)
   assert.equal(parseMiadiChronicleUri(""), null)
 })
 

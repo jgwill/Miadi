@@ -138,21 +138,45 @@ export default function EditArticlePage({ params }: { params: Promise<{ slug: st
       return `Loaded version ${id} into the editor — Save to restore it`;
     });
 
-  /** Insert a chronicle directive at the cursor — the form the reader resolves. */
+  /**
+   * Character offset of the first line AFTER the leading `---` frontmatter
+   * block, or 0 when the file has none. Frontmatter is metadata: a directive
+   * dropped in there is inert and renders nothing, with no error to explain
+   * the silence — so the insert is redirected out of it rather than obeyed.
+   */
+  function bodyStart(text: string): number {
+    if (!text.startsWith('---')) return 0;
+    const close = text.indexOf('\n---', 3);
+    if (close === -1) return 0;
+    const afterFence = text.indexOf('\n', close + 1);
+    return afterFence === -1 ? text.length : afterFence + 1;
+  }
+
+  /**
+   * Insert a chronicle directive at the cursor — the form the reader resolves.
+   * No trailing slash in the snippet: the episode goes straight after `//`.
+   */
   function insertChronicleRef() {
     const el = textarea.current;
-    const snippet = '{{ miadi-chronicle://episode/ }}';
+    const snippet = '{{ miadi-chronicle:// }}';
+    // Caret lands right after `//`, where the episode is typed.
+    const caretOffset = snippet.indexOf('//') + 2;
+
     if (!el) {
       setContent(c => c + snippet);
       return;
     }
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
+
+    const floor = bodyStart(content);
+    const inFrontmatter = el.selectionStart < floor;
+    const start = inFrontmatter ? floor : el.selectionStart;
+    const end = inFrontmatter ? floor : el.selectionEnd;
+
     setContent(c => c.slice(0, start) + snippet + c.slice(end));
+    if (inFrontmatter) setStatus('Frontmatter is metadata — the reference went to the top of the body instead');
     requestAnimationFrame(() => {
       el.focus();
-      // Land the caret just after `episode/`, where the name is typed.
-      const caret = start + snippet.length - 2;
+      const caret = start + caretOffset;
       el.setSelectionRange(caret, caret);
     });
   }

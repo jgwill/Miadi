@@ -20,8 +20,16 @@ export const OPTION_PREFIX = "mc."
 // Numbered groups (repo tsc target is ES6; named groups need ES2018):
 // URI_RE      → [1]=path  [2]=query  [3]=fragment
 // The scheme is case-insensitive per RFC 3986; the path is not.
+//
+// The `\/?` after the path tolerates a TRAILING SLASH and normalizes it away —
+// group 1 never captures it, so `miadi-chronicle://103/` and
+// `miadi-chronicle://103` yield the same segments. RFC 3986 reads a trailing
+// slash as an empty final segment, and people type it by reflex; refusing it
+// returned null, which degraded the reference to raw `{{ }}` braces on the
+// page with nothing to explain why (earned 2026-08-15, episode 103 on the
+// film-media article).
 const URI_RE =
-  /^miadi-chronicle:\/\/([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)(?:\?([^#]*))?(?:#(.*))?$/i
+  /^miadi-chronicle:\/\/([A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)\/?(?:\?([^#]*))?(?:#(.*))?$/i
 
 // DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
 // letting the option tail cross newlines made an unclosed `{{` swallow every
