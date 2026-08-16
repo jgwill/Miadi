@@ -7,7 +7,7 @@ direction: "east"
 abstract: "# Film & Media as Knowledge Practice: Agent-Supported Production
 
 
-{{ miadi-chronicle://episode/ 103}}
+{{ miadi-chronicle://103/ }}
 
 ## Master's Project Proposal — Film Production, Concordia University
 
