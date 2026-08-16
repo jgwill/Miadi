@@ -8,9 +8,42 @@
 
 | package | version | published | tests |
 |---|---|---|---|
-| `@miadi/osc` | 0.1.0 | npm | wire + message |
-| `@miadi/movement-conductor` | 0.1.0 | npm | conductor, driver, score-replay, summary |
-| `@miadi/termux-motion` | 0.1.0 | npm | cli, discover, object-stream, source |
+| `@miadi/osc` | 0.1.1 | npm | wire + message (14) |
+| `@miadi/capture` | 0.1.1 | npm | 15 — dep refresh only (`episodic-memory-schema ^0.8.0`) |
+| `@miadi/movement-conductor` | 0.2.0 | npm | conductor, driver, score-replay, summary, review-blockers (22) |
+| `@miadi/termux-motion` | 0.2.0 | npm | cli, discover, object-stream, source (21) |
+
+## Review triage — the twelve blocking of `REVIEW-260816-packages.md`
+
+All twelve fixed 2026-08-16, each pinned by a test named after its finding
+(`packages/movement-conductor/test/review-blockers.test.mjs` and siblings):
+
+| finding | disposition | lands in |
+|---|---|---|
+| B1 — silent bundle | `bundle_unsupported` parse_error at decode; `OscListenerSource` counts + names every dropped packet through `onError` | osc 0.1.1 + mc 0.2.0 |
+| B2 — write-stream error kills the process | `fs.open` first (unwritable path rejects at `open()`); ordered write-chain routes errors to `onError`; post-error frames counted | mc 0.2.0 |
+| B3 — one rejecting sink aborts the rest | every sink closed, failures aggregated | mc 0.2.0 |
+| B4a — summary unrecoverable after failed sidecar | sidecar written **before** the accumulator is released; `close()` retryable; driver keeps the conductor until stop succeeds | mc 0.2.0 |
+| B4b — "durable" over-claim | JSONL and sidecar are fsynced before `close()` resolves | mc 0.2.0 |
+| B5 — listener swallows first error, crashes on second | failed bind closes + clears; durable post-bind `onError` handler; `lastSocketError()` | osc 0.1.1 |
+| B6 — short wire frames, parse_error vanished | frames padded to nine; `parse_error` carried on `MovementFrame` into the JSONL line | mc 0.2.0 |
+| B7 — filtered axis renumbering | positional mapping; a holed reading is rejected whole, the last good note holds | tm 0.2.0 |
+| B8 — `linear`/`calibrated` dropped | `FrameBacking` now carries the full casting fact; CLI writes the casting into the sidecar (`summary.casting`) | mc 0.2.0 + tm 0.2.0 |
+| B9 — a score performs exactly once | `start()` fully re-arms; fresh frame objects per emission | mc 0.2.0 |
+| B10 — `fps: 0` → ~1 kHz beat | validated in `Conductor` and `ScoreReplaySource` constructors | mc 0.2.0 |
+| B11 — rates that read as zero | `null` never `0`; `time_anomaly: non_monotonic_t` named; `ChannelStats.count` | mc 0.2.0 |
+| B12 — mutable shared `values` | `readonly number[]` — the 0.2.0 type change | mc 0.2.0 |
+
+Worth-fixing items also taken: decode strictness (`missing_typetag_comma`,
+`address_not_absolute`), encode round-trip guards (non-finite, NUL), sender
+`onError`, `Conductor.start()` failure releasing source + opened sinks,
+stop-during-start honest refusal, replay re-entrant-stop timer leak,
+recorder post-close drop counter, CLI `--duration`/`--delay` validation,
+`--record -h`, casting-first CLI flow, UTF-8 stream decoding + `invalidObjects()`,
+SIGTERM-race false death + 2 s hold, second-SIGINT costs named, `run()` fails
+with a sentence. **Still open from the review:** replay full-file
+materialization vs the streaming claim (doc-qualified only), backpressure
+comment (added), `packages/CLAUDE.md` index drift.
 
 Prototype surface: **Landbase Movement Studio**, `miadisabelle/gmtermux`, on a
 branch, running on ilex from a worktree.

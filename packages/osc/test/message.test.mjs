@@ -62,3 +62,45 @@ test("an unknown tag stops decoding by name", () => {
 test("encoding refuses an address that does not begin with /", () => {
   assert.throws(() => encodeMessage("wek/inputs", [1]))
 })
+
+test("a real OSC bundle is declared unsupported, never silent", () => {
+  // '#bundle\0' + immediate time tag + one size-prefixed /wek/inputs element —
+  // the exact shape TouchOSC / python-osc BundleBuilder / liblo emit.
+  const element = encodeMessage("/wek/inputs", [1, 2, 3, 4, 5, 6, 7, 8, 9])
+  const size = Buffer.alloc(4)
+  size.writeInt32BE(element.length)
+  const bundle = Buffer.concat([
+    Buffer.from("#bundle\0", "latin1"),
+    Buffer.from([0, 0, 0, 0, 0, 0, 0, 1]),
+    size,
+    element,
+  ])
+  const decoded = decodeMessage(bundle)
+  assert.equal(decoded.address, "#bundle")
+  assert.equal(decoded.parse_error, "bundle_unsupported")
+})
+
+test("a type-tag string without its comma is foreign traffic, named", () => {
+  // "/a\0\0" + "fff\0" + 12 zero bytes — decodes as three legitimate-looking
+  // zeros without the guard.
+  const raw = Buffer.concat([
+    Buffer.from("/a\0\0", "latin1"),
+    Buffer.from("fff\0", "latin1"),
+    Buffer.alloc(12),
+  ])
+  const decoded = decodeMessage(raw)
+  assert.equal(decoded.parse_error, "missing_typetag_comma")
+  assert.deepEqual(decoded.values, [])
+})
+
+test("an all-zero datagram does not decode as an empty legitimate message", () => {
+  const decoded = decodeMessage(Buffer.alloc(16))
+  assert.equal(decoded.parse_error, "address_not_absolute")
+})
+
+test("encode refuses what decode could not round-trip", () => {
+  assert.throws(() => encodeMessage("/a", [NaN]), /finite/)
+  assert.throws(() => encodeMessage("/a", [Infinity]), /finite/)
+  assert.throws(() => encodeMessage("/a", ["cut\0off"], "s"), /NUL/)
+  assert.throws(() => encodeMessage("/a\0b", [1]), /NUL/)
+})

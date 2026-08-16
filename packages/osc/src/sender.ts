@@ -11,20 +11,36 @@ export interface OscSenderOptions {
   host: string
   /** The DESTINATION port — where the listener binds (6448 in the practice). */
   port: number
+  /**
+   * Socket-level errors (as opposed to per-send callback errors, which reject
+   * the send). Without a handler they are recorded and readable via
+   * lastSocketError(); they never crash the process.
+   */
+  onError?: (error: Error) => void
 }
 
 export class OscSender {
   readonly host: string
   readonly port: number
   private socket: Socket | null
+  private socketError: Error | null = null
 
   constructor(options: OscSenderOptions) {
     this.host = options.host
     this.port = options.port
     this.socket = createSocket("udp4")
     // A UDP send error also lands on the socket; without a handler it would
-    // crash the process instead of rejecting the send that caused it.
-    this.socket.on("error", () => {})
+    // crash the process instead of rejecting the send that caused it. It is
+    // kept, and surfaced through onError, never swallowed.
+    this.socket.on("error", (error) => {
+      this.socketError = error
+      options.onError?.(error)
+    })
+  }
+
+  /** The most recent socket-level error, or null. */
+  lastSocketError(): Error | null {
+    return this.socketError
   }
 
   send(

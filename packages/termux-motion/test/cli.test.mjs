@@ -45,6 +45,15 @@ test("unknown flags and bad numbers refuse loudly", () => {
   assert.throws(() => parseArgs(["--frobnicate"], NO_ENV))
   assert.throws(() => parseArgs(["--fps", "not-a-number"], NO_ENV))
   assert.throws(() => parseArgs(["--fps", "0"], NO_ENV))
+  assert.throws(() => parseArgs(["--duration", "abc"], NO_ENV))
+  assert.throws(() => parseArgs(["--duration", "-5"], NO_ENV))
+  assert.throws(() => parseArgs(["--delay", "abc"], NO_ENV))
+})
+
+test("--record never eats a following flag as its filename", () => {
+  const options = parseArgs(["--record", "-h"], NO_ENV)
+  assert.equal(options.record, true)
+  assert.equal(options.help, true)
 })
 
 test("the usage names the practice's default port", () => {

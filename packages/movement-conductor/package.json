@@ -1,6 +1,6 @@
 {
   "name": "@miadi/movement-conductor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Movement conducted into musical expression — one source, many listeners. Sensor streams become nine-channel frames; each conducted frame is heard simultaneously by Wekinator (/wek/inputs), by the score being recorded (a TLID-named take, corpus-compatible with the Episode 083 captures), and by live meters. Recording and performing are one gesture.",
   "publishConfig": {
     "access": "public"
@@ -27,8 +27,8 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
   },
   "dependencies": {
-    "@miadi/capture": "workspace:^0.1.0",
-    "@miadi/osc": "workspace:^0.1.0"
+    "@miadi/capture": "workspace:^0.1.1",
+    "@miadi/osc": "workspace:^0.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -16,16 +16,26 @@ export const CHANNEL_COUNT = 9
 /** The destination port of the practice — where the Wekinator listens. */
 export const WEKINATOR_INPUT_PORT = 6448
 
-/** Which physical sensor backed each channel group, as the device names it. */
+/**
+ * Which physical sensor backed each channel group, as the device names it —
+ * WITH the two facts that decide whether a take is corpus-compatible: was
+ * gravity already removed (`linear`), was the gyro calibrated (`calibrated`).
+ * A raw-accelerometer take carries a full 1 g in channels the contract calls
+ * gravity-removed; the score must say so (B8, review 2026-08-16).
+ */
 export interface FrameBacking {
-  acceleration?: string
-  rotation?: string
-  attitude?: string
+  acceleration?: { sensor: string; linear: boolean }
+  rotation?: { sensor: string; calibrated: boolean }
+  attitude?: { sensor: string }
 }
 
 export interface MovementFrame {
-  /** See the channel contract above. */
-  values: number[]
+  /**
+   * See the channel contract above. Readonly: the same frame object is heard
+   * by every sink (and re-conducted each beat in tempo mode) — a sink that
+   * mutated it would corrupt the score and the wire deterministically.
+   */
+  values: readonly number[]
   /** Wall-clock instant the frame was composed or received. */
   at: Date
   backing?: FrameBacking
@@ -37,6 +47,11 @@ export interface MovementFrame {
   address?: string
   /** For wire-received frames: the OSC type tag string. */
   types?: string
+  /**
+   * The wire layer's named early-stop (truncated datagram, unsupported tag),
+   * carried into the frame and the score instead of vanishing at the seam.
+   */
+  parse_error?: string
 }
 
 /** A frame of silence — every channel zero. */

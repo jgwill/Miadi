@@ -80,7 +80,7 @@ export function parseArgs(
     else if (arg === "--help" || arg === "-h") options.help = true
     else if (arg === "--record") {
       const peek = argv[i + 1]
-      if (peek !== undefined && !peek.startsWith("--")) {
+      if (peek !== undefined && !peek.startsWith("-")) {
         options.record = next()
       } else {
         options.record = true
@@ -90,6 +90,18 @@ export function parseArgs(
   if (!Number.isFinite(options.port)) throw new Error("port must be a number")
   if (!Number.isFinite(options.fps) || options.fps <= 0) {
     throw new Error("fps must be a positive number")
+  }
+  if (
+    options.durationSeconds !== undefined &&
+    (!Number.isFinite(options.durationSeconds) || options.durationSeconds <= 0)
+  ) {
+    throw new Error("duration must be a positive number of seconds")
+  }
+  if (
+    options.delayMs !== undefined &&
+    (!Number.isFinite(options.delayMs) || options.delayMs <= 0)
+  ) {
+    throw new Error("delay must be a positive number of milliseconds")
   }
   return options
 }
@@ -110,95 +122,119 @@ export async function run(
     console.log(USAGE)
     return 0
   }
-  const binary = options.binary ?? "termux-sensor"
-  if (options.list) {
-    const sensors = await listSensors(defaultRunner(binary))
-    const casting = castRoles(sensors, options.overrides)
-    console.log(JSON.stringify({ sensors, casting }, null, 2))
-    return 0
-  }
-  if (options.host === undefined && options.record === undefined) {
-    console.error("nothing to perform to: give --host, --record, or both")
-    console.error(USAGE)
-    return 1
-  }
+  try {
+    const binary = options.binary ?? "termux-sensor"
+    if (options.list) {
+      const sensors = await listSensors(defaultRunner(binary))
+      const casting = castRoles(sensors, options.overrides)
+      console.log(JSON.stringify({ sensors, casting }, null, 2))
+      return 0
+    }
+    if (options.host === undefined && options.record === undefined) {
+      console.error("nothing to perform to: give --host, --record, or both")
+      console.error(USAGE)
+      return 1
+    }
 
-  const source = new TermuxSensorSource({
-    delayMs:
-      options.delayMs ?? Math.max(20, Math.round(1000 / options.fps / 2)),
-    overrides: options.overrides,
-    binary: options.binary,
-  })
+    // Cast BEFORE anything opens, so the casting can be printed, handed to
+    // the source, and written into the score's sidecar — a raw-accelerometer
+    // take must carry its own honesty (B8, review 2026-08-16).
+    const casting = castRoles(
+      await listSensors(defaultRunner(binary)),
+      options.overrides,
+    )
+    const source = new TermuxSensorSource({
+      delayMs:
+        options.delayMs ?? Math.max(20, Math.round(1000 / options.fps / 2)),
+      casting,
+      binary: options.binary,
+    })
 
-  let conducted = 0
-  const sinks: MovementSink[] = [new LiveTap(() => (conducted += 1), "count")]
-  if (options.host !== undefined) {
-    sinks.push(
-      new WekinatorSink({
-        host: options.host,
-        port: options.port,
-        onError: (error) => console.error(`wire: ${error.message}`),
+    let conducted = 0
+    const sinks: MovementSink[] = [new LiveTap(() => (conducted += 1), "count")]
+    if (options.host !== undefined) {
+      sinks.push(
+        new WekinatorSink({
+          host: options.host,
+          port: options.port,
+          onError: (error) => console.error(`wire: ${error.message}`),
+        }),
+      )
+    }
+    let recorder: ScoreRecorder | null = null
+    if (options.record !== undefined) {
+      const filepath =
+        options.record === true
+          ? path.resolve(takeFilename(new Date(), "jsonl"))
+          : path.resolve(options.record)
+      recorder = new ScoreRecorder({
+        filepath,
+        meta: {
+          host: options.host,
+          port: options.host !== undefined ? options.port : undefined,
+          requestedDurationSeconds: options.durationSeconds,
+          casting,
+        },
+        onError: (error) => console.error(`score: ${error.message}`),
+      })
+      sinks.push(recorder)
+    }
+
+    const conductor = new Conductor({
+      source,
+      sinks,
+      fps: options.fps,
+      onError: (error) => console.error(`performance: ${error.message}`),
+    })
+    await conductor.start()
+    console.error(
+      JSON.stringify({
+        casting,
+        target:
+          options.host !== undefined
+            ? { host: options.host, port: options.port }
+            : null,
+        fps: options.fps,
+        score: recorder?.filepath ?? null,
       }),
     )
-  }
-  let recorder: ScoreRecorder | null = null
-  if (options.record !== undefined) {
-    const filepath =
-      options.record === true
-        ? path.resolve(takeFilename(new Date(), "jsonl"))
-        : path.resolve(options.record)
-    recorder = new ScoreRecorder({
-      filepath,
-      meta: {
-        host: options.host,
-        port: options.host !== undefined ? options.port : undefined,
-        requestedDurationSeconds: options.durationSeconds,
-      },
-    })
-    sinks.push(recorder)
-  }
 
-  const conductor = new Conductor({
-    source,
-    sinks,
-    fps: options.fps,
-    onError: (error) => console.error(`performance: ${error.message}`),
-  })
-  await conductor.start()
-  console.error(
-    JSON.stringify({
-      casting: source.casting(),
-      target:
-        options.host !== undefined
-          ? { host: options.host, port: options.port }
-          : null,
-      fps: options.fps,
-      score: recorder?.filepath ?? null,
-    }),
-  )
-
-  await new Promise<void>((resolve) => {
-    let settled = false
-    const finish = (): void => {
-      if (!settled) {
-        settled = true
-        resolve()
+    await new Promise<void>((resolve) => {
+      let settled = false
+      const finish = (): void => {
+        if (!settled) {
+          settled = true
+          resolve()
+        }
       }
-    }
-    process.once("SIGINT", finish)
-    process.once("SIGTERM", finish)
-    if (options.durationSeconds !== undefined) {
-      setTimeout(finish, options.durationSeconds * 1000)
-    }
-  })
+      process.once("SIGINT", () => {
+        // The first interrupt begins finalization; say what a second costs
+        // while the sidecar is still being written.
+        process.once("SIGINT", () =>
+          console.error(
+            "finalizing the score — a second interrupt abandons it unwritten",
+          ),
+        )
+        finish()
+      })
+      process.once("SIGTERM", finish)
+      if (options.durationSeconds !== undefined) {
+        setTimeout(finish, options.durationSeconds * 1000)
+      }
+    })
 
-  await conductor.stop()
-  const summary = recorder?.summary()
-  if (summary !== null && summary !== undefined) {
-    console.log(JSON.stringify(summary, null, 2))
-  } else {
-    console.log(JSON.stringify({ conducted }))
+    await conductor.stop()
+    const summary = recorder?.summary()
+    if (summary !== null && summary !== undefined) {
+      console.log(JSON.stringify(summary, null, 2))
+    } else {
+      console.log(JSON.stringify({ conducted }))
+    }
+    // The donor's honesty: a performance nobody heard exits 2.
+    return conducted === 0 ? 2 : 0
+  } catch (error) {
+    // A field tool fails with a sentence, not an unhandled-rejection trace.
+    console.error(String(error instanceof Error ? error.message : error))
+    return 1
   }
-  // The donor's honesty: a performance nobody heard exits 2.
-  return conducted === 0 ? 2 : 0
 }

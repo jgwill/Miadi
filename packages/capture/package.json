@@ -1,6 +1,6 @@
 {
   "name": "@miadi/capture",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The capture core abstracted from gmtermux — a take lifecycle state machine over a pluggable capture driver, one TLID naming rule, and provenance that survives a restart. A take is durable before it belongs to anything; association is someone else's ceremony.",
   "publishConfig": {
     "access": "public"
@@ -27,7 +27,7 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.7.1"
+    "@miadi/episodic-memory-schema": "^0.8.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

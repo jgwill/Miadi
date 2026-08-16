@@ -566,8 +566,8 @@ importers:
   packages/capture:
     dependencies:
       '@miadi/episodic-memory-schema':
-        specifier: ^0.7.1
-        version: 0.7.1
+        specifier: ^0.8.0
+        version: 0.8.0
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -743,10 +743,10 @@ importers:
   packages/movement-conductor:
     dependencies:
       '@miadi/capture':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.1.1
         version: link:../capture
       '@miadi/osc':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.1.1
         version: link:../osc
     devDependencies:
       '@types/node':
@@ -798,7 +798,7 @@ importers:
   packages/termux-motion:
     dependencies:
       '@miadi/movement-conductor':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.2.0
         version: link:../movement-conductor
     devDependencies:
       '@types/node':
@@ -2649,6 +2649,9 @@ packages:
 
   '@miadi/episodic-memory-schema@0.7.1':
     resolution: {integrity: sha512-nMdjMS2LGAzDBA6mYScQiV6pOIE7IA8iijHlKUaAZIDdG2qtCCr28L33T6uYCloO3SlQxsA3Oe6tH+sVULQj/A==}
+
+  '@miadi/episodic-memory-schema@0.8.0':
+    resolution: {integrity: sha512-rQNt5owtOuOWhOEYbke5+UI0jUo3KQ4ant5A5LsD5b0igrApTKcfZUIF5SRah2azwWOCM3O4xWr6YyYTyowMlw==}
 
   '@miadi/hooks-core@0.5.0':
     resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
@@ -10541,6 +10544,8 @@ snapshots:
   '@miadi/episodic-memory-schema@0.6.2': {}
 
   '@miadi/episodic-memory-schema@0.7.1': {}
+
+  '@miadi/episodic-memory-schema@0.8.0': {}
 
   '@miadi/hooks-core@0.5.0': {}
 

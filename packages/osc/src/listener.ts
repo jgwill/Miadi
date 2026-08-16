@@ -28,18 +28,35 @@ export interface OscListenerOptions {
   /** Default: all interfaces. */
   host?: string
   onPacket: (packet: ReceivedPacket) => void
+  /**
+   * Socket errors after a successful bind. The listener is the one long-lived
+   * network object in the family; without this handler post-bind errors are
+   * recorded (lastSocketError()) rather than crashing the process.
+   */
+  onError?: (error: Error) => void
 }
 
 export class OscListener {
   private socket: Socket | null = null
   private readonly options: OscListenerOptions
   private startedAt: bigint | null = null
+  private socketError: Error | null = null
 
   constructor(options: OscListenerOptions) {
     this.options = options
   }
 
-  /** Resolves with the actually-bound endpoint once packets can arrive. */
+  /** The most recent post-bind socket error, or null. */
+  lastSocketError(): Error | null {
+    return this.socketError
+  }
+
+  /**
+   * Resolves with the actually-bound endpoint once packets can arrive.
+   * A failed bind (EADDRINUSE — "the Wekinator is already on 6448") closes
+   * the socket and clears the state, so start() can be retried and no handle
+   * leaks (B5, review 2026-08-16).
+   */
   start(): Promise<{ host: string; port: number }> {
     if (this.socket !== null) {
       return Promise.reject(new Error("OscListener already started"))
@@ -60,8 +77,24 @@ export class OscListener {
       })
     })
     return new Promise((resolve, reject) => {
-      socket.once("error", reject)
+      const onBindError = (error: Error): void => {
+        this.socket = null
+        try {
+          socket.close()
+        } catch {
+          // already closed by the failed bind
+        }
+        reject(error)
+      }
+      socket.once("error", onBindError)
       socket.bind(this.options.port, this.options.host ?? "0.0.0.0", () => {
+        // Bound: retire the bind handler and install the durable one, so the
+        // first post-bind error is neither swallowed nor the second one fatal.
+        socket.removeListener("error", onBindError)
+        socket.on("error", (error) => {
+          this.socketError = error
+          this.options.onError?.(error)
+        })
         this.startedAt = process.hrtime.bigint()
         const bound = socket.address()
         resolve({ host: bound.address, port: bound.port })

@@ -78,12 +78,17 @@ export class MovementCaptureDriver implements CaptureDriver {
     this.score = score
   }
 
-  /** Resolves only once the JSONL and its summary sidecar are finalized. */
+  /**
+   * Resolves only once the JSONL and its summary sidecar are finalized.
+   * The conductor is released only AFTER a successful stop — a failed
+   * finalize (full disk) leaves the take reachable for a retry instead of
+   * unrecoverable (B4a, review 2026-08-16).
+   */
   async stop(): Promise<void> {
     const conductor = this.conductor
     if (conductor === null) throw new Error("movement capture not running")
-    this.conductor = null
     await conductor.stop()
+    this.conductor = null
   }
 
   isCapturing(): Promise<boolean> {

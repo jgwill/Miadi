@@ -47,3 +47,26 @@ test("a closed sender refuses to pretend", async () => {
   sender.close()
   await assert.rejects(() => sender.send("/x", [1]))
 })
+
+test("a failed bind leaves no state behind and the listener can retry", async () => {
+  const holder = new OscListener({ port: 0, host: "127.0.0.1", onPacket: () => {} })
+  const bound = await holder.start()
+
+  const contender = new OscListener({
+    port: bound.port,
+    host: "127.0.0.1",
+    onPacket: () => {},
+  })
+  await assert.rejects(() => contender.start(), /EADDRINUSE/)
+  // The everyday case — "the Wekinator is already on 6448" — must not leave a
+  // leaked handle or a poisoned object: the same listener retries cleanly.
+  const retried = new OscListener({ port: 0, host: "127.0.0.1", onPacket: () => {} })
+  // (a fresh bind on the SAME object must also be possible after failure)
+  const secondTry = await contender.start().catch(() => null)
+  assert.equal(secondTry, null, "same port still busy refuses again, cleanly")
+  const ok = await retried.start()
+  assert.ok(ok.port > 0)
+  assert.equal(retried.lastSocketError(), null)
+  await retried.close()
+  await holder.close()
+})

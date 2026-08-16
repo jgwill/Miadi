@@ -6,7 +6,7 @@
  */
 
 import { OscListener } from "@miadi/osc"
-import type { MovementFrame } from "./frame.js"
+import { CHANNEL_COUNT, type MovementFrame } from "./frame.js"
 import type { MovementSource } from "./source.js"
 
 export interface OscListenerSourceOptions {
@@ -23,6 +23,7 @@ export class OscListenerSource implements MovementSource {
   private readonly options: OscListenerSourceOptions
   private listener: OscListener | null = null
   private bound: { host: string; port: number } | null = null
+  private droppedCount = 0
 
   constructor(options: OscListenerSourceOptions) {
     this.options = options
@@ -34,6 +35,11 @@ export class OscListenerSource implements MovementSource {
     return this.bound
   }
 
+  /** Packets heard on the port that could not become frames. */
+  dropped(): number {
+    return this.droppedCount
+  }
+
   async start(
     onFrame: (frame: MovementFrame) => void,
     onError?: (error: Error) => void,
@@ -42,19 +48,53 @@ export class OscListenerSource implements MovementSource {
     this.listener = new OscListener({
       port: this.options.port,
       host: this.options.host,
+      onError,
       onPacket: (packet) => {
         try {
           const { message } = packet
-          if (filter !== undefined && message.address !== filter) return
-          if (message.values.length === 0) return
-          if (!message.values.every((v) => typeof v === "number")) return
+          // A frameless packet is DROPPED, never silent: counted and named
+          // through onError. Twenty bundles in a ten-minute walk must read as
+          // twenty rejections, not as an empty file (B1, review 2026-08-16).
+          const drop = (reason: string): void => {
+            this.droppedCount += 1
+            onError?.(
+              new Error(
+                `packet dropped (${reason}) from ${packet.sender.host}:${packet.sender.port}`,
+              ),
+            )
+          }
+          if (message.parse_error !== undefined && message.values.length === 0) {
+            // Wholly unreadable: a bundle, foreign bytes, a truncated head.
+            drop(message.parse_error)
+            return
+          }
+          if (filter !== undefined && message.address !== filter) {
+            // A readable message on another address is traffic, not a defect.
+            return
+          }
+          if (
+            message.values.length === 0 ||
+            !message.values.every((v) => typeof v === "number")
+          ) {
+            drop(message.parse_error ?? "no_numeric_values")
+            return
+          }
+          // The contract: a frame is always at least nine wide — a truncated
+          // datagram is padded, and its parse_error travels with it into the
+          // score instead of vanishing at this seam (B6). `types` keeps what
+          // actually arrived, so the line remains reconstructible.
+          const values = (message.values as number[]).slice()
+          while (values.length < CHANNEL_COUNT) values.push(0)
           onFrame({
-            values: message.values as number[],
+            values,
             at: new Date(packet.wall_time),
             sender: packet.sender,
             bytes: packet.bytes,
             address: message.address ?? undefined,
             types: message.types,
+            ...(message.parse_error !== undefined
+              ? { parse_error: message.parse_error }
+              : {}),
           })
         } catch (error) {
           onError?.(error as Error)

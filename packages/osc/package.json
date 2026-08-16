@@ -1,6 +1,6 @@
 {
   "name": "@miadi/osc",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open Sound Control 1.0 over UDP, both directions — strict encoding, total decoding (a malformed packet keeps its metadata and names its parse error), and sender/listener that never confuse a destination port with an observed source port. The wire of the Episode 083 movement practice.",
   "publishConfig": {
     "access": "public"

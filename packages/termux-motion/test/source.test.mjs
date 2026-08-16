@@ -85,7 +85,16 @@ test("cycles merge into normalized frames that hold the last note", async () => 
   assert.ok(Math.abs(f2[6] - (-30 * Math.PI) / 180) < 1e-9, "roll")
   assert.ok(Math.abs(f2[7] - (45 * Math.PI) / 180) < 1e-9, "pitch")
   assert.ok(Math.abs(f2[8] - (90 * Math.PI) / 180) < 1e-9, "azimuth")
-  assert.equal(frames[1].backing.acceleration, "Linear Acceleration")
+  // The backing carries the whole casting fact — name AND the booleans that
+  // decide corpus compatibility (B8).
+  assert.deepEqual(frames[1].backing.acceleration, {
+    sensor: "Linear Acceleration",
+    linear: true,
+  })
+  assert.deepEqual(frames[1].backing.rotation, {
+    sensor: "LSM6DSM Gyroscope",
+    calibrated: true,
+  })
   assert.equal(STANDARD_GRAVITY, 9.80665)
 
   await source.stop()
@@ -118,4 +127,75 @@ test("a device casting nothing refuses to start", async () => {
     },
   })
   await assert.rejects(() => source.start(() => {}), /no motion sensors/)
+})
+
+test("B7 — a hole in an axis vector never renumbers the axes", async () => {
+  const child = fakeChild()
+  const cleanups = []
+  const source = makeSource(child, cleanups)
+  const frames = []
+  await source.start((frame) => frames.push(frame))
+
+  // A good gyro reading, then one with a null Y axis: the bad reading is
+  // rejected whole and the section's last good note holds — Z must never
+  // land in Y.
+  child.stdout.emit(
+    "data",
+    Buffer.from('{ "LSM6DSM Gyroscope": { "values": [0.1, 0.2, 0.3] } }\n'),
+  )
+  child.stdout.emit(
+    "data",
+    Buffer.from('{ "LSM6DSM Gyroscope": { "values": [0.1, null, 0.9] } }\n'),
+  )
+  assert.equal(frames.length, 1, "the holed reading emitted no frame")
+  assert.deepEqual(frames[0].values.slice(3, 6), [0.1, 0.2, 0.3])
+  await source.stop()
+})
+
+test("a multi-byte sensor key split across chunks survives intact", async () => {
+  const { PassThrough } = await import("node:stream")
+  const child = fakeChild()
+  child.stdout = new PassThrough()
+  const cleanups = []
+  const source = makeSource(child, cleanups)
+  const frames = []
+  await source.start((frame) => frames.push(frame))
+
+  // "Gyroscope" spelled with a two-byte character, cut mid-character.
+  const text = '{ "LSM6DSM Gyroscope": { "values": [1, 2, 3] } }\n'
+  const bytes = Buffer.from(text, "utf8")
+  child.stdout.write(bytes.subarray(0, 10))
+  await new Promise((r) => setImmediate(r))
+  child.stdout.write(bytes.subarray(10))
+  await new Promise((r) => setImmediate(r))
+  assert.equal(frames.length, 1)
+  assert.deepEqual(frames[0].values.slice(3, 6), [1, 2, 3])
+  assert.equal(source.invalidObjects(), 0)
+  await source.stop()
+})
+
+test("a clean stop is quiet and quick even when the exit event lands late", async () => {
+  const child = fakeChild()
+  // A bridge that ignores SIGTERM's immediacy: exit arrives a tick later.
+  child.kill = (signal) => {
+    child.killed = true
+    setImmediate(() => {
+      child.exitCode = 0
+      child.emit("exit", 0, signal)
+    })
+    return true
+  }
+  const cleanups = []
+  const source = makeSource(child, cleanups)
+  const errors = []
+  await source.start(
+    () => {},
+    (e) => errors.push(e.message),
+  )
+  const startedAt = Date.now()
+  await source.stop()
+  assert.ok(Date.now() - startedAt < 1500, "no 2 s escalation hold on a clean stop")
+  await new Promise((r) => setImmediate(r))
+  assert.deepEqual(errors, [], "no false mid-performance death after stop")
+  assert.deepEqual(cleanups, [["-c"]])
 })

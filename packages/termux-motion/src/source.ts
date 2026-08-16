@@ -87,6 +87,7 @@ export class TermuxSensorSource implements MovementSource {
   private child: ReturnType<typeof nodeSpawn> | null = null
   private stopping = false
   private castingUsed: SensorCasting | null = null
+  private invalidCount = 0
 
   constructor(options: TermuxSensorSourceOptions = {}) {
     this.options = options
@@ -97,6 +98,11 @@ export class TermuxSensorSource implements MovementSource {
   /** The casting in effect — present only after start(). */
   casting(): SensorCasting | null {
     return this.castingUsed
+  }
+
+  /** Bridge emissions that could not be parsed as JSON — counted, not lost. */
+  invalidObjects(): number {
+    return this.invalidCount
   }
 
   async start(
@@ -113,10 +119,13 @@ export class TermuxSensorSource implements MovementSource {
     }
     this.castingUsed = casting
 
+    // The backing carries the whole casting fact — sensor name AND whether
+    // gravity was removed / the gyro calibrated. A raw-accelerometer take
+    // must say so in every frame and every score line (B8, review 2026-08-16).
     const backing: FrameBacking = {}
-    if (casting.acceleration) backing.acceleration = casting.acceleration.sensor
-    if (casting.rotation) backing.rotation = casting.rotation.sensor
-    if (casting.attitude) backing.attitude = casting.attitude.sensor
+    if (casting.acceleration) backing.acceleration = { ...casting.acceleration }
+    if (casting.rotation) backing.rotation = { ...casting.rotation }
+    if (casting.attitude) backing.attitude = { ...casting.attitude }
 
     const last: {
       acceleration: number[] | null
@@ -131,8 +140,17 @@ export class TermuxSensorSource implements MovementSource {
       if (sensor === undefined) return null
       const entry = object[sensor] as { values?: unknown } | undefined
       if (entry === undefined || !Array.isArray(entry.values)) return null
-      const nums = entry.values.filter((v): v is number => typeof v === "number")
-      return nums.length > 0 ? nums : null
+      // Positional, never compacted: filtering a hole out of an axis vector
+      // renumbers the axes — Z lands in Y with nothing recorded (B7). A
+      // reading with a non-finite axis is rejected whole; the section's last
+      // good note holds, which is the conductor's philosophy anyway.
+      const positional = entry.values.map((v) =>
+        typeof v === "number" && Number.isFinite(v) ? v : null,
+      )
+      if (positional.length < 3 || positional.slice(0, 3).some((v) => v === null)) {
+        return null
+      }
+      return positional as number[]
     }
 
     const triple = (source: number[] | null): number[] => {
@@ -184,9 +202,12 @@ export class TermuxSensorSource implements MovementSource {
           backing,
         ),
       )
+    }, () => {
+      this.invalidCount += 1
     })
 
     const spawner = this.options.spawner ?? nodeSpawn
+    this.stopping = false
     const child = spawner(this.binary, [
       "-s",
       names.join(","),
@@ -196,7 +217,13 @@ export class TermuxSensorSource implements MovementSource {
     this.child = child
 
     let stderrTail = ""
-    child.stdout?.on("data", (chunk: Buffer) => assembler.feed(chunk.toString()))
+    // Decode UTF-8 at the stream, not per chunk: a multi-byte sequence split
+    // across a chunk boundary would corrupt a sensor key and silently drop
+    // the whole cycle (review 2026-08-16, measured "Gyro��X").
+    child.stdout?.setEncoding?.("utf8")
+    child.stdout?.on("data", (chunk: Buffer | string) =>
+      assembler.feed(typeof chunk === "string" ? chunk : chunk.toString()),
+    )
     child.stderr?.on("data", (chunk: Buffer) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-2000)
     })
@@ -210,10 +237,18 @@ export class TermuxSensorSource implements MovementSource {
       }
     })
 
-    await new Promise<void>((resolve, reject) => {
-      child.once("spawn", () => resolve())
-      child.once("error", (error) => reject(error))
-    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        child.once("spawn", () => resolve())
+        child.once("error", (error) => reject(error))
+      })
+    } catch (error) {
+      // A failed start must not poison a retry or keep the sensors held.
+      this.child = null
+      this.castingUsed = null
+      await this.runner(["-c"]).catch(() => {})
+      throw error
+    }
   }
 
   async stop(): Promise<void> {
@@ -226,17 +261,14 @@ export class TermuxSensorSource implements MovementSource {
       else child.once("exit", () => resolve())
     })
     child.kill("SIGTERM")
-    await Promise.race([
-      exited,
-      new Promise<void>((resolve) =>
-        setTimeout(() => {
-          child.kill("SIGKILL")
-          resolve()
-        }, 2000),
-      ),
-    ])
+    // Escalate only if the bridge is deaf; a clean exit clears the escalation
+    // so a normal stop neither waits the full 2 s nor reports a false death.
+    const killTimer = setTimeout(() => child.kill("SIGKILL"), 2000)
+    await exited
+    clearTimeout(killTimer)
     // Release the device's sensors; harmless when nothing is held.
     await this.runner(["-c"]).catch(() => {})
-    this.stopping = false
+    // `stopping` stays true until the next start(): a late exit event after
+    // cleanup must not read as a mid-performance death.
   }
 }

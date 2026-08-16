@@ -55,6 +55,9 @@ export function encodeMessage(
   if (!address.startsWith("/")) {
     throw new Error(`OSC address must begin with '/': ${address}`)
   }
+  if (address.includes("\0")) {
+    throw new Error("OSC address must not contain NUL")
+  }
   const tags = types ?? values.map(inferTag).join("")
   if (tags.length !== values.length) {
     throw new Error(
@@ -65,20 +68,33 @@ export function encodeMessage(
   for (let i = 0; i < values.length; i++) {
     const tag = tags[i]
     const value = values[i]
-    if (tag === "f") {
-      const buf = Buffer.alloc(4)
-      buf.writeFloatBE(Number(value))
-      parts.push(buf)
-    } else if (tag === "i") {
-      const buf = Buffer.alloc(4)
-      buf.writeInt32BE(Math.trunc(Number(value)))
-      parts.push(buf)
-    } else if (tag === "d") {
-      const buf = Buffer.alloc(8)
-      buf.writeDoubleBE(Number(value))
-      parts.push(buf)
+    if (tag === "f" || tag === "i" || tag === "d") {
+      const num = Number(value)
+      // A NaN/Infinity written to the wire becomes JSON null in a score —
+      // a line the family's own replay cannot read. Refuse at the source.
+      if (!Number.isFinite(num)) {
+        throw new Error(`argument ${i} is not a finite number: ${String(value)}`)
+      }
+      if (tag === "f") {
+        const buf = Buffer.alloc(4)
+        buf.writeFloatBE(num)
+        parts.push(buf)
+      } else if (tag === "i") {
+        const buf = Buffer.alloc(4)
+        buf.writeInt32BE(Math.trunc(num))
+        parts.push(buf)
+      } else {
+        const buf = Buffer.alloc(8)
+        buf.writeDoubleBE(num)
+        parts.push(buf)
+      }
     } else if (tag === "s") {
-      parts.push(paddedString(String(value)))
+      const text = String(value)
+      // A NUL inside a string truncates the packet at decode — silent loss.
+      if (text.includes("\0")) {
+        throw new Error(`argument ${i} string contains NUL`)
+      }
+      parts.push(paddedString(text))
     } else {
       throw new Error(`unsupported OSC type tag '${tag}'`)
     }
@@ -92,6 +108,22 @@ export function encodeMessage(
  */
 export function decodeMessage(data: Buffer): DecodedMessage {
   try {
+    // An OSC bundle, not a message. TouchOSC, Max/MSP udpsend, python-osc and
+    // liblo all bundle by default or on request; without this guard the 8-byte
+    // time tag reads as an empty type-tag string and the bundle becomes a
+    // valid-looking empty message — a completely silent capture (B1, review
+    // 2026-08-16). Declared unsupported, loudly, until bundles are decoded.
+    if (
+      data.length >= 8 &&
+      data.subarray(0, 8).toString("latin1") === "#bundle\0"
+    ) {
+      return {
+        address: "#bundle",
+        types: "",
+        values: [],
+        parse_error: "bundle_unsupported",
+      }
+    }
     const addressEnd = paddedEnd(data, 0)
     if (addressEnd === null) {
       return {
@@ -102,6 +134,16 @@ export function decodeMessage(data: Buffer): DecodedMessage {
       }
     }
     const address = data.subarray(0, addressEnd.end).toString("utf8")
+    if (!address.startsWith("/")) {
+      // encodeMessage refuses exactly this; foreign traffic must not decode
+      // into legitimate-looking silence.
+      return {
+        address,
+        types: "",
+        values: [],
+        parse_error: "address_not_absolute",
+      }
+    }
     const typesEnd = paddedEnd(data, addressEnd.next)
     if (typesEnd === null) {
       return {
@@ -112,7 +154,17 @@ export function decodeMessage(data: Buffer): DecodedMessage {
       }
     }
     let types = data.subarray(addressEnd.next, typesEnd.end).toString("utf8")
-    if (types.startsWith(",")) types = types.slice(1)
+    if (!types.startsWith(",")) {
+      // OSC 1.0 requires the comma; without it, arbitrary bytes decode into
+      // legitimate-looking zeros.
+      return {
+        address,
+        types: "",
+        values: [],
+        parse_error: "missing_typetag_comma",
+      }
+    }
+    types = types.slice(1)
 
     const values: OscValue[] = []
     let offset = typesEnd.next

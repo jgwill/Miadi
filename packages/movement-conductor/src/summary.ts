@@ -12,6 +12,13 @@ export interface ChannelStats {
   min: number
   max: number
   mean: number
+  /**
+   * How many samples these statistics actually cover. Non-finite values are
+   * dropped from the stats; without a count, a half-NaN channel would report
+   * a clean mean beside a packet count it does not match — a statistic
+   * outrunning its coverage (B11, review 2026-08-16).
+   */
+  count: number
 }
 
 export interface ScoreSummary {
@@ -23,14 +30,23 @@ export interface ScoreSummary {
   packets: number
   first_packet_t: number | null
   last_packet_t: number | null
-  observed_signal_duration_seconds: number
-  rate_hz_over_window: number
-  rate_hz_between_first_last: number
+  /**
+   * Null — not 0 — when fewer than two packets arrived or when `t` was
+   * non-monotonic: "not enough samples to say" and "the instrument heard
+   * nothing" must never share an idiom.
+   */
+  observed_signal_duration_seconds: number | null
+  rate_hz_over_window: number | null
+  rate_hz_between_first_last: number | null
+  /** Named when `t` ran backwards (a replay re-record, a hand-built file). */
+  time_anomaly?: string
   senders: Record<string, number>
   addresses: Record<string, number>
   value_lengths: Record<string, number>
   channel_stats: (ChannelStats | null)[]
   derived: Record<string, ChannelStats | null>
+  /** The sensor casting behind the channels, when the recorder was told it. */
+  casting?: unknown
   output: string | null
 }
 
@@ -50,7 +66,12 @@ class Stats {
 
   finalize(): ChannelStats | null {
     if (this.count === 0) return null
-    return { min: this.min, max: this.max, mean: this.sum / this.count }
+    return {
+      min: this.min,
+      max: this.max,
+      mean: this.sum / this.count,
+      count: this.count,
+    }
   }
 }
 
@@ -67,6 +88,8 @@ export interface SummaryMeta {
   host?: string
   port?: number
   requestedDurationSeconds?: number
+  /** The sensor casting (roles → device sensors, linear/calibrated facts). */
+  casting?: unknown
   output?: string
 }
 
@@ -125,8 +148,18 @@ export class SummaryAccumulator {
   finalize(): ScoreSummary {
     const window =
       Number(process.hrtime.bigint() - this.startedMonotonic) / 1_000_000_000
+    // Null, never 0: a one-frame capture and an empty one must not both read
+    // as "0 Hz". And a negative duration (non-monotonic t, fed from a file)
+    // is named, not published as if it were a measurement.
+    const enough = this.packets >= 2
+    const backwards =
+      enough && this.firstT !== null && this.lastT !== null
+        ? this.lastT < this.firstT
+        : false
     const observed =
-      this.firstT !== null && this.lastT !== null ? this.lastT - this.firstT : 0
+      enough && !backwards && this.firstT !== null && this.lastT !== null
+        ? this.lastT - this.firstT
+        : null
     return {
       capture_started_utc: this.startedUtc,
       host: this.meta.host ?? null,
@@ -137,9 +170,12 @@ export class SummaryAccumulator {
       first_packet_t: this.firstT,
       last_packet_t: this.lastT,
       observed_signal_duration_seconds: observed,
-      rate_hz_over_window: window > 0 ? this.packets / window : 0,
+      rate_hz_over_window: enough && window > 0 ? this.packets / window : null,
       rate_hz_between_first_last:
-        observed > 0 && this.packets > 1 ? (this.packets - 1) / observed : 0,
+        observed !== null && observed > 0
+          ? (this.packets - 1) / observed
+          : null,
+      ...(backwards ? { time_anomaly: "non_monotonic_t" } : {}),
       senders: this.senders,
       addresses: this.addresses,
       value_lengths: this.valueLengths,
@@ -148,6 +184,7 @@ export class SummaryAccumulator {
         first3_magnitude: this.accelMagnitude.finalize(),
         channels4to6_magnitude: this.rotationMagnitude.finalize(),
       },
+      ...(this.meta.casting !== undefined ? { casting: this.meta.casting } : {}),
       output: this.meta.output ?? null,
     }
   }

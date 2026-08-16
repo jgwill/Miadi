@@ -32,18 +32,25 @@ test("the summary reads the donor vocabulary from a known score", () => {
   assert.deepEqual(summary.addresses, { "/wek/inputs": 2 })
   assert.deepEqual(summary.value_lengths, { 9: 2 })
   // channel 0: values 3 and 0
-  assert.deepEqual(summary.channel_stats[0], { min: 0, max: 3, mean: 1.5 })
+  assert.deepEqual(summary.channel_stats[0], {
+    min: 0,
+    max: 3,
+    mean: 1.5,
+    count: 2,
+  })
   // |{3,0,4}| = 5 ; |{0,6,8}| = 10
   assert.deepEqual(summary.derived.first3_magnitude, {
     min: 5,
     max: 10,
     mean: 7.5,
+    count: 2,
   })
   // |{0,5,12}| = 13 ; |{5,0,12}| = 13
   assert.deepEqual(summary.derived.channels4to6_magnitude, {
     min: 13,
     max: 13,
     mean: 13,
+    count: 2,
   })
   assert.equal(summary.host, "0.0.0.0")
   assert.equal(summary.port, 6448)
@@ -58,4 +65,52 @@ test("string-valued packets count without polluting channel stats", () => {
   assert.deepEqual(summary.value_lengths, { 1: 1 })
   assert.equal(summary.channel_stats.length, 0)
   assert.equal(summary.derived.first3_magnitude, null)
+})
+
+test("a statistic never outruns its coverage: null, not zero", () => {
+  // Empty: nothing heard, nothing invented.
+  const empty = new SummaryAccumulator().finalize()
+  assert.equal(empty.packets, 0)
+  assert.equal(empty.observed_signal_duration_seconds, null)
+  assert.equal(empty.rate_hz_over_window, null)
+  assert.equal(empty.rate_hz_between_first_last, null)
+
+  // One frame: "not enough samples to say" must not read as "0 Hz".
+  const one = new SummaryAccumulator()
+  one.add({ t: 3, values: [1] })
+  const oneSummary = one.finalize()
+  assert.equal(oneSummary.packets, 1)
+  assert.equal(oneSummary.observed_signal_duration_seconds, null)
+  assert.equal(oneSummary.rate_hz_between_first_last, null)
+})
+
+test("a backwards clock is named, never published as a negative duration", () => {
+  const acc = new SummaryAccumulator()
+  acc.add({ t: 10, values: [1] })
+  acc.add({ t: 2, values: [2] })
+  const summary = acc.finalize()
+  assert.equal(summary.observed_signal_duration_seconds, null)
+  assert.equal(summary.rate_hz_between_first_last, null)
+  assert.equal(summary.time_anomaly, "non_monotonic_t")
+})
+
+test("a half-NaN channel reports how many samples its mean covers", () => {
+  const acc = new SummaryAccumulator()
+  for (let i = 0; i < 5; i++) acc.add({ t: i, values: [4] })
+  for (let i = 5; i < 10; i++) acc.add({ t: i, values: [NaN] })
+  const summary = acc.finalize()
+  assert.equal(summary.packets, 10)
+  assert.deepEqual(summary.channel_stats[0], {
+    min: 4,
+    max: 4,
+    mean: 4,
+    count: 5,
+  })
+})
+
+test("the casting the recorder was told lands in the summary", () => {
+  const casting = { acceleration: { sensor: "Accelerometer", linear: false } }
+  const acc = new SummaryAccumulator({ casting })
+  acc.add({ t: 0, values: [1] })
+  assert.deepEqual(acc.finalize().casting, casting)
 })
