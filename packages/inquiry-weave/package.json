@@ -31,7 +31,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "^0.5.1 || ^0.6.0 || ^0.7.0 || ^0.8.0",
+    "@miadi/episodic-memory-schema": "workspace:^",
     "yaml": "^2.5.0"
   },
   "devDependencies": {
