@@ -42,6 +42,13 @@ and each spec carries its own strongest argument against itself.
 | [`03`](./03-blind-ab-trial.spec.md) | the blind A/B, shipped as a trial | L (manual run: **zero**) | no | **proposed** |
 | [`04`](./04-windowed-features.spec.md) | windowed features, the live half of `summary.ts` | M as sink / L as package | no | **proposed, sequenced after a first training attempt** |
 | [`05`](./05-surfaces-and-seams.spec.md) | five smaller directions + the `CaptureDriver` seam | XS–M | no → MAJOR for a required field | **proposed** |
+| [`06`](./06-osc-wire-and-the-studio.spec.md) | the wire itself (`@miadi/osc`) and the Landbase Movement Studio surface | XS–M | no | **proposed** |
+
+**Coverage check:** `01`–`05` reach `@miadi/movement-conductor`,
+`@miadi/termux-motion`, `@miadi/capture` and `@miadi/foundations`. `06` exists
+because they left out the two things a reader would notice: **`@miadi/osc`**, which
+everything else sits on, and the **Landbase Movement Studio**, the only surface
+with a button on it.
 
 ### If only three land
 
