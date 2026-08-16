@@ -1,0 +1,398 @@
+---
+# Source ledger — Embodied Research-Creation & Land-Based Media
+# Full per-source tables live in each field file's `## Sources` section.
+# This ledger carries packet-level provenance and the anchor sources —
+# the ones synthesis.md rests on directly.
+
+meta:
+  packet: embodied-research-creation-and-land-based-media
+  generated: 2026-08-16
+  method: deep-research-foundations (Research Diamond, 4 field lanes + 1 live verification lane)
+  verification_status: live-web-verified
+  dispatcher_model_class: "Opus 5 (1M context)"
+  lane_model_class: "Sonnet"
+  repo: jgwill/Miadi
+  branch: feat/movement-conductor-ep083
+  head: 79d6c55c
+  sibling_packet: ../movement-capture-and-networked-musical-expression/
+  total_sources: 130
+  live_verified: 124
+  predictions_file: ../PREDICTIONS-260816-movement-packets.md
+  standing: >
+    The land-based field file is an outsider literature review compiled to ground a
+    non-Indigenous project. It carries no authority over the traditions it cites.
+    Where a concept originates with an Indigenous scholar, the Indigenous scholar is
+    the source; a non-Indigenous summarizer is secondary and labelled so.
+
+fields:
+  - id: research-creation-somatics
+    name: Research-Creation, Somatics & Movement as Thought
+    file: research-creation-somatics-and-movement-as-thought.md
+    sources: 33
+    live_verified: 29
+    decisions_supported:
+      - whether "movement itself is the research" is a claimable position (yes, in a named field)
+      - which register to address Erin Manning in (Relationscapes/Thought in the Act, not the 3e/ProTactile present)
+      - what her strongest objection is, stated before she states it
+    contains_correction: true
+
+  - id: land-based-indigenous
+    name: Land-Based, Indigenous & More-Than-Human Methodologies
+    file: land-based-indigenous-and-more-than-human-methodologies.md
+    sources: 30
+    live_verified: 28
+    decisions_supported:
+      - whether "structured as ceremony" is defensible as written (no — reword supplied)
+      - whether "landbase" may be used unglossed (no — it is an active Canadian policy term)
+      - which claims require Indigenous partnership the project has not shown
+      - whether OCAP/CARE cover a settler researcher's own movement data (no — do not borrow the acronym)
+
+  - id: visual-music-sonification
+    name: Visual Music, Sonification & Sound from Movement
+    file: visual-music-sonification-and-sound-from-movement.md
+    sources: 37
+    live_verified: 37
+    decisions_supported:
+      - the strongest case against the project (perceived gesture-sound causality)
+      - the one runnable experiment that tests the central claim
+      - that Allemano's McLaren connection is his own prior work, not our analogy
+
+  - id: captured-body
+    name: Performance Documentation, Liveness & the Captured Body
+    file: performance-documentation-liveness-and-the-captured-body.md
+    sources: 30
+    live_verified: 30
+    decisions_supported:
+      - what six fields make "consent travels with the artefact" verifiable
+      - what nine IMU channels actually expose about a person
+      - the live 2026 Canadian privacy position
+      - whether self-study requires REB review (yes, per PRE interpretation)
+
+  - id: concordia-verification
+    name: Concordia Faculty Verification
+    file: concordia-faculty-verification-2026-08-16.md
+    fetches: 38
+    with_content: 28
+    decisions_supported:
+      - closing the ep300 vessel's own stated action step (confirm names against present output)
+      - Renaud's actual department
+      - Milhorat's live SSHRC project
+      - Allemano's supervision signal
+
+sources:
+  - id: wilson-2008
+    field: land-based-indigenous
+    title: "Research Is Ceremony: Indigenous Research Methods"
+    author: Shawn Wilson
+    publisher: Fernwood Publishing
+    year: 2008
+    url: https://fernwoodpublishing.ca/books/research-is-ceremony-shawn-wilson
+    supports: relational accountability as an axiology; the term the project borrows and has not earned
+    verified: true
+
+  - id: tuck-yang-2012
+    field: land-based-indigenous
+    title: Decolonization Is Not a Metaphor
+    author: Eve Tuck & K. Wayne Yang
+    venue: "Decolonization: Indigeneity, Education & Society 1(1)"
+    year: 2012
+    url: https://jps.library.utoronto.ca/index.php/des/article/view/18630
+    supports: the settler-moves-to-innocence critique that the ceremony claim as written falls under
+    verified: true
+
+  - id: todd-2016
+    field: land-based-indigenous
+    title: "An Indigenous Feminist's Take on the Ontological Turn: 'Ontology' Is Just Another Word for Colonialism"
+    author: Zoe Todd
+    venue: Journal of Historical Sociology 29(1)
+    year: 2016
+    url: https://onlinelibrary.wiley.com/doi/10.1111/johs.12124
+    supports: citing Indigenous thought without Indigenous thinkers — the failure this packet's rule 6 exists to prevent
+    verified: true
+
+  - id: simpson-2014
+    field: land-based-indigenous
+    title: "Land as Pedagogy: Nishnaabeg Intelligence and Rebellious Transformation"
+    author: Leanne Betasamosake Simpson
+    venue: "Decolonization: Indigeneity, Education & Society 3(3)"
+    year: 2014
+    url: https://jps.library.utoronto.ca/index.php/des/article/view/22170
+    supports: land-based methodology as its own paradigm, not a setting
+    verified: true
+
+  - id: kovach-2009
+    field: land-based-indigenous
+    title: "Indigenous Methodologies: Characteristics, Conversations, and Contexts"
+    author: Margaret Kovach
+    publisher: University of Toronto Press
+    year: 2009 (2nd ed. 2021)
+    url: https://utppublishing.com/doi/book/10.3138/9781487525644
+    verified: true
+
+  - id: tuck-mckenzie-2015
+    field: land-based-indigenous
+    title: "Place in Research: Theory, Methodology, and Methods"
+    author: Eve Tuck & Marcia McKenzie
+    publisher: Routledge
+    year: 2015
+    url: https://www.routledge.com/Place-in-Research-Theory-Methodology-and-Methods/Tuck-McKenzie/p/book/9781138639683
+    verified: true
+
+  - id: fnigc-ocap
+    field: land-based-indigenous
+    title: The First Nations Principles of OCAP®
+    author: First Nations Information Governance Centre
+    year: ongoing (est. 1998)
+    url: https://fnigc.ca/ocap-training/
+    supports: collectively held by First Nations over data about them — NOT applicable to an individual's own movement data, and the acronym must not be borrowed
+    verified: true
+
+  - id: gida-care-2020
+    field: land-based-indigenous
+    title: The CARE Principles for Indigenous Data Governance
+    author: Global Indigenous Data Alliance
+    venue: Data Science Journal 19(43)
+    year: 2020
+    url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+    verified: true
+
+  - id: tcps2-ch9
+    field: land-based-indigenous
+    title: "TCPS 2 (2022) Chapter 9: Research Involving the First Nations, Inuit, and Métis Peoples of Canada"
+    author: Panel on Research Ethics, Government of Canada
+    year: 2022
+    url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+    supports: the institutional floor; the trigger point if the work moves toward representing an identifiable place or territory
+    verified: true
+
+  - id: landbase-policy-term
+    field: land-based-indigenous
+    title: "\"Land base\" in Canadian Indigenous policy — Additions to Reserve / Treaty Land Entitlement"
+    year: 2026 (accessed)
+    supports: >
+      ORIGINAL FINDING, outside the lane's brief: the project's word "landbase" already
+      has a specific, active referent — a First Nation's owned and controlled territory.
+      The episode title uses it unglossed.
+    verified: true
+
+  - id: emerson-egermann-2018
+    field: visual-music-sonification
+    title: Gesture-Sound Causality From the Audience's Perspective
+    author: Gina Emerson & Hauke Egermann
+    venue: "Psychology of Aesthetics, Creativity, and the Arts 12(1)"
+    year: 2018
+    url: https://eprints.whiterose.ac.uk/id/eprint/108925/1/Emerson_2016_Preprint.pdf
+    supports: audiences rate acausal-seeming gesture-sound mappings measurably worse — the strongest case against the project, and the design the falsifying experiment is modelled on
+    verified: true
+
+  - id: fyans-gurevich-2011
+    field: visual-music-sonification
+    title: Spectator Understanding of Error in Performance
+    author: A.C. Fyans & M. Gurevich
+    venue: NIME
+    year: 2011
+    url: https://www.researchgate.net/publication/221518186_Spectator_understanding_of_error_in_performance
+    supports: spectators often cannot distinguish skill from error in digital-instrument performance
+    verified: true
+
+  - id: kramer-1999
+    field: visual-music-sonification
+    title: "Sonification Report: Status of the Field and Research Agenda"
+    author: Kramer et al., ICAD, prepared for NSF
+    year: 1999
+    url: https://digitalcommons.unl.edu/cgi/viewcontent.cgi?article=1443&context=psychfacpub
+    supports: the field's own definition and its named mapping-arbitrariness critique
+    verified: true
+
+  - id: nfb-synchromy
+    field: visual-music-sonification
+    title: Synchromy (drawn/optical sound)
+    author: Norman McLaren, NFB
+    year: 1971
+    url: https://www.nfb.ca/film/synchromy/
+    supports: Montreal's founding instance of image and sound made by one process
+    verified: true
+
+  - id: allemano-wordpress
+    field: visual-music-sonification
+    title: "Research — consultation on Norman McLaren: Animated Musician (2014) and McLaren's Workshop app (2013)"
+    author: Luigi Allemano
+    year: accessed 2026-08-16
+    url: https://luigiallemano1970.wordpress.com/research/
+    supports: the McLaren lineage is Allemano's OWN prior work, not an analogy this project is drawing for him
+    verified: true
+
+  - id: chion-1994
+    field: visual-music-sonification
+    title: "Audio-Vision: Sound on Screen (synchresis)"
+    author: Michel Chion
+    publisher: Columbia University Press
+    year: 1994
+    supports: the nearest real neighbour where literature on score-derived-from-material is thin
+    verified: true
+
+  - id: spence-2011
+    field: visual-music-sonification
+    title: "Crossmodal correspondences: A tutorial review"
+    author: Charles Spence
+    venue: "Attention, Perception, & Psychophysics"
+    year: 2011
+    url: https://link.springer.com/article/10.3758/s13414-010-0073-7
+    supports: what perception research actually supports, versus the visual-music tradition's mystical synaesthesia claims
+    verified: true
+
+  - id: phelan-1993
+    field: captured-body
+    title: "Unmarked: The Politics of Performance"
+    author: Peggy Phelan
+    publisher: Routledge
+    year: 1993
+    supports: performance becomes itself through disappearance — the position a no-non-recorded-mode system contradicts
+    verified: true
+
+  - id: auslander-1999
+    field: captured-body
+    title: "Liveness: Performance in a Mediatized Culture"
+    author: Philip Auslander
+    publisher: Routledge (3rd ed. 2021)
+    year: 1999
+    url: https://www.routledge.com/Liveness-Performance-in-a-Mediatized-Culture/Auslander/p/book/9780367468170
+    verified: true
+
+  - id: schneider-2011
+    field: captured-body
+    title: "Performing Remains: Art and War in Times of Theatrical Reenactment"
+    author: Rebecca Schneider
+    publisher: Routledge
+    year: 2011
+    supports: performance remains rather than disappears — closest to this system, though none of the four theorists had a working instance to test
+    verified: true
+
+  - id: docam
+    field: captured-body
+    title: DOCAM — Documentation and Conservation of the Media Arts Heritage
+    author: Daniel Langlois Foundation, SSHRC-funded, Montreal
+    year: 2005-2010
+    url: https://www.docam.ca/en/introduction.html
+    supports: the Montreal conservation lineage, institutionally local to Concordia
+    verified: true
+
+  - id: gait-accel-id
+    field: captured-body
+    title: Human identification from accelerometer / smartphone gait recognition
+    venue: ScienceDirect (multiple)
+    year: 2016-2022
+    url: https://www.sciencedirect.com/science/article/pii/S0167404821003813
+    supports: individuals are re-identifiable from accelerometer traces — the exposure is real, not hypothetical
+    verified: true
+
+  - id: age-gender-imu-2019
+    field: captured-body
+    title: A Systematic Comparison of Age and Gender Prediction on IMU Sensor-Based Gait Traces
+    year: 2019
+    url: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6651239/
+    verified: true
+
+  - id: kantara-receipt
+    field: captured-body
+    title: Consent Receipt Specification
+    author: Kantara Initiative
+    note: referenced by ISO/IEC 29184:2020
+    url: https://kantarainitiative.org/download/consent-receipt-specification/
+    supports: the shape of consent field 2
+    verified: true
+
+  - id: tcps2-selfstudy
+    field: captured-body
+    title: "TCPS 2 (2022) — Panel on Research Ethics interpretation, scope and self-study"
+    year: 2022
+    url: https://ethics.gc.ca/eng/policy-politique_interpretations_scope-portee.html
+    supports: self-study requires REB review — relevant because the researcher is also the moving body
+    verified: true
+
+  - id: ellis-2007
+    field: captured-body
+    title: "Telling Secrets, Revealing Lives: Relational Ethics in Research With Intimate Others"
+    author: Carolyn Ellis
+    venue: Qualitative Inquiry 13(1)
+    year: 2007
+    url: https://journals.sagepub.com/doi/10.1177/1077800406294947
+    supports: you cannot consent on behalf of the others who appear in your own story
+    verified: true
+
+  - id: c27-death
+    field: captured-body
+    title: Bill C-27 (CPPA/AIDA) died on prorogation
+    venue: IAPP
+    year: 2025-01
+    url: https://iapp.org/news/a/bill-c-27-awaits-fate-after-canadas-prime-minister-resigns
+    supports: "live 2026 Canadian privacy position — C-36/PPCDA introduced 2026-06-15; PIPEDA still operative"
+    verified: true
+
+  - id: concordia-cinema-faculty
+    field: concordia-verification
+    title: Faculty — Mel Hoppenheim School of Cinema
+    year: fetched 2026-08-16 by the dispatcher AND by the verification lane
+    url: https://www.concordia.ca/finearts/cinema/about/faculty.html
+    supports: all seven appointments; Renaud's stub entry with no title populated
+    verified: true
+
+  - id: concordia-manning-profile-2026
+    field: concordia-verification
+    title: Erin Manning — Concordia profile
+    year: fetched 2026-08-16 by the dispatcher
+    url: https://www.concordia.ca/faculty/erin-manning.html
+    supports: >
+      "a research chair in Speculative Pragmatism, Art and Pedagogy in the Faculty of
+      Fine Arts" — resolving a conflict between two lanes in this packet's favour of
+      the verification lane. Most recent dated item on the profile is 2022.
+    verified: true
+
+known_limits:
+  - id: manning-chair-conflict
+    status: RESOLVED
+    detail: >
+      The research-creation lane reported "Relational Art and Philosophy"; the verification
+      lane and the dispatcher's own fetch both give "Speculative Pragmatism, Art and Pedagogy."
+      The field file carries the correction beside the original rather than deleting it.
+      Safest outward form: "Professor, Studio Arts; Professor, Cinema" with no chair named.
+
+  - id: manning-recent-output
+    status: UNRESOLVED
+    detail: >
+      The research-creation lane reports The Being of Relation (Intellect/Chicago, Sept 2025)
+      and Unsettled (Minor Compositions, 2025). The verification lane found no 2023-2026 item
+      on her Concordia profile. Both may be true — profiles lag publishers.
+    action: fetch the publisher page directly before either title is cited outward
+    blocker: the session's web-search budget (200/200) was exhausted
+
+  - id: renaud-department
+    status: PARTIALLY AMBIGUOUS
+    detail: >
+      Two Concordia profiles share nicolas.renaud@concordia.ca — one stub linked from the
+      Cinema faculty listing with no title, one populated showing Associate Professor,
+      First Peoples Studies, SCPA; Program Director, First Peoples Studies (BA).
+    action: confirm at the source before any outward text states his department
+
+  - id: bustros-manning-current-activity
+    status: NO OUTPUT FOUND
+    detail: >
+      No item dated 2023-2026 was found for Jean-Claude Bustros or Erin Manning in this pass,
+      and no supervision information for Bustros beyond Hexagram membership. Absence from a
+      profile is not absence of work.
+    action: check at the source before forwarding either name with a currency claim
+
+  - id: topological-media-lab
+    status: UNCONFIRMED
+    detail: TML's 2026 active status could not be independently confirmed beyond Michael Montanaro's live Emeritus title as co-director.
+
+  - id: grad-program-research-creation
+    status: PARTIAL
+    detail: >
+      Research-creation acceptance confirmed explicitly for the Humanities PhD only;
+      ambiguous for MFA Film Production, the combined MA/PhD in Film and Moving Image
+      Studies, and INDI PhD.
+
+  - id: unfetched-two
+    status: KNOWN
+    detail: "Tsing (2015) and Robinson's Hungry Listening are cited from established knowledge, not fetched this session; both marked verified:false in the land-based field file."
