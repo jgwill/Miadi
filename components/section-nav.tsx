@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { ClusterSearch } from "@/components/nav/cluster-search"
 import { NavKeyPanel } from "@/components/nav/nav-key-panel"
 import { NavTools } from "@/components/nav/nav-tools"
+import { NAV_ITEMS, isNavActive } from "@/lib/nav-items"
 
 /* Section navigation — ported from the Medicine Wheel navbar
  * (medicine-wheel/components/navigation.tsx). Each item carries a Four-Direction
@@ -16,27 +17,17 @@ import { NavTools } from "@/components/nav/nav-tools"
  * .nav-item--active in app/globals.css. Direction colors come from
  * @medicine-wheel/ui-components/tokens.css (the --mw-* tokens); the item
  * surfaces and text map to Miadi's own hsl(var(--*)) so the bar respects both
- * the light and the dark theme.
+ * the light and the dark theme. The list itself lives in lib/nav-items.ts —
+ * the icon cluster reads the same one.
  *
  * 2026-08-16: the second chrome bar (components/navbar.tsx) folded into this
  * one — its icon cluster sits beside the brand, cluster search sits right of
  * the menu, and the RedStone / Lattice key fields moved behind the extended
- * lookups toggle. One bar, ~48px of viewport returned to the page. */
-const NAV_ITEMS = [
-  { href: "/", label: "Home", color: "var(--mw-east)" }, // East — dawn / beginning
-  { href: "/narrative-lattice", label: "Narrative", color: "var(--mw-west)" }, // West — story
-  { href: "/ceremony", label: "Ceremony", color: "var(--mw-south)" }, // South — fire
-  { href: "/chronicle", label: "Chronicle", color: "var(--mw-ring)" }, // Ceremony gold
-  { href: "/c", label: "Memory", color: "var(--mw-node-spirit)" }, // Spirit — remembering
-  { href: "/pde", label: "Agents", color: "var(--mw-node-future)" }, // Future — orchestration
-  { href: "/articles", label: "Articles", color: "var(--mw-node-knowledge)" }, // Knowledge
-  { href: "/docs/mighty-eagle", label: "Docs", color: "var(--mw-north)" }, // North — wisdom
-]
-
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/"
-  return pathname === href || pathname.startsWith(href + "/")
-}
+ * lookups toggle. One bar, ~48px of viewport returned to the page.
+ *
+ * The icons and the words are two readings of the same wheel, both kept: the
+ * icons are always there and carry the whole map below xl; the words spell it
+ * out when the viewport can hold both. */
 
 interface SectionNavProps {
   forgeState: boolean
@@ -87,12 +78,13 @@ export function SectionNav({ forgeState }: SectionNavProps) {
         <NavTools forgeState={forgeState} />
 
         <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
-          {/* lg, not md: eight words plus the search cannot fit 768px, and the
-            * remainder was disappearing into .nav-scroll with no visible
-            * affordance. On a tablet the menu belongs in the disclosure. */}
-          <div className="nav-scroll hidden min-w-0 lg:flex items-center gap-1">
+          {/* xl, not md: the icon cluster carries the same eight destinations
+            * and never leaves, so below 1280px the words are the part that can
+            * go — into the disclosure — instead of silently overflowing into
+            * .nav-scroll with no affordance. Icons keep the map either way. */}
+          <div className="nav-scroll hidden min-w-0 xl:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
-              const active = isActive(pathname, item.href)
+              const active = isNavActive(pathname, item.href)
               return (
                 <Link
                   key={item.href}
@@ -107,8 +99,9 @@ export function SectionNav({ forgeState }: SectionNavProps) {
             })}
           </div>
 
-          {/* Wider once the menu is gone below lg — the bar has the room. */}
-          <ClusterSearch className="hidden sm:block sm:w-[170px]" />
+          {/* Wide while the words are away; narrower at xl, where the eight of
+            * them and the nine icons both want the line. */}
+          <ClusterSearch className="hidden sm:block sm:w-[190px] xl:w-[150px] 2xl:w-[190px]" />
 
           <button
             type="button"
@@ -125,7 +118,7 @@ export function SectionNav({ forgeState }: SectionNavProps) {
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className={cn("nav-icon-btn lg:hidden", mobileOpen && "nav-icon-btn--on")}
+            className={cn("nav-icon-btn xl:hidden", mobileOpen && "nav-icon-btn--on")}
             aria-label="Section menu"
             aria-expanded={mobileOpen}
             aria-controls="nav-section-menu"
@@ -140,11 +133,11 @@ export function SectionNav({ forgeState }: SectionNavProps) {
       {mobileOpen && (
         <div
           id="nav-section-menu"
-          className="space-y-1 border-t border-border bg-background/95 px-4 pb-4 pt-2 backdrop-blur-md lg:hidden"
+          className="space-y-1 border-t border-border bg-background/95 px-4 pb-4 pt-2 backdrop-blur-md xl:hidden"
         >
           <ClusterSearch className="mb-2 sm:hidden" />
           {NAV_ITEMS.map((item) => {
-            const active = isActive(pathname, item.href)
+            const active = isNavActive(pathname, item.href)
             return (
               <Link
                 key={item.href}
