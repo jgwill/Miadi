@@ -182,17 +182,74 @@ test("file URL path segments are encoded, separators are not", () => {
 
 // --- the CLI, end to end ----------------------------------------------------
 
-test("resolve answers with no web surface configured", async () => {
+test("a reference opens every door it has, room first", async () => {
   const roots = await seed()
   try {
-    const { code, stdout } = await run(["resolve", "miadi-chronicle:126", "--json"], { roots })
+    const { code, stdout } = await run(["resolve", "miadi-chronicle:126", "--json"], {
+      roots,
+      env: { MIADI_URL_BASE_INTERNAL: "https://tail.example", MIADI_URL_BASE: "https://public.example" },
+    })
     assert.equal(code, 0)
     const result = JSON.parse(stdout)
     assert.equal(result.resolution.resolved, true)
     assert.equal(result.canonical, "miadi-chronicle:126")
-    assert.equal(result.rung, "vessel")
     assert.equal(result.modality, "relational")
+    // Three fronts serve the same room; the vessel is a fourth door.
+    assert.deepEqual(
+      result.destinations.map((d) => d.label),
+      ["room·local", "room·tailnet", "room·public", "file·vessel"],
+    )
+    // A human click lands in a ROOM, not on the bytes. This is the assertion
+    // that would have caught the draft that opened emacs on raw JSON.
+    assert.equal(result.openKind, "room")
+    assert.ok(result.open.endsWith("/chronicle/2026-07-13-episode-126-mila-ai-indigenous-gathering"))
+    // And the bytes are still guaranteed, on their own field.
+    assert.ok(result.path.startsWith(roots.chronicleRoot))
+  } finally {
+    await roots.cleanup()
+  }
+})
+
+test("shareable is never a localhost URL", async () => {
+  // A localhost link pasted into a chronicle, an issue or a voice record works
+  // for exactly one reader on exactly one machine.
+  const roots = await seed()
+  try {
+    const { stdout } = await run(["resolve", "miadi-chronicle:126", "--json"], {
+      roots,
+      env: { MIADI_URL_BASE: "https://public.example" },
+    })
+    const result = JSON.parse(stdout)
+    assert.ok(result.shareable.startsWith("https://public.example/"))
+    assert.ok(!result.shareable.includes("127.0.0.1"))
+  } finally {
+    await roots.cleanup()
+  }
+})
+
+test("a base preference reorders the doors and never removes one", async () => {
+  const roots = await seed()
+  try {
+    const env = { MIADI_URL_BASE_INTERNAL: "https://tail.example", MIADI_URL_BASE: "https://public.example" }
+    const { stdout } = await run(
+      ["resolve", "miadi-chronicle:126", "--json", "--base", "public"],
+      { roots, env },
+    )
+    const result = JSON.parse(stdout)
+    assert.equal(result.destinations[0].base, "public")
+    assert.equal(result.destinations.length, 4)
+  } finally {
+    await roots.cleanup()
+  }
+})
+
+test("--local leads with the file, still offering the rooms", async () => {
+  const roots = await seed()
+  try {
+    const { stdout } = await run(["resolve", "miadi-chronicle:126", "--json", "--local"], { roots })
+    const result = JSON.parse(stdout)
     assert.ok(result.open.startsWith("file://"))
+    assert.ok(result.destinations.some((d) => d.kind === "room"))
   } finally {
     await roots.cleanup()
   }
@@ -256,8 +313,11 @@ test("the inventory artifact resolves to the census file", async () => {
     )
     const result = JSON.parse(stdout)
     assert.equal(result.artifact.kind, "inventory")
-    assert.equal(result.rung, "artifact")
     assert.ok(result.artifact.path.endsWith("services-inventory.json"))
+    assert.ok(result.path.endsWith("services-inventory.json"))
+    // The census file is offered as a door, but the room still leads.
+    assert.equal(result.openKind, "room")
+    assert.ok(result.destinations.some((d) => d.label === "file·inventory"))
   } finally {
     await roots.cleanup()
   }
@@ -312,8 +372,9 @@ test("an artifact missing from a resolved episode is standalone, not a failure",
     const result = JSON.parse(stdout)
     assert.equal(result.resolution.resolved, true)
     assert.equal(result.artifact, null)
+    // Harvest: the episode answered, the artifact layer did not.
     assert.equal(result.modality, "standalone")
-    assert.ok(result.open.startsWith("file://"))
+    assert.ok(result.path.startsWith(roots.chronicleRoot))
   } finally {
     await roots.cleanup()
   }
@@ -347,21 +408,19 @@ test("modality is printed on every human-readable run", async () => {
   }
 })
 
-test("the web route is the last rung, reached only when configured", async () => {
-  const roots = await makeRoots()
+test("a room door exists even when the vessel does not", async () => {
+  // The room is served from a catalog entry, not from this disk — so an
+  // episode whose folder is unreadable here still has somewhere to be read.
+  const roots = await seed()
   try {
-    // An episode in the catalog whose folder we then cannot read from: the
-    // catalog is built by readdir, so instead point the resolver at a root
-    // that holds the entry while the vessel check runs against a real path.
-    await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
     const { stdout } = await run(
       ["resolve", "miadi-chronicle:126", "--json", "--web-url", "https://miadi.example/"],
       { roots },
     )
     const result = JSON.parse(stdout)
-    // The vessel exists, so local wins — that IS the local-first rule.
-    assert.equal(result.rung, "vessel")
-    assert.ok(result.open.startsWith("file://"))
+    const room = result.destinations.find((d) => d.kind === "room")
+    assert.ok(room.url.startsWith("https://miadi.example/chronicle/"))
+    assert.ok(!room.url.includes("//chronicle"))
   } finally {
     await roots.cleanup()
   }

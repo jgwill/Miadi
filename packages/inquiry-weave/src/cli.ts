@@ -23,7 +23,7 @@ import {
 } from "./episode.js"
 import { createIssue, IssueCreationError } from "./issue.js"
 import { buildChronicleCatalog } from "./catalog.js"
-import { resolveForTerminal, terminalRef } from "./chronicle-terminal.js"
+import { osc8, readWebBases, resolveForTerminal } from "./chronicle-terminal.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
 import {
   indexStoriesByEpisode,
@@ -73,9 +73,12 @@ Commands:
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
-  resolve  <miadi-chronicle:...> [--web-url <url>] [--raw] [--json]
-           one reference -> where it lives. Answers with the web surface
-           down: the on-disk vessel is preferred over any network route.
+  resolve  <miadi-chronicle:...> [--base local|internal|public] [--local]
+           [--web-url <url>] [--raw] [--json]
+           one reference -> every door it opens: the room on each front that
+           answers (local / tailnet / public) and the bytes on this host.
+           --base local|internal|public leads with one; --local leads with the
+           file. A preference reorders the doors, it never removes one.
   catalog  [--chronicle-root <dir>] [--series <name>] [--json]
   stories  [--stories-root <dir>] [--json]
   skill    show | install [--global] [--force] [--claude-symlink]
@@ -112,6 +115,7 @@ const VALUE_FLAGS = new Set([
   "kind",
   "reverse-relation",
   "web-url",
+  "base",
 ])
 const BOOLEAN_FLAGS = new Set([
   "no-issue",
@@ -125,6 +129,7 @@ const BOOLEAN_FLAGS = new Set([
   "force",
   "claude-symlink",
   "raw",
+  "local",
 ])
 
 interface ParsedArgs {
@@ -738,9 +743,16 @@ async function commandResolve(context: CommandContext): Promise<number> {
   const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
     buildChronicleCatalog(chronicleRoot, { now: context.now }),
   )
-  const webUrl =
-    stringFlag(context.flags, "web-url") ?? context.processEnv.MIADI_WEB_URL ?? undefined
-  const result = await resolveForTerminal(uri, manifest.episodes, chronicleRoot, webUrl)
+  const bases = readWebBases(context.processEnv)
+  const override = stringFlag(context.flags, "web-url")
+  if (override !== undefined) bases.local = override
+  const prefer = context.flags.get("local") === true
+    ? ("local-file" as const)
+    : (stringFlag(context.flags, "base") as "local" | "internal" | "public" | undefined)
+  const result = await resolveForTerminal(uri, manifest.episodes, chronicleRoot, {
+    bases,
+    prefer,
+  })
 
   // Unparseable is a usage error; parseable-but-unresolved is DATA, reported
   // at exit 0 — a broken reference is a finding, not a crash (SPEC §2).
@@ -781,10 +793,17 @@ function resolveLines(
     return lines
   }
 
+  // One OSC 8 anchor per door. Because label and target are independent under
+  // a marked anchor, a single line can offer every way in — the room on each
+  // front it answers on, and the bytes on this disk — while the canonical name
+  // stays visible and host-free beside them.
+  const doors = raw
+    ? result.destinations.map((d) => `[${d.label}]`)
+    : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
   lines.push(
-    raw || result.open === null
-      ? `${label} <${result.canonical}>`
-      : terminalRef(result.canonical, label, result.open),
+    doors.length > 0
+      ? `${label} ${doors.join(" ")} <${result.canonical}>`
+      : `${label} <${result.canonical}>`,
   )
   lines.push(
     `  episode ${target.number ?? "--"} · ${target.name} · matched by ${target.matchedBy}`,
@@ -814,7 +833,13 @@ function resolveLines(
     lines.push(`  fragment refused: #${result.fragmentWarning.key}=${result.fragmentWarning.value}`)
     lines.push(`    ${result.fragmentWarning.reason}`)
   }
-  lines.push(`  open (${result.rung}): ${result.open ?? "nothing on this host"}`)
+  for (const door of result.destinations) {
+    lines.push(`  ${door.label.padEnd(14)} ${door.url}`)
+  }
+  // Two answers, deliberately not one: the room is where a human reads this,
+  // the path is where the bytes are. A click that lands on raw JSON in a text
+  // editor is not "arriving at episode 311".
+  if (result.path) lines.push(`  path: ${result.path}`)
   lines.push(`  modality: ${result.modality}`)
   if (result.uri !== result.canonical) {
     lines.push(`  canonical: ${result.canonical}   (\'//\' accepted, normalized away)`)

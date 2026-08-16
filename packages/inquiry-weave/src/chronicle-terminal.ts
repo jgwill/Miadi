@@ -166,11 +166,106 @@ export interface ArtifactTarget {
   alternates?: string[]
 }
 
-export interface OpenLadder {
-  /** What a window manager should be handed, or null when nothing resolved. */
-  url: string | null
-  /** Which rung answered. */
-  rung: "artifact" | "readme" | "vessel" | "web" | "none"
+/**
+ * The default chronicle room. Verified live 2026-08-16: `/chronicle` and
+ * `/chronicle/<folder>` both answer 200 on 127.0.0.1:3335, the same server the
+ * voice layer already talks to. The 2026-08-07 draft assumed the surface was
+ * down because it probed :3000 — the wrong port — and built a ladder around an
+ * outage that was not happening.
+ */
+export const DEFAULT_LOCAL_BASE = "http://127.0.0.1:3335"
+
+/**
+ * The chronicle room has three addresses and one identity.
+ *
+ * Measured 2026-08-16: `/chronicle/<folder>` answers 200 on all three —
+ * `127.0.0.1:3335`, the tailnet front (`$MIADI_URL_BASE_INTERNAL`), and the
+ * ngrok front (`$MIADI_URL_BASE`). Same room, three doors, and which door is
+ * reachable depends entirely on where the reader is standing.
+ *
+ * This is ARK's Name Mapping Authority rule arriving as a real requirement:
+ * the resolver's hostport is **identity-inert** — "ARKs that differ only in
+ * the optional NMA part identify the same object", and the host is
+ * "temporary, disposable, and replaceable". So the base never enters
+ * `canonical`. `miadi-chronicle:311` is the name; a base is chosen at render
+ * time, by audience.
+ *
+ * Which is also why the earlier draft's single `open` was wrong twice over —
+ * it picked a file when it should have picked a room, and it would have
+ * picked one room when there are three and the right one depends on who is
+ * reading.
+ */
+export interface WebBases {
+  /** This host only. Fastest, and useless to anyone else. */
+  local?: string
+  /** Tailnet — private, reaches other machines on the tailscale network. */
+  internal?: string
+  /** Public front. The only one that survives being pasted somewhere. */
+  public?: string
+}
+
+export type BaseKind = "local" | "internal" | "public"
+
+/**
+ * Read the bases from the environment. Nothing is probed — reachability is a
+ * claim about the reader's network, not about this process, and a resolver
+ * that silently dropped an unreachable base would hide exactly the fact a
+ * reader elsewhere needs.
+ */
+export function readWebBases(env: NodeJS.ProcessEnv = process.env): WebBases {
+  return {
+    local: env.MIADI_WEB_URL || DEFAULT_LOCAL_BASE,
+    internal: env.MIADI_URL_BASE_INTERNAL || undefined,
+    public: env.MIADI_URL_BASE || undefined,
+  }
+}
+
+function pickBase(bases: WebBases, order: BaseKind[]): { url: string; kind: BaseKind } | null {
+  for (const kind of order) {
+    const url = bases[kind]
+    if (url) return { url: url.replace(/\/$/, ""), kind }
+  }
+  return null
+}
+
+/** One door. A reference has several; which one is right depends on the reader. */
+export interface Destination {
+  kind: "room" | "artifact-file" | "readme" | "vessel"
+  /** Where the base came from, for the room kinds. */
+  base?: BaseKind
+  /** Short human label — what a terminal prints inside the anchor. */
+  label: string
+  url: string
+}
+
+export interface Destinations {
+  /**
+   * Every door, in offer order. A chronicle reference is not one place: the
+   * same episode is a room on three fronts and a file on this disk, and which
+   * is useful depends on where the reader is standing and what they came for.
+   *
+   * William's doors principle, in the resolver: *"Depending on the Door you
+   * enter Guillaume's world, you don't get the content presented the same
+   * way."*
+   */
+  all: Destination[]
+  /** The default pick — `all[0]`, or null when nothing resolved. */
+  open: string | null
+  openKind: Destination["kind"] | "none"
+  /**
+   * The door that survives being pasted somewhere else. A localhost URL in a
+   * chronicle, an issue or a voice record is a link that works for exactly one
+   * reader on exactly one machine.
+   */
+  shareable: string | null
+  /**
+   * Bytes on this host, for whatever consumes bytes — a script, an agent, an
+   * editor, a diff. Always present when the episode resolved, independent of
+   * any web surface. This is the local-first guarantee kept where it belongs:
+   * local-first is about data ownership and availability, never about
+   * presentation.
+   */
+  path: string | null
   modality: Modality
 }
 
@@ -184,7 +279,7 @@ export interface OpenLadder {
  * so that "a client on another system [can] know that it cannot access the
  * file system."
  *
- * On this stack SSH is the normal case — the chronicle wheel is reached
+ * On this stack ssh is the normal case — the chronicle wheel is reached
  * through a tunnel — so `file:///srv/miadi/...` would be a link that opens
  * confidently, on the wrong machine's disk.
  */
@@ -269,77 +364,106 @@ export async function resolveArtifactTarget(
 }
 
 /**
- * Choose what to open — the local vessel before anything on a network.
+ * Enumerate every door this reference opens.
  *
- * This is local-first ideal #3, "The network is optional" (Kleppmann et al.,
- * Onward! 2019, doi:10.1145/3359591.3359737), stated in resolution terms.
- * Rung 3 is why it works with the web surface down: the episode folder always
- * exists once the episode resolved.
- *
- * The frame is PROGRESSIVE ENHANCEMENT, not graceful degradation. The baseline
- * — a delimited URI and a local path — is guaranteed to everyone; clickability
- * and the web route are enhancement layers. That is the honest frame precisely
- * because terminal capability cannot be detected: you cannot degrade from a
- * state you are unable to observe.
+ * Two questions, never collapsed: *"where do I go to read this?"* is a room,
+ * *"where does this live?"* is the vessel. The 2026-08-07 draft answered only
+ * the second and called it `open`, which is how a chronicle link came to open
+ * emacs on raw JSON.
  */
-export async function buildOpenLadder(
+export async function buildDestinations(
   resolution: ChronicleResolution,
   parsed: ParsedChronicleUri,
   chronicleRoot: string,
-  webUrl?: string,
-): Promise<{ ladder: OpenLadder; artifact: ArtifactTarget | null }> {
-  const name = resolution.target.name
-  if (!resolution.resolved || !name) {
-    return { ladder: { url: null, rung: "none", modality: "none" }, artifact: null }
+  options: { bases?: WebBases; prefer?: BaseKind | "local-file" } = {},
+): Promise<{ destinations: Destinations; artifact: ArtifactTarget | null }> {
+  const empty: Destinations = {
+    all: [],
+    open: null,
+    openKind: "none",
+    shareable: null,
+    path: null,
+    modality: "none",
   }
+  const name = resolution.target.name
+  if (!resolution.resolved || !name) return { destinations: empty, artifact: null }
 
   const episodeDir = join(chronicleRoot, name)
+  const artifact = parsed.artifact
+    ? await resolveArtifactTarget(parsed.artifact, episodeDir)
+    : null
 
-  if (parsed.artifact) {
-    const artifact = await resolveArtifactTarget(parsed.artifact, episodeDir)
-    if (artifact) {
-      return {
-        ladder: { url: fileUrl(artifact.path), rung: "artifact", modality: "relational" },
-        artifact,
+  // The local answer — always, whatever any web surface is doing.
+  let path: string | null = null
+  let fileKind: Destination["kind"] = "vessel"
+  if (artifact) {
+    path = artifact.path
+    fileKind = "artifact-file"
+  } else if (await exists(join(episodeDir, "README.md"))) {
+    path = join(episodeDir, "README.md")
+    fileKind = "readme"
+  } else if (await exists(episodeDir)) {
+    path = episodeDir
+  }
+
+  // Harvest: an artifact ASKED FOR and not found is a partial answer even
+  // though the episode resolved. Reported, never inferred away.
+  const modality: Modality = parsed.artifact && !artifact ? "standalone" : "relational"
+
+  const bases = options.bases ?? readWebBases()
+  const route = resolution.target.route
+  const ROOM_LABEL: Record<BaseKind, string> = {
+    local: "room·local",
+    internal: "room·tailnet",
+    public: "room·public",
+  }
+
+  const doors: Destination[] = []
+  if (route) {
+    for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+      const base = bases[kind]
+      if (base) {
+        doors.push({
+          kind: "room",
+          base: kind,
+          label: ROOM_LABEL[kind],
+          url: `${base.replace(/\/$/, "")}${route}`,
+        })
       }
     }
-    // The episode resolved and the artifact did not. Standalone: the vessel
-    // answered, the artifact layer did not. Reported, never inferred away.
-    const readme = join(episodeDir, "README.md")
-    return {
-      ladder: {
-        url: (await exists(readme)) ? fileUrl(readme) : fileUrl(episodeDir),
-        rung: (await exists(readme)) ? "readme" : "vessel",
-        modality: "standalone",
-      },
-      artifact: null,
-    }
+  }
+  if (path) {
+    doors.push({
+      kind: fileKind,
+      label: artifact ? `file·${parsed.artifact}` : fileKind === "readme" ? "file·readme" : "file·vessel",
+      url: fileUrl(path),
+    })
   }
 
-  const readme = join(episodeDir, "README.md")
-  if (await exists(readme)) {
-    return {
-      ladder: { url: fileUrl(readme), rung: "readme", modality: "relational" },
-      artifact: null,
-    }
+  // The caller may name which door leads. Everything else stays on offer —
+  // a preference reorders the list, it never shortens it.
+  const prefer = options.prefer
+  if (prefer) {
+    const wanted = (d: Destination) =>
+      prefer === "local-file" ? d.kind !== "room" : d.base === prefer
+    doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
   }
-  if (await exists(episodeDir)) {
-    return {
-      ladder: { url: fileUrl(episodeDir), rung: "vessel", modality: "relational" },
-      artifact: null,
-    }
+
+  const shareable = doors.find((d) => d.base === "public")?.url
+    ?? doors.find((d) => d.base === "internal")?.url
+    ?? null
+
+  return {
+    destinations: {
+      all: doors,
+      open: doors[0]?.url ?? null,
+      openKind: doors[0]?.kind ?? "none",
+      shareable,
+      path,
+      modality,
+    },
+    artifact,
   }
-  if (webUrl && resolution.target.route) {
-    return {
-      ladder: {
-        url: `${webUrl.replace(/\/$/, "")}${resolution.target.route}`,
-        rung: "web",
-        modality: "standalone",
-      },
-      artifact: null,
-    }
-  }
-  return { ladder: { url: null, rung: "none", modality: "none" }, artifact: null }
 }
 
 // ---------------------------------------------------------------------------
@@ -349,7 +473,8 @@ export async function buildOpenLadder(
 export interface ChronicleResolveResult {
   ok: boolean
   uri: string
-  /** Canonical rootless form — what a caller should persist or cite. */
+  /** Canonical rootless form — what a caller should persist or cite, and what
+   *  a future registered `x-scheme-handler/miadi-chronicle` app would receive. */
   canonical: string
   parsed: {
     episodePath: string
@@ -362,8 +487,15 @@ export interface ChronicleResolveResult {
   }
   resolution: ChronicleResolution
   artifact: ArtifactTarget | null
+  /** Every door, in offer order. */
+  destinations: Destination[]
+  /** The default pick — `destinations[0]`. */
   open: string | null
-  rung: OpenLadder["rung"]
+  openKind: Destinations["openKind"]
+  /** The door that survives being pasted elsewhere. */
+  shareable: string | null
+  /** Bytes on this host. Independent of `open`. */
+  path: string | null
   modality: Modality
   /** Present only when the fragment names something positional. */
   fragmentWarning?: FragmentVerdict
@@ -373,16 +505,16 @@ export async function resolveForTerminal(
   uri: string,
   entries: ResolvableEpisode[],
   chronicleRoot: string,
-  webUrl?: string,
+  options: { bases?: WebBases; prefer?: BaseKind | "local-file" } = {},
 ): Promise<ChronicleResolveResult | null> {
   const parsed = parseMiadiChronicleUri(uri)
   if (!parsed) return null
   const resolution = resolveChronicleRef(parsed, entries)
-  const { ladder, artifact } = await buildOpenLadder(
+  const { destinations, artifact } = await buildDestinations(
     resolution,
     parsed,
     chronicleRoot,
-    webUrl,
+    options,
   )
   const verdict = judgeFragment(parsed.fragment)
   return {
@@ -400,9 +532,12 @@ export async function resolveForTerminal(
     },
     resolution,
     artifact,
-    open: ladder.url,
-    rung: ladder.rung,
-    modality: ladder.modality,
+    destinations: destinations.all,
+    open: destinations.open,
+    openKind: destinations.openKind,
+    shareable: destinations.shareable,
+    path: destinations.path,
+    modality: destinations.modality,
     fragmentWarning: verdict && !verdict.durable ? verdict : undefined,
   }
 }
